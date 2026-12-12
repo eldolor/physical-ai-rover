@@ -98,6 +98,7 @@ from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
 from picar_bridge import auth as auth_rules
+from picar_bridge import trace as mission_trace
 from picar_bridge import (brain_view, convert, keepout, mapstore, mapversion, relocalise, remap,
                           slam_process)
 from picar_bridge.keepalive import KeepAliveClient
@@ -449,7 +450,7 @@ class Bridge(Node):
         self._remap_latched = False      # a re-map failed: no automatic one again (review)
         self._remap_deferrals = 0
         if self.map_store is None:
-            self.get_logger().warning(f"no {MAP_DIR}: maps are not saved this session")
+            self.get_logger().warning(mission_trace.tag(f"no {MAP_DIR}: maps are not saved this session"))
         if self.brain_url:
             # A thread, not a ROS timer: an HTTP call that times out must not
             # hold an executor thread the nav2 action client needs.
@@ -605,8 +606,8 @@ class Bridge(Node):
             elif not self._mask_res_warned:
                 self._mask_res_warned = True
                 self.get_logger().warning(
-                    f"the map's resolution {info.resolution:g} m is not the keepout mask's "
-                    f"{keepout.RES_M:g} m: mask cells are not costmap cells (3.193)")
+                    mission_trace.tag(f"the map's resolution {info.resolution:g} m is not the keepout mask's "
+                    f"{keepout.RES_M:g} m: mask cells are not costmap cells (3.193)"))
             if first_of_reload:
                 # 3.50.D4 (review): the saved graph's own map, before the
                 # localisation node's rolling buffer fills any unknown cell.
@@ -873,8 +874,8 @@ class Bridge(Node):
         # 3.105.B: the span so far, under the old state; an answer of active resets it.
         self._tally_nav2(reset=active)
         if active != self._nav2["active"]:
-            self.get_logger().info("nav2 active: goals taken" if active
-                                   else f"nav2 not active, goals held: {why}")
+            self.get_logger().info(mission_trace.tag("nav2 active: goals taken" if active
+                                   else f"nav2 not active, goals held: {why}"))
             self._nav2_inactive_since = None if active else time.monotonic()
         self._nav2 = {"active": active, "why": why,
                       "answered_at": time.monotonic() if answered else self._nav2["answered_at"]}
@@ -941,8 +942,8 @@ class Bridge(Node):
                 ready = bool(self.nav.server_is_ready())
             except Exception as e:  # noqa: BLE001
                 ready = True
-                self.get_logger().warn(f"navigator readiness query failed ({e}); "
-                                       "read as up, so no cancelled goal is given up",
+                self.get_logger().warn(mission_trace.tag(f"navigator readiness query failed ({e}); "
+                                       "read as up, so no cancelled goal is given up"),
                                        throttle_duration_sec=30.0)
         else:
             ready = True
@@ -1127,27 +1128,27 @@ class Bridge(Node):
         self.zones_bare = st["bare"]             # never also suspended (3.195 review)
         self.zones_vent, self.vent_phase = st["vent"], st["vent_phase"]
         for zid in sorted(self.zones_bare - bare_before):
-            self.get_logger().warning(f"zone_margin_off {zid}: its margin boxes the robot; drawn "
-                                      f"bare until it would not")
+            self.get_logger().warning(mission_trace.tag(f"zone_margin_off {zid}: its margin boxes the robot; drawn "
+                                      f"bare until it would not"))
         for zid in sorted(bare_before - self.zones_bare - after):
-            self.get_logger().info(f"zone_margin_on {zid}")
+            self.get_logger().info(mission_trace.tag(f"zone_margin_on {zid}"))
         if self.zones_vent != vent_before:
             if self.zones_vent and not vent_before:
                 self.zone_events["vents"] += 1
                 self.get_logger().warning(
-                    f"zone_vent {len(self.zones_vent)} cells: the drawn zones leave the robot no way "
-                    f"out; those cells undrawn until it could leave without them")
+                    mission_trace.tag(f"zone_vent {len(self.zones_vent)} cells: the drawn zones leave the robot no way "
+                    f"out; those cells undrawn until it could leave without them"))
             elif self.zones_vent:
-                self.get_logger().info(f"zone_vent_moved {len(self.zones_vent)} cells")
+                self.get_logger().info(mission_trace.tag(f"zone_vent_moved {len(self.zones_vent)} cells"))
             else:
-                self.get_logger().info("zone_vent_closed")
+                self.get_logger().info(mission_trace.tag("zone_vent_closed"))
         if xy is not None:
             self.zones_fresh = set()
         for zid in sorted(after - before):
             self.zone_events["suspended"] += 1
             self.zone_events["last"] = {"event": "zone_suspended", "id": zid, "at": time.time()}
-            self.get_logger().warning(f"zone_suspended {zid}: the robot is in it; left out "
-                                      f"of the mask until it is {keepout.LEAVE_M:g} m clear")
+            self.get_logger().warning(mission_trace.tag(f"zone_suspended {zid}: the robot is in it; left out "
+                                      f"of the mask until it is {keepout.LEAVE_M:g} m clear"))
         for zid in sorted(before - after):
             if any(z["id"] == zid for z in self.zones):
                 self.zone_events["restored"] += 1
@@ -1155,8 +1156,8 @@ class Bridge(Node):
                 d = keepout.zone_distance(z, *xy) if xy is not None else None
                 self.zone_events["last"] = {"event": "zone_restored", "id": zid, "at": time.time(),
                                             "clear_m": None if d is None else round(d, 3)}
-                self.get_logger().warning(f"zone_restored {zid}: the robot is "
-                                          f"{d if d is None else round(d, 2)} m clear")
+                self.get_logger().warning(mission_trace.tag(f"zone_restored {zid}: the robot is "
+                                          f"{d if d is None else round(d, 2)} m clear"))
         self.zones_suspended = after
         return after != before or self.zones_bare != bare_before or self.zones_vent != vent_before
 
@@ -1333,9 +1334,9 @@ class Bridge(Node):
                 with self.lock:
                     self.start_truth = convert.odometry_zero_in_house(quickest[1], quickest[2])
                 self.get_logger().warn(
-                    f"start truth from a {quickest[0] * 1000:.0f} ms request (none within "
+                    mission_trace.tag(f"start truth from a {quickest[0] * 1000:.0f} ms request (none within "
                     f"{START_TRUTH_MAX_RTT_S * 1000:.0f} ms in {START_TRUTH_FALLBACK_S:.0f} s); "
-                    "the anchor may be off by up to the robot's speed times half that")
+                    "the anchor may be off by up to the robot's speed times half that"))
                 return
             time.sleep(max(0.0, START_TRUTH_POLL_S - (time.time() - asked)))
         if quickest is not None:
@@ -1344,18 +1345,18 @@ class Bridge(Node):
             with self.lock:
                 self.start_truth = convert.odometry_zero_in_house(quickest[1], quickest[2])
             self.get_logger().warn(
-                f"start truth from a {quickest[0] * 1000:.0f} ms request as the "
-                f"{START_TRUTH_WINDOW_S:.0f} s window closed")
+                mission_trace.tag(f"start truth from a {quickest[0] * 1000:.0f} ms request as the "
+                f"{START_TRUTH_WINDOW_S:.0f} s window closed"))
             return
-        self.get_logger().error("no start truth recorded in the first "
+        self.get_logger().error(mission_trace.tag("no start truth recorded in the first "
                                 f"{START_TRUTH_WINDOW_S:.0f} s; house-frame goals and "
-                                "/world/error are unanchored this session")
+                                "/world/error are unanchored this session"))
 
     def _poll_scan(self):
         try:
             s = self._robot_get("/scan")
         except Exception as e:  # noqa: BLE001 -- keep polling; say why once in a while
-            self.get_logger().warn(f"scan poll failed: {e}", throttle_duration_sec=5.0)
+            self.get_logger().warn(mission_trace.tag(f"scan poll failed: {e}"), throttle_duration_sec=5.0)
             return
         if not s.get("usable") or not s.get("ranges_m"):
             return
@@ -1400,8 +1401,8 @@ class Bridge(Node):
                 msg.header.stamp = Time(nanoseconds=int(cap * 1e9)).to_msg()
             else:
                 self._last_capture_stamp = None   # 3.221: no stale "last" once the clocks agree again
-                self.get_logger().warn("scan capture time is >0.5 s off this clock; "
-                                       "stamping with the newest odometry instead",
+                self.get_logger().warn(mission_trace.tag("scan capture time is >0.5 s off this clock; "
+                                       "stamping with the newest odometry instead"),
                                        throttle_duration_sec=10.0)
         msg.header.frame_id = "laser"
         msg.angle_min = math.radians(start)
@@ -1480,7 +1481,7 @@ class Bridge(Node):
                 self.reload = {**self.reload, "result": "failed",
                                "before": self.reload.get("result"),
                                "error": f"{type(e).__name__}: {e}"[:300]}
-            self.get_logger().error(f"slam_toolbox not started: {e}")
+            self.get_logger().error(mission_trace.tag(f"slam_toolbox not started: {e}"))
             # No half-started node left publishing map -> odom (review round 2).
             try:
                 if self.slam is not None:
@@ -1505,8 +1506,8 @@ class Bridge(Node):
         except (OverflowError, TypeError):      # an int too big for a float (Thermos)
             readable = False
         if not readable:
-            self.get_logger().warning(f"saved map {saved.map_id} v{saved.version}: dock_pose "
-                                      f"{d!r} unreadable; localising at the origin")
+            self.get_logger().warning(mission_trace.tag(f"saved map {saved.map_id} v{saved.version}: dock_pose "
+                                      f"{d!r} unreadable; localising at the origin"))
             d = mapstore.DOCK_POSE
         dock = (float(d["x"]), float(d["y"]), float(d["theta"]))
         t0 = time.monotonic()
@@ -1527,8 +1528,8 @@ class Bridge(Node):
         record = {"map_id": saved.map_id, "version": saved.version,
                   "took_s": round(time.monotonic() - t0, 2), **verdict}
         if not verdict["ok"]:
-            self.get_logger().warning(f"saved map {saved.map_id} v{saved.version} does not fit "
-                                      f"({verdict['reason']}): starting a fresh map")
+            self.get_logger().warning(mission_trace.tag(f"saved map {saved.map_id} v{saved.version} does not fit "
+                                      f"({verdict['reason']}): starting a fresh map"))
             self._start_fresh({**record, "result": "fell_back"})
             return
         # 3.50.D4: the map as reloaded, frozen: localisation's /map fills its
@@ -1546,8 +1547,8 @@ class Bridge(Node):
             self._remap_saved = frozen
             self._set_tracker(remap.Contradictions(frozen) if frozen else None)
             self.slam_state = "ready"
-        self.get_logger().info(f"reloaded map {saved.map_id} v{saved.version} at the dock "
-                               f"({verdict['agreement']:.0%} of returns on the map)")
+        self.get_logger().info(mission_trace.tag(f"reloaded map {saved.map_id} v{saved.version} at the dock "
+                               f"({verdict['agreement']:.0%} of returns on the map)"))
 
     def _start_fresh(self, record: dict) -> None:
         with self.lock:
@@ -1644,7 +1645,7 @@ class Bridge(Node):
             try:
                 self.remap_step()
             except Exception as e:  # noqa: BLE001 -- a watch that dies re-maps nothing, silently
-                self.get_logger().error(f"re-map watch: {type(e).__name__}: {e}",
+                self.get_logger().error(mission_trace.tag(f"re-map watch: {type(e).__name__}: {e}"),
                                         throttle_duration_sec=10.0)
             time.sleep(REMAP_WATCH_S)
 
@@ -1787,7 +1788,7 @@ class Bridge(Node):
             if detail is not None:
                 record["detail"] = detail
             self.remap_record = {**record, "result": "waiting"}
-        self.get_logger().warning(f"re-mapping {version.map_id} v{version.version} ({trigger})")
+        self.get_logger().warning(mission_trace.tag(f"re-mapping {version.map_id} v{version.version} ({trigger})"))
         try:
             threading.Thread(target=self._remap_run, args=(version, record), daemon=True,
                              name="slam-remap").start()
@@ -1876,9 +1877,9 @@ class Bridge(Node):
                 self._remap_retry_at = time.monotonic() + REMAP_DEFER_BACKOFF_S
                 self.slam_state = "ready"
                 why, self._save_after_remap = self._save_after_remap, None
-            self.get_logger().warning("re-map called off: the robot did not come to rest "
+            self.get_logger().warning(mission_trace.tag("re-map called off: the robot did not come to rest "
                                       f"({self._remap_deferrals} so far); asked again in "
-                                      f"{REMAP_DEFER_BACKOFF_S:.0f} s")
+                                      f"{REMAP_DEFER_BACKOFF_S:.0f} s"))
             if why is not None:
                 self.save_map_async(why)          # localising: recorded as a skip
             return
@@ -1911,7 +1912,7 @@ class Bridge(Node):
                                  "took_s": round(time.monotonic() - t0, 2)}
             self.slam_state = "ready"
             why, self._save_after_remap = self._save_after_remap, None
-        self.get_logger().info(f"re-mapping {version.map_id} from v{version.version}: mapping")
+        self.get_logger().info(mission_trace.tag(f"re-mapping {version.map_id} from v{version.version}: mapping"))
         if why is not None:
             # A mission ended during the swap (Thermos): its save, now that
             # there is a mapping node to serialise.
@@ -1924,7 +1925,7 @@ class Bridge(Node):
         read. Either way automatic re-maps stop for the session (review: a
         graph the mapping node cannot load would otherwise loop)."""
         err = f"{type(e).__name__}: {e}"[:300]
-        self.get_logger().error(f"re-map failed ({err}); localising on v{version.version} again")
+        self.get_logger().error(mission_trace.tag(f"re-map failed ({err}); localising on v{version.version} again"))
         with self.lock:
             self._remap_latched = True
         try:
@@ -1948,7 +1949,7 @@ class Bridge(Node):
                 if self._save_after_remap is not None:
                     self.map_saves["skipped"] += 1        # no SLAM: nothing to save
                     self._save_after_remap = None
-            self.get_logger().error(f"localising again failed too: {e2}")
+            self.get_logger().error(mission_trace.tag(f"localising again failed too: {e2}"))
             try:
                 self.slam.stop()
             except Exception:  # noqa: BLE001
@@ -2017,7 +2018,7 @@ class Bridge(Node):
                 # the check (review), so the swap's end cannot slip between.
                 self._save_after_remap = why
         if state == "remapping":
-            self.get_logger().info(f"map {map_id}: save ({why}) after the re-map's swap")
+            self.get_logger().info(mission_trace.tag(f"map {map_id}: save ({why}) after the re-map's swap"))
             return
         if localising or state != "ready":
             # 3.50.D3: localisation cannot serialise, and it leaves the saved
@@ -2026,8 +2027,8 @@ class Bridge(Node):
             # failure (review round 3: an empty graph must not become current).
             with self.lock:
                 self.map_saves["skipped"] += 1
-            self.get_logger().info(f"map {map_id} not saved ({why}): "
-                                   + ("localising on it, unchanged" if localising else f"SLAM {state}"))
+            self.get_logger().info(mission_trace.tag(f"map {map_id} not saved ({why}): "
+                                   + ("localising on it, unchanged" if localising else f"SLAM {state}")))
             return
         try:
             pending = self.map_store.begin(map_id)
@@ -2063,9 +2064,9 @@ class Bridge(Node):
             else:
                 self.map_saves.update(failed=self.map_saves["failed"] + 1, last_error=error)
         if error is None:
-            self.get_logger().info(f"map {map_id} v{meta['version']} saved ({why})")
+            self.get_logger().info(mission_trace.tag(f"map {map_id} v{meta['version']} saved ({why})"))
         else:
-            self.get_logger().error(f"map {map_id} not saved ({why}): {error}")
+            self.get_logger().error(mission_trace.tag(f"map {map_id} not saved ({why}): {error}"))
 
     def health(self):
         with self.lock:
@@ -2108,6 +2109,8 @@ class Bridge(Node):
 
 
 def _handler(bridge):
+    traced = mission_trace.traced(lambda text: bridge.get_logger().info(mission_trace.tag(text)))
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, obj, headers=None):
             data = json.dumps(obj).encode()
@@ -2126,6 +2129,7 @@ def _handler(bridge):
                 return False
             return True
 
+        @traced
         def do_GET(self):  # noqa: N802
             url = urlparse(self.path)
             if url.path == "/health":
@@ -2174,6 +2178,7 @@ def _handler(bridge):
                                              q.get("source", ["laser"])[0]))
             return self._send(404, {"error": "no such route"})
 
+        @traced
         def do_POST(self):  # noqa: N802
             if not self._authorised():
                 return None
@@ -2204,6 +2209,7 @@ def _handler(bridge):
                 return self._send(200, {"pan_rad": bridge.pan_rad})
             return self._send(404, {"error": "no such route"})
 
+        @traced
         def do_DELETE(self):  # noqa: N802
             if not self._authorised():
                 return None
@@ -2226,7 +2232,7 @@ def main():
     host = os.environ.get("BRIDGE_HOST", "0.0.0.0")
     server = ThreadingHTTPServer((host, port), _handler(bridge))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    bridge.get_logger().info(f"bridge on :{port}, robot at {bridge.robot_url}")
+    bridge.get_logger().info(mission_trace.tag(f"bridge on :{port}, robot at {bridge.robot_url}"))
     executor = MultiThreadedExecutor()
     executor.add_node(bridge)
     # 3.50.D3: slam_toolbox is the bridge's to start (slam_process.py); the
