@@ -42,6 +42,7 @@ import json
 import logging
 import math
 import re
+import statistics
 
 import httpx
 import numpy as np
@@ -50,7 +51,8 @@ import time
 from typing import Callable, Optional, Protocol, Union
 
 from brain.agent import MissionAgent, StepResult
-from brain.arrival import ARRIVED, CHECKING, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.arrival import ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
 from brain.tiered import candidate_refused as _refused
@@ -110,6 +112,9 @@ SUPPORT_M = 0.5
 # ProcTHOR find made at most 192 (3.213.A), so the cap changes no measured row
 # and bounds `_keeps_approach`'s scan on a long mission.
 SIGHTED_MAX = 1000
+# 3.365: the pinned estimate of a target is the median of the best-supported
+# cluster among this many latest sightings (bounds the per-tick scan).
+PIN_WINDOW = 200
 # 3.69 B: a turn to face the target that the pivot guard refuses is tried
 # again at half the angle, down to this, before the robot backs off.
 FACE_MIN_TURN_DEG = 10
@@ -685,6 +690,13 @@ class ExploreAgent(MissionAgent):
         self._tracking = False
         self._local_wait_since: Optional[float] = None
         self._sighting_memo: Optional[tuple] = None
+        # 3.365: the camera's floor-contact geometry (`floor_eye.floor_camera_of`)
+        # when `explore_floor_range` is on (MissionRunner sets it); None: off.
+        self.floor_camera: Optional[dict] = None
+        # 3.365: the sightings the floor contact ranged (it was the shorter
+        # or the only range), one a tick as `_sighted`; `_pinned` prefers them.
+        self._floor_sighted = collections.deque(maxlen=PIN_WINDOW)
+        self._floor_ranged = False      # this tick's `_sighting_now` used the floor contact
         self._pan_memo: Optional[tuple] = None
         self._ticks = 0
         self._local_track_fn = local_track_fn   # the tier's `set_local_track`
@@ -974,7 +986,7 @@ class ExploreAgent(MissionAgent):
 
         sighting = self._sighting(frame)
         if sighting is not None:
-            tx, ty = sighting
+            tx, ty = self._pinned(sighting)
             self._last_seen = (tx, ty)
             self._note_seen_at(tx, ty)
             moved = (self._approach is None
@@ -1678,6 +1690,8 @@ class ExploreAgent(MissionAgent):
         # 3.213.B review: a refused place supports nothing (a sighting near it
         # must not out-vote a live approach on the refused object's ticks).
         self._sighted = collections.deque((p for p in self._sighted if far(p)), maxlen=SIGHTED_MAX)
+        self._floor_sighted = collections.deque((p for p in self._floor_sighted if far(p)),
+                                                maxlen=PIN_WINDOW)     # 3.365 review
         if self._reseen:
             self.recall = [p for p in self.recall if far(p) or p in self._carried]
         self._last_seen = None
@@ -1819,8 +1833,13 @@ class ExploreAgent(MissionAgent):
         if g is None or g.get("kind") != "approach" or not g.get("target"):
             return False
 
+        # 3.365 review: with floor-ranged sightings, support is counted over
+        # those alone, as `_pinned` does -- the lidar's wall-behind sightings
+        # from before the first floor reading would outvote the pinned place.
+        pts = self._floor_sighted if (self.floor_camera is not None and self._floor_sighted) else self._sighted
+
         def support(p):
-            return sum(1 for q in self._sighted
+            return sum(1 for q in pts
                        if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
         return support((tx, ty)) <= support(g["target"])
 
@@ -4311,6 +4330,8 @@ class ExploreAgent(MissionAgent):
             self._sighting_memo = m = (self._ticks, frame, self._scene, self._sighting_now(frame))
             if m[3] is not None:
                 self._sighted.append(m[3])      # 3.213.B: counted once a tick it is read
+                if self._floor_ranged:
+                    self._floor_sighted.append(m[3])
         return m[3]
 
     def _pan(self) -> float:
@@ -4342,9 +4363,62 @@ class ExploreAgent(MissionAgent):
         bearing = hits[0]["bearing_deg"]
         if self._sighted_by_local and abs(bearing) > LOCAL_FACE_DEG:
             return None     # faced first (`_glimpse`), ranged once centred
+        r = self._lidar_range(bearing)
+        floor = self._floor_range(hits[0])
+        self._floor_ranged = floor is not None and (r is None or r > floor + FLOOR_PAST_M)
+        if self._floor_ranged:
+            # 3.365: a lidar range well past the floor contact's (arrival's
+            # FLOOR_PAST_M) is the wall behind a target under its plane. One
+            # near it is the target itself, a shorter one something in front:
+            # the lidar's, as before.
+            r = floor
+        pose = self._pose()
+        if r is None or not pose.get("usable"):
+            return None
+        a = math.radians(pose["heading_deg"] + bearing)
+        return pose["x_m"] + r * math.sin(a), pose["y_m"] - r * math.cos(a)
+
+    def _floor_range(self, hit: dict) -> Optional[float]:
+        """3.365: the camera's floor-contact range of this tick's sighting, or
+        None (off, no box, no floor within reach). The simulator's detection
+        carries its stand-in (`floor_range_m`, `sim/grid_world.py`); a real
+        frame's comes from perception's box (`floor_eye.target_floor_range`).
+        The local VLM's yes has no box: none."""
+        if self.floor_camera is None:
+            return None
+        if hit.get("floor_range_m") is not None:
+            return float(hit["floor_range_m"])
+        if self.sight_from != "perception" or self._sighted_by_local:
+            return None
+        p = (self._scene or {}).get("_perception") or {}
+        return target_floor_range(p, self.floor_camera)
+
+    def _pinned(self, sighting: tuple) -> tuple:
+        """3.365: with the floor range on, the target's one estimate -- the
+        median of the sightings near the best-supported one of the latest
+        PIN_WINDOW floor-ranged sightings (SUPPORT_M; ties to the newest) --
+        rather than this tick's sighting. Floor-ranged ones only: a lidar
+        range at a low target's bearing (past the camera's reach) is the wall
+        behind it and would outvote the true place, and a tall or moved
+        target ranged by the lidar keeps today's behaviour (review). No
+        floor-ranged sighting yet, or off: the sighting itself, as before."""
+        if self.floor_camera is None or not self._floor_sighted:
+            return sighting
+        pts = list(self._floor_sighted)
+        best, best_n = None, -1
+        for p in pts:                                   # oldest first: ties go to the newest
+            n = sum(1 for q in pts if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
+            if n >= best_n:
+                best, best_n = p, n
+        near = [q for q in pts if math.hypot(q[0] - best[0], q[1] - best[1]) <= SUPPORT_M]
+        return statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+
+    def _lidar_range(self, bearing: float) -> Optional[float]:
+        """The lidar's range at `bearing` (3.69 C's two-surface rule), or
+        None: no scan, or no range this frame."""
         try:
             scan = self.robot.get_scan()
-        except Exception:  # noqa: BLE001 -- no scan, no range, no approach
+        except Exception:  # noqa: BLE001 -- no scan, no range
             return None
         if not scan.get("usable"):
             return None
@@ -4369,15 +4443,8 @@ class ExploreAgent(MissionAgent):
             if near is None:
                 return None
             if near > band:
-                r = round(near, 4)
-            elif middle is not None and middle <= band:
-                r = middle
-            else:
-                return None
-        else:
-            r = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
-        pose = self._pose()
-        if r is None or not pose.get("usable"):
+                return round(near, 4)
+            if middle is not None and middle <= band:
+                return middle
             return None
-        a = math.radians(pose["heading_deg"] + bearing)
-        return pose["x_m"] + r * math.sin(a), pose["y_m"] - r * math.cos(a)
+        return ArrivalCheck._range_at(scan, bearing, lidar_x_m)

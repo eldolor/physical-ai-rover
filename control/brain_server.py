@@ -103,6 +103,7 @@ from brain.perceive import (DEFAULT_CLIP, DEFAULT_DETECTOR,
 from brain.tiered import parse_frame_vote, tiered_vision_fn_for
 from brain.stairs import VLM_TARGET, settings_from_config as stairs_settings, vlm_confirmer
 from brain.choice_log import ChoiceLog
+from brain.floor_eye import floor_camera_of
 from brain.intervention_log import FILE_NAME as INTERVENTION_FILE, InterventionLog
 from brain import room_labels as room_labels_mod
 from brain import room_names as room_names_mod
@@ -1393,6 +1394,8 @@ def create_app(
             stairs_watch=config["stairs_watch"],
             explore_drops=config["explore_drops"],
             explore_felt=config["explore_felt"],     # 3.263: felt obstacles (off: nothing built)
+            explore_floor_range=config["explore_floor_range"],   # 3.365
+            floor_camera=floor_camera_of(config),
             explore_held=config["explore_held"],     # 3.230.C: driven and held (off: nothing built)
             explore_climb=config["explore_climb"],   # 3.230.C: the bounded climb (off)
             planner=config["planner"],               # 3.307.B2: the planner (off: nothing built)
@@ -1486,7 +1489,7 @@ def create_app(
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
-                "explore_felt", "explore_held", "explore_climb",
+                "explore_felt", "explore_held", "explore_climb", "explore_floor_range",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",

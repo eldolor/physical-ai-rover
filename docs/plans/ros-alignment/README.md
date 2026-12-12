@@ -368,6 +368,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
+| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
@@ -558,6 +559,7 @@ board --category <name>` lists one category's open steps.
 | [3.359](3.359-mission-debrief.md) | End-of-mission debrief: key statistics after every find and survey |
 | [3.364](3.364-find-explore-default.md) | Find defaults to the explore policy on the twin |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
+| [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 

@@ -67,7 +67,8 @@ from brain.stairs import STAIRS_CLASSES, StairsWatch
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
 from control import mission_policies, nogo_store
-from control.brain_config import HAZARD_SOURCES
+from control.brain_config import DEFAULTS as BRAIN_DEFAULTS, HAZARD_SOURCES
+from brain.floor_eye import floor_camera_of
 from brain.intervention_log import (VIA_BRAIN_STOP, VIA_LOOP_CANCELLED, VIA_PREEMPTED,
                                     VIA_ROBOT_STOP)
 from brain.goal_policy import coarse, goal_policy_for
@@ -1044,6 +1045,8 @@ class MissionRunner:
         hazard_eye=None,
         explore_drops: str = "off",
         explore_felt: str = "off",
+        explore_floor_range: str = "off",
+        floor_camera: Optional[dict] = None,
         explore_held: str = "off",
         explore_climb: str = "off",
         stairs_watch: str = "off",
@@ -1532,6 +1535,19 @@ class MissionRunner:
         self.explore_felt = explore_felt if self.explores else "off"
         if self.explore_felt == "on":
             self.agent.felt = SlipWatch()
+        # 3.365: a target under the lidar's plane ranged by the camera's floor
+        # contact, its sightings pinned, its arrival judged on that range.
+        # `off` (here and the brain's default) changes nothing.
+        if explore_floor_range not in ("off", "on"):
+            raise ValueError(f"explore_floor_range must be 'off' or 'on'; got {explore_floor_range!r}")
+        self.explore_floor_range = explore_floor_range if self.explores else "off"
+        if self.explore_floor_range == "on":
+            camera = dict(floor_camera) if floor_camera else floor_camera_of(BRAIN_DEFAULTS)
+            logger.info("explore_floor_range on: camera geometry %s (%s)", camera,
+                        "given" if floor_camera else "the brain's defaults")
+            self.agent.floor_camera = camera
+            if getattr(self.agent, "arrival", None) is not None:
+                self.agent.arrival.floor_camera = camera
         # 3.230.C: driven and held (traction-stuck) read from the robot
         # server's `held`, and own straight moves the wheels did not carry
         # out, marked as felt obstacles. `off` (here and the brain's default)

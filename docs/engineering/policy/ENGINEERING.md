@@ -769,6 +769,7 @@ described in its own section of this file.
 | `stairs_watch` | `off`, with `stairs_confidence` 0.15, `stairs_slow_cap_m_s` 0.10, `stairs_slow_s` 10, `stairs_hold_s` 2, `stairs_provisional_ttl_s` 60, `stairs_confirmed_ttl_s` 3600, `stairs_confirm_s` 15, `stairs_verb_speed` 20, `stairs_vlm_confirm` false | brain key, env `STAIRS_WATCH` | "Stairs strips" (3.244; H1-H5 wait on house frames) |
 | `explore_drops` | `on`, inert unless the body publishes a drop block in evidence mode | brain key, env `EXPLORE_DROPS` | "Drop zones" (3.249) |
 | `explore_felt` | `on` | brain key, env `EXPLORE_FELT` | "Felt obstacles" (3.263) |
+| `explore_floor_range` | `off` | brain key, env `EXPLORE_FLOOR_RANGE` | "Floor targets" (3.365) |
 | `find_prior_source` | `off` (3.190: D, F FAILED, nothing ships) | brain key, env `FIND_PRIOR_SOURCE`; `find_prior_timeout_s` 4.0 | "A find's cloud room prior" |
 | `planner` | `off` (`mock`; a cloud model is 3.307.C, the user's spending call) | brain key, env `PLANNER` | "The planner in front of explore's goal choice" (3.307.B2) |
 | `explore_ask` | `False`, `explore_ask_timeout_s` 60 | brain key, env `EXPLORE_ASK` | "Explore asks a person" |
@@ -1214,6 +1215,25 @@ source `drop` with `ttl_s` `DROP_TTL_S` (3,600 s), event `hazard`
 goals and its own moves out of, and a keepout disc `_tell_nav()` posts. A
 block in any other mode marks nothing. Steers only; the veto is the drop
 guard's evidence mode in the robot server.
+
+**Floor targets (3.365).** With `explore_floor_range: on` the agent and its
+`ArrivalCheck` hold the camera's floor-contact geometry (`floor_camera`, the
+`hazard_camera_*` keys). A sighting's range is the floor contact's
+(`_floor_range`: the simulator's detection carries `floor_range_m` when
+`SIM_FLOOR_RANGE_SIGMA` is set; a real frame's comes from perception's `box`,
+`image_size` and `tilt_deg` through `floor_eye.target_floor_range`, none
+without a tilt or for the local VLM's boxless yes) when the lidar has none or
+reads past it by more than `FLOOR_PAST_M` (0.30 m: the wall behind a target
+under the lidar's plane); else the lidar's, as before. Floor-ranged sightings
+are also kept in `_floor_sighted` (at most `PIN_WINDOW`, 200), and while any
+exist an approach aims at `_pinned`: the median of those within `SUPPORT_M` of
+the best-supported one (ties to the newest), and `_keeps_approach` counts its
+support over them. A refused place leaves both lists. With none, or off, the
+sighting itself, as before. `ArrivalCheck` takes the floor contact as the
+range when every finite beam of its window lies past it by more than
+`FLOOR_PAST_M` (readout `range_from: floor`); a window half on a jamb stays an
+edge. Measured in `evaluations/floor-target-3365/`; off until 3.365's criteria
+are met.
 
 **Felt obstacles (3.263).** With `explore_felt: on` (the default) the agent holds a
 `SlipWatch` (`agent.felt`). Each tick a goal is live and its state readable,
