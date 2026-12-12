@@ -2,11 +2,11 @@
 scope: ros-alignment
 kind: cloud
 session: session_01JbXvZq2g49hwuCMKmBUUSL (lineage 0 of 8)
-handoff: HANDOFF-2026-12-12-ros-alignment-orchestrator.md
+handoff: HANDOFF-2026-12-12b-ros-alignment-orchestrator.md
 slots: 1 until 3.335.B is done, then 0 (the user, 2026-12-12: "bring the number of workers down to 0 after 3.335.b gets done. And let's talk about it before you start another unit of work.")
 running: 3.335.B (session_01JbXvZszvUgcaChe5aqSdKh, opus, from 2026-12-12 18:59)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-12 19:15
+updated: 2026-12-12 22:20
 ---
 
 # ros-alignment
