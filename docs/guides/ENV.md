@@ -128,11 +128,14 @@ their own variables and are not listed here.
 | `SIM_LIDAR` | `fake`: the D500 faked on a pty (3.42) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_LIDAR_CORRUPT` | The fake lidar's packet corruption rate | no yaml twin | unset | `sim/fake_lidar.py` |
 | `SIM_LIDAR_DROP` | The fake lidar's packet drop rate | no yaml twin | unset | `sim/fake_lidar.py` |
+| `SIM_LIDAR_GRAZE` | labels whose top meets the lidar's plane; their scan returns flicker; unset: none (3.374) | no yaml twin | unset | `sim/grid_world.py` |
+| `SIM_LIDAR_GRAZE_SEED` | the lidar-height flicker's seed (0, 3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_LOW_SCATTER` | `<n>:<seed>`: low things scattered on the floor (3.237.A) | no yaml twin | unset | `sim/maps/__init__.py` |
 | `SIM_LOW_STEP` | Low things as steps the wheels may stall on: 1/on, a threshold in m/s, inf | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_MAP` | The house: starter_house, scaled_house, home_first_floor, complex_house, procthor:val:<n> | `sim_map` | unset | `robot/factory.py` |
 | `SIM_MOTOR_BOARD` | `fake`: the body runs as its own programs behind a fake board (3.36) | no yaml twin | unset | `robot/factory.py`, `robot/server.py` |
 | `SIM_MOVERS` | People and pets that move (3.30) | no yaml twin | unset | `robot/factory.py` |
+| `SIM_OBJECTS_VISIBLE` | `off` empties the sim frame's 0.9 m `objects_visible`; unset: kept (3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_ODOM_DRIFT` | `left,right` encoder scales | `sim.odom_drift` | unset | `robot/factory.py` |
 | `SIM_PERCEPTION_BLIND` | `1`: perception blind to the target, so only the local tier finds it (3.80.O, an evaluation switch) | no yaml twin | unset | `control/brain_server.py` |
 | `SIM_RENDER` | `WIDTHxHEIGHT` of the simulated camera's picture (3.308); unset, 320x200 | no yaml twin | unset | `sim/mock_robot.py` |

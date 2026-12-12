@@ -377,9 +377,11 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
+| [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
+| [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 <!-- /sections -->
 
 ## By category
@@ -568,6 +570,7 @@ board --category <name>` lists one category's open steps.
 | [3.365](3.365-floor-target-range.md) | Range a floor target from the camera and pin one estimate |
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
+| [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -746,6 +749,7 @@ board --category <name>` lists one category's open steps.
 | [3.366](3.366-hw-metrics.md) | Hardware metrics logger on the board |
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
+| [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 
 ### `rover`: live sessions on the Rover and what they found
 

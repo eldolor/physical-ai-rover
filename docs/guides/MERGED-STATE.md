@@ -239,6 +239,8 @@ section's own file has the numbers, failed criteria and review rounds.
 
 * 3.359 (merged, NOT deployed): an end-of-mission debrief for every find and survey (`control/debrief.py`, recorded by `MissionRunner`): headline, the target funnel with the local models' peak score and near misses, the cloud ledger with local-versus-cloud agreement, time by activity and the survey's coverage; cost priced from `/navigate`'s `usage` where it came back, else estimated. `status.debrief`, `debrief.json` beside the report (`GET /mission/reports/{id}`), a Home card ("How the search went"). The simulator reads "sim ground truth" and claims no score. D1-D10 met; a twin view of past debriefs and a map pin are not built.
 
+* 3.374.A (merged): the simulator's lidar-height target (`SIM_LIDAR_GRAZE`: per scan the top is in the lidar's plane with 0.5, per beam it returns with 0.7, in `MockRobot.get_scan` only; the SLAM ring holds it solid, a known limit; the fake lidar refuses it) and `SIM_OBJECTS_VISIBLE=off` (no 0.9 m found list). `evaluations/arrival-3374/`: explore finds on perception's sightings, found only by a judged arrival. A0 graze: arrival judged on 1 of 21 missions centred within 0.6 m (C1 met), the tall control 18 of 22; one live find over nav2, 0 arrivals judged. 3.374.B (B1-B5) is open.
+
 * 3.364 (deployed, `d39bc03fe`): the twin's Find runs the explore policy by default (the picker stays in Engineer mode, Explore selected); a phone that never picked a policy gets the rule-based search only when the robot server answers 501 on `GET /world/goal`, and the start's toast says so. A saved policy is kept.
 
 ## ROS and maps

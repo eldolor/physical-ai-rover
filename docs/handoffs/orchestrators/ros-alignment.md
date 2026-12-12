@@ -3,17 +3,17 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZq2g49hwuCMKmBUUSL (lineage 0 of 8)
 handoff: HANDOFF-2026-12-12-ros-alignment-orchestrator.md
-slots: 1 (the user, 2026-12-12: "You get one agent")
+slots: 1 until 3.335.B is done, then 0 (the user, 2026-12-12: "bring the number of workers down to 0 after 3.335.b gets done. And let's talk about it before you start another unit of work.")
 running: 3.335.B (session_01JbXvZszvUgcaChe5aqSdKh, opus, from 2026-12-12 18:59)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-12 19:00
+updated: 2026-12-12 19:15
 ---
 
 # ros-alignment
 
 ## Queue
 
-Running with one worker (the user, 2026-12-12). In order:
+Running with one worker (the user, 2026-12-12). After 3.335.B, no worker starts until the orchestrator and the user have talked it through (the user, 2026-12-12). In order:
 
 1. 3.335.B, the recorder and its export in the simulator (running from 2026-12-12).
 

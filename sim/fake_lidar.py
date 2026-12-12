@@ -107,6 +107,12 @@ def world_caster(world, yaw_deg: float = LIDAR_YAW_DEG,
     from sim import renderer
     from sim.mock_robot import DEFAULT_CELL_M, LIDAR_OFFSET_M
 
+    if getattr(world, "graze_cells", None):
+        # 3.374.A: the flicker of a top at the plane is drawn per scan in
+        # `MockRobot.get_scan` only; this caster would read it steady and a
+        # run would not show the failure it was set up for.
+        raise ValueError("SIM_LIDAR_GRAZE is not modelled by the fake lidar (SIM_LIDAR=fake); "
+                         "run the in-process scan")
     max_cells = RANGE_MAX_M / DEFAULT_CELL_M
     off = LIDAR_OFFSET_M / DEFAULT_CELL_M
 
