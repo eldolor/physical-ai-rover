@@ -116,3 +116,44 @@ def test_backup_after_turning_in_place_only_is_refused_astern_occluded():
     assert free >= 20.0, free
     assert moved < 1.0, moved
     assert reasons and all("astern_occluded" in r or "retrace" in r for r in reasons), set(reasons)
+
+
+def _recorded():
+    return json.loads((EVAL / "today.json").read_text())
+
+
+def test_the_recorded_sweep_reproduces_the_stall():
+    # Simulator, 2026-12-12, 40 explore finds on complex_house (the section's
+    # Results). Criteria 1-4 met; the numbers as recorded.
+    v = _recorded()["verdict"]
+    assert v["runs"] == 40 and v["capped"] == 0 and v["contacts"] == 0
+    assert (v["c1_backup_twists"], v["c1_astern_refused"]) == (23661, 22530)
+    assert v["c1_share"] >= 0.80 and v["c1_met"]
+    assert (v["c2_episodes"], v["c2_under_2cm"]) == (459, 435)
+    assert v["c2_share"] >= 0.80 and v["c2_met"]
+    assert v["c3_runs_with_backup"] == 37 and v["c3_met"]
+    assert (v["c4_reverse_verbs"], v["c4_refused_astern"]) == (586, 315)
+    assert v["c4_met"] and v["reproduced"]
+    # Criterion 5, the cause: most refusals held a robot with clear floor
+    # behind it, right after a turn.
+    assert (v["c5_refused_episodes"], v["c5_true_free_ge_20cm"], v["c5_turned_ge_10deg"]) == (771, 668, 725)
+    # Criterion 6, the progress pair.
+    assert v["c6_found"] == 6 and v["c6_stalled_goals"] == 245
+
+
+def test_one_run_of_the_sweep_still_reproduces_it(monkeypatch):
+    # The recorded run 0, re-run in process for its first 60 s of simulated
+    # time (the whole 300 s takes about a minute), so a change in the vet or
+    # the harness shows here. The retrace track times itself on the wall clock, so the counts
+    # vary a little between runs; the shape is pinned, not the numbers.
+    import logging
+    import sweep
+    monkeypatch.setattr(sweep, "LIMIT_S", 60.0)
+    logging.disable(logging.WARNING)
+    try:
+        row = sweep.run_one((0, sweep.starts(1)[0]))
+    finally:
+        logging.disable(logging.NOTSET)
+    assert row["episodes"], "no BackUp episode: the harness no longer provokes nav2's recovery"
+    assert row["twists_astern"] / row["twists"] >= 0.80
+    assert sum(e["moved_cm"] < 2.0 for e in row["episodes"]) / len(row["episodes"]) >= 0.80
