@@ -196,6 +196,17 @@ def test_review_every_run_of_unvisited_folds_on_read_and_merge():
         (8, "missed")]
 
 
+def test_bug_pass_an_identical_entry_with_no_seq_is_kept_once():
+    legacy = _entry(None, "unknown", 0.9)
+    rows = [dict(_row("stool", 0.0, -2.0), history=[dict(legacy), _entry(1, "seen")]),
+            dict(_row("stool", 0.3, -2.0), history=[dict(legacy), _entry(1, "seen")])]
+    inv = Inventory()
+    inv.seed(SAVED, dict(_report(rows, SAVED), carry_seq=1))
+    inv.observe([{"label": "stool", "bearing_deg": 0.0}], _pose(x=0.15), _scan({0: 2.0}))
+    assert [(e["seq"], e["outcome"]) for e in inv.landmarks[0].history] == [
+        (None, "unknown"), (1, "seen")]
+
+
 def test_a_merge_of_two_carried_parts_keeps_one_entry_per_mission():
     rows = [dict(_row("stool", 0.0, -2.0), history=[_entry(1, "seen", 0.9), _entry(2, "not_reached")]),
             dict(_row("stool", 0.3, -2.0), history=[_entry(1, "missed", 0.7), _entry(2, "seen")])]

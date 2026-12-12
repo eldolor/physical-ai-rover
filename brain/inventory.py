@@ -305,12 +305,15 @@ def _folded(history: list) -> list:
 
 def _merged_history(a: list, b: list) -> list:
     """3.175.I: two carried parts' histories as one: an entry per mission
-    (by `seq`: one chain gives each mission its own; an entry with none is
-    kept apart), the one first in `MERGE_ORDER`, then the higher belief,
+    (by `seq`: one chain gives each mission its own; entries with none only
+    when identical), the one first in `MERGE_ORDER`, then the higher belief,
     where both hold one; runs of `unvisited` folded."""
     by = {}
     for e in list(a) + list(b):
-        k = e["seq"] if e["seq"] is not None else ("x", id(e))
+        # With no seq, only an identical entry is the same one (a legacy
+        # row's, carried by two parts; bug pass).
+        k = e["seq"] if e["seq"] is not None else (
+            "x", e["outcome"], e["belief"], e["t"], e["room"], e["mission_id"])
         have = by.get(k)
         if have is None or (MERGE_ORDER.index(e["outcome"]), -e["belief"]) < \
                 (MERGE_ORDER.index(have["outcome"]), -have["belief"]):
