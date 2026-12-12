@@ -15,8 +15,9 @@ updated: 2026-12-12 15:00
 
 Running with one worker (the user, 2026-12-12). In order:
 
-1. 3.175.I, a history per place (running from 2026-12-12).
-2. 3.335.B, the recorder and its export in the simulator.
+1. 3.335.B, the recorder and its export in the simulator (running from 2026-12-12).
+
+3.175.I is done (2026-12-12, record `4e28f0f4f`): I1 and I4 FAILED, the rule not shipped, its code kept on `plan/3.175-i-place-history` for 3.175.J.
 
 Not cloud work (the orchestrator, under the user's approval, 2026-12-12):
 3.91.C has only criterion 9 left, a live mission on the Rover; 3.260.J has
