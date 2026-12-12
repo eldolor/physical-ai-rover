@@ -70,6 +70,9 @@ DEFAULTS = {
     "min_free_mb": 2000,
 }
 FREE_CHECK_S = 1.0          # how often the disk floor is read during an episode
+LOW_DISK_RETRY_S = 5.0      # below the floor, the next start is tried after this
+ERROR_BACKOFF_S = 5.0       # after a failed write, no episode opens for this long
+MOVES = frozenset({"FORWARD", "REVERSE", "LEFT", "RIGHT"})   # robot/server.py BODY_MOVES
 MAX_NOTES = 20_000          # pending commands kept between samples (a burst far past any client)
 SAMPLES = "samples.jsonl"
 META = "meta.json"
@@ -121,15 +124,20 @@ def is_person(driver: str) -> bool:
     return driver not in SERVER_DRIVERS and driver_priority(driver) >= DRIVER_MANUAL
 
 
-def opens_episode(note: dict) -> bool:
-    """A person's MOVE: a verb other than STOP, or wheels not both zero."""
-    if not is_person(note["driver"]):
-        return False
+def is_move(note: dict) -> bool:
+    """A command that moves the body: a FORWARD, REVERSE, LEFT or RIGHT
+    verb, or wheels not both zero. A camera step, a STOP or a zero wheel
+    command is not."""
     if note["kind"] == "verb":
-        return note.get("action") not in (None, "STOP")
+        return note.get("action") in MOVES
     if note["kind"] == "wheels":
         return bool(note.get("left_rad_s") or note.get("right_rad_s"))
     return False
+
+
+def opens_episode(note: dict) -> bool:
+    """A person's move."""
+    return is_person(note["driver"]) and is_move(note)
 
 
 def fate(outcome) -> str:
@@ -239,7 +247,7 @@ class Episode:
         return name
 
     def append(self, sample: dict) -> None:
-        line = json.dumps(sample, sort_keys=True, default=str, allow_nan=False) + "\n"
+        line = json.dumps(_finite(sample), sort_keys=True, default=str, allow_nan=False) + "\n"
         self._f.write(line)
         self._f.flush()
         _fsync(self._f.fileno())
@@ -294,6 +302,8 @@ class DemoRecorder:
         self._lead = collections.deque()
         self._in_force: Optional[dict] = None
         self._running: dict = {}      # seq -> a command whose route has not answered
+        self._hold_until = -math.inf  # no episode opens before this (low disk, a failed write)
+        self._hold_reason = ""
         self._last_person = -math.inf
         self._last_auto = -math.inf
         self._open_wanted = False
@@ -363,7 +373,8 @@ class DemoRecorder:
                 if opens and self._episode is None:
                     self._open_wanted = True
                     self._wake.set()
-            elif driver not in SERVER_DRIVERS:
+            elif driver not in SERVER_DRIVERS and is_move(note):
+                # Autonomy MOVING: ros's idle zero twists keep no lead-in.
                 self._last_auto = note["mono"]
         return note
 
@@ -417,6 +428,11 @@ class DemoRecorder:
                 self._open_wanted, self._end_wanted = False, None
                 last_person, last_auto = self._last_person, self._last_auto
             try:
+                if ep is None and open_wanted and now < self._hold_until:
+                    with self._lock:      # held: these belong to no episode, counted
+                        self.counts[f"commands_while_{self._hold_reason}"] += len(self._pending)
+                        self._pending.clear()
+                    open_wanted = False
                 if ep is None and open_wanted:
                     ep = self._open(now)
                     next_due = now
@@ -463,15 +479,22 @@ class DemoRecorder:
                     self._wake.wait(1.0)
                     self._wake.clear()
                     continue
-            except LowDisk:
+            except LowDisk as e:
+                if not self.low_disk:      # said once, not on every press
+                    log.warning("demo: %s under %s, below the floor of %s MB: not recording",
+                                e, self.root, self.cfg["min_free_mb"])
                 self.low_disk = True
+                self._hold_until, self._hold_reason = now + LOW_DISK_RETRY_S, "low_disk"
                 with self._lock:
                     self.counts["refused_low_disk"] += 1
-                    self.counts["commands_outside"] += len(self._pending)
+                    self.counts["commands_while_low_disk"] += len(self._pending)
                     self._pending.clear()
             except Exception:  # noqa: BLE001 -- the thread outlives one bad pass
                 self.counts["errors"] += 1
                 log.exception("demo: a sampling pass failed")
+                # Backed off: a write that fails once (a full or read-only
+                # disk) would fail again on the next pass's new episode.
+                self._hold_until, self._hold_reason = self.clock() + ERROR_BACKOFF_S, "error"
                 if self._episode is not None:
                     self._close("error")
             wait = max(0.0, next_due - self.clock())
@@ -488,8 +511,6 @@ class DemoRecorder:
         self.root.mkdir(parents=True, exist_ok=True)
         free = free_mb(self.root)
         if free < self.cfg["min_free_mb"]:
-            log.warning("demo: %.0f MB free under %s, below the floor of %s MB: not recording",
-                        free, self.root, self.cfg["min_free_mb"])
             raise LowDisk(f"{free:.0f} MB free")
         self.low_disk = False
         ep = Episode(self.root, self.house, self.base_meta, self.wall())
@@ -502,8 +523,13 @@ class DemoRecorder:
         lead = list(self._lead)
         self._lead.clear()
         if any(c for s, _ in lead for c in s.get("commands", ())):
-            for sample, frame in lead:
-                self._commit(ep, sample, frame)
+            for i, (sample, frame) in enumerate(lead):
+                try:
+                    self._commit(ep, sample, frame)
+                except BaseException:
+                    self.counts["commands_unwritten"] += sum(len(x.get("commands", ()))
+                                                             for x, _ in lead[i:])
+                    raise
         else:
             self.counts["lead_commands_trimmed"] += sum(len(s.get("commands", ()))
                                                         for s, _ in lead)
@@ -515,7 +541,7 @@ class DemoRecorder:
             ep, self._episode = self._episode, None
             # A person's move that arrived while this episode was closing
             # saw it open and asked for none: it opens the next one.
-            if reason != "low_disk" and any(
+            if reason not in ("low_disk", "error") and any(
                     opens_episode(n) for n in [*self._pending, *self._running.values()]):
                 self._open_wanted = True
                 self._wake.set()
@@ -570,8 +596,9 @@ class DemoRecorder:
         try:
             self._commit(self._episode, sample, frame_bytes)
         except BaseException:
-            with self._lock:    # not written: they go in the next sample, never lost
-                self._pending[:0] = cmds
+            # Counted, never queued again: a line whose fsync failed may be
+            # on disk already, and a second copy would break "exactly once".
+            self.counts["commands_unwritten"] += len(cmds)
             raise
 
     def _commit(self, ep: Episode, sample: dict, frame: Optional[bytes]) -> None:
@@ -663,6 +690,20 @@ def _command_row(c: dict) -> dict:
     row["fate"] = fate(outcome)
     row["outcome"] = _plain(outcome)
     return row
+
+
+def _finite(o, depth=0):
+    """A sample as JSON can hold it: a NaN or an infinity (a stream's own
+    reading) becomes null, never a write that fails."""
+    if depth > 12:
+        return o
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _finite(v, depth + 1) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_finite(v, depth + 1) for v in o]
+    return o
 
 
 def _plain(o, depth=0):

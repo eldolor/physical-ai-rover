@@ -485,7 +485,10 @@ def test_a_battery_capped_speed_is_kept_as_clamped():
     assert row["fate"] == "clamped" and row["speed"] == 30 and row["asked_speed"] == 80
 
 
-def test_a_failed_write_keeps_its_commands(tmp_path, monkeypatch):
+def test_a_failed_write_is_counted_once_and_backs_off(tmp_path, monkeypatch):
+    """Thermos 1-2: a failed line is never queued again (its fsync may have
+    landed it), and the recorder backs off instead of reopening at once."""
+    monkeypatch.setattr(dr, "ERROR_BACKOFF_S", 0.3)
     rec = _recorder(tmp_path, pause_s=0.5)
     real = dr.Episode.append
     calls = {"n": 0}
@@ -500,15 +503,73 @@ def test_a_failed_write_keeps_its_commands(tmp_path, monkeypatch):
     rec.start(Streams().table())
     try:
         _send(rec, "twin-dpad")
-        assert _wait(lambda: len(_closed(tmp_path / "demos")) >= 1)
+        assert _wait(lambda: rec.counts["errors"] == 1)
+        time.sleep(0.4)                      # past the back-off
         _send(rec, "twin-dpad", action="LEFT")
         assert _wait(lambda: len(_closed(tmp_path / "demos")) >= 2)
     finally:
         rec.close()
     cmds = [c["action"] for e in _closed(tmp_path / "demos") for x in e["samples"]
             for c in x["commands"]]
-    assert sorted(cmds) == ["FORWARD", "LEFT"]
-    assert rec.counts["errors"] == 1
+    assert "LEFT" in cmds and len(cmds) == len(set(cmds))
+    assert len(cmds) + rec.counts["commands_unwritten"] == 2
+    assert rec.counts["errors"] == 1 and len(dr.episodes(tmp_path / "demos")) == 2
+
+
+def test_a_write_that_always_fails_does_not_spin(tmp_path, monkeypatch):
+    monkeypatch.setattr(dr.Episode, "append", lambda self, sample: (_ for _ in ()).throw(
+        OSError("read-only file system")))
+    rec = _recorder(tmp_path)
+    rec.start(Streams().table())
+    try:
+        for _ in range(10):
+            _send(rec, "twin-dpad")
+            time.sleep(0.05)
+        time.sleep(0.5)
+    finally:
+        rec.close()
+    assert rec.counts["errors"] == 1, "one failure, then the back-off"
+    assert len(dr.episodes(tmp_path / "demos")) == 1
+
+
+def test_a_non_finite_reading_is_written_as_null(tmp_path):
+    s = Streams()
+    s.odometry = lambda: {"usable": True, "distance_m": float("nan"), "heading_deg": float("inf")}
+    rec = _recorder(tmp_path)
+    rec.start({**s.table(), "odometry": s.odometry})
+    try:
+        _send(rec, "twin-dpad")
+        assert _wait(lambda: _closed(tmp_path / "demos"))
+    finally:
+        rec.close()
+    (ep,) = _closed(tmp_path / "demos")
+    assert rec.counts["errors"] == 0
+    assert ep["samples"][0]["odometry"]["distance_m"] is None
+
+
+def test_only_moves_open_an_episode_or_keep_a_lead_in():
+    def n(kind, driver, **kw):
+        return {"kind": kind, "driver": driver, **kw}
+    assert dr.opens_episode(n("verb", "twin-dpad", action="LEFT"))
+    assert not dr.opens_episode(n("verb", "twin-dpad", action="LOOK_STEP"))
+    assert not dr.opens_episode(n("verb", "twin-dpad", action="STOP"))
+    assert not dr.opens_episode(n("wheels", "twin-dpad", left_rad_s=0.0, right_rad_s=0.0))
+    assert not dr.is_move(n("wheels", "ros", left_rad_s=0.0, right_rad_s=0.0))
+    from robot.server import BODY_MOVES
+    assert dr.MOVES == BODY_MOVES
+
+
+def test_idle_ros_twists_keep_no_lead_in(tmp_path):
+    rec = _recorder(tmp_path)
+
+    @rec.watch("wheels")
+    def wheels(req, x_driver=""):
+        return {"executed": True}
+
+    wheels(req=Req(left_rad_s=0.0, right_rad_s=0.0), x_driver="ros")
+    assert rec._last_auto == float("-inf")
+    wheels(req=Req(left_rad_s=1.0, right_rad_s=1.0), x_driver="ros")
+    assert rec._last_auto > 0
 
 
 def test_the_export_refuses_a_file_and_dedupes(tmp_path):

@@ -19,7 +19,8 @@ Writes:
     DATASET/data/chunk-000/episode_NNNNNN.parquet
 
 One parquet row a sample that has a frame. A sample without one is left out
-(counted in info.json's `demo_export.dropped_no_frame`), never filled. The
+(counted in info.json's `demo_export.dropped_no_frame`, its commands in
+`commands_in_dropped`), never filled. The
 frame is the recorder's JPEG, unchanged, as an image column.
 
 * `observation.state`: odometry `distance_m`, `heading_deg`, then the depth
@@ -51,6 +52,7 @@ import argparse
 import io
 import json
 import math
+import shutil
 import sys
 from pathlib import Path
 
@@ -143,7 +145,7 @@ def build_episode(path, episode_index: int, start_index: int, fps: float = 5.0) 
     from PIL import Image
 
     ep = read_episode(path)
-    rows, dropped, collapsed = [], 0, 0
+    rows, dropped, in_dropped, collapsed = [], 0, 0, 0
     t0 = None
     shape = None
     for s in ep["samples"]:
@@ -151,6 +153,7 @@ def build_episode(path, episode_index: int, start_index: int, fps: float = 5.0) 
         cmds = s.get("commands") or []
         if "missing" in frame or not frame.get("file"):
             dropped += 1
+            in_dropped += len(cmds)
             continue
         data = (Path(path) / frame["file"]).read_bytes()
         if shape is None:
@@ -181,7 +184,8 @@ def build_episode(path, episode_index: int, start_index: int, fps: float = 5.0) 
         })
     return {"rows": rows, "length": len(rows), "image_shape": shape,
             "task": ep["meta"].get("task") or DEFAULT_TASK, "name": ep["meta"].get("episode"),
-            "dropped_no_frame": dropped, "commands_collapsed": collapsed,
+            "dropped_no_frame": dropped, "commands_in_dropped": in_dropped,
+            "commands_collapsed": collapsed,
             "skipped_lines": ep["skipped"]}
 
 
@@ -276,28 +280,39 @@ def export(episode_dirs, out, robot_type: str = "waveshare_ugv_rover") -> dict:
     if len(rates) != 1:
         raise SystemExit(f"episodes recorded at different rates {sorted(rates)}; export them apart")
     fps = rates.pop()
-    built, index = [], 0
-    for d in dirs:
-        b = build_episode(d, len(built), index, fps=fps)
-        if not b["rows"]:
-            print(f"skipped {d}: no sample with a frame", file=sys.stderr)
-            continue
-        if built and b["image_shape"] != built[0]["image_shape"]:
-            raise SystemExit(f"{d}: frames {b['image_shape']} differ from "
-                             f"{built[0]['image_shape']}; export them separately")
-        for r in b["rows"]:
-            r["episode_index"] = len(built)
-        built.append(b)
-        index += b["length"]
-    if not built:
-        raise SystemExit("no episode had a sample with a frame")
-    tasks = sorted({b["task"] for b in built})
-    feats = features(built[0]["image_shape"])
+    tasks = sorted({json.loads((d / "meta.json").read_text()).get("task") or DEFAULT_TASK
+                    for d in dirs})
+    created = not out.exists()
+    try:
+        return _export(dirs, out, fps, tasks, robot_type)
+    except BaseException:
+        if created:              # a failed export leaves no half dataset behind
+            shutil.rmtree(out, ignore_errors=True)
+        raise
+
+
+def _export(dirs, out, fps, tasks, robot_type) -> dict:
+    """One episode in memory at a time: built, written, dropped."""
     (out / "meta").mkdir(parents=True, exist_ok=True)
-    total = 0
+    shape, feats = None, None
+    done, total = [], 0
+    totals = {"dropped_no_frame": 0, "commands_in_dropped": 0, "commands_collapsed": 0,
+              "skipped_lines": 0}
     with open(out / "meta" / "episodes.jsonl", "w") as ef, \
             open(out / "meta" / "episodes_stats.jsonl", "w") as sf:
-        for e, b in enumerate(built):
+        for d in dirs:
+            e = len(done)
+            b = build_episode(d, e, total, fps=fps)
+            for k in totals:
+                totals[k] += b[k]
+            if not b["rows"]:
+                print(f"skipped {d}: no sample with a frame", file=sys.stderr)
+                continue
+            if shape is None:
+                shape, feats = b["image_shape"], features(b["image_shape"])
+            elif b["image_shape"] != shape:
+                raise SystemExit(f"{d}: frames {b['image_shape']} differ from {shape}; "
+                                 "export them separately")
             for r in b["rows"]:
                 r["task_index"] = tasks.index(b["task"])
             chunk = e // CHUNKS_SIZE
@@ -309,20 +324,20 @@ def export(episode_dirs, out, robot_type: str = "waveshare_ugv_rover") -> dict:
                      if f["dtype"] != "image"}
             sf.write(json.dumps({"episode_index": e, "stats": stats}) + "\n")
             total += b["length"]
+            done.append(b["name"])
+    if not done:
+        raise SystemExit("no episode had a sample with a frame")
     with open(out / "meta" / "tasks.jsonl", "w") as tf:
         for t, task in enumerate(tasks):
             tf.write(json.dumps({"task_index": t, "task": task}) + "\n")
     info = {
         "codebase_version": CODEBASE_VERSION, "robot_type": robot_type,
-        "total_episodes": len(built), "total_frames": total, "total_tasks": len(tasks),
-        "total_videos": 0, "total_chunks": (len(built) - 1) // CHUNKS_SIZE + 1,
-        "chunks_size": CHUNKS_SIZE, "fps": fps, "splits": {"train": f"0:{len(built)}"},
+        "total_episodes": len(done), "total_frames": total, "total_tasks": len(tasks),
+        "total_videos": 0, "total_chunks": (len(done) - 1) // CHUNKS_SIZE + 1,
+        "chunks_size": CHUNKS_SIZE, "fps": fps, "splits": {"train": f"0:{len(done)}"},
         "data_path": "data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet",
         "video_path": None, "features": feats,
-        "demo_export": {"dropped_no_frame": sum(b["dropped_no_frame"] for b in built),
-                        "commands_collapsed": sum(b["commands_collapsed"] for b in built),
-                        "skipped_lines": sum(b["skipped_lines"] for b in built),
-                        "sources": [b["name"] for b in built]},
+        "demo_export": {**totals, "sources": done},
     }
     (out / "meta" / "info.json").write_text(json.dumps(info, indent=2))
     return info

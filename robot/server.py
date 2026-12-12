@@ -1986,10 +1986,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         gc.freeze()
         # 3.268: a shutdown signal stops the wheels at once, not 100-200 ms on.
         signals = install_signal_stop()
-        if demo is not None:
-            demo.start({"frame": frame, "scan": scan, "depth": depth,
-                        "odometry": odometry, "pose": world_pose})
         try:
+            if demo is not None:      # inside: a failed start still stops the wheels below
+                demo.start({"frame": frame, "scan": scan, "depth": depth,
+                            "odometry": odometry, "pose": world_pose})
             yield
         finally:
             # 3.268 Y4: a graceful shutdown COMMANDS a stop, then closes the
