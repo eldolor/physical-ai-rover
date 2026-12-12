@@ -269,6 +269,30 @@ itself when it loaded; that was a paid judge run for opening a page.
 **Rejected.** Blocking capture on a save. A dropped connection would stop
 a walk that cannot be repeated cheaply.
 
+### Proposed: a mission or survey is a walk with more in it (3.373.A, awaiting the user)
+
+**Decision (draft).** Every mission and survey, Rover and simulator, is
+recorded as a walk named by its mission id, under its own `missions/`
+prefix in the private bucket. The walk's files keep their meaning, so the
+scorer, the replayer and the store read a mission unchanged. Beside them
+sit the per-tick trace, the robot server's refusals and driver changes,
+the sensor state replay needs, the mission's revision and config, and its
+interventions. The board writes; a desktop collector copies to the
+bucket, so the robot still carries no cloud credentials. Frames, scans
+and maps show the house: never public, never in Git.
+
+**Why.** On 2026-12-10 no Rover mission could be judged or compared from
+its own record: the debrief holds no config or revision, every cancel
+read "mission loop cancelled", and the decisions lived only in the
+process log on the board's disk. Five separate record proposals (3.368,
+3.361, 3.363, 3.357, 3.335) were heading for five layouts.
+
+**Rejected.** A new format apart from walks: it would need its own
+scorer, replayer and console before the first mission could be scored.
+
+The file list, sizes and the questions put to the user are in
+`docs/plans/ros-alignment/3.373-mission-recording.md`, section 3.373.A.
+
 ## Contracts
 
 | Neighbour | Direction | Protocol | Ownership |
