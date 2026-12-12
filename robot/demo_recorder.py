@@ -374,7 +374,8 @@ class DemoRecorder:
         with self._lock:
             self._seq += 1
             note["seq"] = self._seq
-            self._in_force = note
+            if note["kind"] != "verb" or note.get("action") in MOVES or note.get("action") == "STOP":
+                self._in_force = note      # a camera step never hides the wheels' command
             self._running[note["seq"]] = note
             if is_person(driver):
                 self._last_person = note["mono"]
@@ -386,6 +387,19 @@ class DemoRecorder:
                 self._last_auto = note["mono"]
         return note
 
+    def _hold(self, until: float, reason: str) -> None:
+        """No episode opens before `until` (under the lock). A person's
+        commands already queued, and those that end before it, belong to no
+        episode: counted as `commands_while_<reason>`; autonomy's stay for
+        the lead-in."""
+        self._hold_until, self._hold_reason = until, reason
+        people = [n for n in self._pending if is_person(n["driver"])]
+        self.counts[f"commands_while_{reason}"] += len(people)
+        self._pending = [n for n in self._pending if not is_person(n["driver"])]
+        for n in self._running.values():
+            if is_person(n["driver"]):
+                n["held"] = reason
+
     def _finish(self, note: dict, outcome) -> None:
         mono = self.clock()
         with self._lock:
@@ -394,6 +408,11 @@ class DemoRecorder:
             self._running.pop(note["seq"], None)
             if is_person(note["driver"]):
                 self._last_person = mono
+                held = note.get("held") or (self._hold_reason if mono < self._hold_until
+                                            else None)
+                if held:          # it began or ended in a hold: no episode is its
+                    self.counts[f"commands_while_{held}"] += 1
+                    return
             if len(self._pending) >= MAX_NOTES:
                 self.counts["notes_dropped"] += 1
                 return
@@ -437,14 +456,7 @@ class DemoRecorder:
                 last_person, last_auto = self._last_person, self._last_auto
             try:
                 if ep is None and open_wanted and now < self._hold_until:
-                    with self._lock:
-                        # Held: a person's commands belong to no episode and are
-                        # counted; autonomy's stay for the lead-in.
-                        people = [n for n in self._pending if is_person(n["driver"])]
-                        self.counts[f"commands_while_{self._hold_reason}"] += len(people)
-                        self._pending = [n for n in self._pending
-                                         if not is_person(n["driver"])]
-                    open_wanted = False
+                    open_wanted = False      # held: `_finish` counts a person's commands
                 if ep is None and open_wanted:
                     ep = self._open(now)
                     next_due = now
@@ -497,18 +509,16 @@ class DemoRecorder:
                     log.warning("demo: %s under %s, below the floor of %s MB: not recording",
                                 e, self.root, self.cfg["min_free_mb"])
                 self.low_disk = True
-                self._hold_until, self._hold_reason = now + LOW_DISK_RETRY_S, "low_disk"
                 with self._lock:
                     self.counts["refused_low_disk"] += 1
-                    people = [n for n in self._pending if is_person(n["driver"])]
-                    self.counts["commands_while_low_disk"] += len(people)
-                    self._pending = [n for n in self._pending if not is_person(n["driver"])]
+                    self._hold(now + LOW_DISK_RETRY_S, "low_disk")
             except Exception:  # noqa: BLE001 -- the thread outlives one bad pass
                 self.counts["errors"] += 1
                 log.exception("demo: a sampling pass failed")
                 # Backed off: a write that fails once (a full or read-only
                 # disk) would fail again on the next pass's new episode.
-                self._hold_until, self._hold_reason = self.clock() + ERROR_BACKOFF_S, "error"
+                with self._lock:
+                    self._hold(self.clock() + ERROR_BACKOFF_S, "error")
                 if self._episode is not None:
                     self._close("error")
             wait = max(0.0, next_due - self.clock())
@@ -520,6 +530,12 @@ class DemoRecorder:
             except Exception:  # noqa: BLE001
                 log.exception("demo: the last sample at shutdown failed")
             self._close("shutdown")
+        with self._lock:       # what no episode will hold, counted
+            self.counts["lead_commands_trimmed"] += sum(len(x.get("commands", ()))
+                                                        for x, _ in self._lead)
+            self._lead.clear()
+            self.counts["commands_outside"] += len(self._pending)
+            self._pending.clear()
 
     def _open(self, now: float) -> Episode:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -595,8 +611,13 @@ class DemoRecorder:
                 sample["missing"].append(name)
         with self._lock:
             cmds, self._pending = self._pending, []
-            rows = [_command_row(c) for c in cmds]
-            in_force = _command_row(self._in_force) if self._in_force is not None else None
+            try:
+                rows = [_command_row(c) for c in cmds]
+                in_force = (_command_row(self._in_force) if self._in_force is not None
+                            else None)
+            except Exception:
+                self.counts["commands_unwritten"] += len(cmds)
+                raise
         sample["commands"] = rows
         if in_force is None:
             sample["command"] = {"missing": "no_command_yet"}

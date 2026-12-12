@@ -593,13 +593,30 @@ def test_a_hold_keeps_autonomys_commands_for_the_lead_in(tmp_path, monkeypatch):
         _send(rec, "twin-dpad")
         assert _wait(lambda: rec.counts["refused_low_disk"] == 1)
         _send(rec, "brain")
+        _send(rec, "twin-dpad", action="STOP")      # counted when it ends, in the hold
         _send(rec, "twin-dpad", action="LEFT")
-        assert _wait(lambda: rec.counts["commands_while_low_disk"] >= 2)
-        time.sleep(0.2)
+        assert rec.counts["commands_while_low_disk"] == 3
+        assert _wait(lambda: any(c["driver"] == "brain"
+                                 for x, _ in list(rec._lead) for c in x["commands"]))
+        kept = [c["driver"] for x, _ in list(rec._lead) for c in x["commands"]]
     finally:
         rec.close()
-    kept = [c["driver"] for x, _ in rec._lead for c in x["commands"]]
     assert kept == ["brain"]
+    assert rec.counts["lead_commands_trimmed"] >= 1          # counted at shutdown
+
+
+def test_a_person_verb_running_when_the_hold_began_is_counted(tmp_path):
+    rec = _recorder(tmp_path)
+
+    @rec.watch("verb")
+    def verb(req, x_driver=""):
+        with rec._lock:
+            rec._hold(rec.clock() + 0.01, "error")     # the hold starts mid-verb
+        time.sleep(0.05)                               # and has ended when it returns
+        return {"executed": True}
+
+    verb(req=Req(action="FORWARD"), x_driver="twin-dpad")
+    assert rec.counts["commands_while_error"] == 1 and rec._pending == []
 
 
 def test_a_failed_export_into_an_empty_directory_leaves_it_empty(tmp_path, monkeypatch):
@@ -620,3 +637,27 @@ def test_a_failed_export_into_an_empty_directory_leaves_it_empty(tmp_path, monke
     with pytest.raises(SystemExit):
         demo_export.export(eps, out)
     assert out.is_dir() and list(out.iterdir()) == []
+
+
+def test_a_camera_step_never_hides_the_command_in_force(tmp_path):
+    rec = _recorder(tmp_path)
+
+    @rec.watch("wheels")
+    def wheels(req, x_driver=""):
+        return {"executed": True}
+
+    @rec.watch("verb")
+    def look(req, x_driver=""):
+        return {"executed": True}
+
+    wheels(req=Req(left_rad_s=2.0, right_rad_s=2.0), x_driver="twin-dpad")
+    look(req=Req(action="LOOK_STEP", angle=10), x_driver="twin-dpad")
+    assert rec._in_force["kind"] == "wheels"
+
+
+def test_collapsed_counts_by_seq():
+    s = {"command": {"seq": 5, "kind": "wheels", "left_rad_s": 1.0, "right_rad_s": 1.0,
+                     "fate": "executed", "age_s": 0.1, "driver": "twin-dpad"},
+         "commands": [{"seq": 5, "kind": "wheels", "driver": "twin-dpad"}]}
+    chosen, source = demo_export.choose_action(s)
+    assert source == 2 and chosen["seq"] == 5

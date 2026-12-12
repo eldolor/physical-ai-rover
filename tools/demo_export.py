@@ -52,6 +52,7 @@ import argparse
 import io
 import json
 import math
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -163,7 +164,8 @@ def build_episode(path, episode_index: int, start_index: int, fps: float = 5.0) 
             t0 = s["mono"]
         state, valid = state_of(s)
         chosen, source = choose_action(s)
-        collapsed += sum(1 for c in cmds if c is not chosen)
+        chosen_seq = chosen.get("seq") if chosen else None
+        collapsed += sum(1 for c in cmds if c.get("seq") != chosen_seq)
         action, fate, driver = action_of(chosen)
         n = len(rows)
         rows.append({
@@ -280,18 +282,18 @@ def export(episode_dirs, out, robot_type: str = "waveshare_ugv_rover") -> dict:
     if len(rates) != 1:
         raise SystemExit(f"episodes recorded at different rates {sorted(rates)}; export them apart")
     fps = rates.pop()
-    created = not out.exists()
+    # Written beside `out` and renamed on success: a failed export leaves
+    # no half dataset, whatever it had written.
+    tmp = out.parent / f".{out.name}.partial-{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
     try:
-        return _export(dirs, out, fps, robot_type)
-    except BaseException:
-        # A failed export leaves no half dataset: the directory it made, or
-        # what it wrote into the empty one it was given.
-        if created:
-            shutil.rmtree(out, ignore_errors=True)
-        else:
-            for name in ("meta", "data"):
-                shutil.rmtree(out / name, ignore_errors=True)
-        raise
+        info = _export(dirs, tmp, fps, robot_type)
+        if out.exists():
+            out.rmdir()              # empty, checked above
+        os.replace(tmp, out)
+        return info
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def _export(dirs, out, fps, robot_type) -> dict:

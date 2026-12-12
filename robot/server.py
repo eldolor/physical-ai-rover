@@ -1988,8 +1988,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         signals = install_signal_stop()
         try:
             if demo is not None:      # inside: a failed start still stops the wheels below
-                demo.start({"frame": frame, "scan": scan, "depth": depth,
-                            "odometry": odometry, "pose": world_pose})
+                try:
+                    demo.start({"frame": frame, "scan": scan, "depth": depth,
+                                "odometry": odometry, "pose": world_pose})
+                except Exception:  # noqa: BLE001 -- the recorder never keeps the robot down
+                    logger.exception("demo recorder did not start; the robot runs without it")
             yield
         finally:
             # 3.268 Y4: a graceful shutdown COMMANDS a stop, then closes the
