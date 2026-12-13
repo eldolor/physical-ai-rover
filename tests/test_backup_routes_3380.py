@@ -41,7 +41,7 @@ class FakeS3:
         self.objects = {}
         self.real = boto3.client("s3", region_name="us-east-2", aws_access_key_id="AKIDEXAMPLE",
                                  aws_secret_access_key="x", config=Config(signature_version="s3v4"))
-        self.signed, self.lists, self.heads = [], 0, 0
+        self.signed, self.lists, self.heads, self.forget_lists = [], 0, 0, 0
 
     def head_object(self, Bucket, Key, ChecksumMode=None):
         self.heads += 1
@@ -65,7 +65,10 @@ class FakeS3:
         self.objects[Key] = Body
 
     def list_objects_v2(self, Bucket, Prefix, MaxKeys=1000, ContinuationToken=None):
-        self.lists += 1
+        if Prefix.endswith("/forget/"):                # 3.380.J: the forgets, one list a snapshot
+            self.forget_lists += 1
+        else:
+            self.lists += 1
         keys = sorted(k for k in self.objects if k.startswith(Prefix))
         start = int(ContinuationToken or 0)
         out = {"Contents": [{"Key": k, "Size": len(self.objects[k])} for k in keys[start:start + MaxKeys]],

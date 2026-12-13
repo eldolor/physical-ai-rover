@@ -22,6 +22,11 @@ Two credentials, never the same one:
         -> {"rover": ..., "token": ...}   the token, once; the old one revoked
     POST /metrics/fleet/revoke  {"rover": "<id>"}   admin secret
         -> {"rover": ..., "revoked": true}
+    POST /metrics/fleet/forget  {"rover": "<id>", "paths": [...], "dry_run": false}
+        -> {"rover", "files", "snapshots", "bytes", ...}   admin secret, 3.380.J:
+        every file under those paths erased from every snapshot of the rover
+        (control/fleet_retention.py); 202 with "pending" when the rest waits
+        for the next scheduled pass
 
 Objects, in the recordings bucket beside `recordings/`:
 
@@ -49,7 +54,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool, StrictStr
 
 from control.walk_store import _is_not_found as _not_found
 
@@ -309,6 +314,13 @@ class RoverRequest(BaseModel):
     rover: str
 
 
+class ForgetRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    rover: StrictStr
+    paths: list[StrictStr] = Field(min_length=1, max_length=100)
+    dry_run: StrictBool = False
+
+
 def register_fleet_routes(app, get_registry) -> APIRouter:
     """Mount the admin routes. `get_registry()` answers the registry (or None
     when the service has no store for one)."""
@@ -341,6 +353,23 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
         if not found:
             raise HTTPException(404, "no such rover")
         return {"rover": rover, "revoked": True}
+
+    @router.post("/metrics/fleet/forget", dependencies=[Depends(require_admin)])
+    def post_forget(req: ForgetRequest):
+        from control import fleet_retention as fret
+        rover = check_rover(req.rover)
+        paths = sorted({fret.check_forget_path(p) for p in req.paths})
+        reg = _reg()
+        client, bucket = getattr(reg, "client", None), getattr(reg, "bucket", None)
+        if client is None or not bucket:
+            raise HTTPException(503, "forget needs the S3 walk store")
+        try:
+            out = fret.forget(client, bucket, rover, paths, dry_run=req.dry_run,
+                              deadline=time.monotonic() + fret.FORGET_BUDGET_S)
+        except Exception as e:                         # noqa: BLE001 -- named in the answer
+            raise HTTPException(503, f"could not forget: {type(e).__name__}")
+        return JSONResponse(out, status_code=202 if out.get("pending") else 200,
+                            headers={"Cache-Control": "no-store"})
 
     app.include_router(router)
     return router
