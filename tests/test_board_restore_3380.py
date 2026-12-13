@@ -355,9 +355,10 @@ def test_bar_1_and_2_a_2000_file_board_wiped_and_restored_is_identical_and_sends
     # The logs root's dot-files came back as dot-files.
     dots = [r for r in original if r.startswith("log-archive/") and os.path.basename(r).startswith(".")]
     assert len(dots) > 50 and all(r in after for r in dots)
-    print(f"bar 1: {len(original)} files, {sum(v[1] for v in original.values())} bytes, {len(dots)} dot-files, "
-          f"{len(EXTRAS)} extras aside")
     out = capsys.readouterr().out
+    with capsys.disabled():
+        print(f"bar 1: {len(original)} files, {sum(v[1] for v in original.values())} bytes, "
+              f"{len(dots)} dot-files, {len(EXTRAS)} extras aside")
     assert "1990 written" not in out and "2000 written" in out
 
     # Bar 2: the next pass presigns no restored file's PUT and sends no blob byte.
@@ -1286,9 +1287,24 @@ def test_a_failed_refetch_uses_the_old_urls_while_they_still_live():
 
     u = rs.Urls(Api(), ["a"])
     u.at -= rs.URL_FRESH_S + 1                             # 601 s old: stale, still alive
-    assert u.get("a") == "u-a" and u.error is None
+    for _ in range(5):
+        assert u.get("a") == "u-a" and u.error is None
+    assert len(calls) == 2                                 # one failed refetch, then the backoff
+    u.retry_at = 0.0
+    assert u.get("a") == "u-a" and len(calls) == 3         # past the backoff, asked once more
+    u.at -= rs.URL_LIFE_S                                  # the old URLs dead: one error for the batch
+    with pytest.raises(rs.RestoreError):
+        u.get("a")
+    with pytest.raises(rs.RestoreError):
+        u.get("a")
+    assert len(calls) == 4
+
+
+def test_the_restore_and_the_route_agree_on_a_urls_life_and_a_batch():
+    assert rs.URL_LIFE_S == fr.RESTORE_EXPIRES_S and rs.BATCH == fr.RESTORE_BATCH
 
 
 def test_an_empty_or_numeric_user_is_read_as_systemd_reads_it(tmp_path):
     assert rs.uploader_ids(str(tmp_path), "")[0] == 0
     assert rs.uploader_ids(str(tmp_path), "65534")[0] == 65534
+    assert rs.uploader_ids(str(tmp_path), "4000123")[0] == 4000123      # no passwd entry: the bare uid
