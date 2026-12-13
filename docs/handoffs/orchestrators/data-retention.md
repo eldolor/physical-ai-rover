@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: session_01JbXvZtLu1GSRFCjpdrd49z (lineage 0 of 8)
+session: session_01JbXvZqV5oEqo2pJabvCsrB (lineage 1 of 8)
 handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
 running: none (3.380.H landed on dev fdd310f28; F, J, K next, each on the user's yes)
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 07:00
+updated: 2026-12-13 12:30
 ---
 
 # data-retention
