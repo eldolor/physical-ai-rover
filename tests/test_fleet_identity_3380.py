@@ -459,11 +459,22 @@ def test_criterion_14_the_mission_metrics_row_takes_the_rover_token(svc):
     rows = {k.rsplit("/", 1)[1]: json.loads(v) for k, v in s3.objects.items()
             if k.startswith("recordings/metrics-2025")}
     assert {n: r["rover"] for n, r in rows.items()} == {"a.json": "jetson", "b.json": None}
+    tok2 = _enrol(client, "jetson")
+    assert post("a", **{"x-rover-token": _enrol(client, "r9")}).status_code == 409
+    assert post("a", **{"x-rover-token": tok2}).status_code == 200      # its own resend
+    # One rover may not replace another's row, nor the walks secret a rover's.
+    other = _enrol(client, "r2")
+    assert post("b", **{"x-rover-token": other}).status_code == 200      # a walks-secret row: replaced
+    assert post("b", **{"x-app-secret": WALKS}).status_code == 409
+    rows = {k.rsplit("/", 1)[1]: json.loads(v) for k, v in s3.objects.items()
+            if k.startswith("recordings/metrics-2025")}
+    assert rows["b.json"]["rover"] == "r2"
     # The summary stays the owner's.
     assert client.get("/metrics/summary", headers={"x-rover-token": tok}).status_code == 401
 
 
 @pytest.mark.parametrize("secret,header", [("rvr_" + "B" * 43, "x-rover-token"),
+                                           ("rvr_" + "B" * 42, "x-rover-token"),   # a bad copy: refused as a token
                                            ("walks-secret-0001", "x-app-secret")])
 def test_the_brain_sends_a_rover_token_as_one(monkeypatch, secret, header):
     import httpx
@@ -497,7 +508,7 @@ def _run_sh_metrics(tmp_path, token_text=None, mode=0o600, walks="w-secret"):
 
 def test_criterion_14_run_sh_sends_the_rover_token_when_the_board_has_one(tmp_path):
     tok = "rvr_" + "C" * 43
-    r = _run_sh_metrics(tmp_path, f'export ROVER_TOKEN="{tok}"\r\n')
+    r = _run_sh_metrics(tmp_path, f'export ROVER_TOKEN="{tok}"  \r\n')
     assert r.returncode == 0, r.stderr
     assert f"M={tok}\n" in r.stdout
     assert r.stdout.endswith("0\n")                          # read, never exported
@@ -507,6 +518,16 @@ def test_criterion_14_run_sh_sends_the_rover_token_when_the_board_has_one(tmp_pa
     (tmp_path / "c").mkdir()
     r = _run_sh_metrics(tmp_path / "c", f"ROVER_TOKEN={tok}\n", mode=0o644)
     assert r.returncode != 0 and "chmod 600" in r.stderr
+
+
+@pytest.mark.parametrize("text", ["rvr_" + "C" * 43 + "\n", "ROVER_TOKEN=rvr_" + "C" * 42 + "\n",
+                                  "ROVER_TOKEN=rvr_" + "C" * 43 + " # board 1\n", ""])
+def test_run_sh_refuses_a_token_file_it_cannot_read(tmp_path, text):
+    """Review: a bare token, a cut one or a trailing note would have fallen
+    back to the walks secret, or gone out malformed, and lost every row."""
+    r = _run_sh_metrics(tmp_path, text)
+    assert r.returncode == 1 and "holds no ROVER_TOKEN=rvr_" in r.stderr
+    assert "M=" not in r.stdout
 
 
 def test_the_metrics_unit_reads_the_rover_token_by_default(tmp_path):

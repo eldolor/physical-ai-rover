@@ -88,7 +88,16 @@ ROVER_TOKEN_FILE="$HOME/.vision-picar-rover-token"
 ROVER_TOKEN=
 if [ -f "$ROVER_TOKEN_FILE" ]; then
   owner_only "$ROVER_TOKEN_FILE"
-  ROVER_TOKEN="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}ROVER_TOKEN=//p' "$ROVER_TOKEN_FILE" | tail -1 | tr -d "\"' \r")"
+  # The last ROVER_TOKEN= line; surrounding whitespace and one pair of outer
+  # quotes dropped, as tools/jetson/hw_metrics.py read_secret does.
+  ROVER_TOKEN="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}ROVER_TOKEN=//p' "$ROVER_TOKEN_FILE" \
+    | tail -1 | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/^"\(.*\)"$/\1/; s/^'"'"'\(.*\)'"'"'$/\1/')"
+  # A file that is there but holds no token is a mistake to see, not a reason
+  # to fall back to the walks secret and lose every row with a 401 (review).
+  if ! printf '%s' "$ROVER_TOKEN" | grep -qE '^rvr_[A-Za-z0-9_-]{43}$'; then
+    echo "$ROVER_TOKEN_FILE holds no ROVER_TOKEN=rvr_... line of the right shape -- re-copy it from tools/fleet/fleet.py enrol --out" >&2
+    exit 1
+  fi
 fi
 export METRICS_SECRET="${ROVER_TOKEN:-${WALKS_SECRET:-}}"
 # 3.46: each mission's object inventory (labels and map positions, never an
