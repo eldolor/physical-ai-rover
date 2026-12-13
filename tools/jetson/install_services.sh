@@ -32,10 +32,10 @@ owner_only "$HOME/.vision-picar-local-secrets"      # Y19 item 5: 600, as run.sh
 # 3.380.G criterion 14: a board holds its rover token and nothing of the
 # owner's. The walks secret (it reads and deletes every recording) and the
 # fleet admin secret (it enrols and revokes every rover) are refused, in any
-# of the board's secret files or the picar units' drop-ins.
+# of the board's secret files or the picar units and their drop-ins.
 FORBIDDEN_RE='^[[:space:]]*(export[[:space:]]+)?(WALKS_SECRET|WALKS_SHARED_SECRET|FLEET_ADMIN_SECRET)=|Environment=.*(WALKS_SECRET|WALKS_SHARED_SECRET|FLEET_ADMIN_SECRET)='
 UNIT_DIR="${PICAR_UNIT_DIR:-/etc/systemd/system}"   # the suite points it at a stand-in
-HELD="$(grep -lE "$FORBIDDEN_RE" "$HOME"/.vision-picar-* "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
+HELD="$(grep -lE "$FORBIDDEN_RE" "$HOME"/.vision-picar-* "$UNIT_DIR"/picar-*.service "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
 if [ -n "$HELD" ]; then
   echo "refusing: this board holds the walks secret or the fleet admin secret, which only the owner keeps:" >&2
   echo "$HELD" | sed 's/^/  /' >&2

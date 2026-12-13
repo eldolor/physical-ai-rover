@@ -9,8 +9,9 @@ and who the owner is, for the walks service.
 Two credentials, never the same one:
 
 * A rover token, minted per rover by the owner's enrol. The service keeps
-  only its SHA-256, as `fleet/tokens/<sha256>.json` naming the rover, so a
-  lookup is one object read at any fleet size. A request's rover always
+  only its SHA-256, as `fleet/tokens/<sha256>.json` naming the rover, and
+  the rover's record names its current hash; a lookup reads both, two
+  objects at any fleet size. A request's rover always
   comes from its token, never from its body. The token is the only
   credential a board holds for the cloud (decision 6, criterion 14).
 * The owner's admin secret (`FLEET_ADMIN_SECRET` on the walks service),
@@ -60,6 +61,7 @@ TOKEN_RE = re.compile(r"rvr_[A-Za-z0-9_-]{43}")
 ROVER_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 RESERVED = frozenset({"tokens", "rovers"})
 ADMIN_ENV = "FLEET_ADMIN_SECRET"
+ADMIN_MIN_LEN = 16       # as run.sh asks of LOCAL_SECRET: a short one is guessable on a public route
 ROVER_HEADER = "x-rover-token"
 ADMIN_HEADER = "x-fleet-admin-secret"
 
@@ -116,7 +118,7 @@ class S3Registry:
             obj = json.loads(resp["Body"].read())
         except Exception as e:                         # noqa: BLE001 -- a damaged object
             raise FleetError(f"unreadable {key}: {type(e).__name__}") from None
-        return obj if isinstance(obj, dict) else None
+        return _object(key, obj)
 
     def put(self, key: str, obj: dict) -> None:
         try:
@@ -151,7 +153,7 @@ class DirRegistry:
             return None
         except (OSError, ValueError) as e:
             raise FleetError(f"unreadable {key}: {type(e).__name__}") from None
-        return obj if isinstance(obj, dict) else None
+        return _object(key, obj)
 
     def put(self, key: str, obj: dict) -> None:
         p = self._path(key)
@@ -172,6 +174,14 @@ class DirRegistry:
             raise FleetError(type(e).__name__) from None
 
 
+def _object(key: str, obj) -> dict:
+    """A stored object is a JSON object; anything else is damage, which
+    stops enrol, revoke and the lookup (503) rather than reading as absent."""
+    if not isinstance(obj, dict):
+        raise FleetError(f"damaged {key}: not an object")
+    return obj
+
+
 def registry_for(store):
     """The registry beside a walks store: the bucket's root for the S3 store,
     `<root>/.fleet/` for a local one (a dot name is never a walk), else None."""
@@ -190,7 +200,9 @@ def enrol(registry, rover: str, now: Optional[float] = None) -> str:
     """Mint rover's token and return it; the rover's previous token, if any,
     is revoked first. Order: delete the old token's object, write the rover's
     record naming the new hash, then the new token's object. A failure at
-    any point leaves no working token the owner was not given: run it again."""
+    any point leaves no working token the owner was not given: run it again.
+    The lookup also checks the record, so a token object this left behind
+    (two enrols at once) is never live."""
     check_rover(rover)
     now = time.time() if now is None else now
     old = registry.get(_rover_key(rover)) or {}
@@ -219,16 +231,25 @@ def revoke(registry, rover: str, now: Optional[float] = None) -> bool:
 
 
 def rover_for_token(registry, token: str) -> Optional[str]:
-    """The rover a token names, or None. One read; a malformed token never
-    reaches the store."""
+    """The rover a token names, or None. Two reads at any fleet size: the
+    token's object names the rover, and the rover's record must name this
+    token's hash. So a token is live only while it is the rover's current
+    one, whatever two enrols at once, or an enrol cut part way, left behind
+    (review of 3.380.G). A malformed token never reaches the store."""
     if not isinstance(token, str) or not TOKEN_RE.fullmatch(token):
         return None
-    rec = registry.get(_token_key(token_sha(token)))
-    rover = (rec or {}).get("rover")
+    sha = token_sha(token)
+    rover = (registry.get(_token_key(sha)) or {}).get("rover")
     try:
-        return check_rover(rover) if rover is not None else None
+        rover = check_rover(rover) if rover is not None else None
     except HTTPException:
         return None
+    if rover is None:
+        return None
+    current = (registry.get(_rover_key(rover)) or {}).get("token_sha256")
+    if not isinstance(current, str) or not hmac.compare_digest(current, sha):
+        return None
+    return rover
 
 
 # ---------- the two FastAPI dependencies ----------
@@ -254,11 +275,11 @@ def make_require_rover(get_registry):
 
 
 def require_admin(x_fleet_admin_secret: str = Header(default="")) -> None:
-    """The owner's admin secret. Unset or blank on the service: 503, closed.
+    """The owner's admin secret. Unset, blank or short on the service: 503, closed.
     Equal to the walks secret: 503 as well, since a board once held that one."""
     expected = os.environ.get(ADMIN_ENV, "")
-    if not expected.strip():
-        raise HTTPException(503, f"{ADMIN_ENV} is not set on this service")
+    if len(expected.strip()) < ADMIN_MIN_LEN:
+        raise HTTPException(503, f"{ADMIN_ENV} is unset or shorter than {ADMIN_MIN_LEN} characters")
     walks = os.environ.get("APP_SHARED_SECRET", "")
     if walks and hmac.compare_digest(expected.encode("utf-8"), walks.encode("utf-8")):
         raise HTTPException(503, f"{ADMIN_ENV} must differ from the walks secret")

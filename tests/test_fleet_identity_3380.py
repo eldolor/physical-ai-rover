@@ -226,6 +226,8 @@ def test_the_admin_secret_is_closed_when_unset_blank_or_the_walks_one(svc, monke
     assert _admin(client, "enrol", "r1", secret="").status_code == 401
     monkeypatch.setenv("FLEET_ADMIN_SECRET", "   ")
     assert _admin(client, "enrol", "r1", secret="   ").status_code == 503
+    monkeypatch.setenv("FLEET_ADMIN_SECRET", "short-15-chars!")
+    assert _admin(client, "enrol", "r1", secret="short-15-chars!").status_code == 503
     monkeypatch.delenv("FLEET_ADMIN_SECRET")
     assert _admin(client, "enrol", "r1", secret="").status_code == 503
     monkeypatch.setenv("FLEET_ADMIN_SECRET", WALKS)
@@ -282,6 +284,47 @@ def test_enrol_order_leaves_no_token_the_owner_was_not_given(tmp_path):
     assert fr.rover_for_token(reg, new) == "r1"
 
 
+def test_two_enrols_at_once_leave_one_live_token(tmp_path):
+    """Review of 3.380.G: both read the same record, both write; only the
+    token the record names works, and a revoke ends the rover outright."""
+    reg = fr.DirRegistry(tmp_path)
+    fr.enrol(reg, "r1")
+    stale = reg.get("fleet/rovers/r1.json")
+
+    class Racing(fr.DirRegistry):
+        def get(self, key):
+            return dict(stale) if key == "fleet/rovers/r1.json" else super().get(key)
+    a = fr.enrol(Racing(tmp_path), "r1")
+    b = fr.enrol(Racing(tmp_path), "r1")
+    assert len(list((tmp_path / "fleet" / "tokens").iterdir())) == 2   # a's object was left behind
+    assert [fr.rover_for_token(reg, t) for t in (a, b)] == [None, "r1"]
+    fr.revoke(reg, "r1")
+    assert [fr.rover_for_token(reg, t) for t in (a, b)] == [None, None]
+
+
+@pytest.mark.parametrize("damage", [b"[]", b'"x"', b"{cut"])
+def test_a_damaged_rover_record_stops_enrol_and_the_lookup(svc, damage):
+    client, s3 = svc
+    tok = _enrol(client, "r1")
+    s3.objects["fleet/rovers/r1.json"] = damage
+    assert _presign(client, tok).status_code == 503
+    assert _admin(client, "enrol", "r1").status_code == 503
+    assert _admin(client, "revoke", "r1").status_code == 503
+
+
+def test_an_unreadable_rollup_store_is_503_not_500(svc, tmp_path, monkeypatch):
+    client, s3 = svc
+    tok = _enrol(client, "r1")
+    real = s3.get_object
+
+    def throttled(Bucket, Key):
+        if Key.startswith("recordings/"):
+            raise RuntimeError("SlowDown")
+        return real(Bucket, Key)
+    monkeypatch.setattr(s3, "get_object", throttled)
+    assert _post_rollup(client, tok, _rollup(tmp_path)).status_code == 503
+
+
 def test_a_local_store_keeps_the_registry_out_of_the_walks(tmp_path):
     from control.walk_store import LocalWalkStore
     store = LocalWalkStore(tmp_path / "walks")
@@ -308,7 +351,11 @@ def _installer(tmp_path, files=None, dropins=None, token_mode=0o600):
         (home / name).write_text(text)
         (home / name).chmod(0o600)
     units = tmp_path / "units"
+    units.mkdir()
     for name, text in (dropins or {}).items():
+        if name.endswith(".service"):
+            (units / name).write_text(text)
+            continue
         d = units / name
         d.mkdir(parents=True)
         (d / "x.conf").write_text(text)
@@ -329,6 +376,8 @@ def _installer(tmp_path, files=None, dropins=None, token_mode=0o600):
     ({".vision-picar-serverless-secrets": "  export WALKS_SHARED_SECRET=w\n"}, None),
     (None, {"picar-backup.service.d": "[Service]\nEnvironment=FLEET_ADMIN_SECRET=a\n"}),
     (None, {"picar-stack.service.d": "[Service]\nEnvironment=\"X=1\" WALKS_SECRET=w\n"}),
+    (None, {"picar-backup.service.d": "[Service]\nEnvironment=\"WALKS_SECRET=w\"\n"}),
+    (None, {"picar-metrics.service": "[Service]\nEnvironment=FLEET_ADMIN_SECRET=a\n"}),
 ])
 def test_criterion_14_the_installer_refuses_a_board_with_an_owners_secret(tmp_path, files, dropins):
     r = _installer(tmp_path, files, dropins)
@@ -429,6 +478,50 @@ def test_the_owner_enrols_into_an_owner_only_file_and_revokes(svc, tmp_path, cap
     assert _presign(client, token).status_code == 200
     assert cli.main(args + ["revoke", "r3"], post=_cli_post(client)) == 0
     assert _presign(client, token).status_code == 401
+
+
+def test_the_owner_never_loses_a_minted_token(svc, tmp_path, capsys, monkeypatch):
+    """Review of 3.380.G: a directory that is not there is refused before
+    anything is minted; a write that fails after the mint prints the token."""
+    client, s3 = svc
+    args = ["--url", "https://walks.example", "--secrets", _admin_file(tmp_path)]
+    assert cli.main(args + ["enrol", "r4", "--out", str(tmp_path / "no" / "tok")],
+                    post=_cli_post(client)) == 1
+    assert "fleet/rovers/r4.json" not in s3.objects
+    capsys.readouterr()
+
+    def full(path, token):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(cli, "write_token", full)
+    assert cli.main(args + ["enrol", "r4", "--out", str(tmp_path / "tok")], post=_cli_post(client)) == 1
+    token = capsys.readouterr().out.strip()
+    assert _presign(client, token).status_code == 200
+
+
+def test_the_owner_command_never_follows_a_redirect(tmp_path):
+    """Review: a redirect would carry the admin secret to another host."""
+    got = []
+
+    class _Redirect(BaseHTTPRequestHandler):
+        def do_POST(self):
+            got.append((self.path, self.headers.get("x-fleet-admin-secret")))
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST                 # urllib turns a 302'd POST into a GET
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), _Redirect)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(cli.FleetCommandError, match="HTTP 302"):
+            cli.http_post(f"http://127.0.0.1:{srv.server_port}/metrics/fleet/revoke", ADMIN, {"rover": "r1"})
+    finally:
+        srv.shutdown()
+    assert got == [("/metrics/fleet/revoke", ADMIN)]
 
 
 def test_the_owner_command_refuses_plain_http_and_a_shared_secret_file(svc, tmp_path):

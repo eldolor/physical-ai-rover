@@ -103,17 +103,25 @@ def test_a_store_failure_is_retried_not_rejected(tmp_path, monkeypatch):
 
 
 def test_the_rover_token_gates_it(admin, tmp_path):
-    """3.380.G: the post takes the rover token; the walks secret alone, or
-    a made-up token, is refused."""
+    """3.380.G: the post takes the rover token, and a made-up one is refused.
+    Until 3.380.E the walks secret is taken too, stored with no rover, so a
+    walks deploy before the live board is enrolled keeps its rollups."""
     client, store = admin
     body = json.dumps(_closed(tmp_path))
-    walks = client.post("/metrics/hw-rollups", content=body,
-                        headers={"x-app-secret": SECRET, "content-type": "application/json"})
-    assert walks.status_code == 401
+
+    def walks(secret):
+        return client.post("/metrics/hw-rollups", content=body,
+                           headers={"x-app-secret": secret, "content-type": "application/json"})
     assert _post(client, json.loads(body), token="rvr_" + "A" * 43).status_code == 401
     assert _post(client, json.loads(body), token="wrong").status_code == 401
+    assert walks("wrong").status_code == 401
     assert store.list_names("metrics-hw-mission") == []
+    assert walks(SECRET).status_code == 200
+    name = "20261210T024355.812267Z-Running_shoes.json"
+    assert store.read_json("metrics-hw-mission", name)["rover"] is None
     assert _post(client, json.loads(body)).status_code == 200
+    assert store.read_json("metrics-hw-mission", name)["rover"] == "jetson"
+    assert walks(SECRET).status_code == 409          # the owner's post never replaces a rover's
 
 
 def test_bad_bodies_are_refused(admin, tmp_path):
