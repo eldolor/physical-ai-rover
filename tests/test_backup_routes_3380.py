@@ -413,7 +413,7 @@ def test_the_board_writes_manifests_the_route_takes(api, tmp_path):
         sha = s3.blob(name.encode())
         b.ledger.seen(name, "/x", len(name), i, 0o640)
         b.ledger.mark(name, bk.SENT, sha256=sha)
-    b.ledger.db.execute("UPDATE files SET state=? WHERE remote=?", (bk.ARCHIVED, names[3]))   # 3.380.F
+    b.ledger.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote=?", (bk.ARCHIVED, names[3]))  # 3.380.F
     assert b.write_manifest(str(tmp_path / "m.gz"))["files"] == len(names)
     r = _snapshot(client, s3, (tmp_path / "m.gz").read_bytes())
     assert r.status_code == 200, r.text

@@ -542,10 +542,11 @@ since `named_first` by the service's dates up to the latest snapshot
 its directory lets the uploader unlink (`os.access`, so a read-only or
 root-owned directory is never hashed for nothing); its bytes hash to the
 stored blob once more; and the presign route answers `have` for that blob
-now (one call a batch of 100: the route HEADs each blob with its length
-and checksum, where the snapshot route trusts the last snapshot's names
-for up to a week). A blob not held keeps its file, which is set `pending`
-and sent again at once; no answer ends the pass until the next. A 409 or
+now (one call a batch of 100, before any hashing: the route HEADs each blob
+with its length and checksum, where the snapshot route trusts the last
+snapshot's names for up to a week). A blob not held keeps its file, which
+is set `pending` and sent again at once; no answer waits 15 min
+(`free_retry_at`) and a refusal ends the pass until the next snapshot. A 409 or
 422 on the snapshot ends any free pass still due. Other bytes behind the stored size and mtime are
 kept and set `pending`, so they go up as a new version. Rows are marked
 `archived` and committed a batch of up to 100 at a time before any unlink,
@@ -558,7 +559,8 @@ archived file with a sixth element, `"archived"`, at the SHA-256, size,
 mtime and mode it was stored with: `[path, sha256, size, mtime_ns, mode,
 "archived"]`, the sixth element exactly that string (a row without it is a
 file on the board). A restore (3.380.I) fetches an archived row only with
-`--archived`. A freed file back on the board with that
+`--archived`. The flag comes from `archived_at`, not the state, so a freed
+version stays marked while a newer file at its path waits to be stored. A freed file back on the board with that
 size and mtime (a restore with `--archived`) is `sent` again with `sent_at`,
 `named_sha` and `named_first` reset, so both clocks start again and it is
 kept another 30 days; one with other bytes is `pending`, and the manifest
@@ -569,7 +571,10 @@ stored clears it). A 409 naming an archived file's blob makes the row
 `gone`, since no copy is left to send (its owner forgot it, 3.380.J),
 unless a copy of the same bytes on the board is pending and sends the blob
 again: then the row stays `archived` and the snapshot's hold waits for that
-copy. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
+copy. A row made `gone` this way keeps its hash and `archived_at`, and is
+`archived` again when any copy stores that blob later (a copy rejected at
+the 409 and requeued since). A ledger with `archived` rows from before
+`archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
 files and bytes.
 `tests/test_board_backup_3380.py` (against the real walks app over HTTP on
 a fake S3), `tests/test_board_free_3380.py` (3.380.F, with a fake board
@@ -741,7 +746,12 @@ and are not repeated here. These are the implementation gaps:
   writes after the unlink writes to a deleted inode, and that data is lost;
   so is a file renamed over the path between the last `lstat` and the
   unlink. 3.380.E checks that no service keeps such a handle in a root it
-  marks `free`. The 60 s budget is checked before each file is
+  marks `free`. `NEVER_FREE` and the refusal of `free` go by root label
+  and top-level name: a root labelled otherwise, or a store moved by its
+  environment variable (`INVENTORY_DIR`, `SCHEDULE_DIR` and the like), is
+  not protected, so 3.380.E names the roots with that in mind. A lost blob
+  found by the free pass while a copy is pending can make the next
+  snapshot a 409 until the copy is stored (a stall, never a loss). The 60 s budget is checked before each file is
   hashed, so one large recording can hold the uploader's loop past it
   (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
