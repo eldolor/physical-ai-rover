@@ -96,6 +96,7 @@ WORKERS = 4
 BATCH = 100                              # fleet_routes.RESTORE_BATCH
 URL_FRESH_S = 600.0                      # of a presigned GET's 900 s
 URL_LIFE_S, URL_MARGIN_S = 900.0, 120.0  # fleet_routes.RESTORE_EXPIRES_S; a download's head start
+URL_RETRY_S = 30.0                       # between refetches that fail, while the old URLs live
 MAX_MANIFEST_GZ = 64 * 1024 ** 2         # backup_routes' caps
 MAX_MANIFEST_RAW = 512 * 1024 ** 2
 MAX_LINE = bk.MAX_PATH + 256
@@ -341,17 +342,21 @@ class Urls:
         self.api, self.shas, self.lock = api, list(shas), threading.Lock()
         self.urls, self.at = api.fetch(self.shas), time.monotonic()
         self.error: Optional[RestoreError] = None
+        self.retry_at = 0.0                            # after a failed refetch, the old URLs until then
 
     def get(self, sha: str) -> str:
         with self.lock:
             if self.error is not None:
                 raise self.error                       # one failed refetch fails the batch once, not each file
-            if time.monotonic() - self.at > URL_FRESH_S:
+            now = time.monotonic()
+            alive = now - self.at < URL_LIFE_S - URL_MARGIN_S
+            if now - self.at > URL_FRESH_S and not (alive and now < self.retry_at):
                 try:
                     self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
                 except RestoreError as e:
-                    if time.monotonic() - self.at < URL_LIFE_S - URL_MARGIN_S:
-                        return self.urls[sha]          # the old URLs still live: use them, ask again next time
+                    if alive:                          # the old URLs still live: use them, ask again later
+                        self.retry_at = now + URL_RETRY_S
+                        return self.urls[sha]
                     self.error = e
                     raise
             return self.urls[sha]
@@ -367,8 +372,11 @@ def uploader_ids(state_dir: str, user: Optional[str] = None) -> tuple:
         try:
             pw = pwd.getpwuid(int(user)) if user.isdigit() else pwd.getpwnam(user)
             uid, gid = pw.pw_uid, pw.pw_gid
-        except (KeyError, ValueError):
-            say(f"the unit's User={user} is no user here: the state directory's owner is taken")
+        except (KeyError, ValueError, OverflowError):
+            if user.isdigit() and int(user) < 2 ** 32:
+                uid = gid = int(user)                  # systemd runs a bare uid as it is
+            else:
+                say(f"the unit's User={user} is no user here: the state directory's owner is taken")
     groups = {gid}
     try:
         groups |= set(os.getgrouplist(pwd.getpwuid(uid).pw_name, gid))
