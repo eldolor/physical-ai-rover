@@ -521,7 +521,12 @@ def main(argv=None) -> int:
     ap.add_argument("--seconds", type=float, default=14400.0)
     ap.add_argument("--houses", default=",".join(HOUSES))
     ap.add_argument("--no-perception", action="store_true")
+    ap.add_argument("--only", default="", help="HOUSE/TARGET: run just that pair (3.342.B, a known miss)")
     a = ap.parse_args(argv)
+    if a.only:
+        h, _, t = a.only.rpartition("/")
+        TARGETS[h] = (t,)
+        a.houses = h
     houses = tuple(h for h in a.houses.split(",") if h)
     unknown = [h for h in houses if h not in TARGETS]
     if unknown:
