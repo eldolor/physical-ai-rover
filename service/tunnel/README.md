@@ -37,7 +37,8 @@ mission in flight; the phone reports a bare "Load failed".
 |---|---|---|
 | `LOCAL_SECRET` (from `~/.vision-picar-local-secrets`) | none; required, 16+ characters | Exported as `APP_SHARED_SECRET` (gates both servers) and `ROBOT_SHARED_SECRET` (the brain calling the robot) |
 | `VISION_SECRET` (from the same file) | empty | Exported as `VISION_SHARED_SECRET`. Empty: the cloud answers 401 and the brain runs offline |
-| `WALKS_SECRET` (from `~/.vision-picar-serverless-secrets`, optional) | empty | Exported as `METRICS_SECRET` |
+| `ROVER_TOKEN` (from `~/.vision-picar-rover-token`, mode 600, optional) | empty | 3.380.G: read, never exported itself, and passed as `METRICS_SECRET`, so the brain posts each mission's metrics row with the rover token (`x-rover-token`). A file whose last `ROVER_TOKEN=` line is not `rvr_` and 43 URL-safe characters stops `run.sh` |
+| `WALKS_SECRET` (from `~/.vision-picar-serverless-secrets`, optional) | empty | Exported as `METRICS_SECRET` only when there is no rover-token file; transitional until 3.380.E, and `install_services.sh` refuses a board that holds it |
 | `VISION_URL` | a hard-coded CloudFront URL | The deployed vision service. `METRICS_URL` defaults to it |
 | `INVENTORY_BUCKET` | looked up from the recordings stack's CloudFormation export; if the lookup fails it is left unset | Where each mission's object inventory goes. Set but empty means local only |
 | `ROBOT_MODE` | `sim` | `sim`, `teleop` or `hardware` |

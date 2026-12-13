@@ -10,8 +10,10 @@
 #   picar-metrics `tools/jetson/hw_metrics.py` (3.366): the board's hardware
 #                 metrics, a row a second, into ~/hw-metrics/
 #   picar-backup  `tools/jetson/backup.py` (3.380): store-and-forward backup of
-#                 recordings, hw-metrics, rotated logs and maps to S3, through
-#                 the walks API; /etc/logrotate.d/picar rotates the service logs
+#                 recordings, hw-metrics, rotated logs, maps and the picar-*
+#                 units and drop-ins (`config`) to S3, through the walks API
+#                 with the rover token; /etc/logrotate.d/picar rotates the
+#                 service logs
 #   picar-local-vlm   service/local_vlm (3.80.B): enabled at boot since 3.108
 #                 (the user, 2026-10-26); picar-stack points the brain at it.
 #                 Needs ~/.vision-picar-local-vlm.env (README.md section 5).
@@ -47,6 +49,17 @@ if [ -f "$HOME/.vision-picar-rover-token" ]; then
   owner_only "$HOME/.vision-picar-rover-token"
 else
   echo "WARNING: no ~/.vision-picar-rover-token: rollups and backups wait on the board until it is enrolled"
+fi
+# 3.380.H: picar-backup sends the picar-* units and drop-ins (the `config`
+# root) but refuses one that assigns a secret-looking variable (decision 5:
+# secrets are never in a backup). Named here, so it is moved to a file under
+# ~ (EnvironmentFile=) rather than found missing from a restore.
+SECRET_ASSIGN_RE='^[^#;]*[A-Za-z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY)[A-Za-z0-9_]*[[:space:]]*='
+UNSENT="$(grep -liE "$SECRET_ASSIGN_RE" "$UNIT_DIR"/picar-*.service "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
+if [ -n "$UNSENT" ]; then
+  echo "WARNING: these assign a secret-looking variable, so picar-backup never sends them" \
+       "(move the value to a mode-600 file under ~ and name it with EnvironmentFile=):" >&2
+  echo "$UNSENT" | sed 's/^/  /' >&2
 fi
 command -v ngrok >/dev/null || { echo "ngrok is not installed"; exit 1; }
 # Not under another session's bench (3.108 review): this restarts the stack,

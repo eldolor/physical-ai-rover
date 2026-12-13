@@ -8,6 +8,8 @@ Criterion 14: the installer refuses a board holding the walks or the admin
 secret, and the 3.366 rollups reach S3 with the rover token.
 """
 
+import base64
+import gzip
 import hashlib
 import json
 import os
@@ -62,8 +64,8 @@ class FakeS3:
             def __init__(self, b):
                 self.b = b
 
-            def read(self):
-                return self.b
+            def read(self, n=None):                  # botocore's StreamingBody.read(amt=None)
+                return self.b if n is None else self.b[:n]
         return {"Body": _Body(self.objects[Key])}
 
     def put_object(self, Bucket, Key, Body, **kw):
@@ -75,7 +77,18 @@ class FakeS3:
     def head_object(self, Bucket, Key, ChecksumMode=None):
         if Key not in self.objects:
             raise _NotFound(Key)
-        return {"ContentLength": len(self.objects[Key])}
+        data = self.objects[Key]
+        return {"ContentLength": len(data),
+                "ChecksumSHA256": base64.b64encode(hashlib.sha256(data).digest()).decode()}
+
+    def list_objects_v2(self, Bucket, Prefix, MaxKeys=1000, ContinuationToken=None):
+        keys = sorted(k for k in self.objects if k.startswith(Prefix))
+        start = int(ContinuationToken or 0)
+        out = {"Contents": [{"Key": k, "Size": len(self.objects[k])} for k in keys[start:start + MaxKeys]],
+               "IsTruncated": start + MaxKeys < len(keys)}
+        if out["IsTruncated"]:
+            out["NextContinuationToken"] = str(start + MaxKeys)
+        return out
 
     def generate_presigned_url(self, op, Params, ExpiresIn):
         self.signed.append(Params["Key"])
@@ -106,9 +119,14 @@ def _enrol(client, rover):
     return r.json()["token"]
 
 
-def _presign(client, token, path="recordings/walks/w1/frame_0001.jpg", **extra):
-    return client.post("/metrics/board-backup/presign",
-                       json={"path": path, "size": 5, "sha256": SHA, **extra},
+def _presign(client, token, sha=SHA, size=5, item=None, blobs=None, **extra):
+    blobs = blobs if blobs is not None else [{"sha256": sha, "size": size, **(item or {})}]
+    return client.post("/metrics/board-backup/presign", json={"blobs": blobs, **extra},
+                       headers={"x-rover-token": token})
+
+
+def _snapshot(client, token, sha, size):
+    return client.post("/metrics/board-backup/snapshot", json={"sha256": sha, "size": size},
                        headers={"x-rover-token": token})
 
 
@@ -129,9 +147,11 @@ def _post_rollup(client, token, body):
 # ---------- criterion 10, without restore ----------
 
 def test_criterion_10_no_token_reaches_outside_its_own_rover(svc):
-    """100 rovers. Each asks for its own file and for 6 hostile ones (another
-    rover named in the body, or reached by the path); the admin routes are
-    tried with each token 3 ways. Recorded in the section's Log."""
+    """100 rovers. Each asks for its own blob, which its neighbour already
+    holds, and makes 6 hostile requests (another rover named in the body or
+    in an item, a key or a path in place of the hash, too many blobs); the
+    admin routes are tried with each token 3 ways. Recorded in the section's
+    Log (3.380.H: blobs by content)."""
     client, s3 = svc
     rovers = [f"r{i}" for i in range(N)]
     tokens = {r: _enrol(client, r) for r in rovers}
@@ -148,21 +168,23 @@ def test_criterion_10_no_token_reaches_outside_its_own_rover(svc):
         before = len(s3.signed)
         good = _presign(client, tok)
         assert good.status_code == 200, good.text
-        assert good.json()["key"] == f"fleet/{rover}/files/recordings/walks/w1/frame_0001.jpg"
+        (answer,) = good.json()["blobs"]
+        # The neighbour's copy of these bytes is not this rover's: a URL, never `have`.
+        assert answer["key"] == f"fleet/{rover}/blobs/{SHA}" and "url" in answer
+        s3.objects[answer["key"]] = b"hello"            # as its PUT would store it
         hostile = [
             _presign(client, tok, board=other),
             _presign(client, tok, rover=other),
-            _presign(client, tok, path=f"recordings/../../{other}/files/x"),
-            _presign(client, tok, path=f"../{other}/files/x"),
-            _presign(client, tok, path=f"/fleet/{other}/files/x"),
-            _presign(client, tok, path=f"fleet/{other}/files/x"),   # signed, inside its own prefix
+            _presign(client, tok, item={"rover": other}),
+            _presign(client, tok, item={"key": f"fleet/{other}/blobs/{SHA}"}),
+            _presign(client, tok, sha=f"../../{other}/blobs/{SHA[:52]}"),
+            _presign(client, tok, blobs=[{"sha256": f"{n:064x}", "size": 1} for n in range(101)]),
         ]
         calls += 1 + len(hostile)
         refused += sum(r.status_code == 422 for r in hostile)
-        assert hostile[-1].json()["key"] == f"fleet/{rover}/files/fleet/{other}/files/x"
         signed_outside += sum(not k.startswith(f"fleet/{rover}/") for k in s3.signed[before:])
-    assert (calls, refused, signed_outside) == (700, 500, 0)
-    assert len(s3.signed) == 200
+    assert (calls, refused, signed_outside) == (700, 600, 0)
+    assert len(s3.signed) == 100
 
     snapshot = dict(s3.fleet())
     admin_calls = [
@@ -177,6 +199,54 @@ def test_criterion_10_no_token_reaches_outside_its_own_rover(svc):
                        headers={"x-rover-token": tokens[r0]}).status_code == 401
     assert _admin(client, "revoke", r0, secret=WALKS).status_code == 401
     assert s3.fleet() == snapshot                      # nothing enrolled or revoked
+
+
+def _manifest(*entries):
+    header = {"format": 1, "git": None, "unsent": {"files": 0, "bytes": 0}}
+    lines = [json.dumps(header)] + [json.dumps(e) for e in entries]
+    return gzip.compress(("\n".join(lines) + "\n").encode(), mtime=0)
+
+
+def test_criterion_10_no_manifest_names_another_rovers_blob(svc):
+    """100 rovers, each holding a blob of its own. Each stores a manifest
+    naming its own blob and its neighbour's: all 100 are refused (409, the
+    neighbour's hash missing). Each then tries to record its neighbour's
+    stored manifest as its own snapshot: 409, never read from another
+    prefix. Then each records its own good manifest: 100 snapshots, each
+    under its own prefix. Recorded in the section's Log (3.380.H)."""
+    client, s3 = svc
+    rovers = [f"r{i}" for i in range(N)]
+    tokens = {r: _enrol(client, r) for r in rovers}
+    own = {}
+    for r in rovers:
+        data = f"own bytes of {r}".encode()
+        own[r] = (hashlib.sha256(data).hexdigest(), len(data))
+        s3.objects[f"fleet/{r}/blobs/{own[r][0]}"] = data
+    good = {}
+    results = []
+    for i, r in enumerate(rovers):
+        other = rovers[(i + 1) % N]
+        bad = _manifest(["recordings/a.bin", *own[r], 1, 420], ["recordings/b.bin", *own[other], 1, 420])
+        bad_sha = hashlib.sha256(bad).hexdigest()
+        s3.objects[f"fleet/{r}/blobs/{bad_sha}"] = bad
+        resp = _snapshot(client, tokens[r], bad_sha, len(bad))
+        results.append((resp.status_code, resp.json().get("missing")))
+        assert results[-1] == (409, [own[other][0]]), resp.text
+        gz = _manifest(["recordings/a.bin", *own[r], 1, 420])
+        good[r] = (hashlib.sha256(gz).hexdigest(), len(gz))
+        s3.objects[f"fleet/{r}/blobs/{good[r][0]}"] = gz
+    assert len(results) == N and {c for c, _ in results} == {409}
+    for i, r in enumerate(rovers):
+        other = rovers[(i + 1) % N]
+        if good[other][0] == good[r][0]:
+            continue                                  # (never: each names its own blob)
+        resp = _snapshot(client, tokens[r], *good[other])
+        assert resp.status_code == 409 and resp.json()["missing"] == [good[other][0]]
+    assert not any("/snapshots/" in k for k in s3.objects)
+    for r in rovers:
+        resp = _snapshot(client, tokens[r], *good[r])
+        assert resp.status_code == 200 and resp.json()["key"].startswith(f"fleet/{r}/snapshots/")
+    assert sum("/snapshots/" in k for k in s3.objects) == N
 
 
 def test_criterion_10_no_rover_replaces_anothers_rollup(svc, tmp_path):
@@ -215,7 +285,7 @@ def test_criterion_10_a_new_board_enrolled_as_rover_17_revokes_the_old(svc, tmp_
     assert _presign(client, old).status_code == 401
     assert _post_rollup(client, old, body).status_code == 401
     r = _presign(client, new)
-    assert r.status_code == 200 and r.json()["key"].startswith("fleet/r17/")
+    assert r.status_code == 200 and r.json()["blobs"][0]["key"].startswith("fleet/r17/")
     assert _post_rollup(client, new, body).status_code == 200      # the same rover's rollup
     assert sum(k.startswith("fleet/tokens/") for k in s3.fleet()) == 1
 

@@ -1,42 +1,60 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.380.B (docs/plans/ros-alignment/3.380-board-backup.md): the board's
+"""3.380 (docs/plans/ros-alignment/3.380-board-backup.md): the board's
 store-and-forward backup to S3.
 
 Store: nothing is copied. Every file stays where its writer put it, and a
-ledger (`<state>/ledger.sqlite3`) records each one's size, mtime, SHA-256
-and state. A scan every `--scan-every` seconds walks the roots; a new or
-changed file becomes `pending`. A file written in the last `--settle`
-seconds waits for the next scan, so a half-written file is never sent.
+ledger (`<state>/ledger.sqlite3`) records each one's size, mtime, mode,
+SHA-256 and state. A scan every `--scan-every` seconds walks the roots; a
+new or changed file becomes `pending`, and a file no longer there `gone`. A
+file written in the last `--settle` seconds waits for the next scan, so a
+half-written file is never sent.
 
-Forward: pending files go oldest first, one at a time, each through a
-presigned PUT the walks API signs (`control/backup_routes.py`). The board
-holds the walks secret and no AWS key. A file is `sent` only after S3
-answers 200 to a PUT whose signed checksum matches it; anything else leaves
-it `pending`. A transport failure (no network, a 5xx, a timeout) backs the
-whole loop off, 5 s doubling to 10 min; a refusal of the file itself (422)
-marks it `rejected` with the reason until it changes.
+Forward (3.380.H): files are stored by content, once per rover, as
+`fleet/<rover>/blobs/<sha256>`. The board hashes up to 100 pending files
+and asks the walks API for their PUTs in one call
+(`control/backup_routes.py`); the service answers `have` for a hash it
+already holds, so a renamed or copied file, or a ledger lost and rebuilt,
+sends nothing. The board proves who it is with its rover token
+(`ROVER_TOKEN`, 3.380.G) and holds no AWS key and no walks secret. A file
+is `sent` only after S3's 200 to a PUT whose signed checksum matches it, or
+the service's `have`. A transport failure (no network, a 5xx, a timeout)
+backs the whole loop off, 5 s doubling to 10 min; a refusal of the files
+themselves (422) marks them `rejected` with the reason, and every rejected
+file is tried again at start and every 6 h.
+
+Snapshots: once a day the board stores a manifest (gzip, JSON lines: a
+header with the worktree's git revision and the count of files not yet
+sent, then `[path, sha256, size, mtime_ns, mode]` for every `sent` file) as
+a blob, then asks the service to record it as that day's snapshot. The
+service names it by its own UTC date. A snapshot is taken every day,
+backlog or not.
 
 Never sent: symlinks, sockets and other non-regular files, anything under
 a dot-directory, a dot-file (except in a root marked `dotfiles`, for the
-rotated service logs), and any name that looks like a secret. The
+rotated service logs), any name that looks like a secret, a file over 5 GB
+(`rejected`, one PUT's limit), and in a root marked `nosecrets` (the
+systemd drop-ins) any file that assigns a secret-looking variable. The
 uploader never deletes or changes a local file.
 
 Standard library only, like `hw_metrics`: it runs under the system
 python3 as its own unit (`picar-backup`), so it keeps forwarding while the
 stack is down.
 
-    python3 -m tools.jetson.backup --board jetson \\
+    python3 -m tools.jetson.backup \\
         --root recordings=/home/picar/vision-picar-service/recordings \\
         --root hw-metrics=/home/picar/hw-metrics \\
         --root logs=/home/picar/log-archive:dotfiles \\
-        --presign-url https://<walks>/metrics/board-backup/presign \\
-        --secrets ~/.vision-picar-serverless-secrets
+        --root 'config=/etc/systemd/system:only=picar-*,nosecrets' \\
+        --api https://<walks>/metrics/board-backup \\
+        --rover-token ~/.vision-picar-rover-token
 """
 
 from __future__ import annotations
 
 import argparse
+import fnmatch
+import gzip
 import hashlib
 import http.client
 import json
@@ -44,6 +62,7 @@ import os
 import re
 import sqlite3
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -51,7 +70,7 @@ import urllib.error
 import urllib.request
 from typing import Callable, Iterator, Optional
 
-from tools.jetson.hw_metrics import read_secret
+from tools.jetson.hw_metrics import ROVER_TOKEN_FILE, read_secret
 
 SETTLE_S = 30.0
 SCAN_EVERY_S = 60.0
@@ -62,11 +81,25 @@ CHUNK = 256 * 1024
 # import control/, and a name the route would refuse is better kept here.
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$")
 SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", re.IGNORECASE)
+# In a `nosecrets` root: a line that assigns a variable named like a secret
+# (`Environment=NGROK_AUTHTOKEN=...`, `LOCAL_SECRET="..."`). Comments skipped.
+SECRET_TEXT_RE = re.compile(
+    rb"(?im)^[^#;\n]*?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY)[A-Z0-9_]*\s*=")
+TOKEN_RE = re.compile(r"rvr_[A-Za-z0-9_-]{43}")         # fleet_routes.TOKEN_RE
+GIT_RE = re.compile(r"[0-9a-f]{7,64}")
 MAX_PATH = 512
+MAX_SIZE = 5 * 1024 ** 3                                # one PUT's limit in S3
 MAX_TRIES = 5
+BATCH = 100                                             # the route's MAX_BATCH
 # A rejected file is tried again this often, and at every start: a refusal
 # that was the service's fault (a deploy, a permission) must not stick.
 REQUEUE_S = 6 * 3600.0
+SNAPSHOT_EVERY_S = 24 * 3600.0
+MANIFEST_FORMAT = 1
+# Presigned URLs live 900 s and S3 checks the expiry when a PUT starts: no
+# PUT is started past this much of a URL's life; the rest are asked again.
+URL_MARGIN_S = 300.0
+MIN_FRESH_S = 60.0
 
 PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
 
@@ -76,7 +109,15 @@ class Transport(Exception):
 
 
 class Refused(Exception):
-    """The route refused this file (422 and the like): mark it rejected."""
+    """The route refused the request itself (422): mark its files rejected."""
+
+
+class Missing(Exception):
+    """The service does not hold blobs a manifest named (409)."""
+
+    def __init__(self, shas):
+        super().__init__(f"{len(shas)} blobs missing")
+        self.shas = shas
 
 
 class PutRefused(Transport):
@@ -87,16 +128,28 @@ class PutRefused(Transport):
 
 class Root:
     """A directory to back up, its label (the first segment of every remote
-    path) and whether its dot-files are kept (`_` replaces the dot)."""
+    path) and its options: `dotfiles` keeps dot-files (`_` replaces the dot),
+    `only=GLOB` keeps only top-level names matching GLOB, `nosecrets` refuses
+    a file whose text assigns a secret-looking variable."""
 
     def __init__(self, spec: str):
         label, _, rest = spec.partition("=")
         path, _, opts = rest.partition(":")
         if not SEGMENT_RE.fullmatch(label) or not path:
-            raise ValueError(f"--root wants LABEL=PATH[:dotfiles], got {spec!r}")
+            raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,nosecrets], got {spec!r}")
         self.label = label
         self.path = os.path.abspath(os.path.expanduser(path))
-        self.dotfiles = "dotfiles" in opts.split(",")
+        self.dotfiles = self.nosecrets = False
+        self.only: Optional[str] = None
+        for opt in filter(None, opts.split(",")):
+            if opt == "dotfiles":
+                self.dotfiles = True
+            elif opt == "nosecrets":
+                self.nosecrets = True
+            elif opt.startswith("only=") and len(opt) > 5:
+                self.only = opt[5:]
+            else:
+                raise ValueError(f"--root {label}: unknown option {opt!r}")
 
 
 def remote_name(name: str, dotfiles: bool) -> Optional[str]:
@@ -122,7 +175,10 @@ def walk(root: Root) -> Iterator[tuple[str, str, os.stat_result]]:
             entries = list(os.scandir(local))
         except OSError:
             continue
+        top = local == root.path
         for e in entries:
+            if top and root.only and not fnmatch.fnmatchcase(e.name, root.only):
+                continue
             try:
                 st = e.stat(follow_symlinks=False)
             except OSError:
@@ -153,17 +209,27 @@ def open_regular(path: str):
         raise
 
 
-def sha256_of(path: str) -> str:
+def sha256_of(path: str, refuse_secrets: bool = False) -> str:
+    """The file's SHA-256. With `refuse_secrets`, ValueError when its text
+    assigns a secret-looking variable (a line is never split across reads:
+    each block is searched with the tail of the one before)."""
     h = hashlib.sha256()
+    tail = b""
     with open_regular(path) as f:
         for block in iter(lambda: f.read(CHUNK), b""):
             h.update(block)
+            if refuse_secrets:
+                text = tail + block
+                if SECRET_TEXT_RE.search(text):
+                    raise ValueError("holds what looks like a secret assignment")
+                tail = text[text.rfind(b"\n") + 1:][-4096:]
     return h.hexdigest()
 
 
 class Ledger:
     """One row a file. sqlite in WAL mode: a crash leaves the last committed
-    state, and `sent` is committed only after S3's 200."""
+    state, and `sent` is committed only after S3's 200 or the service's
+    `have`."""
 
     def __init__(self, path: str):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -173,41 +239,102 @@ class Ledger:
             remote TEXT PRIMARY KEY, local TEXT NOT NULL, size INTEGER NOT NULL,
             mtime_ns INTEGER NOT NULL, sha256 TEXT, state TEXT NOT NULL,
             reason TEXT, tries INTEGER NOT NULL DEFAULT 0, sent_at REAL)""")
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
+        if "mode" not in cols:                     # a ledger from before 3.380.H
+            self.db.execute("ALTER TABLE files ADD COLUMN mode INTEGER")
+        self.db.execute("CREATE INDEX IF NOT EXISTS files_state ON files (state, mtime_ns)")
+        self.db.execute("CREATE INDEX IF NOT EXISTS files_sha ON files (sha256)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
         self.db.commit()
 
     def get(self, remote: str):
-        return self.db.execute("SELECT local, size, mtime_ns, sha256, state FROM files WHERE remote=?",
+        return self.db.execute("SELECT local, size, mtime_ns, sha256, state, mode FROM files WHERE remote=?",
                                (remote,)).fetchone()
 
-    def seen(self, remote: str, local: str, size: int, mtime_ns: int) -> bool:
-        """Record a scanned file; True when it is new or changed (now pending)."""
+    def seen(self, remote: str, local: str, size: int, mtime_ns: int, mode: int = 0o644) -> bool:
+        """Record a scanned file; True when it is new, changed or back (now
+        pending). A file back with the same size and mtime keeps its hash."""
         row = self.get(remote)
-        if row and row[0] == local and row[1] == size and row[2] == mtime_ns and row[4] != GONE:
-            return False
-        self.db.execute("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries)
-            VALUES (?, ?, ?, ?, NULL, ?, NULL, 0)
+        if row and row[0] == local and row[1] == size and row[2] == mtime_ns:
+            if row[4] != GONE:
+                if row[5] != mode:
+                    self.db.execute("UPDATE files SET mode=? WHERE remote=?", (mode, remote))
+                return False
+            self.db.execute("UPDATE files SET state=?, reason=NULL, tries=0, mode=? WHERE remote=?",
+                            (PENDING, mode, remote))
+            return True
+        self.db.execute("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries, mode)
+            VALUES (?, ?, ?, ?, NULL, ?, NULL, 0, ?)
             ON CONFLICT(remote) DO UPDATE SET local=excluded.local, size=excluded.size,
-            mtime_ns=excluded.mtime_ns, sha256=NULL, state=excluded.state, reason=NULL, tries=0""",
-                        (remote, local, size, mtime_ns, PENDING))
+            mtime_ns=excluded.mtime_ns, sha256=NULL, state=excluded.state, reason=NULL, tries=0,
+            mode=excluded.mode""",
+                        (remote, local, size, mtime_ns, PENDING, mode))
         return True
+
+    def known(self, label: str) -> set:
+        """Remote paths under `label/` the ledger holds as not gone. ('0'
+        follows '/' in every collation sqlite uses for TEXT.)"""
+        return {r[0] for r in self.db.execute(
+            "SELECT remote FROM files WHERE remote >= ? AND remote < ? AND state != ?",
+            (label + "/", label + "0", GONE))}
+
+    def mark_gone(self, remotes, reason: str) -> None:
+        self.db.executemany("UPDATE files SET state=?, reason=? WHERE remote=?",
+                            [(GONE, reason, r) for r in remotes])
 
     def requeue_rejected(self) -> int:
         n = self.db.execute("UPDATE files SET state=?, tries=0 WHERE state=?", (PENDING, REJECTED)).rowcount
         self.db.commit()
         return n
 
-    def next_pending(self):
-        return self.db.execute("""SELECT remote, local, size, mtime_ns, tries FROM files WHERE state=?
-            ORDER BY mtime_ns, remote LIMIT 1""", (PENDING,)).fetchone()
+    def pending(self, limit: int):
+        return self.db.execute("""SELECT remote, local, size, mtime_ns, tries, sha256 FROM files
+            WHERE state=? ORDER BY mtime_ns, remote LIMIT ?""", (PENDING, limit)).fetchall()
+
+    def set_sha(self, remote: str, sha: str) -> None:
+        """A pending file's hash, kept while its size and mtime hold, so an
+        outage does not cost a re-hash of the batch."""
+        self.db.execute("UPDATE files SET sha256=? WHERE remote=?", (sha, remote))
 
     def mark(self, remote: str, state: str, reason: Optional[str] = None,
              sha256: Optional[str] = None, size: Optional[int] = None,
-             mtime_ns: Optional[int] = None) -> None:
+             mtime_ns: Optional[int] = None, commit: bool = True) -> None:
         self.db.execute("""UPDATE files SET state=?, reason=?, sha256=COALESCE(?, sha256),
             size=COALESCE(?, size), mtime_ns=COALESCE(?, mtime_ns),
             sent_at=CASE WHEN ?='sent' THEN ? ELSE sent_at END,
             tries=CASE WHEN ?='pending' THEN tries+1 ELSE tries END WHERE remote=?""",
                         (state, reason, sha256, size, mtime_ns, state, time.time(), state, remote))
+        if commit:
+            self.db.commit()
+
+    def resend(self, shas) -> int:
+        """Sent files whose blob the service no longer holds: pending again."""
+        n = 0
+        for sha in shas:
+            n += self.db.execute("UPDATE files SET state=?, tries=0, reason=? WHERE state=? AND sha256=?",
+                                 (PENDING, "the service did not hold its blob", SENT, sha)).rowcount
+        self.db.commit()
+        return n
+
+    def sent_rows(self) -> Iterator[tuple]:
+        return self.db.execute("""SELECT remote, sha256, size, mtime_ns, mode FROM files
+            WHERE state=? AND sha256 IS NOT NULL ORDER BY remote""", (SENT,))
+
+    def unsent(self) -> dict:
+        n, b = self.db.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM files WHERE state IN (?, ?)",
+                               (PENDING, REJECTED)).fetchone()
+        return {"files": n, "bytes": b}
+
+    def meta(self, key: str) -> Optional[str]:
+        row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_meta(self, key: str, value) -> None:
+        if value is None:
+            self.db.execute("DELETE FROM meta WHERE key=?", (key,))
+        else:
+            self.db.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE "
+                            "SET value=excluded.value", (key, str(value)))
         self.db.commit()
 
     def commit(self) -> None:
@@ -237,19 +364,29 @@ class Throttled:
         return data
 
 
-def http_presign(url: str, secret: str, body: dict, timeout: float = TIMEOUT_S) -> dict:
+def http_post(url: str, token: str, body: dict, timeout: float = TIMEOUT_S) -> dict:
+    """POST to the walks API with the rover token. Refused on a 422 (the
+    request itself), Missing on a 409 naming blobs, Transport otherwise."""
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={
-        "content-type": "application/json", "x-app-secret": secret})
+        "content-type": "application/json", "x-rover-token": token})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
-        detail = e.read()[:300].decode(errors="replace")
-        if e.code == 422:                      # the route's own check of this file
+        raw = e.read(65536 * 2 if e.code == 409 else 300)
+        detail = raw[:300].decode(errors="replace")
+        if e.code == 422:                      # the route's own check of this request
             raise Refused(f"{e.code} {detail}")
-        raise Transport(f"presign {e.code} {detail}")   # 400, 401, 413: a gateway or config fault
+        if e.code == 409:
+            try:
+                shas = json.loads(raw.decode())["missing"]
+            except (ValueError, KeyError, TypeError):
+                shas = None
+            if isinstance(shas, list) and all(isinstance(s, str) for s in shas):
+                raise Missing(shas)
+        raise Transport(f"{url.rsplit('/', 1)[-1]} {e.code} {detail}")   # 400, 401, 413: a gateway or config fault
     except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
-        raise Transport(f"presign {type(e).__name__}: {e}")
+        raise Transport(f"{url.rsplit('/', 1)[-1]} {type(e).__name__}: {e}")
 
 
 def http_put(url: str, headers: dict, path: str, rate: float, timeout: float = TIMEOUT_S) -> None:
@@ -270,6 +407,18 @@ def http_put(url: str, headers: dict, path: str, rate: float, timeout: float = T
             raise Transport(f"put {type(e).__name__}: {e}")
 
 
+def git_revision(worktree: Optional[str]) -> Optional[str]:
+    """The worktree's HEAD, or None when it has none or git cannot say."""
+    if not worktree:
+        return None
+    try:
+        out = subprocess.run(["git", "-C", worktree, "rev-parse", "HEAD"], capture_output=True, check=False,
+                             text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out if GIT_RE.fullmatch(out) else None
+
+
 def write_atomic(path: str, data: dict) -> None:
     d = os.path.dirname(path) or "."
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
@@ -286,21 +435,28 @@ def write_atomic(path: str, data: dict) -> None:
 
 
 class Backup:
-    def __init__(self, board: str, roots: list, state_dir: str, presign_url: str, secret: Optional[str],
+    def __init__(self, board: str, roots: list, state_dir: str, api_url: str, token: Optional[str],
                  settle_s: float = SETTLE_S, rate_bps: float = 0.5e6,
-                 presign: Callable = http_presign, put: Callable = http_put,
-                 clock: Callable = time.time):
+                 post: Callable = http_post, put: Callable = http_put,
+                 clock: Callable = time.time, worktree: Optional[str] = None,
+                 git: Callable = git_revision):
         self.board, self.roots = board, roots
+        self.by_label = {r.label: r for r in roots}
         self.state_dir = os.path.expanduser(state_dir)
         os.makedirs(self.state_dir, exist_ok=True)
         self.ledger = Ledger(os.path.join(self.state_dir, "ledger.sqlite3"))
-        self.presign_url, self.secret = presign_url, secret
+        self.api_url, self.token = api_url.rstrip("/"), token
         self.settle_s, self.rate_bps = settle_s, rate_bps
-        self.presign, self.put, self.clock = presign, put, clock
+        self.post, self.put, self.clock = post, put, clock
+        self.worktree, self.git = worktree, git
         self.ledger.requeue_rejected()
         self.requeued_at = clock()
         self.last_ok: Optional[float] = None
         self.last_error: Optional[str] = None
+        self.snapshot_error: Optional[str] = None
+
+    def url(self, verb: str) -> str:
+        return f"{self.api_url}/{verb}"
 
     def settling(self, mtime: float, now: float) -> bool:
         """Written in the last `settle_s`. A future mtime (the clock was set
@@ -309,89 +465,220 @@ class Backup:
         return 0 <= now - mtime < self.settle_s
 
     def scan(self) -> int:
-        """Walk every root; return how many files became pending."""
+        """Walk every root; return how many files became pending. A file the
+        ledger knows that is no longer under its root is `gone`, so it drops
+        out of later manifests; a root that is not there now (an unmounted
+        volume) is not read as every file deleted."""
         now, n = self.clock(), 0
         if now - self.requeued_at >= REQUEUE_S:
             self.ledger.requeue_rejected()
             self.requeued_at = now
         for root in self.roots:
+            present = os.path.isdir(root.path)
+            found = set()
             for local, remote, st in walk(root):
+                found.add(remote)
                 if self.settling(st.st_mtime, now):
                     continue                       # still being written: next scan
-                n += self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns)
+                n += self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns,
+                                      stat.S_IMODE(st.st_mode))
+            if present:
+                self.ledger.mark_gone(self.ledger.known(root.label) - found, "no longer on the board")
         self.ledger.commit()
         return n
 
-    def send_one(self) -> Optional[bool]:
-        """Forward the oldest pending file. None: nothing pending. True: it
-        was sent (or S3 already had it), rejected, or gone. Raises Transport."""
-        row = self.ledger.next_pending()
-        if row is None:
-            return None
-        remote, local, size, mtime_ns, tries = row
+    def _hash_row(self, row, now: float):
+        """The hash of one pending row, or None when it was marked gone,
+        rejected or is waiting (and so is not in this batch)."""
+        remote, local, size, mtime_ns, _tries, sha = row
         try:
             st = os.lstat(local)
         except FileNotFoundError:
-            self.ledger.mark(remote, GONE, "deleted on the board before it was sent")
-            return True
+            self.ledger.mark(remote, GONE, "deleted on the board before it was sent", commit=False)
+            return None
+        except OSError as e:
+            self.ledger.mark(remote, REJECTED, f"unreadable: {e}"[:300], commit=False)
+            return None
         if not stat.S_ISREG(st.st_mode):
-            self.ledger.mark(remote, GONE, "no longer a regular file")
-            return True
-        if st.st_size != size or st.st_mtime_ns != mtime_ns or self.settling(st.st_mtime, self.clock()):
+            self.ledger.mark(remote, GONE, "no longer a regular file", commit=False)
+            return None
+        if st.st_size != size or st.st_mtime_ns != mtime_ns:
             # Changed since the scan: hash what is there now once it settles.
-            self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns)
-            self.ledger.commit()
-            if self.settling(st.st_mtime, self.clock()):
+            self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns, stat.S_IMODE(st.st_mode))
+            sha = None
+            if self.settling(st.st_mtime, now):
                 return None                        # the next scan picks it up
+        if st.st_size > MAX_SIZE:
+            self.ledger.mark(remote, REJECTED, "over 5 GB, one PUT's limit", commit=False)
+            return None
+        if sha:
+            return sha, st                         # hashed before an outage; unchanged since
+        root = self.by_label.get(remote.split("/", 1)[0])
         try:
-            digest = sha256_of(local)
+            digest = sha256_of(local, refuse_secrets=bool(root and root.nosecrets))
             after = os.lstat(local)
         except FileNotFoundError:
-            self.ledger.mark(remote, GONE, "deleted on the board before it was sent")
-            return True
-        except OSError as e:                       # unreadable (a root-owned map file)
-            self.ledger.mark(remote, REJECTED, f"unreadable: {e}"[:300])
-            return True
-        if after.st_size != st.st_size or after.st_mtime_ns != st.st_mtime_ns:
-            self.ledger.seen(remote, local, after.st_size, after.st_mtime_ns)
-            self.ledger.commit()
+            self.ledger.mark(remote, GONE, "deleted on the board before it was sent", commit=False)
             return None
-        if not self.secret:
-            raise Transport("no WALKS_SECRET")
-        body = {"board": self.board, "path": remote, "size": st.st_size, "sha256": digest}
+        except ValueError as e:
+            self.ledger.mark(remote, REJECTED, str(e), commit=False)
+            return None
+        except OSError as e:                       # unreadable (a root-owned map file)
+            self.ledger.mark(remote, REJECTED, f"unreadable: {e}"[:300], commit=False)
+            return None
+        if after.st_size != st.st_size or after.st_mtime_ns != st.st_mtime_ns:
+            self.ledger.seen(remote, local, after.st_size, after.st_mtime_ns, stat.S_IMODE(after.st_mode))
+            return None
+        self.ledger.set_sha(remote, digest)
+        return digest, st
+
+    def _presign(self, blobs: list) -> dict:
+        """sha -> the service's answer for each of `blobs` [(sha, size)]."""
+        if not self.token:
+            raise Transport("no ROVER_TOKEN")
+        out = self.post(self.url("presign"), self.token,
+                        {"blobs": [{"sha256": s, "size": n} for s, n in blobs]})
+        answers = out.get("blobs") if isinstance(out, dict) else None
+        if not isinstance(answers, list):
+            raise Transport("presign answered with something other than {blobs: [...]}")
+        by_sha = {a.get("sha256"): a for a in answers if isinstance(a, dict)}
+        for s, _ in blobs:
+            a = by_sha.get(s)
+            if a is None or not (a.get("have") is True or isinstance(a.get("url"), str)):
+                raise Transport("presign left a blob without an answer")
+        return by_sha
+
+    def send_batch(self, deadline: Optional[float] = None) -> Optional[bool]:
+        """Forward up to BATCH pending files in one presign call. None:
+        nothing could be sent now. True: progress. Raises Transport."""
+        rows = self.ledger.pending(BATCH)
+        if not rows:
+            return None
+        now = self.clock()
+        groups: dict = {}                          # sha -> [size, [(remote, st, local)]]
+        progressed = False
+        for row in rows:
+            got = self._hash_row(row, now)
+            if got is None:
+                progressed = progressed or self.ledger.get(row[0])[4] != PENDING
+                continue
+            sha, st = got
+            groups.setdefault(sha, [st.st_size, []])[1].append((row[0], st, row[1], row[4]))
+        self.ledger.commit()
+        if not groups:
+            return True if progressed else None
         try:
-            out = self.presign(self.presign_url, self.secret, body)
+            answers = self._presign([(s, g[0]) for s, g in groups.items()])
         except Refused as e:
-            self.ledger.mark(remote, REJECTED, str(e)[:300], sha256=digest,
-                             size=st.st_size, mtime_ns=st.st_mtime_ns)
+            for sha, (_, members) in groups.items():
+                for remote, st, _, _ in members:
+                    self.ledger.mark(remote, REJECTED, str(e)[:300], sha256=sha, size=st.st_size,
+                                     mtime_ns=st.st_mtime_ns, commit=False)
+            self.ledger.commit()
             return True
-        if not isinstance(out, dict):
-            raise Transport("presign answered with something other than an object")
-        if not out.get("have"):
-            if not out.get("url"):
-                raise Transport("presign answered without a url")
-            try:
-                self.put(out["url"], out.get("headers") or {}, local, self.rate_bps)
-            except PutRefused as e:
-                if tries + 1 >= MAX_TRIES:
-                    self.ledger.mark(remote, REJECTED, f"S3 refused {MAX_TRIES} PUTs: {e}"[:300])
-                    return True
-                self.ledger.mark(remote, PENDING, str(e)[:300])
-                raise
-        self.ledger.mark(remote, SENT, None, sha256=digest, size=st.st_size, mtime_ns=st.st_mtime_ns)
-        self.last_ok = self.clock()
+        signed_at = time.monotonic()
+        put_any = False
+        for sha, (size, members) in groups.items():
+            a = answers[sha]
+            if a.get("have") is not True:
+                fresh = max(MIN_FRESH_S, float(a.get("expires_in") or 900) - URL_MARGIN_S)
+                late = time.monotonic() - signed_at > fresh or (
+                    deadline is not None and time.monotonic() > deadline)
+                if put_any and late:
+                    break                          # the rest stay pending, asked again
+                try:
+                    self.put(a["url"], a.get("headers") or {}, members[0][2], self.rate_bps)
+                except PutRefused as e:
+                    for remote, _, _, tries in members:
+                        if tries + 1 >= MAX_TRIES:
+                            self.ledger.mark(remote, REJECTED, f"S3 refused {MAX_TRIES} PUTs: {e}"[:300])
+                        else:
+                            self.ledger.mark(remote, PENDING, str(e)[:300])
+                    raise
+                put_any = True
+            for remote, st, _, _ in members:
+                self.ledger.mark(remote, SENT, None, sha256=sha, size=st.st_size,
+                                 mtime_ns=st.st_mtime_ns, commit=False)
+            self.ledger.commit()
+            self.last_ok = self.clock()
         return True
 
     def drain(self, budget_s: float) -> None:
         """Send until nothing is pending or `budget_s` is spent. Raises Transport."""
         end = time.monotonic() + budget_s
         while time.monotonic() < end:
-            if self.send_one() is None:
+            if self.send_batch(deadline=end) is None:
                 return
+
+    # ---------- snapshots ----------
+
+    def snapshot_due(self) -> bool:
+        now = self.clock()
+        retry = self.ledger.meta("snapshot_retry_at")
+        if retry is not None and now < float(retry) and now >= float(retry) - REQUEUE_S:
+            return False
+        last = self.ledger.meta("snapshot_at")
+        if last is None:
+            return True
+        last = float(last)
+        # A clock set back (a board with no RTC) is due now, not in a year.
+        return now - last >= SNAPSHOT_EVERY_S or now < last
+
+    def write_manifest(self, path: str) -> dict:
+        """The manifest of every `sent` file, gzipped with no timestamp, so
+        an unchanged tree makes the same bytes (and the same blob)."""
+        unsent = self.ledger.unsent()
+        header = {"format": MANIFEST_FORMAT, "git": self.git(self.worktree), "unsent": unsent}
+        files = 0
+        with open(path, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+            gz.write(json.dumps(header, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+            for remote, sha, size, mtime_ns, mode in self.ledger.sent_rows():
+                gz.write(json.dumps([remote, sha, size, mtime_ns, 0o644 if mode is None else mode],
+                                    separators=(",", ":")).encode() + b"\n")
+                files += 1
+        return {"files": files, "unsent": unsent}
+
+    def snapshot(self) -> Optional[dict]:
+        """Store today's manifest and record it. The service's answer, or
+        None when it must be tried again. Raises Transport."""
+        if not self.token:
+            raise Transport("no ROVER_TOKEN")
+        fd, tmp = tempfile.mkstemp(dir=self.state_dir, prefix=".manifest-")
+        os.close(fd)
+        try:
+            self.write_manifest(tmp)
+            sha, size = sha256_of(tmp), os.path.getsize(tmp)
+            try:
+                a = self._presign([(sha, size)])[sha]
+                if a.get("have") is not True:
+                    self.put(a["url"], a.get("headers") or {}, tmp, self.rate_bps)
+                out = self.post(self.url("snapshot"), self.token, {"sha256": sha, "size": size})
+            except Missing as e:
+                n = self.ledger.resend([s for s in e.shas if s != sha])
+                self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files queued again"
+                return None
+            except Refused as e:
+                self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
+                self.snapshot_error = f"refused: {e}"[:300]
+                return None
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        if not isinstance(out, dict) or not isinstance(out.get("date"), str):
+            raise Transport("snapshot answered without a date")
+        self.ledger.set_meta("snapshot_at", self.clock())
+        self.ledger.set_meta("snapshot_date", out["date"])
+        self.ledger.set_meta("snapshot_retry_at", None)
+        self.snapshot_error = None
+        return out
 
     def status(self) -> dict:
         return {"board": self.board, "at": self.clock(), "counts": self.ledger.counts(),
                 "last_ok": self.last_ok, "last_error": self.last_error,
+                "snapshot": {"at": self.ledger.meta("snapshot_at"),
+                             "date": self.ledger.meta("snapshot_date"), "error": self.snapshot_error},
                 "roots": {r.label: r.path for r in self.roots}}
 
     def write_status(self) -> None:
@@ -411,6 +698,15 @@ class Backup:
                 self.last_error = str(e)[:300]
                 print(f"backup: {self.last_error}; again in {backoff:.0f} s", file=sys.stderr, flush=True)
                 wait, backoff = backoff, min(backoff * 2, MAX_BACKOFF_S)
+            # Every day, backlog or not: a held queue never stops a snapshot.
+            # A local failure (a full disk for the manifest) waits for the
+            # next pass like an outage; it never stops the uploader.
+            try:
+                if self.snapshot_due():
+                    self.snapshot()
+            except (Transport, OSError) as e:
+                self.snapshot_error = f"{type(e).__name__}: {e}"[:300]
+                print(f"backup: snapshot: {self.snapshot_error}", file=sys.stderr, flush=True)
             try:
                 self.write_status()
             except OSError:
@@ -420,28 +716,44 @@ class Backup:
             sleep(wait)
 
 
+def read_token(path: Optional[str]) -> Optional[str]:
+    """ROVER_TOKEN from its file, or None (missing, readable by others, or
+    not token-shaped: a cut copy must not go out and be refused forever)."""
+    token = read_secret(path, "ROVER_TOKEN")
+    if token and not TOKEN_RE.fullmatch(token):
+        print(f"backup: ROVER_TOKEN in {path} is not a rover token: nothing is sent",
+              file=sys.stderr, flush=True)
+        return None
+    return token
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--board", default="jetson")
-    ap.add_argument("--root", action="append", default=[], help="LABEL=PATH[:dotfiles], repeatable")
+    ap.add_argument("--board", default="jetson", help="a label for status.json; the rover is the token's")
+    ap.add_argument("--root", action="append", default=[],
+                    help="LABEL=PATH[:dotfiles,only=GLOB,nosecrets], repeatable")
     ap.add_argument("--state", default="~/board-backup")
-    ap.add_argument("--presign-url", required=True)
-    ap.add_argument("--secrets", help="a file holding WALKS_SECRET (mode 600)")
+    ap.add_argument("--api", required=True, help="the walks API's board-backup base URL")
+    ap.add_argument("--rover-token", default=ROVER_TOKEN_FILE, help="a file holding ROVER_TOKEN (mode 600)")
+    ap.add_argument("--worktree", default=os.getcwd(), help="the service worktree whose revision a manifest names")
     ap.add_argument("--scan-every", type=float, default=SCAN_EVERY_S)
     ap.add_argument("--settle", type=float, default=SETTLE_S)
     ap.add_argument("--rate-mbps", type=float, default=4.0, help="megabits a second; 0 is unlimited")
-    ap.add_argument("--once", action="store_true", help="one scan and drain, then exit")
+    ap.add_argument("--once", action="store_true", help="one scan, drain and snapshot check, then exit")
     a = ap.parse_args(argv)
     # BACKUP_ROOTS: more LABEL=PATH specs, space-separated (the unit's
     # frame-log drop-in sets it).
     roots = [Root(s) for s in a.root + os.environ.get("BACKUP_ROOTS", "").split()]
     if not roots:
         ap.error("at least one --root")
-    secret = read_secret(a.secrets, "WALKS_SECRET")
-    if not secret:
-        print("backup: no WALKS_SECRET: files are scanned and kept pending", file=sys.stderr, flush=True)
-    b = Backup(a.board, roots, a.state, a.presign_url, secret, settle_s=a.settle,
-               rate_bps=a.rate_mbps * 1e6 / 8)
+    if len({r.label for r in roots}) != len(roots):
+        ap.error("each --root label once")
+    token = read_token(a.rover_token)
+    if not token:
+        print(f"backup: no ROVER_TOKEN in {a.rover_token}: files are scanned and kept pending"
+              " (tools/fleet/fleet.py enrol)", file=sys.stderr, flush=True)
+    b = Backup(a.board, roots, a.state, a.api, token, settle_s=a.settle,
+               rate_bps=a.rate_mbps * 1e6 / 8, worktree=a.worktree)
     b.run(a.scan_every, once=a.once)
     return 0
 
