@@ -262,7 +262,8 @@ def _ledger(tmp_path):
 def test_files_written_while_offline_all_arrive_once_and_identical(tmp_path, cloud):
     rng = random.Random(3380)
     want = {}
-    b = _backup(tmp_path, _dead_url(), cloud.token)
+    now = [time.time()]
+    b = _backup(tmp_path, _dead_url(), cloud.token, clock=lambda: now[0])
     roots = {"recordings": tmp_path / "recordings", "hw-metrics": tmp_path / "hw-metrics"}
     sizes = [1024] * 120 + [rng.randint(1024, 256 * 1024) for _ in range(70)] + \
             [rng.randint(1, 20) * 1024 * 1024 for _ in range(9)] + [20 * 1024 * 1024]
@@ -280,6 +281,7 @@ def test_files_written_while_offline_all_arrive_once_and_identical(tmp_path, clo
     assert cloud.blobs() == {}
     assert all(s == bk.PENDING for s, _ in _ledger(tmp_path).values())
     b.api_url = cloud.url                          # back online
+    now[0] += bk.SNAPSHOT_RETRY_S                  # the snapshot's own wait after the outage
     b.run(once=True)
     assert b.last_error is None
     blobs = cloud.blobs()
@@ -470,6 +472,9 @@ def test_the_config_root_takes_only_picar_units_and_never_one_holding_a_secret(t
            b"[Service]\nEnvironment=BACKUP_ROOTS=frame-log=/x\n")
     _write(str(etc / "picar-ngrok.service.d" / "auth.conf"), b"[Service]\nEnvironment=NGROK_AUTHTOKEN=abc\n")
     _write(str(etc / "picar-stack.service.d" / "local.conf"), b'[Service]\nEnvironment="LOCAL_SECRET=x"\n')
+    _write(str(etc / "picar-stack.service.d" / "pre.conf"),
+           b"[Service]\nExecStartPre=/bin/sh -c 'cd /x; export LOCAL_SECRET=abc'\n")
+    _write(str(etc / "picar-ngrok.service.d" / "flag.conf"), b"[Service]\nExecStart=/usr/bin/ngrok --authtoken abc\n")
     _write(str(etc / "picar-stack.service.d" / "file.conf"),
            b"[Service]\n# no SECRET= here, a comment\nEnvironmentFile=/home/picar/.vision-picar-rover-token\n")
     _write(str(etc / "sshd.service"), b"[Service]\n")
@@ -484,6 +489,8 @@ def test_the_config_root_takes_only_picar_units_and_never_one_holding_a_secret(t
     led = _ledger(tmp_path)
     assert led["config/picar-ngrok.service.d/auth.conf"][0] == bk.REJECTED
     assert led["config/picar-stack.service.d/local.conf"][0] == bk.REJECTED
+    assert led["config/picar-stack.service.d/pre.conf"][0] == bk.REJECTED
+    assert led["config/picar-ngrok.service.d/flag.conf"][0] == bk.REJECTED
     assert _sha(b"[Service]\nEnvironment=NGROK_AUTHTOKEN=abc\n") not in cloud.presigned_shas()
 
 
@@ -647,20 +654,37 @@ def test_the_manifest_carries_each_files_mode_and_mtime(tmp_path, cloud):
 
 
 def test_a_blob_the_service_lost_is_sent_again_before_the_snapshot_is_kept(tmp_path, cloud):
+    """A blob answered `have` (or stored) but freed before a snapshot named
+    it: the 409 queues its files again, and the day's snapshot waits until
+    they are stored, so it never leaves them out (review of H)."""
     now = [time.time()]
     _write(str(tmp_path / "recordings" / "a.bin"), b"a")
-    _write(str(tmp_path / "recordings" / "b.bin"), b"b")
     b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
-    b.run(once=True)
-    del cloud.s3.objects[BLOBS + _sha(b"a")]       # freed under the board's feet
+    b.run(once=True)                               # day 1: a
+    _write(str(tmp_path / "recordings" / "c.bin"), b"c")
+    _write(str(tmp_path / "recordings" / "d.bin"), b"d")
+    b.scan()
+    b.drain(60)                                    # c and d stored, no snapshot names them yet
+    del cloud.s3.objects[BLOBS + _sha(b"c")]       # freed under the board's feet
     now[0] += 86400
+    put = b.put
+
+    def held(url, headers, path, rate):            # the re-send of c held up
+        if path.endswith("c.bin"):
+            raise bk.Transport("put 503")
+        return put(url, headers, path, rate)
+    b.put = held
     b.run(once=True)
-    assert cloud.snapshots[-1][0] == 409 and cloud.snapshots[-1][1]["missing"] == [_sha(b"a")]
-    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.PENDING
-    b.run(once=True)                               # sent again, then the snapshot
+    assert cloud.snapshots[-1][0] == 409 and cloud.snapshots[-1][1]["missing"] == [_sha(b"c")]
+    assert _ledger(tmp_path)["recordings/c.bin"][0] == bk.PENDING
+    n = len(cloud.snapshots)
+    b.run(once=True)
+    assert len(cloud.snapshots) == n               # no snapshot while c waits
+    b.put = put
+    b.run(once=True)                               # c sent again, then the snapshot at once
     assert cloud.snapshots[-1][0] == 200
-    assert cloud.s3.puts[BLOBS + _sha(b"a")] == 2
-    assert sorted(cloud.manifest()[1]) == ["recordings/a.bin", "recordings/b.bin"]
+    assert cloud.s3.puts[BLOBS + _sha(b"c")] == 2
+    assert sorted(cloud.manifest()[1]) == ["recordings/a.bin", "recordings/c.bin", "recordings/d.bin"]
 
 
 def test_a_refused_snapshot_waits_requeue_s(tmp_path, cloud):
@@ -766,18 +790,45 @@ def test_every_service_log_is_rotated_and_the_unit_matches_the_routes():
     assert "picar-backup" in installer and "/etc/logrotate.d/picar" in installer
 
 
+SECRET_LINES = {        # line -> refused by the `nosecrets` rule
+    "Environment=NGROK_AUTHTOKEN=abc": True,
+    'Environment="LOCAL_SECRET=x"': True,
+    "Environment=MY_API_KEY = y": True,
+    "SECRET=x": True,
+    "ExecStartPre=/bin/sh -c 'cd /x; export LOCAL_SECRET=abc'": True,     # review of H: `;` mid-line
+    "ExecStartPre=/bin/sh -c 'a # b; TOKEN=abc run'": True,
+    "ExecStart=/usr/bin/ngrok start --authtoken abc picar": True,         # a flag, a value
+    "ExecStart=/x --api-key=abc": True,
+    "Environment=AWS_ACCESS_KEY_ID=x": True,
+    "Environment=DB_PASSPHRASE=x": True,
+    "Environment=TLS_PRIVATE_KEY=x": True,
+    "Environment=X_TOKEN_FILE=/path": True,                               # safe side
+    "EnvironmentFile=/home/p/.vision-picar-rover-token": False,
+    "# LOCAL_SECRET=x": False,
+    "  ; LOCAL_SECRET=x": False,
+    "ExecStart=/x --rover-token /home/p/t": False,                        # a flag naming a file
+    "ExecStart=/x --rover-token=~/t": True,                               # safe side: an assignment
+    "ExecStart=/x --secrets /home/p/s --root c=/e:only=picar-*,nosecrets": False,
+    "Environment=ROBOT_FRAME_LOG=/z": False,
+}
+
+
 def test_the_installer_and_the_uploader_agree_on_what_a_secret_looks_like(tmp_path):
-    """The installer names the drop-ins the `config` root refuses."""
-    import re
+    """The installer names the drop-ins the `config` root refuses, by the same rule."""
     installer = (REPO_ROOT / "tools" / "jetson" / "install_services.sh").read_text()
-    shell_re = re.search(r"SECRET_ASSIGN_RE='([^']+)'", installer).group(1)
-    for text in ("Environment=NGROK_AUTHTOKEN=abc", 'Environment="LOCAL_SECRET=x"',
-                 "Environment=MY_API_KEY = y", "EnvironmentFile=/home/p/.vision-picar-rover-token",
-                 "# LOCAL_SECRET=x", "ExecStart=/x --rover-token /y", "Environment=ROBOT_FRAME_LOG=/z"):
+    defs = "\n".join(ln for ln in installer.splitlines()
+                     if ln.startswith(("SECRET_NAMES=", "SECRET_FLAGS=", "SECRET_ASSIGN_RE=")))
+    shell_re = subprocess.run(["bash", "-c", defs + '\nprintf %s "$SECRET_ASSIGN_RE"'],
+                              capture_output=True, text=True, check=True).stdout
+    assert shell_re
+    for text, refused in SECRET_LINES.items():
         f = tmp_path / "t.conf"
-        f.write_text(text + "\n")
+        f.write_text("[Service]\n" + text + "\n")
         shell = subprocess.run(["grep", "-qiE", shell_re, str(f)]).returncode == 0
-        assert shell == bool(bk.SECRET_TEXT_RE.search(f.read_bytes())), text
+        py = bool(bk.SECRET_TEXT_RE.search(f.read_bytes()))
+        assert (shell, py) == (refused, refused), text
+    for unit in (REPO_ROOT / "tools" / "jetson" / "systemd").iterdir():   # the repo's own pass
+        assert not bk.SECRET_TEXT_RE.search(unit.read_bytes()), unit.name
 
 
 # ---------- review of B-D (code-review and the Thermos bug pass, 2026-12-13) ----------
@@ -876,3 +927,118 @@ def test_a_token_file_holding_no_token_sends_nothing(tmp_path):
     assert bk.read_token(str(p)) == good
     os.chmod(p, 0o644)
     assert bk.read_token(str(p)) is None           # others can read it
+
+
+# ---------- review of H (code-review and the Thermos bug pass, 2026-12-13) ----------
+
+def test_a_directory_the_route_would_refuse_never_stops_the_snapshot(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "run..2" / "x.json"), b"x")
+    _write(str(tmp_path / "recordings" / "ok" / "y.json"), b"y")
+    _backup(tmp_path, cloud.url, cloud.token).run(once=True)
+    assert cloud.snapshots[-1][0] == 200
+    assert sorted(cloud.manifest()[1]) == ["recordings/ok/y.json"]
+    assert _sha(b"x") not in cloud.presigned_shas()
+    for label in ("my-secrets", "a..b"):
+        with pytest.raises(ValueError):
+            bk.Root(f"{label}=/tmp")
+
+
+def test_an_unreadable_directory_is_not_taken_for_deleted(tmp_path, cloud, monkeypatch):
+    now = [time.time()]
+    _write(str(tmp_path / "recordings" / "walks" / "w1" / "f.jpg"), b"f")
+    _write(str(tmp_path / "recordings" / "k.bin"), b"k")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    real = os.scandir
+    walks = str(tmp_path / "recordings" / "walks")
+
+    def scandir(path):
+        if str(path) == walks:
+            raise PermissionError(13, "Permission denied", path)
+        return real(path)
+    monkeypatch.setattr(bk.os, "scandir", scandir)
+    now[0] += 86400
+    b.run(once=True)
+    assert _ledger(tmp_path)["recordings/walks/w1/f.jpg"][0] == bk.SENT
+    assert sorted(cloud.manifest()[1]) == ["recordings/k.bin", "recordings/walks/w1/f.jpg"]
+
+
+def test_a_changed_file_stays_in_the_manifest_as_last_stored(tmp_path, cloud):
+    now = [time.time()]
+    p = tmp_path / "recordings" / "a.json"
+    _write(str(p), b"first")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    _write(str(p), b"second, not yet stored", age_s=600)
+
+    def held(url, headers, path, rate):
+        if path.endswith("a.json"):
+            raise bk.Transport("put 503")
+        return bk.http_put(url, headers, path, rate)
+    b.put = held
+    now[0] += 86400
+    b.run(once=True)
+    header, files = cloud.manifest()
+    assert files["recordings/a.json"][:2] == [_sha(b"first"), len(b"first")]
+    assert header["unsent"]["files"] == 1
+    os.remove(p)                                   # deleted: out of the next manifest
+    b.put = bk.http_put
+    now[0] += 86400
+    b.run(once=True)
+    assert cloud.manifest()[1] == {}
+
+
+def test_a_put_refused_is_charged_only_to_the_copy_sent(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"same", age_s=7200)
+    _write(str(tmp_path / "recordings" / "b.bin"), b"same", age_s=3600)
+
+    def put(url, headers, path, rate):
+        raise bk.PutRefused("put 400 BadDigest")
+    b = _backup(tmp_path, cloud.url, cloud.token, put=put)
+    b.run(once=True)
+    db = sqlite3.connect(tmp_path / "state" / "ledger.sqlite3")
+    tries = dict(db.execute("SELECT remote, tries FROM files"))
+    assert tries == {"recordings/a.bin": 1, "recordings/b.bin": 0}
+
+
+def test_a_409_on_a_presign_is_an_outage_not_a_crash(tmp_path):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+
+    def post(url, token, body):
+        raise bk.Missing(["0" * 64])
+    b = _backup(tmp_path, "http://x", "t", post=post)
+    b.run(once=True)
+    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.PENDING
+
+
+def test_a_snapshot_outage_waits_snapshot_retry_s_not_every_pass(tmp_path, cloud):
+    now = [time.time()]
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    calls = []
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            calls.append(now[0])
+            raise bk.Transport("snapshot timed out")
+        return bk.http_post(url, token, body)
+    b = _backup(tmp_path, cloud.url, cloud.token, post=post, clock=lambda: now[0])
+    b.run(once=True)
+    now[0] += 60
+    b.run(once=True)
+    assert len(calls) == 1 and "timed out" in b.status()["snapshot"]["error"]
+    now[0] += bk.SNAPSHOT_RETRY_S
+    b.run(once=True)
+    assert len(calls) == 2
+
+
+def test_a_unit_from_before_h_still_runs(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    tok = _token_file(tmp_path, cloud.token)
+    r = subprocess.run([sys.executable, "-m", "tools.jetson.backup", "--board", "jetson",
+                        "--root", f"recordings={tmp_path / 'recordings'}", "--state", str(tmp_path / "state"),
+                        "--presign-url", cloud.url + "/presign", "--secrets", str(tmp_path / "nothing"),
+                        "--rover-token", str(tok), "--once"],
+                       cwd=REPO_ROOT, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert "re-run install_services.sh" in r.stderr
+    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.SENT

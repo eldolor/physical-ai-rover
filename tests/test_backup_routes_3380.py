@@ -41,9 +41,10 @@ class FakeS3:
         self.objects = {}
         self.real = boto3.client("s3", region_name="us-east-2", aws_access_key_id="AKIDEXAMPLE",
                                  aws_secret_access_key="x", config=Config(signature_version="s3v4"))
-        self.signed, self.lists = [], 0
+        self.signed, self.lists, self.heads = [], 0, 0
 
     def head_object(self, Bucket, Key, ChecksumMode=None):
+        self.heads += 1
         if Key not in self.objects:
             raise _NotFound(Key)
         data = self.objects[Key]
@@ -338,17 +339,32 @@ def test_the_held_check_pages_through_every_blob(api):
     lines = [[f"recordings/f{i}.bin", s3.blob(b"%d" % i), len(b"%d" % i), 1, 0o644] for i in range(2_500)]
     r = _snapshot(client, s3, _manifest(lines))
     assert r.status_code == 200 and r.json()["files"] == 2_500
-    assert s3.lists == 3
+    assert s3.lists == 1 + 3                       # the snapshots, then 2,500 blobs by 1,000
+
+
+def test_a_later_snapshot_heads_only_the_blobs_the_last_one_did_not_name(api):
+    client, s3 = api
+    lines = [[f"recordings/f{i}.bin", s3.blob(b"%d" % i), len(b"%d" % i), 1, 0o644] for i in range(2_500)]
+    assert _snapshot(client, s3, _manifest(lines)).status_code == 200
+    s3.lists = s3.heads = 0
+    new = [[f"recordings/n{i}.bin", s3.blob(b"new %d" % i), len(b"new %d" % i), 1, 0o644] for i in range(3)]
+    lost = hashlib.sha256(b"lost").hexdigest()
+    r = _snapshot(client, s3, _manifest(lines + new + [["recordings/l.bin", lost, 4, 1, 0o644]]))
+    assert r.status_code == 409 and r.json()["missing"] == [lost]
+    assert (s3.lists, s3.heads) == (1, 4)          # one list of the snapshots; 3 new and the lost
+    r = _snapshot(client, s3, _manifest(lines + new))
+    assert r.status_code == 200 and r.json()["files"] == 2_503
 
 
 def test_an_unreadable_store_is_503(api):
     client, s3 = api
-    gz = _manifest([])
+    gz = _manifest([["recordings/a.bin", s3.blob(b"aaa"), 3, 1, 0o644]])
     sha = s3.blob(gz)
 
     def boom(**kw):
         raise RuntimeError("AccessDenied")
     s3.list_objects_v2 = boom
+    s3.head_object = boom
     assert client.post("/metrics/board-backup/snapshot", json={"sha256": sha, "size": len(gz)}).status_code == 503
     s3.get_object = boom
     assert client.post("/metrics/board-backup/snapshot", json={"sha256": sha, "size": len(gz)}).status_code == 503

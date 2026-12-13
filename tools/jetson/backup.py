@@ -82,9 +82,16 @@ CHUNK = 256 * 1024
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$")
 SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", re.IGNORECASE)
 # In a `nosecrets` root: a line that assigns a variable named like a secret
-# (`Environment=NGROK_AUTHTOKEN=...`, `LOCAL_SECRET="..."`). Comments skipped.
+# (`Environment=NGROK_AUTHTOKEN=...`, `sh -c 'cd /x; LOCAL_SECRET=y run'`), or
+# passes a flag named like one a value that is not a path (`--authtoken abc`;
+# `--rover-token /home/...` names a file and passes). A line whose first
+# character is `#` or `;` is a comment (systemd's rule) and skipped.
+# install_services.sh's SECRET_ASSIGN_RE is the same rule in ERE.
 SECRET_TEXT_RE = re.compile(
-    rb"(?im)^[^#;\n]*?[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY)[A-Z0-9_]*\s*=")
+    rb"(?im)^[^\S\n]*(?:[^#;\s][^\n]*?)?(?:"
+    rb"(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIAL)[A-Z0-9_]*[^\S\n]*="
+    rb"|--[A-Z0-9-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API-?KEY|PRIVATE-?KEY|ACCESS-?KEY|CREDENTIAL)"
+    rb"[A-Z0-9-]*(?:=|[^\S\n]+)[^/~\s])")
 TOKEN_RE = re.compile(r"rvr_[A-Za-z0-9_-]{43}")         # fleet_routes.TOKEN_RE
 GIT_RE = re.compile(r"[0-9a-f]{7,64}")
 MAX_PATH = 512
@@ -95,6 +102,7 @@ BATCH = 100                                             # the route's MAX_BATCH
 # that was the service's fault (a deploy, a permission) must not stick.
 REQUEUE_S = 6 * 3600.0
 SNAPSHOT_EVERY_S = 24 * 3600.0
+SNAPSHOT_RETRY_S = 15 * 60.0                            # after an outage on a snapshot
 MANIFEST_FORMAT = 1
 # Presigned URLs live 900 s and S3 checks the expiry when a PUT starts: no
 # PUT is started past this much of a URL's life; the rest are asked again.
@@ -112,8 +120,9 @@ class Refused(Exception):
     """The route refused the request itself (422): mark its files rejected."""
 
 
-class Missing(Exception):
-    """The service does not hold blobs a manifest named (409)."""
+class Missing(Transport):
+    """The service does not hold blobs a manifest named (409). An outage
+    anywhere but a snapshot, which handles it first."""
 
     def __init__(self, shas):
         super().__init__(f"{len(shas)} blobs missing")
@@ -135,7 +144,7 @@ class Root:
     def __init__(self, spec: str):
         label, _, rest = spec.partition("=")
         path, _, opts = rest.partition(":")
-        if not SEGMENT_RE.fullmatch(label) or not path:
+        if not SEGMENT_RE.fullmatch(label) or not path or ".." in label or SECRET_RE.search(label):
             raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,nosecrets], got {spec!r}")
         self.label = label
         self.path = os.path.abspath(os.path.expanduser(path))
@@ -164,16 +173,20 @@ def remote_name(name: str, dotfiles: bool) -> Optional[str]:
     return name if SEGMENT_RE.fullmatch(name) and ".." not in name else None
 
 
-def walk(root: Root) -> Iterator[tuple[str, str, os.stat_result]]:
+def walk(root: Root, unreadable: Optional[set] = None) -> Iterator[tuple[str, str, os.stat_result]]:
     """(local path, remote path, lstat) for every file under `root` that
     may be sent. Symlinks are never followed or sent; dot-directories are
-    never entered (staging and half-deleted directories live there)."""
+    never entered (staging and half-deleted directories live there). The
+    remote path of a directory that could not be read goes in `unreadable`,
+    so its files are not taken for deleted."""
     stack = [(root.path, root.label)]
     while stack:
         local, remote = stack.pop()
         try:
             entries = list(os.scandir(local))
         except OSError:
+            if unreadable is not None:
+                unreadable.add(remote)
             continue
         top = local == root.path
         for e in entries:
@@ -184,13 +197,16 @@ def walk(root: Root) -> Iterator[tuple[str, str, os.stat_result]]:
             except OSError:
                 continue
             if stat.S_ISDIR(st.st_mode):
-                if e.name.startswith(".") or SECRET_RE.search(e.name) or not SEGMENT_RE.fullmatch(e.name):
+                # The route's segment rule in full (`..` included): a name it
+                # refuses in a manifest would stop every snapshot (review of H).
+                if (e.name.startswith(".") or ".." in e.name or SECRET_RE.search(e.name)
+                        or not SEGMENT_RE.fullmatch(e.name)):
                     continue
                 stack.append((e.path, f"{remote}/{e.name}"))
             elif stat.S_ISREG(st.st_mode):
                 name = remote_name(e.name, root.dotfiles)
                 path = f"{remote}/{name}" if name else None
-                if path and len(path) <= MAX_PATH:
+                if path and len(path.encode("utf-8")) <= MAX_PATH:
                     yield e.path, path, st
 
 
@@ -242,6 +258,13 @@ class Ledger:
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
         if "mode" not in cols:                     # a ledger from before 3.380.H
             self.db.execute("ALTER TABLE files ADD COLUMN mode INTEGER")
+        if "sent_sha" not in cols:
+            # The version last stored, kept while a newer one waits, so a
+            # changed file stays in the day's manifest as it was (review of H).
+            for col in ("sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER"):
+                self.db.execute(f"ALTER TABLE files ADD COLUMN {col}")
+            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns "
+                            "WHERE state=? AND sha256 IS NOT NULL", (SENT,))
         self.db.execute("CREATE INDEX IF NOT EXISTS files_state ON files (state, mtime_ns)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_sha ON files (sha256)")
         self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
@@ -304,21 +327,31 @@ class Ledger:
             sent_at=CASE WHEN ?='sent' THEN ? ELSE sent_at END,
             tries=CASE WHEN ?='pending' THEN tries+1 ELSE tries END WHERE remote=?""",
                         (state, reason, sha256, size, mtime_ns, state, time.time(), state, remote))
+        if state == SENT:
+            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns "
+                            "WHERE remote=?", (remote,))
         if commit:
             self.db.commit()
 
     def resend(self, shas) -> int:
-        """Sent files whose blob the service no longer holds: pending again."""
+        """Files whose stored version the service no longer holds: pending
+        again, and out of the manifest until they are stored again."""
         n = 0
         for sha in shas:
-            n += self.db.execute("UPDATE files SET state=?, tries=0, reason=? WHERE state=? AND sha256=?",
-                                 (PENDING, "the service did not hold its blob", SENT, sha)).rowcount
+            n += self.db.execute("""UPDATE files SET state=CASE WHEN state=? THEN ? ELSE state END,
+                tries=0, reason=?, sent_sha=NULL WHERE sent_sha=?""",
+                                 (SENT, PENDING, "the service did not hold its blob", sha)).rowcount
         self.db.commit()
         return n
 
+    def pending_count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM files WHERE state=?", (PENDING,)).fetchone()[0]
+
     def sent_rows(self) -> Iterator[tuple]:
-        return self.db.execute("""SELECT remote, sha256, size, mtime_ns, mode FROM files
-            WHERE state=? AND sha256 IS NOT NULL ORDER BY remote""", (SENT,))
+        """Every file's last stored version, the files still on the board:
+        a file changed since is named as it was until the change is stored."""
+        return self.db.execute("""SELECT remote, sent_sha, sent_size, sent_mtime_ns, mode FROM files
+            WHERE state != ? AND sent_sha IS NOT NULL ORDER BY remote""", (GONE,))
 
     def unsent(self) -> dict:
         n, b = self.db.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM files WHERE state IN (?, ?)",
@@ -475,15 +508,17 @@ class Backup:
             self.requeued_at = now
         for root in self.roots:
             present = os.path.isdir(root.path)
-            found = set()
-            for local, remote, st in walk(root):
+            found, unreadable = set(), set()
+            for local, remote, st in walk(root, unreadable):
                 found.add(remote)
                 if self.settling(st.st_mtime, now):
                     continue                       # still being written: next scan
                 n += self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns,
                                       stat.S_IMODE(st.st_mode))
-            if present:
-                self.ledger.mark_gone(self.ledger.known(root.label) - found, "no longer on the board")
+            if present and root.label not in unreadable:
+                skip = tuple(u + "/" for u in unreadable)
+                self.ledger.mark_gone([r for r in self.ledger.known(root.label) - found
+                                       if not r.startswith(skip)], "no longer on the board")
         self.ledger.commit()
         return n
 
@@ -589,11 +624,13 @@ class Backup:
                 try:
                     self.put(a["url"], a.get("headers") or {}, members[0][2], self.rate_bps)
                 except PutRefused as e:
-                    for remote, _, _, tries in members:
-                        if tries + 1 >= MAX_TRIES:
-                            self.ledger.mark(remote, REJECTED, f"S3 refused {MAX_TRIES} PUTs: {e}"[:300])
-                        else:
-                            self.ledger.mark(remote, PENDING, str(e)[:300])
+                    # Charged to the copy that was sent: a churning copy must
+                    # not reject its identical neighbours (review of H).
+                    remote, _, _, tries = members[0]
+                    if tries + 1 >= MAX_TRIES:
+                        self.ledger.mark(remote, REJECTED, f"S3 refused {MAX_TRIES} PUTs: {e}"[:300])
+                    else:
+                        self.ledger.mark(remote, PENDING, str(e)[:300])
                     raise
                 put_any = True
             for remote, st, _, _ in members:
@@ -614,6 +651,8 @@ class Backup:
 
     def snapshot_due(self) -> bool:
         now = self.clock()
+        if self.ledger.meta("snapshot_wait_drain") and self.ledger.pending_count() == 0:
+            return True                            # what a 409 queued again is stored now
         retry = self.ledger.meta("snapshot_retry_at")
         if retry is not None and now < float(retry) and now >= float(retry) - REQUEUE_S:
             return False
@@ -654,13 +693,23 @@ class Backup:
                     self.put(a["url"], a.get("headers") or {}, tmp, self.rate_bps)
                 out = self.post(self.url("snapshot"), self.token, {"sha256": sha, "size": size})
             except Missing as e:
+                # The day's snapshot waits until what was queued again is
+                # stored (or REQUEUE_S), so it never leaves those files out.
                 n = self.ledger.resend([s for s in e.shas if s != sha])
+                self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
+                self.ledger.set_meta("snapshot_wait_drain", 1)
                 self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files queued again"
                 return None
             except Refused as e:
                 self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
                 self.snapshot_error = f"refused: {e}"[:300]
                 return None
+            except Transport:
+                # Not every pass: a snapshot that outruns the gateway would
+                # start another long check each minute (review of H).
+                self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
+                self.ledger.set_meta("snapshot_wait_drain", None)
+                raise
         finally:
             try:
                 os.remove(tmp)
@@ -671,6 +720,7 @@ class Backup:
         self.ledger.set_meta("snapshot_at", self.clock())
         self.ledger.set_meta("snapshot_date", out["date"])
         self.ledger.set_meta("snapshot_retry_at", None)
+        self.ledger.set_meta("snapshot_wait_drain", None)
         self.snapshot_error = None
         return out
 
@@ -733,7 +783,11 @@ def main(argv=None) -> int:
     ap.add_argument("--root", action="append", default=[],
                     help="LABEL=PATH[:dotfiles,only=GLOB,nosecrets], repeatable")
     ap.add_argument("--state", default="~/board-backup")
-    ap.add_argument("--api", required=True, help="the walks API's board-backup base URL")
+    ap.add_argument("--api", help="the walks API's board-backup base URL")
+    # A unit installed before 3.380.H still passes these: accepted, so a
+    # `git pull` without re-running install_services.sh does not crash-loop.
+    ap.add_argument("--presign-url", help=argparse.SUPPRESS)
+    ap.add_argument("--secrets", help=argparse.SUPPRESS)
     ap.add_argument("--rover-token", default=ROVER_TOKEN_FILE, help="a file holding ROVER_TOKEN (mode 600)")
     ap.add_argument("--worktree", default=os.getcwd(), help="the service worktree whose revision a manifest names")
     ap.add_argument("--scan-every", type=float, default=SCAN_EVERY_S)
@@ -741,6 +795,12 @@ def main(argv=None) -> int:
     ap.add_argument("--rate-mbps", type=float, default=4.0, help="megabits a second; 0 is unlimited")
     ap.add_argument("--once", action="store_true", help="one scan, drain and snapshot check, then exit")
     a = ap.parse_args(argv)
+    if not a.api and a.presign_url and a.presign_url.endswith("/presign"):
+        a.api = a.presign_url[:-len("/presign")]
+        print("backup: --presign-url is from a unit before 3.380.H; re-run install_services.sh",
+              file=sys.stderr, flush=True)
+    if not a.api:
+        ap.error("--api is required")
     # BACKUP_ROOTS: more LABEL=PATH specs, space-separated (the unit's
     # frame-log drop-in sets it).
     roots = [Root(s) for s in a.root + os.environ.get("BACKUP_ROOTS", "").split()]

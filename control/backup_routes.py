@@ -37,7 +37,10 @@ every line, refuses a manifest that names a blob the rover does not hold
 (409, with the missing hashes, so the board sends them again), and writes
 `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` naming the manifest, dated by
 the service's own UTC clock, never the board's. A second snapshot the same
-day replaces that day's.
+day replaces that day's. The hold check trusts the blobs the rover's latest
+snapshot names (they were checked then, and retention frees only blobs no
+kept snapshot names) and HEADs the rest, up to `HEAD_LIMIT`; past that, or
+with no readable previous snapshot, it lists the rover's blobs.
 
 Under `/metrics/` so the existing `ANY /metrics/{proxy+}` gateway route and
 `/metrics/*` CloudFront behaviour carry it (no template change), as
@@ -85,6 +88,7 @@ MAX_MANIFEST_RAW = 512 * 1024 ** 2
 MAX_LINE = MAX_PATH + 256
 MAX_ENTRIES = 1_000_000
 MAX_MISSING_SHOWN = 1000
+HEAD_LIMIT = 2000                 # new hashes HEADed one by one; more, and the prefix is listed
 MODE_BITS = 0o7777
 
 
@@ -253,6 +257,53 @@ def _held(client, bucket: str, prefix: str) -> dict:
             raise RuntimeError("a truncated listing without a continuation token")
 
 
+def _blob_size(client, bucket: str, key: str) -> Optional[int]:
+    """The blob's length, None when it is not there. Any other error raises."""
+    try:
+        return client.head_object(Bucket=bucket, Key=key).get("ContentLength")
+    except Exception as e:                             # noqa: BLE001 -- sorted below
+        if _not_found(e):
+            return None
+        raise
+
+
+def previous_names(client, bucket: str, rover: str) -> dict:
+    """hash -> size of every blob the rover's latest snapshot names, or {}
+    when there is none, or it cannot be read whole (the caller then checks
+    every hash). The pointers are few (retention keeps 42), so one list."""
+    prefix = f"{rover_prefix(rover)}{SNAPSHOTS}/"
+    try:
+        page = client.list_objects_v2(Bucket=bucket, Prefix=prefix, MaxKeys=1000)
+        if page.get("IsTruncated"):
+            return {}
+        keys = sorted(o["Key"] for o in page.get("Contents") or [] if o["Key"].endswith(".json"))
+        if not keys:
+            return {}
+        ptr = json.loads(client.get_object(Bucket=bucket, Key=keys[-1])["Body"].read(65536))
+        sha = check_sha(ptr["manifest_sha256"])
+        gz = client.get_object(Bucket=bucket, Key=blob_key(rover, sha))["Body"].read(MAX_MANIFEST_GZ + 1)
+        if hashlib.sha256(gz).hexdigest() != sha:
+            return {}
+        return parse_manifest(gz)["names"]
+    except Exception:                                  # noqa: BLE001 -- see docstring
+        return {}
+
+
+def missing_blobs(client, bucket: str, rover: str, names: dict) -> list:
+    """The hashes of `names` (hash -> size) this rover does not hold with
+    that size, sorted. Raises on a read that fails."""
+    prev = previous_names(client, bucket, rover)
+    new = {s: n for s, n in names.items() if prev.get(s) != n}
+    if len(new) <= HEAD_LIMIT:
+        order = list(new)
+        with ThreadPoolExecutor(HEAD_WORKERS) as ex:
+            sizes = list(ex.map(lambda s: _blob_size(client, bucket, blob_key(rover, s)), order))
+        held = dict(zip(order, sizes))
+    else:
+        held = _held(client, bucket, f"{rover_prefix(rover)}{BLOBS}/")
+    return sorted(s for s, n in new.items() if held.get(s) != n)
+
+
 def signing_client():  # pragma: no cover -- needs real creds
     """Its own client, SigV4 by name: only SigV4 signs `Content-Length` and
     `x-amz-checksum-sha256` as headers. A default client in us-east-1 signs
@@ -331,10 +382,9 @@ def register_backup_routes(app, store, require_rover,
             raise HTTPException(422, "the stored manifest is not these bytes")
         m = parse_manifest(gz)
         try:
-            held = _held(c, b, f"{rover_prefix(rover)}{BLOBS}/")
+            missing = missing_blobs(c, b, rover, m["names"])
         except Exception as e:                         # noqa: BLE001 -- named in the answer
-            raise HTTPException(503, f"could not list the blobs: {type(e).__name__}")
-        missing = sorted(s for s, n in m["names"].items() if held.get(s) != n)
+            raise HTTPException(503, f"could not check the blobs: {type(e).__name__}")
         if missing:
             return JSONResponse({"detail": "the manifest names blobs this rover does not hold",
                                  "missing": missing[:MAX_MISSING_SHOWN], "count": len(missing)},

@@ -143,7 +143,7 @@ names the rover token or the admin secret, 3.380.G):
 |---|---|---|
 | `POST /metrics/runs` | Since 3.380.G a board posts with its rover token (`x-rover-token`) and the stored row adds `rover`; with no token the walks secret is taken until 3.380.E (`rover: null`), and a revoked or unknown token is 401. A row another rover stored is not replaced (409), nor by the walks secret; the check reads the held row first, and a read that fails is 503. `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
 | `POST /metrics/board-backup/presign` | 3.380.C, by content since 3.380.H: presigned PUTs for up to 100 blobs of the board's backup in one call. Behind the rover token (`x-rover-token`; the walks secret is refused, 401), and the rover is the token's: `{blobs: [{sha256, size}, ...]}`, 1 to 100 items (`MAX_BATCH`), each hash once a call; extra keys 422 at either level, a `board` or `rover` field included. `sha256` 64 lowercase hex; `size` an integer 0 to 5 GB (a string or a boolean 422). A store with no bucket (the local walk store) is 503, and so is a signing failure. | `{blobs: [...]}`, one answer a blob in the request's order: `{sha256, key, have: true}` when `fleet/<rover>/blobs/<sha256>` is held with that length and checksum (a `head_object` with `ChecksumMode`, 8 at a time); else `{sha256, key, url, expires_in: 900, headers}`: a SigV4 URL for that key whose signed headers include `content-length` and `x-amz-checksum-sha256`, so S3 refuses other bytes. Another rover's copy of the same bytes is never `have`. Signed by its own `s3v4` client: the default client in us-east-1 signs SigV2, which leaves the checksum in the query and drops the length |
-| `POST /metrics/board-backup/snapshot` | 3.380.H: record a manifest the rover already stored as a blob as its snapshot for the day. Rover token; `{sha256, size}` of the manifest blob, `size` 1 to 64 MB (`MAX_MANIFEST_GZ`), extra keys 422. The manifest is gzip, JSON lines: a header `{format: 1, git, unsent: {files, bytes}}` (`git` null or 7-64 lowercase hex), then one `[path, sha256, size, mtime_ns, mode]` a file (`path` by the presign path rule below, `mode` 0 to 0o7777). The service reads it as a stream with caps (a line 768 bytes, 512 MB unpacked, 1,000,000 files) and refuses with 422: bytes that are not the named hash and length, not gzip or cut short, a bad header or line, a path named twice, one hash with two sizes. Path rule: relative, at most 512 bytes, at least two segments (the root's label first), each `^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$` without `..`, and no segment matching the secret rule (`backup_routes.SECRET_RE`). It then lists `fleet/<rover>/blobs/` (one call a 1,000) | `{date, key, files, bytes}`: `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` (`{format, date, received_at, manifest_sha256, manifest_size, files, bytes, unsent, git}`), dated by the service's UTC clock, never the board's; a second the same day replaces it. 409 `{detail, missing, count}` when the manifest, or a blob it names, is not under this rover's prefix with that size (at most 1,000 hashes shown), and nothing is written. A read, list or write that fails is 503 |
+| `POST /metrics/board-backup/snapshot` | 3.380.H: record a manifest the rover already stored as a blob as its snapshot for the day. Rover token; `{sha256, size}` of the manifest blob, `size` 1 to 64 MB (`MAX_MANIFEST_GZ`), extra keys 422. The manifest is gzip, JSON lines: a header `{format: 1, git, unsent: {files, bytes}}` (`git` null or 7-64 lowercase hex), then one `[path, sha256, size, mtime_ns, mode]` a file (`path` by the presign path rule below, `mode` 0 to 0o7777). The service reads it as a stream with caps (a line 768 bytes, 512 MB unpacked, 1,000,000 files) and refuses with 422: bytes that are not the named hash and length, not gzip or cut short, a bad header or line, a path named twice, one hash with two sizes. Path rule: relative, at most 512 bytes, at least two segments (the root's label first), each `^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$` without `..`, and no segment matching the secret rule (`backup_routes.SECRET_RE`). The hold check trusts the blobs the rover's latest snapshot names (checked when it was written; retention frees only blobs no kept snapshot names) and HEADs the rest, 8 at a time, up to 2,000 (`HEAD_LIMIT`); past that, or with no readable previous snapshot, it lists `fleet/<rover>/blobs/` (one call a 1,000) | `{date, key, files, bytes}`: `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` (`{format, date, received_at, manifest_sha256, manifest_size, files, bytes, unsent, git}`), dated by the service's UTC clock, never the board's; a second the same day replaces it. 409 `{detail, missing, count}` when the manifest, or a blob it names, is not under this rover's prefix with that size (at most 1,000 hashes shown), and nothing is written. A read, list or write that fails is 503 |
 | `POST /metrics/fleet/enrol`, `POST /metrics/fleet/revoke` | 3.380.G (`control/fleet_routes.py`): behind the owner's admin secret (`x-fleet-admin-secret`, compared in constant time against `FLEET_ADMIN_SECRET`); unset, shorter than 16 characters or equal to the walks secret, 503, never open; a rover token or the walks secret is 401. `{rover}`, extra keys 422; `rover` 1-32 of `[a-z0-9-]`, starting with a letter or digit, and never `tokens` or `rovers` (else 422). Enrol deletes the rover's old token object, writes `fleet/rovers/<rover>.json` naming the new token's SHA-256, then `fleet/tokens/<sha256>.json` naming the rover, in that order, so a failure part way leaves no working token the owner was not given (run it again). A rover token is live only while both objects agree: the lookup reads the token's object, then the rover's record, and requires the record's hash to be this token's (two reads at any fleet size; one before the review, which let two enrols at once leave both tokens live). A stored object that is not a JSON object is damage and answers 503, never "absent". The token is `rvr_` and `secrets.token_urlsafe(32)`; only its hash is stored. Revoke deletes the token object and marks the record `revoked_at`. A registry the service cannot write is 503 | Enrol: `{rover, token}`, `Cache-Control: no-store`, the only time the token is shown. Revoke: `{rover, revoked: true}`; 404 a rover never enrolled |
 | `POST /metrics/hw-rollups` | 3.366.E: one closed hardware/software metrics rollup from the board (`tools/jetson/hw_rollup.py`), behind the rover token since 3.380.G (a registry that cannot be read is 503). With no token the walks secret is still taken until 3.380.E, stored with `rover: null`, so a walks deploy before the live board is enrolled keeps its rollups: `HwRollup` -- `schema` 1, `kind` `mission` or `day`, `id`, `part`, `job`, `start_wall`, `end_wall`, `rows`, `boot_ids`, `revisions`, `metrics` (name -> `unit`, `lo`, `lo_at`, `hi`, `hi_at`, `mean`, `n`), and optional (3.367.E) `source` (`logger` or `reconstructed`), `outcome` (40 characters) and `provenance` (an object), which the board leaves out and `tools/jetson/hw_backfill.py` sets on a rollup rebuilt from older logs. At most 64 KB (413); not JSON or not an object 400; extra fields or a wrong type 422; `part` 1-999, `lo`/`hi`/`mean` and their times finite (NaN or infinity 422). The id is made safe by the board's own rule (`safe_id` = `hw_rollup.safe_name`: other characters to `_`, `..` to `__`, an `x` before a first character that is not a letter or digit, at most 112, no trailing dot), so every id is stored; a store that fails is a 503. The stored row adds `rover`, the token's; a rollup another rover stored is not replaced (409; a row with no rover, from before the fleet or the walks secret, may be replaced by a rover, never the other way). The check reads the object first; a store read that fails is 503. The board sets a 400, 409, 413 or 422 aside as `.rejected` and retries anything else, a 401 included, so a board enrolled late sends its outbox then. 3.367.G: `open: true` marks the logger's open day or mission so far, stored as `<name>.open.json` beside the closed copy's `<name>.json`, so no order of requests can put one over the other; a closed copy is stored without an `open` key. | `{stored}`. Container `metrics-hw-mission` or `metrics-hw-day` (the `metrics-` prefix keeps it out of the walks listing), object `<safe id>[.pN].json`; a repeat replaces it |
 | `GET /metrics/hw-trends?days=` | 3.367.A: the board's rollups read back for the Lab's Board health tab, behind the walks secret. `days` 1-90 (default 14, else 422): UTC days up to today. Objects are listed in `metrics-hw-day/` and `metrics-hw-mission/` and those whose name starts with an earlier day are not fetched; the rest are read 16 at a time, with the 7 days before the window (`BASELINE_DAYS`: never listed, only rss_growth's look-back, so a flag does not depend on the window). A day rollup whose id is not `YYYYMMDD` is skipped. `control/hw_trends.py` answers: `days` and `missions` (a mission's `.pN` parts combined as one), `weeks` (ISO, UTC, built from the days), each with per metric `lo`/`lo_at`/`hi`/`hi_at`, a `mean` weighted by count, `n`, `rise` (a counter's growth, `hi - lo` summed over the parts whose low came no later than their high) and `resets` (parts whose counter went back, a robot server restart: left out of `rise`); a week cut by the window's start has `partial: true`; a day's parts (the logger's part 1 and a rebuilt stretch's `--day-part`, 900; the logger never reopens a day) are combined as one day, and a week or the window takes each day's `rise` and `resets` as combined, never `hi - lo` across parts, as a mission's are (3.367.F); an open copy is dropped where the closed copy of the same kind, id and part was read, and one not refreshed for 30 min (`OPEN_STALE_S`: a logger that stopped) keeps its data but is no longer open (`unfinished: true`); every period carries `open` (any part still being written, 3.367.G), `source` (`logger`, `reconstructed` or `mixed`, a rollup without the field being the logger's) and `outcome` (the last part's); `kpis` for the window (`KPIS`); `flags` (`FLAGS`: memory available under 500 MB, late wheel ticks rising, a throttle state above 0, tj at or above 80 C; and a service's RSS high more than 20% over its highest in the 7 calendar days before; each with its threshold's source). Combining never blends a percentile | `{days_asked, first_day, days, missions, weeks, kpis, flags, checks}` (`checks`, 3.367.H: every rule over the window's days and missions, its threshold and source, `worst` (lowest for a `<` rule, else highest) with its period, `checked` (for `rss_growth`, days with an RSS high and one in the 7 before: a first day is `no_data`, not `pass`), `failed` (`{mission, day}`: distinct periods) and `status` `pass`, `fail` or `no_data`; each label is built from its rule's threshold); 401 without the secret; 503 for a store that cannot be listed or read (any store error) |
@@ -442,15 +442,25 @@ new or changed file is `pending`; one written in the last 30 s (`--settle`)
 waits for the next scan (a future mtime, after the clock was set back,
 counts as settled). A file the ledger knows that a scan no longer finds is
 `gone`, so it drops out of later manifests; a root that is not a directory
-at that scan (an unmounted volume) is skipped, never read as every file
-deleted. A file back with the same size and mtime keeps its hash. Never
+at that scan (an unmounted volume), and a directory that could not be read,
+are skipped, never read as every file under them deleted. A file back with
+the same size and mtime keeps its hash. The ledger keeps each file's last
+stored version (`sent_sha`, `sent_size`, `sent_mtime_ns`) apart from the
+version waiting, so a file changed since stays in the manifest as it was
+stored until the change is. Never
 sent: symlinks, FIFOs, sockets, dot-directories, dot-files outside a
 `dotfiles` root, names matching `secret`, `.env`, `.pem`, `.key`, `id_rsa`
 or `id_ed25519`, names the route's segment rule refuses, a file over 5 GB
 (`rejected`, one PUT's limit), and in a `nosecrets` root a file with a line
-assigning a variable named like `*SECRET*`, `*TOKEN*`, `*PASSWORD*`,
-`*PASSWD*` or `*API_KEY*` (`SECRET_TEXT_RE`, comments skipped; `rejected`
-with that reason, decision 5). Files are opened with `O_NOFOLLOW |
+that assigns a variable named like `*SECRET*`, `*TOKEN*`, `*PASSWORD*`,
+`*PASSWD*`, `*PASSPHRASE*`, `*API_KEY*`, `*PRIVATE_KEY*`, `*ACCESS_KEY*` or
+`*CREDENTIAL*` anywhere on it, or passes a flag named like one a value that
+is not a path (`--authtoken abc`; `--rover-token /home/...` passes)
+(`SECRET_TEXT_RE`; a line whose first character is `#` or `;` is a comment
+and skipped; `rejected` with that reason, decision 5). A directory whose
+name the route's segment rule refuses (`..` in it, a leading dot, a secret
+name) is never entered, and a root label must pass the same rule, so no
+manifest line can make the route refuse the day's snapshot. Files are opened with `O_NOFOLLOW |
 O_NONBLOCK` and checked regular by `fstat`, so a swap after the scan neither
 follows a link nor blocks on a pipe.
 
@@ -462,7 +472,8 @@ rover token (`--rover-token`, `ROVER_TOKEN` in
 `~/.vision-picar-rover-token`, mode 600; a value that is not `rvr_` and 43
 URL-safe characters is not sent). A `have` marks every file of that hash
 `sent` with no bytes moved; otherwise it PUTs one file of the hash at
-`--rate-mbps` (4 by default) and marks them all `sent` on S3's 200. No PUT
+`--rate-mbps` (4 by default) and marks them all `sent` on S3's 200; a 4xx
+from S3 counts against the copy it sent only. No PUT
 starts after its URL has lived `expires_in` less 300 s, nor after the
 pass's budget once one PUT went: the rest stay `pending` and are asked
 again. A 422 from the route marks the batch `rejected` with the reason, as
@@ -482,10 +493,15 @@ every `sent` file (gzip with no timestamp, so an unchanged tree makes the
 same bytes and so the same blob; the header carries `git rev-parse HEAD` of
 `--worktree` and the count and bytes of files `pending` or `rejected`),
 stores it as a blob through the same presign route, then posts `POST
-/metrics/board-backup/snapshot`. A 409 puts every `sent` file of a missing
-hash back to `pending`, and the snapshot is tried again next pass; a 422
-waits `REQUEUE_S`; an outage or a local failure (a full disk) waits for the
-next pass and never stops the uploader. `~/board-backup/status.json`
+/metrics/board-backup/snapshot`. A 409 puts every file of a missing hash
+back to `pending` and out of the manifest, and the snapshot waits until
+nothing is `pending` (or `REQUEUE_S`), so the day's snapshot never leaves
+those files out; a 422 waits `REQUEUE_S`; an outage waits 15 min
+(`SNAPSHOT_RETRY_S`), so a check that outruns the gateway is not started
+every pass; a local failure (a full disk) waits for the next pass. None of
+them stops the uploader. A unit installed before 3.380.H still passes
+`--presign-url` and `--secrets`: both are accepted (the API is derived from
+the first, the second never read), with a warning to re-run the installer. `~/board-backup/status.json`
 (atomic) holds the counts and bytes per state, `last_ok`, `last_error` and
 `snapshot` (`at` by the board's clock, the service's `date`, the last
 `error`). `/etc/logrotate.d/picar` (`tools/jetson/logrotate/picar`) rotates
@@ -646,14 +662,21 @@ and are not repeated here. These are the implementation gaps:
   frees a file once it is `sent`; that is 3.380.F, the user's call. Nothing
   frees a blob or a snapshot in S3 either until 3.380.J. The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
-  30 s; how many blobs fit is not measured, and past that the check wants a
-  job. A manifest over 1,000,000 files or 64 MB of gzip is refused and
+  30 s, on a rover's first snapshot and whenever more than 2,000 blobs are
+  new since its last; how many fit is not measured, and past that the
+  check wants a job. A blob deleted from S3 by anything but retention is not
+  noticed while a kept snapshot names it, until a restore reads it (3.380.I).
+  Retention (3.380.J) must delete a snapshot pointer before it frees the
+  blobs only that snapshot named, or a snapshot taken between the two could
+  trust a freed blob. A manifest over 1,000,000 files or 64 MB of gzip is refused and
   retried every 6 h; a synthetic 100,000-file manifest from the uploader's
   own writer was 51 bytes a file, so the file cap binds first. A board that is never enrolled,
   or whose token is revoked, keeps every file `pending` and takes no
-  snapshot. The `nosecrets` rule matches by variable name, so a secret in a
-  drop-in under another name would be sent; `install_services.sh` names the
-  drop-ins the rule refuses. A file
+  snapshot. The `nosecrets` rule matches by name, so a secret in a drop-in
+  under another name, or a bare value with no name, would be sent; it also
+  refuses some lines that hold none (`X_TOKEN_FILE=/path`,
+  `--rover-token=/path`). `install_services.sh` names the drop-ins it
+  refuses, after the units are written. A file
   the board deletes, a person's "What I saw" delete included, stays in S3.
   logrotate runs once a day, so a service log can pass 50 MB before it is
   rotated, and a board lost mid-day loses that day's live logs. The same

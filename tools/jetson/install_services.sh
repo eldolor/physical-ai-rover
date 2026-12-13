@@ -50,17 +50,6 @@ if [ -f "$HOME/.vision-picar-rover-token" ]; then
 else
   echo "WARNING: no ~/.vision-picar-rover-token: rollups and backups wait on the board until it is enrolled"
 fi
-# 3.380.H: picar-backup sends the picar-* units and drop-ins (the `config`
-# root) but refuses one that assigns a secret-looking variable (decision 5:
-# secrets are never in a backup). Named here, so it is moved to a file under
-# ~ (EnvironmentFile=) rather than found missing from a restore.
-SECRET_ASSIGN_RE='^[^#;]*[A-Za-z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY)[A-Za-z0-9_]*[[:space:]]*='
-UNSENT="$(grep -liE "$SECRET_ASSIGN_RE" "$UNIT_DIR"/picar-*.service "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
-if [ -n "$UNSENT" ]; then
-  echo "WARNING: these assign a secret-looking variable, so picar-backup never sends them" \
-       "(move the value to a mode-600 file under ~ and name it with EnvironmentFile=):" >&2
-  echo "$UNSENT" | sed 's/^/  /' >&2
-fi
 command -v ngrok >/dev/null || { echo "ngrok is not installed"; exit 1; }
 # Not under another session's bench (3.108 review): this restarts the stack,
 # the tunnel and the VLM. Pass PICAR_BOARD_TOKEN when you hold the board.
@@ -88,6 +77,21 @@ else
   sudo rm -f /etc/systemd/system/picar-backup.service.d/frame-log.conf
 fi
 [ -f "$HOME/.vision-picar-serverless-secrets" ] && owner_only "$HOME/.vision-picar-serverless-secrets"
+# 3.380.H: picar-backup sends the picar-* units and drop-ins (the `config`
+# root) but refuses one that assigns a secret-looking variable or passes a
+# flag named like one a value that is not a path (decision 5: secrets are
+# never in a backup); backup.py's SECRET_TEXT_RE is the same rule. Named
+# here, after the units and drop-ins are written, so it is moved to a file
+# under ~ (EnvironmentFile=) rather than found missing from a restore.
+SECRET_NAMES='(SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIAL)'
+SECRET_FLAGS='(SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API-?KEY|PRIVATE-?KEY|ACCESS-?KEY|CREDENTIAL)'
+SECRET_ASSIGN_RE="^[[:space:]]*([^#;[:space:]].*)?(${SECRET_NAMES}[A-Za-z0-9_]*[[:space:]]*=|--[A-Za-z0-9-]*${SECRET_FLAGS}[A-Za-z0-9-]*(=|[[:space:]]+)[^/~[:space:]])"
+UNSENT="$(grep -liE "$SECRET_ASSIGN_RE" "$UNIT_DIR"/picar-*.service "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
+if [ -n "$UNSENT" ]; then
+  echo "WARNING: these assign a secret-looking variable, so picar-backup never sends them" \
+       "(move the value to a mode-600 file under ~ and name it with EnvironmentFile=):" >&2
+  echo "$UNSENT" | sed 's/^/  /' >&2
+fi
 # 3.137.C: the stack's user may run `systemctl poweroff` (approved by the
 # user 2026-11-01). polkit 0.106+ reads JavaScript rules; older (Ubuntu 22.04,
 # JetPack 6) reads .pkla files. Install the one this board reads, and remove
