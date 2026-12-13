@@ -491,6 +491,8 @@ ROWS = {
     "JUDGE_SAMPLE_FRAMES": ("Frames the walk judge samples (8)", NO_YAML_TWIN),
     "COLLISION_MAX_CHECKS": ("FORWARD frames the collision check reads (12)", NO_YAML_TWIN),
     "WALK_JUDGE_ENABLED": ("1/true/yes: run the walk judge (Bedrock)", NO_YAML_TWIN),
+    "FLEET_ADMIN_SECRET": ("The owner's fleet admin secret (`x-fleet-admin-secret`): enrol and "
+                           "revoke rovers (3.380.G); unset, those routes answer 503", NO_YAML_TWIN),
     "REPLAY_MIN_COVERAGE": ("A replay scoring fewer frames than this share is unscored (0.8)",
                             NO_YAML_TWIN),
     "REPLAY_DEADLINE_S": ("How long a replay keeps starting calls (600 s; the Lambda dies at "

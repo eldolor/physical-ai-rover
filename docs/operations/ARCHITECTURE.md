@@ -64,6 +64,7 @@ record to compare across releases.
 | Health verdict | One answer for both halves, with an exit code | Only conditions a release can be blamed for may change it |
 | Build identity | Which build is running, from where, logged first and published on health | Lives on the robot side of the code, because both servers report it and the robot server may never depend on the brain's code |
 | Mission metrics | One summary row per mission, shipped at the end and stored with the walks | The shipper can never fail a mission |
+| Fleet identity (3.380.G) | Who a rover is (its own token, stored only as a hash) and who the owner is (an admin secret that alone enrols and revokes) | A board holds its rover token and nothing of the owner's; a request's rover comes from its token, never its body, and reaches only that rover's prefix |
 | Boot-time deployment (B5, first half built) | Starting the robot server, brain and ROS container on the car at boot, the container last | Nothing it restarts may move the robot on its own |
 
 The recordings domain owns the walk store, the walk console and the
@@ -222,6 +223,8 @@ move the robot on its own.
 | CDN and gateway | CDN forwards declared API paths | HTTPS | Both routing tables must list a route, or it is silently dead |
 | Brain and vision service | Brain calls on triggers | HTTP/JSON with the vision secret | cloud-vision owns the service |
 | Brain and walks function | Brain posts one metrics row per mission | HTTP/JSON with the walks secret | The walks function owns storage. Unknown fields are refused |
+| Board and walks function | The board's logger posts its rollups; the uploader asks for presigned PUTs | HTTP/JSON with the rover token (3.380.G); the bytes go straight to object storage | The walks function owns storage and the registry of tokens. A revoked token is refused on its next call |
+| Owner and walks function | The owner's command enrols and revokes rovers | HTTPS/JSON with the admin secret, from the owner's machine only | Closed when the secret is unset; the token is shown once |
 | Twin and local stack | Phone calls the tunnel. The proxy fans out by path | HTTPS to the tunnel, then HTTP on loopback | The proxy owns only routing. The servers own authentication |
 | Health command and both servers | The command reads each server's health route | HTTP/JSON. Health stays unauthenticated on both servers | The command owns the verdict rule. The servers own the fields |
 | Operator and boot services (B5) | Service manager starts and restarts the processes | OS service manager | First half built (3.71); the ROS container and the car's set-up are planned |
@@ -237,6 +240,7 @@ move the robot on its own.
 | Either half is down, or its guard loop has stopped | Health verdict UNHEALTHY or UNREACHABLE, non-zero exit | A broken release is always visible. A parked robot is never reported unhealthy |
 | A mission is alive but no longer ticking | Health verdict UNHEALTHY for the brain | Detected within the mission's own tick deadline |
 | Metrics service unreachable | Row dropped, warning logged | Never delays or fails a mission |
+| A board's token is stolen or the board is lost | The owner revokes it, or enrols the rover afresh, which revokes the old token | The token's next call is refused; it never reached another rover's data or an admin route |
 | A secret is unset on an exposed process | The gate is inert. The build refuses to start without both deploy secrets; the run script refuses to start without its secrets file | Nothing reachable through the tunnel runs without a secret |
 | The tunnel stops while servers restart | Restart leaves the tunnel alone and warns if it is not running | Restarting servers never takes the tunnel down |
 | A deleted stack is "restored" by habit | The old templates are kept as history only | Nothing deployed depends on them |
@@ -266,6 +270,8 @@ move the robot on its own.
   SHA-256; a daily manifest is a snapshot (30 daily and 12 monthly kept),
   and any snapshot restores onto the same or a new board. Secrets are never
   backed up; a restored board is enrolled afresh. Steps B-D are built in
-  the simulator under the single-rover layout; G-K replace it.
+  the simulator under the single-rover layout; G-K replace it. G is built:
+  the tokens, the admin secret, enrol and revoke, and the presign and
+  rollup routes on the rover token.
 - **Release rollback (M11).** The health exit code is designed to gate it.
   M11 itself is proposed, not built.

@@ -98,6 +98,7 @@ from control.brain_config import load_brain_config
 from control.metrics_routes import register_metrics_routes
 from control.hw_rollup_routes import register_hw_rollup_routes
 from control.backup_routes import register_backup_routes
+from control.fleet_routes import make_require_rover, register_fleet_routes, registry_for
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
 from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
@@ -492,7 +493,7 @@ def require_secret(x_app_secret: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
-def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
+def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
     config = load_brain_config(config_path)
     # The one place this service decides where walks live. Injectable so a
     # test can hand in a store without a config file, the same way the
@@ -500,6 +501,8 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     store = store if store is not None else walk_store_from_config(config)
     # 3.330: the evaluation media beside the walks, read only.
     shelf = shelf if shelf is not None else shelf_from_config(config)
+    # 3.380.G: the fleet's tokens beside the walks (control/fleet_routes.py).
+    fleet = fleet if fleet is not None else registry_for(store)
 
     app = FastAPI(title="vision-picar admin server")
     app.add_middleware(
@@ -549,10 +552,15 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
     # 3.367.C: on-demand written summaries; since 3.367.I on their own route (board_summary).
     from control import hw_summary
+    # 3.380.G: the boards post with their rover token, never the walks secret;
+    # enrol and revoke take the owner's admin secret, which no board holds.
+    require_rover = make_require_rover(lambda: fleet)
+    register_fleet_routes(app, lambda: fleet)
     register_hw_rollup_routes(app, store, require_secret,
-                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID)
+                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID,
+                              require_rover=require_rover)
     # 3.380.C: presigned PUTs for the board's store-and-forward backup (S3 store only).
-    register_backup_routes(app, store, require_secret)
+    register_backup_routes(app, store, require_rover)
 
     # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
     # Read only, behind the secret like every walks route, under /recording/

@@ -55,19 +55,25 @@ OUTBOX_EVERY_S = 5.0
 SEND_TIMEOUT_S = 10.0
 
 
-def rollup_sender(url: str, secret: str, timeout: float = SEND_TIMEOUT_S) -> Callable:
+ROVER_TOKEN_FILE = "~/.vision-picar-rover-token"
+
+
+def rollup_sender(url: str, token: str, timeout: float = SEND_TIMEOUT_S) -> Callable:
     """3.366.E: POST a closed rollup to the walks API's /metrics/hw-rollups
-    (control/hw_rollup_routes.py) with the walks secret. Raises on any
-    failure; `Rejected` when the service refused the rollup itself."""
+    (control/hw_rollup_routes.py). Since 3.380.G with the rover's token
+    (`x-rover-token`), never the walks secret, which no board holds. Raises on
+    any failure; `Rejected` when the service refused the rollup itself (409:
+    another rover stored that name). A 401 is kept for later: a board enrolled
+    afresh sends its outbox then."""
     def send(name: str, body: dict) -> None:
         data = json.dumps(body, separators=(",", ":"), allow_nan=False).encode("utf-8")
         req = urllib.request.Request(url, data=data, method="POST", headers={
-            "content-type": "application/json", "x-app-secret": secret})
+            "content-type": "application/json", "x-rover-token": token})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 resp.read()
         except urllib.error.HTTPError as e:
-            if e.code in (400, 413, 422):
+            if e.code in (400, 409, 413, 422):
                 raise Rejected(f"HTTP {e.code} for {name}") from None
             raise
     return send
@@ -643,8 +649,11 @@ def main(argv=None) -> int:
     ap.add_argument("--no-rollups", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--rollup-url", default=None,
                     help="the walks API's /metrics/hw-rollups, where closed rollups are backed up")
-    ap.add_argument("--rollup-secrets", default=None,
-                    help="a file holding WALKS_SECRET for --rollup-url")
+    ap.add_argument("--rover-token", default=ROVER_TOKEN_FILE,
+                    help="a file holding ROVER_TOKEN (mode 600) for --rollup-url (3.380.G)")
+    # Before 3.380.G the rollups went with WALKS_SECRET from this file. Kept
+    # so an older unit still starts; never read (3.380.H drops it from the unit).
+    ap.add_argument("--rollup-secrets", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--count", type=int, default=0, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not a.interval > 0 or not a.cap_mb > 0:
@@ -675,12 +684,12 @@ def main(argv=None) -> int:
             print(f"hw_metrics: rollups off: {e}", file=sys.stderr, flush=True)
     send = None
     if a.rollup_url:
-        walks_secret = read_secret(a.rollup_secrets, "WALKS_SECRET")
-        if walks_secret:
-            send = rollup_sender(a.rollup_url, walks_secret)
+        token = read_secret(a.rover_token, "ROVER_TOKEN")
+        if token:
+            send = rollup_sender(a.rollup_url, token)
         else:
-            print("hw_metrics: no WALKS_SECRET: rollups stay in the outbox",
-                  file=sys.stderr, flush=True)
+            print(f"hw_metrics: no ROVER_TOKEN in {a.rover_token}: rollups stay in the outbox"
+                  " (tools/fleet/fleet.py enrol)", file=sys.stderr, flush=True)
     try:
         outbox = Outbox(a.dir, send=send)
     except Exception as e:                        # noqa: BLE001 -- rows matter more than the backup
