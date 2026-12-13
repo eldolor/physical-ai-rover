@@ -41,12 +41,12 @@ from typing import Annotated, Callable, Literal, Optional
 
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from control import hw_summary, hw_trends
-from control.fleet_routes import make_require_rover, registry_for
+from control.fleet_routes import make_require_rover, make_rover_or_secret, registry_for
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -202,14 +202,7 @@ def register_hw_rollup_routes(app, store, require_secret,
     if require_rover is None:
         require_rover = make_require_rover(lambda: registry_for(store))
 
-    def rollup_caller(x_rover_token: str = Header(default=""),
-                      x_app_secret: str = Header(default="")) -> Optional[str]:
-        """The rover token's rover; with no token, the walks secret until
-        3.380.E (None: the owner's, or the live board before it is enrolled)."""
-        if x_rover_token:
-            return require_rover(x_rover_token)
-        require_secret(x_app_secret)
-        return None
+    rollup_caller = make_rover_or_secret(require_rover, require_secret)
 
     @router.post("/metrics/hw-rollups")
     async def put_rollup(request: Request, rover: Optional[str] = Depends(rollup_caller)):

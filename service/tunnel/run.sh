@@ -81,7 +81,16 @@ export VISION_SHARED_SECRET="${VISION_SECRET:-}"
 # different privilege from asking the model a question. The shipper can
 # never fail a mission; see control/metrics_client.py.
 export METRICS_URL="${METRICS_URL:-$VISION_URL}"
-export METRICS_SECRET="${WALKS_SECRET:-}"
+# 3.380.G: a board's credential is its rover token, never the walks secret
+# (criterion 14). Read, not sourced, so ROVER_TOKEN is exported to no one.
+# Until the board is enrolled (3.380.E), the walks secret as before.
+ROVER_TOKEN_FILE="$HOME/.vision-picar-rover-token"
+ROVER_TOKEN=
+if [ -f "$ROVER_TOKEN_FILE" ]; then
+  owner_only "$ROVER_TOKEN_FILE"
+  ROVER_TOKEN="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}ROVER_TOKEN=//p' "$ROVER_TOKEN_FILE" | tail -1 | tr -d "\"' \r")"
+fi
+export METRICS_SECRET="${ROVER_TOKEN:-${WALKS_SECRET:-}}"
 # 3.46: each mission's object inventory (labels and map positions, never an
 # image) is uploaded to the private recordings bucket, read from the
 # recordings stack's export. 3.55: `INVENTORY_BUCKET=` (set but empty)

@@ -222,7 +222,7 @@ move the robot on its own.
 | Twin page and CDN | Phone fetches the page and calls API paths | HTTPS; static assets plus HTTP/JSON | The CDN routes. The manifest owns the asset list. The template owns the path list |
 | CDN and gateway | CDN forwards declared API paths | HTTPS | Both routing tables must list a route, or it is silently dead |
 | Brain and vision service | Brain calls on triggers | HTTP/JSON with the vision secret | cloud-vision owns the service |
-| Brain and walks function | Brain posts one metrics row per mission | HTTP/JSON with the walks secret | The walks function owns storage. Unknown fields are refused |
+| Brain and walks function | Brain posts one metrics row per mission | HTTP/JSON with the board's rover token (3.380.G); the walks secret until 3.380.E | The walks function owns storage. Unknown fields are refused |
 | Board and walks function | The board's logger posts its rollups; the uploader asks for presigned PUTs | HTTP/JSON with the rover token (3.380.G; the rollups also take the walks secret until 3.380.E); the bytes go straight to object storage | The walks function owns storage and the registry of tokens. A revoked token is refused on its next call |
 | Owner and walks function | The owner's command enrols and revokes rovers | HTTPS/JSON with the admin secret, from the owner's machine only | Closed when the secret is unset; the token is shown once |
 | Twin and local stack | Phone calls the tunnel. The proxy fans out by path | HTTPS to the tunnel, then HTTP on loopback | The proxy owns only routing. The servers own authentication |
