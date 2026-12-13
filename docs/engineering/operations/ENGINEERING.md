@@ -141,6 +141,7 @@ required):
 | Method, path | Request | Response |
 |---|---|---|
 | `POST /metrics/runs` | `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
+| `POST /metrics/board-backup/presign` | 3.380.C: a presigned PUT for one file of the board's backup, behind the walks secret. `{board, path, size, sha256}`, extra keys 422. `board`: 1-64 of `[A-Za-z0-9._-]`, starting with a letter or digit, no `..`. `path`: relative, at most 512 bytes, at least two segments (the root's label first), each `^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$` without `..`, and no segment matching the secret rule (`backup_routes.SECRET_RE`); else 422. `size` 0 to 5 GB; `sha256` 64 lowercase hex. A store with no bucket (the local walk store) is 503, and so is a signing failure. | `{have: true, key}` when the object is stored with that length and checksum (a `head_object` with `ChecksumMode`); else `{url, key, expires_in: 900, headers}`: a SigV4 URL for `board-backup/<board>/<path>` whose signed headers include `content-length` and `x-amz-checksum-sha256`, so S3 refuses other bytes. Signed by its own `s3v4` client: the default client in us-east-1 signs SigV2, which leaves the checksum in the query and drops the length |
 | `POST /metrics/hw-rollups` | 3.366.E: one closed hardware/software metrics rollup from the board (`tools/jetson/hw_rollup.py`), behind the walks secret: `HwRollup` -- `schema` 1, `kind` `mission` or `day`, `id`, `part`, `job`, `start_wall`, `end_wall`, `rows`, `boot_ids`, `revisions`, `metrics` (name -> `unit`, `lo`, `lo_at`, `hi`, `hi_at`, `mean`, `n`), and optional (3.367.E) `source` (`logger` or `reconstructed`), `outcome` (40 characters) and `provenance` (an object), which the board leaves out and `tools/jetson/hw_backfill.py` sets on a rollup rebuilt from older logs. At most 64 KB (413); not JSON or not an object 400; extra fields or a wrong type 422; `part` 1-999, `lo`/`hi`/`mean` and their times finite (NaN or infinity 422). The id is made safe by the board's own rule (`safe_id` = `hw_rollup.safe_name`: other characters to `_`, `..` to `__`, an `x` before a first character that is not a letter or digit, at most 112, no trailing dot), so every id is stored; a store that fails is a 503. The board sets a 400, 413 or 422 aside as `.rejected` and retries anything else 3.367.G: `open: true` marks the logger's open day or mission so far, stored as `<name>.open.json` beside the closed copy's `<name>.json`, so no order of requests can put one over the other; a closed copy is stored without an `open` key. | `{stored}`. Container `metrics-hw-mission` or `metrics-hw-day` (the `metrics-` prefix keeps it out of the walks listing), object `<safe id>[.pN].json`; a repeat replaces it |
 | `GET /metrics/hw-trends?days=` | 3.367.A: the board's rollups read back for the Lab's Board health tab, behind the walks secret. `days` 1-90 (default 14, else 422): UTC days up to today. Objects are listed in `metrics-hw-day/` and `metrics-hw-mission/` and those whose name starts with an earlier day are not fetched; the rest are read 16 at a time, with the 7 days before the window (`BASELINE_DAYS`: never listed, only rss_growth's look-back, so a flag does not depend on the window). A day rollup whose id is not `YYYYMMDD` is skipped. `control/hw_trends.py` answers: `days` and `missions` (a mission's `.pN` parts combined as one), `weeks` (ISO, UTC, built from the days), each with per metric `lo`/`lo_at`/`hi`/`hi_at`, a `mean` weighted by count, `n`, `rise` (a counter's growth, `hi - lo` summed over the parts whose low came no later than their high) and `resets` (parts whose counter went back, a robot server restart: left out of `rise`); a week cut by the window's start has `partial: true`; a day's parts (the logger's part 1 and a rebuilt stretch's `--day-part`, 900; the logger never reopens a day) are combined as one day, and a week or the window takes each day's `rise` and `resets` as combined, never `hi - lo` across parts, as a mission's are (3.367.F); an open copy is dropped where the closed copy of the same kind, id and part was read, and one not refreshed for 30 min (`OPEN_STALE_S`: a logger that stopped) keeps its data but is no longer open (`unfinished: true`); every period carries `open` (any part still being written, 3.367.G), `source` (`logger`, `reconstructed` or `mixed`, a rollup without the field being the logger's) and `outcome` (the last part's); `kpis` for the window (`KPIS`); `flags` (`FLAGS`: memory available under 500 MB, late wheel ticks rising, a throttle state above 0, tj at or above 80 C; and a service's RSS high more than 20% over its highest in the 7 calendar days before; each with its threshold's source). Combining never blends a percentile | `{days_asked, first_day, days, missions, weeks, kpis, flags, checks}` (`checks`, 3.367.H: every rule over the window's days and missions, its threshold and source, `worst` (lowest for a `<` rule, else highest) with its period, `checked` (for `rss_growth`, days with an RSS high and one in the 7 before: a first day is `no_data`, not `pass`), `failed` (`{mission, day}`: distinct periods) and `status` `pass`, `fail` or `no_data`; each label is built from its rule's threshold); 401 without the secret; 503 for a store that cannot be listed or read (any store error) |
 | `POST /metrics/hw-summary`, `GET /metrics/hw-summary?scope=&id=` | 3.367.C: the written analysis of one `mission`, `day` or `week`, on demand only (the user, 2026-12-10), behind the walks secret. POST `{scope, id, again}` (extra keys 422): the last 90 days (plus the baseline) are read as `hw-trends` reads them, the period, the one before it of its kind and its flags are put as compact JSON (`control/hw_summary.py` `build_input`: lows, highs, means, units and UTC times; no frames, walks or map; over 24 KB 413), and a saved summary of the same input (`input_sha`, sha256 of it) is returned with no call (`saved: true`); a saved one of other input is returned with `stale: true` and no call unless `again`. Otherwise a `pending` marker is written first (a second POST or a GET within 180 s, `PENDING_S`, gets 202 and no call), then one Bedrock Converse call is made on `BOARD_SUMMARY_MODEL_ID` (`config/models.json` `bedrock.routes.board_summary`, Claude Opus 5.5 since 3.367.I, the user's pick 2026-12-10: current, and the room route's id, confirmed on this account by real calls; `BEDROCK_BOARD_SUMMARY_MODEL_ID` overrides; it was the walks judge, Opus 4.5, before), `maxTokens` 700, one attempt (a client of its own with no retry, read timeout 60 s). The answer is saved to `metrics-hw-summary/<scope>-<safe id, 80>-<sha256 of the id, 12>.json` (the hash keeps "a b" and "a_b" apart; a file whose `id` differs is not read as this one's) before it is returned: `text`, `model_id`, `tokens`, `cost_usd` (`admin_prices`), `written_at`, `previous_id`, `flags`, `input_bytes` (UTF-8 bytes), `input_sha`. A failed call or save puts back what was there before the marker; a failed save after a paid call returns the text with `save_error`. Not gated on `WALK_JUDGE_ENABLED`: that switch turns on Evaluate's automatic judge scoring, and each summary is already a person's click through a confirm that names the cost (review of 3.367). A gateway timeout (30 s) loses nothing: the Lambda still saves it and GET reads it. GET never calls the model: 200 the saved one with `stale` (the period's input now hashed again; `null` if it cannot be read), 202 one being written, 404 none | POST: the summary and `saved`; 404 a period not in the last 90 days; 502 a failed call (nothing saved); 503 an unreadable store or no model configured |
@@ -413,6 +414,40 @@ and `--rollup-secrets` (`~/.vision-picar-serverless-secrets`, its
 once it was stored (and only the copy it sent), sets a 400/413/422 aside as `.rejected`, and backs off
 from 30 s to 30 min on any other failure. No AWS key is on the board.
 `tests/test_hw_metrics_3366.py`, `tests/test_hw_rollup_3366.py`.
+
+`picar-backup` (3.380, `tools/jetson/backup.py`, the system `python3`,
+standard library only) is the board's store-and-forward backup. Files stay
+where their writers put them; `~/board-backup/ledger.sqlite3` (WAL) holds a
+row a file: remote path, local path, size, `mtime_ns`, SHA-256, state
+(`pending`, `sent`, `rejected`, `gone`), the reason, tries and `sent_at`. A
+scan every 60 s walks the roots (`--root LABEL=PATH[:dotfiles]`, more from
+`BACKUP_ROOTS`): `recordings` (the repo's `recordings/`), `hw-metrics`,
+`logs` (`~/log-archive/`, the rotated service logs, dot-files sent as
+`_<name>`), `maps` (the `picar-maps` volume, bound read-only at
+`/srv/picar-maps` by the unit, since `/var/lib/docker` is root's) and, when
+`picar-stack` sets `ROBOT_FRAME_LOG`, `frame-log` (a drop-in
+`install_services.sh` writes). A new or changed file is `pending`; one
+written in the last 30 s (`--settle`) waits for the next scan. Never sent:
+symlinks, FIFOs, sockets, dot-directories, dot-files outside a `dotfiles`
+root, names matching `secret`, `.env`, `.pem`, `.key`, `id_rsa` or
+`id_ed25519`, and names the route's segment rule refuses. Files are opened
+with `O_NOFOLLOW | O_NONBLOCK` and checked regular by `fstat`, so a swap
+after the scan neither follows a link nor blocks on a pipe. Pending files
+go oldest first, one at a time, at `--rate-mbps` (4 by default): the board
+asks `POST /metrics/board-backup/presign` with `{board, path, size,
+sha256}`, then PUTs the bytes to the URL with the headers it returned. A
+file is `sent` only after S3's 200 (or the route's `have`); a 400/413/422
+from the route is `rejected` until the file changes; a 4xx from S3 counts a
+try and is `rejected` after 5 (`MAX_TRIES`); anything else (no network, a
+5xx, a 401, a timeout, no `WALKS_SECRET`) backs the whole loop off, 5 s
+doubling to 10 min. A file deleted before it was sent is `gone`. The
+uploader never deletes or changes a local file, and a file the board
+deletes stays in S3. `~/board-backup/status.json` (atomic) holds the
+counts and bytes per state, `last_ok` and `last_error`. `/etc/logrotate.d/picar`
+(`tools/jetson/logrotate/picar`) rotates every unit's `append:` log daily
+(and past 50 MB at that run) into `~/log-archive/`, gzipped, `copytruncate`,
+nothing deleted. `tests/test_board_backup_3380.py`,
+`tests/test_backup_routes_3380.py`.
 The rest is not built. `PLAN-brain-relocation.md` B5 lists what the units
 must cover: the robot server first, and the ROS
 container started only after `GET /wheels` reports `usable: true` (the
@@ -530,6 +565,13 @@ The open design questions (B5, CORS on the serverless stack, replay as a
 job, map backup, M11 rollback) are in the
 [architecture spec's open questions](../../operations/ARCHITECTURE.md#open-questions)
 and are not repeated here. These are the implementation gaps:
+
+- **The board backup keeps everything on the board too (3.380).** Nothing
+  frees a file once it is `sent`; that is 3.380.F, the user's call. A file
+  the board deletes, a person's "What I saw" delete included, stays in S3.
+  logrotate runs once a day, so a service log can pass 50 MB before it is
+  rotated. The map volume's read-only bind is unproven on the board until
+  3.380.E.
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
   names its mission before it waits (up to `PREVIOUS_CLOSE_WAIT_S`) for the

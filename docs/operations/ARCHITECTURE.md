@@ -257,7 +257,10 @@ move the robot on its own.
   in the recordings engineering spec's Known gaps
   (docs/engineering/recordings/ENGINEERING.md).
 - **Map backup to object storage.** Decided by the user (a private,
-  versioned prefix per robot), not built (`PLAN-ros-alignment.md` section 6,
-  question 6). Operations will own its bucket and permissions.
+  versioned prefix per robot; `PLAN-ros-alignment.md` section 6, question
+  6), and widened on 2026-12-13 to everything the board writes: 3.380's
+  store-and-forward backup sends the maps with the recordings, the metrics
+  rows and the rotated logs to `board-backup/<board>/` in the recordings
+  bucket. Built in the simulator; not yet on the board (3.380.E).
 - **Release rollback (M11).** The health exit code is designed to gate it.
   M11 itself is proposed, not built.

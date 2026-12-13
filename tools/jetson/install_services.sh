@@ -9,6 +9,9 @@
 #   picar-ngrok   `ngrok start picar`, the public URL the deployed twin uses
 #   picar-metrics `tools/jetson/hw_metrics.py` (3.366): the board's hardware
 #                 metrics, a row a second, into ~/hw-metrics/
+#   picar-backup  `tools/jetson/backup.py` (3.380): store-and-forward backup of
+#                 recordings, hw-metrics, rotated logs and maps to S3, through
+#                 the walks API; /etc/logrotate.d/picar rotates the service logs
 #   picar-local-vlm   service/local_vlm (3.80.B): enabled at boot since 3.108
 #                 (the user, 2026-10-26); picar-stack points the brain at it.
 #                 Needs ~/.vision-picar-local-vlm.env (README.md section 5).
@@ -32,9 +35,26 @@ command -v ngrok >/dev/null || { echo "ngrok is not installed"; exit 1; }
 source "$HERE/board_lock_check.sh"
 ngrok config check >/dev/null
 
-for unit in picar-stack picar-ngrok picar-local-vlm picar-metrics; do
+for unit in picar-stack picar-ngrok picar-local-vlm picar-metrics picar-backup; do
   sudo install -m 644 "$HERE/systemd/$unit.service" "/etc/systemd/system/$unit.service"
 done
+# 3.380.D: the service logs rotate into ~/log-archive/, which picar-backup sends.
+install -d -m 750 "$HOME/log-archive"
+sudo install -m 644 "$HERE/logrotate/picar" /etc/logrotate.d/picar
+sudo logrotate --debug /etc/logrotate.d/picar >/dev/null 2>&1 \
+  || echo "WARNING: logrotate --debug refused /etc/logrotate.d/picar; run it by hand to see why"
+# The frame log (3.331.B) is set in a drop-in of picar-stack's when it is on;
+# picar-backup sends its directory too.
+FRAME_LOG="$(systemctl show picar-stack.service -p Environment --value | tr ' ' '\n' \
+  | sed -n 's/^ROBOT_FRAME_LOG=//p' | tail -1)"
+sudo install -d -m 755 /etc/systemd/system/picar-backup.service.d
+if [ -n "$FRAME_LOG" ]; then
+  printf '[Service]\nEnvironment=BACKUP_ROOTS=frame-log=%s\n' "$FRAME_LOG" \
+    | sudo tee /etc/systemd/system/picar-backup.service.d/frame-log.conf >/dev/null
+else
+  sudo rm -f /etc/systemd/system/picar-backup.service.d/frame-log.conf
+fi
+[ -f "$HOME/.vision-picar-serverless-secrets" ] && owner_only "$HOME/.vision-picar-serverless-secrets"
 # 3.137.C: the stack's user may run `systemctl poweroff` (approved by the
 # user 2026-11-01). polkit 0.106+ reads JavaScript rules; older (Ubuntu 22.04,
 # JetPack 6) reads .pkla files. Install the one this board reads, and remove
@@ -55,8 +75,8 @@ else
 fi
 echo "polkit ${PK_VER:-unknown}: the stack's user may power the board off"
 sudo systemctl daemon-reload
-sudo systemctl enable picar-stack.service picar-ngrok.service picar-metrics.service
-sudo systemctl restart picar-stack.service picar-ngrok.service picar-metrics.service
+sudo systemctl enable picar-stack.service picar-ngrok.service picar-metrics.service picar-backup.service
+sudo systemctl restart picar-stack.service picar-ngrok.service picar-metrics.service picar-backup.service
 for _ in $(seq 1 60); do
   curl -sf -m 3 http://127.0.0.1:8080/brain/health >/dev/null && break
   sleep 1
@@ -88,6 +108,6 @@ else
   echo "WARNING: no ~/.vision-picar-local-vlm.env -- picar-local-vlm disabled (README section 5);" \
        "the brain's local questions go to the cloud"
 fi
-systemctl is-active picar-stack.service picar-ngrok.service picar-metrics.service
+systemctl is-active picar-stack.service picar-ngrok.service picar-metrics.service picar-backup.service
 echo "picar-local-vlm: $(systemctl is-active picar-local-vlm.service || true)"   # loads for ~15 s
 curl -s -m 5 http://127.0.0.1:8080/brain/health | head -c 160; echo
