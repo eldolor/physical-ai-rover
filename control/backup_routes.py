@@ -93,6 +93,7 @@ MAX_ENTRIES = 1_000_000
 MAX_MISSING_SHOWN = 1000
 HEAD_LIMIT = 2000                 # new hashes HEADed one by one; more, and the prefix is listed
 FULL_CHECK_DAYS = 7               # every hash checked against a listing at least this often
+FULL_CHECK_BUDGET_S = 15.0        # a full listing past this gives way to the HEADs, tried again next day
 MODE_BITS = 0o7777
 
 
@@ -242,10 +243,17 @@ def parse_manifest(gz: bytes) -> dict:
     return {"header": header, "names": names, "files": files, "bytes": nbytes}
 
 
-def _held(client, bucket: str, prefix: str) -> dict:
-    """hash -> size of every blob under `prefix`, one list call a 1,000."""
+class ListingTooLong(Exception):
+    """A listing passed its deadline."""
+
+
+def _held(client, bucket: str, prefix: str, deadline: Optional[float] = None) -> dict:
+    """hash -> size of every blob under `prefix`, one list call a 1,000.
+    ListingTooLong past `deadline` (time.monotonic)."""
     out, token = {}, None
     while True:
+        if deadline is not None and time.monotonic() > deadline:
+            raise ListingTooLong(len(out))
         kw = {"Bucket": bucket, "Prefix": prefix, "MaxKeys": 1000}
         if token:
             kw["ContinuationToken"] = token
@@ -306,10 +314,17 @@ def missing_blobs(client, bucket: str, rover: str, names: dict, today: str) -> t
     listed every blob). Raises on a read that fails."""
     prev, full = previous_names(client, bucket, rover)
     new = {s: n for s, n in names.items() if prev.get(s) != n}
-    stale = full is None or _day(today) - _day(full) >= FULL_CHECK_DAYS * 86400
-    if stale or len(new) > HEAD_LIMIT:
+    if full is None or len(new) > HEAD_LIMIT:      # nothing to trust, or too many to HEAD
         held = _held(client, bucket, f"{rover_prefix(rover)}{BLOBS}/")
         return sorted(s for s, n in names.items() if held.get(s) != n), today
+    age = _day(today) - _day(full)
+    if age >= FULL_CHECK_DAYS * 86400 or age < 0:  # a week old, or dated ahead of today
+        try:
+            held = _held(client, bucket, f"{rover_prefix(rover)}{BLOBS}/",
+                         deadline=time.monotonic() + FULL_CHECK_BUDGET_S)
+            return sorted(s for s, n in names.items() if held.get(s) != n), today
+        except ListingTooLong:
+            pass                                   # the HEADs below; the full check waits a day
     order = list(new)
     with ThreadPoolExecutor(HEAD_WORKERS) as ex:
         sizes = list(ex.map(lambda s: _blob_size(client, bucket, blob_key(rover, s)), order))

@@ -406,3 +406,27 @@ def test_every_hash_is_checked_against_a_listing_at_least_weekly(api, monkeypatc
     day[0] += 86400                                # a week on: every hash listed
     r = _snapshot(client, s3, gz)
     assert r.status_code == 409 and r.json()["missing"] == [a]
+
+
+def test_a_full_check_dated_ahead_is_stale_and_a_slow_one_gives_way(api, monkeypatch):
+    client, s3 = api
+    day = [calendar.timegm((2026, 12, 1, 12, 0, 0))]
+    monkeypatch.setattr(br, "utc_now", lambda: day[0])
+    a = s3.blob(b"aaa")
+    gz = _manifest([["recordings/a.bin", a, 3, 1, 0o644]])
+    assert _snapshot(client, s3, gz).status_code == 200
+    key = "fleet/jetson/snapshots/2026-12-01.json"
+    ptr = json.loads(s3.objects[key])
+    ptr["full_check"] = "2027-06-01"               # written under a wrong clock
+    s3.objects[key] = json.dumps(ptr).encode()
+    del s3.objects[f"fleet/jetson/blobs/{a}"]
+    day[0] += 86400
+    r = _snapshot(client, s3, gz)
+    assert r.status_code == 409 and r.json()["missing"] == [a]
+    s3.blob(b"aaa")
+    day[0] += 86400 * br.FULL_CHECK_DAYS           # due a full check, but the listing is too slow
+    monkeypatch.setattr(br, "FULL_CHECK_BUDGET_S", -1.0)
+    s3.lists = 0
+    r = _snapshot(client, s3, gz)
+    assert r.status_code == 200 and s3.lists == 1  # only the snapshots: it gave way to the HEADs
+    assert json.loads(s3.objects[r.json()["key"]])["full_check"] != r.json()["date"]

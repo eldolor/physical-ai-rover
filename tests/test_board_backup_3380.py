@@ -810,8 +810,14 @@ SECRET_LINES = {        # line -> refused by the `nosecrets` rule
     "ExecStart=/x --rover-token=~/t": True,                               # safe side: an assignment
     "ExecStart=/x --secrets /home/p/s --root c=/e:only=picar-*,nosecrets": False,
     "Environment=ROBOT_FRAME_LOG=/z": False,
-    "Environment=TOKENIZERS_PARALLELISM=false": False,                    # a name ends at S? then _ or =
-    "ExecStart=/x --rover-token %h/.tok": False,                          # a systemd specifier is a path
+    "Environment=TOKENIZERS_PARALLELISM=false": True,                     # safe side, by name
+    "Environment=GH_TOKEN2=ghp_abc": True,                                # review of H, round 3
+    "Environment=DB_PASSWORD1=pw": True,
+    "Environment=SECRETKEY=xyz": True,
+    "Environment=SECRET_" + "A" * 70 + "=v": True,
+    "ExecStart=/x --rover-token %h/.tok": False,                          # a systemd specifier and a /
+    "ExecStart=/x --api-key %2Bab12": True,                               # a % that is no path
+    "ExecStart=/x --token %h": True,
     "ExecStart=/x --max-tokens 512": True,                                # safe side, by name
 }
 
@@ -1131,7 +1137,7 @@ def test_resend_touches_only_files_that_were_sent(tmp_path):
         led.mark(r, bk.SENT, sha256="a" * 64)
     led.mark("r", bk.REJECTED, "over 5 GB, one PUT's limit")
     led.mark("g", bk.GONE, "no longer on the board")
-    assert led.resend(["a" * 64]) == 1
+    assert led.resend(["a" * 64]) == 3              # one queued again, all three out of the manifest
     rows = {r[0]: r[1:] for r in led.db.execute("SELECT remote, state, reason, sent_sha FROM files")}
     assert rows == {"s": (bk.PENDING, "the service did not hold its blob", None),
                     "r": (bk.REJECTED, "over 5 GB, one PUT's limit", None),
@@ -1205,3 +1211,80 @@ def test_a_ledger_part_way_migrated_is_finished(tmp_path, cloud):
     _write(str(tmp_path / "recordings" / "a.bin"), b"a")
     _backup(tmp_path, cloud.url, cloud.token).run(once=True)
     assert "recordings/a.bin" in cloud.manifest()[1]
+
+
+# ---------- review of H, round 3 (2026-12-13) ----------
+
+def test_a_409_on_a_version_waiting_behind_a_change_holds_the_snapshot(tmp_path, cloud):
+    now = [time.time()]
+    p = tmp_path / "recordings" / "run.sh"
+    _write(str(p), b"v1")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    _write(str(p), b"v2, held up", age_s=600)
+    del cloud.s3.objects[BLOBS + _sha(b"v1")]
+    now[0] += bk.SNAPSHOT_RETRY_S                  # past the trust: the next listing finds it
+    calls = []
+
+    def held(url, headers, path, rate):
+        if path.endswith("run.sh"):
+            raise bk.Transport("put 503")
+        return bk.http_put(url, headers, path, rate)
+    b.put = held
+    real = b.post
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            calls.append(now[0])
+            if len(calls) == 1:
+                raise bk.Missing([_sha(b"v1")])
+        return real(url, token, body)
+    b.post = post
+    now[0] += 86400
+    b.run(once=True)
+    assert len(calls) == 1
+    for _ in range(3):
+        now[0] += bk.SNAPSHOT_RETRY_S
+        b.run(once=True)
+    assert len(calls) == 1                         # held while v2 waits, never a manifest without run.sh
+
+
+def test_a_ledger_cut_short_mid_migration_names_its_sent_files(tmp_path, cloud):
+    os.makedirs(tmp_path / "state")
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    st = os.stat(tmp_path / "recordings" / "a.bin")
+    db = sqlite3.connect(tmp_path / "state" / "ledger.sqlite3")
+    db.execute("""CREATE TABLE files (remote TEXT PRIMARY KEY, local TEXT NOT NULL, size INTEGER NOT NULL,
+        mtime_ns INTEGER NOT NULL, sha256 TEXT, state TEXT NOT NULL, reason TEXT,
+        tries INTEGER NOT NULL DEFAULT 0, sent_at REAL, mode INTEGER, sent_sha TEXT)""")
+    db.execute("INSERT INTO files VALUES (?,?,?,?,?,?,NULL,0,0,?,NULL)",
+               ("recordings/a.bin", str(tmp_path / "recordings" / "a.bin"), 1, st.st_mtime_ns,
+                _sha(b"a"), bk.SENT, stat_mode(st)))
+    db.commit()
+    db.close()
+    cloud.s3._store(BLOBS + _sha(b"a"), b"a")
+    _backup(tmp_path, cloud.url, cloud.token).run(once=True)
+    assert cloud.manifest()[1]["recordings/a.bin"][0] == _sha(b"a")
+
+
+def stat_mode(st):
+    import stat as _stat
+    return _stat.S_IMODE(st.st_mode)
+
+
+def test_a_dot_file_that_cannot_be_statted_is_not_taken_for_deleted(tmp_path, cloud, monkeypatch):
+    _write(str(tmp_path / "log-archive" / ".hist.gz"), b"h")
+    b = _backup(tmp_path, cloud.url, cloud.token)
+    b.run(once=True)
+    real = os.scandir
+
+    class Entry:
+        def __init__(self, e):
+            self.e, self.name, self.path = e, e.name, e.path
+
+        def stat(self, follow_symlinks=True):
+            raise OSError(5, "Input/output error", self.path)
+    monkeypatch.setattr(bk.os, "scandir",
+                        lambda path: [Entry(e) if e.name == ".hist.gz" else e for e in real(path)])
+    b.scan()
+    assert _ledger(tmp_path)["logs/_hist.gz"][0] == bk.SENT
