@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: session_01JbXvZrDpoYXso2s4MdiBSk (lineage 2 of 8)
+session: session_01JbXvZpXPw6PQ1G7QZrcnX9 (lineage 3 of 8)
 handoff: HANDOFF-2026-12-13c-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
 running: 3.380.I (session_01JbXvZtSCFJtSobnB4UkdDa, Opus, est 4 h, started 21:52 UTC); then L, M in that order, then E queued
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 22:00
+updated: 2026-12-13 22:10
 ---
 
 # data-retention
