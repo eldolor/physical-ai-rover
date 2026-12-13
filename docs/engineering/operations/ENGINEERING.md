@@ -854,7 +854,8 @@ and are not repeated here. These are the implementation gaps:
   it is sent again. A snapshot recorded between a pass's fresh read of a
   pointer and its rewrite is still written over (S3's conditional put
   would close it); that day's restore point goes back to the earlier
-  manifest until the board's next snapshot. The pass reads the pointers and forgets again before
+  manifest until the board's next snapshot. Decide before E: close it with
+  the conditional put, or accept it. The pass reads the pointers and forgets again before
   its deletes, which narrows that to the moment between that check and the
   deletes. Two passes at once on one rover (a forget beside the schedule)
   can each write a pointer the other moved; the check stops the one that
