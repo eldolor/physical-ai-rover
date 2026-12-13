@@ -404,7 +404,7 @@ def _filtered(client, bucket, rover, sha, pairs) -> tuple:
     return store_manifest(client, bucket, rover, new), new, br.parse_manifest(new)["names"], len(dropped)
 
 
-def _repoint(client, bucket, key, ptr, sha, gz, dropped, now) -> None:
+def _repoint(client, bucket, key, ptr, sha, gz, dropped, now) -> dict:
     """Move a pointer to the manifest `sha` (`gz`), which dropped `dropped` rows."""
     m = br.parse_manifest(gz)
     ptr = dict(ptr, manifest_sha256=sha, manifest_size=len(gz), files=m["files"],
@@ -412,6 +412,7 @@ def _repoint(client, bucket, key, ptr, sha, gz, dropped, now) -> None:
                forgotten=int(ptr.get("forgotten") or 0) + dropped, forgot_at=now)
     client.put_object(Bucket=bucket, Key=key, Body=json.dumps(ptr, sort_keys=True).encode("utf-8"),
                       ContentType="application/json")
+    return json.loads(json.dumps(ptr))                 # as a read gives it back
 
 
 def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
@@ -461,7 +462,9 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
                 if again != ptr:
                     rep["error"] = "the snapshots or the forgets changed during the pass"
                     return rep                         # a snapshot replaced it: never write over it
-                _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now)
+                # Marked first: whatever stops this pass, the next erases the old one.
+                mark_erase(client, bucket, rover, sha)
+                ptr = _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now)
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
             rep["error"] = f"snapshot {d} unreadable: {type(e).__name__}: {e}"[:300]
             return rep
@@ -470,7 +473,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             rep["rewritten"] += 1
             if first:
                 rep["forgotten"] += dropped            # rows, once a manifest
-        expect[ptrs[d]] = new_sha
+        expect[ptrs[d]] = ptr
         referenced.add(new_sha)
         referenced.update(names)
     if late():
@@ -479,8 +482,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     if odd:                                            # forgets applied; nothing deleted
         rep["error"] = f"a snapshot pointer that is no date: {odd[0]}"[:300]
         return rep
-    listed = {k: lm for k, _, lm in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")}
-    marks = list(listed)
+    marks = [k for k, _, _ in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")]
     erase = replaced | {k.rsplit("/", 1)[-1] for k in marks}
     forgot_at = {}
     for (_, sha), at in pairs.items():
@@ -522,7 +524,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     try:
         odd2 = []
         moved = set(pointers(client, bucket, rover, odd2).values()) != set(expect) or bool(odd2) or any(
-            (_json(client, bucket, k) or {}).get("manifest_sha256") != s_ for k, s_ in expect.items()) \
+            _json(client, bucket, k) != p_ for k, p_ in expect.items()) \
             or forgotten_pairs(client, bucket, rover).keys() != pairs.keys()
     except Unreadable:
         moved = True
@@ -533,10 +535,10 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     _delete(client, bucket, kill)
     _delete(client, bucket, mark)
     # A mark goes once its manifest has no version left (review of J).
-    # A mark re-put since the listing (the snapshot route, mid-pass) stays.
-    now_marks = {k: lm for k, _, lm in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")}
-    done = [{"Key": k} for k in marks if now_marks.get(k) == listed[k]
-            and (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)]
+    # A mark goes once a fresh read finds no version of its manifest: one
+    # stored again mid-pass (the snapshot route) keeps its mark.
+    done = [{"Key": k} for k in marks if (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)
+            and not _versions_of(client, bucket, br.blob_key(rover, k.rsplit("/", 1)[-1]))]
     _delete(client, bucket, done)
     rep["done"] = True
     return rep
@@ -675,6 +677,11 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     if dry_run or not found:
         return out
     fid = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now)) + "-" + secrets.token_hex(4)
+    # The marks first: a failure here answers 503 with no forget stored. A
+    # mark only erases a manifest no pointer names, so a mark left by a
+    # forget that then fails costs at most a collected snapshot's manifest.
+    for sha in sorted(dirty):          # every manifest that named a pair, current or collected
+        mark_erase(client, bucket, rover, sha)
     pairs = sorted([list(p) for p in found])
     written = []
     try:
@@ -697,8 +704,6 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     # The forget is stored: from here an error leaves it pending, never
     # "failed", since snapshots and the next pass already apply it.
     try:
-        for sha in sorted(dirty):      # every manifest that named a pair, current or collected
-            mark_erase(client, bucket, rover, sha)
         rep = pass_rover(client, bucket, rover, now=now, deadline=deadline)
     except Exception as e:                             # noqa: BLE001 -- reported, finished by the schedule
         rep = {"rover": rover, "date": today_of(now), "rewritten": 0, "forgotten": 0, "erased": 0,
