@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZtLu1GSRFCjpdrd49z (lineage 0 of 8)
 handoff: none; its plan is `ros-alignment/3.380-board-backup.md`
 slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
-running: none (3.380.G landed on dev 1c7807c96; H next)
+running: 3.380.H (session_01JbXvZqu7Qr7gTuAQ88EgCh, Opus, est. 6 h; the user approved it 2026-12-13, one worker per step)
 paused: no (started by the user, 2026-12-13)
 updated: 2026-12-13 04:55
 ---
