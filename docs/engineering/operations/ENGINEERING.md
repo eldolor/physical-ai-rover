@@ -1050,7 +1050,11 @@ and are not repeated here. These are the implementation gaps:
   file system. If a restore stops before its ledger phase and
   `picar-backup` is started anyway, the old ledger sends the restored files
   as new versions (their blobs are held, so no bytes go) and the extras
-  stay. Nothing is measured on the board until 3.380.E (criterion 16).
+  stay. The uploader's user for the readability check is the unit's
+  `User=` and that user's groups; `Group=` and `SupplementaryGroups=` are
+  not read (the unit sets neither), and a bare numeric uid with no passwd
+  entry is taken as its own gid. Nothing is measured on the board until
+  3.380.E (criterion 16).
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
   names its mission before it waits (up to `PREVIOUS_CLOSE_WAIT_S`) for the
