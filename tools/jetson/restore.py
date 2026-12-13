@@ -63,6 +63,8 @@ import http.client
 import io
 import json
 import os
+import pwd
+import re
 import shlex
 import shutil
 import stat
@@ -99,6 +101,7 @@ MAX_LINE = bk.MAX_PATH + 256
 MODE_BITS = 0o7777
 NO_SETID = ~0o6000 & MODE_BITS           # a restore never makes a setuid or setgid file
 OK, FAILED, PARTIAL = 0, 1, 2
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class RestoreError(Exception):
@@ -107,6 +110,12 @@ class RestoreError(Exception):
 
 class BadBlob(Exception):
     """A blob's bytes miss its SHA-256 or its size."""
+
+
+class RulesSkip(Exception):
+    """A file the root's own rules refuse (a secret in a `nosecrets` root):
+    the uploader would never have sent it, so it is skipped, reported, and
+    left out of the rebuilt ledger, never retried as a failure."""
 
 
 def say(msg: str) -> None:
@@ -320,6 +329,49 @@ class Target:
         self.entry, self.path, self.base, self.rel, self.label = entry, path, base, rel, label
 
 
+class Urls:
+    """One batch's presigned GETs. Once they are URL_FRESH_S old (they live
+    900 s, and a batch can wait behind large files) the first caller asks
+    for the whole batch again, once, for every thread (review of I)."""
+
+    def __init__(self, api: Api, shas: list):
+        self.api, self.shas, self.lock = api, list(shas), threading.Lock()
+        self.urls, self.at = api.fetch(self.shas), time.monotonic()
+
+    def get(self, sha: str) -> str:
+        with self.lock:
+            if time.monotonic() - self.at > URL_FRESH_S:
+                self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
+            return self.urls[sha]
+
+
+def uploader_ids(state_dir: str) -> tuple:
+    """(uid, groups) of the uploader's user: the state directory's owner."""
+    uid, gid = owner_of(state_dir)
+    groups = {gid}
+    try:
+        groups |= set(os.getgrouplist(pwd.getpwuid(uid).pw_name, gid))
+    except (KeyError, OSError):
+        pass
+    return uid, groups
+
+
+def _copy_flushed(src: str, dst: str) -> str:
+    shutil.copy2(src, dst, follow_symlinks=False)
+    if not os.path.islink(dst):
+        with open(dst, "rb") as f:
+            os.fsync(f.fileno())
+    return dst
+
+
+def _fsync_dir(path: str) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 # ---------- the restore ----------
 
 class Restore:
@@ -332,6 +384,7 @@ class Restore:
         # destination), which the rebuilt ledger records (review of I).
         self.scan = {r.label: os.path.abspath((scan or {}).get(r.label) or r.path) for r in roots}
         self.lock = threading.Lock()
+        self.ruled: set = set()                        # remotes the roots' rules refuse (RulesSkip, only=)
         self.by_label = {r.label: r for r in roots}
         self.to = os.path.abspath(to) if to else None
         self.state_dir = os.path.abspath(os.path.expanduser(state_dir)) if state_dir else None
@@ -341,6 +394,7 @@ class Restore:
         self.report = {"written": 0, "kept": 0, "archived_skipped": 0, "no_root": 0, "aside": 0,
                        "refused": [], "failed": []}
         self._owners: dict = {}
+        self.uploader = uploader_ids(self.state_dir) if self.state_dir else (os.getuid(), set(os.getgroups()))
         if self.to is None:
             if not roots:
                 raise RestoreError("an in-place restore needs the roots (--root or --unit)")
@@ -365,7 +419,7 @@ class Restore:
         if date == "latest":
             latest = max(snaps, key=lambda s: str(s.get("date")))
             newer = [d for d in listing.get("unreadable") or []
-                     if isinstance(d, str) and d[:10] > str(latest.get("date"))]
+                     if isinstance(d, str) and DATE_RE.fullmatch(d) and d > str(latest.get("date"))]
             if newer:
                 # A pointer that could not be read now (a throttled read) may
                 # be today's: never fall back to an older day unasked.
@@ -463,12 +517,14 @@ class Restore:
                 raise
             st = os.lstat(path)
             if stat.S_ISDIR(st.st_mode):
-                shutil.copytree(path, cand, symlinks=True)
+                shutil.copytree(path, cand, symlinks=True, copy_function=_copy_flushed)
+                for dp, _, _ in os.walk(cand):
+                    _fsync_dir(dp)
             elif stat.S_ISLNK(st.st_mode):
                 os.symlink(os.readlink(path), cand)
             else:
-                shutil.copy2(path, cand, follow_symlinks=False)
-            os.sync()                                  # the copy on disk before the original goes
+                _copy_flushed(path, cand)
+            _fsync_dir(os.path.dirname(cand))          # the copy on disk before the original goes
             if stat.S_ISDIR(st.st_mode):
                 shutil.rmtree(path)
             else:
@@ -549,11 +605,16 @@ class Restore:
             return False
         if not stat.S_ISREG(st.st_mode) or st.st_size != t.entry.size:
             return False
+        root = self.by_label.get(t.label)
         try:
             if bk.sha256_of(t.path) != t.entry.sha:
                 return False
+            if root is not None and root.nosecrets:
+                bk.sha256_of(t.path, refuse_secrets=True)
         except OSError:
             return False
+        except ValueError as err:
+            raise RulesSkip(f"the {root.label} root refuses it: {err}") from None
         if self.as_root and (st.st_uid, st.st_gid) != self.owner(t.path):
             os.chown(t.path, *self.owner(t.path), follow_symlinks=False)
         if stat.S_IMODE(st.st_mode) != t.entry.mode & NO_SETID:
@@ -566,13 +627,27 @@ class Restore:
         """Could a snapshot have named this file? A file the uploader refuses
         (over 5 GB, unreadable, or in a `nosecrets` root holding a secret: a
         unit with its token) is never in one, so it is no extra and stays."""
-        if st.st_size > bk.MAX_SIZE:
+        if st.st_size > bk.MAX_SIZE or not self.uploader_reads(st):
             return False
-        try:
-            bk.sha256_of(local, refuse_secrets=root.nosecrets)
-        except (OSError, ValueError):
-            return False
+        if root.nosecrets:                             # the only reason to read it
+            try:
+                bk.sha256_of(local, refuse_secrets=True)
+            except (OSError, ValueError):
+                return False
         return True
+
+    def uploader_reads(self, st) -> bool:
+        """May the uploader's user (the state directory's owner: picar) read
+        a file with this lstat? Judged by the mode bits, since the restore
+        runs as root and reads everything (review of I)."""
+        uid, groups = self.uploader
+        if uid == 0:
+            return True
+        if st.st_uid == uid:
+            return bool(st.st_mode & stat.S_IRUSR)
+        if st.st_gid in groups:
+            return bool(st.st_mode & stat.S_IRGRP)
+        return bool(st.st_mode & stat.S_IROTH)
 
     def parts_dir(self, base: str) -> str:
         return os.path.join(self.to if self.to else base, PARTS)
@@ -585,15 +660,15 @@ class Restore:
             self.in_the_way(d)
         self.ensure_dir(d)
 
-    def write(self, t: Target, url: str, issued: float = 0.0) -> None:
+    def write(self, t: Target, urls: Optional["Urls"] = None, url: Optional[str] = None) -> None:
         """Fetch one file into the parts directory, check it, give it its
         mode, mtime and owner, then rename it into place (the old file, if
         any, moved aside first). BadBlob leaves the target as it was. A URL
         older than URL_FRESH_S (it lives 900 s, and a batch can wait behind
         large files) is asked for again first."""
         e = t.entry
-        if time.monotonic() - issued > URL_FRESH_S:
-            url = self.api.fetch([e.sha])[e.sha]
+        if urls is not None:
+            url = urls.get(e.sha)
         fd, part = tempfile.mkstemp(dir=self.parts_dir(t.base), prefix="part-")
         try:
             with os.fdopen(fd, "wb") as f:
@@ -607,7 +682,7 @@ class Restore:
                 try:
                     bk.sha256_of(part, refuse_secrets=True)
                 except ValueError as err:
-                    raise BadBlob(f"the {root.label} root refuses it: {err}") from None
+                    raise RulesSkip(f"the {root.label} root refuses it: {err}") from None
             os.utime(part, ns=(e.mtime_ns, e.mtime_ns))
             try:
                 st = os.lstat(t.path)
@@ -628,8 +703,8 @@ class Restore:
         were never anyone's file), then the directory."""
         for base in bases:
             d = self.parts_dir(base)
-            if os.path.islink(d):
-                continue                               # never followed; make_parts moves it aside
+            if os.path.islink(d) or (os.path.lexists(d) and not os.path.isdir(d)):
+                continue                               # never followed or listed; make_parts moves it aside
             try:
                 names = os.listdir(d)
             except FileNotFoundError:
@@ -665,7 +740,8 @@ class Restore:
                 t = self.target(e)
             except ValueError as err:
                 say(f"SKIPPED {err}")
-                t = None
+                self.ruled.add(e.remote)
+                continue
             if t is None:
                 no_root.append(e)
                 continue
@@ -691,7 +767,13 @@ class Restore:
         phase("fetch")
         need = []
         for t in todo:
-            if self.holds(t):
+            try:
+                kept = self.holds(t)
+            except RulesSkip as err:
+                say(f"SKIPPED {t.entry.remote}: {err}; the local file is kept")
+                self.ruled.add(t.entry.remote)
+                continue
+            if kept:
                 self.report["kept"] += 1
             else:
                 need.append(t)
@@ -701,14 +783,16 @@ class Restore:
         shas = list(by_sha)
         with concurrent.futures.ThreadPoolExecutor(self.workers) as ex:
             for i in range(0, len(shas), BATCH):
-                issued = time.monotonic()
-                urls = self.api.fetch(shas[i:i + BATCH])
-                jobs = {ex.submit(self.write, t, urls[s], issued): t for s in shas[i:i + BATCH] for t in by_sha[s]}
+                urls = Urls(self.api, shas[i:i + BATCH])
+                jobs = {ex.submit(self.write, t, urls): t for s in shas[i:i + BATCH] for t in by_sha[s]}
                 for fut in concurrent.futures.as_completed(jobs):
                     t = jobs[fut]
                     try:
                         fut.result()
                         self.report["written"] += 1
+                    except RulesSkip as err:
+                        self.ruled.add(t.entry.remote)
+                        say(f"SKIPPED {t.entry.remote}: {err}; its target is left as it was")
                     except BadBlob as err:
                         self.report["refused"].append((t.entry.remote, str(err)))
                         say(f"REFUSED {t.entry.remote}: {err}; its target is left as it was")
@@ -731,12 +815,12 @@ class Restore:
                 for local, _ in extras:
                     self.move_aside(local, os.path.join(r.label, os.path.relpath(local, r.path)))
             phase("ledger")
-            self.rebuild_ledger(todo, skipped, no_root)
+            self.rebuild_ledger([t for t in todo if t.entry.remote not in self.ruled], skipped, no_root)
         else:
             os.unlink(os.path.join(self.to, MARKER))
         phase("done")
         self._summary(header, ptr)
-        return PARTIAL if no_root and self.to is None else OK
+        return PARTIAL if (no_root and self.to is None) or self.ruled else OK
 
     def _claim_to(self, ptr: dict) -> None:
         """A --to directory is empty, or holds a run of this same snapshot
@@ -780,11 +864,12 @@ class Restore:
             rows.append((e.remote, self.scan_path(t), e.size, e.mtime_ns, e.sha, bk.SENT, now,
                          e.mode & NO_SETID, None))
         for e, t in skipped:
-            rows.append((e.remote, self.scan_path(t), e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now, e.mode, now))
+            rows.append((e.remote, self.scan_path(t), e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now,
+                         e.mode & NO_SETID, now))
         for e in no_root:
             # No root for it on this board: kept `archived`, so the next
             # snapshot still names it and the cloud copy outlives this one.
-            rows.append((e.remote, "", e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now, e.mode, now))
+            rows.append((e.remote, "", e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now, e.mode & NO_SETID, now))
         led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
             sent_at, mode, sent_sha, sent_size, sent_mtime_ns, sent_mode, archived_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 0, ?7, ?8, ?5, ?3, ?4, ?8, ?9)""", rows)
@@ -804,6 +889,8 @@ class Restore:
             + (f" (to {self.aside_dir})" if self.aside_dir else "")
             + f", {r['archived_skipped']} archived and not fetched (--archived fetches them)"
             + (f", {len(r['refused'])} refused, {len(r['failed'])} failed" if r["refused"] or r["failed"] else ""))
+        if self.ruled:
+            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets); left out of the ledger")
         if r["no_root"]:
             say(f"{r['no_root']} files have no root on this board (or a name it cannot hold); "
                 "kept archived in the ledger, so the next snapshot still names them")
@@ -871,6 +958,20 @@ def unit_settings(path: str) -> dict:
         roots.append(f"{label}={p}{sep}{opts}")
     return {"roots": roots, "scan": scan, "state": a.state, "api": a.api, "rover_token": a.rover_token,
             "worktree": a.worktree}
+
+
+def scan_for(roots: list, u: dict) -> dict:
+    """label -> the uploader's own path for each root whose path is the
+    unit's (translated) one, so `--root` keeps the bind mount's mapping."""
+    unit_paths = {}
+    for spec in u.get("roots") or []:
+        try:
+            r = bk.Root(spec)
+        except ValueError:
+            continue
+        if r.label in (u.get("scan") or {}):
+            unit_paths[(r.label, r.path)] = u["scan"][r.label]
+    return {r.label: unit_paths[(r.label, r.path)] for r in roots if (r.label, r.path) in unit_paths}
 
 
 def services_stopped(run: Callable = subprocess.run) -> Optional[str]:
@@ -957,7 +1058,7 @@ def main(argv=None) -> int:
             say("no roots known: a dot-file of a `dotfiles` root keeps the name it was sent as (_x, not .x)")
         r = Restore(api, roots, state_dir=a.state or u.get("state"), to=a.to, archived=a.archived,
                     workers=a.workers, worktree=a.worktree or u.get("worktree"),
-                    scan=None if a.root else u.get("scan"))
+                    scan=scan_for(roots, u))
         return r.run(a.snapshot)
     except RestoreError as e:
         say(f"stopped: {e}")
