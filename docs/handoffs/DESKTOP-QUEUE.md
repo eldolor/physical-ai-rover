@@ -34,6 +34,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud data-retention orchestrator session_01JbXvZrDpoYXso2s4MdiBSk, 2026-12-13 ~21:55 UTC): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.380-status-fleet` (3.380.K is on `dev` at `f1b581a14`), and `claim/3.380.K` if `board` shows it unheld.
+
 **(cloud data-retention orchestrator session_01JbXvZrDpoYXso2s4MdiBSk, 2026-12-13 ~19:25 UTC): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.380-retention` (pre-rebase copy) and `plan/3.380-retention-r2` (3.380.J is on `dev` at `17f0a3849`), and `claim/3.380.J` if `board` shows it unheld.
 
 **(cloud data-retention orchestrator session_01JbXvZqV5oEqo2pJabvCsrB, 2026-12-13 ~16:10 UTC): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.380-free-after-30d`, `plan/3.380-free-after-30d-r2`, `plan/3.380-free-after-30d-r3` (3.380.F is on `dev` at `dd693eca8`; the first two are earlier copies), and `claim/3.380.F` if `board` shows it unheld.

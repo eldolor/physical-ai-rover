@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZrDpoYXso2s4MdiBSk (lineage 2 of 8)
 handoff: HANDOFF-2026-12-13b-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.K (session_01JbXvZsfwiUdcZZz4VJcRU3, Opus, est 4 h, started 19:17 UTC); then I, L, M in that order
+running: 3.380.I (starting 21:55 UTC); then L, M in that order, then E queued
 paused: no (started by the user, 2026-12-13)
 updated: 2026-12-13 20:50
 ---
@@ -25,7 +25,7 @@ desktop scope; the deploys in it are asked of the user one by one.
    from G: backup.py and its unit move to the rover token (the board is not
    reinstalled before then), and `service/tunnel/README.md`'s line on the
    walks secret as METRICS_SECRET is corrected.
-3. Done 2026-12-13: 3.380.F (dev `dd693eca8`) and 3.380.J (dev `17f0a3849`; criteria 12 and 15 met in the simulator; the pointer race is "decide before E"). Running: 3.380.K. Then, one at a time (rule 8): 3.380.F (free after 30 days,
+3. Done 2026-12-13: 3.380.F (dev `dd693eca8`) and 3.380.J (dev `17f0a3849`; criteria 12 and 15 met in the simulator; the pointer race is "decide before E"). 3.380.K (dev `f1b581a14`; bars 1-5 met in the simulator; the no-rover read defaults to `jetson`). Then, one at a time (rule 8): 3.380.F (free after 30 days,
    `archived` entries), 3.380.J (retention, blob collection, forget, the
    two template changes as files only) and 3.380.K (status and the fleet
    list; it needs only G, so it may start right after G). Carry from G to
