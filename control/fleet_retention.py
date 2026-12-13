@@ -65,7 +65,7 @@ import time
 from typing import Iterable, Optional
 
 from control import backup_routes as br
-from control.fleet_routes import PREFIX, RESERVED, ROVER_RE, rover_prefix
+from control.fleet_routes import MAX_FORGET_PATHS, PREFIX, RESERVED, ROVER_RE, rover_prefix
 from control.walk_store import _is_not_found as _not_found
 
 DAILY_DAYS = 30
@@ -74,9 +74,11 @@ GRACE_DAYS = 7
 FORGET = "forget"
 ERASE = "erase"
 STATE = "retention.json"
-MAX_FORGET_PATHS = 100
+PAIRS_PER_OBJECT = 4000         # about 560 KB of JSON a forget object (review of J)
+FORGET_READ_LIMIT = 4 << 20     # a forget object read whole, with room to spare
 RUN_BUDGET_S = 600.0            # of the walks Lambda's 900 s
 FORGET_BUDGET_S = 20.0          # inside the HTTP API's 30 s; the rest waits for the schedule
+FORGET_SCAN_S = 12.0            # the scan before anything is stored; past it, 503 and nothing kept
 DELETE_BATCH = 1000             # S3's DeleteObjects limit
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SCHEDULE_EVENT = "fleet-retention"   # the schedule's input: {"picar": "fleet-retention"}
@@ -84,6 +86,10 @@ SCHEDULE_EVENT = "fleet-retention"   # the schedule's input: {"picar": "fleet-re
 
 class Unreadable(Exception):
     """An object retention must read could not be read."""
+
+
+class TooLong(Exception):
+    """A forget's scan ran past FORGET_SCAN_S; nothing was stored."""
 
 
 def today_of(now: float) -> str:
@@ -149,8 +155,10 @@ def _get(client, bucket: str, key: str, limit: int) -> Optional[bytes]:
         raise Unreadable(f"{key}: {type(e).__name__}") from None
 
 
-def _json(client, bucket: str, key: str) -> Optional[dict]:
-    raw = _get(client, bucket, key, 1 << 20)
+def _json(client, bucket: str, key: str, limit: int = 1 << 20) -> Optional[dict]:
+    raw = _get(client, bucket, key, limit + 1)
+    if raw is not None and len(raw) > limit:
+        raise Unreadable(f"{key}: over {limit} bytes")
     if raw is None:
         return None
     try:
@@ -169,6 +177,10 @@ def pointers(client, bucket: str, rover: str) -> dict:
     for key, _, _ in _list(client, bucket, prefix):
         name = key[len(prefix):]
         if name.endswith(".json") and DATE_RE.fullmatch(name[:-5]):
+            try:
+                dt.date.fromisoformat(name[:-5])
+            except ValueError:
+                continue                               # not a date: never kept, never deleted
             out[name[:-5]] = key
     return out
 
@@ -244,21 +256,25 @@ def entries(gz: bytes) -> list:
     return rows
 
 
-def forgotten_pairs(client, bucket: str, rover: str) -> set:
-    """Every (path_sha, sha) the owner has forgotten for this rover, or
-    Unreadable: a forget that cannot be read must never let a path back."""
-    pairs = set()
+def forgotten_pairs(client, bucket: str, rover: str) -> dict:
+    """(path_sha, sha) -> the time of the latest forget naming it, for every
+    pair the owner has forgotten for this rover, or Unreadable: a forget
+    that cannot be read must never let a path back."""
+    pairs = {}
     for key, _, _ in _list(client, bucket, f"{rover_prefix(rover)}{FORGET}/"):
         if not key.endswith(".json"):
             continue
-        obj = _json(client, bucket, key)
+        obj = _json(client, bucket, key, FORGET_READ_LIMIT)
         if obj is None:
             continue                                   # deleted between the list and the read
+        at = obj.get("at")
+        if not isinstance(at, (int, float)) or isinstance(at, bool):
+            raise Unreadable(f"{key}: no time")
         for p in obj.get("pairs") or []:
             if not (isinstance(p, list) and len(p) == 2 and all(
                     isinstance(x, str) and br.SHA_RE.fullmatch(x) for x in p)):
                 raise Unreadable(f"{key}: a damaged pair")
-            pairs.add((p[0], p[1]))
+            pairs[(p[0], p[1])] = max(at, pairs.get((p[0], p[1]), at))
     return pairs
 
 
@@ -337,10 +353,13 @@ def _blob_versions(client, bucket: str, rover: str) -> dict:
                 name = v["Key"][len(prefix):]
                 if not br.SHA_RE.fullmatch(name):
                     continue
-                e = out.setdefault(name, {"latest": None, "ids": []})
+                e = out.setdefault(name, {"latest": None, "ids": [], "stored": None})
                 e["ids"].append(v["VersionId"])
                 if v.get("IsLatest"):
                     e["latest"] = (marker, v.get("LastModified"))
+                if not marker and v.get("LastModified") is not None:
+                    t = _ts(v["LastModified"])
+                    e["stored"] = t if e["stored"] is None else max(e["stored"], t)
         if not page.get("IsTruncated"):
             return out
         km, vm = page.get("NextKeyMarker"), page.get("NextVersionIdMarker")
@@ -348,12 +367,14 @@ def _blob_versions(client, bucket: str, rover: str) -> dict:
             raise Unreadable("a truncated version listing without a marker")
 
 
-def _age_s(last_modified, now: float) -> float:
-    if last_modified is None:
-        return 0.0
+def _ts(last_modified) -> float:
     if isinstance(last_modified, (int, float)):
-        return now - float(last_modified)
-    return now - last_modified.timestamp()
+        return float(last_modified)
+    return last_modified.timestamp()
+
+
+def _age_s(last_modified, now: float) -> float:
+    return 0.0 if last_modified is None else now - _ts(last_modified)
 
 
 # ---------- one rover's pass ----------
@@ -362,10 +383,10 @@ def _filtered(client, bucket, rover, sha, pairs) -> tuple:
     """(the hash, bytes and names of manifest `sha` without `pairs`, rows
     dropped). A manifest naming a pair is stored again without it."""
     gz = read_manifest(client, bucket, rover, sha)
-    br.parse_manifest(gz)
+    names = br.parse_manifest(gz)["names"]
     new, dropped = filter_manifest(gz, pairs)
     if new is None:
-        return sha, gz, br.parse_manifest(gz)["names"], 0
+        return sha, gz, names, 0
     return store_manifest(client, bucket, rover, new), new, br.parse_manifest(new)["names"], len(dropped)
 
 
@@ -403,7 +424,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     except Unreadable as e:
         rep["error"] = f"forget list unreadable: {e}"
         return rep
-    referenced, replaced, done_with = set(), set(), {}
+    referenced, replaced, done_with, expect, newest_at = set(), set(), {}, {}, None
     for d in sorted(keep):                             # 2: the forgets, on every pointer left
         if late():
             rep["error"] = "out of time"
@@ -413,9 +434,13 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             if ptr is None:
                 continue                               # deleted since the listing
             sha = br.check_sha(ptr.get("manifest_sha256"))
-            if sha not in done_with:                   # each manifest read once, however many name it
+            first = sha not in done_with
+            if first:                                  # each manifest read once, however many name it
                 done_with[sha] = _filtered(client, bucket, rover, sha, pairs)
             new_sha, gz, names, dropped = done_with[sha]
+            got = ptr.get("received_at")
+            if isinstance(got, (int, float)) and not isinstance(got, bool):
+                newest_at = got if newest_at is None else max(newest_at, got)
             if new_sha != sha:
                 _repoint(client, bucket, ptrs[d], ptr, new_sha, gz, dropped, now)
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
@@ -424,29 +449,56 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         if new_sha != sha:
             replaced.add(sha)
             rep["rewritten"] += 1
-            rep["forgotten"] += dropped
+            if first:
+                rep["forgotten"] += dropped            # rows, once a manifest
+        expect[ptrs[d]] = new_sha
         referenced.add(new_sha)
         referenced.update(names)
     if late():
         rep["error"] = "out of time"
         return rep
     marks = [k for k, _, _ in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")]
-    erase = replaced | {p[1] for p in pairs} | {k.rsplit("/", 1)[-1] for k in marks}
+    erase = replaced | {k.rsplit("/", 1)[-1] for k in marks}
+    forgot_at = {}
+    for (_, sha), at in pairs.items():
+        forgot_at[sha] = max(at, forgot_at.get(sha, at))
     versions = _blob_versions(client, bucket, rover)   # 3: collect
     kill, mark = [], []
     for sha, v in versions.items():
         if sha in referenced:
             continue
         key = br.blob_key(rover, sha)
-        if sha in erase:
+        stored = v["stored"]
+        # A forgotten blob is erased when the forget saw it, or when the
+        # newest snapshot, recorded after it was stored, does not name it
+        # (a forgotten file still on the board, sent again). One stored
+        # since the newest snapshot waits: it may be a copy under another
+        # path that the next snapshot names (review of J).
+        if sha in erase or (sha in forgot_at and stored is not None and (
+                stored <= forgot_at[sha] or (newest_at is not None and stored < newest_at))):
             kill.extend({"Key": key, "VersionId": vid} for vid in v["ids"])
             rep["erased"] += 1
-        elif v["latest"] is not None and not v["latest"][0] \
+        elif v["latest"] is not None and not v["latest"][0] and newest_at is not None \
+                and _ts(v["latest"][1]) < newest_at \
                 and _age_s(v["latest"][1], now) >= GRACE_DAYS * 86400:
+            # Stored before the newest snapshot and not named by it: the
+            # board left it out. A blob stored since may be in tomorrow's.
             mark.append({"Key": key})
             rep["freed"] += 1
     if late():
         rep["error"] = "out of time"
+        rep["erased"] = rep["freed"] = 0
+        return rep
+    # A snapshot recorded, or another pass's rewrite, or a new forget since
+    # this pass read them: collect nothing now; the next run passes again.
+    try:
+        moved = set(pointers(client, bucket, rover).values()) != set(expect) or any(
+            (_json(client, bucket, k) or {}).get("manifest_sha256") != s_ for k, s_ in expect.items()) \
+            or forgotten_pairs(client, bucket, rover).keys() != pairs.keys()
+    except Unreadable:
+        moved = True
+    if moved:
+        rep["error"] = "the snapshots or the forgets changed during the pass"
         rep["erased"] = rep["freed"] = 0
         return rep
     _delete(client, bucket, kill)
@@ -540,7 +592,8 @@ def _under(path: str, roots: list) -> bool:
 
 
 def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
-           now: Optional[float] = None, deadline: Optional[float] = None) -> dict:
+           now: Optional[float] = None, deadline: Optional[float] = None,
+           scan_deadline: Optional[float] = None) -> dict:
     """Forget every file under `paths` from every snapshot of `rover`: the
     pointers there now and every older version of one the bucket still
     keeps (a snapshot retention collected keeps its manifest's and blobs'
@@ -552,6 +605,8 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     prefix = f"{rover_prefix(rover)}{br.SNAPSHOTS}/"
     found, named_in, older, dirty, nbytes, seen = {}, set(), 0, set(), 0, {}
     for key, vid, latest in _versions_of(client, bucket, prefix):
+        if scan_deadline is not None and time.monotonic() > scan_deadline:
+            raise TooLong(f"the scan passed {FORGET_SCAN_S} s; nothing was stored")
         raw = _get_version(client, bucket, key, vid, 1 << 20)
         try:
             ptr = json.loads(raw) if raw is not None else None
@@ -587,10 +642,12 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     if dry_run or not found:
         return out
     fid = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now)) + "-" + secrets.token_hex(4)
-    client.put_object(Bucket=bucket, Key=f"{rover_prefix(rover)}{FORGET}/{fid}.json",
-                      Body=json.dumps({"at": now, "pairs": sorted([list(p) for p in found])},
-                                      sort_keys=True).encode("utf-8"),
-                      ContentType="application/json")
+    pairs = sorted([list(p) for p in found])
+    for i in range(0, len(pairs), PAIRS_PER_OBJECT):   # each object well inside FORGET_READ_LIMIT
+        client.put_object(Bucket=bucket, Key=f"{rover_prefix(rover)}{FORGET}/{fid}-{i // PAIRS_PER_OBJECT:04d}.json",
+                          Body=json.dumps({"at": now, "pairs": pairs[i:i + PAIRS_PER_OBJECT]},
+                                          sort_keys=True).encode("utf-8"),
+                          ContentType="application/json")
     for sha in sorted(dirty):          # every manifest that named a pair, current or collected
         mark_erase(client, bucket, rover, sha)
     rep = pass_rover(client, bucket, rover, now=now, deadline=deadline)

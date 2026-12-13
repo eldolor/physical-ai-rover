@@ -69,6 +69,7 @@ ADMIN_ENV = "FLEET_ADMIN_SECRET"
 ADMIN_MIN_LEN = 16       # as run.sh asks of LOCAL_SECRET: a short one is guessable on a public route
 ROVER_HEADER = "x-rover-token"
 ADMIN_HEADER = "x-fleet-admin-secret"
+MAX_FORGET_PATHS = 100   # 3.380.J: paths a forget call names
 
 
 class FleetError(Exception):
@@ -317,7 +318,7 @@ class RoverRequest(BaseModel):
 class ForgetRequest(BaseModel):
     model_config = {"extra": "forbid"}
     rover: StrictStr
-    paths: list[StrictStr] = Field(min_length=1, max_length=100)
+    paths: list[StrictStr] = Field(min_length=1, max_length=MAX_FORGET_PATHS)
     dry_run: StrictBool = False
 
 
@@ -363,9 +364,13 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
         client, bucket = getattr(reg, "client", None), getattr(reg, "bucket", None)
         if client is None or not bucket:
             raise HTTPException(503, "forget needs the S3 walk store")
+        start = time.monotonic()
         try:
             out = fret.forget(client, bucket, rover, paths, dry_run=req.dry_run,
-                              deadline=time.monotonic() + fret.FORGET_BUDGET_S)
+                              deadline=start + fret.FORGET_BUDGET_S,
+                              scan_deadline=start + fret.FORGET_SCAN_S)
+        except fret.TooLong as e:
+            raise HTTPException(503, f"could not forget in time: {e}")
         except Exception as e:                         # noqa: BLE001 -- named in the answer
             raise HTTPException(503, f"could not forget: {type(e).__name__}")
         return JSONResponse(out, status_code=202 if out.get("pending") else 200,
