@@ -14,6 +14,7 @@ E1-E5 pinned from the recorded sweep (`evaluations/hazard-course-3358/`).
 """
 
 import importlib.util
+import json
 import logging
 import math
 import statistics
@@ -589,3 +590,21 @@ def test_explore_marks_no_hazard_for_the_targets_own_noun():
                             {"label": "toy car", "bearing_deg": 10.0, "distance_m": 1.0}]}
     agent._update_hazards(frame, 0.0)
     assert [h[5] for h in agent.hazards._items] == ["toy car"]
+
+
+def test_b1_rows_in_git_give_the_pinned_numbers():
+    """`results/B1.jsonl` (written by `sweep_b.py`) holds the pinned rows and
+    judges as the section records."""
+    spec = importlib.util.spec_from_file_location("sweep3358b", EVAL / "sweep_b.py")
+    sb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sb)
+    rows = [json.loads(line) for line in (EVAL / "results" / "B1.jsonl").open() if line.strip()]
+    assert [r["dumbbell_hazards"] for r in rows] == B1_DUMBBELL_HAZARDS
+    assert [r["k"] for r in rows if r["outcome"] == "found"] == B1_FOUND
+    assert [r["turn_share"] for r in rows] == B1_TURN_SHARE
+    assert [r["hazard_moves_refused"] for r in rows] == B1_REFUSED
+    assert [r["low_contacts"] + r["other_contacts"] for r in rows] == B1_CONTACTS
+    assert [r["end_target_m"] for r in rows] == B1_END_M
+    _, verdict = sb.stats(rows)
+    assert verdict == {"A1": False, "A2": True, "E1": True, "E2": False, "B2": True,
+                       "E3": False, "E4": False, "E5": False}
