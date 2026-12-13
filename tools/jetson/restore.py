@@ -95,6 +95,7 @@ CHUNK = 256 * 1024
 WORKERS = 4
 BATCH = 100                              # fleet_routes.RESTORE_BATCH
 URL_FRESH_S = 600.0                      # of a presigned GET's 900 s
+URL_LIFE_S, URL_MARGIN_S = 900.0, 120.0  # fleet_routes.RESTORE_EXPIRES_S; a download's head start
 MAX_MANIFEST_GZ = 64 * 1024 ** 2         # backup_routes' caps
 MAX_MANIFEST_RAW = 512 * 1024 ** 2
 MAX_LINE = bk.MAX_PATH + 256
@@ -349,6 +350,8 @@ class Urls:
                 try:
                     self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
                 except RestoreError as e:
+                    if time.monotonic() - self.at < URL_LIFE_S - URL_MARGIN_S:
+                        return self.urls[sha]          # the old URLs still live: use them, ask again next time
                     self.error = e
                     raise
             return self.urls[sha]
@@ -358,12 +361,14 @@ def uploader_ids(state_dir: str, user: Optional[str] = None) -> tuple:
     """(uid, groups) of the uploader's user: the unit's `User=`, else the
     state directory's owner."""
     uid, gid = owner_of(state_dir)
-    if user:
+    if user == "":
+        uid, gid = 0, 0                                # an empty User= resets the unit to root
+    elif user:
         try:
-            pw = pwd.getpwnam(user)
+            pw = pwd.getpwuid(int(user)) if user.isdigit() else pwd.getpwnam(user)
             uid, gid = pw.pw_uid, pw.pw_gid
-        except KeyError:
-            pass
+        except (KeyError, ValueError):
+            say(f"the unit's User={user} is no user here: the state directory's owner is taken")
     groups = {gid}
     try:
         groups |= set(os.getgrouplist(pwd.getpwuid(uid).pw_name, gid))
@@ -942,8 +947,8 @@ class Restore:
             + f", {r['archived_skipped']} archived and not fetched (--archived fetches them)"
             + (f", {len(r['refused'])} refused, {len(r['failed'])} failed" if r["refused"] or r["failed"] else ""))
         if self.ruled:
-            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets, a name it cannot hold); "
-                "kept archived in the ledger, so the next snapshot still names them")
+            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets, a name it cannot hold)"
+                + ("; kept archived in the ledger, so the next snapshot still names them" if self.to is None else ""))
         if r["no_root"]:
             say(f"{r['no_root']} files have no root on this board; "
                 "kept archived in the ledger, so the next snapshot still names them")
