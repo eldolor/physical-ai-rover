@@ -288,6 +288,7 @@ def test_bar_3_recreated_with_other_bytes_the_manifest_keeps_the_stored_version(
     d.run()
     assert d.rows()["recordings/back.bin"][0] == bk.PENDING
     assert cloud.manifest()[1]["recordings/back.bin"][0] == _sha(b"first")
+    assert cloud.manifest()[1]["recordings/back.bin"][-1] == "archived"   # still freed (review of F)
     hold["on"] = False
     d.step()
     d.run()
@@ -343,6 +344,76 @@ def test_a_freed_file_keeps_its_place_when_a_copy_of_its_bytes_sends_the_lost_bl
     assert files["recordings/old/a.bin"] == [_sha(b"same bytes"), 10, files["recordings/old/a.bin"][2],
                                              0o644, "archived"]
     assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
+
+
+def test_a_freed_file_comes_back_when_a_rejected_copy_stores_its_lost_blob(monkeypatch, tmp_path, cloud):
+    """Review of F: the only copy of the bytes is rejected when the 409
+    arrives, so the freed row goes; requeued and stored, it comes back."""
+    refuse = {"on": False}
+
+    def put(url, headers, path, rate):
+        if refuse["on"] and path.endswith("b.bin"):
+            raise bk.PutRefused("403 for the test")
+        return bk.http_put(url, headers, path, rate)
+    d = Days(monkeypatch, tmp_path, cloud, put=put,
+             roots=[bk.Root(f"recordings={tmp_path / 'recordings'}:free=old")])
+    d.write("recordings/old/a.bin", b"same bytes")
+    d.write("recordings/keep/b.bin", b"same bytes")
+    d.run()
+    while d.day < 30:
+        d.step()
+        d.run()
+    del cloud.s3.objects[bk_key(_sha(b"same bytes"))]
+    refuse["on"] = True
+    monkeypatch.setattr(bk, "MAX_TRIES", 1)
+    for _ in range(br.FULL_CHECK_DAYS + 1):
+        d.step()
+        d.run()
+    assert d.rows()["recordings/keep/b.bin"][0] == bk.REJECTED
+    assert d.rows()["recordings/old/a.bin"][0] == bk.GONE
+    refuse["on"] = False
+    d.b.ledger.requeue_rejected()
+    d.step()
+    d.run()
+    d.step()
+    d.run()
+    assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
+    assert cloud.manifest()[1]["recordings/old/a.bin"][-1] == "archived"
+
+
+def test_a_failed_blob_check_reads_no_file_and_waits(monkeypatch, tmp_path, cloud):
+    """Review of F: the check comes before any hashing, and an outage waits
+    SNAPSHOT_RETRY_S rather than trying every pass."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    p = d.write("recordings/f.bin", b"f")
+    d.run()
+    while d.day < 29:
+        d.step()
+        d.run()
+    d.step()
+    calls = []
+    real, real_sha = d.b._presign, bk.sha256_of
+
+    def presign(blobs):
+        if (_sha(b"f"), 1) in blobs:
+            calls.append(1)
+            raise bk.Transport("presign 503")
+        return real(blobs)
+
+    def sha256_of(path, **kw):
+        assert path != str(p), "hashed before the check"
+        return real_sha(path, **kw)
+    monkeypatch.setattr(d.b, "_presign", presign)
+    monkeypatch.setattr(bk, "sha256_of", sha256_of)
+    d.run()
+    d.board[0] += 60
+    d.run()
+    assert calls == [1] and p.exists()
+    monkeypatch.setattr(d.b, "_presign", real)
+    monkeypatch.setattr(bk, "sha256_of", real_sha)
+    d.board[0] += bk.SNAPSHOT_RETRY_S
+    d.run()
+    assert not p.exists()
 
 
 def test_a_newer_file_that_goes_before_it_is_sent_leaves_the_freed_one_archived(
