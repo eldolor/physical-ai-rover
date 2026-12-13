@@ -807,7 +807,12 @@ and are not repeated here. These are the implementation gaps:
   tab, the written summaries) is `jetson`'s with the pre-fleet rows
   (`LEGACY_ROVER`), so the one board shows across its enrol; another rover's
   rollups show only with `rover`, and a summary's saved name carries no
-  rover, so summaries of a second rover wait for 3.380.L. A mission metrics row (`POST /metrics/runs`) still
+  rover, so summaries of a second rover wait for 3.380.L. The default rover is
+  hard-coded (`LEGACY_ROVER = "jetson"`): 3.380.L passes `rover`
+  explicitly, and 3.380.E confirms the board is enrolled as exactly
+  `jetson`. Until it posts with its token, a no-rover read is byte-identical
+  to the read before K (pinned); a pre-fleet row a rover other than
+  `jetson` stored (3.380.G, never deployed) shows only under its `rover`. A mission metrics row (`POST /metrics/runs`) still
   shares one container a day across rovers, with G's 409 on a shared id;
   its ids carry the mission's start to the microsecond. The pre-fleet 409
   check reads, then writes. The rollup and mission metrics posts take the walks secret as well

@@ -540,7 +540,7 @@ MAX_LIVE_THREADS = 64   # fleet-list threads alive at once, hung ones included
 _LIVE = threading.BoundedSemaphore(MAX_LIVE_THREADS)
 
 
-def _run(fn, items: list, workers: int, until: float) -> list:
+def _run(fn, items: list, workers: int, until: float) -> tuple:
     """fn(item) for each item on up to `workers` daemon threads of this call
     alone; each result (an exception fn raised, as the value), or None for
     one not finished by `until` (`_now`), or not started because

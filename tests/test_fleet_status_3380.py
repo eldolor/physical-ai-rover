@@ -664,3 +664,93 @@ def test_bar_4_a_pre_fleet_row_a_rover_stored_reads_as_its_own(svc):
     assert _trends(client, rover="r8", days=7)["days"] == []
     assert _trends(client, rover="r8", legacy="true", days=7)["days"] == []
     assert _trends(client, days=7)["days"] == []            # not the Jetson's either
+
+
+# ---------- the orchestrator's conditions on the layout (2026-12-13) ----------
+
+@pytest.mark.parametrize("rover", ["a.b", ".", "r1.", "jetson.x", "a..b"])
+def test_a_rover_id_never_holds_a_dot_so_a_container_names_one_rover(svc, rover):
+    """`metrics-hw-<kind>.<rover>` parses only because no id holds a `.`."""
+    from control import hw_rollup_routes as hrr
+    client, s3 = svc
+    assert _admin(client, "enrol", rover).status_code == 422
+    assert not fr.ROVER_RE.fullmatch(rover)
+    with pytest.raises(Exception):
+        hrr.container_for("day", rover)
+    assert fr.ROVER_RE.pattern == r"[a-z0-9][a-z0-9-]{0,31}"   # a change here must re-read this test
+
+
+def _read_window_before_k(store, now, days):
+    """`read_window` as it was on dev before 3.380.K (b3f6f7c7a), frozen."""
+    import re
+    from control import hw_rollup_routes as hrr
+    first = hrr._first_day(now, days)
+    out = []
+    for kind in ("day", "mission"):
+        container = hrr.CONTAINER + kind
+        try:
+            names = store.list_names(container, suffix=".json")
+        except FileNotFoundError:
+            continue
+        for name in names:
+            m = re.match(r"^(\d{8})", name)
+            if m and m.group(1) < first:
+                continue
+            try:
+                row = store.read_json(container, name)
+            except (FileNotFoundError, ValueError):
+                continue
+            if isinstance(row, dict):
+                out.append(row)
+    return out
+
+
+def test_until_jetson_posts_with_its_token_every_no_rover_read_is_byte_identical(svc, monkeypatch):
+    """The orchestrator's condition: the Board health tab's reads (and the
+    summaries') answer exactly as before K until a rover named jetson posts
+    with its token; other rovers' posts change nothing there."""
+    import types
+    from fastapi.responses import JSONResponse
+    from control import hw_rollup_routes as hrr
+    from control import hw_trends
+    client, s3 = svc
+    store = S3WalkStore("bk", client=s3)
+    now = 1796774400.0 + 12 * 86400 + 3600                 # 2026-12-21 01:00 UTC
+    monkeypatch.setattr(hrr, "time", types.SimpleNamespace(time=lambda: now))
+    for d in range(30):                                    # in the window, the baseline and before
+        t = now - (d + 1) * 86400
+        did = time.strftime("%Y%m%d", time.gmtime(t))
+        row = day(did, t, **{"temp.tj": _m(30, 40 + d, 35, 10, t, t + 1)})
+        row["rover"] = "jetson" if d % 5 == 0 else None     # 3.380.G's token posts name it
+        store.write_json("metrics-hw-day", f"{did}.json", row)
+    mid = time.strftime("%Y%m%dt%H%M%S.000000z-shoes", time.gmtime(now - 7200))
+    store.write_json("metrics-hw-mission", f"{mid}.json", mission(mid, now - 7200, **{"temp.tj": _m(1, 2, 1, 5, 1, 2)}))
+    store.write_json("metrics-hw-mission", f"{mid}.p2.json", mission(mid, now - 3600, 2, **{"temp.tj": _m(1, 3, 2, 5, 1, 2)}))
+    store.write_json("metrics-hw-mission", f"{mid}.open.json",
+                     {**mission(mid, now - 600, 3, **{"temp.tj": _m(1, 4, 2, 5, 1, 2)}), "open": True})
+
+    def expect(days):
+        rows = _read_window_before_k(store, now, days + hw_trends.BASELINE_DAYS)
+        return JSONResponse(hw_trends.trends(rows, now, days)).body
+
+    def check():
+        for days in (1, 7, 14, 90):
+            r = client.get("/metrics/hw-trends", params={"days": days}, headers={"x-app-secret": WALKS})
+            assert r.status_code == 200 and r.content == expect(days), days
+        d = hrr.SUMMARY_DAYS + hw_trends.BASELINE_DAYS     # what a summary reads
+        assert hrr.read_window(store, now, d) == _read_window_before_k(store, now, d)
+    check()
+    others = {r: _enrol(client, r) for r in ("r1", "r2", "jetson-2")}
+    for r, tok in others.items():                          # other rovers post the same names
+        did = time.strftime("%Y%m%d", time.gmtime(now - 86400))
+        assert _post_rollup(client, tok, day(did, now - 86400, **{"temp.tj": _m(0, 99, 50, 1, 1, 2)})).status_code == 200
+    check()
+    tok = _enrol(client, "jetson")                         # enrolled, not yet posted
+    check()
+    did = time.strftime("%Y%m%d", time.gmtime(now - 86400))
+    assert _post_rollup(client, tok, day(did, now - 86400, **{"temp.tj": _m(0, 77, 50, 1, 1, 2)})).status_code == 200
+    r = client.get("/metrics/hw-trends", params={"days": 7}, headers={"x-app-secret": WALKS})
+    assert r.content != expect(7)                          # from here the Jetson's own copy counts
+    hi = {x["id"]: x["metrics"]["temp.tj"]["hi"] for x in r.json()["days"]}
+    before = {x["id"]: x["metrics"]["temp.tj"]["hi"] for x in json.loads(expect(7))["days"]}
+    assert hi == {**before, did: 77}                       # its copy wins its name; the pre-fleet days stay
