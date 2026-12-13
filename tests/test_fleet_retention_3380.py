@@ -389,12 +389,13 @@ def _walks_handler(monkeypatch):
 def test_12_6_the_scheduled_event_runs_retention_and_an_api_event_reaches_the_app(monkeypatch):
     mod, calls = _walks_handler(monkeypatch)
     ran = []
-    monkeypatch.setattr(fret, "run_scheduled", lambda: ran.append(1) or {"passed": []})
+    monkeypatch.setenv("RECORDING_BUCKET", "the-walks-bucket")
+    monkeypatch.setattr(fret, "run_scheduled", lambda bucket: ran.append(bucket) or {"passed": []})
     assert mod.handler({"picar": "fleet-retention"}, None) == {"passed": []}
-    assert ran == [1] and calls == []
+    assert ran == ["the-walks-bucket"] and calls == []
     api = {"version": "2.0", "routeKey": "GET /health", "rawPath": "/health"}
     assert mod.handler(api, None) == {"statusCode": 200}
-    assert calls == [api] and ran == [1]
+    assert calls == [api] and ran == ["the-walks-bucket"]
 
 
 class _Cfn(yaml.SafeLoader):

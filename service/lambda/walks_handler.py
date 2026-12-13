@@ -77,7 +77,7 @@ def handler(event, context):
     allowed to invoke this function can send one: the schedule's own role."""
     if isinstance(event, dict) and event.get("picar") == "fleet-retention":
         from control.fleet_retention import run_scheduled
-        return run_scheduled()
+        return run_scheduled(os.environ.get("RECORDING_BUCKET", ""))
     return _asgi(event, context)
 
 

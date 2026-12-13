@@ -59,7 +59,6 @@ import gzip
 import hashlib
 import io
 import json
-import os
 import re
 import secrets
 import time
@@ -516,12 +515,12 @@ def run(client, bucket: str, now: Optional[float] = None,
     return out
 
 
-def run_scheduled() -> dict:  # pragma: no cover -- needs real creds; run() is the tested part
-    """The schedule's entry (service/lambda/walks_handler.py)."""
+def run_scheduled(bucket: str) -> dict:  # pragma: no cover -- needs real creds; run() is the tested part
+    """The schedule's entry: service/lambda/walks_handler.py passes the
+    walks bucket, where the fleet's objects live beside `recordings/`."""
     import boto3
-    bucket = os.environ.get("RECORDING_BUCKET", "")
     if not bucket:
-        raise RuntimeError("RECORDING_BUCKET is unset")
+        raise RuntimeError("no walks bucket to keep")
     out = run(boto3.client("s3"), bucket)
     print(json.dumps({"fleet_retention": out}, sort_keys=True))
     return out
