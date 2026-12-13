@@ -417,8 +417,13 @@ def test_a_freed_version_behind_a_newer_file_stays_when_a_copy_sends_its_blob(tm
     led.seen("recordings/old.bin", "/x/old.bin", 9, 5)       # a newer file there, not yet sent
     led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
     led.mark("recordings/copy.bin", bk.SENT, sha256=_sha(b"AAAA"))
-    led.resend([_sha(b"AAAA")])
+    led.seen("recordings/rej.bin", "/x/rej.bin", 4, 3)
+    led.mark("recordings/rej.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/rej.bin'", (bk.REJECTED,))
+    # copy.bin set pending (1), old.bin's and rej.bin's freed versions kept (2)
+    assert led.resend([_sha(b"AAAA")]) == (1, 3)
     rows = {r[0]: r for r in led.sent_rows()}
+    assert rows["recordings/rej.bin"][5] == 1
     assert rows["recordings/old.bin"][1] == _sha(b"AAAA") and rows["recordings/old.bin"][5] == 1
 
 
@@ -469,7 +474,11 @@ def test_a_lost_freed_file_back_on_the_board_is_hashed_again(tmp_path):
     led.resend([_sha(b"AAAA")])
     assert led.get("recordings/old.bin")[4] == bk.GONE
     assert led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
-    assert led.pending(10)[0][6] == bk.RESENT
+    assert led.pending(10)[0][5] is None                  # no hash: hashed before it goes up
+    led.mark_gone(["recordings/old.bin"], "no longer on the board")   # away again, before a hash
+    assert led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    assert led.pending(10)[0][5] is None
+    assert list(led.sent_rows()) == []
 
 
 def test_a_fresh_hash_ends_the_resent_mark(monkeypatch, tmp_path, cloud):

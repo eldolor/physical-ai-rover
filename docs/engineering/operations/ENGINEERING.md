@@ -574,7 +574,11 @@ again: then the row stays `archived` and the snapshot's hold waits for that
 copy. Gone this way is for good: no later identical file brings the path back.
 Every file a 409 or the free pass sets `pending` for a lost blob keeps its
 hash, so a later 409 still counts it as a copy, but is marked `RESENT` so
-that it is hashed again before it goes up (a fresh hash ends the mark). A ledger with `archived` rows from before
+that it is hashed again before it goes up (a fresh hash ends the mark); a
+freed file whose blob was lost and that comes back to the board drops its
+old hash and `archived_at`, so it too is hashed first. While a copy sends
+the blob again, every freed version of that hash is kept and the snapshot
+holds for it, whatever its row's state. A ledger with `archived` rows from before
 `archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
 files and bytes, counted by state (a freed version waiting behind a newer
 file counts under `pending`).
