@@ -391,6 +391,16 @@ def test_an_archived_file_passes_and_the_pointer_counts_it(api, monkeypatch):
     assert r.status_code == 409 and r.json()["count"] == 1
 
 
+def test_a_five_element_manifest_parses_as_before_f(api):
+    """The orchestrator, 2026-12-13: a manifest with no archived row parses
+    exactly as it did before 3.380.F, with archived 0."""
+    _, s3 = api
+    a = s3.blob(b"aaa")
+    m = br.parse_manifest(_manifest([["recordings/a.bin", a, 3, 1, 0o644], ["recordings/b.bin", a, 3, 2, 0o600]]))
+    assert m == {"header": {"format": 1, "git": "abcdef0", "unsent": {"files": 0, "bytes": 0}},
+                 "names": {a: 3}, "files": 2, "bytes": 6, "archived": 0}
+
+
 def test_the_board_writes_manifests_the_route_takes(api, tmp_path):
     """The uploader's own manifest, every root's kind of name, passes."""
     from tools.jetson import backup as bk
