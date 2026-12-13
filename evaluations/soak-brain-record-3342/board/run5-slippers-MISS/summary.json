@@ -1,0 +1,201 @@
+{
+ "run_s": 1180.9,
+ "complete": false,
+ "missions_started_within_s": 0.0,
+ "a": {
+  "account_min_mb": 717.2,
+  "sysfs_min_mb": 614,
+  "samples": 236,
+  "sysfs_samples": 1019,
+  "min_mb": 614,
+  "met": true
+ },
+ "b": {
+  "slope_mb_per_h": null,
+  "slope_missions": 0,
+  "hour1_missions": 1,
+  "hour4_missions": 0,
+  "growth": {},
+  "roles_not_in_both_hours": [
+   "ROS container: async_slam_toolbox_node",
+   "ROS container: behavior_server",
+   "ROS container: bt_navigator",
+   "ROS container: collision_monitor",
+   "ROS container: controller_server",
+   "ROS container: lifecycle_manager",
+   "ROS container: planner_server",
+   "ROS container: python3",
+   "ROS container: robot_state_publisher",
+   "ROS container: ros2 launch",
+   "ROS container: ros2_control_node",
+   "ROS container: twist_mux",
+   "VLM driver (VE, Edge-LLM)",
+   "brain",
+   "cloud stand-in",
+   "desktop (gdm, gnome)",
+   "docker daemons",
+   "fake lidar",
+   "harness",
+   "local VLM service",
+   "measurement (sampler, tegrastats)",
+   "other: (sd-pam)",
+   "other: ModemManager",
+   "other: NetworkManager",
+   "other: agetty",
+   "other: avahi-daemon",
+   "other: bash",
+   "other: cron",
+   "other: dbus-daemon",
+   "other: haveged",
+   "other: kerneloops",
+   "other: lpd",
+   "other: networkd-dispat",
+   "other: nv-tee-supplica",
+   "other: nvargus-daemon",
+   "other: nvfancontrol",
+   "other: nvmemwarning.sh",
+   "other: nvphsd",
+   "other: nvs-service",
+   "other: pipewire",
+   "other: pipewire-media-",
+   "other: polkitd",
+   "other: python3",
+   "other: rpcbind",
+   "other: rsyslogd",
+   "other: seatd",
+   "other: sleep",
+   "other: sshd",
+   "other: systemd",
+   "other: systemd-journal",
+   "other: systemd-logind",
+   "other: systemd-resolve",
+   "other: systemd-timesyn",
+   "other: systemd-udevd",
+   "other: tee-supplicant",
+   "other: uuidd",
+   "other: wpa_supplicant",
+   "perception (YOLOE + CLIP)",
+   "robot server",
+   "simulator body",
+   "simulator sensors"
+  ],
+  "over": [],
+  "met": false,
+  "reasons": [
+   "slope: under 2 missions after the first hour",
+   "missions in hour 1: 1, hour 4: 0"
+  ]
+ },
+ "c": {
+  "oom_kills_vmstat": 0,
+  "oom_kills_dmesg": 0,
+  "late_ticks": 0,
+  "max_dt_s": 0.0955,
+  "moving_ticks": 16891,
+  "wheel_unread_missions": [],
+  "late_by_mission": {},
+  "oom_kills": 0,
+  "met": true
+ },
+ "d": {
+  "missions": 1,
+  "found": 0,
+  "share": 0.0,
+  "contacts": 0,
+  "truth_unjudged_missions": [],
+  "outcomes": {
+   "out_of_budget": 1
+  },
+  "by_house": {
+   "complex_house": "0/1"
+  },
+  "harness_stopped": [],
+  "errors": {},
+  "sweep": {
+   "found": 39,
+   "n": 40,
+   "missed": [
+    "procthor:val:3 / box (exhausted)"
+   ],
+   "how": "in-process explore sweep (FakeNav), the 40 house/target pairs, 2026-11-02"
+  },
+  "met": false
+ },
+ "workload": {
+  "missions": 1,
+  "recorded": 1,
+  "yoloe_encoded": 1,
+  "clip_encoded": 1,
+  "missing": [],
+  "not_judged": [],
+  "met": true
+ },
+ "met": false,
+ "durations_s": [
+  1164.0
+ ],
+ "per_mission": [
+  {
+   "k": 0,
+   "house": "complex_house",
+   "target": "slippers",
+   "outcome": "out_of_budget",
+   "error": null,
+   "s": 1164.0,
+   "mem_min_mb": 717.2,
+   "late_ticks": 0,
+   "contacts": 0,
+   "truth_hole_s": 0.071
+  }
+ ],
+ "desktop_load_max": 1.1,
+ "sha": "c2c46222dfbaa5a28621a83ea8a29b81ae620433",
+ "cmd_exit": 0,
+ "cmd_s": 1216.9,
+ "power_mode": "NV Power Mode: 15W",
+ "ve_before": {
+  "MainPID": "200116",
+  "NRestarts": "0",
+  "ActiveState": "active",
+  "ActiveEnterTimestamp": "Sat 2026-12-12 10:15:23 CST",
+  "health": {
+   "service": "local_vlm",
+   "ready": true,
+   "alive": true,
+   "load_s": 8.508090985000308,
+   "served": 62,
+   "engines": "/home/picar/bench-378/ws91/q25VE/engines",
+   "pid": 200116
+  }
+ },
+ "ve_after": {
+  "MainPID": "200116",
+  "NRestarts": "0",
+  "ActiveState": "active",
+  "ActiveEnterTimestamp": "Sat 2026-12-12 10:15:23 CST",
+  "health": {
+   "service": "local_vlm",
+   "ready": true,
+   "alive": true,
+   "load_s": 8.508090985000308,
+   "served": 971,
+   "engines": "/home/picar/bench-378/ws91/q25VE/engines",
+   "pid": 200116
+  }
+ },
+ "cloud_calls": 0,
+ "restore_actions": [],
+ "restore_error": null,
+ "as_found_differences": [],
+ "left_as_found": true,
+ "telemetry": {
+  "samples": 1019,
+  "temps": 1019,
+  "clocks": 1019,
+  "max_temp_c": 59.593,
+  "oom_kills": 0,
+  "mem_available_min_mb": 614,
+  "cpu_below_max_samples": 367,
+  "gpu_below_max_samples": 347
+ }
+}

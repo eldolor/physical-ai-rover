@@ -1,0 +1,21 @@
+{"kind": "goal", "t": 1797167663.559, "n": 1, "id": "799ad0cd102a456da78b55ec775d462d", "goal_kind": "approach"}
+{"kind": "event", "t": 1797167663.559, "text": "goal sent (approach) to (8.79, 8.60)"}
+{"state": "approaching", "streak": 0, "range_m": 2.865, "bearing_deg": 5.8, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167663.559}
+{"state": "approaching", "streak": 0, "range_m": 2.601, "bearing_deg": 4.9, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167665.569}
+{"state": "approaching", "streak": 0, "range_m": 2.16, "bearing_deg": 7.1, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167667.579}
+{"state": "approaching", "streak": 0, "range_m": 1.732, "bearing_deg": 8.4, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167669.59}
+{"state": "approaching", "streak": 0, "range_m": 1.485, "bearing_deg": 8.0, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167671.605}
+{"state": "approaching", "streak": 0, "range_m": 1.031, "bearing_deg": -0.6, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167673.622}
+{"state": "approaching", "streak": 0, "range_m": 0.702, "bearing_deg": -10.5, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167675.639}
+{"kind": "event", "t": 1797167677.648, "text": "reached approach goal"}
+{"kind": "event", "t": 1797167679.655, "text": "goal refused: preempted"}
+{"state": "approaching", "streak": 0, "range_m": 0.586, "bearing_deg": 0.4, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167679.655}
+{"state": "arrived", "streak": 2, "range_m": 0.343, "bearing_deg": 0.1, "radius_m": 0.4, "source": "perception", "reason": "target centred at 0.343 m, 2 frame(s) running", "kind": "arrival", "t": 1797167683.676}
+{"tier": "sim", "confirmed": true, "verdict_s": 0.459, "local_score": 0.0, "cloud_called": false, "n": 1, "kind": "verdict", "t": 1797167683.676}
+{"event": "goal_refused", "goal_kind": "approach", "goal": [8.79, 8.6], "reason": "preempted", "pose": [8.55, 10.95, 0.0], "kind": "explore_event", "t": 1797167662.171, "explore_t": 130777.9}
+{"event": "goal_sent", "goal_kind": "approach", "goal": [8.79, 8.6], "pose": [8.55, 10.95, 0.0], "kind": "explore_event", "t": 1797167663.209, "explore_t": 130778.94}
+{"event": "goal_ended", "goal_kind": "approach", "state": "succeeded", "goal": [8.79, 8.6], "seconds": 12.7, "moved_m": 2.28, "pose": [8.76, 8.68, 22.4], "kind": "explore_event", "t": 1797167675.858, "explore_t": 130791.58}
+{"event": "verb", "action": "LEFT", "angle": 14, "executed": true, "waited": false, "detail": "{'action': 'turn_left', 'angle': 14, 'via': 'ros', 'turned_deg': -13.95}", "pose": [8.76, 8.68, 7.9], "kind": "explore_event", "t": 1797167677.852, "explore_t": 130793.58}
+{"event": "goal_refused", "goal_kind": "approach", "goal": [8.74, 8.65], "reason": "preempted", "pose": [8.76, 8.68, 7.9], "kind": "explore_event", "t": 1797167678.499, "explore_t": 130794.23}
+{"event": "verb", "action": "FORWARD", "executed": true, "waited": false, "detail": "{'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 0.8121, 'moved_m': 0.2436}", "pose": [8.79, 8.44, 8.3], "kind": "explore_event", "t": 1797167681.41, "explore_t": 130797.14}
+{"event": "verb", "action": "FORWARD", "executed": false, "waited": false, "detail": "Blocked FORWARD: distance=18.0cm < min=20cm (depth_grid)", "pose": [8.79, 8.44, 8.3], "kind": "explore_event", "t": 1797167682.133, "explore_t": 130797.86}

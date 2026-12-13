@@ -1,0 +1,36 @@
+{"kind": "goal", "t": 1797167053.855, "n": 1, "id": "9408bdd2588e42afae0bda38ccc35c92", "goal_kind": "frontier"}
+{"kind": "event", "t": 1797167053.855, "text": "goal sent (frontier) to (2.98, 9.59)"}
+{"state": "approaching", "streak": 0, "range_m": null, "bearing_deg": null, "radius_m": 0.4, "source": null, "reason": "the local tier does not see the target", "kind": "arrival", "t": 1797167053.855}
+{"kind": "event", "t": 1797167061.93, "text": "reached frontier goal"}
+{"state": "approaching", "streak": 0, "range_m": 2.495, "bearing_deg": 22.6, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167063.94}
+{"state": "approaching", "streak": 0, "range_m": null, "bearing_deg": null, "radius_m": 0.4, "source": null, "reason": "target not detected", "kind": "arrival", "t": 1797167067.959}
+{"kind": "event", "t": 1797167071.984, "text": "goal refused: preempted"}
+{"state": "approaching", "streak": 0, "range_m": 2.059, "bearing_deg": -2.1, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167071.984}
+{"kind": "goal", "t": 1797167073.995, "n": 2, "id": "8b8d3ff1b7ff48079ef96122133b00ad", "goal_kind": "approach"}
+{"kind": "event", "t": 1797167073.995, "text": "goal sent (approach) to (1.48, 9.43)"}
+{"state": "approaching", "streak": 0, "range_m": 1.832, "bearing_deg": 1.7, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167073.995}
+{"state": "approaching", "streak": 0, "range_m": 1.41, "bearing_deg": 2.1, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167076.005}
+{"state": "approaching", "streak": 0, "range_m": 1.01, "bearing_deg": 2.9, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167078.014}
+{"state": "approaching", "streak": 0, "range_m": 0.828, "bearing_deg": 0.8, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167080.03}
+{"kind": "event", "t": 1797167082.038, "text": "reached approach goal"}
+{"state": "approaching", "streak": 0, "range_m": 0.727, "bearing_deg": -11.9, "radius_m": 0.4, "source": "perception", "reason": "off centre", "kind": "arrival", "t": 1797167082.038}
+{"kind": "event", "t": 1797167084.048, "text": "goal refused: preempted"}
+{"state": "approaching", "streak": 0, "range_m": 0.676, "bearing_deg": 1.7, "radius_m": 0.4, "source": "perception", "reason": "not yet within the radius", "kind": "arrival", "t": 1797167084.048}
+{"state": "arrived", "streak": 2, "range_m": 0.342, "bearing_deg": 2.9, "radius_m": 0.4, "source": "perception", "reason": "target centred at 0.342 m, 2 frame(s) running", "kind": "arrival", "t": 1797167090.089}
+{"tier": "local", "confirmed": true, "verdict_s": 0.482, "local_score": 0.6779442262942773, "cloud_called": false, "n": 1, "kind": "verdict", "t": 1797167090.089}
+{"event": "goal_refused", "goal_kind": "frontier", "goal": [2.98, 9.59], "reason": "preempted", "pose": [2.85, 9.15, 0.0], "kind": "explore_event", "t": 1797167052.528, "explore_t": 130168.26}
+{"event": "goal_sent", "goal_kind": "frontier", "goal": [2.98, 9.59], "rank": 3, "candidates": 22, "path_m": 0.64, "size_m": 1.45, "score": -0.81, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.233, "choice_ms": 87.0, "pose": [2.85, 9.15, 0.0], "kind": "explore_event", "t": 1797167053.598, "explore_t": 130169.33}
+{"event": "goal_ended", "goal_kind": "frontier", "state": "succeeded", "goal": [2.98, 9.59], "seconds": 7.3, "moved_m": 0.37, "pose": [2.95, 9.51, 159.9], "kind": "explore_event", "t": 1797167060.895, "explore_t": 130176.62}
+{"event": "verb", "action": "LOOK_LEFT", "executed": true, "waited": false, "detail": "{'action': 'look_left', 'pan': -1, 'sent': True, 'pan_deg': -89.93, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': -90.0, 'goal_tilt_deg': 0.0, 'settled': T", "pose": [2.95, 9.51, 159.9], "kind": "explore_event", "t": 1797167061.327, "explore_t": 130177.05}
+{"event": "verb", "action": "LOOK_RIGHT", "executed": true, "waited": false, "detail": "{'action': 'look_right', 'pan': 1, 'sent': True, 'pan_deg': 89.93, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 90.0, 'goal_tilt_deg': 0.0, 'settled': Tru", "pose": [2.95, 9.51, 159.9], "kind": "explore_event", "t": 1797167062.716, "explore_t": 130178.44}
+{"event": "glimpse", "toward": [1.95, 9.47], "pose": [2.95, 9.51, 159.9], "kind": "explore_event", "t": 1797167063.331, "explore_t": 130179.06}
+{"event": "verb", "action": "LOOK_CENTER", "executed": true, "waited": false, "detail": "{'action': 'look_center', 'pan': 0, 'sent': True, 'pan_deg': 0.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 0.0, 'goal_tilt_deg': 0.0, 'settled': True,", "pose": [2.95, 9.51, 159.9], "kind": "explore_event", "t": 1797167063.731, "explore_t": 130179.46}
+{"event": "verb", "action": "RIGHT", "angle": 90, "executed": true, "waited": false, "detail": "{'action': 'turn_right', 'angle': 90, 'via': 'ros', 'turned_deg': 89.89}", "pose": [2.95, 9.51, 249.8], "kind": "explore_event", "t": 1797167067.544, "explore_t": 130183.27}
+{"event": "verb", "action": "RIGHT", "angle": 23, "executed": true, "waited": false, "detail": "{'action': 'turn_right', 'angle': 23, 'via': 'ros', 'turned_deg': 23.04}", "pose": [2.95, 9.51, 272.9], "kind": "explore_event", "t": 1797167070.494, "explore_t": 130186.22}
+{"event": "goal_refused", "goal_kind": "approach", "goal": [1.48, 9.43], "reason": "preempted", "pose": [2.95, 9.51, 272.9], "kind": "explore_event", "t": 1797167071.193, "explore_t": 130186.92}
+{"event": "goal_sent", "goal_kind": "approach", "goal": [1.48, 9.43], "pose": [2.95, 9.51, 272.9], "kind": "explore_event", "t": 1797167072.147, "explore_t": 130187.87}
+{"event": "goal_ended", "goal_kind": "approach", "state": "succeeded", "goal": [1.48, 9.43], "seconds": 8.8, "moved_m": 1.38, "pose": [1.57, 9.47, 290.9], "kind": "explore_event", "t": 1797167080.859, "explore_t": 130196.59}
+{"event": "verb", "action": "LEFT", "angle": 21, "executed": true, "waited": false, "detail": "{'action': 'turn_left', 'angle': 21, 'via': 'ros', 'turned_deg': -18.84}", "pose": [1.57, 9.47, 272.0], "kind": "explore_event", "t": 1797167082.953, "explore_t": 130198.68}
+{"event": "goal_refused", "goal_kind": "approach", "goal": [1.49, 9.43], "reason": "preempted", "pose": [1.57, 9.47, 272.0], "kind": "explore_event", "t": 1797167083.622, "explore_t": 130199.35}
+{"event": "verb", "action": "FORWARD", "executed": true, "waited": false, "detail": "{'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 0.9984, 'moved_m': 0.2995}", "pose": [1.27, 9.47, 271.5], "kind": "explore_event", "t": 1797167086.613, "explore_t": 130202.34}
+{"event": "verb", "action": "FORWARD", "executed": true, "waited": false, "detail": "{'action': 'drive_forward', 'speed': 50, 'duration': 0.5, 'via': 'ros', 'requested': 1, 'moved': 0.0856, 'moved_m': 0.0257}", "pose": [1.24, 9.47, 269.8], "kind": "explore_event", "t": 1797167088.54, "explore_t": 130204.27}

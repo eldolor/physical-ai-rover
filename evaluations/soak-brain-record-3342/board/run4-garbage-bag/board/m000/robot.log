@@ -1,0 +1,28 @@
+robot server memory lock: {"locked": true, "errno": null, "error": null, "limit_soft_kb": "unlimited", "limit_hard_kb": "unlimited", "vm_lck_kb": 19572, "vm_rss_kb": 9260}
+1797167788.636 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=c2c46222d executable=/home/picar/bench-3135/.venv/bin/python config=(default)
+1797167790.354 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797167798.288 WARNING server mission=20261213T131637.651099Z-garbage_bag nogo: 0 zone(s) for map-3b727fa9
+1797167798.793 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167810.867 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167829.682 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167858.921 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167866.184 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.2cm <= 20cm (depth_grid, aged 146 ms)
+1797167866.253 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.288 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.353 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.396 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.438 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.484 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.550 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.584 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.639 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.697 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.736 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.788 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167866.854 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (safety_distance) for ros: forward clamped: 19.5cm <= 20cm (depth_grid)
+1797167869.504 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167916.208 WARNING server mission=20261213T131637.651099Z-garbage_bag refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797167923.595 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797167923.596 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797167923.597 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797167924.718 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

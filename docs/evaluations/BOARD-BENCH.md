@@ -1211,3 +1211,13 @@ checkout on the board (`~/bench-dev`). The board was left as found.
 ### 2026-12-10, 3.367.G on the board
 
 The metrics logger with open rollups (`tools/jetson/hw_rollup.py` from `dev` `9be68bf31`), restarted 18:41:07 UTC. First open snapshot in S3 and on the live tab by 18:53 UTC; marks equal to `open.json`. Logger 1.5% CPU (ps average since restart), 22 MB RSS (3.366's bar: 2%). Source: the Jetson board on the bench.
+
+### Brain record cost (3.342.B)
+
+One-mission soaks (`run.py soak --seconds 1 --only`), 15 W, sim on the board,
+`evaluations/soak-brain-record-3342/board/`. Bounds: record <= 500 KB, `brain.log` <= 5 MB per mission.
+
+| Date | Rev | House / target | Outcome | Mission s | Record | `brain.log` | Verdict |
+|---|---|---|---|---|---|---|---|
+| 2026-12-05 | `f448ed2cf` | home_first_floor / red backpack | found | 528 | 46.7 KB | 87.4 KB | bounds met |
+| 2026-12-13 | `c2c46222d` | complex_house / slippers | out_of_budget | 1,164 | 87.5 KB | 162.8 KB | bounds met; miss read |
