@@ -197,7 +197,7 @@ units start the stack at boot and restart it when it stops.
 | `picar-stack` | `service/tunnel/run.sh` (robot :8000, brain :8001, proxy :8080), sim mode | `~/.vision-picar-tunnel.log` |
 | `picar-ngrok` | `ngrok start picar` -> the public URL | `~/.vision-picar-ngrok.log` |
 | `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **enabled at boot since 3.108**; `picar-stack` sets `LOCAL_VLM_URL` so the brain asks it | `~/.vision-picar-local-vlm.log` |
-| `picar-backup` | `tools/jetson/backup.py` (3.380): store-and-forward backup of `recordings/`, `~/hw-metrics/`, the rotated logs in `~/log-archive/`, the `picar-maps` volume and the frame log to S3 (`board-backup/<board>/` in the recordings bucket), through the walks API's presigned PUTs; no AWS key on the board. Its ledger and `status.json` are in `~/board-backup/`. `/etc/logrotate.d/picar` rotates every log in this table into `~/log-archive/` | `~/.vision-picar-backup.log` |
+| `picar-backup` | `tools/jetson/backup.py` (3.380): store-and-forward backup of `recordings/`, `~/hw-metrics/`, the rotated logs in `~/log-archive/`, the `picar-maps` volume, the `picar-*` units and drop-ins, and the frame log to S3 (`fleet/<rover>/` in the recordings bucket: blobs by content and a snapshot a day), through the walks API's presigned PUTs on the board's rover token (`~/.vision-picar-rover-token`); no AWS key on the board. Its ledger and `status.json` are in `~/board-backup/`. `/etc/logrotate.d/picar` rotates every log in this table into `~/log-archive/`. Restore: section 6 | `~/.vision-picar-backup.log` |
 | `picar-metrics` | `tools/jetson/hw_metrics.py` (3.366): one JSON row a second of temperatures, power rails, CPU, GPU, memory, fan, throttle states, the robot's `/health` and the brain's status, into `~/hw-metrics/hw-<UTC date>.jsonl` (closed files gzipped, the directory capped at 2,048 MB); its own unit, so it keeps writing while the stack is down | `~/.vision-picar-metrics.log` (its errors only) |
 
 `picar-local-vlm` holds about 4 GB while it runs and is the first process
@@ -266,3 +266,79 @@ start counts against its limit of 4 in 15 min).
 
 `run.sh` exits when any one of its servers does (3.71), so systemd restarts
 the whole set after a crash.
+
+## 6. Restore a board from its backup (3.380.I)
+
+`tools/jetson/restore.py` puts a rover's files back from any kept day: one a
+day for 30 days, and the first of each month for 12. It reads the roots, the
+state directory, the API and the token from the installed `picar-backup`
+unit. In place it runs as root with `picar-stack`, `picar-backup` and the
+ROS container stopped, and refuses otherwise. It never deletes a file it
+finds: a local file the snapshot does not name, or one it replaces, goes to
+`~/board-backup/restore-aside-<date>/`. Secrets are never in a backup.
+
+Check a backup first, with nothing on the board touched:
+
+```bash
+cd ~/vision-picar-service
+python3 -m tools.jetson.restore --list
+python3 -m tools.jetson.restore --to /tmp/restore-check      # an empty directory
+```
+
+Onto the same board, after lost or damaged files:
+
+```bash
+sudo systemctl stop picar-stack picar-backup
+docker stop picar-ros 2>/dev/null
+cd ~/vision-picar-service
+sudo python3 -m tools.jetson.restore --list
+sudo python3 -m tools.jetson.restore                          # latest; or --snapshot YYYY-MM-DD
+sudo systemctl start picar-backup picar-stack
+```
+
+If the files went while `picar-backup` was running, today's snapshot is
+missing them: pick the day before with `--snapshot`. `--archived` also
+fetches the files the board freed after 30 days in S3 (3.380.F); without it
+they stay in S3 and out of the disk they were freed from.
+
+Onto a new board, as the same rover:
+
+1. Bring the board up as sections 1-3 and section 5's "Once" say, but do not
+   copy the rover token yet. `install_services.sh` starts `picar-backup`;
+   with no token it sends nothing and records no snapshot.
+2. Provision the secrets by hand: `~/.vision-picar-local-secrets` (the
+   Mac's `LOCAL_SECRET`), `~/.vision-picar-serverless-secrets` (`VISION_SECRET`
+   only), `~/.config/ngrok/ngrok.yml` and `~/.vision-picar-local-vlm.env`,
+   each mode 600.
+3. On the owner's machine, enrol the rover afresh. This revokes the old
+   board's token, so two boards never back up as one rover:
+
+   ```bash
+   python3 -m tools.fleet.fleet --url https://<walks> \
+       --secrets ~/.vision-picar-fleet-admin enrol jetson --out /tmp/jetson-token
+   scp -p /tmp/jetson-token picar-jetson:.vision-picar-rover-token && rm /tmp/jetson-token
+   ```
+
+4. On the new board, stop the services and restore:
+
+   ```bash
+   chmod 600 ~/.vision-picar-rover-token
+   sudo systemctl stop picar-stack picar-backup
+   docker stop picar-ros 2>/dev/null
+   cd ~/vision-picar-service
+   sudo python3 -m tools.jetson.restore --list
+   sudo python3 -m tools.jetson.restore
+   bash tools/jetson/install_services.sh       # the restored drop-ins applied, the services started
+   ```
+
+The restore rebuilds the uploader's ledger, so the new board sends nothing
+again and records its first snapshot as that rover on its next pass. The
+report names the snapshot's git revision and whether the worktree matches;
+check out that commit by hand if it differs. A file under a root this board
+does not have (no frame log, say) is not written, and stays named in later
+snapshots.
+
+To put one rover's files on another rover's board, run the restore there
+with `--admin --rover <id>`; it asks for the admin secret at the prompt
+(or reads `FLEET_ADMIN_SECRET` from the environment) and never writes it to
+the board. That board keeps backing up as its own rover.

@@ -518,9 +518,14 @@ def test_bar_3_no_get_route_under_the_fleet_takes_a_rover_token(svc):
     from tests.test_serverless_routes import app_routes
     gets = sorted(p for m, p in app_routes(client.app)
                   if m == "GET" and p.startswith(("/metrics/fleet", "/metrics/board-backup")))
-    assert gets == ["/metrics/fleet/rovers"]
+    # 3.380.I added the restore's two reads: the rover token's own snapshot
+    # list, and the admin's for any rover. Their isolation test is
+    # tests/test_board_restore_3380.py's bar 5 (a `rover` query parameter
+    # answers the token's own rover only).
+    assert gets == ["/metrics/board-backup/snapshots", "/metrics/fleet/rovers", "/metrics/fleet/snapshots"]
     assert sum(p.startswith(("/metrics/fleet", "/metrics/board-backup"))
-               for _, p in app_routes(client.app)) == 7   # enrol, revoke, forget, rovers, presign, snapshot, status
+               for _, p in app_routes(client.app)) == 11  # enrol, revoke, forget, rovers, presign, snapshot,
+    #                                                       status; 3.380.I: two snapshot lists, two fetches
 
 
 def test_bar_3_revoked_and_reenrolled_rovers(svc):

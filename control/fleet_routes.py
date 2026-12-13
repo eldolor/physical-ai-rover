@@ -33,6 +33,16 @@ Two credentials, never the same one:
             "retention", "errors"}, ...]}   every rover ever enrolled
     POST /metrics/board-backup/status   the board's status   rover token, 3.380.K
         -> {"stored": "fleet/<rover>/status.json"}
+    GET  /metrics/board-backup/snapshots            rover token, 3.380.I
+    GET  /metrics/fleet/snapshots?rover=<id>        admin secret, 3.380.I
+        -> {"rover", "snapshots": [{"date", "manifest_sha256", "manifest_size",
+            "files", "bytes", "archived", "unsent", "git", "forgotten", "forgot_at",
+            "received_at"}, ...], "unreadable": [<date>, ...]}   oldest first
+    POST /metrics/board-backup/fetch  {"blobs": [<sha256>, ...]}             rover token
+    POST /metrics/fleet/fetch  {"rover": "<id>", "blobs": [<sha256>, ...]}   admin secret
+        -> {"rover", "blobs": [{"sha256", "key", "url", "expires_in": 900}]}   1 to 100:
+        presigned GETs for exactly `fleet/<rover>/blobs/<sha256>`, the token's
+        rover or the named one; `tools/jetson/restore.py` checks every byte
 
 Objects, in the recordings bucket beside `recordings/`:
 
@@ -60,6 +70,7 @@ import secrets
 import threading
 import time
 import queue
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -630,6 +641,92 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
             "truncated": truncated, "rovers": rows}
 
 
+# ---------- 3.380.I: a restore's reads ----------
+
+RESTORE_EXPIRES_S = 900          # a presigned GET's life, as a PUT's (backup_routes.EXPIRES_S)
+RESTORE_BATCH = 100              # hashes a fetch call, as a presign call (backup_routes.MAX_BATCH)
+POINTER_LIMIT = 65536            # a pointer is a few hundred bytes
+POINTER_WORKERS = 8
+SNAPSHOT_FIELDS = ("date", "received_at", "manifest_sha256", "manifest_size", "files", "bytes",
+                   "archived", "unsent", "git", "forgotten", "forgot_at")
+
+
+class FetchRequest(BaseModel):
+    """The rover's own blobs: the rover is the token's, never the body's."""
+    model_config = {"extra": "forbid"}
+    blobs: list[StrictStr] = Field(min_length=1, max_length=RESTORE_BATCH)
+
+
+class AdminFetchRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    rover: StrictStr
+    blobs: list[StrictStr] = Field(min_length=1, max_length=RESTORE_BATCH)
+
+
+def _s3_of(registry):
+    client, bucket = getattr(registry, "client", None), getattr(registry, "bucket", None)
+    if client is None or not bucket:
+        raise HTTPException(503, "a restore needs the S3 walk store")
+    return client, bucket
+
+
+def snapshot_list(registry, rover: str) -> dict:
+    """Every snapshot pointer the rover has, oldest first, as the restore
+    reads it: the date, the manifest's hash and size, the counts, the git
+    revision and what a forget took out (3.380.J). A pointer that cannot be
+    read, or that does not name a manifest, is listed in `unreadable` and
+    never offered. Read with the registry's own client."""
+    from control import backup_routes as br
+    from control import fleet_retention as fret
+    client, bucket = _s3_of(registry)
+    odd: list = []
+    try:
+        keys = fret.pointers(client, bucket, rover, odd)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not list the snapshots: {type(e).__name__}")
+
+    def one(date):
+        try:
+            ptr = fret._json(client, bucket, keys[date], POINTER_LIMIT)
+            if not isinstance(ptr, dict) or ptr.get("date") != date:
+                return date, None
+            br.check_sha(ptr.get("manifest_sha256"))
+            size = ptr.get("manifest_size")
+            if not isinstance(size, int) or isinstance(size, bool) or not 0 < size <= br.MAX_MANIFEST_GZ:
+                return date, None
+            return date, {k: ptr.get(k) for k in SNAPSHOT_FIELDS}
+        except Exception:                              # noqa: BLE001 -- listed as unreadable
+            return date, None
+
+    dates = sorted(keys)
+    with ThreadPoolExecutor(POINTER_WORKERS) as ex:
+        got = list(ex.map(one, dates))
+    snaps = [p for _, p in got if p is not None]
+    unreadable = [d for d, p in got if p is None] + sorted(k.rsplit("/", 1)[-1] for k in odd)
+    return {"rover": rover, "snapshots": snaps, "unreadable": unreadable}
+
+
+def fetch_urls(signer, bucket: str, rover: str, shas: list) -> dict:
+    """Presigned GETs for `rover`'s own blobs, one a hash, each for exactly
+    `fleet/<rover>/blobs/<sha256>`. Nothing is read: a blob that is not
+    there answers 404 to the GET, and the board checks every byte it gets
+    against the hash it asked for."""
+    from control import backup_routes as br
+    shas = [br.check_sha(s) for s in shas]
+    if len(set(shas)) != len(shas):
+        raise HTTPException(422, "each sha256 once a call")
+    out = []
+    for sha in shas:
+        key = br.blob_key(rover, sha)
+        try:
+            url = signer.generate_presigned_url("get_object", Params={"Bucket": bucket, "Key": key},
+                                                ExpiresIn=RESTORE_EXPIRES_S)
+        except Exception as e:                         # noqa: BLE001 -- named in the answer
+            raise HTTPException(503, f"could not sign: {type(e).__name__}")
+        out.append({"sha256": sha, "key": key, "url": url, "expires_in": RESTORE_EXPIRES_S})
+    return {"rover": rover, "blobs": out}
+
+
 def register_fleet_routes(app, get_registry) -> APIRouter:
     """Mount the admin routes. `get_registry()` answers the registry (or None
     when the service has no store for one)."""
@@ -717,6 +814,38 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
         except Exception as e:                         # noqa: BLE001 -- named in the answer
             raise HTTPException(503, f"could not forget: {type(e).__name__}")
         return JSONResponse(out, status_code=202 if out.get("pending") else 200,
+                            headers={"Cache-Control": "no-store"})
+
+    # ---- 3.380.I: a restore's reads. The rover token reads its own rover's
+    # snapshots (a restore onto itself, or onto a new board after a fresh
+    # enrol); the admin secret reads any rover's.
+    signer = {}
+
+    def _signer():
+        from control import backup_routes as br
+        if "c" not in signer:
+            signer["c"] = br.signing_client()
+        return signer["c"]
+
+    @router.get("/metrics/board-backup/snapshots")
+    def get_own_snapshots(rover: str = Depends(require_rover)):
+        return JSONResponse(snapshot_list(_reg(), rover), headers={"Cache-Control": "no-store"})
+
+    @router.post("/metrics/board-backup/fetch")
+    def post_own_fetch(req: FetchRequest, rover: str = Depends(require_rover)):
+        _, bucket = _s3_of(_reg())
+        return JSONResponse(fetch_urls(_signer(), bucket, rover, req.blobs),
+                            headers={"Cache-Control": "no-store"})
+
+    @router.get("/metrics/fleet/snapshots", dependencies=[Depends(require_admin)])
+    def get_snapshots(rover: str = ""):
+        return JSONResponse(snapshot_list(_reg(), check_rover(rover)), headers={"Cache-Control": "no-store"})
+
+    @router.post("/metrics/fleet/fetch", dependencies=[Depends(require_admin)])
+    def post_fetch(req: AdminFetchRequest):
+        rover = check_rover(req.rover)
+        _, bucket = _s3_of(_reg())
+        return JSONResponse(fetch_urls(_signer(), bucket, rover, req.blobs),
                             headers={"Cache-Control": "no-store"})
 
     app.include_router(router)
