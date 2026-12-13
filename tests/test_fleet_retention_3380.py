@@ -897,3 +897,86 @@ def test_review_a_rover_silent_after_a_forget_loses_what_it_saw_after_seven_days
         fleet.step()
         fret.run(fleet.s3, BUCKET)
         assert fleet.s3.any_version(key) == (day < 7), day
+
+
+def test_review_round_four_regressions(fleet, monkeypatch):
+    """The third round's fixes, each pinned: the whole pointer is compared,
+    an odd key seen on the second
+    read stops the collection, and the forgets still apply beside one."""
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
+    # (1) the same manifest re-recorded with a newer received_at mid-pass
+    fleet.s3.put_object(Bucket=BUCKET, Key="fleet/jetson/forget/x-0000.json", Body=json.dumps(
+        {"at": fleet.svc[0], "pairs": [[fret.path_sha("recordings/walk-a/f.bin"), _sha(b"x")]]}))
+    real = fret._filtered
+
+    def resend(*a, **k):
+        out = real(*a, **k)
+        fleet.svc[0] += 5
+        fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
+        return out
+
+    monkeypatch.setattr(fret, "_filtered", resend)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert not rep["done"] and "changed" in rep["error"]
+    monkeypatch.setattr(fret, "_filtered", real)
+    # (3) an odd key appearing mid-pass
+    real_versions = fret._blob_versions
+    _inject(monkeypatch, lambda: fleet.s3.put_object(
+        Bucket=BUCKET, Key="fleet/jetson/snapshots/zzz.json", Body=b"{}"))
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert not rep["done"]
+    # (4) with the odd key there, the forgets still apply; nothing is deleted
+    monkeypatch.setattr(fret, "_blob_versions", real_versions)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert "no date" in rep["error"]
+    assert all("recordings/walk-a/f.bin" not in [e[0] for e in fleet.manifest("jetson", p)]
+               for p in fleet.pointers("jetson").values())
+
+
+def test_review_the_part_whose_put_raised_is_rolled_back(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {f"recordings/walk-a/f{i}.bin": b"%d" % i for i in range(30)})
+    monkeypatch.setattr(fret, "PAIRS_PER_OBJECT", 10)
+    real, n = fleet.s3.put_object, []
+
+    def kept_then_raised(Bucket, Key, Body, **kw):
+        out = real(Bucket=Bucket, Key=Key, Body=Body, **kw)
+        if "/forget/" in Key:
+            n.append(Key)
+            if len(n) == 2:
+                raise RuntimeError("read timeout after S3 kept it")
+        return out
+
+    monkeypatch.setattr(fleet.s3, "put_object", kept_then_raised)
+    assert fleet.forget("jetson", ["recordings/walk-a"]).status_code == 503
+    assert not [k for k in fleet.s3.objects if k.startswith("fleet/jetson/forget/")]
+
+
+def test_review_a_same_manifest_resent_mid_pass_stops_the_collection(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    files = {"recordings/k.bin": b"k"}
+    fleet.snapshot("jetson", files)
+
+    def resend():
+        fleet.svc[0] += 5                          # the same manifest, a newer received_at
+        fleet.snapshot("jetson", files)
+
+    _inject(monkeypatch, resend)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert not rep["done"] and "changed" in rep["error"]
+
+
+def test_review_a_pass_stopped_after_a_rewrite_still_erases_the_old_manifest(fleet):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
+    old = br.blob_key("jetson", fleet.pointers("jetson")[fleet.today()]["manifest_sha256"])
+    fleet.s3.put_object(Bucket=BUCKET, Key="fleet/jetson/forget/x-0000.json", Body=json.dumps(
+        {"at": fleet.svc[0], "pairs": [[fret.path_sha("recordings/walk-a/f.bin"), _sha(b"x")]]}))
+    odd = "fleet/jetson/snapshots/zzz.json"
+    fleet.s3.put_object(Bucket=BUCKET, Key=odd, Body=b"{}")
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")     # rewrites, then stops at the odd key
+    assert rep["rewritten"] == 1 and not rep["done"]
+    fleet.s3.delete_object(Bucket=BUCKET, Key=odd)
+    assert fret.pass_rover(fleet.s3, BUCKET, "jetson")["done"]
+    assert not fleet.s3.any_version(old)

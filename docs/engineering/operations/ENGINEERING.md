@@ -635,8 +635,11 @@ day: nothing is freed while what it named is unknown. A key under
 `snapshots/` whose name is not a date stops (3) only (the snapshot route
 sorts the keys and may trust it); it is never deleted. A pointer is
 rewritten only after a fresh read shows it whole and unchanged, so a snapshot that replaced it is
-never written over. A mark under `erase/` goes once its manifest has no
-version left and it was not put again during the pass. Deletes go 1,000 a
+never written over; the old manifest is marked under `erase/` before the
+rewrite, so a pass that stops after it still has the next one erase it. A
+mark goes once a fresh read finds no version of its manifest. The check
+before the deletes compares each pointer whole, so the day's snapshot
+recorded again with the same manifest also stops the collection. Deletes go 1,000 a
 `DeleteObjects` call. The pass records itself in `fleet/<rover>/retention.json`.
 `run()` passes every enrolled rover (revoked ones too, whose backups are
 kept) not yet passed that service date, the longest unpassed first, until
@@ -648,8 +651,10 @@ event to the app. Forget stores its pairs as `fleet/<rover>/forget/<id>-<part>.j
 kept), 4,000 a part (about 560 KB; a part is read whole up to 4 MB), with
 the forget's time; a part that fails deletes the parts already written,
 so a forget is stored whole or not at all (a snapshot recorded while the
-parts go up may already have applied the first ones). Once stored, an
-error in its marks or its pass answers 202 `pending` with the error, never
+parts go up may already have applied the first ones). Its marks go up
+before its parts, so a failed mark is a 503 with no forget stored; a mark
+left by such a forget erases only a manifest no pointer names. Once
+stored, an error in its pass answers 202 `pending` with the error, never
 a failure, since snapshots and the next pass apply it. Its scan of the pointer versions stops at 12 s
 (`FORGET_SCAN_S`) with a 503 before anything is stored. It marks every manifest that named one under `erase/`, then runs the
 pass. The snapshot route reads the forgets on every snapshot and drops
@@ -860,9 +865,8 @@ and are not repeated here. These are the implementation gaps:
   seconds) with the service clock's `received_at`; a blob stored in the
   same second as the newest snapshot, even just after it, counts as stored
   before it (a forgotten copy under another path is then erased early, and
-  the board sends it again after a 409). Marks that fail part way after a
-  forget's parts are stored leave the unmarked collected manifests, which
-  hold path names, to the 7 days and the noncurrent rule's 90. A pass checks its deadline before the version
+  the board sends it again after a 409). A forget's pass that raises part
+  way reports zero counts for work it may have done. A pass checks its deadline before the version
   listing, the second read and the deletes, but not inside them, so a
   forget's pass on a large rover can outlast the gateway's 30 s; its pairs
   and marks are stored by then and the schedule finishes it. A kept
