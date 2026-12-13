@@ -148,10 +148,11 @@ PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
 ARCHIVED = "archived"
 STATES = (PENDING, SENT, REJECTED, GONE, ARCHIVED)
 LOST_BLOB = "archived, and the service no longer holds its blob"
+REVIVE_S = 2 * REQUEUE_S                                 # a lost blob stored again this soon revives its freed rows
 # The rows a manifest names (one parameter: GONE).
 MANIFEST_WHERE = "state != ? AND sent_sha IS NOT NULL"
 MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER",
-            "named_sha TEXT", "named_first TEXT", "archived_at REAL")
+            "named_sha TEXT", "named_first TEXT", "archived_at REAL", "lost_at REAL")
 
 
 class Transport(Exception):
@@ -374,7 +375,8 @@ class Ledger:
             return True
         return self.db.execute("SELECT 1 FROM files WHERE (state=? AND sha256 IS NOT NULL AND sent_sha IS NULL) "
                                "OR (sent_mode IS NULL AND sent_sha IS NOT NULL AND sent_sha=sha256 AND mode IS NOT NULL) "
-                               "LIMIT 1", (SENT,)).fetchone() is not None
+                               "OR (state=? AND archived_at IS NULL) "
+                               "LIMIT 1", (SENT, ARCHIVED)).fetchone() is not None
 
     def get(self, remote: str):
         return self.db.execute("SELECT local, size, mtime_ns, sha256, state, mode FROM files WHERE remote=?",
@@ -456,9 +458,15 @@ class Ledger:
             # A freed file whose blob was lost, stored again by a copy of the
             # same bytes (a copy rejected at the 409, requeued since): archived
             # again, back in the manifest (review of F).
-            self.db.execute("""UPDATE files SET state=?, reason='its blob was stored again', sent_sha=sha256
-                WHERE state=? AND reason=? AND archived_at IS NOT NULL
-                AND sha256=(SELECT sha256 FROM files WHERE remote=?)""", (ARCHIVED, GONE, LOST_BLOB, remote))
+            # Only within REVIVE_S of the loss: a requeued copy stores it
+            # within REQUEUE_S; a later identical file must not bring back a
+            # path its owner forgot (review of F).
+            now = self.clock()
+            self.db.execute("""UPDATE files SET state=?, reason='its blob was stored again', sent_sha=sha256,
+                lost_at=NULL WHERE state=? AND reason=? AND archived_at IS NOT NULL
+                AND lost_at IS NOT NULL AND lost_at <= ? AND lost_at > ?
+                AND sha256=(SELECT sha256 FROM files WHERE remote=?)""",
+                            (ARCHIVED, GONE, LOST_BLOB, now, now - REVIVE_S, remote))
         if commit:
             self.db.commit()
 
@@ -491,8 +499,8 @@ class Ledger:
                 # sha256, sent_size and archived_at are kept, so the row comes
                 # back as archived if the blob is ever stored again (mark()).
                 out += self.db.execute("""UPDATE files SET state=?, reason=?, sha256=sent_sha, sent_sha=NULL,
-                    named_sha=NULL, named_first=NULL WHERE sent_sha=? AND state=?""",
-                                       (GONE, LOST_BLOB, sha, ARCHIVED)).rowcount
+                    named_sha=NULL, named_first=NULL, lost_at=? WHERE sent_sha=? AND state=?""",
+                                       (GONE, LOST_BLOB, self.clock(), sha, ARCHIVED)).rowcount
             out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state != ?",
                                    (sha, ARCHIVED)).rowcount
         self.db.commit()
@@ -942,9 +950,10 @@ class Backup:
         """Delete from the board every file its root frees that was sent
         FREE_AFTER_S ago (board clock), first named at that version by a
         snapshot FREE_AFTER_DAYS before the latest (service dates), and
-        named by the latest. Each is hashed again first: only bytes S3
-        holds are freed, and only once the presign route answers `have`
-        for its blob now. The row is `archived` and committed before the
+        named by the latest. A batch takes the cheap checks first, then
+        one presign call that must answer `have` for each blob now, then
+        a hash of each file against its blob: only bytes S3 holds are
+        freed. The row is `archived` and committed before the
         unlink, so a crash between leaves the file on the board (scan sends
         it back to `sent`), never a freed file the ledger calls sent.
         Answers how many were freed; clears free_due unless the budget ran
@@ -973,6 +982,8 @@ class Backup:
         end, freed = time.monotonic() + (FREE_BUDGET_S if budget_s is None else budget_s), 0
         rows = self.ledger.freeable(self.clock() - FREE_AFTER_S, named_by)
         for at in range(0, len(rows), BATCH):
+            if time.monotonic() >= end:
+                return freed                       # the rest at the next pass (review of F)
             out_of_time = False
             candidates = [r for r in rows[at:at + BATCH] if self._may_free(*r)]
             # S3 holds each blob now, not only when a snapshot last named it:
@@ -994,8 +1005,13 @@ class Backup:
                     return freed
                 lost = sorted({c[2] for c in candidates if answers[c[2]].get("have") is not True})
                 if lost:
-                    # Named, yet not held: sent again now, not at the weekly check.
+                    # Named, yet not held: sent again now, not at the weekly
+                    # check, and hashed again first, since these were not
+                    # hashed in this pass (review of F).
                     self.ledger.resend(lost)
+                    self.ledger.db.executemany("UPDATE files SET sha256=NULL WHERE remote=? AND state=?",
+                                               [(c[0], PENDING) for c in candidates if c[2] in lost])
+                    self.ledger.commit()
                 candidates = [c for c in candidates if answers[c[2]].get("have") is True]
             verified = []
             for remote, local, sha, size, mtime_ns in candidates:
@@ -1011,6 +1027,9 @@ class Backup:
                                        [(ARCHIVED, f"freed {date}, {FREE_AFTER_DAYS} days after it was stored",
                                          self.clock(), remote, SENT) for remote, *_ in verified])
             self.ledger.commit()
+            # Only rows that update made archived: one the pass set pending
+            # since it read `rows` keeps its file (Thermos pass on F).
+            verified = [v for v in verified if (self.ledger.get(v[0]) or [None] * 5)[4] == ARCHIVED]
             for remote, local, size, mtime_ns, _sha in verified:
                 try:
                     st = os.lstat(local)
