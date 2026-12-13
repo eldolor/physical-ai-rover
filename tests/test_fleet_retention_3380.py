@@ -869,3 +869,31 @@ def test_review_rows_dropped_count_once_a_manifest(fleet):
         fleet.step()
     out = fleet.forget("jetson", ["recordings/walk-a"]).json()
     assert (out["files"], out["rewritten"], out["forgotten"]) == (1, 3, 1)
+
+
+def test_review_an_error_after_the_forget_is_stored_answers_pending(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
+
+    def broken(*a, **k):
+        raise fret.Unreadable("SlowDown")
+
+    monkeypatch.setattr(fret, "_blob_versions", broken)
+    r = fleet.forget("jetson", ["recordings/walk-a"])
+    assert r.status_code == 202 and r.json()["pending"] and "SlowDown" in r.json()["error"]
+    monkeypatch.undo()
+    assert fret.run(fleet.s3, BUCKET)["passed"] == ["jetson"]
+    assert not fleet.s3.any_version(br.blob_key("jetson", _sha(b"x")))
+
+
+def test_review_a_rover_silent_after_a_forget_loses_what_it_saw_after_seven_days(fleet):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/k.bin": b"k"})
+    fleet.step()
+    key = br.blob_key("jetson", fleet.blob("jetson", b"sent for tomorrow"))   # after the newest snapshot
+    fleet.s3.put_object(Bucket=BUCKET, Key="fleet/jetson/forget/x-0000.json", Body=json.dumps(
+        {"at": fleet.svc[0], "pairs": [[fret.path_sha("recordings/a.bin"), _sha(b"sent for tomorrow")]]}))
+    for day in range(1, 9):                        # no snapshot ever again (a revoked rover)
+        fleet.step()
+        fret.run(fleet.s3, BUCKET)
+        assert fleet.s3.any_version(key) == (day < 7), day
