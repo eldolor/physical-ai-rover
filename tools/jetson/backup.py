@@ -288,8 +288,10 @@ class Ledger:
             # rows a migration cut short left without them.
             self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
                             "sent_mode=mode WHERE state=? AND sha256 IS NOT NULL AND sent_sha IS NULL", (SENT,))
+            # The same test as _migration_due's, so a row it cannot fill
+            # never makes every open take the lock.
             self.db.execute("UPDATE files SET sent_mode=mode WHERE sent_mode IS NULL AND sent_sha IS NOT NULL "
-                            "AND sent_sha=sha256")
+                            "AND sent_sha=sha256 AND mode IS NOT NULL")
             self.db.commit()
         self.db.execute("CREATE INDEX IF NOT EXISTS files_sent_sha ON files (sent_sha)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_state ON files (state, mtime_ns)")
@@ -302,7 +304,8 @@ class Ledger:
         if any(c.split()[0] not in cols for c in MIGRATED):
             return True
         return self.db.execute("SELECT 1 FROM files WHERE (state=? AND sha256 IS NOT NULL AND sent_sha IS NULL) "
-                               "OR (sent_mode IS NULL AND sent_sha IS NOT NULL) LIMIT 1", (SENT,)).fetchone() is not None
+                               "OR (sent_mode IS NULL AND sent_sha IS NOT NULL AND sent_sha=sha256 AND mode IS NOT NULL) "
+                               "LIMIT 1", (SENT,)).fetchone() is not None
 
     def get(self, remote: str):
         return self.db.execute("SELECT local, size, mtime_ns, sha256, state, mode FROM files WHERE remote=?",
@@ -381,8 +384,9 @@ class Ledger:
             # A changed file waiting behind its next version: out of the
             # manifest too, and waited for like the rest; a rejected or gone
             # one only leaves the manifest.
-            waiting += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
-                                       (sha, PENDING)).rowcount
+            n = self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
+                                (sha, PENDING)).rowcount
+            out, waiting = out + n, waiting + n
             out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,)).rowcount
         self.db.commit()
         return out, waiting
@@ -749,6 +753,7 @@ class Backup:
                     self.ledger.set_meta("snapshot_wait_drain", self.clock() + REQUEUE_S)
                 else:                              # nothing to wait for: try again soon, not each pass
                     self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
+                    self.ledger.set_meta("snapshot_wait_drain", None)   # an older hold is spent
                 self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files out until stored again"
                 return None
             except Refused as e:

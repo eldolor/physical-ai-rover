@@ -1329,3 +1329,37 @@ def test_an_open_on_a_migrated_ledger_waits_on_no_write_lock(tmp_path):
         assert time.monotonic() - t < 1.0          # sqlite would wait 5 s on the lock
     finally:
         holder.rollback()
+
+
+def test_a_row_no_backfill_can_fill_never_keeps_the_lock_due(tmp_path):
+    """Review of H, round 5: an old row with no mode whose file changed since."""
+    led = bk.Ledger(str(tmp_path / "l.sqlite3"))
+    led.db.execute("INSERT INTO files (remote, local, size, mtime_ns, sha256, state, sent_sha, mode) "
+                   "VALUES ('a', '/x', 1, 1, ?, ?, ?, NULL)", ("b" * 64, bk.PENDING, "a" * 64))
+    led.db.commit()
+    led.db.close()
+    led = bk.Ledger(str(tmp_path / "l.sqlite3"))
+    assert led._migration_due() is False
+
+
+def test_resend_counts_a_changed_file_as_out_of_the_manifest(tmp_path):
+    led = bk.Ledger(str(tmp_path / "l.sqlite3"))
+    led.seen("p", "/x", 1, 1)
+    led.mark("p", bk.SENT, sha256="a" * 64)
+    led.seen("p", "/x", 2, 2)                      # changed, waiting
+    assert led.resend(["a" * 64]) == (1, 1)
+
+
+def test_a_409_with_nothing_to_wait_for_ends_an_older_hold(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    b = _backup(tmp_path, cloud.url, cloud.token)
+    b.ledger.set_meta("snapshot_wait_drain", b.clock() + bk.REQUEUE_S)
+    real = b.post
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            raise bk.Missing([body["sha256"]])
+        return real(url, token, body)
+    b.post = post
+    b.run(once=True)
+    assert b.ledger.meta("snapshot_wait_drain") is None and b.ledger.meta("snapshot_retry_at")
