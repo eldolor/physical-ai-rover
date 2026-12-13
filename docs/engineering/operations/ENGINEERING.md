@@ -572,10 +572,14 @@ stored clears it). A 409 naming an archived file's blob makes the row
 unless a copy of the same bytes on the board is pending and sends the blob
 again: then the row stays `archived` and the snapshot's hold waits for that
 copy. A row made `gone` this way keeps its hash and `archived_at`, and is
-`archived` again when any copy stores that blob later (a copy rejected at
-the 409 and requeued since). A ledger with `archived` rows from before
+`archived` again when a copy stores that blob within 12 h (`REVIVE_S`,
+`lost_at`: a copy rejected at the 409 and requeued since); later, an
+identical file does not bring the path back. A lost blob the free pass
+finds sets its files `pending` with no hash, so they are hashed again
+before they go up. A ledger with `archived` rows from before
 `archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
-files and bytes.
+files and bytes, counted by state (a freed version waiting behind a newer
+file counts under `pending`).
 `tests/test_board_backup_3380.py` (against the real walks app over HTTP on
 a fake S3), `tests/test_board_free_3380.py` (3.380.F, with a fake board
 clock and a fake service clock), `tests/test_backup_routes_3380.py`.
@@ -751,7 +755,11 @@ and are not repeated here. These are the implementation gaps:
   environment variable (`INVENTORY_DIR`, `SCHEDULE_DIR` and the like), is
   not protected, so 3.380.E names the roots with that in mind. A lost blob
   found by the free pass while a copy is pending can make the next
-  snapshot a 409 until the copy is stored (a stall, never a loss). The 60 s budget is checked before each file is
+  snapshot a 409 until the copy is stored (a stall, never a loss). Forget
+  (3.380.J) must reach the board's ledger: an archived row it does not
+  drop is named again in the next manifest, and stays named for good if
+  another live file holds the same bytes, since that blob is never freed.
+  The 60 s budget is checked before each file is
   hashed, so one large recording can hold the uploader's loop past it
   (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
