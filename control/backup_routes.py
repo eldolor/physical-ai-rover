@@ -10,19 +10,22 @@ The board's uploader (`tools/jetson/backup.py`) keeps every file where its
 writer put it and asks here, one file at a time, for a presigned PUT. It
 then sends the bytes straight to S3, so neither API Gateway nor Lambda
 carries them and a 200 MB walk takes the same path as a 2 KB rollup. The
-board holds no AWS key (the user, 2026-12-09); it holds the walks secret.
+board holds no AWS key (the user, 2026-12-09) and, since 3.380.G, no walks
+secret either: it proves who it is with its rover token
+(`control/fleet_routes.py`), and the rover comes from that token alone.
 
-    POST /metrics/board-backup/presign
-        {"board": "<id>", "path": "<root>/<relative path>",
-         "size": <bytes>, "sha256": "<hex>"}
+    POST /metrics/board-backup/presign      x-rover-token: <token>
+        {"path": "<root>/<relative path>", "size": <bytes>, "sha256": "<hex>"}
     -> {"have": true, "key": ...}                    already stored, same bytes
     -> {"url": ..., "headers": {...}, "key": ..., "expires_in": 900}
 
-The object is `board-backup/<board>/<path>` in the recordings bucket. The
-URL signs `x-amz-checksum-sha256` and `Content-Length`, so S3 refuses bytes
-or a length other than the ones declared here. Under `/metrics/` so the
-existing `ANY /metrics/{proxy+}` gateway route and `/metrics/*` CloudFront
-behaviour carry it (no template change), as 3.366.E's rollup route does.
+The object is `fleet/<rover>/files/<path>` in the recordings bucket, so a
+token reaches only its own rover's prefix (3.380.H moves it to blobs by
+content). The URL signs `x-amz-checksum-sha256` and `Content-Length`, so S3
+refuses bytes or a length other than the ones declared here. Under
+`/metrics/` so the existing `ANY /metrics/{proxy+}` gateway route and
+`/metrics/*` CloudFront behaviour carry it (no template change), as
+3.366.E's rollup route does.
 """
 
 from __future__ import annotations
@@ -34,11 +37,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-PREFIX = "board-backup"
+from control.fleet_routes import rover_prefix
+
+FILES = "files"
 EXPIRES_S = 900
 MAX_SIZE = 5 * 1024 ** 3          # a single PUT's limit in S3
 MAX_PATH = 512
-BOARD_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 # The board never sends these (its own skip list); refused here as well, so
@@ -47,8 +51,7 @@ SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", 
 
 
 class PresignRequest(BaseModel):
-    model_config = {"extra": "forbid"}
-    board: str
+    model_config = {"extra": "forbid"}         # a `board` or `rover` field is refused
     path: str = Field(max_length=MAX_PATH)
     size: int = Field(ge=0, le=MAX_SIZE)
     sha256: str
@@ -71,10 +74,9 @@ def check_path(path: str) -> str:
     return path
 
 
-def object_key(board: str, path: str) -> str:
-    if not BOARD_RE.fullmatch(board) or ".." in board:
-        raise HTTPException(422, "board must be a short safe name")
-    return f"{PREFIX}/{board}/{check_path(path)}"
+def object_key(rover: str, path: str) -> str:
+    """`fleet/<rover>/files/<path>`; `rover` is the token's, already checked."""
+    return f"{rover_prefix(rover)}{FILES}/{check_path(path)}"
 
 
 def _b64(sha_hex: str) -> str:
@@ -102,9 +104,11 @@ def signing_client():  # pragma: no cover -- needs real creds
     return boto3.client("s3", config=Config(signature_version="s3v4"))
 
 
-def register_backup_routes(app, store, require_secret,
+def register_backup_routes(app, store, require_rover,
                            client=None, bucket: Optional[str] = None) -> APIRouter:
-    """Mount POST /metrics/board-backup/presign. `store` is the walks store;
+    """Mount POST /metrics/board-backup/presign. `require_rover` is the
+    rover-token dependency (`fleet_routes.make_require_rover`), which answers
+    the caller's rover id. `store` is the walks store;
     only the S3 one has a bucket to sign for (its bucket is used unless
     `bucket` is given). `client` is the S3 client (a test passes a fake);
     by default `signing_client()`. With a local store the route answers 503."""
@@ -121,11 +125,11 @@ def register_backup_routes(app, store, require_secret,
             made["c"] = signing_client()
         return made["c"], b
 
-    @router.post("/metrics/board-backup/presign", dependencies=[Depends(require_secret)])
-    def presign(req: PresignRequest):
+    @router.post("/metrics/board-backup/presign")
+    def presign(req: PresignRequest, rover: str = Depends(require_rover)):
         if not SHA_RE.fullmatch(req.sha256):
             raise HTTPException(422, "sha256 must be 64 lowercase hex characters")
-        key = object_key(req.board, req.path)
+        key = object_key(rover, req.path)
         c, b = _target()
         b64 = _b64(req.sha256)
         if _stored(c, b, key, req.size, b64):

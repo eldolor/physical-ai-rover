@@ -29,6 +29,25 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ -f "$HOME/.vision-picar-local-secrets" ] || { echo "missing ~/.vision-picar-local-secrets"; exit 1; }
 source "$HERE/secrets_mode.sh"
 owner_only "$HOME/.vision-picar-local-secrets"      # Y19 item 5: 600, as run.sh insists
+# 3.380.G criterion 14: a board holds its rover token and nothing of the
+# owner's. The walks secret (it reads and deletes every recording) and the
+# fleet admin secret (it enrols and revokes every rover) are refused, in any
+# of the board's secret files or the picar units' drop-ins.
+FORBIDDEN_RE='^[[:space:]]*(export[[:space:]]+)?(WALKS_SECRET|WALKS_SHARED_SECRET|FLEET_ADMIN_SECRET)=|Environment=.*(WALKS_SECRET|WALKS_SHARED_SECRET|FLEET_ADMIN_SECRET)='
+UNIT_DIR="${PICAR_UNIT_DIR:-/etc/systemd/system}"   # the suite points it at a stand-in
+HELD="$(grep -lE "$FORBIDDEN_RE" "$HOME"/.vision-picar-* "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
+if [ -n "$HELD" ]; then
+  echo "refusing: this board holds the walks secret or the fleet admin secret, which only the owner keeps:" >&2
+  echo "$HELD" | sed 's/^/  /' >&2
+  echo "remove those lines; the board's own credential is ROVER_TOKEN in ~/.vision-picar-rover-token" \
+       "(python3 -m tools.fleet.fleet enrol, on the owner's machine)" >&2
+  exit 1
+fi
+if [ -f "$HOME/.vision-picar-rover-token" ]; then
+  owner_only "$HOME/.vision-picar-rover-token"
+else
+  echo "WARNING: no ~/.vision-picar-rover-token: rollups and backups wait on the board until it is enrolled"
+fi
 command -v ngrok >/dev/null || { echo "ngrok is not installed"; exit 1; }
 # Not under another session's bench (3.108 review): this restarts the stack,
 # the tunnel and the VLM. Pass PICAR_BOARD_TOKEN when you hold the board.

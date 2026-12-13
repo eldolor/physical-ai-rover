@@ -16,6 +16,13 @@ from tools.jetson import hw_metrics as hm
 from tools.jetson import hw_rollup as hr
 
 SECRET = "walks-s3cret-for-the-rollup-test"
+TOKEN = {}          # 3.380.G: the rover's token, enrolled per test
+
+
+def _enrol(store, rover="jetson"):
+    from control import fleet_routes as fr
+    TOKEN["t"] = fr.enrol(fr.registry_for(store), rover)
+    return TOKEN["t"]
 
 
 @pytest.fixture
@@ -23,6 +30,7 @@ def admin(tmp_path, monkeypatch):
     monkeypatch.setenv("APP_SHARED_SECRET", SECRET)
     from control.admin_server import create_app
     store = LocalWalkStore(tmp_path / "walks")
+    _enrol(store)
     return TestClient(create_app(store=store)), store
 
 
@@ -36,9 +44,9 @@ def _closed(tmp_path, job="find"):
     return closed
 
 
-def _post(client, body, secret=SECRET, raw=None):
+def _post(client, body, token=None, raw=None):
     return client.post("/metrics/hw-rollups", content=raw if raw is not None else json.dumps(body),
-                       headers={"x-app-secret": secret, "content-type": "application/json"})
+                       headers={"x-rover-token": token or TOKEN["t"], "content-type": "application/json"})
 
 
 def test_a_boards_rollup_is_stored_beside_the_mission_metrics(admin, tmp_path):
@@ -89,13 +97,23 @@ def test_a_store_failure_is_retried_not_rejected(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise WalkStoreError("bucket unreachable")
     monkeypatch.setattr(store, "write_json", boom)
+    _enrol(store)
     client = TestClient(create_app(store=store))
     assert _post(client, _closed(tmp_path)).status_code == 503
 
 
-def test_the_secret_gates_it(admin, tmp_path):
-    client, _ = admin
-    assert _post(client, _closed(tmp_path), secret="wrong").status_code == 401
+def test_the_rover_token_gates_it(admin, tmp_path):
+    """3.380.G: the post takes the rover token; the walks secret alone, or
+    a made-up token, is refused."""
+    client, store = admin
+    body = json.dumps(_closed(tmp_path))
+    walks = client.post("/metrics/hw-rollups", content=body,
+                        headers={"x-app-secret": SECRET, "content-type": "application/json"})
+    assert walks.status_code == 401
+    assert _post(client, json.loads(body), token="rvr_" + "A" * 43).status_code == 401
+    assert _post(client, json.loads(body), token="wrong").status_code == 401
+    assert store.list_names("metrics-hw-mission") == []
+    assert _post(client, json.loads(body)).status_code == 200
 
 
 def test_bad_bodies_are_refused(admin, tmp_path):
@@ -125,7 +143,8 @@ class _Sink(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        type(self).got.append((self.path, self.headers.get("x-app-secret"), json.loads(body)))
+        type(self).got.append((self.path, self.headers.get("x-rover-token"),
+                               self.headers.get("x-app-secret"), json.loads(body)))
         self.send_response(type(self).status)
         self.send_header("Content-Length", "2")
         self.end_headers()
@@ -144,12 +163,12 @@ def sink():
     srv.shutdown()
 
 
-def test_the_sender_posts_with_the_walks_secret(sink):
+def test_the_sender_posts_with_the_rover_token_only(sink):
     hm.rollup_sender(sink, "w" * 20)("day-20261209.json", {"kind": "day"})
-    assert _Sink.got == [("/metrics/hw-rollups", "w" * 20, {"kind": "day"})]
+    assert _Sink.got == [("/metrics/hw-rollups", "w" * 20, None, {"kind": "day"})]
 
 
-@pytest.mark.parametrize("code", [400, 413, 422])
+@pytest.mark.parametrize("code", [400, 409, 413, 422])
 def test_a_refused_rollup_is_rejected_not_retried(sink, code, tmp_path):
     _Sink.status = code
     with pytest.raises(hr.Rejected):
@@ -172,11 +191,11 @@ def test_a_failed_send_is_kept_for_later(sink, code, tmp_path):
     assert [p.name for p in (tmp_path / "outbox").iterdir()] == ["x.json"]
 
 
-def test_the_walks_secret_is_read_by_name(tmp_path):
+def test_the_rover_token_is_read_by_name(tmp_path):
     p = tmp_path / "s"
-    p.write_text("VISION_SECRET=vvvvvvvvvvvvvvvv\nWALKS_SECRET=wwwwwwwwwwwwwwww\n")
+    p.write_text("VISION_SECRET=vvvvvvvvvvvvvvvv\nROVER_TOKEN=wwwwwwwwwwwwwwww\n")
     p.chmod(0o600)
-    assert hm.read_secret(str(p), "WALKS_SECRET") == "w" * 16
+    assert hm.read_secret(str(p), "ROVER_TOKEN") == "w" * 16
     assert hm.read_secret(str(p)) is None                       # no LOCAL_SECRET there
 
 

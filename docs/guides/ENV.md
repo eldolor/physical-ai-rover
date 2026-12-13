@@ -15,7 +15,7 @@ their own variables and are not listed here.
 | Variable | What it does | yaml twin | `""` | Read in |
 |---|---|---|---|---|
 | `ALLOW_RECORDING` | 1/true/yes: this brain may record walks | `brain.allow_recording` | unset | `control/brain_config.py` |
-| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
+| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `control/fleet_routes.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
 | `BATTERY_LOW_V` | The ladder's Low level, a test day's override (3.137.E) | `battery.low_v` | unset | `robot/server.py` |
 | `BATTERY_POWEROFF_CMD` | The power-off command | `battery.poweroff_cmd` | *exception* | `robot/server.py` |
 | `BATTERY_POWEROFF_V` | The ladder's Power-off level (never under 9.5 V) | `battery.poweroff_v` | unset | `robot/server.py` |
@@ -45,6 +45,7 @@ their own variables and are not listed here.
 | `EXPLORE_SIGHT` | `auto` or `perception`: what explore sees with | `brain.explore_sight` | unset | `control/brain_config.py` |
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |
+| `FLEET_ADMIN_SECRET` | The owner's fleet admin secret (`x-fleet-admin-secret`): enrol and revoke rovers (3.380.G); unset, those routes answer 503 | no yaml twin | unset | `control/fleet_routes.py` |
 | `GIT_REVISION` | The build's revision, for the identity line (images have no .git) | no yaml twin | unset | `robot/identity.py` |
 | `HW_METRICS_LATEST` | The board metrics file `GET /brain/metrics` serves to the twin (3.366.D; written by tools/jetson/hw_metrics.py); unset or "": no logger, `configured: false` | no yaml twin | unset | `control/brain_server.py` |
 | `INTERVENTION_DIR` | Where every mission's intervention line goes (3.99) | `brain.intervention_dir` | unset | `control/brain_config.py` |

@@ -10,8 +10,11 @@ board's hardware and software metrics rollups, mounted by the walks service
 The board's logger (`tools/jetson/hw_metrics.py`) closes a rollup at the end
 of each mission or survey and at each UTC midnight: for every named metric,
 its low and high water marks with their times, the mean and the count. It
-posts each one here, behind the walks secret, from its outbox, and retries
-until this answers. The full per-second logs never leave the board.
+posts each one here from its outbox, and retries until this answers. Since
+3.380.G the post carries the rover's token (`control/fleet_routes.py`), not
+the walks secret, which no board holds; the stored row names the rover, and
+a rover may not replace a rollup another rover stored (409). The reads stay
+behind the walks secret: they are the owner's console.
 
 Same argument as `control/metrics_routes.py`: the write path follows the
 storage, and the board carries no AWS key (the user's choice, 2026-12-09).
@@ -41,6 +44,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from control import hw_summary, hw_trends
+from control.fleet_routes import make_require_rover, registry_for
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -182,17 +186,22 @@ def summary_name(scope: str, rid: str) -> str:
 
 def register_hw_rollup_routes(app, store, require_secret,
                               summary_client: Optional[Callable] = None,
-                              model_id: Optional[str] = None) -> APIRouter:
+                              model_id: Optional[str] = None,
+                              require_rover: Optional[Callable] = None) -> APIRouter:
     """Mount POST /metrics/hw-rollups, GET /metrics/hw-trends and
     POST/GET /metrics/hw-summary on `app`. `summary_client()` makes the
     Bedrock client for a summary (a test passes a fake); `model_id` is the
     walks service's judge model. `store` is the walks'
     `control/walk_store.py` backend: a local directory in development, the
-    recordings bucket in Lambda."""
+    recordings bucket in Lambda. `require_rover` is the rover-token
+    dependency for the post (3.380.G); by default one on the registry beside
+    `store`."""
     router = APIRouter()
+    if require_rover is None:
+        require_rover = make_require_rover(lambda: registry_for(store))
 
-    @router.post("/metrics/hw-rollups", dependencies=[Depends(require_secret)])
-    async def put_rollup(request: Request):
+    @router.post("/metrics/hw-rollups")
+    async def put_rollup(request: Request, rover: str = Depends(require_rover)):
         raw = await request.body()
         if len(raw) > MAX_BODY_BYTES:
             raise HTTPException(413, f"a rollup is at most {MAX_BODY_BYTES} bytes")
@@ -213,8 +222,14 @@ def register_hw_rollup_routes(app, store, require_secret,
         if not rollup.open:
             row.pop("open", None)                 # a closed copy has no `open` key at all
         row["stored_at"] = time.time()
+        row["rover"] = rover
         container = CONTAINER + rollup.kind
         try:
+            # 3.380.G: one rover may not replace another's rollup. A row from
+            # before the fleet names no rover and may be replaced.
+            held = store.read_json(container, name)
+            if isinstance(held, dict) and held.get("rover") not in (None, rover):
+                raise HTTPException(409, "another rover stored this rollup")
             store.write_json(container, name, row)
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store
             raise HTTPException(503, f"rollup store unwritable: {type(e).__name__}")

@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.380 criterion 5: the walks service's presign route for the board's
-store-and-forward backup (`control/backup_routes.py`)."""
+store-and-forward backup (`control/backup_routes.py`). Since 3.380.G the
+route takes the rover's token and the key is the token's rover's."""
 
 import base64
 import hashlib
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from control import backup_routes as br
+from control import fleet_routes as fr
 from control.walk_store import LocalWalkStore
 
 SECRET = "walks-s3cret-for-the-backup-test"
@@ -19,9 +21,15 @@ SHA = hashlib.sha256(b"hello").hexdigest()
 B64 = base64.b64encode(hashlib.sha256(b"hello").digest()).decode()
 
 
-def _require(x_app_secret: str = Header(default="")):
-    if x_app_secret != SECRET:
-        raise HTTPException(401, "no")
+TOKEN = {}
+
+
+def _rover_app(tmp_path, client):
+    reg = fr.DirRegistry(tmp_path / "fleet")
+    TOKEN["t"] = fr.enrol(reg, "jetson")
+    app = FastAPI()
+    br.register_backup_routes(app, None, fr.make_require_rover(lambda: reg), client=client, bucket="bk")
+    return app
 
 
 class FakeS3:
@@ -47,18 +55,16 @@ class FakeS3:
 
 
 @pytest.fixture
-def api():
+def api(tmp_path):
     s3 = FakeS3()
-    app = FastAPI()
-    br.register_backup_routes(app, None, _require, client=s3, bucket="bk")
-    return TestClient(app), s3
+    return TestClient(_rover_app(tmp_path, s3)), s3
 
 
-def _post(client, body=None, secret=SECRET, **over):
-    body = body or {"board": "jetson", "path": "recordings/walks/w1/frame_0001.jpg",
-                    "size": 5, "sha256": SHA}
+def _post(client, body=None, token=None, **over):
+    body = body or {"path": "recordings/walks/w1/frame_0001.jpg", "size": 5, "sha256": SHA}
     body.update(over)
-    return client.post("/metrics/board-backup/presign", json=body, headers={"x-app-secret": secret})
+    return client.post("/metrics/board-backup/presign", json=body,
+                       headers={"x-rover-token": token or TOKEN["t"]})
 
 
 def test_a_good_request_is_signed_for_exactly_its_key(api):
@@ -66,11 +72,11 @@ def test_a_good_request_is_signed_for_exactly_its_key(api):
     r = _post(client)
     assert r.status_code == 200, r.text
     out = r.json()
-    assert out["key"] == "board-backup/jetson/recordings/walks/w1/frame_0001.jpg"
+    assert out["key"] == "fleet/jetson/files/recordings/walks/w1/frame_0001.jpg"
     assert out["expires_in"] == 900
     assert out["headers"] == {"x-amz-checksum-sha256": B64, "Content-Length": "5"}
     url = urlparse(out["url"])
-    assert url.path.endswith("/board-backup/jetson/recordings/walks/w1/frame_0001.jpg")
+    assert url.path.endswith("/fleet/jetson/files/recordings/walks/w1/frame_0001.jpg")
     q = parse_qs(url.query)
     assert q["X-Amz-Expires"] == ["900"]
     signed = q["X-Amz-SignedHeaders"][0].split(";")
@@ -78,9 +84,13 @@ def test_a_good_request_is_signed_for_exactly_its_key(api):
     assert "x-amz-checksum-sha256" not in q          # a header, never left in the query
 
 
-def test_without_the_secret_it_is_401(api):
+def test_without_a_rover_token_it_is_401(api):
     client, s3 = api
-    assert _post(client, secret="wrong").status_code == 401
+    assert _post(client, token="wrong").status_code == 401
+    assert _post(client, token="rvr_" + "A" * 43).status_code == 401
+    r = client.post("/metrics/board-backup/presign", headers={"x-app-secret": SECRET},
+                    json={"path": "recordings/x.json", "size": 5, "sha256": SHA})
+    assert r.status_code == 401                      # the walks secret is no rover
     assert s3.signed == []
 
 
@@ -98,7 +108,7 @@ def test_a_bad_path_is_422_and_never_signed(api, path):
 
 @pytest.mark.parametrize("over", [
     {"size": -1}, {"size": 5 * 1024 ** 3 + 1}, {"sha256": "ABC"}, {"sha256": SHA.upper()},
-    {"board": "../x"}, {"board": ""}, {"board": "a/b"}, {"board": "x" * 65}, {"extra": 1},
+    {"board": "jetson"}, {"rover": "jetson"}, {"board": "../x"}, {"extra": 1},
 ])
 def test_bad_fields_are_422(api, over):
     client, s3 = api
@@ -108,7 +118,7 @@ def test_bad_fields_are_422(api, over):
 
 def test_an_object_already_stored_with_the_same_bytes_is_not_signed_again(api):
     client, s3 = api
-    key = "board-backup/jetson/recordings/walks/w1/frame_0001.jpg"
+    key = "fleet/jetson/files/recordings/walks/w1/frame_0001.jpg"
     s3.objects[("bk", key)] = {"ContentLength": 5, "ChecksumSHA256": B64}
     r = _post(client)
     assert r.json() == {"have": True, "key": key}
@@ -125,29 +135,30 @@ def test_names_the_board_writes_are_taken(api):
         assert _post(client, path=path).status_code == 200, path
 
 
-def test_a_signing_failure_is_503():
+def test_a_signing_failure_is_503(tmp_path):
     class Broken(FakeS3):
         def generate_presigned_url(self, *a, **k):
             raise ValueError("no creds")
-    app = FastAPI()
-    br.register_backup_routes(app, None, _require, client=Broken(), bucket="bk")
-    assert _post(TestClient(app)).status_code == 503
+    assert _post(TestClient(_rover_app(tmp_path, Broken()))).status_code == 503
 
 
 def test_the_walks_service_mounts_it(tmp_path, monkeypatch):
-    """Mounted on the walks app behind its secret; a local store has no
+    """Mounted on the walks app behind the rover token; a local store has no
     bucket to sign for, so 503 rather than a URL to nowhere."""
     monkeypatch.setenv("APP_SHARED_SECRET", SECRET)
     from control.admin_server import create_app
-    client = TestClient(create_app(store=LocalWalkStore(tmp_path / "walks")))
-    body = {"board": "jetson", "path": "recordings/x.json", "size": 5, "sha256": SHA}
+    store = LocalWalkStore(tmp_path / "walks")
+    token = fr.enrol(fr.registry_for(store), "jetson")
+    client = TestClient(create_app(store=store))
+    body = {"path": "recordings/x.json", "size": 5, "sha256": SHA}
     assert client.post("/metrics/board-backup/presign", json=body).status_code == 401
     r = client.post("/metrics/board-backup/presign", json=body, headers={"x-app-secret": SECRET})
+    assert r.status_code == 401
+    r = client.post("/metrics/board-backup/presign", json=body, headers={"x-rover-token": token})
     assert r.status_code == 503
 
 
-@pytest.mark.parametrize("over", [{"path": "recordings/a\n"}, {"board": "jetson\n"},
-                                  {"sha256": SHA + "\n"}])
+@pytest.mark.parametrize("over", [{"path": "recordings/a\n"}, {"sha256": SHA + "\n"}])
 def test_a_trailing_newline_is_422(api, over):
     client, s3 = api
     assert _post(client, **over).status_code == 422
