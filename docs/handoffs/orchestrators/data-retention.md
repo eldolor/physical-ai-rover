@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqV5oEqo2pJabvCsrB (lineage 1 of 8)
 handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.F (session_01JbXvZrZtnv8FJTRmMwBLBH, Opus, est 3 h, started 13:07 UTC); then J, K, I in that order
+running: 3.380.F (session_01JbXvZrZtnv8FJTRmMwBLBH, Opus, est 3 h, started 13:07 UTC); then J, K, I, L in that order
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 13:07
+updated: 2026-12-13 13:20
 ---
 
 # data-retention
@@ -32,6 +32,14 @@ desktop scope; the deploys in it are asked of the user one by one.
    K: a per-rover layout for the 3.366 rollups (a second rover's day
    rollup gets 409 today).
 4. 3.380.I, after H and F: restore, `--to`, onto a new board; the runbook.
+5. 3.380.L (the user, 2026-12-13): backup and restore in the admin console
+   (`control/lab.html`, `control/admin.js`): the fleet and each rover's
+   backup status, snapshots by day and their contents, enrol and revoke,
+   forget with a typed confirmation, and for a restore the exact
+   `restore.py` command (a restore runs on the board; the cloud cannot
+   reach into one). After K and I. Steps row added when F lands (F's
+   branch edits the section file). The pages ship with the twin's sync;
+   the routes behind them ride E's walks Lambda deploy.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
