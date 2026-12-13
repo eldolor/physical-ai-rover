@@ -320,6 +320,94 @@ def bk_key(sha):
     return f"fleet/jetson/blobs/{sha}"
 
 
+def test_a_freed_file_keeps_its_place_when_a_copy_of_its_bytes_sends_the_lost_blob_again(
+        monkeypatch, tmp_path, cloud):
+    """Review of F: two files with the same bytes, one freed. The service
+    loses the blob; the copy still on the board sends it again, and the
+    freed one stays archived in the manifest."""
+    d = Days(monkeypatch, tmp_path, cloud, roots=[bk.Root(f"recordings={tmp_path / 'recordings'}:free=old"),
+                                                  bk.Root(f"maps={tmp_path / 'maps'}")])
+    d.write("recordings/old/a.bin", b"same bytes")
+    d.write("recordings/keep/b.bin", b"same bytes")
+    d.run()
+    while d.day < 30:
+        d.step()
+        d.run()
+    assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
+    del cloud.s3.objects[bk_key(_sha(b"same bytes"))]
+    for _ in range(br.FULL_CHECK_DAYS + 2):
+        d.step()
+        d.run()
+    assert _sha(b"same bytes") in cloud.blobs().values()
+    _, files = cloud.manifest()
+    assert files["recordings/old/a.bin"] == [_sha(b"same bytes"), 10, files["recordings/old/a.bin"][2],
+                                             0o644, "archived"]
+    assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
+
+
+def test_a_newer_file_that_goes_before_it_is_sent_leaves_the_freed_one_archived(
+        monkeypatch, tmp_path, cloud):
+    """Review of F: a temp file briefly at a freed file's path must not
+    take the freed recording out of later manifests."""
+    hold = {"on": False}
+
+    def put(url, headers, path, rate):
+        if hold["on"] and path.endswith("frames.bin"):
+            raise bk.Transport("put 503")
+        return bk.http_put(url, headers, path, rate)
+    d = Days(monkeypatch, tmp_path, cloud, put=put)
+    p = d.write("recordings/frames.bin", b"the recording")
+    d.run()
+    while d.day < 30:
+        d.step()
+        d.run()
+    assert not p.exists()
+    hold["on"] = True
+    d.step()
+    d.write("recordings/frames.bin", b"a temp file")
+    d.run()
+    assert d.rows()["recordings/frames.bin"][0] == bk.PENDING
+    p.unlink()
+    d.step()
+    d.run()
+    assert d.rows()["recordings/frames.bin"][:2] == (bk.ARCHIVED, _sha(b"the recording"))
+    _, files = cloud.manifest()
+    assert files["recordings/frames.bin"][0] == _sha(b"the recording") and files["recordings/frames.bin"][-1] == "archived"
+
+
+def test_a_restored_file_starts_both_clocks_again(monkeypatch, tmp_path, cloud):
+    """Review of F: back from --archived, a board clock jumped ahead alone
+    does not free it again."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    p = d.write("recordings/back.bin", b"back")
+    st = os.stat(p)
+    d.run()
+    while d.day < 30:
+        d.step()
+        d.run()
+    d.step()
+    p.write_bytes(b"back")
+    os.chmod(p, 0o644)
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    d.run()
+    d.step(1, board_days=40)
+    d.run()
+    d.step()
+    d.run()
+    assert p.exists()
+
+
+def test_with_no_root_that_frees_the_pass_reads_no_rows(monkeypatch, tmp_path, cloud):
+    d = Days(monkeypatch, tmp_path, cloud, roots=[bk.Root(f"recordings={tmp_path / 'recordings'}")])
+    d.write("recordings/f.bin", b"f")
+    d.run()
+    monkeypatch.setattr(d.b.ledger, "freeable", lambda *a: pytest.fail("rows read with no root that frees"))
+    while d.day < 31:
+        d.step()
+        d.run()
+    assert (tmp_path / "recordings/f.bin").exists()
+
+
 # ---------- bar 4: scope ----------
 
 def test_bar_4_only_roots_that_free_and_only_their_globs_lose_files(monkeypatch, tmp_path, cloud):
