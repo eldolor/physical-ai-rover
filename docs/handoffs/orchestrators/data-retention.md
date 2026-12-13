@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrDpoYXso2s4MdiBSk (lineage 2 of 8)
 handoff: HANDOFF-2026-12-13b-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.K (session_01JbXvZsfwiUdcZZz4VJcRU3, Opus, est 4 h, started 19:17 UTC); then I, L in that order
+running: 3.380.K (session_01JbXvZsfwiUdcZZz4VJcRU3, Opus, est 4 h, started 19:17 UTC); then I, L, M in that order
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 19:25
+updated: 2026-12-13 20:50
 ---
 
 # data-retention
@@ -42,6 +42,10 @@ desktop scope; the deploys in it are asked of the user one by one.
    the routes behind them ride E's walks Lambda deploy. Steps row and E's
    Needs change go in with J's first commit (a section-file edit needs
    the section's claim).
+
+6. 3.380.M (the user, 2026-12-13 ~20:45 UTC, by pop-up): the pre-E fix. The user, 2026-12-13: start I as soon as K lands, L right after I lands, M right after L lands, and queue E right after M lands (the deploys and the board install, in DESKTOP-QUEUE.md if the cloud IAM refuses the Lambda and template deploys); send the user one PushNotification when E is queued. A conditional put on the retention pass's pointer rewrite (J's open race) and explicit connect and read timeouts on walk_store's S3 client (K's gap), each with a test. Steps row added by I's first commit (a section-file edit needs the section's claim); E then needs M.
+
+The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied into the section Log by I's worker): (a) close the pointer race before E: yes; (b) S3 client timeouts before E: yes; (c) the walks Lambda code-only deploy at E, once I, L and M are on dev with gates passed: yes, stop and ask if the change set holds anything but code; (d) both template changes at E (schedule and role, FleetAdminSecret, version erase on fleet/, Glacier IR rule): yes, change set's resource list in the report, the user sets the secret value; (e) the board install at E (enrol as `jetson`, uploader and unit, criteria 6, 7, 16; freeing stays off): yes, by a desktop session under the board lock.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
