@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendmen
 slots: 0 until the user starts it
 running: none
 paused: not started (the user assigns it, 2026-12-13)
-updated: 2026-12-13 03:54
+updated: 2026-12-13 04:01
 ---
 
 # depth-camera
@@ -37,16 +37,19 @@ Cloud sessions, now (no Rover until late January 2027):
 The Rover, the user present (late January; Rover work runs in the Rover
 desktop session, which this scope asks, and the board lock is taken there):
 
-5. 3.252.B then 3.252.F in one board hold (no motion), and 3.249.B (B1, the
-   stairwell and open-floor frames) in the same visit.
+5. 3.252.B then 3.252.F in one board hold (no motion). In the same visit,
+   3.249.B (B1, the stairwell and open-floor frames; ros-alignment's step,
+   asked of that scope).
 6. 3.252.C on B's and F's numbers: F's winners and the confidence rule in
    `robot/oakd_depth.py`, bars written before code.
 7. 3.252.I: the chosen settings on the moving Rover, bars written from B's
    and F's numbers before the run.
-8. 3.159.C: a real stair edge, guarded.
+8. Then ros-alignment's 3.159.C (a real stair edge, guarded) on the same
+   settings, asked of that scope.
 
 Every code step gets `/code-review`; D, H and C also get the Thermos pass
 (routes, the motion path, the veto). Workers deploy nothing.
 
-Handed to another owner: 3.248 and 3.253 (the corner escapes, lidar and
-retrace) stay with ros-alignment and missions.
+Handed to another owner: the drop guard's sections, 3.249 and 3.159, stay
+ros-alignment's (F5 and F6 feed them by amendment); 3.248 and 3.253 (the
+corner escapes, lidar and retrace) stay with ros-alignment and missions.
