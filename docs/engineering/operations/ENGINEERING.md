@@ -522,9 +522,12 @@ every unit's `append:` log daily (and past 50 MB at that run) into
 Freeing (3.380.F, decision 3). A root frees nothing unless it is marked
 `free` (the whole root) or `free=GLOB` (top-level names matching GLOB,
 repeatable); `picar-backup.service` marks none yet, so nothing frees on the
-board until the unit names its roots (the `recordings` root holds state the
-board reads back: `stairs/`, `nogo/`, `inventory/`, `room-names/`,
-`schedules/`). When a snapshot is recorded, the ledger notes the version
+board until 3.380.E names its roots with the user. The `maps` and `config`
+roots, and any `nosecrets` root, refuse `free` when the arguments are
+parsed. `NEVER_FREE` names the state the robot and the brain read back,
+which no `free` reaches: under `recordings`, `stairs/`, `nogo/`,
+`inventory/`, `room-names/`, `room-prior.json` and `schedules/`; a pass
+that skips any of them says so in the log. When a snapshot is recorded, the ledger notes the version
 each named row was named at (`named_sha`) and the service date it was first
 named at that version (`named_first`), and clears both on a row the
 manifest left out. A free pass follows, within 6 h of that snapshot by the
@@ -537,8 +540,13 @@ days have passed since `sent_at` by the board's clock (`FREE_AFTER_S`) and
 since `named_first` by the service's dates up to the latest snapshot
 (`FREE_AFTER_DAYS`), so a board clock that jumps ahead frees nothing early;
 its directory lets the uploader unlink (`os.access`, so a read-only or
-root-owned directory is never hashed for nothing); and its bytes hash to
-the stored blob once more. Other bytes behind the stored size and mtime are
+root-owned directory is never hashed for nothing); its bytes hash to the
+stored blob once more; and the presign route answers `have` for that blob
+now (one call a batch of 100: the route HEADs each blob with its length
+and checksum, where the snapshot route trusts the last snapshot's names
+for up to a week). A blob not held keeps its file, which is set `pending`
+and sent again at once; no answer ends the pass until the next. A 409 or
+422 on the snapshot ends any free pass still due. Other bytes behind the stored size and mtime are
 kept and set `pending`, so they go up as a new version. Rows are marked
 `archived` and committed a batch of up to 100 at a time before any unlink,
 so a crash between leaves files on the board that the ledger calls
@@ -547,7 +555,10 @@ mtime are checked once more just before its unlink, and an unlink that
 fails, or a file written since it was hashed, puts the row back to `sent`
 with the reason. Every later manifest names an
 archived file with a sixth element, `"archived"`, at the SHA-256, size,
-mtime and mode it was stored with. A freed file back on the board with that
+mtime and mode it was stored with: `[path, sha256, size, mtime_ns, mode,
+"archived"]`, the sixth element exactly that string (a row without it is a
+file on the board). A restore (3.380.I) fetches an archived row only with
+`--archived`. A freed file back on the board with that
 size and mtime (a restore with `--archived`) is `sent` again with `sent_at`,
 `named_sha` and `named_first` reset, so both clocks start again and it is
 kept another 30 days; one with other bytes is `pending`, and the manifest
@@ -726,7 +737,11 @@ and are not repeated here. These are the implementation gaps:
   pass's last `lstat` and its unlink, or keeps the size and mtime, loses
   that change; a file 30 days unchanged makes that unlikely, not
   impossible. Freeing leaves empty
-  directories in place. The 60 s budget is checked before each file is
+  directories in place. A writer holding a file open for 30 days that
+  writes after the unlink writes to a deleted inode, and that data is lost;
+  so is a file renamed over the path between the last `lstat` and the
+  unlink. 3.380.E checks that no service keeps such a handle in a root it
+  marks `free`. The 60 s budget is checked before each file is
   hashed, so one large recording can hold the uploader's loop past it
   (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's

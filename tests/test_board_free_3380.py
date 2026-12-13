@@ -408,6 +408,57 @@ def test_with_no_root_that_frees_the_pass_reads_no_rows(monkeypatch, tmp_path, c
     assert (tmp_path / "recordings/f.bin").exists()
 
 
+def test_a_blob_lost_between_full_checks_is_never_freed_on_a_snapshots_word(monkeypatch, tmp_path, cloud):
+    """Thermos pass on F: the snapshot route trusts the names of the last
+    snapshot for up to a week, so the free pass asks the presign route,
+    which HEADs each blob, before it frees. A lost blob keeps its file,
+    which is sent again at once."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    p = d.write("recordings/lost.bin", b"lost blob")
+    d.write("recordings/held.bin", b"held blob")
+    d.run()
+    while d.day < 29:
+        d.step()
+        d.run()
+    del cloud.s3.objects[bk_key(_sha(b"lost blob"))]
+    d.step()
+    d.run()                                        # day 30: the snapshot trusts its names
+    assert cloud.snapshots[-1][0] == 200
+    assert p.exists() and not (tmp_path / "recordings/held.bin").exists()
+    assert d.rows()["recordings/lost.bin"][0] == bk.PENDING
+    d.step()
+    d.run()
+    assert _sha(b"lost blob") in cloud.blobs().values()
+    assert p.exists() and d.rows()["recordings/lost.bin"][0] == bk.SENT
+
+
+def test_the_maps_config_and_nosecrets_roots_refuse_free(tmp_path):
+    for spec in ("maps=/srv/picar-maps:free", "config=/etc/systemd/system:only=picar-*,nosecrets,free",
+                 "units=/etc/x:nosecrets,free=picar-*", "maps=/m:free=v*"):
+        with pytest.raises(ValueError, match="never freed"):
+            bk.Root(spec)
+    with pytest.raises(SystemExit):
+        bk.main(["--root", "maps=/srv/picar-maps:free", "--api", "http://x", "--once"])
+
+
+def test_state_the_board_reads_back_is_never_freed_by_a_whole_root_free(monkeypatch, tmp_path, cloud, capsys):
+    """The orchestrator, 2026-12-13: a 31-day-old stairs or no-go record
+    survives `recordings:free`, and the pass says so."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    kept = [f"recordings/{n}/r.json" for n in ("stairs", "nogo", "inventory", "room-names", "schedules")]
+    kept.append("recordings/room-prior.json")
+    for r in kept + ["recordings/walk-1/f.bin"]:
+        d.write(r, r.encode())
+    d.run()
+    while d.day < 31:
+        d.step()
+        d.run()
+    assert _present(d, kept) == set(kept)
+    assert not (tmp_path / "recordings/walk-1/f.bin").exists()
+    err = capsys.readouterr().err
+    assert "kept, never freed" in err and "recordings/stairs" in err and "recordings/nogo" in err
+
+
 # ---------- bar 4: scope ----------
 
 def test_bar_4_only_roots_that_free_and_only_their_globs_lose_files(monkeypatch, tmp_path, cloud):

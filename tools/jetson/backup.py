@@ -132,6 +132,15 @@ FREE_AFTER_S = 30 * 86400.0
 FREE_AFTER_DAYS = 30
 FREE_WINDOW_S = 6 * 3600.0
 FREE_BUDGET_S = 60.0
+# Never freed, whatever a root's `free` says: state the robot or the brain
+# reads back (robot/stairs_guard.py, control/nogo_store.py, the inventory
+# store, brain/room_names.py, brain/room_prior.py, control/scheduler.py).
+# Top-level names under each root label (the orchestrator, 2026-12-13).
+NEVER_FREE = {"recordings": frozenset({"stairs", "nogo", "inventory", "room-names", "room-prior.json",
+                                       "schedules"})}
+# Roots that may not be marked `free` at all: the saved SLAM maps and the
+# systemd units the board runs on.
+NEVER_FREE_ROOTS = ("maps", "config")
 
 PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
 # 3.380.F: freed from the board after it was stored; named in every later
@@ -199,6 +208,8 @@ class Root:
                 self.free_globs.append(opt[5:])
             else:
                 raise ValueError(f"--root {label}: unknown option {opt!r}")
+        if (self.free or self.free_globs) and (label in NEVER_FREE_ROOTS or self.nosecrets):
+            raise ValueError(f"--root {label}: the maps, config and nosecrets roots are never freed")
 
     def frees(self, local: str) -> bool:
         """May the board delete `local` once it is stored? Only a path under
@@ -208,10 +219,16 @@ class Root:
         rel = os.path.relpath(local, self.path)
         if rel.startswith(os.pardir) or os.path.isabs(rel) or rel == os.curdir:
             return False                           # moved roots: never outside the current one
+        top = rel.split(os.sep, 1)[0]
+        if self.never_frees(top):
+            return False
         if self.free:
             return True
-        top = rel.split(os.sep, 1)[0]
         return any(fnmatch.fnmatchcase(top, g) for g in self.free_globs)
+
+    def never_frees(self, top: str) -> bool:
+        """A top-level name holding state the board reads back (NEVER_FREE)."""
+        return top in NEVER_FREE.get(self.label, ())
 
 
 def remote_name(name: str, dotfiles: bool) -> Optional[str]:
@@ -638,6 +655,7 @@ class Backup:
         self.last_ok: Optional[float] = None
         self.last_error: Optional[str] = None
         self.snapshot_error: Optional[str] = None
+        self.kept_never_free: set = set()
 
     def url(self, verb: str) -> str:
         return f"{self.api_url}/{verb}"
@@ -861,11 +879,13 @@ class Backup:
                     self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
                     self.ledger.set_meta("snapshot_wait_drain", None)   # an older hold is spent
                 self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files out until stored again"
+                self.ledger.set_meta("free_due", None)   # nothing frees until a snapshot is kept again
                 return None
             except Refused as e:
                 self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
                 self.ledger.set_meta("snapshot_wait_drain", None)
                 self.snapshot_error = f"refused: {e}"[:300]
+                self.ledger.set_meta("free_due", None)
                 return None
             except Transport:
                 # Not every pass: a snapshot that outruns the gateway would
@@ -906,7 +926,8 @@ class Backup:
         FREE_AFTER_S ago (board clock), first named at that version by a
         snapshot FREE_AFTER_DAYS before the latest (service dates), and
         named by the latest. Each is hashed again first: only bytes S3
-        holds are freed. The row is `archived` and committed before the
+        holds are freed, and only once the presign route answers `have`
+        for its blob now. The row is `archived` and committed before the
         unlink, so a crash between leaves the file on the board (scan sends
         it back to `sent`), never a freed file the ledger calls sent.
         Answers how many were freed; clears free_due unless the budget ran
@@ -923,6 +944,15 @@ class Backup:
             self.ledger.set_meta("free_due", None)
             return 0
         named_by = (latest - datetime.timedelta(days=FREE_AFTER_DAYS)).isoformat()
+        self.kept_never_free = set()
+        try:
+            return self._free(date, named_by, budget_s)
+        finally:
+            if self.kept_never_free:
+                print("backup: kept, never freed (state the board reads back): "
+                      + ", ".join(sorted(self.kept_never_free)), file=sys.stderr, flush=True)
+
+    def _free(self, date: str, named_by: str, budget_s: Optional[float]) -> int:
         end, freed = time.monotonic() + (FREE_BUDGET_S if budget_s is None else budget_s), 0
         rows = self.ledger.freeable(self.clock() - FREE_AFTER_S, named_by)
         for at in range(0, len(rows), BATCH):
@@ -932,7 +962,24 @@ class Backup:
                     out_of_time = True             # the rest at the next pass
                     break
                 if self._verify_free(remote, local, sha, size, mtime_ns):
-                    verified.append((remote, local, size, mtime_ns))
+                    verified.append((remote, local, size, mtime_ns, sha))
+            # S3 holds each blob now, not only when a snapshot last named it:
+            # the presign route HEADs it with its length and checksum and
+            # answers `have` (Thermos pass on F). Any other answer, or no
+            # answer, keeps the file; an outage ends the pass until the next.
+            if verified:
+                try:
+                    answers = self._presign(sorted({(v[4], v[2]) for v in verified}))
+                except (Transport, Refused) as e:
+                    print(f"backup: free: could not confirm the blobs are held: {e}"[:300],
+                          file=sys.stderr, flush=True)
+                    self.ledger.commit()
+                    return freed
+                lost = sorted({v[4] for v in verified if answers[v[4]].get("have") is not True})
+                if lost:
+                    # Named, yet not held: sent again now, not at the weekly check.
+                    self.ledger.resend(lost)
+                verified = [v for v in verified if answers[v[4]].get("have") is True]
             # Archived and committed before any unlink: a crash between
             # leaves files on the board that the ledger calls archived, and
             # the next scan calls them sent again; never the reverse.
@@ -940,7 +987,7 @@ class Backup:
                                        [(ARCHIVED, f"freed {date}, {FREE_AFTER_DAYS} days after it was stored",
                                          self.clock(), remote, SENT) for remote, *_ in verified])
             self.ledger.commit()
-            for remote, local, size, mtime_ns in verified:
+            for remote, local, size, mtime_ns, _sha in verified:
                 try:
                     st = os.lstat(local)
                     if st.st_size != size or st.st_mtime_ns != mtime_ns:
@@ -970,6 +1017,10 @@ class Backup:
         size and mtime: kept, and pending again as a new version."""
         root = self.by_label.get(remote.split("/", 1)[0])
         if root is None or not root.frees(local):
+            if root is not None and (root.free or root.free_globs):
+                top = os.path.relpath(local, root.path).split(os.sep, 1)[0]
+                if root.never_frees(top):
+                    self.kept_never_free.add(f"{root.label}/{top}")
             return False
         try:
             st = os.lstat(local)
@@ -1086,7 +1137,10 @@ def main(argv=None) -> int:
         ap.error("--api is required")
     # BACKUP_ROOTS: more LABEL=PATH specs, space-separated (the unit's
     # frame-log drop-in sets it).
-    roots = [Root(s) for s in a.root + os.environ.get("BACKUP_ROOTS", "").split()]
+    try:
+        roots = [Root(s) for s in a.root + os.environ.get("BACKUP_ROOTS", "").split()]
+    except ValueError as e:
+        ap.error(str(e))                           # a clear refusal, not a traceback
     if not roots:
         ap.error("at least one --root")
     if len({r.label for r in roots}) != len(roots):
