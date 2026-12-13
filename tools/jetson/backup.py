@@ -1107,7 +1107,9 @@ class Backup:
         """What the board posts after a pass (3.380.K) and keeps in
         `<state>/status.json`: control/fleet_routes.BoardStatus's shape."""
         at = self.ledger.meta("snapshot_at")
-        return {"board": self.board, "at": self.clock(), "counts": self.ledger.counts(),
+        # The route's limit (fleet_routes.BoardStatus); a longer label would
+        # have every post refused (review of K).
+        return {"board": self.board[:MAX_BOARD_LABEL], "at": self.clock(), "counts": self.ledger.counts(),
                 "last_ok": self.last_ok, "last_error": self.last_error,
                 "snapshot": {"at": float(at) if at is not None else None,
                              "date": self.ledger.meta("snapshot_date"), "error": self.snapshot_error},
@@ -1125,9 +1127,9 @@ class Backup:
         if (same == self.status_posted and self.status_posted_at is not None
                 and 0 <= now - self.status_posted_at < STATUS_EVERY_S):
             return False
-        # In an outage (the pass failed too, and so did the last post) a post
-        # waits STATUS_EVERY_S, so a dead link does not add a timeout to
-        # every pass (review of K).
+        # In an outage (the pass failed too, and so did the last post) a post,
+        # changed or not, waits STATUS_EVERY_S, so a dead link does not add a
+        # timeout to every pass (review of K).
         if (self.last_error and self.status_error and self.status_tried_at is not None
                 and 0 <= now - self.status_tried_at < STATUS_EVERY_S):
             return False
@@ -1240,10 +1242,6 @@ def main(argv=None) -> int:
         ap.error("at least one --root")
     if len({r.label for r in roots}) != len(roots):
         ap.error("each --root label once")
-    # The status route's limit (control/fleet_routes.BoardStatus): past it
-    # every status post would be refused (review of K).
-    if len(a.board) > MAX_BOARD_LABEL:
-        ap.error(f"--board is at most {MAX_BOARD_LABEL} characters")
     token = read_token(a.rover_token)
     if not token:
         print(f"backup: no ROVER_TOKEN in {a.rover_token}: files are scanned and kept pending"

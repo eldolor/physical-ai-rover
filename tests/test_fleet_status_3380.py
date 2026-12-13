@@ -210,11 +210,13 @@ def test_bar_1_in_an_outage_a_status_post_waits_status_every_s(tmp_path):
     assert b.last_error and b.status_error
 
 
-def test_bar_1_the_board_refuses_a_label_the_route_would_refuse(tmp_path):
-    with pytest.raises(SystemExit):
-        bk.main(["--api", "http://127.0.0.1:9/metrics/board-backup", "--state", str(tmp_path / "s"),
-                 "--rover-token", str(tmp_path / "none"), "--once",
-                 "--board", "b" * 65, "--root", f"recordings={tmp_path}"])
+def test_bar_1_a_long_board_label_is_cut_to_the_routes_limit(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a" * 100)
+    b = bk.Backup("b" * 70, [bk.Root(f"recordings={tmp_path / 'recordings'}")], str(tmp_path / "state"),
+                  cloud.url, cloud.token, rate_bps=0, git=lambda wt: None)
+    b.run(once=True)
+    held = json.loads(cloud.s3.objects["fleet/jetson/status.json"]["data"])
+    assert held["status"]["board"] == "b" * 64 and b.status_error is None
 
 
 def test_bar_1_no_token_posts_nothing(tmp_path, cloud):
@@ -337,6 +339,7 @@ def test_bar_2_past_the_budget_the_rest_list_as_unread(svc, monkeypatch):
     assert all(row == {"rover": row["rover"], "unread": True} for row in out["rovers"])
 
 
+@pytest.mark.timing
 def test_bar_2_a_hung_read_lists_its_rover_unread_and_the_rest_answer(svc, monkeypatch):
     """Review of K: a read running when the budget ends is not waited for."""
     client, s3 = svc
@@ -359,6 +362,33 @@ def test_bar_2_a_hung_read_lists_its_rover_unread_and_the_rest_answer(svc, monke
     rows = {row["rover"]: row for row in r.json()["rovers"]}
     assert rows["r3"] == {"rover": "r3", "unread": True}
     assert all(rows[f"r{i}"]["pending"]["files"] == i for i in (0, 1, 2, 4))
+    assert fr._pool()._max_workers == fr.LIST_WORKERS        # one shared pool, never one a call
+
+
+def test_bar_2_a_row_cut_by_the_budget_keeps_what_it_read(svc, monkeypatch):
+    client, s3 = svc
+    tok = _enrol(client, "r1")
+    assert _post_status(client, tok, _status(6)).status_code == 200
+    clock = iter([0.0, 0.0, 0.0, 100.0, 100.0, 100.0, 100.0])  # record and status read, then late
+    monkeypatch.setattr(fr.time, "monotonic", lambda: next(clock, 100.0))
+    row = fr.fleet_row(fr.registry_for(S3WalkStore("bk", client=s3)), "r1", deadline=50.0)
+    assert row["unread"] is True and set(row["errors"]) == {"budget"}
+    assert row["active"] is True and row["pending"]["files"] == 6 and row["retention"] is None
+
+
+def test_bar_2_a_hung_rover_listing_is_503(svc, monkeypatch):
+    client, s3 = svc
+    _enrol(client, "r1")
+    real = s3.list_objects_v2
+
+    def slow(**kw):
+        if kw["Prefix"] == "fleet/rovers/":
+            time.sleep(1.0)
+        return real(**kw)
+    s3.list_objects_v2 = slow
+    monkeypatch.setattr(fr, "LIST_BUDGET_S", 0.1)
+    monkeypatch.setattr(fr, "LIST_GRACE_S", 0.1)
+    assert _rovers(client).status_code == 503
 
 
 def test_bar_2_an_unreadable_registry_is_503(svc):
