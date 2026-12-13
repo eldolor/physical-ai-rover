@@ -629,7 +629,7 @@ day: nothing is freed while what it named is unknown. Deletes go 1,000 a
 kept) not yet passed that service date, the longest unpassed first, until
 600 s; a pass cut short is not counted, so the next run takes it again.
 `service/lambda/walks_handler.py` sends the schedule's event to
-`run_scheduled()` (the bucket from `RECORDING_BUCKET`) and every other
+`run_scheduled()` with the walks bucket (`RECORDING_BUCKET`, which the handler already reads) and every other
 event to the app. Forget stores its pairs as `fleet/<rover>/forget/<id>.json`,
 `[SHA-256 of the path, SHA-256 of the bytes]` (the path itself is not
 kept), marks every manifest that named one under `erase/`, then runs the
