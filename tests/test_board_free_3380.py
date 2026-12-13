@@ -366,19 +366,63 @@ def test_a_freed_file_comes_back_when_a_rejected_copy_stores_its_lost_blob(monke
     del cloud.s3.objects[bk_key(_sha(b"same bytes"))]
     refuse["on"] = True
     monkeypatch.setattr(bk, "MAX_TRIES", 1)
-    for _ in range(br.FULL_CHECK_DAYS + 1):
+    for _ in range(br.FULL_CHECK_DAYS + 1):        # until the weekly listing finds the loss
         d.step()
         d.run()
+        if d.rows()["recordings/old/a.bin"][0] == bk.GONE:
+            break
     assert d.rows()["recordings/keep/b.bin"][0] == bk.REJECTED
     assert d.rows()["recordings/old/a.bin"][0] == bk.GONE
     refuse["on"] = False
     d.b.ledger.requeue_rejected()
-    d.step()
-    d.run()
-    d.step()
+    d.board[0] += 3600                             # the requeue, an hour after the loss
     d.run()
     assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
+    d.step()
+    d.run()
     assert cloud.manifest()[1]["recordings/old/a.bin"][-1] == "archived"
+
+
+def test_a_lost_blob_stored_again_days_later_does_not_bring_the_path_back(monkeypatch, tmp_path, cloud):
+    """Review of F: past REVIVE_S, an identical file stored later (or a path
+    its owner forgot) stays gone."""
+    d = Days(monkeypatch, tmp_path, cloud, roots=[bk.Root(f"recordings={tmp_path / 'recordings'}:free")])
+    d.write("recordings/a.bin", b"forgotten bytes")
+    d.run()
+    while d.day < 30:
+        d.step()
+        d.run()
+    del cloud.s3.objects[bk_key(_sha(b"forgotten bytes"))]
+    for _ in range(br.FULL_CHECK_DAYS + 1):
+        d.step()
+        d.run()
+    assert d.rows()["recordings/a.bin"][0] == bk.GONE
+    d.step(3)
+    d.write("recordings/new/copy.bin", b"forgotten bytes")
+    d.run()
+    assert d.rows()["recordings/new/copy.bin"][0] == bk.SENT
+    assert d.rows()["recordings/a.bin"][0] == bk.GONE
+
+
+def test_a_lost_blob_found_by_the_free_pass_is_hashed_again_before_it_is_sent(monkeypatch, tmp_path, cloud):
+    """Review of F: bytes changed under the same size and mtime, and the
+    blob lost: the new bytes go up under their own hash, not refused."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    p = d.write("recordings/rot.bin", b"AAAA")
+    d.run()
+    st = os.stat(p)
+    while d.day < 29:
+        d.step()
+        d.run()
+    p.write_bytes(b"BBBB")
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    del cloud.s3.objects[bk_key(_sha(b"AAAA"))]
+    d.step()
+    d.run()
+    d.board[0] += 600
+    d.run()
+    assert _sha(b"BBBB") in cloud.blobs().values()
+    assert d.rows()["recordings/rot.bin"][:2] == (bk.SENT, _sha(b"BBBB")) and p.exists()
 
 
 def test_a_failed_blob_check_reads_no_file_and_waits(monkeypatch, tmp_path, cloud):
@@ -665,7 +709,14 @@ def test_a_ledger_from_h_gains_the_named_columns(tmp_path):
     db.close()
     led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
     cols = {r[1] for r in led.db.execute("PRAGMA table_info(files)")}
-    assert {"named_sha", "named_first"} <= cols
+    assert {"named_sha", "named_first", "archived_at", "lost_at"} <= cols
+    led.db.execute("UPDATE files SET state='archived'")   # an archived row with no archived_at
+    led.db.commit()
+    led.db.close()
+    led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
+    assert list(led.sent_rows()) == [("recordings/a", "ab", 1, 1, 420, 1)]
+    led.db.execute("UPDATE files SET state='sent', archived_at=NULL")
+    led.db.commit()
     assert list(led.sent_rows()) == [("recordings/a", "ab", 1, 1, 420, 0)]
 
 
