@@ -114,8 +114,10 @@ class BadBlob(Exception):
 
 class RulesSkip(Exception):
     """A file the root's own rules refuse (a secret in a `nosecrets` root):
-    the uploader would never have sent it, so it is skipped, reported, and
-    left out of the rebuilt ledger, never retried as a failure."""
+    it is not written, and it is reported, never retried as a failure. Its
+    ledger row stays `archived`, so later snapshots still name it and its
+    cloud copy is never lost to a restore (review of I); the owner's forget
+    removes it."""
 
 
 def say(msg: str) -> None:
@@ -337,17 +339,31 @@ class Urls:
     def __init__(self, api: Api, shas: list):
         self.api, self.shas, self.lock = api, list(shas), threading.Lock()
         self.urls, self.at = api.fetch(self.shas), time.monotonic()
+        self.error: Optional[RestoreError] = None
 
     def get(self, sha: str) -> str:
         with self.lock:
+            if self.error is not None:
+                raise self.error                       # one failed refetch fails the batch once, not each file
             if time.monotonic() - self.at > URL_FRESH_S:
-                self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
+                try:
+                    self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
+                except RestoreError as e:
+                    self.error = e
+                    raise
             return self.urls[sha]
 
 
-def uploader_ids(state_dir: str) -> tuple:
-    """(uid, groups) of the uploader's user: the state directory's owner."""
+def uploader_ids(state_dir: str, user: Optional[str] = None) -> tuple:
+    """(uid, groups) of the uploader's user: the unit's `User=`, else the
+    state directory's owner."""
     uid, gid = owner_of(state_dir)
+    if user:
+        try:
+            pw = pwd.getpwnam(user)
+            uid, gid = pw.pw_uid, pw.pw_gid
+        except KeyError:
+            pass
     groups = {gid}
     try:
         groups |= set(os.getgrouplist(pwd.getpwuid(uid).pw_name, gid))
@@ -359,13 +375,20 @@ def uploader_ids(state_dir: str) -> tuple:
 def _copy_flushed(src: str, dst: str) -> str:
     shutil.copy2(src, dst, follow_symlinks=False)
     if not os.path.islink(dst):
-        with open(dst, "rb") as f:
-            os.fsync(f.fileno())
+        try:
+            with open(dst, "rb") as f:
+                os.fsync(f.fileno())
+        except PermissionError:                        # a mode this user cannot open: flush everything
+            os.sync()
     return dst
 
 
 def _fsync_dir(path: str) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    except PermissionError:
+        os.sync()
+        return
     try:
         os.fsync(fd)
     finally:
@@ -378,7 +401,7 @@ class Restore:
     def __init__(self, api: Api, roots: list, state_dir: Optional[str] = None, to: Optional[str] = None,
                  archived: bool = False, workers: int = WORKERS, clock: Callable = time.time,
                  worktree: Optional[str] = None, git: Callable = bk.git_revision,
-                 scan: Optional[dict] = None):
+                 scan: Optional[dict] = None, user: Optional[str] = None):
         self.api, self.roots, self.archived = api, roots, archived
         # label -> the root's path as the uploader sees it (a bind mount's
         # destination), which the rebuilt ledger records (review of I).
@@ -394,7 +417,9 @@ class Restore:
         self.report = {"written": 0, "kept": 0, "archived_skipped": 0, "no_root": 0, "aside": 0,
                        "refused": [], "failed": []}
         self._owners: dict = {}
-        self.uploader = uploader_ids(self.state_dir) if self.state_dir else (os.getuid(), set(os.getgroups()))
+        self.uploader = (uploader_ids(self.state_dir, user) if self.state_dir
+                         else (os.getuid(), set(os.getgroups())))
+        self._reach: dict = {}
         if self.to is None:
             if not roots:
                 raise RestoreError("an in-place restore needs the roots (--root or --unit)")
@@ -627,7 +652,7 @@ class Restore:
         """Could a snapshot have named this file? A file the uploader refuses
         (over 5 GB, unreadable, or in a `nosecrets` root holding a secret: a
         unit with its token) is never in one, so it is no extra and stays."""
-        if st.st_size > bk.MAX_SIZE or not self.uploader_reads(st):
+        if st.st_size > bk.MAX_SIZE or not self.uploader_reads(st) or not self.uploader_reaches(root, local):
             return False
         if root.nosecrets:                             # the only reason to read it
             try:
@@ -636,18 +661,44 @@ class Restore:
                 return False
         return True
 
-    def uploader_reads(self, st) -> bool:
-        """May the uploader's user (the state directory's owner: picar) read
-        a file with this lstat? Judged by the mode bits, since the restore
-        runs as root and reads everything (review of I)."""
+    def uploader_reaches(self, root, local: str) -> bool:
+        """Can the uploader's user list and enter every directory from the
+        root down to `local`'s? A file in a directory it cannot enter was
+        never in a snapshot (review of I)."""
+        d = os.path.dirname(local)
+        chain = []
+        while True:
+            chain.append(d)
+            if os.path.realpath(d) == os.path.realpath(root.path) or os.path.dirname(d) == d:
+                break
+            d = os.path.dirname(d)
+        for d in chain:
+            if d not in self._reach:
+                try:
+                    st = os.stat(d)
+                    self._reach[d] = self._may(st, stat.S_IRUSR | stat.S_IXUSR, stat.S_IRGRP | stat.S_IXGRP,
+                                               stat.S_IROTH | stat.S_IXOTH)
+                except OSError:
+                    self._reach[d] = False
+            if not self._reach[d]:
+                return False
+        return True
+
+    def _may(self, st, u: int, g: int, o: int) -> bool:
         uid, groups = self.uploader
         if uid == 0:
             return True
         if st.st_uid == uid:
-            return bool(st.st_mode & stat.S_IRUSR)
+            return st.st_mode & u == u
         if st.st_gid in groups:
-            return bool(st.st_mode & stat.S_IRGRP)
-        return bool(st.st_mode & stat.S_IROTH)
+            return st.st_mode & g == g
+        return st.st_mode & o == o
+
+    def uploader_reads(self, st) -> bool:
+        """May the uploader's user (the state directory's owner: picar) read
+        a file with this lstat? Judged by the mode bits, since the restore
+        runs as root and reads everything (review of I)."""
+        return self._may(st, stat.S_IRUSR, stat.S_IRGRP, stat.S_IROTH)
 
     def parts_dir(self, base: str) -> str:
         return os.path.join(self.to if self.to else base, PARTS)
@@ -815,7 +866,8 @@ class Restore:
                 for local, _ in extras:
                     self.move_aside(local, os.path.join(r.label, os.path.relpath(local, r.path)))
             phase("ledger")
-            self.rebuild_ledger([t for t in todo if t.entry.remote not in self.ruled], skipped, no_root)
+            self.rebuild_ledger([t for t in todo if t.entry.remote not in self.ruled], skipped,
+                                no_root + [e for e in entries if e.remote in self.ruled])
         else:
             os.unlink(os.path.join(self.to, MARKER))
         phase("done")
@@ -890,9 +942,10 @@ class Restore:
             + f", {r['archived_skipped']} archived and not fetched (--archived fetches them)"
             + (f", {len(r['refused'])} refused, {len(r['failed'])} failed" if r["refused"] or r["failed"] else ""))
         if self.ruled:
-            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets); left out of the ledger")
+            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets, a name it cannot hold); "
+                "kept archived in the ledger, so the next snapshot still names them")
         if r["no_root"]:
-            say(f"{r['no_root']} files have no root on this board (or a name it cannot hold); "
+            say(f"{r['no_root']} files have no root on this board; "
                 "kept archived in the ledger, so the next snapshot still names them")
         snap_git = header.get("git")
         here = self.git(self.worktree) if self.worktree else None
@@ -920,7 +973,7 @@ def unit_settings(path: str) -> dict:
                     texts.append(f.read())
     except OSError:
         pass
-    binds, execs, extra = {}, [], []
+    binds, execs, extra, user = {}, [], [], None
     for text in texts:
         for raw in text.splitlines():
             line = raw.strip()
@@ -935,6 +988,8 @@ def unit_settings(path: str) -> dict:
                     binds[dst.split(":", 1)[0] or src] = src
             elif key == "ExecStart" and value:
                 execs.append(value)
+            elif key == "User":
+                user = value
             elif key == "Environment":
                 for item in shlex.split(value):
                     if item.startswith("BACKUP_ROOTS="):
@@ -956,7 +1011,7 @@ def unit_settings(path: str) -> dict:
                 p = src + p[len(dst):]
                 break
         roots.append(f"{label}={p}{sep}{opts}")
-    return {"roots": roots, "scan": scan, "state": a.state, "api": a.api, "rover_token": a.rover_token,
+    return {"roots": roots, "scan": scan, "user": user, "state": a.state, "api": a.api, "rover_token": a.rover_token,
             "worktree": a.worktree}
 
 
@@ -1058,7 +1113,7 @@ def main(argv=None) -> int:
             say("no roots known: a dot-file of a `dotfiles` root keeps the name it was sent as (_x, not .x)")
         r = Restore(api, roots, state_dir=a.state or u.get("state"), to=a.to, archived=a.archived,
                     workers=a.workers, worktree=a.worktree or u.get("worktree"),
-                    scan=scan_for(roots, u))
+                    scan=scan_for(roots, u), user=u.get("user"))
         return r.run(a.snapshot)
     except RestoreError as e:
         say(f"stopped: {e}")

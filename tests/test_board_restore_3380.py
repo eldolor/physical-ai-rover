@@ -896,6 +896,7 @@ def test_the_installed_unit_gives_the_roots_with_the_map_volume_translated(tmp_p
     assert u["api"].endswith("/metrics/board-backup")
     assert u["rover_token"] == "/home/picar/.vision-picar-rover-token"
     assert u["worktree"] == "/home/picar/vision-picar-service"
+    assert u["user"] == "picar"
     assert rs.unit_settings(str(tmp_path / "none.service")) == {}
 
 
@@ -1161,10 +1162,10 @@ def test_a_tampered_manifest_cannot_plant_a_unit_a_secret_or_a_setuid_file(tmp_p
     assert not os.path.exists(os.path.join(base, "systemd", "picar-x.conf"))
     assert stat.S_IMODE(os.lstat(os.path.join(base, "recordings", "tool")).st_mode) == 0o755
     assert os.path.exists(os.path.join(base, "systemd", "picar-ok.conf"))
-    # Left out of the ledger, so the next snapshot drops them; a rerun ends the same, never FAILED.
-    remotes = {r[0] for r in ledger_rows(base) if isinstance(r[0], str)}
-    assert {"config/picar-ok.conf", "recordings/tool"} <= remotes
-    assert not remotes & {"config/other.service", "config/picar-x.conf"}
+    # Kept archived in the ledger, so a restore never loses their cloud copy; a rerun ends the same.
+    rows = {r[0]: r for r in ledger_rows(base) if isinstance(r[0], str)}
+    assert rows["config/picar-ok.conf"][5] == bk.SENT and rows["recordings/tool"][5] == bk.SENT
+    assert rows["config/other.service"][5] == bk.ARCHIVED and rows["config/picar-x.conf"][5] == bk.ARCHIVED
     assert rs.main(args) == rs.PARTIAL
 
 
@@ -1235,3 +1236,37 @@ def test_root_options_keep_the_bind_mounts_scan_path(tmp_path):
          "scan": {"maps": "/srv/picar-maps", "recordings": "/home/picar/r"}}
     roots = [bk.Root("maps=/var/lib/docker/volumes/picar-maps/_data"), bk.Root("recordings=/elsewhere")]
     assert rs.scan_for(roots, u) == {"maps": "/srv/picar-maps"}
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() != 0, reason="needs root to own files as another user")
+def test_a_file_in_a_directory_the_uploader_cannot_enter_is_no_extra(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "maps", "m.db"), b"map", int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"maps={base}/maps")]).ledger.db.close()
+    os.chown(os.path.join(base, "state"), 65534, 65534)
+    hidden = os.path.join(base, "maps", "session", "m.db")
+    put(hidden, b"in a root-only directory", int((time.time() - 60) * 1e9), 0o644)
+    os.chmod(os.path.dirname(hidden), 0o700)
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"maps={base}/maps"]
+    assert rs.main(args) == rs.OK
+    assert os.path.exists(hidden)
+
+
+def test_one_failed_refetch_fails_the_batch_once_not_each_file():
+    calls = []
+
+    class Api:
+        def fetch(self, shas):
+            calls.append(list(shas))
+            if len(calls) > 1:
+                raise rs.RestoreError("fetch: 503")
+            return {s: f"u-{s}" for s in shas}
+
+    u = rs.Urls(Api(), ["a", "b", "c"])
+    assert u.get("a") == "u-a"
+    u.at -= rs.URL_FRESH_S + 1
+    for s in "abc":
+        with pytest.raises(rs.RestoreError):
+            u.get(s)
+    assert len(calls) == 2
