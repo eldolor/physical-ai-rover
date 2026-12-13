@@ -479,3 +479,11 @@ def test_the_soak_hands_its_stack_the_brain_only_env(tmp_path, monkeypatch):
     assert "stop here" in rec["error"]
     assert seen["brain_env"] == soak.BRAIN_ENV
     assert "PICAR_LOG_LEVEL" not in seen["extra_env"]
+
+
+def test_only_needs_one_slash_a_known_house_and_a_target():
+    import pytest
+    assert soak.parse_only("complex_house/slippers") == ("complex_house", "slippers")
+    for bad in ("slippers", "nohouse/box", "complex_house/", "a/b/c", "procthor:val:3"):
+        with pytest.raises(SystemExit):
+            soak.parse_only(bad)

@@ -515,6 +515,19 @@ def mem_available_mb() -> Optional[int]:
     return None
 
 
+def parse_only(only: str, targets=None) -> tuple:
+    """`--only HOUSE/TARGET`: exactly one "/", a known house, a non-empty target."""
+    targets = TARGETS if targets is None else targets
+    if only.count("/") != 1:
+        raise SystemExit(f"--only wants HOUSE/TARGET with one '/': {only!r}")
+    h, t = only.split("/")
+    if h not in targets:
+        raise SystemExit(f"--only: no target list for house {h!r}")
+    if not t:
+        raise SystemExit(f"--only: empty target in {only!r}")
+    return h, t
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -524,7 +537,7 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="", help="HOUSE/TARGET: run just that pair (3.342.B, a known miss)")
     a = ap.parse_args(argv)
     if a.only:
-        h, _, t = a.only.rpartition("/")
+        h, t = parse_only(a.only)
         TARGETS[h] = (t,)
         a.houses = h
     houses = tuple(h for h in a.houses.split(",") if h)
