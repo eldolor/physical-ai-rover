@@ -485,9 +485,14 @@ class Ledger:
             # A changed file waiting behind its next version: out of the
             # manifest too, and waited for like the rest; a rejected or gone
             # one only leaves the manifest.
-            n = self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
-                                (sha, PENDING)).rowcount
+            # A freed version behind it (archived_at) stays, like an archived
+            # row, when a copy sends the blob again (Thermos pass on F).
+            n = self.db.execute("""UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?
+                AND NOT (archived_at IS NOT NULL AND ?)""", (sha, PENDING, again)).rowcount
             out, waiting = out + n, waiting + n
+            if again:
+                waiting += self.db.execute("SELECT COUNT(*) FROM files WHERE sent_sha=? AND state=? "
+                                           "AND archived_at IS NOT NULL", (sha, PENDING)).fetchone()[0]
             # A freed file whose blob is gone. A copy sending it again: the
             # archived row keeps its place, and the snapshot holds until the
             # copy is stored. No copy (its owner forgot it, 3.380.J, or it is

@@ -409,6 +409,19 @@ def test_a_freed_row_kept_for_a_pending_copy_holds_the_snapshot(tmp_path):
     assert led.get("recordings/old.bin")[4] == bk.ARCHIVED
 
 
+def test_a_freed_version_behind_a_newer_file_stays_when_a_copy_sends_its_blob(tmp_path):
+    led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
+    led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    led.mark("recordings/old.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.seen("recordings/old.bin", "/x/old.bin", 9, 5)       # a newer file there, not yet sent
+    led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
+    led.mark("recordings/copy.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.resend([_sha(b"AAAA")])
+    rows = {r[0]: r for r in led.sent_rows()}
+    assert rows["recordings/old.bin"][1] == _sha(b"AAAA") and rows["recordings/old.bin"][5] == 1
+
+
 def test_the_snapshot_holds_for_a_pending_copy_of_a_freed_files_lost_blob(monkeypatch, tmp_path, cloud):
     d = Days(monkeypatch, tmp_path, cloud)
     led = d.b.ledger
