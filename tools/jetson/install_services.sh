@@ -49,7 +49,8 @@ FRAME_LOG="$(systemctl show picar-stack.service -p Environment --value | tr ' ' 
   | sed -n 's/^ROBOT_FRAME_LOG=//p' | tail -1)"
 sudo install -d -m 755 /etc/systemd/system/picar-backup.service.d
 if [ -n "$FRAME_LOG" ]; then
-  printf '[Service]\nEnvironment=BACKUP_ROOTS=frame-log=%s\n' "$FRAME_LOG" \
+  # `%` is a systemd specifier: doubled.
+  printf '[Service]\nEnvironment=BACKUP_ROOTS=frame-log=%s\n' "${FRAME_LOG//%/%%}" \
     | sudo tee /etc/systemd/system/picar-backup.service.d/frame-log.conf >/dev/null
 else
   sudo rm -f /etc/systemd/system/picar-backup.service.d/frame-log.conf

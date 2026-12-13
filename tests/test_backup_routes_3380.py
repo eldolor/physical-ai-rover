@@ -144,3 +144,11 @@ def test_the_walks_service_mounts_it(tmp_path, monkeypatch):
     assert client.post("/metrics/board-backup/presign", json=body).status_code == 401
     r = client.post("/metrics/board-backup/presign", json=body, headers={"x-app-secret": SECRET})
     assert r.status_code == 503
+
+
+@pytest.mark.parametrize("over", [{"path": "recordings/a\n"}, {"board": "jetson\n"},
+                                  {"sha256": SHA + "\n"}])
+def test_a_trailing_newline_is_422(api, over):
+    client, s3 = api
+    assert _post(client, **over).status_code == 422
+    assert s3.signed == []

@@ -55,11 +55,12 @@ class FakeCloud:
                     return self._answer(401, b'{"detail":"no"}')
                 req = json.loads(raw)
                 path = req["path"]
+                with cloud.lock:
+                    cloud.presigned.append(path)  # every request, refused ones too
                 if path.startswith("refuse/"):
                     return self._answer(422, b'{"detail":"path has an unsafe segment"}')
                 key = f"board-backup/{req['board']}/{path}"
                 with cloud.lock:
-                    cloud.presigned.append(path)
                     have = cloud.objects.get(key) == req["sha256"]
                 if have:
                     return self._answer(200, json.dumps({"have": True, "key": key}).encode())
@@ -355,3 +356,96 @@ def test_every_service_log_is_rotated_and_the_unit_matches_the_route():
     installer = (jetson / "install_services.sh").read_text()
     assert "picar-backup" in installer and "/etc/logrotate.d/picar" in installer
 
+
+
+# ---------- review of B-D (code-review and the Thermos bug pass, 2026-12-13) ----------
+
+def test_a_rejection_is_tried_again_after_requeue_s_and_at_start(tmp_path, cloud):
+    now = [time.time()]
+    _write(str(tmp_path / "refuse" / "x.bin"), b"no", age_s=7200)
+    roots = [bk.Root(f"refuse={tmp_path / 'refuse'}")]
+    b = _backup(tmp_path, cloud.url, roots=roots, clock=lambda: now[0])
+    b.run(once=True)
+    b.run(once=True)
+    assert cloud.presigned == ["refuse/x.bin"]     # rejected: not asked again
+    now[0] += bk.REQUEUE_S
+    b.run(once=True)
+    assert cloud.presigned == ["refuse/x.bin"] * 2
+    _backup(tmp_path, cloud.url, roots=roots).run(once=True)   # a restart
+    assert len(cloud.presigned) == 3
+
+
+def test_a_gateway_400_is_an_outage_not_a_rejection(tmp_path):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+
+    def presign(url, secret, body):
+        raise bk.Transport("presign 400 Bad Request")
+    b = _backup(tmp_path, "http://x", presign=presign)
+    b.run(once=True)
+    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.PENDING
+
+
+def test_an_unreadable_file_is_rejected_with_its_reason_not_called_gone(tmp_path, cloud):
+    if os.geteuid() == 0:
+        pytest.skip("root reads a mode-000 file")
+    p = tmp_path / "recordings" / "root-owned.pgm"
+    _write(str(p), b"map")
+    os.chmod(p, 0)
+    try:
+        b = _backup(tmp_path, cloud.url)
+        b.run(once=True)
+        b.run(once=True)
+    finally:
+        os.chmod(p, 0o644)
+    db = sqlite3.connect(tmp_path / "state" / "ledger.sqlite3")
+    state, reason, tries = db.execute("SELECT state, reason, tries FROM files").fetchone()
+    assert state == bk.REJECTED and reason.startswith("unreadable") and tries == 0
+
+
+def test_an_unreadable_file_as_root_is_still_rejected(tmp_path, cloud, monkeypatch):
+    _write(str(tmp_path / "recordings" / "m.pgm"), b"map")
+
+    def denied(path):
+        raise PermissionError(13, "Permission denied", path)
+    monkeypatch.setattr(bk, "open_regular", denied)
+    _backup(tmp_path, cloud.url).run(once=True)
+    assert _ledger(tmp_path)["recordings/m.pgm"][0] == bk.REJECTED
+    assert cloud.presigned == []
+
+
+def test_a_future_mtime_counts_as_settled(tmp_path, cloud):
+    _write(str(tmp_path / "recordings" / "f.bin"), b"f", age_s=-86400)    # a day ahead
+    _backup(tmp_path, cloud.url).run(once=True)
+    assert cloud.presigned == ["recordings/f.bin"]
+
+
+def test_a_presign_answer_that_is_not_an_object_is_an_outage(tmp_path):
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    b = _backup(tmp_path, "http://x", presign=lambda *a: ["not", "a", "dict"])
+    b.run(once=True)
+    assert b.last_error and "object" in b.last_error
+    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.PENDING
+
+
+def test_a_truncated_reply_is_an_outage_not_a_crash(tmp_path):
+    import http.client
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+
+    def serve():
+        c, _ = srv.accept()
+        c.recv(65536)
+        c.sendall(b"HTTP/1.1 200 OK\r\ncontent-length: 100\r\n\r\n{\"have\"")
+        c.close()
+    threading.Thread(target=serve, daemon=True).start()
+    with pytest.raises(bk.Transport):
+        bk.http_presign(f"http://127.0.0.1:{srv.getsockname()[1]}/p", SECRET,
+                        {"board": "b", "path": "r/a", "size": 1, "sha256": "0" * 64}, timeout=5)
+    srv.close()
+
+
+def test_a_trailing_newline_is_never_a_name():
+    assert bk.remote_name("a.txt\n", False) is None
+    with pytest.raises(ValueError):
+        bk.Root("logs\n=/tmp")

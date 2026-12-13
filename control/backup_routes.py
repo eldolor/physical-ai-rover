@@ -64,7 +64,7 @@ def check_path(path: str) -> str:
     if len(parts) < 2:
         raise HTTPException(422, "path must start with its root")
     for seg in parts:
-        if not SEGMENT_RE.match(seg) or ".." in seg:
+        if not SEGMENT_RE.fullmatch(seg) or ".." in seg:
             raise HTTPException(422, "path has an unsafe segment")
         if SECRET_RE.search(seg):
             raise HTTPException(422, "path names a secret")
@@ -72,7 +72,7 @@ def check_path(path: str) -> str:
 
 
 def object_key(board: str, path: str) -> str:
-    if not BOARD_RE.match(board) or ".." in board:
+    if not BOARD_RE.fullmatch(board) or ".." in board:
         raise HTTPException(422, "board must be a short safe name")
     return f"{PREFIX}/{board}/{check_path(path)}"
 
@@ -123,7 +123,7 @@ def register_backup_routes(app, store, require_secret,
 
     @router.post("/metrics/board-backup/presign", dependencies=[Depends(require_secret)])
     def presign(req: PresignRequest):
-        if not SHA_RE.match(req.sha256):
+        if not SHA_RE.fullmatch(req.sha256):
             raise HTTPException(422, "sha256 must be 64 lowercase hex characters")
         key = object_key(req.board, req.path)
         c, b = _target()

@@ -427,7 +427,8 @@ scan every 60 s walks the roots (`--root LABEL=PATH[:dotfiles]`, more from
 `/srv/picar-maps` by the unit, since `/var/lib/docker` is root's) and, when
 `picar-stack` sets `ROBOT_FRAME_LOG`, `frame-log` (a drop-in
 `install_services.sh` writes). A new or changed file is `pending`; one
-written in the last 30 s (`--settle`) waits for the next scan. Never sent:
+written in the last 30 s (`--settle`) waits for the next scan (a future mtime,
+after the clock was set back, counts as settled). Never sent:
 symlinks, FIFOs, sockets, dot-directories, dot-files outside a `dotfiles`
 root, names matching `secret`, `.env`, `.pem`, `.key`, `id_rsa` or
 `id_ed25519`, and names the route's segment rule refuses. Files are opened
@@ -436,10 +437,13 @@ after the scan neither follows a link nor blocks on a pipe. Pending files
 go oldest first, one at a time, at `--rate-mbps` (4 by default): the board
 asks `POST /metrics/board-backup/presign` with `{board, path, size,
 sha256}`, then PUTs the bytes to the URL with the headers it returned. A
-file is `sent` only after S3's 200 (or the route's `have`); a 400/413/422
-from the route is `rejected` until the file changes; a 4xx from S3 counts a
-try and is `rejected` after 5 (`MAX_TRIES`); anything else (no network, a
-5xx, a 401, a timeout, no `WALKS_SECRET`) backs the whole loop off, 5 s
+file is `sent` only after S3's 200 (or the route's `have`); a 422 from the
+route, or a file the uploader cannot read, is `rejected` with the reason; a
+4xx from S3 counts a try and is `rejected` after 5 (`MAX_TRIES`). Every
+`rejected` file goes back to `pending` at each start and every 6 h
+(`REQUEUE_S`), so a refusal that was the service's fault does not stick.
+Anything else (no network, a 400, 401 or 413 from the gateway, a 5xx, a
+truncated reply, a timeout, no `WALKS_SECRET`) backs the whole loop off, 5 s
 doubling to 10 min. A file deleted before it was sent is `gone`. The
 uploader never deletes or changes a local file, and a file the board
 deletes stays in S3. `~/board-backup/status.json` (atomic) holds the
@@ -570,7 +574,11 @@ and are not repeated here. These are the implementation gaps:
   frees a file once it is `sent`; that is 3.380.F, the user's call. A file
   the board deletes, a person's "What I saw" delete included, stays in S3.
   logrotate runs once a day, so a service log can pass 50 MB before it is
-  rotated. The map volume's read-only bind is unproven on the board until
+  rotated, and a board lost mid-day loses that day's live logs. The same
+  holds for today's `hw-<date>.jsonl`, appended every second and so never
+  settled until it closes at UTC midnight (its rollups go up every 10 min,
+  3.367.G). A dot-file `.x` in the `logs` root and a file `_x` beside it
+  would share a remote name; the rotated logs never do. The map volume's read-only bind is unproven on the board until
   3.380.E.
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start

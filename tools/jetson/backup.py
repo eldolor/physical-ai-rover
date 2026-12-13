@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -63,6 +64,9 @@ SEGMENT_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$")
 SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", re.IGNORECASE)
 MAX_PATH = 512
 MAX_TRIES = 5
+# A rejected file is tried again this often, and at every start: a refusal
+# that was the service's fault (a deploy, a permission) must not stick.
+REQUEUE_S = 6 * 3600.0
 
 PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
 
@@ -88,7 +92,7 @@ class Root:
     def __init__(self, spec: str):
         label, _, rest = spec.partition("=")
         path, _, opts = rest.partition(":")
-        if not SEGMENT_RE.match(label) or not path:
+        if not SEGMENT_RE.fullmatch(label) or not path:
             raise ValueError(f"--root wants LABEL=PATH[:dotfiles], got {spec!r}")
         self.label = label
         self.path = os.path.abspath(os.path.expanduser(path))
@@ -104,7 +108,7 @@ def remote_name(name: str, dotfiles: bool) -> Optional[str]:
         if not dotfiles:
             return None
         name = "_" + name[1:]
-    return name if SEGMENT_RE.match(name) and ".." not in name else None
+    return name if SEGMENT_RE.fullmatch(name) and ".." not in name else None
 
 
 def walk(root: Root) -> Iterator[tuple[str, str, os.stat_result]]:
@@ -124,7 +128,7 @@ def walk(root: Root) -> Iterator[tuple[str, str, os.stat_result]]:
             except OSError:
                 continue
             if stat.S_ISDIR(st.st_mode):
-                if e.name.startswith(".") or SECRET_RE.search(e.name) or not SEGMENT_RE.match(e.name):
+                if e.name.startswith(".") or SECRET_RE.search(e.name) or not SEGMENT_RE.fullmatch(e.name):
                     continue
                 stack.append((e.path, f"{remote}/{e.name}"))
             elif stat.S_ISREG(st.st_mode):
@@ -187,6 +191,11 @@ class Ledger:
                         (remote, local, size, mtime_ns, PENDING))
         return True
 
+    def requeue_rejected(self) -> int:
+        n = self.db.execute("UPDATE files SET state=?, tries=0 WHERE state=?", (PENDING, REJECTED)).rowcount
+        self.db.commit()
+        return n
+
     def next_pending(self):
         return self.db.execute("""SELECT remote, local, size, mtime_ns, tries FROM files WHERE state=?
             ORDER BY mtime_ns, remote LIMIT 1""", (PENDING,)).fetchone()
@@ -236,10 +245,10 @@ def http_presign(url: str, secret: str, body: dict, timeout: float = TIMEOUT_S) 
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         detail = e.read()[:300].decode(errors="replace")
-        if e.code in (400, 413, 422):
+        if e.code == 422:                      # the route's own check of this file
             raise Refused(f"{e.code} {detail}")
-        raise Transport(f"presign {e.code} {detail}")   # 401 too: a config fault, not the file's
-    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise Transport(f"presign {e.code} {detail}")   # 400, 401, 413: a gateway or config fault
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         raise Transport(f"presign {type(e).__name__}: {e}")
 
 
@@ -257,7 +266,7 @@ def http_put(url: str, headers: dict, path: str, rate: float, timeout: float = T
         except urllib.error.HTTPError as e:
             kind = PutRefused if 400 <= e.code < 500 else Transport
             raise kind(f"put {e.code} {e.read()[:300].decode(errors='replace')}")
-        except (urllib.error.URLError, OSError) as e:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
             raise Transport(f"put {type(e).__name__}: {e}")
 
 
@@ -288,15 +297,26 @@ class Backup:
         self.presign_url, self.secret = presign_url, secret
         self.settle_s, self.rate_bps = settle_s, rate_bps
         self.presign, self.put, self.clock = presign, put, clock
+        self.ledger.requeue_rejected()
+        self.requeued_at = clock()
         self.last_ok: Optional[float] = None
         self.last_error: Optional[str] = None
+
+    def settling(self, mtime: float, now: float) -> bool:
+        """Written in the last `settle_s`. A future mtime (the clock was set
+        back, a board with no RTC) counts as settled, or the file would wait
+        until the clock caught up."""
+        return 0 <= now - mtime < self.settle_s
 
     def scan(self) -> int:
         """Walk every root; return how many files became pending."""
         now, n = self.clock(), 0
+        if now - self.requeued_at >= REQUEUE_S:
+            self.ledger.requeue_rejected()
+            self.requeued_at = now
         for root in self.roots:
             for local, remote, st in walk(root):
-                if now - st.st_mtime < self.settle_s:
+                if self.settling(st.st_mtime, now):
                     continue                       # still being written: next scan
                 n += self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns)
         self.ledger.commit()
@@ -317,11 +337,11 @@ class Backup:
         if not stat.S_ISREG(st.st_mode):
             self.ledger.mark(remote, GONE, "no longer a regular file")
             return True
-        if st.st_size != size or st.st_mtime_ns != mtime_ns or self.clock() - st.st_mtime < self.settle_s:
+        if st.st_size != size or st.st_mtime_ns != mtime_ns or self.settling(st.st_mtime, self.clock()):
             # Changed since the scan: hash what is there now once it settles.
             self.ledger.seen(remote, local, st.st_size, st.st_mtime_ns)
             self.ledger.commit()
-            if self.clock() - st.st_mtime < self.settle_s:
+            if self.settling(st.st_mtime, self.clock()):
                 return None                        # the next scan picks it up
         try:
             digest = sha256_of(local)
@@ -329,8 +349,8 @@ class Backup:
         except FileNotFoundError:
             self.ledger.mark(remote, GONE, "deleted on the board before it was sent")
             return True
-        except OSError as e:
-            self.ledger.mark(remote, GONE, str(e)[:300])
+        except OSError as e:                       # unreadable (a root-owned map file)
+            self.ledger.mark(remote, REJECTED, f"unreadable: {e}"[:300])
             return True
         if after.st_size != st.st_size or after.st_mtime_ns != st.st_mtime_ns:
             self.ledger.seen(remote, local, after.st_size, after.st_mtime_ns)
@@ -345,6 +365,8 @@ class Backup:
             self.ledger.mark(remote, REJECTED, str(e)[:300], sha256=digest,
                              size=st.st_size, mtime_ns=st.st_mtime_ns)
             return True
+        if not isinstance(out, dict):
+            raise Transport("presign answered with something other than an object")
         if not out.get("have"):
             if not out.get("url"):
                 raise Transport("presign answered without a url")
