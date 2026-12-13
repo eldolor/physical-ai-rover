@@ -405,9 +405,58 @@ def test_a_freed_row_kept_for_a_pending_copy_holds_the_snapshot(tmp_path):
     led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
     led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
     led.set_sha("recordings/copy.bin", _sha(b"AAAA"))   # pending, hashed, not yet stored
-    out, waiting = led.resend([_sha(b"AAAA")])
-    assert waiting >= 1
+    assert led.resend([_sha(b"AAAA")]) == (0, 1)
     assert led.get("recordings/old.bin")[4] == bk.ARCHIVED
+
+
+def test_the_snapshot_holds_for_a_pending_copy_of_a_freed_files_lost_blob(monkeypatch, tmp_path, cloud):
+    d = Days(monkeypatch, tmp_path, cloud)
+    led = d.b.ledger
+    led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    led.mark("recordings/old.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
+    led.set_sha("recordings/copy.bin", _sha(b"AAAA"))
+    led.commit()
+    real = d.b.post
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            raise bk.Missing([_sha(b"AAAA")])
+        return real(url, token, body)
+    d.b.post = post
+    monkeypatch.setattr(d.b, "put", lambda *a, **kw: None)
+    monkeypatch.setattr(d.b, "_presign", lambda blobs: {s: {"have": True} for s, _ in blobs})
+    assert d.b.snapshot() is None
+    assert led.meta("snapshot_wait_drain") is not None and led.meta("snapshot_retry_at") is None
+
+
+def test_a_freed_file_whose_only_copy_is_rejected_when_its_blob_is_lost_is_gone_for_good(tmp_path):
+    """The trade-off of review round 5: no revival, so a forgotten path
+    never comes back; recorded in ENGINEERING's Known gaps."""
+    led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
+    led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    led.mark("recordings/old.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
+    led.mark("recordings/copy.bin", bk.REJECTED, "S3 refused 5 PUTs", sha256=_sha(b"AAAA"))
+    led.resend([_sha(b"AAAA")])
+    assert led.get("recordings/old.bin")[4] == bk.GONE
+    led.requeue_rejected()
+    led.mark("recordings/copy.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    assert led.get("recordings/old.bin")[4] == bk.GONE
+    assert "recordings/old.bin" not in [r[0] for r in led.sent_rows()]
+
+
+def test_a_lost_freed_file_back_on_the_board_is_hashed_again(tmp_path):
+    led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
+    led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    led.mark("recordings/old.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.resend([_sha(b"AAAA")])
+    assert led.get("recordings/old.bin")[4] == bk.GONE
+    assert led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    assert led.pending(10)[0][6] == bk.RESENT
 
 
 def test_a_fresh_hash_ends_the_resent_mark(monkeypatch, tmp_path, cloud):
