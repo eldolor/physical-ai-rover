@@ -757,8 +757,9 @@ def test_a_ledger_from_before_h_opens_and_gains_its_mode(tmp_path, cloud):
     db.commit()
     db.close()
     _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    os.chmod(tmp_path / "recordings" / "a.bin", 0o640)   # set, not the umask (a desktop runs 002); not the 0o644 fallback
     _backup(tmp_path, cloud.url, cloud.token).run(once=True)
-    assert cloud.manifest()[1]["recordings/a.bin"][3] == 0o644 & ~os.umask(os.umask(0))
+    assert cloud.manifest()[1]["recordings/a.bin"][3] == 0o640
 
 
 # ---------- step D and H: the unit, the installer and log rotation agree ----------
