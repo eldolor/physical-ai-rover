@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqV5oEqo2pJabvCsrB (lineage 1 of 8)
 handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
-running: none (3.380.H landed on dev fdd310f28; F, J, K next, each on the user's yes)
+running: none; held idle (the user, 2026-12-13 ~13:05 UTC: "Start nothing now"; F, J, K wait for the user's word)
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 12:30
+updated: 2026-12-13 13:05
 ---
 
 # data-retention
