@@ -548,13 +548,15 @@ def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
     mount_recording_routes(app, store, require_secret=require_secret)
     # Tier metrics: same store, same service, same argument the
     # recording write path makes -- the write follows the storage.
-    register_metrics_routes(app, store, require_secret)
+    # 3.380.G: the board's row with its rover token (the walks secret until 3.380.E).
+    require_rover = make_require_rover(lambda: fleet)
+    register_metrics_routes(app, store, require_secret, require_rover=require_rover)
     # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
     # 3.367.C: on-demand written summaries; since 3.367.I on their own route (board_summary).
     from control import hw_summary
-    # 3.380.G: the boards post with their rover token, never the walks secret;
-    # enrol and revoke take the owner's admin secret, which no board holds.
-    require_rover = make_require_rover(lambda: fleet)
+    # 3.380.G: the boards post with their rover token (rollups and runs also
+    # take the walks secret until 3.380.E; presign never); enrol and revoke
+    # take the owner's admin secret, which no board holds.
     register_fleet_routes(app, lambda: fleet)
     register_hw_rollup_routes(app, store, require_secret,
                               summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID,

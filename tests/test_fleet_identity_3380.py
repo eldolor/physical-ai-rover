@@ -437,6 +437,78 @@ def test_criterion_14_the_rollups_reach_s3_with_the_rover_token(svc, tmp_path):
     assert row["rover"] == "jetson" and row["kind"] == "mission"
 
 
+def _run(run_id="m1"):
+    return {"run_id": run_id, "finished_at": 1765590000.0, "policy": "tiered", "outcome": "found"}
+
+
+def test_criterion_14_the_mission_metrics_row_takes_the_rover_token(svc):
+    """The token is taken and names its rover; until 3.380.E the walks
+    secret is too, with no rover; a revoked or made-up token is refused."""
+    client, s3 = svc
+    tok = _enrol(client, "jetson")
+
+    def post(run_id, **headers):
+        return client.post("/metrics/runs", json=_run(run_id), headers=headers)
+    assert post("a", **{"x-rover-token": tok}).status_code == 200
+    assert post("b", **{"x-app-secret": WALKS}).status_code == 200
+    assert post("c").status_code == 401
+    assert post("d", **{"x-app-secret": "wrong"}).status_code == 401
+    assert post("e", **{"x-rover-token": "rvr_" + "A" * 43}).status_code == 401
+    _admin(client, "revoke", "jetson")
+    assert post("f", **{"x-rover-token": tok}).status_code == 401
+    rows = {k.rsplit("/", 1)[1]: json.loads(v) for k, v in s3.objects.items()
+            if k.startswith("recordings/metrics-2025")}
+    assert {n: r["rover"] for n, r in rows.items()} == {"a.json": "jetson", "b.json": None}
+    # The summary stays the owner's.
+    assert client.get("/metrics/summary", headers={"x-rover-token": tok}).status_code == 401
+
+
+@pytest.mark.parametrize("secret,header", [("rvr_" + "B" * 43, "x-rover-token"),
+                                           ("walks-secret-0001", "x-app-secret")])
+def test_the_brain_sends_a_rover_token_as_one(monkeypatch, secret, header):
+    import httpx
+    from control import metrics_client as mc
+    sent = []
+
+    class _R:
+        status_code, text = 200, ""
+    monkeypatch.setattr(httpx, "post", lambda url, json, headers, timeout: sent.append(headers) or _R())
+    assert mc.ship_run("https://walks.example", _run(), secret=secret) is True
+    assert sent[0][header] == secret.encode()
+    assert ({"x-rover-token", "x-app-secret"} - {header}).isdisjoint(sent[0])
+
+
+def _run_sh_metrics(tmp_path, token_text=None, mode=0o600, walks="w-secret"):
+    """run.sh's metrics block, with its owner_only, against a stand-in HOME."""
+    import re
+    text = (REPO_ROOT / "service" / "tunnel" / "run.sh").read_text()
+    fn = re.search(r"^owner_only\(\) \{.*?^\}$", text, re.S | re.M).group(0)
+    block = re.search(r"^export METRICS_URL=.*?^export METRICS_SECRET=.*?$", text, re.S | re.M).group(0)
+    home = tmp_path / "home"
+    home.mkdir()
+    if token_text is not None:
+        (home / ".vision-picar-rover-token").write_text(token_text)
+        (home / ".vision-picar-rover-token").chmod(mode)
+    script = "set -euo pipefail\n" + fn + "\nVISION_URL=x\nWALKS_SECRET=" + walks + "\n" + block \
+        + "\necho \"M=$METRICS_SECRET\"\nenv | grep -c ^ROVER_TOKEN= || true\n"
+    return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                          env={"HOME": str(home), "PATH": "/usr/bin:/bin"})
+
+
+def test_criterion_14_run_sh_sends_the_rover_token_when_the_board_has_one(tmp_path):
+    tok = "rvr_" + "C" * 43
+    r = _run_sh_metrics(tmp_path, f'export ROVER_TOKEN="{tok}"\r\n')
+    assert r.returncode == 0, r.stderr
+    assert f"M={tok}\n" in r.stdout
+    assert r.stdout.endswith("0\n")                          # read, never exported
+    (tmp_path / "b").mkdir()
+    r = _run_sh_metrics(tmp_path / "b")                       # not enrolled yet: as before
+    assert "M=w-secret\n" in r.stdout
+    (tmp_path / "c").mkdir()
+    r = _run_sh_metrics(tmp_path / "c", f"ROVER_TOKEN={tok}\n", mode=0o644)
+    assert r.returncode != 0 and "chmod 600" in r.stderr
+
+
 def test_the_metrics_unit_reads_the_rover_token_by_default(tmp_path):
     """hw_metrics' default token file is the one the installer checks; the
     walks secret file it was given before 3.380.G is never read."""

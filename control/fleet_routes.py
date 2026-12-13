@@ -274,6 +274,23 @@ def make_require_rover(get_registry):
     return require_rover
 
 
+def make_rover_or_secret(require_rover, require_secret):
+    """3.380.G, transitional until 3.380.E (the orchestrator, under the user's
+    approval, 2026-12-13): a board's post with its rover token answers that
+    rover; with no token, the walks secret answers None (the owner's, or a
+    board on the pre-fleet `run.sh`). E drops the walks-secret half once the
+    walks Lambda is deployed and the board enrolled."""
+
+    def rover_or_secret(x_rover_token: str = Header(default=""),
+                        x_app_secret: str = Header(default="")) -> Optional[str]:
+        if x_rover_token:
+            return require_rover(x_rover_token)
+        require_secret(x_app_secret)
+        return None
+
+    return rover_or_secret
+
+
 def require_admin(x_fleet_admin_secret: str = Header(default="")) -> None:
     """The owner's admin secret. Unset, blank or short on the service: 503, closed.
     Equal to the walks secret: 503 as well, since a board once held that one."""
