@@ -34,7 +34,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
-**(cloud data-retention orchestrator session_01JbXvZtLu1GSRFCjpdrd49z, 2026-12-13): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.380-fleet-identity` (3.380.G is on `dev` at `1c7807c96`; the remote copy holds pre-rebase commits) and `claim/3.380.G` if `board` shows it unheld.
+**(cloud data-retention orchestrator session_01JbXvZtLu1GSRFCjpdrd49z, 2026-12-13): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.380-fleet-identity` (3.380.G is on `dev` at `1c7807c96`; the remote copy holds pre-rebase commits) and `claim/3.380.G` if `board` shows it unheld; also `plan/3.380-blobs-snapshots` (3.380.H on `dev` at `fdd310f28`) and `claim/3.380.H` if unheld.
 
 **(cloud ros-alignment orchestrator session_01JbXvZq2g49hwuCMKmBUUSL, 2026-12-12): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.335-teleop-demos` (all of it is on `dev` at `a9a60b980`) and `claim/3.335.B` (its tip `11f2fbca1` is the release record).
 

@@ -2,11 +2,11 @@
 scope: data-retention
 kind: cloud
 session: session_01JbXvZtLu1GSRFCjpdrd49z (lineage 0 of 8)
-handoff: none; its plan is `ros-alignment/3.380-board-backup.md`
+handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
-running: 3.380.H (session_01JbXvZqu7Qr7gTuAQ88EgCh, Opus, est. 6 h; the user approved it 2026-12-13, one worker per step)
+running: none (3.380.H landed on dev fdd310f28; F, J, K next, each on the user's yes)
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 04:55
+updated: 2026-12-13 07:00
 ---
 
 # data-retention
@@ -20,7 +20,7 @@ desktop scope; the deploys in it are asked of the user one by one.
 
 1. Done 2026-12-13 (dev `1c7807c96`): 3.380.G: fleet identity. Tokens by hash, the admin secret (never on a
    board), enrol and revoke, the 3.366 rollups on the rover token.
-2. 3.380.H, after G: blobs by content, batched presign, daily snapshots,
+2. Done 2026-12-13 (dev `fdd310f28`): 3.380.H, after G: blobs by content, batched presign, daily snapshots,
    the `config` root; criteria 1-5 met again on the fleet layout. Carry
    from G: backup.py and its unit move to the rover token (the board is not
    reinstalled before then), and `service/tunnel/README.md`'s line on the
