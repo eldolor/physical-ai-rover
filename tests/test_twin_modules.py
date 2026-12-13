@@ -58,7 +58,12 @@ def test_every_module_lives_in_the_module_folder_and_is_reached():
     graph = modules()
     for path in graph:
         assert path.parent == MODULE_DIR.resolve(), f"{path}: modules live in web-twin/js/"
-    orphans = sorted(p.name for p in MODULE_DIR.glob("*.js") if p.resolve() not in graph)
+    # 3.371: a classic script the page loads by its own <script src="js/..">
+    # (theme.js, which must run before first paint) is reached too.
+    import re
+    page = (MODULE_DIR.parent / "index.html").read_text()
+    tagged = {MODULE_DIR.joinpath(m).resolve() for m in re.findall(r'<script src="js/([\w.-]+\.js)"></script>', page)}
+    orphans = sorted(p.name for p in MODULE_DIR.glob("*.js") if p.resolve() not in set(graph) | tagged)
     assert not orphans, f"modules nothing imports: {orphans}"
 
 

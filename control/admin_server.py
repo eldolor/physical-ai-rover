@@ -56,6 +56,7 @@ frames it already holds on local disk over HTTP to have them read back.
     GET    /admin.js, /metrics.js, /lab.js,        its scripts
            /evaluations.js
     GET    /ui.css, /lab.css                       its stylesheets
+    GET    /theme.js                               the theme control (3.371)
     GET    /recording/walks                        list saved walks (label, model, score)
     GET    /recording/walks/{walk}                  one walk's frames + navigate log
     GET    /recording/walks/{walk}/frames/{file}    one frame's image bytes
@@ -95,6 +96,7 @@ from pydantic import BaseModel
 
 from control.brain_config import load_brain_config
 from control.metrics_routes import register_metrics_routes
+from control.hw_rollup_routes import register_hw_rollup_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
 from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
@@ -113,6 +115,10 @@ logger = logging.getLogger("admin_server")
 # "" is unset for each of these (3.273): it once crashed this module at import.
 JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")
                   or admin_prices.MODELS["bedrock"]["routes"]["judge"])
+# 3.367.I: the Board health summaries have their own route (the user,
+# 2026-12-10: Opus 5.5, current and confirmed on this account by the room route).
+BOARD_SUMMARY_MODEL_ID = (os.environ.get("BEDROCK_BOARD_SUMMARY_MODEL_ID")
+                          or admin_prices.MODELS["bedrock"]["routes"]["board_summary"])
 JUDGE_SAMPLE_FRAMES = int(os.environ.get("JUDGE_SAMPLE_FRAMES") or "8")
 # The collision check looks at FORWARD frames only, from the end backwards --
 # see control/walk_eval.check_collisions for why that is where they hide.
@@ -268,8 +274,10 @@ _LAB_FILES = {
     "metrics.js": (_CONTROL_DIR / "metrics.js", "application/javascript"),
     "lab.js": (_CONTROL_DIR / "lab.js", "application/javascript"),
     "evaluations.js": (_CONTROL_DIR / "evaluations.js", "application/javascript"),
+    "board_health_lab.js": (_CONTROL_DIR / "board_health_lab.js", "application/javascript"),
     "lab.css": (_CONTROL_DIR / "lab.css", "text/css"),
     "ui.css": (_CONTROL_DIR.parent / "web-shared" / "ui.css", "text/css"),
+    "theme.js": (_CONTROL_DIR.parent / "web-twin" / "js" / "theme.js", "application/javascript"),   # 3.371
 }
 
 # Same patterns control/brain_server.py's record_frame() validates against
@@ -537,6 +545,11 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     # Tier metrics: same store, same service, same argument the
     # recording write path makes -- the write follows the storage.
     register_metrics_routes(app, store, require_secret)
+    # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
+    # 3.367.C: on-demand written summaries; since 3.367.I on their own route (board_summary).
+    from control import hw_summary
+    register_hw_rollup_routes(app, store, require_secret,
+                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID)
 
     # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
     # Read only, behind the secret like every walks route, under /recording/

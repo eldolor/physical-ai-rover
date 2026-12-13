@@ -163,6 +163,9 @@ _PLAIN_BLOCKS = {
     "battery": {"low_v": NUMBER, "reserve_v": NUMBER, "poweroff_v": NUMBER,
                 "reserve_max_s": NUMBER, "reserve_speed": NUMBER,     # int() by the ladder
                 "shutdown_steps": LIST | NULL, "poweroff_cmd": TEXT | NULL},
+    # 3.335.B: robot/demo_recorder.py, which keeps the defaults and the bounds.
+    "demo": {"record": BOOL, "dir": TEXT, "rate_hz": NUMBER, "pause_s": NUMBER,
+             "lead_in_s": NUMBER, "min_free_mb": NUMBER},
 }
 _TYPED_BLOCKS = {"safety": SafetyConfig, "drive": DriveConfig, "world": WorldConfig,
                  "server": ServerConfig}

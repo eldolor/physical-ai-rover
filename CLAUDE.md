@@ -101,7 +101,8 @@ policy plus on-board perception) and a ROS 2 container (SLAM, nav2,
 `ros2_control`). A vision LLM on Amazon Bedrock is called only on triggers.
 The Jetson is in hand and measured; the Rover is in hand, on L0 bring-up
 (3.140's log; 3b).
-`docs/ARCHITECTURE.md` is the system on one page.
+`docs/ARCHITECTURE.md` is the system on one page; `docs/plans/ROADMAP.md` is
+where it is heading and what each piece of work waits on.
 
 **Development is simulation-first:** build it, prove it with data in the
 simulator, then put it on the car. The simulator drives the same API the
@@ -196,41 +197,22 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **3.236:** B braking on the Rover; C speed by clearance after B.
 * **3.56:** re-check the 8 s arrival deadline after 500+ real calls.
 
-**Open now** (claim first)
-
-* 3.288 (the D-pad pauses the mission; B, D, E, G, H done): C on the Rover.
-* 3.315.C (C4 NOT MET 12-03; the Rover's rug and carpet crossings); 3.308.B (A1, A2, A3 FAILED 12-04: a 640x480 frame for the VLM).
-* 3.136.B-E, R: the board's steady state, latencies, heat, power; the sudo revert.
-* 3.151 (F2's new record).
-* 3.353: D (tilt), E (explore), and follow-ups F-J (route-health gate, the 110 s outage, stall timer, rover-1 track_scrub, a gym find on the Rover).
-* 3.143: V3's slippers miss; the soak's brain record (3.342) waits on a board run (3.342.B).
-* 3.105.B: measure the Jetson's nav2 lag before its image is rebuilt.
-* The tour's goal 6 (garage exit) fails 0/3 (3.57, 3.67, 3.68).
-* 3.70: room labels 46 of 90 (bar 95%); S6-S9 FAILED (its file); the door finder's wide tier is OFF (`room_label_doors`); S6J on the Jetson; S4, M1-M3 wait on a saved map.
-* 3.175-3.178 (the user, 2026-11-12): 3.175 a moved target's memory; 3.176
-  a find in plain words (the model arm asks first); 3.178 a watch list (C, G, H on the Rover).
-* 3.307: B2, B3 done (`planner` key, off; live pair met 12-04); C (the user: spending, `POST /plan`), D (Rover).
-* 3.190: a cloud room prior (off by default); D, F FAILED, nothing ships. E: the Rover.
-* 3.202.C soak: waits on the desktop's exclusive lock.
-* ROS image: 3.211's check is met; the shared `:latest` and the Jetson's (`0980b3b55900`) are from `dev` `c1b43d59` (D-30, 12-04).
-* 3.206 (amendment 4): B2's check, C: the user; D: 3.188.B. 3.234: B2 next, then C.
-* 3.237 (explore on three sensors): sim half done, nothing ships; D waits on the Rover.
-* 3.228.C: C1 not met, C2 FAILED; lidar-only explore is not working (the user): 3.237.
-* 3.244 stairs watch (off): H1-H5 wait on house frames.
-* Not built: a Stage 1 vision re-run on the lit renderer.
+**Open now** (claim first): each scope's ordered queue is its file in `docs/handoffs/orchestrators/`
+(3.372); failed criteria are in ROADMAP.md's "Tried, failed".
 
 **The Rover** (in hand; state: 3.140's log: L0 begun, nothing
-met; this unit's board: serial RX dead (no fork flash), WiFi drives it (3.217), the user 2026-12-07; returned Sat 2026-12-12, the user 2026-12-08; replacement late January 2027)
+met; returned Sat 2026-12-12, the user 2026-12-08; the replacement is due late January 2027)
 
 * **Mounting:** the dev kit mounts directly (request 258472 answered,
   3.140). Open: Waveshare 265625.
 * **On arrival:** `HARDWARE-READINESS.md` section 5, "Arrival checklist (moved from
   CLAUDE.md 2026-12-01)": criterion 8 first, disable Waveshare's stock app (it bypasses
   safety), serial route, lidar on the D500, 15 W stress, charger and battery ladder, `[PLACEHOLDER]`s, B5, 3.81.F.
-* Next Rover session (the user present): 3.248.C first (trust the lidar astern, built in the simulator), then 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
+* Next Rover session (the user present): 3.248.C first (trust the lidar astern; open and not built, 3.376 checked 12-12; 3.376.B builds it in the simulator), then 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
+  3.360 (long-session localisation),
   3.116.D, 3.206.R, room labels' accuracy (3.122, 3.70.S2), 3.50.D4b, 3.90.C-D,
   3.74.C-D, 3.41 part B, 3.46.C, the sim-honesty section (3.76
   M1.5-M1.11), K3.4 and K5.2, `PLAN-ros-alignment.md` section 6's open
@@ -269,12 +251,17 @@ merges adds the section's line there, not here.
   frame set before comparing configs, because the labelled corpus grows.
   `control/perception_eval.py` is the scorer; do not rewrite it in a
   scratchpad.
+* **Who works on what:** orchestrators in `docs/handoffs/ORCHESTRATORS.md`; a scope
+  and its queue are `docs/handoffs/orchestrators/<scope>.md`; a section's `*Owner: <scope>.*` line
+  (3.372) says whose its open steps are, and `board --owner` filters by it.
+  Rover work runs only in the Rover and missions desktop sessions (the user,
+  2026-12-09, 2026-12-10); others ask them before taking the board lock.
 * **Parallel sessions** share this repo and the Jetson. Each manages its
   own commits. **Read `docs/guides/PARALLEL-SESSIONS.md` before working on
   the plan** (the user, 2026-10-07). In short:
   * One branch and worktree per plan section:
-    `python tools/plan_section.py new <slug> "<title>"` reserves the next
-    number.
+    `python tools/plan_section.py new <slug> "<title>" <category>`
+    reserves the next number.
   * Each section is its own file in `docs/plans/ros-alignment/`.
   * Your own ports, ROS domain, container and image:
     `eval "$(python tools/plan_section.py env)"`. Never rebuild

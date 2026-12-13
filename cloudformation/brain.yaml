@@ -228,6 +228,9 @@ Resources:
             # auto-scoring skips it -- which is exactly what happened to
             # every walk recorded before 2026-08-30.
             - /recording/finish
+            # 3.366.D: the board's metrics for the twin's Board health card
+            # (the fifth and last pattern a rule allows).
+            - /metrics
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup

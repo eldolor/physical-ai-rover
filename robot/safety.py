@@ -123,6 +123,11 @@ FOOTPRINT_WIDTH_M = _nominal_body().footprint.width_m        # pivot_reference o
 # rated +/-3cm (RPLidar C1), so this is a hardware-day calibration item
 # alongside the cone's width -- R8, with the chassis in hand.
 CORRIDOR_SIDE_MARGIN_CM = 3.0
+# 3.370 (the user, 2026-12-10): the drop guard's margin from an edge or unseen
+# floor, its own number. It was `min_distance_cm - CREEP_MARGIN_CM` (17 cm at
+# 20); when the stop distance went to 5 cm that would have left 2 cm from a
+# stair lip, so the user set the edge margin apart, at 10 cm.
+DROP_MARGIN_CM = 10.0
 # 3.218: a self box -- the part of the robot the lidar sees (the Rover's
 # pan-tilt mast, right behind it) -- must lie inside the chassis outline by
 # at least this much on every side, or it could hide a real obstacle at the
@@ -1640,7 +1645,7 @@ class SafetyController:
         # Only a grid answers the probe: a missing frame says nothing.
         guard.probed = guard.probed or isinstance(grid, dict)
         guard.update(self.robot, grid)
-        return guard.clearance(direction, self.min_distance_cm - CREEP_MARGIN_CM)
+        return guard.clearance(direction, DROP_MARGIN_CM)
 
     def stairs_clearance(self, direction: int) -> Tuple[Optional[float], str]:
         """Room before the line round a stairs zone a person marked -- 3.243

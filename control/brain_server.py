@@ -103,6 +103,7 @@ from brain.perceive import (DEFAULT_CLIP, DEFAULT_DETECTOR,
 from brain.tiered import parse_frame_vote, tiered_vision_fn_for
 from brain.stairs import VLM_TARGET, settings_from_config as stairs_settings, vlm_confirmer
 from brain.choice_log import ChoiceLog
+from brain.floor_eye import floor_camera_of
 from brain.intervention_log import FILE_NAME as INTERVENTION_FILE, InterventionLog
 from brain import room_labels as room_labels_mod
 from brain import room_names as room_names_mod
@@ -148,6 +149,9 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
+# 3.359: a restart waits this long for an ended mission's debrief to be queued
+# (its report wait, DEBRIEF_REPORT_WAIT_S, plus a build and the hand's join).
+DEBRIEF_SHUTDOWN_WAIT_S = 8.0
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
 # logged again.
@@ -198,6 +202,35 @@ def refuse_unusable_secret(environ=None) -> None:
             "gated request would be refused. Rewrite it as UTF-8 text.")
     if value and not value.strip():
         logger.warning("APP_SHARED_SECRET is blank: every gated route answers 401 until it is set")
+
+
+# 3.366.D: the board metrics file is replaced each second; older than this
+# and the twin is told it is stale (the logger is down or stuck).
+METRICS_STALE_S = 5.0
+METRICS_MAX_BYTES = 1 << 20
+
+
+def _read_metrics(path: str):
+    """(the latest metrics dict, None) or (None, why). Never raises."""
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(METRICS_MAX_BYTES + 1)
+    except FileNotFoundError:
+        return None, "no metrics file yet"
+    except OSError as e:
+        return None, f"{type(e).__name__}: {e}"[:200]
+    if len(raw) > METRICS_MAX_BYTES:
+        return None, "metrics file too large"
+    try:
+        latest = json.loads(raw.decode("utf-8"), parse_constant=lambda _: None)
+    except (UnicodeDecodeError, ValueError) as e:
+        return None, f"unreadable metrics file: {type(e).__name__}"
+    if not isinstance(latest, dict):
+        return None, "metrics file is not an object"
+    # The answer's own keys win over the file's (configured/stale/age_s).
+    for key in ("configured", "stale", "age_s", "error"):
+        latest.pop(key, None)
+    return latest, None
 
 
 def require_secret(x_app_secret: str = Header(default="")):
@@ -861,6 +894,25 @@ def _write_saw(writer, mission_id: str, payload: dict) -> None:
         logger.warning("report %s not handed to the writer: %s", mission_id, e)
 
 
+def _write_debrief(writer, saw: dict, mission_id: str, debrief: dict, frames) -> None:
+    """3.359, on the runner's debrief thread: its frames decoded, the debrief
+    handed to the writer (after the report: one queue). Logged, never a
+    mission's fault."""
+    try:
+        decoded = []
+        for name, b64 in frames or ():
+            try:
+                decoded.append((name, base64.b64decode(b64, validate=True)))
+            except (binascii.Error, TypeError, ValueError):
+                continue
+        hand = saw.get("hand")
+        if hand is not None and hand is not threading.current_thread():
+            hand.join(5.0)            # the report queued first: one directory, report then debrief
+        writer().submit_debrief(mission_id, debrief, decoded)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("debrief %s not handed to the writer: %s", mission_id, e)
+
+
 def remote_world_for(robot: RobotInterface, config: dict,
                      secret: Optional[str]) -> WorldInterface:
     """The brain's default world client (see `default_world_factory` in
@@ -1342,6 +1394,8 @@ def create_app(
             stairs_watch=config["stairs_watch"],
             explore_drops=config["explore_drops"],
             explore_felt=config["explore_felt"],     # 3.263: felt obstacles (off: nothing built)
+            explore_floor_range=config["explore_floor_range"],   # 3.365
+            floor_camera=floor_camera_of(config),
             explore_held=config["explore_held"],     # 3.230.C: driven and held (off: nothing built)
             explore_climb=config["explore_climb"],   # 3.230.C: the bounded climb (off)
             planner=config["planner"],               # 3.307.B2: the planner (off: nothing built)
@@ -1409,6 +1463,8 @@ def create_app(
         # 3.162: the frames and the list stay on this disk (local only).
         runner.report_id = _slug(mission_id)
         runner.saw_sink = functools.partial(_hand_saw, runner.report_id)
+        # 3.359: the debrief, saved beside the report.
+        runner.debrief_sink = functools.partial(_write_debrief, _saw_writer, saw, runner.report_id)
         # 3.99: one log, one file, for every mission's end line.
         runner.intervention_log = intervention_log
         if asks:
@@ -1433,7 +1489,7 @@ def create_app(
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
-                "explore_felt", "explore_held", "explore_climb",
+                "explore_felt", "explore_held", "explore_climb", "explore_floor_range",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",
@@ -1618,6 +1674,13 @@ def create_app(
         """3.162: a report handed over just before a restart is still written."""
         if "hand" in saw:
             saw["hand"].join(5.0)
+        # 3.359: the debrief is built after the report (it waits on the map
+        # read) and queued after it; the writer's thread is a daemon.
+        runner = state.get("runner")
+        done = getattr(runner, "debrief_done", None)
+        ended = getattr(runner, "finished", None)
+        if done is not None and ended is not None and ended.is_set():
+            done.wait(DEBRIEF_SHUTDOWN_WAIT_S)
         if "writer" in saw:
             saw["writer"].flush(5.0)
 
@@ -2450,6 +2513,11 @@ def create_app(
     def mission_report_thumb(mission_id: str, name: str):
         return saw_image(mission_id, f"thumbs/{name}")
 
+    @app.get(prefix + "/mission/reports/{mission_id}/debrief/{name}", dependencies=[Depends(require_secret)])
+    def mission_report_debrief_frame(mission_id: str, name: str):
+        """3.359: a frame the debrief cites (the peak sighting, a near miss)."""
+        return saw_image(mission_id, f"debrief/{name}")
+
     @app.delete(prefix + "/mission/reports/{mission_id}", dependencies=[Depends(require_secret)])
     def mission_report_delete(mission_id: str):
         """3.162: every file of one report. One that cannot finish is an error, never a yes."""
@@ -2861,6 +2929,29 @@ def create_app(
         allow_recording=lambda: bool(config["allow_recording"]),
         proxy=_proxy_recording if config["recording_proxy_url"] else None,
     )
+
+    @app.get(prefix + "/metrics", dependencies=[Depends(require_secret)])
+    async def board_metrics():
+        """3.366.D: the board's hardware and software metrics for the twin's
+        Board health card -- now, and the high and low water marks of the
+        mission or survey running and of the UTC day. Read from the
+        `latest.json` that `tools/jetson/hw_metrics.py` (unit
+        `picar-metrics`) replaces each second; this route only reads it.
+        `HW_METRICS_LATEST` names the file; unset or "" means no logger here
+        (`configured: false`). A file older than `METRICS_STALE_S` (or one
+        whose clock is ahead) is answered `stale: true`, never as fresh."""
+        path = os.environ.get("HW_METRICS_LATEST", "").strip()
+        if not path:
+            return JSONResponse({"configured": False, "stale": True, "age_s": None})
+        latest, error = await asyncio.to_thread(_read_metrics, path)
+        if latest is None:
+            return JSONResponse({"configured": True, "stale": True, "age_s": None,
+                                 "error": error})
+        wall = latest.get("wall")
+        age = (time.time() - wall) if isinstance(wall, (int, float)) and not isinstance(wall, bool) else None
+        stale = age is None or not (-1.0 <= age <= METRICS_STALE_S)
+        return JSONResponse({**latest, "configured": True, "stale": stale,
+                             "age_s": round(age, 1) if age is not None else None})
 
     @app.get(prefix + "/health")
     async def health():

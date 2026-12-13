@@ -56,6 +56,7 @@ from enum import Enum
 import collections
 import logging
 import math
+import os
 from typing import Optional
 
 # The raycaster the twin draws with, reused here so that the geometry a
@@ -218,6 +219,23 @@ CAMERA_PAN_X_M = -0.009
 CAMERA_LENS_X_M = 0.048
 CAMERA_MOUNT_PITCH_DEG = 15.0
 CAMERA_VFOV_DEG = 2.0 * math.degrees(math.atan(math.tan(math.radians(30.0)) * 3.0 / 4.0))
+# 3.365: the camera's floor-contact range reaches this far (config/robot.yaml
+# `hazard_camera_max_range_m`, the brain's floor eye).
+FLOOR_RANGE_REACH_M = 1.8
+
+# 3.374.A: a target whose top meets the lidar's plane (the Rover's running
+# shoes, 2026-12-10): its returns hit and miss frame to frame. Off unless
+# `SIM_LIDAR_GRAZE` names the labels ("shoes,red backpack"); a named label
+# stands at the plane (never low, whatever `object_heights` says). Per scan
+# its top is in the plane with probability GRAZE_SCAN_P; on such a scan each
+# beam that reaches it returns with GRAZE_BEAM_P, else passes over to what
+# stands behind. Seeded (`SIM_LIDAR_GRAZE_SEED`, default 0). A stand-in, not
+# the Rover's rates (3.374 known limits): chosen so that a whole-target
+# dropout (about half the scans) and a window that mixes hits and misses
+# (most in-plane scans, over five beams) both occur, as the 01:02Z log shows.
+GRAZE_SCAN_P = 0.5
+GRAZE_BEAM_P = 0.7
+_GRAZE_PARSED: dict = {}
 
 
 class LowObjectDetector:
@@ -255,6 +273,51 @@ class LowObjectDetector:
         return {"label": self._rng.choice(self.labels),
                 "bearing_deg": round(self._rng.uniform(-half, half), 2) + 0.0,   # never -0.0
                 "distance_m": round(self._rng.uniform(0.5, 1.5), 3)}
+
+
+class CameraRangeError:
+    """3.358.A: the camera's floor-cast range error, as a stated model. On
+    the Rover a hazard's place is its box's bottom cast onto the floor plane
+    from the commanded, unmeasured pitch (`brain/floor_eye.py`), so an error
+    of a degree in pitch moves a point at 2-3 m by tens of centimetres and a
+    point at 0.5 m by a few. Here each frame's detection of a named label
+    gets its true range re-cast through a pitch error drawn from N(0,
+    `pitch_sigma_deg`): r' = h / tan(atan(h / r) - e). A cast that meets no
+    floor (at or above the horizon) or lands past `max_range_m` is not
+    reported, as the floor eye reports none. Seeded; drawn in call order, so
+    an in-process sweep repeats and a live robot server, whose frames are
+    asked for by more than one caller, does not (as `lidar_beam_solid`).
+
+    Simplified: the range is cast from the robot's centre, not the lens a
+    few centimetres ahead of it. The sigma is a stand-in, not the Rover's:
+    3.357's recorded gym frames measure it once they exist (3.358 part E)."""
+
+    def __init__(self, labels, pitch_sigma_deg: float = 1.0, height_m: float = None,
+                 max_range_m: float = None, seed: int = 0):
+        import random
+        sigma = float(pitch_sigma_deg)
+        if not (math.isfinite(sigma) and sigma >= 0.0):
+            raise ValueError(f"pitch_sigma_deg must be finite and >= 0; got {pitch_sigma_deg!r}")
+        self.labels = frozenset(labels)
+        self.pitch_sigma_deg = sigma
+        self.height_m = CAMERA_Z_M if height_m is None else float(height_m)
+        self.max_range_m = FLOOR_RANGE_REACH_M if max_range_m is None else float(max_range_m)
+        self._rng = random.Random(f"camera-range-{seed}")
+        self.cast_n = self.dropped = 0
+
+    def cast(self, true_m: float) -> Optional[float]:
+        """The range a floor cast reports for a thing `true_m` away, or None."""
+        e = math.radians(self._rng.gauss(0.0, self.pitch_sigma_deg)) if self.pitch_sigma_deg else 0.0
+        depression = math.atan2(self.height_m, max(true_m, 1e-6)) - e
+        self.cast_n += 1
+        if depression <= 0.0:
+            self.dropped += 1
+            return None
+        r = self.height_m / math.tan(depression)
+        if r > self.max_range_m:
+            self.dropped += 1
+            return None
+        return round(r, 3)
 
 
 def _nearest_cardinal(angle_rad: float) -> Heading:
@@ -326,6 +389,11 @@ class GridWorld:
         self.object_heights = dict(object_heights or {})
         # 3.74: a `LowObjectDetector`, or None for ground truth (the default).
         self.low_detector = None
+        # 3.358.A: label -> the label the detector reports for it (the gym's
+        # dumbbells read as "toy car"), and a `CameraRangeError` for the
+        # labels it names. Empty and None (the default): detections as before.
+        self.detect_as = {}
+        self.camera_range_error = None
         # 3.30: the sim's own clock, in seconds, advanced by whoever lets
         # time pass (`MockRobot.step()`, the robot server's idle ticks).
         # Nothing reads it but the movers, so a world without movers is
@@ -482,12 +550,84 @@ class GridWorld:
         # mutated (3.30), so the same dict means the same cells. The fake
         # lidar asks once per beam, 4,500 times a second (3.74 review).
         objects = self.objects
+        graze = self._graze_labels()
         cached = getattr(self, "_low_cache", None)
-        if cached is None or cached[0] is not objects:
+        if cached is None or cached[0] is not objects or cached[3] != graze:
+            # 3.374.A: a grazing label stands at the plane, so it is not low.
             low = frozenset(cell for cell, name in objects.items()
-                            if heights.get(name, math.inf) < LIDAR_Z_M)
-            cached = self._low_cache = (objects, low, frozenset(objects) - low)
+                            if heights.get(name, math.inf) < LIDAR_Z_M and name not in graze)
+            cached = self._low_cache = (objects, low, frozenset(objects) - low, graze)
         return cached[1]
+
+    @staticmethod
+    def _graze_labels() -> frozenset:
+        """3.374.A: the labels `SIM_LIDAR_GRAZE` names (empty: off). Parsed
+        once per value: `low_cells` asks on every beam of the fake lidar."""
+        raw = os.environ.get("SIM_LIDAR_GRAZE") or ""
+        got = _GRAZE_PARSED.get(raw)
+        if got is None:
+            got = _GRAZE_PARSED[raw] = frozenset(s.strip() for s in raw.split(",") if s.strip())
+        return got
+
+    @property
+    def graze_cells(self) -> frozenset:
+        """3.374.A: cells holding an object whose top meets the lidar's plane
+        (`SIM_LIDAR_GRAZE`): solid to the body and the planner, flickering
+        in the scan (`lidar_beam_solid`), and under the camera's level row."""
+        graze = self._graze_labels()
+        if not graze:
+            return frozenset()
+        return frozenset(c for c, n in self.objects.items() if n in graze)
+
+    def lidar_beam_solid(self):
+        """3.374.A: for one scan, a callable giving each beam's solid set in
+        turn, or None when no grazing object stands in the world (every
+        beam sees `lidar_solid_cells`, as before, and no draw is made). Per
+        scan each grazing cell's top is in the plane with GRAZE_SCAN_P; per
+        beam an in-plane cell returns with GRAZE_BEAM_P. Seeded and held on
+        the world, drawn in call order: an in-process sweep (one thread)
+        repeats; a robot server's scans, read from its threadpool, do not
+        (review). The SLAM ring (`MockWorld`) does not flicker: its map
+        holds the cell solid (3.374 known limits)."""
+        graze = self.graze_cells
+        if not graze:
+            return None
+        import random
+        seed = os.environ.get("SIM_LIDAR_GRAZE_SEED") or "0"
+        held = getattr(self, "_graze_rng", None)
+        if held is None or held[0] != seed:
+            held = self._graze_rng = (seed, random.Random(f"lidar-graze-{seed}"))
+        rng = held[1]
+        full = self.lidar_solid_cells
+        cells = sorted(graze)
+        in_plane = [c for c in cells if rng.random() < GRAZE_SCAN_P]
+        discs = self._discs
+        base = frozenset(full) - graze
+        memo = {}
+
+        def beam():
+            hits = tuple(c for c in in_plane if rng.random() < GRAZE_BEAM_P)
+            got = memo.get(hits)
+            if got is None:
+                got = base | frozenset(hits)
+                if discs:
+                    got = renderer.SolidWithDiscs(got, discs)
+                memo[hits] = got
+            return got
+        return beam
+
+    @property
+    def camera_level_cells(self) -> frozenset:
+        """What the depth camera's level row ranges: the lidar's plane less
+        a grazing object (3.374.A: the lens is above its top). The same set
+        as `lidar_solid_cells` when `SIM_LIDAR_GRAZE` is off."""
+        graze = self.graze_cells
+        if not graze:
+            return self.lidar_solid_cells
+        full = self.lidar_solid_cells
+        discs = self._discs
+        kept = frozenset(full) - graze
+        return renderer.SolidWithDiscs(kept, discs) if discs else kept
 
     @property
     def lidar_solid_cells(self) -> frozenset:
@@ -871,7 +1011,7 @@ class GridWorld:
         returns exactly the free-cell count the old walk did.
         """
         raw = renderer.cast_ray(self.layout, self.x, self.y, self.view_angle(),
-                                solid=self.lidar_solid_cells)
+                                solid=self.camera_level_cells)
         free = raw - renderer.FPV_STEP - ROBOT_HALF_CELL
         dist = max(0, min(int(max_range), int(round(free))))
         view_deg = math.degrees(self.view_angle() + math.pi / 2) % 360.0
@@ -954,8 +1094,39 @@ class GridWorld:
             # would be, and an object no ray reaches is not reported.
             "detections": self._detections(),
         }
+        # 3.374.A: `SIM_OBJECTS_VISIBLE=off` empties the 0.9 m "found" list,
+        # as a real camera has none, so a live find ends `found` only by
+        # arrival (the first live run ended `found` 3.2 m off by it).
+        shown = (os.environ.get("SIM_OBJECTS_VISIBLE") or "").strip().lower()
+        if shown == "off":
+            frame["objects_visible"] = []
+        elif shown not in ("", "on"):
+            # Review: a misspelt value would silently keep the 0.9 m rule.
+            raise ValueError(f"SIM_OBJECTS_VISIBLE must be 'on' or 'off'; got {shown!r}")
         self._record(f"FRAME {frame}")
         return frame
+
+    def _floor_range_m(self, true_m: float) -> Optional[float]:
+        """3.365: a stand-in for the camera's floor-contact range
+        (`brain/floor_eye.py` `floor_contact`) of a thing under the lidar's
+        plane: the true range times (1 + N(0, sigma)), seeded, nothing past
+        the camera's floor reach. Off (None) unless `SIM_FLOOR_RANGE_SIGMA`
+        is set, so every other run's frames are as before. The sigma is a
+        stand-in, not the Rover's (3.365 known limits)."""
+        import os
+        raw = os.environ.get("SIM_FLOOR_RANGE_SIGMA") or None
+        if raw is None or true_m > FLOOR_RANGE_REACH_M:
+            return None
+        held = getattr(self, "_floor_rng", None)
+        if held is None or held[0] != raw:
+            import random
+            try:
+                sigma = float(raw)
+            except ValueError:
+                raise ValueError(f"SIM_FLOOR_RANGE_SIGMA must be a number; got {raw!r}") from None
+            held = self._floor_rng = (raw, sigma, random.Random(
+                f"floor-range-{os.environ.get('SIM_FLOOR_RANGE_SEED') or '0'}"))
+        return round(max(0.0, true_m * (1.0 + held[2].gauss(0.0, held[1]))), 3)
 
     def _detections(self) -> list:
         """What a detector would report on this frame -- PLAN 3.32. Every
@@ -983,8 +1154,25 @@ class GridWorld:
                 # `+ 0.0`: a bearing that rounds to zero is 0.0, never -0.0.
                 # ARM's libm lands a hair below zero where x86 lands above,
                 # and -0.0 changed the sim's fingerprint on the Jetson.
-                out.append((dist, {"label": name, "bearing_deg": round(math.degrees(b), 2) + 0.0,
-                                   "distance_m": round(dist * 0.30, 3)}))
+                det = {"label": self.detect_as.get(name, name),
+                       "bearing_deg": round(math.degrees(b), 2) + 0.0,
+                       "distance_m": round(dist * 0.30, 3)}
+                err = self.camera_range_error
+                key = dist
+                if err is not None and name in err.labels:
+                    # 3.358.A: placed by a floor cast with a pitch error; the
+                    # one range it reports (nearest first by it, and no
+                    # second floor range beside it: review).
+                    cast = err.cast(dist * 0.30)
+                    if cast is None:
+                        continue
+                    det["distance_m"] = cast
+                    key = cast / 0.30
+                elif cell in low:
+                    floor = self._floor_range_m(dist * 0.30)
+                    if floor is not None:
+                        det["floor_range_m"] = floor
+                out.append((key, det))
         if self.low_detector is not None:
             extra = self.low_detector.spurious_detection(renderer.FPV_FOV)
             if extra is not None:

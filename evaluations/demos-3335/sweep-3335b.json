@@ -1,0 +1,417 @@
+{
+ "date": "2026-12-12",
+ "source": "simulator: robot server on the fake body (SIM_MOTOR_BOARD=fake, SIM_LIDAR=fake), scaled_house",
+ "seed": 3335,
+ "off": {
+  "record": false,
+  "seconds": 600.8,
+  "late_ticks": 0,
+  "moving_ticks": 727,
+  "max_dt_s": 0.0532,
+  "commands_sent": 757,
+  "demos_dir_exists": false
+ },
+ "on": {
+  "record": true,
+  "seconds": 601.8,
+  "late_ticks": 0,
+  "moving_ticks": 765,
+  "max_dt_s": 0.0536,
+  "episodes": [
+   {
+    "episode": "20261212T194604Z-scaled_house",
+    "ended": "pause",
+    "samples": 1548,
+    "commands": 397,
+    "bytes": 10632379,
+    "drivers": {
+     "twin-dpad": 397
+    }
+   },
+   {
+    "episode": "20261212T195117Z-scaled_house",
+    "ended": "pause",
+    "samples": 1500,
+    "commands": 393,
+    "bytes": 10344706,
+    "drivers": {
+     "twin-dpad": 393
+    }
+   }
+  ],
+  "commands": {
+   "sent": 790,
+   "verbs_sent": 389,
+   "recorded": 790,
+   "missing": 0,
+   "extra": 0,
+   "duplicated": 0,
+   "mismatched": 0,
+   "matched": 790,
+   "fates": {
+    "executed": 695,
+    "refused": 71,
+    "clamped": 24
+   },
+   "refused_answers": 71,
+   "transport_errors": 0
+  },
+  "streams": {
+   "samples": 3048,
+   "lag_ms": {
+    "frame": {
+     "p50": 6.500005722045898,
+     "p95": 13.100063800811768,
+     "max": 19.700050354003906,
+     "n": 3048,
+     "src": [
+      "read"
+     ]
+    },
+    "scan": {
+     "p50": 63.49992752075195,
+     "p95": 103.80005836486816,
+     "max": 111.29999160766602,
+     "n": 3048,
+     "src": [
+      "capture"
+     ]
+    },
+    "odometry": {
+     "p50": 6.999969482421875,
+     "p95": 13.60011100769043,
+     "max": 20.400047302246094,
+     "n": 3048,
+     "src": [
+      "read"
+     ]
+    }
+   },
+   "all_streams_pct": 100.0,
+   "missing": {},
+   "period_s": {
+    "median": 0.1999999999998181,
+    "p95": 0.20010000000002037
+   }
+  },
+  "disk": {
+   "bytes": 20977085,
+   "recorded_s": 608.8,
+   "mb_per_min": 1.97,
+   "frame_bytes_median": 2748.0
+  }
+ },
+ "kill": {
+  "runs": 20,
+  "episodes": 20,
+  "read_back": 20,
+  "cut_last": 0,
+  "bad_inner": 0,
+  "runs_without_episode": 0,
+  "samples_min": 24,
+  "rows": [
+   {
+    "run": 0,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 35,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 1,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 45,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 2,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 35,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 3,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 34,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 4,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 53,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 5,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 42,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 6,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 69,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 7,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 40,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 8,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 53,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 9,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 59,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 10,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 34,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 11,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 66,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 12,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 24,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 13,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 59,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 14,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 35,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 15,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 66,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 16,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 36,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 17,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 41,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 18,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 55,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   },
+   {
+    "run": 19,
+    "episodes": [
+     {
+      "ok": true,
+      "samples": 50,
+      "cut_last": false,
+      "bad_inner": 0,
+      "unfinished": true
+     }
+    ]
+   }
+  ]
+ },
+ "floor": {
+  "free_mb": 57817,
+  "floor_mb": 157817,
+  "episodes_written": 0,
+  "refusal_logged": true
+ },
+ "export": {
+  "episodes_recorded": 3,
+  "total_episodes": 3,
+  "total_frames": 104,
+  "image_shape": [
+   200,
+   320,
+   3
+  ],
+  "frames_read_back": 104,
+  "episodes": [
+   {
+    "frames": 38,
+    "action_shape": [
+     10
+    ],
+    "state_shape": [
+     3
+    ],
+    "scan_shape": [
+     360
+    ],
+    "timestamps_increase": true,
+    "jpeg": true
+   },
+   {
+    "frames": 37,
+    "action_shape": [
+     10
+    ],
+    "state_shape": [
+     3
+    ],
+    "scan_shape": [
+     360
+    ],
+    "timestamps_increase": true,
+    "jpeg": true
+   },
+   {
+    "frames": 29,
+    "action_shape": [
+     10
+    ],
+    "state_shape": [
+     3
+    ],
+    "scan_shape": [
+     360
+    ],
+    "timestamps_increase": true,
+    "jpeg": true
+   }
+  ],
+  "dropped_no_frame": 0
+ }
+}

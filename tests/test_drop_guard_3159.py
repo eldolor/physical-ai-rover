@@ -149,13 +149,17 @@ def test_a_wall_end_never_paints_over_a_remembered_edge():
     assert guard._state(40.0, 0.0) == drop_guard.EDGE
 
 
-def test_each_controller_keeps_its_own_margin():
-    """Review: the shared memory kept the first controller's margin."""
+def test_the_edge_margin_is_its_own_number_whatever_the_stop_distance():
+    """3.370 (the user, 2026-12-10): the drop guard keeps DROP_MARGIN_CM
+    (10 cm) from an edge whatever a controller's stop distance; it used to
+    follow min_distance_cm, which at 5 cm left 2 cm from a lip."""
+    from robot.safety import DROP_MARGIN_CM
     world, robot = _robot(y=6.0)
-    SafetyController(robot, 10.0).forward_clearance()            # takes the guard first
-    near, _ = SafetyController(robot, 10.0).drop_clearance(+1)
-    far, source = SafetyController(robot, 30.0).drop_clearance(+1)
-    assert source == "drop_edge" and far == pytest.approx(near - 20.0, abs=0.01), (near, far)
+    SafetyController(robot, 5.0).forward_clearance()             # takes the guard first
+    a, source = SafetyController(robot, 5.0).drop_clearance(+1)
+    b, _ = SafetyController(robot, 30.0).drop_clearance(+1)
+    assert DROP_MARGIN_CM == 10.0
+    assert source == "drop_edge" and a == pytest.approx(b, abs=0.01), (a, b)
 
 
 def test_a_house_with_no_drop_reads_one_grid_per_reverse_vet_and_no_more():

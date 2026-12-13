@@ -197,6 +197,7 @@ units start the stack at boot and restart it when it stops.
 | `picar-stack` | `service/tunnel/run.sh` (robot :8000, brain :8001, proxy :8080), sim mode | `~/.vision-picar-tunnel.log` |
 | `picar-ngrok` | `ngrok start picar` -> the public URL | `~/.vision-picar-ngrok.log` |
 | `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **enabled at boot since 3.108**; `picar-stack` sets `LOCAL_VLM_URL` so the brain asks it | `~/.vision-picar-local-vlm.log` |
+| `picar-metrics` | `tools/jetson/hw_metrics.py` (3.366): one JSON row a second of temperatures, power rails, CPU, GPU, memory, fan, throttle states, the robot's `/health` and the brain's status, into `~/hw-metrics/hw-<UTC date>.jsonl` (closed files gzipped, the directory capped at 2,048 MB); its own unit, so it keeps writing while the stack is down | `~/.vision-picar-metrics.log` (its errors only) |
 
 `picar-local-vlm` holds about 4 GB while it runs and is the first process
 the kernel kills (`OOMScoreAdjust=1000`; `picar-stack` is -900). It reads

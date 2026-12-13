@@ -770,6 +770,22 @@ finished map at mission start; N1's discovered map replaced it.)
   the twin does not know is shown by its own name). The Safety line flashes
   VETOED only for a safety veto (or a server too old to name its refusals),
   never for a preemption, a Stop or a fault (3.86).
+- **Demonstration recording** (3.335.B; no button yet) -- with
+  `DEMO_RECORD=1` (or `demo.record: true`) the robot server keeps what a
+  person drives as training data for imitation learning. A person's first
+  D-pad move opens an episode; 10 s without a person's command ends it.
+  Five times a second it keeps the camera frame, the scan, the depth
+  reduction, odometry, pose when there is one, and every command since the
+  last sample with the answer the robot gave it: executed, clamped or
+  refused, with the reason. If the brain was driving just before, its last
+  10 s head the episode, so a takeover keeps the robot's approach and the
+  person's correction together. Episodes go to `recordings/demos/`
+  (`DEMO_DIR`), one directory each, and stay on the machine that recorded
+  them. It only watches: the D-pad, Stop and the safety veto behave the same
+  with it on. Below 2,000 MB free it does not record.
+  `python tools/demo_export.py --out DATASET --root recordings/demos` turns
+  episodes into a LeRobot dataset on the desktop (`pip install -r
+  requirements-demos.txt` first). The Record switch on the twin is not built.
 
 ### Remote brain
 
@@ -837,7 +853,9 @@ finished map at mission start; N1's discovered map replaced it.)
   paid `/navigate` call per step), or the **tiered policy** (below). The two
   paid ones state the model and wording they will ask with before anything
   is spent, and validate both at start. **Explore policy** (free): nav2's
-  frontier search (`brain/explore.py`, `WORLD_MODE=ros`).
+  frontier search (`brain/explore.py`, `WORLD_MODE=ros`). Explore is the
+  default for Find since 3.364, and the picker is Engineer mode's only: an
+  operator's Find runs explore, or a policy this phone saved earlier.
 - **Ask me at each goal** (3.88 A) -- shown for the explore policy and a
   survey. Explore then pauses at each goal choice: the candidates it may
   send are drawn on the map as numbered yellow circles (1, ringed bold, is
@@ -1059,6 +1077,73 @@ uploaded. On a real robot schedules stay off until the unattended checks pass
 (3.158.D), on the user's word; the panel says so. Screenshots:
 `docs/evaluations/twin-3.163-*.png`.
 
+**How the search went** (3.359). When a find or a survey ends, a debrief
+card shows under the mission card, in both voices: time taken, distance
+driven, floor seen (or steps), and cloud checks with their cost (measured
+from the tokens the cloud reported, `~` where estimated, "price unknown" for
+a model with no price). Its lines say how close the robot came -- the best
+score its own camera check gave the target, with the models' names, the
+step and the time; on the simulator, plainly that the simulator said what
+was in view and there is no camera score -- the funnel from pictures looked
+at to a confirmed find, the first glimpse, why the cloud was asked and how
+often it agreed with the robot's camera; a survey adds the rooms named,
+when 90% of the floor it would see had been seen, and what it noticed.
+**Details** opens the closest calls (each sighting that did not become the
+find, with its picture, score and what stopped it), the last 12 cloud
+checks (step, why, what the robot's camera said, what the cloud said,
+whether the robot did what it said), where the time went as a bar, and a
+survey's floor-seen curve. Engineer mode adds latencies, the model priced
+and the agreement table. The debrief is also saved beside the report
+(`GET /mission/reports/{id}`'s `debrief`) for reading a past mission back;
+the card itself shows the mission that just ended.
+
+**Board health** (3.366, Engineer mode). Under the mission card, a card
+that opens to the robot's hardware and software readings: temperatures,
+power, CPU, GPU and fan, memory, each service's CPU and memory, the wheel
+loop, the motor board, lidar, camera and depth ages, the battery, and the
+brain's tick and the mission's cloud calls. Each row shows the value now
+and its low-to-high span for the mission or survey running and for today.
+Its closed line names the warmest temperature, the power drawn, the memory
+free and the run's high. It refreshes every 2 s during a mission or survey
+and every 10 s otherwise; a reading more than 5 s old is marked STALE. The
+numbers come from `picar-metrics` on the robot (`tools/jetson/hw_metrics.py`),
+which keeps every row on the robot and the high and low water marks per
+mission, per survey and per day. Operator mode does not show it.
+
+**The board over time** (3.367, the Lab console's Board health tab). The
+same metrics after the robot has backed them up: for a window of 7 to 90
+days, tiles for the hottest temperature, the peak and mean power, the
+lowest free memory, the robot's and brain's peak memory, late wheel ticks,
+throttling and how many missions ran; a chart of one chosen metric with a
+bar from low to high for each day, week, or mission and survey, and a dot
+at its mean; flags raised by fixed rules (memory under 500 MB, a late
+wheel tick, any throttling, tj at 80 C or above, a service's memory 20%
+over its week before), each naming where its threshold came from; and a
+table of the periods, newest first, where a name opens every metric's
+marks. Summary shows a written analysis of that period against the one
+before it: if one is saved it is shown at once; if not, the page asks
+before writing one, since each is one paid model call, and saves it so
+the period is never paid for twice.
+Missions show their outcome; a period rebuilt from logs kept before the
+logger ran (3.367.E: the nine finds of 2026-12-09, from their reports and
+the motor board's frame logs) reads "rebuilt", or "part rebuilt" when a
+day holds both. The chart can also show the board link's round trip, the
+gap between board lines, wheel commands answered, stale-route stops and
+failed sends. "Times in" shows every clock time in UTC, US Central,
+Eastern or Pacific, or the browser's own zone, and is remembered; days
+and weeks stay UTC days.
+Refresh says "Refreshing…" while it reads and then when it last updated.
+"Over time" draws one strip per metric chosen under Metrics (several at
+once, remembered in the browser), every strip over the same days, weeks
+or missions so a rise in one lines up with the others: a measurement as a
+low-to-high bar with its mean, a count (late wheel ticks, failed sends) as
+a plain bar. "Checks" lists every rule (memory available at or above
+500 MB, no late wheel ticks, no throttling, tj under 80 C, no service's
+memory up 20% in a week) with its source, the worst value in the window
+and Passed, Failed or No data, then where any failed. Today's day and a
+running mission read "so far": the logger posts them every 10 minutes
+(3.367.G); summaries are written by Claude Opus 5.5 (3.367.I).
+
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
 target, under the one-sentence card: one tap opens it full size and says
@@ -1082,6 +1167,13 @@ any mission.
 
 ## 4. Settings tab
 
+- **Theme** (3.371) -- the header's "Theme" button, on every tab and on
+  the Lab console, cycles System (the phone's or computer's own setting),
+  Light and Dark; the choice is kept in this browser and shared by the twin
+  and the Lab on the deployed site. The phone's top bar follows it.
+- **Lab console** (3.371, Engineer mode, the deployed site) -- under
+  Engineering: opens the Lab (recorded walks, metrics, evaluations, board
+  health) in a new tab. A twin a robot server serves does not show it.
 - **Robot server connection** -- `serverUrl` + optional secret. Auto-fills
   to the page's own origin only when `robot/server.py` served the page (it
   injects `<meta name="picar-robot-origin">`, 3.203). The deployed page,

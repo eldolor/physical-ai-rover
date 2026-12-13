@@ -22,8 +22,11 @@ their own variables and are not listed here.
 | `BATTERY_RESERVE_MAX_S` | The longest Reserve may last | `battery.reserve_max_s` | unset | `robot/server.py` |
 | `BATTERY_RESERVE_V` | The ladder's Reserve level | `battery.reserve_v` | unset | `robot/server.py` |
 | `BATTERY_SHUTDOWN_CMDS` | The shutdown steps, as JSON [[name, cmd], ...] | `battery.shutdown_steps` | unset | `robot/server.py` |
+| `BEDROCK_BOARD_SUMMARY_MODEL_ID` | The Board health summaries' Bedrock model (3.367.I) | no yaml twin | unset | `control/admin_server.py` |
 | `BEDROCK_JUDGE_MODEL_ID` | The walk judge's Bedrock model | no yaml twin | unset | `control/admin_server.py` |
 | `COLLISION_MAX_CHECKS` | FORWARD frames the collision check reads (12) | no yaml twin | unset | `control/admin_server.py` |
+| `DEMO_DIR` | Where demonstration episodes are written (3.335.B) | `demo.dir` | unset | `robot/demo_recorder.py` |
+| `DEMO_RECORD` | 1 records teleop demonstrations, 0 does not (3.335.B; robot/demo_recorder.py) | `demo.record` | unset | `robot/demo_recorder.py` |
 | `DEPTH_HEIGHT_CM` | The depth camera's mount height | `hardware.depth_mount.height_cm` | unset | `robot/factory.py` |
 | `DEPTH_LATERAL_CM` | The depth camera's mount, to the side | `hardware.depth_mount.lateral_cm` | unset | `robot/factory.py` |
 | `DEPTH_PITCH_DEG` | The depth camera's mount pitch | `hardware.depth_mount.pitch_deg` | unset | `robot/factory.py` |
@@ -35,6 +38,7 @@ their own variables and are not listed here.
 | `EXPLORE_CLIMB` | off/on: one bounded climb at a hold (3.230.C) | `brain.explore_climb` | unset | `control/brain_config.py` |
 | `EXPLORE_DROPS` | off/on: drop evidence as hazards (3.249) | `brain.explore_drops` | unset | `control/brain_config.py` |
 | `EXPLORE_FELT` | off/on: felt obstacles (3.263) | `brain.explore_felt` | unset | `control/brain_config.py` |
+| `EXPLORE_FLOOR_RANGE` | off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365) | `brain.explore_floor_range` | unset | `control/brain_config.py` |
 | `EXPLORE_GOAL_POLICY` | rule/learned/network/rooms: explore's goal choice (3.65) | `brain.explore_goal_policy` | unset | `control/brain_config.py` |
 | `EXPLORE_HAZARDS` | off/depth/camera/both: what feeds explore's hazard list (3.239) | `brain.explore_hazards` | unset | `control/brain_config.py` |
 | `EXPLORE_HELD` | off/on: driven and held, marked (3.230.C) | `brain.explore_held` | unset | `control/brain_config.py` |
@@ -42,6 +46,7 @@ their own variables and are not listed here.
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |
 | `GIT_REVISION` | The build's revision, for the identity line (images have no .git) | no yaml twin | unset | `robot/identity.py` |
+| `HW_METRICS_LATEST` | The board metrics file `GET /brain/metrics` serves to the twin (3.366.D; written by tools/jetson/hw_metrics.py); unset or "": no logger, `configured: false` | no yaml twin | unset | `control/brain_server.py` |
 | `INTERVENTION_DIR` | Where every mission's intervention line goes (3.99) | `brain.intervention_dir` | unset | `control/brain_config.py` |
 | `INVENTORY_BUCKET` | The private bucket a mission's inventory is uploaded to (3.46) | `brain.inventory_bucket` | *exception* | `control/brain_config.py` |
 | `INVENTORY_DIR` | Where a mission's inventory is written locally | `brain.inventory_dir` | unset | `control/brain_config.py` |
@@ -114,6 +119,8 @@ their own variables and are not listed here.
 | `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_DROP` | on/off/evidence: the simulated depth camera's drop block (3.249) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
+| `SIM_FLOOR_RANGE_SEED` | the floor-contact stand-in's noise seed (0, 3.365) | no yaml twin | unset | `sim/grid_world.py` |
+| `SIM_FLOOR_RANGE_SIGMA` | the camera floor-contact stand-in's relative noise on low things; unset: none (3.365) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_HAZARD_FP` | complex_house's low-object detector false-positive rate (0.05) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_RECALL` | complex_house's low-object detector recall (0.8) | no yaml twin | unset | `sim/maps/complex_house.py` |
 | `SIM_HAZARD_SEED` | complex_house's low-object detector seed (0) | no yaml twin | unset | `sim/maps/complex_house.py` |
@@ -121,11 +128,14 @@ their own variables and are not listed here.
 | `SIM_LIDAR` | `fake`: the D500 faked on a pty (3.42) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_LIDAR_CORRUPT` | The fake lidar's packet corruption rate | no yaml twin | unset | `sim/fake_lidar.py` |
 | `SIM_LIDAR_DROP` | The fake lidar's packet drop rate | no yaml twin | unset | `sim/fake_lidar.py` |
+| `SIM_LIDAR_GRAZE` | labels whose top meets the lidar's plane; their scan returns flicker; unset: none (3.374) | no yaml twin | unset | `sim/grid_world.py` |
+| `SIM_LIDAR_GRAZE_SEED` | the lidar-height flicker's seed (0, 3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_LOW_SCATTER` | `<n>:<seed>`: low things scattered on the floor (3.237.A) | no yaml twin | unset | `sim/maps/__init__.py` |
 | `SIM_LOW_STEP` | Low things as steps the wheels may stall on: 1/on, a threshold in m/s, inf | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_MAP` | The house: starter_house, scaled_house, home_first_floor, complex_house, procthor:val:<n> | `sim_map` | unset | `robot/factory.py` |
 | `SIM_MOTOR_BOARD` | `fake`: the body runs as its own programs behind a fake board (3.36) | no yaml twin | unset | `robot/factory.py`, `robot/server.py` |
 | `SIM_MOVERS` | People and pets that move (3.30) | no yaml twin | unset | `robot/factory.py` |
+| `SIM_OBJECTS_VISIBLE` | `off` empties the sim frame's 0.9 m `objects_visible`; unset: kept (3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_ODOM_DRIFT` | `left,right` encoder scales | `sim.odom_drift` | unset | `robot/factory.py` |
 | `SIM_PERCEPTION_BLIND` | `1`: perception blind to the target, so only the local tier finds it (3.80.O, an evaluation switch) | no yaml twin | unset | `control/brain_server.py` |
 | `SIM_RENDER` | `WIDTHxHEIGHT` of the simulated camera's picture (3.308); unset, 320x200 | no yaml twin | unset | `sim/mock_robot.py` |

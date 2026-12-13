@@ -173,6 +173,7 @@ run are information only.
 | 2026-11-25 | run 6, `dev` `1cb77eec` (image `:latest` from `86c56910`) | **yes** (amendments 5, 9, 11) | 148 | 147 | **1.95** | 0 / 27,495 (max 93.4 ms) | 20.06 | 0.2% | 655 | 0 | 66.8 °C |
 | 2026-11-25 | run 7, `dev` `1cb77eec` (as run 6) | **no** (1 late tick) | 146 | 148 | **1.98** | **1** / 26,211 (max 115.5 ms) | 20.04 | 0.2% | 692 | 0 | 66.9 °C |
 | 2026-11-30 | run 8, `dev` `1cb77eec` (as run 6; wall supply) | **no** (4 late ticks) | 149 | 148 | **1.97** | **4** / 24,914 (max 105.9 ms) | 20.04 | 0.25% | 640 | 0 | 68.7 °C |
+| 2026-12-12 | run 9, `dev` `1cb77eec` (as run 6; sim mode, the Rover returned) | **yes** (amendments 5, 9, 11) | 152 | 147 | **1.94** | 0 / 26,810 (max 94.9 ms) | 20.08 | 0.26% | 573 | 0 | 64.2 °C |
 | 2026-12-03 | 3.308.A A1 run 1, `6cc6772c` (`dev` + `SIM_RENDER=1280x720`; P8 frames resized to 1280x720) | **no** (7 late ticks) | 155 | 165 | **3.01** FAILED (p50 2.76; 8 answer flips, 42 scores off) | **7** / 31,083 (max 150 ms) | 20.05 | 0.18% | 724 | 0 | 68.5 °C |
 | 2026-12-04 | 3.308.A A1 run 2 (the repeat), `6cc6772c` (as run 1) | **yes** (amendments 5, 9, 11) | 159 | 165 | **2.97** FAILED (p50 2.68; 8 flips, 42 off) | 0 / 26,669 (max 98.1 ms) | 20.06 | 0.23% | 657 | 0 | 68.8 °C |
 | 2026-12-05 | 3.308.B B2 A1 run 1, `ec7c62e3` (`tier_local_frame_640` on; `SIM_RENDER=1280x720`; P8 frames resized to 1280x720 then the client's 640x480-area copy) | **no** (7 late ticks) | n/r | n/r | **2.52** FAILED (p50 2.22; max 2.74; 26 scores off, 8 flips) | **7** / 27,366 (max 126.6 ms) | 20.04 | n/r | 567 | 0 | 68.6 C |
@@ -291,7 +292,39 @@ minutes from charger-out; volts are the board's `v` at rest.
 | 2026-12-01 | not logged | 3.137.D partial (1 plug, 1 unplug; the 10 cycles skipped) | -- | -- | -- | -- | -- | -- | 5,255 mW | IN (11.38 -> 12.00 V in 69 min) | -- | cycles owed |
 | 2026-12-01 | not logged | 3.137.E run 1 (power-off disabled, the user's word) | 11.66 | 52.4, 10.48 | 70.9, 10.18 | 77.8, 9.99 (no-op) | 95.8, 8.49 (brownout under a burst) | 0.12 V (a lower bound: 10 s refresh) | 6,286 mW | -- | ~1.7 h to Power-off from 12.2 V (98.9-103.0 min; Low 76, brownout 119), EXTRAPOLATED; ~~2.0 h (12.6 V generic)~~ superseded 2026-12-01 | recorded; power-off-before-UPS not tested |
 
+### The metrics logger (3.366, `picar-metrics`)
+
+From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). Logger CPU from its own `/proc/<pid>/stat` over the window; RSS its peak in the rows.
+
+| Date | Rev (logger) | Mode | Rows / seconds | Logger CPU (bar 2%) | Logger RSS max (bar 60 MB) | Late wheel ticks | Growth (bar 30 MB/h) | tj lo-hi | `VDD_IN` lo-hi (mW) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | `c0517d08` | hardware, idle | 1,800 / 1,800 | 2.1% (10 min), 2.02% (rows) | 20.8 MB | 0 | 17.2 MB/h | 49.4-50.7 C | 5,096-5,373 | NOT MET (CPU) |
+| 2026-12-10 | `fbec094f` | hardware, idle | 1,793 / 1,800 (99.6%) | 1.54% | 20.0 MB | 0 | 16.3 MB/h | 49.8-50.5 C | 5,096-5,300 | MET |
+| 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
+
 ## Runs
+
+### 2026-12-09 (rebuilt 2026-12-10), the evening's nine hardware-mode finds and the stack after them, as metrics rollups (3.367.E; reconstructed, information)
+
+Nine `running shoes` finds on the Rover, 20:06-20:51 CST, all `cancelled`; no hardware sample in any of them but one reading by hand at 20:51:26 (tj 52.6 C, the entry below). From the robot server's frame logs, each mission 100% covered: 33,296 wheel commands queued and 23,806 answered by the board, 315 stops queued in place of a wheel command because the command route was stale (0 in the first three missions, then 18-198 a mission), 405 send attempts that ended in an error, the answered commands' round trip mean 23-28 ms in the first three missions and 44-47 ms in the six after, its max 108-220 ms; the longest gap between lines read off the board 69-91 ms. The stack after them, 21:07-22:57 CST (`tegrastats`, 1 s): tj 48.3-51.6 C, `VDD_IN` 4,443-7,599 mW (mean 4,896), RAM used up to 6,673 MB, swap up to 1,371 MB. Per mission and the method: `board-bench/2026-12-09-backfill/README.md`; the rollups are in S3 beside the logger's, each `source: "reconstructed"`.
+
+### 2026-12-10, the metrics logger on the board (3.366.B), `dev` `c0517d08` stack (criteria 2 MET on the second logger, 3 MET, 8 MET)
+
+`picar-metrics` installed by `install_services.sh` at `c0517d08` (the user's yes, 2026-12-09: "proceed with any options that you recommend"); the walks Lambda and the twin deployed the same night. Times UTC (CST is 6 h behind). Raw summaries and the scripts: `board-bench/2026-12-10/`.
+* Criterion 8, sim mode (`starter_house`), a `frontier` find of 120 s, 05:02:11-05:04:10: the mission rollup (120 rows, 34 metrics) closed on the board, and its every low and high equals the rows' own extremes; the S3 copy (`recordings/metrics-hw-mission/<id>.json`) stored at 05:04:14, 4 s after its last row (bar 60 s), identical to the board's. No motion off the simulator.
+* Criterion 2, hardware mode through `test_day.py board`, idle, no mission (nothing moved): run 1 at `c0517d08`, 05:06:30-05:36:30, met every bar but the CPU (2.1% of a core over a clean 10 min; 2.02% mean in the rows): NOT MET. A profile on the board (120 rows): `json.dump` to `latest.json` and `open.json` through the pure-Python encoder, 1.2 s a 120 rows, and about 123 sysfs reads a row, half of them names. Fixed (`fbec094f`, then review fixes `17800afe`): names found once a minute, `json.dumps`. Run 2 at `fbec094f`, 05:52-06:22: 1.54%, MET; `17800afe` for 10 min: 1.54%.
+* Criterion 3, about 05:49: `systemctl restart picar-stack` answered in 3.5 s; the rows went on with no gap, 2 rows record the robot as unreachable (connection refused), and the robot is back in the rows 0.05 s after its `/health` answered (bar 10 s).
+* The `tegrastats` stopgap log (2026-12-09 21:07-22:57 CST, `~/hw-metrics/tegrastats-20261209T210746.log` on the board) stopped once the logger ran.
+
+### 2026-12-09, a heat spot reading on the Rover during a hardware-mode run, `dev` `2837edec` (3.140.B; information, no bar)
+
+Read at the user's request while the Rover was running. Not a 3.136.D heat row: one reading, no window, no load script.
+
+* Conditions: 20:51:26 CST, hardware mode through `tools/rover/test_day.py board` (`drive: ros`, the Wi-Fi command route, D500 lidar, `/dev/video0`, `ROBOT_CAMERA_TILT_DEG=-15`, the OAK-D depth driver off, `ROBOT_GIMBAL=0`). The board up 33 min, `picar-stack` up 8 min since its last restart; the stack had run in hardware mode on and off since 20:25. 15 W.
+* Temperatures (`/sys/class/thermal`, `tegrastats`): tj 52.6 °C, GPU 52.6 °C, CPU 51.6 °C, SoC 0/1/2 50.5 / 51.1 / 51.2 °C. No throttling.
+* Load: CPU 40-60% on all six cores at 0.9-1.3 GHz, GPU 0%; `VDD_IN` 5,952-6,196 mW.
+* Memory: RAM 6,525 of 7,620 MB used, swap 1,209 of 3,810 MB.
+* Not read: the motor board reports no temperature (not in `/health`, not in the frame log).
 
 ### 2026-12-04, 3.272.BJ B4 day 2: 3.136.C's P7 row after 3.272.B, `dev` `749c64a0` (VALID; P7 met; B4 MET)
 
@@ -1174,3 +1207,7 @@ checkout on the board (`~/bench-dev`). The board was left as found.
   has not been tried. Next run: confirm the suite is clean on the board.
 * My first suite run was invalid (the driver exported the board's secrets
   into it: hundreds of 401s) and was replaced by the run above.
+
+### 2026-12-10, 3.367.G on the board
+
+The metrics logger with open rollups (`tools/jetson/hw_rollup.py` from `dev` `9be68bf31`), restarted 18:41:07 UTC. First open snapshot in S3 and on the live tab by 18:53 UTC; marks equal to `open.json`. Logger 1.5% CPU (ps average since restart), 22 MB RSS (3.366's bar: 2%). Source: the Jetson board on the bench.

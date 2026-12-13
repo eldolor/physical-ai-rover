@@ -9,7 +9,11 @@ collision this project has already had.
 ```bash
 # 1. Reserve a section: the next free number, its own branch and worktree,
 #    and its claim on origin (rule 12).
-python tools/plan_section.py new <slug> "<title>"
+python tools/plan_section.py new <slug> "<title>" <category> [<owner>]
+#    (3.362: one of the categories `plan_section.py` lists; the suite and the
+#    push gate refuse a section file without a `*Category: <name>.*` line.
+#    3.372: the owner is a scope in docs/handoffs/orchestrators/; once the
+#    Steps table has an open row, the suite refuses it with no `*Owner: <scope>.*`)
 #    -> branch plan/3.N-<slug>, worktree .claude/worktrees/plan-3.N,
 #       claim/3.N on origin, docs/plans/ros-alignment/3.N-<slug>.md, committed.
 cd .claude/worktrees/plan-3.N
@@ -17,7 +21,7 @@ cd .claude/worktrees/plan-3.N
 #    Or continue one: `board` shows every open step and who holds it; `next`
 #    names the first step you may take. Then claim it (rules 8 and 12) --
 #    FIRST, before reading further or editing; if refused, stop and report:
-python tools/plan_section.py board
+python tools/plan_section.py board                    # or: board --category <name> | --owner <scope>
 python tools/plan_section.py claim 3.N.X     # pushes claim/3.N.X to origin; refused if taken
 
 # 2. Your own ports, ROS domain, container, image tag and log directory.
@@ -280,7 +284,8 @@ Continuing an existing section: work in its worktree
      bypass mode no one would see that question, so the edit is denied with
      the reason. Since 3.139 the hooks also refuse unclaimed section work (rule 12). Only if the user agrees, `python3 tools/plan_claims.py
      allow <step> --session <id>` lets the named session edit (and push)
-     inside that claim; the claim records it, locally and (since 3.320)
+     inside that claim, and claim a step whose Touches overlap it (3.370;
+     the one-session-per-section rule still holds); the claim records it, locally and (since 3.320)
      on origin's `claim/<step>`, so the push gate on any host sees it,
      and a claim held on another machine can be allowed from this one.
      The edit hook reads local claim files only: on the holder's machine

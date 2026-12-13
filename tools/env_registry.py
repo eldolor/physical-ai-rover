@@ -396,6 +396,9 @@ ROWS = {
                    "by brain/navigate.py's direct client", "brain.vision_url"),
     "LOCAL_VLM_URL": ("The local VLM tier's service (3.80.B)", "brain.tier_local_vlm_url"),
     "LOCAL_VLM_SECRET": ("The secret sent to the local VLM", NO_YAML_TWIN),
+    "HW_METRICS_LATEST": ("The board metrics file `GET /brain/metrics` serves to the twin "
+                          "(3.366.D; written by tools/jetson/hw_metrics.py); unset or \"\": "
+                          "no logger, `configured: false`", NO_YAML_TWIN),
     "RECHARGE_RESUME": ("`1`: resume a mission after a recharge (3.156.D)",
                         "brain.recharge_resume"),
     "TIER_SEARCH": ("The tiered policy's search when nothing is seen", "brain.tier_search"),
@@ -415,6 +418,7 @@ ROWS = {
     "STAIRS_WATCH": ("off/on: the stairs watch (3.244)", "brain.stairs_watch"),
     "EXPLORE_DROPS": ("off/on: drop evidence as hazards (3.249)", "brain.explore_drops"),
     "EXPLORE_FELT": ("off/on: felt obstacles (3.263)", "brain.explore_felt"),
+    "EXPLORE_FLOOR_RANGE": ("off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365)", "brain.explore_floor_range"),
     "EXPLORE_HELD": ("off/on: driven and held, marked (3.230.C)", "brain.explore_held"),
     "EXPLORE_CLIMB": ("off/on: one bounded climb at a hold (3.230.C)", "brain.explore_climb"),
     "SIM_ARRIVAL_CONFIRM": ("`geometry` or `cloud`: how a simulated arrival is confirmed",
@@ -483,6 +487,7 @@ ROWS = {
                    NO_YAML_TWIN),
     # the walks service (control/admin_server.py)
     "BEDROCK_JUDGE_MODEL_ID": ("The walk judge's Bedrock model", NO_YAML_TWIN),
+    "BEDROCK_BOARD_SUMMARY_MODEL_ID": ("The Board health summaries' Bedrock model (3.367.I)", NO_YAML_TWIN),
     "JUDGE_SAMPLE_FRAMES": ("Frames the walk judge samples (8)", NO_YAML_TWIN),
     "COLLISION_MAX_CHECKS": ("FORWARD frames the collision check reads (12)", NO_YAML_TWIN),
     "WALK_JUDGE_ENABLED": ("1/true/yes: run the walk judge (Bedrock)", NO_YAML_TWIN),
@@ -505,6 +510,9 @@ ROWS = {
                         "command sent, as JSONL (3.331.B); unset, no log", NO_YAML_TWIN),
     "ROBOT_FRAME_LOG_MAX_MB": ("The frame log's size cap, MB (default 2048; 3.331.B)",
                                NO_YAML_TWIN),
+    "DEMO_RECORD": ("1 records teleop demonstrations, 0 does not (3.335.B; "
+                    "robot/demo_recorder.py)", "demo.record"),
+    "DEMO_DIR": ("Where demonstration episodes are written (3.335.B)", "demo.dir"),
     "ROBOT_LIDAR": ("The D500's serial device (the fake lidar's pty link too)",
                     "hardware.lidar_port"),
     "LIDAR_YAW_DEG": ("The lidar's mounting yaw; wins over the unit's calibration file "
@@ -583,6 +591,11 @@ ROWS = {
     "SIM_HAZARD_FP": ("complex_house's low-object detector false-positive rate (0.05)",
                       NO_YAML_TWIN),
     "SIM_HAZARD_SEED": ("complex_house's low-object detector seed (0)", NO_YAML_TWIN),
+    "SIM_FLOOR_RANGE_SIGMA": ("the camera floor-contact stand-in's relative noise on low things; unset: none (3.365)", NO_YAML_TWIN),
+    "SIM_FLOOR_RANGE_SEED": ("the floor-contact stand-in's noise seed (0, 3.365)", NO_YAML_TWIN),
+    "SIM_LIDAR_GRAZE": ("labels whose top meets the lidar's plane; their scan returns flicker; unset: none (3.374)", NO_YAML_TWIN),
+    "SIM_LIDAR_GRAZE_SEED": ("the lidar-height flicker's seed (0, 3.374)", NO_YAML_TWIN),
+    "SIM_OBJECTS_VISIBLE": ("`off` empties the sim frame's 0.9 m `objects_visible`; unset: kept (3.374)", NO_YAML_TWIN),
     "SIM_LIDAR_DROP": ("The fake lidar's packet drop rate", NO_YAML_TWIN),
     "SIM_LIDAR_CORRUPT": ("The fake lidar's packet corruption rate", NO_YAML_TWIN),
     "SIM_BOARD_FIRMWARE": ("`stock` or `fork`: the fake board's firmware (3.28)", NO_YAML_TWIN),

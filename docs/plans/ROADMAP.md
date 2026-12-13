@@ -1,0 +1,166 @@
+# Roadmap
+
+Rover is an indoor robot that searches a house for an object you name. It is
+a Waveshare UGV Rover carrying an NVIDIA Jetson Orin Nano: lidar, a depth
+camera and a pan-tilt camera on the body; mapping, navigation and on-board
+perception on the Jetson; and a cloud vision model asked only when the robot
+needs it. `docs/ARCHITECTURE.md` is the system on one page.
+
+This page says where the project is heading and what each piece of work
+waits on. It has the same shape as the roadmap on the project site: where
+Rover is heading, then the work grouped by what it waits on, then by area.
+The site says it in plain words; this page also names the plan sections
+(`3.N`), so you can follow any line to its design, criteria and measured
+results in `docs/plans/ros-alignment/`.
+
+As of 2026-12-10.
+
+## How the project works
+
+* **Simulation first.** Everything is built and proven with data in a
+  simulator that drives the same API as the real robot, then checked on the
+  robot. A line that says "in the simulator" is built and measured there;
+  "on the Rover" is the check on the real body.
+* **Done means measured.** Each step writes its pass/fail bar down before it
+  is measured. A step that misses its bar is recorded as failed, not
+  re-scoped, and is listed below under "Tried, failed, being reworked".
+* **The Rover's schedule.** The first Rover goes back on 2026-12-12; its replacement is due in late January 2027. Until
+  then only the "In development" work can move, plus the simulator halves
+  of work that ends on the Rover.
+
+## Where Rover is heading
+
+| Capability | What it means | State | Sections |
+|---|---|---|---|
+| Safe motion in a real home | Never hit a person, pet, wall or step, on any path the robot can move by | Built in the simulator; checks on the Rover under way | 3.140, 3.236, 3.247, 3.248, 3.252, 3.358 |
+| Finding what you ask for | Name an object; the robot searches until it can confirm it | Partly built; the rest waits on the Rover | 3.91, 3.176, 3.308, 3.353, 3.370 |
+| Knowing the house over time | A map and room names that stay right across days | Planned; measured on the Rover | 3.50, 3.160, 3.360 |
+| Learning from people | Record how a person drives, then learn from it | Recorder built in the simulator; the rest in development | 3.335, 3.112 |
+| Running on its own | Docks, recharges and runs missions without a person | Waits on the Rover | 3.156, 3.158, 3.163 |
+| Honest records | Every mission and every safety stop kept, so a result can be checked | In development | 3.174, 3.357, 3.359, 3.361, 3.363 |
+| A simulator that matches the robot | A physics simulator calibrated against the real chassis | Engine comparison stopped; calibration waits on the Rover | 3.329, 3.332 |
+| Everything on the robot's own computer | The whole stack on the Jetson, steady, on battery | In development | 3.135, 3.136, 3.137, 3.366, 3.367 |
+| The phone app | Drive, search and watch from a phone | In development; then on the Rover | 3.288, 3.335.C, 3.371 |
+| Beyond one robot | The same brain on another body | Not scheduled | `PLAN-body-agnostic.md` |
+
+## In development now
+
+None of this needs the Rover.
+
+| Area | Work | Sections |
+|---|---|---|
+| Simulators | The doormat edge on the simulated navigation stack | 3.230.D-live |
+| Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
+| Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
+| Safety and motion | A durable log of every safety stop | 3.361.A to C |
+| Safety and motion | Back up when the lidar sees clear floor behind (its simulator half) | 3.248.C |
+| Safety and motion | The dock return gives up a goal the safety check refuses | 3.260.J |
+| Search and perception | Combining answers over time | 3.91.C |
+| Search and perception | Asking the search question every Nth step | 3.308.C |
+| Search and perception | Localisation over long sessions: the scorer | 3.360.A |
+| Search and perception | The Rover's missions kept as replayable walks | 3.357.A, 3.363.A |
+| Search and perception | The search's spin guard, explore as the default search, the turn ratio | 3.353.C, 3.353.E, 3.353.I |
+| Search and perception | The mission backlog from the Rover's first runs, in its order | 3.370 |
+| Hardware | Steady state and latencies on the Jetson | 3.136.B, 3.136.C |
+| Hardware | A chaos soak: 40+ injected faults | 3.135.D |
+| Hardware | Running on the charger with no power dip | 3.137.D |
+| Hardware | The search-decision record on the Jetson | 3.342.B |
+| Phone app | A joystick on the Drive tab | 3.335.C |
+
+## Waiting on the Rover
+
+Built or designed; the next step is a measurement on the real robot.
+
+| Area | Work | Sections |
+|---|---|---|
+| Simulators | Calibrating the physics simulator against the Rover | 3.329.D, 3.329.E |
+| Simulators | The speed ramp on the real chassis | 3.261.B |
+| Safety and motion | The live checks, in stages | 3.140.B to 3.140.J |
+| Safety and motion | Measured braking | 3.236.B |
+| Safety and motion | The tilt guard on the real body | 3.247.B, 3.276.B |
+| Safety and motion | Low obstacles and overhangs | 3.263.B, 3.290.A |
+| Safety and motion | The doormat edge | 3.230.E |
+| Safety and motion | Predicting where people and pets will move | 3.234.B2, 3.234.B4, 3.234.C, 3.234.D |
+| Safety and motion | Stairs and drops | 3.159.C, 3.244 |
+| Safety and motion | False close-range hazards from the depth camera | 3.252.B, 3.252.C |
+| Safety and motion | The low-hazard course on the Rover | 3.358.F |
+| Search and perception | Small on-board models on the Rover's camera | 3.80.U |
+| Search and perception | The camera as a stream | 3.90.C, 3.90.D |
+| Search and perception | Floor obstacles from the camera | 3.231.A, B, D |
+| Search and perception | Sightings from real perception | 3.157.C |
+| Search and perception | When to ask the cloud, refitted on real calls | 3.187.F |
+| Search and perception | Teaching the on-board model to steer | 3.206.C, 3.206.E, 3.206.R |
+| Search and perception | Where to look next, on real maps | 3.235.A, 3.112.2 |
+| Search and perception | Room knowledge in a real house | 3.116.D, 3.190.E |
+| Search and perception | Remembering things that move | 3.175.D |
+| Search and perception | A watch list of valuables | 3.178.C, G, H |
+| Search and perception | A planning model for the search | 3.307.D |
+| Search and perception | Localisation over a long soak | 3.360.B to E |
+| Search and perception | Mission frames from the Rover | 3.357.C, 3.363.B |
+| Search and perception | A route-health gate and a find in the gym on the Rover | 3.353.G, 3.353.J |
+| Hardware | Dock and recharge | 3.156.C, 3.156.F |
+| Hardware | Full autonomy, accepted | 3.158.C, 3.163.C |
+| Hardware | Real missions, recorded and reviewed | 3.174.C |
+| Hardware | Memory and endurance on the car | 3.81.F, 3.136.D, 3.136.E, 3.136.R |
+| Hardware | The safety-stop log on the Rover | 3.361.D |
+| Phone app | A D-pad press pauses the mission | 3.288.C |
+| Phone app | Naming rooms; re-map now | 3.160.C, 3.50.D4b |
+| Phone app | Demonstration drives and a first learning trial | 3.335.D, 3.335.E |
+
+## Planned, waiting on a trigger
+
+| Area | Work | Waits on | Sections |
+|---|---|---|---|
+| Simulators | The physics simulator as the training ground for contact skills | the calibration | simulator ARCHITECTURE, "Two simulators, two jobs" |
+| Simulators | The contact work re-judged on the physics simulator | the calibration | 3.329.F |
+| Simulators | The chaos and soak run | a quiet desktop for a timing-sensitive run | 3.202.C |
+| Safety and motion | Speed set by clearance | measured braking | 3.236.C |
+| Search and perception | The 8 s arrival deadline re-checked | 500+ real cloud calls | 3.56 |
+| Search and perception | A find in plain words | a decision on the model it uses | 3.176 |
+| Search and perception | A planning model measured on real calls | a decision on its spending | 3.307.C |
+| Search and perception | A crop around the candidate | the frame-size results | 3.308.D |
+| Phone app | The redesign's last stage | the go-ahead to deploy | 3.132.5 |
+
+## Tried, failed, being reworked
+
+| Area | Work | Result | Sections |
+|---|---|---|---|
+| Safety and motion | The tilt guard on rugs, carpet and tile | Stopped at 10 of 10 crossings; the bar was not met | 3.315.C, 3.353.D |
+| Safety and motion | Getting out of corners on the real body | Not met on the Rover | 3.248.B, 3.253.B, 3.256.B |
+| Safety and motion | Drop zones from the depth camera | Failed on real frames; switched off | 3.249.B |
+| Search and perception | Exploring on lidar alone, and on three sensors | Failed in the simulator; nothing shipped | 3.228.C, 3.237.D |
+| Search and perception | Room labels | 46 of 90 right against a 95% bar | 3.70 |
+| Search and perception | The on-board model on full-size frames | Failed its three criteria | 3.308.B, 3.308.C, 3.308.E |
+| Search and perception | Finds on the Jetson | 10 of 19, against 39 of 40 in the simulator | 3.143, 3.342 |
+| Search and perception | A room guess from the cloud | Failed; nothing ships | 3.190 |
+| Search and perception | The house tour's garage exit | 0 of 3 | 3.57, 3.67, 3.68 |
+
+## Deferred
+
+| Area | Work | Comes back when | Sections |
+|---|---|---|---|
+| Simulators | World models | enough logged Rover drives, and the physics simulator calibrated | "Two simulators, two jobs" |
+| Search and perception | A vision re-run on the lit renderer | not scheduled | CLAUDE.md section 5 |
+| Search and perception | More training for the room ranker | the Rover's own data exists | 3.119 |
+| Search and perception | Explaining the detector's mistakes | mistakes on the Rover's frames | 3.74 |
+| Hardware | Further memory trims | the mission memory check shows a shortfall | 3.81.D |
+
+## The plans behind this
+
+| Plan | Where | State |
+|---|---|---|
+| The project plan | `PLAN-ros-alignment.md`; one file per 3.N section in `ros-alignment/` | Governing since 2026-09-25; every new step is a 3.N section |
+| Body-agnostic | `PLAN-body-agnostic.md` (3.265 on) | Largely landed; a second body is not scheduled |
+| Physics simulator | 3.329, 3.331 to 3.356 | Engine comparison paused 2026-12-06; calibration waits on the Rover |
+| Rover find missions | 3.370 (the backlog), with 3.357, 3.358, 3.359, 3.363, 3.364 | Planned 2026-12-06 to 12-10 from the Rover's first runs |
+
+Closed plans, kept as dated history: AR guidance, AWS cost redesign, brain
+relocation, guarded verbs, mapping (superseded in part), microduck
+transplants, onboard perception, sim hardening, teleop robot.
+
+## Keeping this page current
+
+The plan files are the record; `python tools/plan_section.py board` lists
+every open step and its state. When a step moves between groups, this page
+changes with it, then the site's page. Who is working on what, and in what
+order, is not on this page: that is `docs/handoffs/ORCHESTRATORS.md`.

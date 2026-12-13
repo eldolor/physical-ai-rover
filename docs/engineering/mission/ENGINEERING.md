@@ -22,6 +22,7 @@ threads; where it and this file disagree, check the code.
 | `control/brain_server.py` | FastAPI app (`create_app()`, module-level `app`). One mission slot in a `state` dict, the asyncio `mission_loop()` that runs `runner.tick` on a worker thread under B3.3's deadline (awaited through `_tick_within`, never `asyncio.wait_for`: Python 3.10's, the Jetson's, swallows a cancel that lands as the tick ends, so a brain Stop was lost; 2026-11-01), start-time validation, the policy wiring (`vision_fn_for`, `_tiered_vision_fn`), and the health route. |
 | `control/mission_runner.py` | `MissionRunner` (lifecycle, outcomes, status, B3.2), `_HaltGate` (a `RobotInterface` wrapper), `call_with_timeout()` (daemon-thread timeout), the outcome constants and `POLICIES` / `VISION_POLICIES` (the built-ins, copied from the registry at import; nothing in `control/` reads them since 3.317). |
 | `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before; `schedule_policy(job, name)`, 3.322: a schedule's policy, a survey's refused without `runs_survey`). |
+| `control/debrief.py` | 3.359: the end-of-mission debrief. `DebriefRecorder` (fed by the runner: steps, cloud answers, tick time, vision wall clock, odometry, coverage samples; bounded) and its `build()`, the debrief dict; `fit()` keeps it within `DEBRIEF_MAX_BYTES` (16,000). Imports `control/admin_prices.py` for prices. |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
 | `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `RouteOutageRobot` (3.353.F's `route_outage`: from `ROUTE_OUTAGE_AFTER_S` (10 s) for `ROUTE_OUTAGE_S` (20 s) every verb comes back blocked "did not carry it out" after 0.8 s with nothing sent, and `get_health()`'s `last_delivered_age_s` grows; no twin picker entry), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. |
@@ -1185,6 +1186,81 @@ does `POST /mission/stop`'s status (with a runner or idle), the last one the
 twin draws before its poll stops. It is
 not in `/health` (M5) and nothing reads it but the twin.
 
+### The end-of-mission debrief (3.359)
+
+What a person reads after every find and survey
+(`docs/plans/ros-alignment/3.359-mission-debrief.md`). `control/debrief.py`
+`DebriefRecorder`, built in `start()` (`_db_begin`), is fed only through
+`_db_call(name, ...)`, which times the call (`recorder_ms`), holds
+`_db_lock` and swallows any error (logged once): a debrief never stops a
+mission.
+
+* **Feeds.** `_db_note_step(result)` after `_file_reading` on each completed
+  step (the step's scene: `_perception`, `_tier`; and, under explore, a
+  coverage sample from the agent's own `seen` and `_last_map`, no read);
+  `_take_cloud_answers` hands every answer it takes (`cloud`); the recorder
+  files them at the next `step()` so a call asked and answered on one frame
+  pairs with that frame's dispatch, and judges `followed` against that
+  step's action (the answer landed in its vision call). `_guarded_vision`
+  hands the odometry the frame carries (distance driven: path length, no
+  extra read) and the vision call's wall clock. `tick()` reads the tick's
+  phase first (charging, returning, held, cooldown) and, after it, spends
+  the time since the last tick into a bucket (`bucket_for`: driving,
+  turning, navigating -- explore's WAIT --, waiting, blocked); `_end` spends
+  the last tick's (`_db_close`, after the safe stop, no I/O, never raising) and marks a `found`, after which only
+  late cloud answers are taken.
+* **Episodes.** A run of consecutive steps whose `_perception` has a
+  `match_probability`, or under the gate a `best_probability` (the
+  strongest crop, perception spec), and is not `unavailable`. Each keeps its peak (P,
+  step, time, label, bearing, box share and the frame's base64, a reference
+  only), frames past the gate (`status` detected), the local VLM's yes/no
+  landed on it and the cloud's answers (by `asked_seq`, else the open
+  episode, else one closed within `LATE_ANSWER_STEPS`). Why one ended:
+  `found`, `cloud_no`, `local_no`, `below_gate`, else `lost`. The best
+  `KEEP_EPISODES` (4) by peak are kept, and the found one always (ranked
+  first). The find is the episode open at a `found` end, else one closed
+  within `LATE_ANSWER_STEPS`; an older sighting is not.
+* **Pairing.** An answer pairs with the oldest dispatch of its trigger
+  (`_tier.cloud_called` on the asking step); one with none keeps no step and
+  enters no agreement count. A dispatch unmatched for `PENDING_STEPS` (30)
+  steps is dropped. Visible, error and per-trigger counts run over every
+  answer, past the ledger's cap too.
+* **The build.** `_end` starts the `mission-debrief` thread (not a daemon:
+  a restart straight after an end still saves it) after
+  `_finish_saw`; it waits up to `DEBRIEF_REPORT_WAIT_S` (2 s) on
+  `report_done` (the coverage), reads the counters under `_lock`
+  (`_policy_stats()`, `arrival_verdicts`, the survey's labeller, explore's
+  goals, the inventory's top 12), builds under `_db_lock`, sets
+  `status.debrief` and calls `debrief_sink(debrief, frames)`;
+  `debrief_done` is set either way. The brain server's sink decodes the
+  frames and queues `ReportWriter.submit_debrief` behind the report's save;
+  `ReportStore.attach_debrief` writes `debrief.json` and `debrief/<n>.jpg`
+  (thumbnails) into the mission's directory, each file whole, refusing over
+  `DEBRIEF_MAX_BYTES` (16,384); a report saved after it keeps them.
+* **The dict.** `headline` (outcome, time, steps, `distance_m`, coverage,
+  cloud calls, `cost`, `refused_moves`); `funnel` (null with no perception:
+  frames, with a candidate, past the gate, local VLM asked and its answers,
+  cloud asked and said visible, arrivals judged and confirmed, sightings,
+  first-candidate and found times, `models` and `peak`); `near_misses` (the
+  three best episodes other than the find) and `found`; `escalations`
+  (calls, answered -- ledger rows plus cloud arrival verdicts -- and
+  unanswered, `by_trigger`, local-to-cloud escalations, the local-vs-cloud
+  `agreement` table keyed `local_yes/cloud_no` etc. on YOLOE + CLIP's gate
+  at the asking frame, `followed`, latencies, and `ledger`, at most
+  `MAX_LEDGER` (60) rows plus up to five arrival rows); `time` (`buckets_s`,
+  their sum, `waiting_on_models_s` on the wall clock, holds); `survey` (the
+  coverage curve `[at_s, camera_seen_m2, mapped_free_m2]` every 5 s,
+  halved in resolution past 120 samples, when 90 % of the final camera-seen
+  floor was reached, rooms named, label calls, goals, inventory).
+* **Simulator honesty.** All frames `synthesised` (the simulator's
+  `FrameReportedPipeline`): `funnel.source` is `sim ground truth`, with no
+  `models`, `peak` null and no `peak_p` anywhere. Otherwise `models`.
+* **Cost.** Calls whose reply carried `usage` (`brain/navigate.py` keeps
+  it in `_navigate.usage` since 3.359) priced at `config/models.json`'s
+  rates; the rest at `admin_prices.DEFAULT_TOKENS_IN/OUT`; no reply naming a
+  model prices the route's configured model (`model_assumed`). `label`:
+  `measured`, `estimate`, `price unknown` (no price: `usd` null) or `none`.
+
 ## Interfaces
 
 ### HTTP routes (`control/brain_server.py`)
@@ -1225,9 +1301,10 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 | `POST /mission/rooms/names` | `RoomNamesRequest`: `frame_id`, `map_version`, `cut_hash` (preferred to `map_version`), `rev`, `op`, `room`/`other` (`c<n>` a cut's room or `s<n>` a stored one), `name`, `line`, `index` | 3.160: one edit through `room_names.default_store().edit()`, the whole view back as `GET /mission/rooms`. Reaches no robot server, bridge or nav2 | 409 no saved map, another saved map ("reload"), a cut or a map version that changed since it was drawn, or a refused edit (`NamesRefused`); 422 a room that is not `c<n>`/`s<n>`; 503 the map cannot be read |
 | `GET /mission/inventory` | none | `{"inventory": null}` before any mission; else the current or last mission's object inventory (3.46; shape in the [perception engineering spec](../perception/ENGINEERING.md), "Inventory"). On mission end the report is also saved by `control/inventory_store.py` on a daemon thread | -- |
 | `GET /mission/reports`, `GET /mission/reports/{id}` | none | 3.162: what each kept mission saw (`brain/what_i_saw.py`, local only, the newest 50); one line each, or one report; 404 for none. `status.mission_id` is the name of this mission's report |
-| `GET /mission/reports/{id}/found.jpg`, `/thumbs/{n}.jpg` | none | 3.162: the frame the identity check judged, or a thing's thumbnail; `image/jpeg`, `nosniff`; nothing else in the directory is served |
+| `GET /mission/reports/{id}/found.jpg`, `/thumbs/{n}.jpg`, `/debrief/{n}.jpg` | none | 3.162: the frame the identity check judged, or a thing's thumbnail; 3.359: a frame the debrief cites (`n` 0-9); `image/jpeg`, `nosniff`; nothing else in the directory is served. `GET /mission/reports/{id}` carries the saved `debrief` (null for none) |
 | `DELETE /mission/reports/{id}` | none | 3.162: every file of one report; `{"deleted": false}` for none; a delete that cannot finish is a 500 |
 | `GET /mission/last-seen?name=` | `name`, the thing (lower-cased, whitespace one space; blank or over 80 characters a 422) | 3.175.C: where it was last seen, from what the brain already keeps (`brain/last_seen.py` `answer()`): `name` is asked as given, then (not seen) a sentence's target by `brain/request.py` `parse(name, [])` (3.176's rules, no room names, so no world) if it is whole words of the name (a hyphen or dash joins words) of 2+ letters; the heads are read in order, the next for a name not seen (or, after the head of a mission that never carried, only doubted): a running mission that carried the chain (`carry_seq` > 0) alone, with no wait; an ended mission that carried, its own inventory alone; any other (not carrying yet, running or ended) its own inventory, then the saved chain on its `frame_id`; each until its own save settles, as the runner says it (3.175.H: `inventory_save_state()` is `saved` or `failed` for the live report's `mission_id`; read after the pending-save wait; never inferred from the store; a runner that does not say, or raises, has not settled; a running mission never has); the exact words before the target across every head; within a name a never-carried mission head's `doubtful` yields to a place `seen` in a later head, while a carried head's `doubtful` stands; then, or once settled, or with no mission, `last_seen.saved_head()` (what the next find carries: a landed save that is not its map's head, and a failed save, are in it only as that head holds them), the newest saved report's `frame_id` and `InventoryStore.latest_for` on it -- and 3.162's kept reports. `status` `seen` / `doubtful` / `not_seen` / `no_memory`; `places`, the head's rows naming it (the found rule's match) at `REPORT_BELIEF` or above in `_recall_carried`'s order (newest `seen_seq`, then belief), so `place`, the first, is where a find would go first; `doubtful`, the best carried row when every one is under `REPORT_BELIEF` (looked at since and not seen); `when`, the newest kept report on that `frame_id` with a row naming it within `MERGE_M` of the place (`mission_id`, `ended`, `thumb`, `room` -- a person's room name where 3.160 has one), null when pruned; `frame_id`, `source` (`mission` or `saved`), `carry_seq`. Reads no pose, map, robot or bridge; nothing moves; local only | 422 a bad name; 503 a save still in flight (the route waits `PENDING_WAIT_S` for local inventory saves before listing) or a store that cannot be read; a blank or long name is refused before anything is read, and kept reports are read only as far as `when` needs |
+| `GET /metrics` | none | 3.366.D: the board's hardware and software metrics for the twin's Board health card, read from the file `HW_METRICS_LATEST` names (`tools/jetson/hw_metrics.py`, unit `picar-metrics`, replaces it each second; this route only reads it, at most 1 MB): `now` (metric -> value), `units`, `mission` and `day` (each `id`, `job`, `start_wall`, `rows` and per metric `lo`, `hi`, `lo_at`, `hi_at`), `robot_error`, `brain_error`, plus `configured`, `stale` (`wall` more than `METRICS_STALE_S` = 5 s old, more than 1 s ahead, or not a number) and `age_s`, which the route sets over any the file carries. Unset or "": `{configured: false, stale: true, age_s: null}`; a missing, unreadable or non-object file: `configured: true, stale: true` and `error`. JSON's NaN reads as null. Behind the shared secret. Nothing moves | 401 without the secret where one is set |
 | `GET /mission/reading?have=<picture_id>` | none; `have` the picture the caller holds | 3.275: what the last decided step's frame read (`brain/reading.py`): `state` `none` (no runner), `waiting` (running, no step yet), `reading`, `ended` (the last reading kept); `age_s`, `stale` past `STALE_S` (10 s), `has_image`, `picture_id` (new for each new picture, unique across runners) and, unless `have` names it, `image_jpeg_base64`; `reading`: `frame` (`seq`, `captured_at`, `tilt_deg`, `pan_deg`), `read_by` (`cloud` if a cloud call went or landed, else `local_vlm`, else `detector`, else `cloud` for a `vision` scene with no tiers, else `none`), `perception` (status, label, P and the detector's `candidates`: label, confidence, CLIP P, pixel box; from the policy's `_perception_this_frame`, taken only when the scene carries `_perception`), `tier` (trigger, local question and answer, in flight), `says` (the scene's reasoning), `hazard_boxes` (the floor eye's boxes of THIS frame, at most 24: label, confidence, bearing, `range_m` taken from the eye's `distance_m`, from the robot's centre; `FloorEye.last_read` keeps its last frame's boxes and they are dropped unless their `captured_at` is the frame's) and `hazards` (the whole list as the last explore step left it, up to `brain.hazards.CAP` = 64: id, label, source), `did` (action, executed, detail). Filed by `MissionRunner._file_reading` beside `_note_decision`, never raising. The frame's own JPEG (shrunk to 320 px) is kept with the reading and sent in the same answer, so words and pixels never pair across frames (a step number could not name the picture: explore repeats one across its WAIT ticks). Read-only, local, built `JSONResponse` (3.87): no robot, cloud or model call, nothing moves | |
 | `GET /health` | none | liveness and configuration description; the verdict rules are the operations domain's | -- |
 | `POST /recording/frame`, `POST /recording/finish` | mounted from `control/recording_routes.py` | owned by the recordings domain | -- |
@@ -1332,7 +1409,8 @@ probes, paid_calls, reason, at, confirmed?}`, `state` one of `waiting`,
 `verdict_s` (3.80.E): seconds from the arrival's first identity question to
 the verdict, across undecided frames, the clock restarting after
 `ARRIVAL_GONE_FRAMES` (3) frames off the arrival rule (`brain/agent.py`).
-`arrival_verdicts` lists the mission's decided identities, newest last, at
+`debrief` (3.359): the end-of-mission debrief, null until built (the
+section above). `arrival_verdicts` lists the mission's decided identities, newest last, at
 most `ARRIVAL_VERDICTS_KEPT` (50): `{n, tier, confirmed, verdict_s,
 local_score, cloud_called}`, `n` counting from 1 past the cap.
 
@@ -1444,6 +1522,7 @@ are equal.
 | `explore_hazards` | `off` | `off` | -- | brain_server -> MissionRunner (`explore_hazards=`) | 3.239: floor hazards steer explore and nav2 (`brain/hazards.py`, 3.237's escape gate): `off` builds nothing; `depth` (the floor band), `camera` (on a real camera the brain server builds a `FloorEye`, refusing the start with a 400 when the camera cannot be read or perception is not installed; the simulator's frames carry their own detections), `both`. Env `EXPLORE_HAZARDS` (lower-cased); a YAML bare `off` (false) reads as `off`. MissionRunner owns the eye, closes it at the end or on a discard, and closes one a depth-only mission was handed |
 | `hazard_camera_height_m`, `hazard_camera_ahead_m`, `hazard_camera_mount_pitch_deg`, `hazard_camera_hfov_deg`, `hazard_camera_max_range_m`, `hazard_camera_confidence` | 0.210, 0.039, 15.0, 66.0, 1.8, 0.3 | same | -- | brain_server (`make_floor_eye()`) | 3.239: the pan-tilt camera's geometry for the floor-contact range and YOLOE's gate; [PLACEHOLDER]s from the xacro until 3.231.A's tape; each refused at load outside its range |
 | `explore_drops` | `on` | `on` | -- | brain_server -> MissionRunner (`explore_drops=`; the constructor's own default is `off`, so an in-process harness reads no extra grid) | 3.249: the depth camera's drop evidence (a `drop` block with `mode: evidence`) as hazards, source `drop`, each confirmed from a second spot (`brain/hazards.py` `DropConfirm`), living `DROP_TTL_S` (3,600 s); `on` gives the agent a `DropConfirm` and the hazard list is made at the first confirmed drop. Inert unless the block is published (`ROBOT_DEPTH_DROP=evidence`, `SIM_DROP=evidence`). Env `EXPLORE_DROPS` (lower-cased); YAML bare `on`/`off` read as such |
+| `explore_floor_range` | `off` | `off` | -- | brain_server -> MissionRunner (`explore_floor_range=`, `floor_camera=` from `floor_eye.floor_camera_of(config)`; the constructor's default is `off`, and with no `floor_camera` it uses the `hazard_camera_*` defaults and logs so) | 3.365: a target under the lidar's plane ranged by the camera's floor contact, its sightings pinned to one estimate, its arrival judged on that range ("Floor targets", [policy engineering](../policy/ENGINEERING.md)). `on` sets the agent's and its `ArrivalCheck`'s `floor_camera`. Env `EXPLORE_FLOOR_RANGE` (lower-cased); YAML bare `on`/`off` read as such |
 | `explore_felt` | `on` | `on` | -- | brain_server -> MissionRunner (`explore_felt=`; the constructor's own default is `off`, so an in-process harness is as it was) | 3.263: stuck with the wheels turning -- the odometry claims travel the SLAM pose does not show -- marks a felt obstacle (a hazard, source `felt`) ahead of the bumper that explore and nav2 plan round, ends the goal and backs out; the goal is not sent straight across a fresh mark again. `on` gives the agent a `brain/felt.py` `SlipWatch` and adds `explore.felt` (`events`, `marks`, `resends_refused`) to the status; the hazard list is made at the first mark. Env `EXPLORE_FELT` (lower-cased); YAML bare `on`/`off` read as such |
 | `stairs_watch` | `off` | `off` | -- | brain_server -> MissionRunner (`stairs_watch=`, `stairs_settings=`, `stairs_vlm_fn=`) | 3.244: stairs seen by the local tier slow and mark (`brain/stairs.py`). `on` builds the floor eye on a real camera (the same 400s as `explore_hazards: camera`) with the stairs prompts, the hazard list and a `StairsWatch`; explore only. Env `STAIRS_WATCH` (lower-cased); YAML bare `off`/`on` read as such. MissionRunner closes the watch (its VLM worker and client) at the end or a discard, and closes a confirmer an `off` mission was handed |
 | `stairs_confidence`, `stairs_slow_cap_m_s`, `stairs_slow_s`, `stairs_hold_s`, `stairs_provisional_ttl_s`, `stairs_confirmed_ttl_s`, `stairs_confirm_s`, `stairs_verb_speed`, `stairs_vlm_confirm` | 0.15, 0.10, 10.0, 2.0, 60.0, 3600.0, 15.0, 20, false | same | -- | brain_server (`eye_gates()`, `settings_from_config()`) | 3.244: the stairs prompts' YOLOE gate; the asked cap and its window; the hold when no cap is served; a strip's provisional and confirmed lives (confirmed >= provisional) and the second look's window; explore's own straight verbs' speed while slowed; `stairs_vlm_confirm` builds a local-VLM confirmer (only with `tier_local_vlm_url` set, and only for plain explore, since a tiered search's own local questions would meet a busy service and go to the cloud; never the cloud itself). The status's `explore.stairs` carries the watch's counts when it is on. Each refused at load outside its range |
@@ -1452,7 +1531,7 @@ are equal.
 | `room_label_max_calls` | 60 | 60 | calls | runner | 3.70 S2: asks per survey; `spacing`'s 9 sim surveys' median (29) x 2, rounded up to the most any of 100 ProcTHOR surveys asked (60). Each is a paid call on the car. Reaching it leaves the rest unlabelled. 0 = no cap. Published on the brain's `/health` (null for 0) so the phone states it before a survey (3.70 S5) |
 | `vision_max_calls` | 120 | 120 | paid calls | runner | 3.70: the user's call 2026-10-12, what the 120-step cap allowed before 3.70; `vision` only. Ends `out_of_budget`. 0 = no cap; a negative or fractional value is refused at load |
 | `stuck_after` | 5 | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
-| `min_distance_cm` | 20.0 | 20.0 | cm | agent's brain-side pre-check | 20 matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
+| `min_distance_cm` | 5.0 | 5.0 | cm | agent's brain-side pre-check | 5 since 2026-12-10 (3.370; was 20); matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
 | `request_timeout_s` | 10.0 | 10.0 | s | robot and world clients, allow-list check | |
 | `vision_timeout_s` | 20.0 | 20.0 | s | B3.2 per-call timeout | `load_brain_config()` refuses one that is not a finite number > 0, as it does `tick_timeout_s`, `request_timeout_s` and the two drill deadlines (3.76 N1: 0 timed out every call, or aborted every mission on its first tick); `arrival_confirm_timeout_s` must be finite too |
 | `arrival_confirm_timeout_s` | 8.0 | 8.0 | s | brain_server (the confirmation client's HTTP timeout), runner (`confirm_timeout_s()`) | 3.56: the arrival confirmation's own deadline, used as min(this, `vision_timeout_s`): one longer than B3.2's is clamped at use, never refused (a deployment that lowers only `vision_timeout_s` must still load). Refused at load unless finite and > 0 |

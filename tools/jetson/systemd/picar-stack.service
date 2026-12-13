@@ -10,6 +10,8 @@ WorkingDirectory=/home/picar/vision-picar-service
 # The stack does not wait for it: a VLM that is loading, down or killed
 # leaves the stack up, and the brain sends those questions to the cloud tier.
 Environment=LOCAL_VLM_URL=http://127.0.0.1:8005
+# 3.366.D: the brain serves picar-metrics' latest row to the twin (GET /brain/metrics).
+Environment=HW_METRICS_LATEST=/home/picar/hw-metrics/latest.json
 # 3.137.C (the user, 2026-11-29): the board's stack runs mode: sim, whose
 # power-off is otherwise the logged stub, so Settings' Shut down left the
 # Jetson on. This makes it a real power-off; the polkit rule
