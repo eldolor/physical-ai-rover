@@ -504,8 +504,8 @@ class Ledger:
                 out += self.db.execute("""UPDATE files SET state=?, reason=?, sent_sha=NULL,
                     named_sha=NULL, named_first=NULL WHERE sent_sha=? AND state=?""",
                                        (GONE, LOST_BLOB, sha, ARCHIVED)).rowcount
-            out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state != ?",
-                                   (sha, ARCHIVED)).rowcount
+            out += self.db.execute("""UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state != ?
+                AND NOT (archived_at IS NOT NULL AND ?)""", (sha, ARCHIVED, again)).rowcount
         self.db.commit()
         return out, waiting
 
