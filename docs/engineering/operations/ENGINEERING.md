@@ -1053,7 +1053,11 @@ and are not repeated here. These are the implementation gaps:
   stay. The uploader's user for the readability check is the unit's
   `User=` and that user's groups; `Group=` and `SupplementaryGroups=` are
   not read (the unit sets neither), and a bare numeric uid with no passwd
-  entry is taken as its own gid. Nothing is measured on the board until
+  entry is taken as its own gid. The restore routes have no test for an
+  uppercase or newline-padded hash, a call carrying both the rover and the
+  admin header, a repeated `rover` parameter, or a pointer listing past one
+  S3 page (a reviewer's second opinion, 2026-12-13: low risk by the code;
+  the last is in 3.380.M's brief). Nothing is measured on the board until
   3.380.E (criterion 16).
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
