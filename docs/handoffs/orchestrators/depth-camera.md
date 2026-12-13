@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendmen
 slots: 0 until the user starts it
 running: none
 paused: not started (the user assigns it, 2026-12-13)
-updated: 2026-12-13 04:10
+updated: 2026-12-13 03:54
 ---
 
 # depth-camera
