@@ -1043,3 +1043,143 @@ def test_a_blob_longer_than_its_size_is_refused_after_its_size_not_read_to_the_e
     assert "more than its" in capsys.readouterr().out
     assert cloud.endless_sent < len(data) + 32 * MB           # the socket's buffers, not the gigabyte
     assert not os.path.exists(os.path.join(base, "recordings", "a.bin"))
+
+
+# ---------- review of I ----------
+
+def test_a_bind_mounted_root_is_restored_at_its_host_path_and_ledgered_at_the_uploaders(tmp_path, cloud):
+    """The unit binds the map volume to /srv/picar-maps; the uploader scans
+    that path, the restore writes the volume's. Here a link stands in for
+    the bind."""
+    base = str(tmp_path / "board")
+    vol = os.path.join(base, "volume")
+    os.makedirs(vol)
+    srv = os.path.join(base, "srv-maps")
+    os.symlink(vol, srv)
+    up_roots = [bk.Root(f"maps={srv}")]
+    put(os.path.join(vol, "m", "map.db"), b"a map" * 100, int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=up_roots).ledger.db.close()
+    shutil.rmtree(vol)
+    os.makedirs(vol)
+    for n in os.listdir(os.path.join(base, "state")):
+        os.remove(os.path.join(base, "state", n))
+    unit = tmp_path / "picar-backup.service"
+    unit.write_text(f"[Service]\nBindReadOnlyPaths=-{vol}:{srv}\nExecStart=/usr/bin/python3 -m tools.jetson.backup "
+                    f"--state {base}/state --root maps={srv} --api {cloud.api} "
+                    f"--rover-token {token_file(tmp_path, cloud.token)}\n")
+    assert rs.main(["--unit", str(unit), "--no-service-check"]) == rs.OK
+    with open(os.path.join(vol, "m", "map.db"), "rb") as f:
+        assert f.read() == b"a map" * 100
+    asked_from = len(cloud.presigns)
+    b = backup(base, cloud, rs_=up_roots)
+    asked = {x["sha256"] for body in cloud.presigns[asked_from:] for x in body.get("blobs", [])}
+    assert sha(b"a map" * 100) not in asked and b.ledger.pending_count() == 0
+
+
+def test_a_file_the_uploader_refuses_is_no_extra_and_stays(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    t = int((time.time() - 3600) * 1e9)
+    put(os.path.join(base, "systemd", "picar-a.service"), b"[Service]\nX=1\n", t)
+    put(os.path.join(base, "systemd", "picar-ngrok.service.d", "token.conf"),
+        b"[Service]\nEnvironment=NGROK_AUTHTOKEN=abc123\n", t)
+    rts = [bk.Root(f"config={base}/systemd:only=picar-*,nosecrets")]
+    backup(base, cloud, rs_=rts).ledger.db.close()
+    _, man = cloud.manifest()
+    assert list(man) == ["config/picar-a.service"]
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"config={base}/systemd:only=picar-*,nosecrets"]
+    assert rs.main(args) == rs.OK
+    with open(os.path.join(base, "systemd", "picar-ngrok.service.d", "token.conf"), "rb") as f:
+        assert b"NGROK_AUTHTOKEN" in f.read()
+    assert not aside_files(base)
+
+
+def test_latest_never_falls_back_past_a_newer_pointer_it_could_not_read(monkeypatch, tmp_path, cloud, capsys):
+    d = Board(monkeypatch, tmp_path, cloud)
+    d.write("recordings/a.bin", b"day 0")
+    d.run()
+    first = d.date()
+    d.step()
+    d.write("recordings/a.bin", b"day 1 bytes")
+    d.run()
+    key = f"fleet/jetson/snapshots/{d.date()}.json"
+    real = cloud.s3.get_object
+
+    def flaky(Bucket, Key, **kw):
+        if Key == key:
+            raise RuntimeError("SlowDown")
+        return real(Bucket=Bucket, Key=Key, **kw)
+
+    monkeypatch.setattr(cloud.s3, "get_object", flaky)
+    assert d.restore() == rs.FAILED
+    assert f"the newest snapshot ({d.date()}) could not be read" in capsys.readouterr().out
+    assert d.restore("--snapshot", first) == rs.OK
+
+
+@pytest.mark.parametrize("fresh_s,ok", [(0.3, True), (1000.0, False)])
+def test_a_url_older_than_its_freshness_is_asked_for_again(monkeypatch, tmp_path, cloud, fresh_s, ok):
+    base = str(tmp_path / "board")
+    for i in range(8):
+        put(os.path.join(base, "recordings", f"f{i}.bin"), os.urandom(MB), int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"recordings={base}/recordings")]).ledger.db.close()
+    wipe(base)
+    monkeypatch.setattr(fr, "RESTORE_EXPIRES_S", 1)       # every URL dead after 1 s
+    monkeypatch.setattr(rs, "URL_FRESH_S", fresh_s)
+    cloud.get_bps = 2 * MB                                 # about 0.4 s a file, one at a time
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--workers", "1", "--rover-token", token_file(tmp_path, cloud.token),
+            "--root", f"recordings={base}/recordings"]
+    assert (rs.main(args) == rs.OK) is ok
+
+
+def test_a_tampered_manifest_cannot_plant_a_unit_a_secret_or_a_setuid_file(tmp_path, cloud, capsys):
+    """Entries the uploader could never have sent, stored by hand: outside
+    `only=`, a secret line in a `nosecrets` root, a setuid mode."""
+    import gzip as gz
+    t = int((time.time() - 3600) * 1e9)
+    blobs = {"config/other.service": b"[Service]\nExecStart=/bin/sh\n",
+             "config/picar-x.conf": b"[Service]\nEnvironment=MY_TOKEN=abc\n",
+             "recordings/tool": b"#!/bin/sh\necho hi\n",
+             "config/picar-ok.conf": b"[Service]\nX=1\n"}
+    lines = [json.dumps({"format": 1, "git": None, "unsent": {"files": 0, "bytes": 0}})]
+    for path, data in blobs.items():
+        cloud.s3._store(f"fleet/jetson/blobs/{sha(data)}", data)
+        lines.append(json.dumps([path, sha(data), len(data), t, 0o4755 if path == "recordings/tool" else 0o644]))
+    man = gz.compress(("\n".join(lines) + "\n").encode(), mtime=0)
+    cloud.s3._store(f"fleet/jetson/blobs/{sha(man)}", man)
+    r = cloud.app.post("/metrics/board-backup/snapshot", json={"sha256": sha(man), "size": len(man)},
+                       headers={"x-rover-token": cloud.token})
+    assert r.status_code == 200, r.text
+    base = str(tmp_path / "board")
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token),
+            "--root", f"config={base}/systemd:only=picar-*,nosecrets", "--root", f"recordings={base}/recordings"]
+    assert rs.main(args) == rs.FAILED
+    out = capsys.readouterr().out
+    assert "outside the root's only=picar-*" in out and "REFUSED config/picar-x.conf" in out
+    assert not os.path.exists(os.path.join(base, "systemd", "other.service"))
+    assert not os.path.exists(os.path.join(base, "systemd", "picar-x.conf"))
+    assert stat.S_IMODE(os.lstat(os.path.join(base, "recordings", "tool")).st_mode) == 0o755
+    assert os.path.exists(os.path.join(base, "systemd", "picar-ok.conf"))
+
+
+def test_a_parts_directory_planted_as_a_link_is_never_written_through(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "recordings", "a.bin"), b"a" * 999, int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"recordings={base}/recordings")]).ledger.db.close()
+    wipe(base)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "part-keep").write_bytes(b"not ours")
+    os.makedirs(os.path.join(base, "recordings"))
+    os.symlink(str(elsewhere), os.path.join(base, "recordings", rs.PARTS))
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"recordings={base}/recordings"]
+    assert rs.main(args) == rs.OK
+    assert sorted(p.name for p in elsewhere.iterdir()) == ["part-keep"]
+    with open(os.path.join(base, "recordings", "a.bin"), "rb") as f:
+        assert f.read() == b"a" * 999
+    # The link itself was moved aside before any part was written.
+    assert not os.path.lexists(os.path.join(base, "recordings", rs.PARTS))
+    aside = [os.path.join(dp, n) for dp, dns, fns in os.walk(os.path.join(base, "state")) for n in dns + fns]
+    assert [p for p in aside if os.path.islink(p) and os.readlink(p) == str(elsewhere)]

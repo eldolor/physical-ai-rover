@@ -702,36 +702,50 @@ forget's rewrite can leave for a moment, stops it before anything is
 written); then the plan: each entry maps to `<root path>/<rest>` (or
 `DIR/<label>/<rest>` with `--to`), and in a `dotfiles` root a last segment
 `_rest` maps back to `.rest`, since the uploader sent `.rest` that way; a
-name it could not have sent from that root (`_.`, `_`) is skipped. An entry
-under a label with no root on this board is not written. Every directory on
+name it could not have sent from that root (`_.`, `_`), or a top-level
+name outside the root's `only=` glob, is skipped and reported, so a manifest
+can never put a non-picar unit under `/etc/systemd/system`. An entry under
+a label with no root on this board is not written. Every directory on
 a target's path is made real: a file or a symlink in the way is moved
 aside first, so no write follows a link inside a root (the root itself may
 be a link). Fetch: a target that is a regular file of the entry's size
 whose bytes hash to it is kept (its mode and mtime set); every other is
 fetched 100 hashes a call (`POST .../fetch`) and 4 at a time into
 `<root>/.restore-parts/` (a dot-directory, which the uploader never
-enters), checked against its size and SHA-256 as it streams, given its
-mode, mtime and owner (as root: the owner of its nearest existing
+enters; a link or a file planted there is moved aside first, and a link
+there is never followed), with the URL asked for again when it is past
+600 s of its 900 (`URL_FRESH_S`: a batch can wait behind large files),
+checked against its size and SHA-256 as it streams, in a `nosecrets` root
+also refused when a line assigns a secret (the uploader's own rule), given
+its mode (never setuid or setgid: those bits are dropped), mtime and owner (as root: the owner of its nearest existing
 directory, so files under `/home/picar` stay the picar user's), flushed,
 and renamed into place; a target already there is moved aside just before
 the rename. A blob whose bytes miss (more or fewer bytes, another hash, a
 cut connection) is refused, its part deleted and its target left as it
 was; the run ends nonzero naming each path, before the aside and ledger
 phases, and a rerun finishes it. Aside (in place only): every file
-`backup.walk()` yields under each root that the snapshot does not name, an
-`archived` one included, goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
-(a name already there gains `.1`, `.2`); across file systems a copy,
-flushed, then the original removed. Nothing a restore finds is deleted;
+`backup.walk()` yields under each root that the snapshot does not name and
+could have named goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
+(a name already there gains `.1`, `.2`); across file systems a copy, then
+`sync`, then the original removed. A file the uploader refuses (over 5 GB,
+unreadable, or a `nosecrets` file holding a secret, such as a unit with
+its token) is never in a manifest, so it is no extra and stays; nor is a
+local file at an `archived` entry's path. Nothing a restore finds is deleted;
 only its own parts are. Ledger: written to `ledger.sqlite3.restore`, in
 `DELETE` journal mode, chowned to the state directory's owner, then the
 old ledger and its WAL files are moved aside and the new one renamed into
-place. Each written or kept file is `sent` with `sent_at` the restore's
+place, each row's local path as the uploader's scan names it (the unit's
+own root path, `/srv/picar-maps/...` for the map volume, not the host path
+the restore wrote to). Each written or kept file is `sent` with `sent_at` the restore's
 time and no `named_*`, so freeing waits 30 days by both clocks; an
 `archived` entry not fetched stays `archived`; an entry with no root here
 is `archived` with an empty local path, so the next manifest still names
 it. The uploader's first pass after a restore finds every file unchanged,
 presigns nothing for them, and records a snapshot at once (no
-`snapshot_at`). `--to DIR`: DIR must be empty, or hold the marker
+`snapshot_at`). `latest` refuses, asking for `--snapshot`, when a newer
+pointer could not be read (a throttled read must never mean an older day)
+or when it names no files while an earlier one names some (a board that
+backed up empty). `--to DIR`: DIR must be empty, or hold the marker
 `.restore-snapshot.json` of a cut-short run of the same snapshot; no root,
 aside directory or ledger is touched, and the marker goes at the end. The
 state directory and `--to` may not be under a root. The report names the
@@ -1012,8 +1026,15 @@ and are not repeated here. These are the implementation gaps:
   milliseconds (bar 6 aims 10 more at the aside and ledger phases). A
   cross-rover restore with `--admin` has the owner type the admin secret
   on the board; it is never written there, but it passes through the
-  board's memory and terminal. Nothing is measured on the board until
-  3.380.E (criterion 16).
+  board's memory and terminal. A symlinked directory inside a root (other
+  than the root itself) is moved aside and replaced by a real directory, so
+  files that lived on another disk through it come back on the root's. A
+  setuid or setgid bit is dropped on restore. The cross-file-system branch
+  of a move aside (copy, `sync`, remove) has no test: the tests run on one
+  file system. If a restore stops before its ledger phase and
+  `picar-backup` is started anyway, the old ledger sends the restored files
+  as new versions (their blobs are held, so no bytes go) and the extras
+  stay. Nothing is measured on the board until 3.380.E (criterion 16).
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
   names its mission before it waits (up to `PREVIOUS_CLOSE_WAIT_S`) for the

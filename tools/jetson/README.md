@@ -296,6 +296,10 @@ sudo python3 -m tools.jetson.restore                          # latest; or --sna
 sudo systemctl start picar-backup picar-stack
 ```
 
+Start `picar-backup` again only once the restore ends with `phase done`; a
+restore that stops (a refused blob, the network) says why, and a rerun
+finishes it.
+
 If the files went while `picar-backup` was running, today's snapshot is
 missing them: pick the day before with `--snapshot`. `--archived` also
 fetches the files the board freed after 30 days in S3 (3.380.F); without it

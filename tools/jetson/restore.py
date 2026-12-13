@@ -55,6 +55,7 @@ import argparse
 import concurrent.futures
 import datetime
 import errno
+import fnmatch
 import getpass
 import gzip
 import hashlib
@@ -68,6 +69,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -90,10 +92,12 @@ TIMEOUT_S = 60.0
 CHUNK = 256 * 1024
 WORKERS = 4
 BATCH = 100                              # fleet_routes.RESTORE_BATCH
+URL_FRESH_S = 600.0                      # of a presigned GET's 900 s
 MAX_MANIFEST_GZ = 64 * 1024 ** 2         # backup_routes' caps
 MAX_MANIFEST_RAW = 512 * 1024 ** 2
 MAX_LINE = bk.MAX_PATH + 256
 MODE_BITS = 0o7777
+NO_SETID = ~0o6000 & MODE_BITS           # a restore never makes a setuid or setgid file
 OK, FAILED, PARTIAL = 0, 1, 2
 
 
@@ -321,8 +325,13 @@ class Target:
 class Restore:
     def __init__(self, api: Api, roots: list, state_dir: Optional[str] = None, to: Optional[str] = None,
                  archived: bool = False, workers: int = WORKERS, clock: Callable = time.time,
-                 worktree: Optional[str] = None, git: Callable = bk.git_revision):
+                 worktree: Optional[str] = None, git: Callable = bk.git_revision,
+                 scan: Optional[dict] = None):
         self.api, self.roots, self.archived = api, roots, archived
+        # label -> the root's path as the uploader sees it (a bind mount's
+        # destination), which the rebuilt ledger records (review of I).
+        self.scan = {r.label: os.path.abspath((scan or {}).get(r.label) or r.path) for r in roots}
+        self.lock = threading.Lock()
         self.by_label = {r.label: r for r in roots}
         self.to = os.path.abspath(to) if to else None
         self.state_dir = os.path.abspath(os.path.expanduser(state_dir)) if state_dir else None
@@ -355,6 +364,13 @@ class Restore:
             raise RestoreError("this rover has no readable snapshot")
         if date == "latest":
             latest = max(snaps, key=lambda s: str(s.get("date")))
+            newer = [d for d in listing.get("unreadable") or []
+                     if isinstance(d, str) and d[:10] > str(latest.get("date"))]
+            if newer:
+                # A pointer that could not be read now (a throttled read) may
+                # be today's: never fall back to an older day unasked.
+                raise RestoreError(f"the newest snapshot ({max(newer)}) could not be read; list again, "
+                                   f"or pass --snapshot {latest.get('date')}")
             fuller = [s for s in snaps if _int(s.get("files")) and s["files"] > 0]
             if latest.get("files") == 0 and fuller:
                 # A board that backed up empty (a new one started before its
@@ -394,6 +410,9 @@ class Restore:
         name = local_name(parts[-1], bool(root and root.dotfiles))
         if name is None:
             raise ValueError(f"{e.remote}: a name the uploader could not have sent from that root")
+        if root is not None and root.only and not fnmatch.fnmatchcase(
+                name if len(parts) == 1 else parts[0], root.only):
+            raise ValueError(f"{e.remote}: outside the root's only={root.only}")
         if self.to is not None:
             base = os.path.join(self.to, label)
         elif root is None:
@@ -445,17 +464,18 @@ class Restore:
             st = os.lstat(path)
             if stat.S_ISDIR(st.st_mode):
                 shutil.copytree(path, cand, symlinks=True)
-                shutil.rmtree(path)
             elif stat.S_ISLNK(st.st_mode):
                 os.symlink(os.readlink(path), cand)
-                os.unlink(path)
             else:
                 shutil.copy2(path, cand, follow_symlinks=False)
-                with open(cand, "rb") as f:
-                    os.fsync(f.fileno())
+            os.sync()                                  # the copy on disk before the original goes
+            if stat.S_ISDIR(st.st_mode):
+                shutil.rmtree(path)
+            else:
                 os.unlink(path)
         if count:
-            self.report["aside"] += 1
+            with self.lock:
+                self.report["aside"] += 1
         return cand
 
     def ensure_dir(self, path: str, owner: Optional[tuple] = None) -> None:
@@ -536,28 +556,58 @@ class Restore:
             return False
         if self.as_root and (st.st_uid, st.st_gid) != self.owner(t.path):
             os.chown(t.path, *self.owner(t.path), follow_symlinks=False)
-        if stat.S_IMODE(st.st_mode) != t.entry.mode:
-            os.chmod(t.path, t.entry.mode)            # a regular file (lstat above), never a link
+        if stat.S_IMODE(st.st_mode) != t.entry.mode & NO_SETID:
+            os.chmod(t.path, t.entry.mode & NO_SETID)  # a regular file (lstat above), never a link
         if st.st_mtime_ns != t.entry.mtime_ns:
             os.utime(t.path, ns=(t.entry.mtime_ns, t.entry.mtime_ns))
+        return True
+
+    def sendable(self, root, local: str, st) -> bool:
+        """Could a snapshot have named this file? A file the uploader refuses
+        (over 5 GB, unreadable, or in a `nosecrets` root holding a secret: a
+        unit with its token) is never in one, so it is no extra and stays."""
+        if st.st_size > bk.MAX_SIZE:
+            return False
+        try:
+            bk.sha256_of(local, refuse_secrets=root.nosecrets)
+        except (OSError, ValueError):
+            return False
         return True
 
     def parts_dir(self, base: str) -> str:
         return os.path.join(self.to if self.to else base, PARTS)
 
-    def write(self, t: Target, url: str) -> None:
+    def make_parts(self, base: str) -> None:
+        """The parts directory, a real one: a link or a file there is moved
+        aside first, so no part is written through it."""
+        d = self.parts_dir(base)
+        if os.path.lexists(d) and (os.path.islink(d) or not os.path.isdir(d)):
+            self.in_the_way(d)
+        self.ensure_dir(d)
+
+    def write(self, t: Target, url: str, issued: float = 0.0) -> None:
         """Fetch one file into the parts directory, check it, give it its
         mode, mtime and owner, then rename it into place (the old file, if
-        any, moved aside first). BadBlob leaves the target as it was."""
+        any, moved aside first). BadBlob leaves the target as it was. A URL
+        older than URL_FRESH_S (it lives 900 s, and a batch can wait behind
+        large files) is asked for again first."""
         e = t.entry
+        if time.monotonic() - issued > URL_FRESH_S:
+            url = self.api.fetch([e.sha])[e.sha]
         fd, part = tempfile.mkstemp(dir=self.parts_dir(t.base), prefix="part-")
         try:
             with os.fdopen(fd, "wb") as f:
                 download(url, e.sha, e.size, f)
                 f.flush()
                 self._chown(part, self.owner(t.path), fd=f.fileno())
-                os.fchmod(f.fileno(), e.mode)
+                os.fchmod(f.fileno(), e.mode & NO_SETID)
                 os.fsync(f.fileno())
+            root = self.by_label.get(t.label)
+            if root is not None and root.nosecrets:
+                try:
+                    bk.sha256_of(part, refuse_secrets=True)
+                except ValueError as err:
+                    raise BadBlob(f"the {root.label} root refuses it: {err}") from None
             os.utime(part, ns=(e.mtime_ns, e.mtime_ns))
             try:
                 st = os.lstat(t.path)
@@ -578,6 +628,8 @@ class Restore:
         were never anyone's file), then the directory."""
         for base in bases:
             d = self.parts_dir(base)
+            if os.path.islink(d):
+                continue                               # never followed; make_parts moves it aside
             try:
                 names = os.listdir(d)
             except FileNotFoundError:
@@ -634,7 +686,7 @@ class Restore:
             if not stat.S_ISREG(st.st_mode):           # a directory or a link where a file goes
                 self.in_the_way(t.path)
         for base in sorted({t.base for t in todo}):
-            self.ensure_dir(self.parts_dir(base))
+            self.make_parts(base)
 
         phase("fetch")
         need = []
@@ -649,8 +701,9 @@ class Restore:
         shas = list(by_sha)
         with concurrent.futures.ThreadPoolExecutor(self.workers) as ex:
             for i in range(0, len(shas), BATCH):
+                issued = time.monotonic()
                 urls = self.api.fetch(shas[i:i + BATCH])
-                jobs = {ex.submit(self.write, t, urls[s]): t for s in shas[i:i + BATCH] for t in by_sha[s]}
+                jobs = {ex.submit(self.write, t, urls[s], issued): t for s in shas[i:i + BATCH] for t in by_sha[s]}
                 for fut in concurrent.futures.as_completed(jobs):
                     t = jobs[fut]
                     try:
@@ -673,7 +726,8 @@ class Restore:
             for r in self.roots:
                 if not os.path.isdir(r.path):
                     continue
-                extras = [(local, remote) for local, remote, _ in bk.walk(r) if remote not in names]
+                extras = [(local, remote) for local, remote, st in bk.walk(r)
+                          if remote not in names and self.sendable(r, local, st)]
                 for local, _ in extras:
                     self.move_aside(local, os.path.join(r.label, os.path.relpath(local, r.path)))
             phase("ledger")
@@ -701,6 +755,11 @@ class Restore:
             raise RestoreError(f"--to {self.to} is not empty, and not a cut-short restore of this snapshot")
         bk.write_atomic(mp, mark)
 
+    def scan_path(self, t: Target) -> str:
+        """The target as the uploader's scan names it (its root's path in the
+        unit's namespace: `/srv/picar-maps/...`, not the volume's host path)."""
+        return os.path.join(self.scan[t.label], t.rel)
+
     def rebuild_ledger(self, todo: list, skipped: list, no_root: list) -> None:
         """The uploader's ledger from the manifest: written in a temporary file,
         then the old ledger moved aside and the new one renamed into place."""
@@ -718,9 +777,10 @@ class Restore:
         rows = []
         for t in todo:
             e = t.entry
-            rows.append((e.remote, t.path, e.size, e.mtime_ns, e.sha, bk.SENT, now, e.mode, None))
+            rows.append((e.remote, self.scan_path(t), e.size, e.mtime_ns, e.sha, bk.SENT, now,
+                         e.mode & NO_SETID, None))
         for e, t in skipped:
-            rows.append((e.remote, t.path, e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now, e.mode, now))
+            rows.append((e.remote, self.scan_path(t), e.size, e.mtime_ns, e.sha, bk.ARCHIVED, now, e.mode, now))
         for e in no_root:
             # No root for it on this board: kept `archived`, so the next
             # snapshot still names it and the cloud copy outlives this one.
@@ -799,16 +859,17 @@ def unit_settings(path: str) -> dict:
         ap.add_argument(flag)
     ap.add_argument("--root", action="append", default=[])
     a, _ = ap.parse_known_args(shlex.split(execs[-1]))
-    roots = []
+    roots, scan = [], {}
     for spec in a.root + extra:
         label, _, rest = spec.partition("=")
         p, sep, opts = rest.partition(":")
+        scan[label] = p                                # the path the uploader scans, in its namespace
         for dst, src in binds.items():
             if p == dst or p.startswith(dst.rstrip("/") + "/"):
                 p = src + p[len(dst):]
                 break
         roots.append(f"{label}={p}{sep}{opts}")
-    return {"roots": roots, "state": a.state, "api": a.api, "rover_token": a.rover_token,
+    return {"roots": roots, "scan": scan, "state": a.state, "api": a.api, "rover_token": a.rover_token,
             "worktree": a.worktree}
 
 
@@ -892,8 +953,11 @@ def main(argv=None) -> int:
             if why:
                 say(f"not started: {why}")
                 return FAILED
+        if a.to and not roots:
+            say("no roots known: a dot-file of a `dotfiles` root keeps the name it was sent as (_x, not .x)")
         r = Restore(api, roots, state_dir=a.state or u.get("state"), to=a.to, archived=a.archived,
-                    workers=a.workers, worktree=a.worktree or u.get("worktree"))
+                    workers=a.workers, worktree=a.worktree or u.get("worktree"),
+                    scan=None if a.root else u.get("scan"))
         return r.run(a.snapshot)
     except RestoreError as e:
         say(f"stopped: {e}")
