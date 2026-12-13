@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: none
+session: session_01JbXvZtLu1GSRFCjpdrd49z (lineage 0 of 8)
 handoff: none; its plan is `ros-alignment/3.380-board-backup.md`
-slots: 0
-running: none
-paused: not started; the user starts its session (created 2026-12-13)
-updated: 2026-12-13 01:41
+slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
+running: 3.380.G (session_01JbXvZtbBExtTRTKmkt9tc3, Opus, est. 5 h)
+paused: no (started by the user, 2026-12-13)
+updated: 2026-12-13 03:10
 ---
 
 # data-retention
