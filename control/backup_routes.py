@@ -93,7 +93,7 @@ MAX_ENTRIES = 1_000_000
 MAX_MISSING_SHOWN = 1000
 HEAD_LIMIT = 2000                 # new hashes HEADed one by one; more, and the prefix is listed
 FULL_CHECK_DAYS = 7               # every hash checked against a listing at least this often
-FULL_CHECK_BUDGET_S = 15.0        # a full listing past this gives way to the HEADs, tried again next day
+FULL_CHECK_BUDGET_S = 8.0         # a full listing past this gives way to the HEADs, tried again next day
 MODE_BITS = 0o7777
 
 

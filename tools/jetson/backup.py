@@ -115,6 +115,7 @@ URL_MARGIN_S = 300.0
 MIN_FRESH_S = 60.0
 
 PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
+MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER")
 
 
 class Transport(Exception):
@@ -277,24 +278,31 @@ class Ledger:
         # (SQLite's DDL is transactional), so a crash part way leaves none.
         # sent_*: the version last stored, kept while a newer one waits, so
         # a changed file stays in the day's manifest as it was (review of H).
-        self.db.execute("BEGIN IMMEDIATE")         # columns read under the write lock
-        cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
-        for col in ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER",
-                    "sent_mode INTEGER"):
-            if col.split()[0] not in cols:
-                self.db.execute(f"ALTER TABLE files ADD COLUMN {col}")
-        # A sent row always has its sent_* once migrated; these find only
-        # rows a migration cut short left without them (none, normally).
-        self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
-                        "sent_mode=mode WHERE state=? AND sha256 IS NOT NULL AND sent_sha IS NULL", (SENT,))
-        self.db.execute("UPDATE files SET sent_mode=mode WHERE sent_mode IS NULL AND sent_sha IS NOT NULL "
-                        "AND sent_sha=sha256")
-        self.db.commit()
+        if self._migration_due():                  # the write lock only when there is work
+            self.db.execute("BEGIN IMMEDIATE")     # columns read again under the lock
+            cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
+            for col in MIGRATED:
+                if col.split()[0] not in cols:
+                    self.db.execute(f"ALTER TABLE files ADD COLUMN {col}")
+            # A sent row always has its sent_* once migrated; these find only
+            # rows a migration cut short left without them.
+            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
+                            "sent_mode=mode WHERE state=? AND sha256 IS NOT NULL AND sent_sha IS NULL", (SENT,))
+            self.db.execute("UPDATE files SET sent_mode=mode WHERE sent_mode IS NULL AND sent_sha IS NOT NULL "
+                            "AND sent_sha=sha256")
+            self.db.commit()
         self.db.execute("CREATE INDEX IF NOT EXISTS files_sent_sha ON files (sent_sha)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_state ON files (state, mtime_ns)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_sha ON files (sha256)")
         self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
         self.db.commit()
+
+    def _migration_due(self) -> bool:
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
+        if any(c.split()[0] not in cols for c in MIGRATED):
+            return True
+        return self.db.execute("SELECT 1 FROM files WHERE (state=? AND sha256 IS NOT NULL AND sent_sha IS NULL) "
+                               "OR (sent_mode IS NULL AND sent_sha IS NOT NULL) LIMIT 1", (SENT,)).fetchone() is not None
 
     def get(self, remote: str):
         return self.db.execute("SELECT local, size, mtime_ns, sha256, state, mode FROM files WHERE remote=?",
@@ -362,17 +370,22 @@ class Ledger:
     def resend(self, shas) -> int:
         """Files whose stored version the service no longer holds: pending
         again (if they were sent), and out of the manifest until they are
-        stored again. Answers how many files left the manifest."""
-        n = 0
+        stored again. Answers (how many left the manifest, how many of them
+        are pending: only those are worth holding the snapshot for)."""
+        out = waiting = 0
         for sha in shas:
-            n += self.db.execute("""UPDATE files SET state=?, tries=0, reason=?, sent_sha=NULL
+            n = self.db.execute("""UPDATE files SET state=?, tries=0, reason=?, sent_sha=NULL
                 WHERE sent_sha=? AND state=?""",
-                                 (PENDING, "the service did not hold its blob", sha, SENT)).rowcount
+                                (PENDING, "the service did not hold its blob", sha, SENT)).rowcount
+            out, waiting = out + n, waiting + n
             # A changed file waiting behind its next version: out of the
-            # manifest too, and waited for like the rest.
-            n += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,)).rowcount
+            # manifest too, and waited for like the rest; a rejected or gone
+            # one only leaves the manifest.
+            waiting += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
+                                       (sha, PENDING)).rowcount
+            out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,)).rowcount
         self.db.commit()
-        return n
+        return out, waiting
 
     def pending_count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM files WHERE state=?", (PENDING,)).fetchone()[0]
@@ -731,10 +744,10 @@ class Backup:
             except Missing as e:
                 # The day's snapshot waits until what was queued again is
                 # stored (or REQUEUE_S), so it never leaves those files out.
-                n = self.ledger.resend([s for s in e.shas if s != sha])
-                if n:
+                n, waiting = self.ledger.resend([s for s in e.shas if s != sha])
+                if waiting:
                     self.ledger.set_meta("snapshot_wait_drain", self.clock() + REQUEUE_S)
-                else:                              # only the manifest itself: try again soon, not each pass
+                else:                              # nothing to wait for: try again soon, not each pass
                     self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
                 self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files out until stored again"
                 return None
@@ -786,8 +799,8 @@ class Backup:
                 print(f"backup: {self.last_error}; again in {backoff:.0f} s", file=sys.stderr, flush=True)
                 wait, backoff = backoff, min(backoff * 2, MAX_BACKOFF_S)
             # Every day, backlog or not: a held queue never stops a snapshot.
-            # A local failure (a full disk for the manifest) waits for the
-            # next pass like an outage; it never stops the uploader.
+            # A local failure (a full disk for the manifest) waits 15 min
+            # like an outage; it never stops the uploader.
             try:
                 if self.snapshot_due():
                     self.snapshot()

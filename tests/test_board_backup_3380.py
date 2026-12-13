@@ -818,6 +818,7 @@ SECRET_LINES = {        # line -> refused by the `nosecrets` rule
     "ExecStart=/x --rover-token %h/.tok": False,                          # a systemd specifier and a /
     "ExecStart=/x --api-key %2Bab12": True,                               # a % that is no path
     "ExecStart=/x --token %h": True,
+    "ExecStart=/x --token %": True,
     "ExecStart=/x --max-tokens 512": True,                                # safe side, by name
 }
 
@@ -1137,7 +1138,7 @@ def test_resend_touches_only_files_that_were_sent(tmp_path):
         led.mark(r, bk.SENT, sha256="a" * 64)
     led.mark("r", bk.REJECTED, "over 5 GB, one PUT's limit")
     led.mark("g", bk.GONE, "no longer on the board")
-    assert led.resend(["a" * 64]) == 3              # one queued again, all three out of the manifest
+    assert led.resend(["a" * 64]) == (3, 1)         # all three out of the manifest, one waited for
     rows = {r[0]: r[1:] for r in led.db.execute("SELECT remote, state, reason, sent_sha FROM files")}
     assert rows == {"s": (bk.PENDING, "the service did not hold its blob", None),
                     "r": (bk.REJECTED, "over 5 GB, one PUT's limit", None),
@@ -1288,3 +1289,43 @@ def test_a_dot_file_that_cannot_be_statted_is_not_taken_for_deleted(tmp_path, cl
                         lambda path: [Entry(e) if e.name == ".hist.gz" else e for e in real(path)])
     b.scan()
     assert _ledger(tmp_path)["logs/_hist.gz"][0] == bk.SENT
+
+
+def test_a_409_on_a_rejected_files_blob_does_not_hold_the_snapshot(tmp_path, cloud):
+    """Review of H, round 4: only files that will be sent again hold it."""
+    now = [time.time()]
+    _write(str(tmp_path / "recordings" / "big.bin"), b"v1")
+    _write(str(tmp_path / "recordings" / "backlog.bin"), b"held up")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0],
+                put=lambda u, h, p, r: (bk.http_put(u, h, p, r) if not p.endswith("backlog.bin")
+                                        else (_ for _ in ()).throw(bk.Transport("put 503"))))
+    b.run(once=True)
+    calls = []
+    real = b.post
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            calls.append(now[0])
+            if len(calls) == 1:
+                raise bk.Missing([_sha(b"v1")])
+        return real(url, token, body)
+    b.post = post
+    now[0] += 86400
+    b.requeued_at = now[0]                         # no 6-hourly requeue in this window
+    b.ledger.mark("recordings/big.bin", bk.REJECTED, "over 5 GB, one PUT's limit")
+    b.run(once=True)
+    now[0] += bk.SNAPSHOT_RETRY_S
+    b.run(once=True)
+    assert len(calls) == 2                         # 15 min, not held behind the backlog
+
+
+def test_an_open_on_a_migrated_ledger_waits_on_no_write_lock(tmp_path):
+    bk.Ledger(str(tmp_path / "l.sqlite3")).db.close()
+    holder = sqlite3.connect(tmp_path / "l.sqlite3")
+    holder.execute("BEGIN IMMEDIATE")              # another process mid-write
+    try:
+        t = time.monotonic()
+        bk.Ledger(str(tmp_path / "l.sqlite3"))
+        assert time.monotonic() - t < 1.0          # sqlite would wait 5 s on the lock
+    finally:
+        holder.rollback()
