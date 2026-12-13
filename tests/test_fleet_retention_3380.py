@@ -900,12 +900,12 @@ def test_review_a_rover_silent_after_a_forget_loses_what_it_saw_after_seven_days
 
 
 def test_review_round_four_regressions(fleet, monkeypatch):
-    """The third round's fixes, each pinned: the whole pointer is compared,
-    an odd key seen on the second
-    read stops the collection, and the forgets still apply beside one."""
+    """The third round's fixes: a pointer replaced before its rewrite is
+    never written over, an odd key seen on the second read stops the
+    collection, and the forgets still apply beside one."""
     fleet.enrol("jetson")
     fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
-    # (1) the same manifest re-recorded with a newer received_at mid-pass
+    # (1) the day's snapshot recorded again between the pass's read and its rewrite
     fleet.s3.put_object(Bucket=BUCKET, Key="fleet/jetson/forget/x-0000.json", Body=json.dumps(
         {"at": fleet.svc[0], "pairs": [[fret.path_sha("recordings/walk-a/f.bin"), _sha(b"x")]]}))
     real = fret._filtered
@@ -920,13 +920,13 @@ def test_review_round_four_regressions(fleet, monkeypatch):
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert not rep["done"] and "changed" in rep["error"]
     monkeypatch.setattr(fret, "_filtered", real)
-    # (3) an odd key appearing mid-pass
+    # (2) an odd key appearing mid-pass
     real_versions = fret._blob_versions
     _inject(monkeypatch, lambda: fleet.s3.put_object(
         Bucket=BUCKET, Key="fleet/jetson/snapshots/zzz.json", Body=b"{}"))
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert not rep["done"]
-    # (4) with the odd key there, the forgets still apply; nothing is deleted
+    # (3) with the odd key there, the forgets still apply; nothing is deleted
     monkeypatch.setattr(fret, "_blob_versions", real_versions)
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert "no date" in rep["error"]
@@ -951,6 +951,7 @@ def test_review_the_part_whose_put_raised_is_rolled_back(fleet, monkeypatch):
     monkeypatch.setattr(fleet.s3, "put_object", kept_then_raised)
     assert fleet.forget("jetson", ["recordings/walk-a"]).status_code == 503
     assert not [k for k in fleet.s3.objects if k.startswith("fleet/jetson/forget/")]
+    assert not [k for k in fleet.s3.objects if k.startswith("fleet/jetson/erase/")]   # no marks left either
 
 
 def test_review_a_same_manifest_resent_mid_pass_stops_the_collection(fleet, monkeypatch):

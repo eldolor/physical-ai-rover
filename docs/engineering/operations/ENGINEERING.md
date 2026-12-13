@@ -652,11 +652,12 @@ kept), 4,000 a part (about 560 KB; a part is read whole up to 4 MB), with
 the forget's time; a part that fails deletes the parts already written,
 so a forget is stored whole or not at all (a snapshot recorded while the
 parts go up may already have applied the first ones). Its marks go up
-before its parts, so a failed mark is a 503 with no forget stored; a mark
-left by such a forget erases only a manifest no pointer names. Once
+before its parts, and a failure in either deletes the marks and parts this
+call wrote, so a 503 leaves nothing behind. Once
 stored, an error in its pass answers 202 `pending` with the error, never
 a failure, since snapshots and the next pass apply it. Its scan of the pointer versions stops at 12 s
-(`FORGET_SCAN_S`) with a 503 before anything is stored. It marks every manifest that named one under `erase/`, then runs the
+(`FORGET_SCAN_S`) with a 503 before anything is stored. The marks are
+every manifest that named a pair, current or collected; then it runs the
 pass. The snapshot route reads the forgets on every snapshot and drops
 those pairs from the board's manifest, stores the rest as a new blob, names
 it in the pointer and marks the board's own for erasure; so a board whose
@@ -850,7 +851,10 @@ and are not repeated here. These are the implementation gaps:
   snapshot recorded in the seconds between a pass's reading of the pointers
   and its deletes can name a blob the pass collects; the board's free pass
   asks for `have` before any unlink, and the weekly full check finds it, so
-  it is sent again. The pass reads the pointers and forgets again before
+  it is sent again. A snapshot recorded between a pass's fresh read of a
+  pointer and its rewrite is still written over (S3's conditional put
+  would close it); that day's restore point goes back to the earlier
+  manifest until the board's next snapshot. The pass reads the pointers and forgets again before
   its deletes, which narrows that to the moment between that check and the
   deletes. Two passes at once on one rover (a forget beside the schedule)
   can each write a pointer the other moved; the check stops the one that
