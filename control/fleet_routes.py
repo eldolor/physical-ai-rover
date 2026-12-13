@@ -27,6 +27,12 @@ Two credentials, never the same one:
         every file under those paths erased from every snapshot of the rover
         (control/fleet_retention.py); 202 with "pending" when the rest waits
         for the next scheduled pass
+    GET  /metrics/fleet/rovers                      admin secret, 3.380.K
+        -> {"at", "count", "unread", "rovers": [{"rover", "active", "last_backup",
+            "pending", "rejected", "archived", "last_error", "status", "snapshot",
+            "retention", "errors"}, ...]}   every rover ever enrolled
+    POST /metrics/board-backup/status   the board's status   rover token, 3.380.K
+        -> {"stored": "fleet/<rover>/status.json"}
 
 Objects, in the recordings bucket beside `recordings/`:
 
@@ -34,6 +40,8 @@ Objects, in the recordings bucket beside `recordings/`:
     fleet/rovers/<rover>.json    {"rover", "token_sha256", "enrolled_at",
                                   "revoked_at"}: which token is current
     fleet/<rover>/...            the rover's own data (3.380.H on)
+    fleet/<rover>/status.json    {"rover", "received_at", "status": {...}}: the
+                                 board's last status post (3.380.K)
 
 `tokens` and `rovers` are never a rover's id, so no rover's prefix holds
 another's credential. Under `/metrics/` so the existing gateway route and
@@ -49,12 +57,13 @@ import os
 import re
 import secrets
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, StrictBool, StrictStr
+from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr, ValidationError
 
 from control.walk_store import _is_not_found as _not_found
 
@@ -70,6 +79,16 @@ ADMIN_MIN_LEN = 16       # as run.sh asks of LOCAL_SECRET: a short one is guessa
 ROVER_HEADER = "x-rover-token"
 ADMIN_HEADER = "x-fleet-admin-secret"
 MAX_FORGET_PATHS = 100   # 3.380.J: paths a forget call names
+# 3.380.K: the status post and the fleet list.
+STATUS = "status.json"
+RETENTION = "retention.json"   # control/fleet_retention.STATE, written by its pass
+SNAPSHOTS = "snapshots"        # control/backup_routes.SNAPSHOTS
+MAX_STATUS_BYTES = 16 * 1024
+STATES = ("pending", "sent", "rejected", "gone", "archived")   # tools/jetson/backup.STATES
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+LIST_BUDGET_S = 10.0     # inside the HTTP API's 30 s; the rovers left list as `unread`
+LIST_WORKERS = 16
+MAX_ROVERS_LISTED = 1000
 
 
 class FleetError(Exception):
@@ -141,6 +160,23 @@ class S3Registry:
             if not _not_found(e):
                 raise FleetError(type(e).__name__) from None
 
+    def keys(self, prefix: str, limit: int = MAX_ROVERS_LISTED) -> list:
+        """Every key under `prefix`, sorted, at most `limit` (3.380.K)."""
+        out, token = [], None
+        try:
+            while len(out) < limit:
+                kw = {"Bucket": self.bucket, "Prefix": prefix, "MaxKeys": 1000}
+                if token:
+                    kw["ContinuationToken"] = token
+                page = self.client.list_objects_v2(**kw)
+                out.extend(o["Key"] for o in page.get("Contents", []))
+                if not page.get("IsTruncated"):
+                    break
+                token = page.get("NextContinuationToken")
+        except Exception as e:                         # noqa: BLE001 -- named for the caller
+            raise FleetError(type(e).__name__) from None
+        return sorted(out)[:limit]
+
 
 class DirRegistry:
     """The same objects as files under one directory: local development
@@ -178,6 +214,18 @@ class DirRegistry:
             pass
         except OSError as e:
             raise FleetError(type(e).__name__) from None
+
+    def keys(self, prefix: str, limit: int = MAX_ROVERS_LISTED) -> list:
+        """Every key under `prefix` (a directory's, ending in `/`), sorted."""
+        base = self._path(prefix.rstrip("/"))
+        try:
+            found = [p for p in base.rglob("*") if p.is_file() and not p.name.endswith(".tmp")]
+        except FileNotFoundError:
+            return []
+        except OSError as e:
+            raise FleetError(type(e).__name__) from None
+        keys = ["/".join(p.relative_to(self.root).parts) for p in found]
+        return sorted(keys)[:limit]
 
 
 def _object(key: str, obj) -> dict:
@@ -322,16 +370,192 @@ class ForgetRequest(BaseModel):
     dry_run: StrictBool = False
 
 
+# ---------- 3.380.K: the board's status and the fleet list ----------
+
+class StateCount(BaseModel):
+    model_config = {"extra": "forbid"}
+    files: StrictInt = Field(ge=0)
+    bytes: StrictInt = Field(ge=0)
+
+
+class SnapshotStatus(BaseModel):
+    model_config = {"extra": "forbid"}
+    at: Optional[float] = Field(default=None, allow_inf_nan=False)
+    date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    error: Optional[str] = Field(default=None, max_length=400)
+
+
+class BoardStatus(BaseModel):
+    """What `tools/jetson/backup.py`'s `Backup.status()` posts after a pass.
+    Extra keys are refused: the rover is the token's, never the body's."""
+    model_config = {"extra": "forbid"}
+    board: str = Field(max_length=64)
+    at: float = Field(allow_inf_nan=False)
+    counts: dict[Literal[STATES], StateCount]
+    last_ok: Optional[float] = Field(default=None, allow_inf_nan=False)
+    last_error: Optional[str] = Field(default=None, max_length=400)
+    snapshot: SnapshotStatus = SnapshotStatus()
+    roots: dict[str, str] = Field(default={}, max_length=32)
+
+
+def status_key(rover: str) -> str:
+    return f"{rover_prefix(rover)}{STATUS}"
+
+
+def _num(v) -> Optional[float]:
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _count(counts: dict, state: str) -> dict:
+    c = counts.get(state) if isinstance(counts, dict) else None
+    if not isinstance(c, dict):
+        return {"files": 0, "bytes": 0}
+    return {"files": int(_num(c.get("files")) or 0), "bytes": int(_num(c.get("bytes")) or 0)}
+
+
+def _str(v, n: int = 400) -> Optional[str]:
+    return v[:n] if isinstance(v, str) else None
+
+
+def fleet_row(registry, rover: str) -> dict:
+    """One rover's line in the fleet list, from five reads: its record, its
+    status post, its retention state, its snapshot listing and the latest
+    pointer. A read that fails names itself in `errors`; the rest still list."""
+    row = {"rover": rover, "active": False, "enrolled_at": None, "revoked_at": None,
+           "last_backup": {"snapshot_date": None, "snapshot_at": None, "sent_at": None},
+           "pending": _count({}, "pending"), "rejected": _count({}, "rejected"),
+           "archived": {"files": 0, "bytes": 0, "in_snapshot": None},
+           "last_error": None, "status": None, "snapshot": None, "retention": None, "errors": {}}
+    prefix = rover_prefix(rover)
+
+    def read(what, key):
+        try:
+            return registry.get(key)
+        except FleetError as e:
+            row["errors"][what] = str(e)[:200]
+            return None
+
+    rec = read("record", _rover_key(rover))
+    if rec is not None:
+        row["active"] = bool(rec.get("token_sha256"))
+        row["enrolled_at"], row["revoked_at"] = _num(rec.get("enrolled_at")), _num(rec.get("revoked_at"))
+
+    held = read("status", f"{prefix}{STATUS}")
+    if held is not None:
+        st = held.get("status")
+        if not isinstance(st, dict) or not isinstance(st.get("counts"), dict):
+            row["errors"]["status"] = "damaged: no counts"
+        else:
+            counts = {s: _count(st["counts"], s) for s in STATES}
+            snap = st.get("snapshot") if isinstance(st.get("snapshot"), dict) else {}
+            row["status"] = {"received_at": _num(held.get("received_at")), "at": _num(st.get("at")),
+                             "board": _str(st.get("board"), 64), "counts": counts,
+                             "last_ok": _num(st.get("last_ok")), "last_error": _str(st.get("last_error")),
+                             "snapshot": {"at": _num(snap.get("at")), "date": _str(snap.get("date"), 10),
+                                          "error": _str(snap.get("error"))}}
+            row["pending"], row["rejected"] = counts["pending"], counts["rejected"]
+            row["archived"].update(counts["archived"])
+            row["last_backup"]["sent_at"] = row["status"]["last_ok"]
+            row["last_error"] = row["status"]["last_error"] or row["status"]["snapshot"]["error"]
+
+    ret = read("retention", f"{prefix}{RETENTION}")
+    if ret is not None:
+        row["retention"] = {k: (_num(ret.get(k)) if k not in ("date", "error") else _str(ret.get(k)))
+                            for k in ("date", "at", "snapshots", "kept", "deleted", "freed", "erased",
+                                      "rewritten", "forgotten", "error")}
+        row["retention"]["done"] = ret.get("done") is True
+
+    try:
+        snaps = [k for k in registry.keys(f"{prefix}{SNAPSHOTS}/", limit=100_000)
+                 if k.endswith(".json") and DATE_RE.fullmatch(k.rsplit("/", 1)[-1][:-5])]
+    except FleetError as e:
+        row["errors"]["snapshots"] = str(e)[:200]
+        snaps = []
+    if snaps:
+        ptr = read("snapshot", snaps[-1])
+        date = snaps[-1].rsplit("/", 1)[-1][:-5]
+        row["last_backup"]["snapshot_date"] = date
+        if ptr is not None:
+            row["snapshot"] = {"date": date, "received_at": _num(ptr.get("received_at")),
+                               "files": _num(ptr.get("files")), "bytes": _num(ptr.get("bytes")),
+                               "archived": _num(ptr.get("archived")), "unsent": ptr.get("unsent")
+                               if isinstance(ptr.get("unsent"), dict) else None,
+                               "git": _str(ptr.get("git"), 64), "count": len(snaps)}
+            row["last_backup"]["snapshot_at"] = row["snapshot"]["received_at"]
+            row["archived"]["in_snapshot"] = row["snapshot"]["archived"]
+    return row
+
+
+def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
+    """Every rover ever enrolled (a revoked one's backups are kept too), read
+    in parallel. Past `budget_s` the rovers not yet started list as `unread`."""
+    budget_s = LIST_BUDGET_S if budget_s is None else budget_s
+    deadline = time.monotonic() + budget_s
+    prefix = f"{PREFIX}/rovers/"
+    names = []
+    for key in registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1):
+        name = key[len(prefix):]
+        if name.endswith(".json") and ROVER_RE.fullmatch(name[:-5]) and name[:-5] not in RESERVED:
+            names.append(name[:-5])
+    truncated = len(names) > MAX_ROVERS_LISTED
+    names = names[:MAX_ROVERS_LISTED]
+
+    def one(rover):
+        if time.monotonic() > deadline:
+            return {"rover": rover, "unread": True}
+        try:
+            return fleet_row(registry, rover)
+        except Exception as e:                         # noqa: BLE001 -- one rover never hides the rest
+            return {"rover": rover, "unread": True, "errors": {"row": type(e).__name__}}
+
+    with ThreadPoolExecutor(max_workers=LIST_WORKERS) as pool:
+        rows = list(pool.map(one, names))
+    return {"at": time.time(), "count": len(rows), "unread": sum(bool(r.get("unread")) for r in rows),
+            "truncated": truncated, "rovers": rows}
+
+
 def register_fleet_routes(app, get_registry) -> APIRouter:
     """Mount the admin routes. `get_registry()` answers the registry (or None
     when the service has no store for one)."""
     router = APIRouter()
+    require_rover = make_require_rover(get_registry)
 
     def _reg():
         reg = get_registry()
         if reg is None:
             raise HTTPException(503, "the fleet registry needs a walks store")
         return reg
+
+    @router.post("/metrics/board-backup/status")
+    async def post_status(request: Request, rover: str = Depends(require_rover)):
+        """3.380.K: the board's status after a pass, stored under the token's
+        rover only. Replaces the rover's last one; never read by a rover."""
+        raw = await request.body()
+        if len(raw) > MAX_STATUS_BYTES:
+            raise HTTPException(413, f"a status is at most {MAX_STATUS_BYTES} bytes")
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise HTTPException(400, "not JSON")
+        try:
+            st = BoardStatus.model_validate(body)
+        except ValidationError as e:
+            raise HTTPException(422, f"not a status: {e.error_count()} error(s)")
+        key = status_key(rover)
+        try:
+            _reg().put(key, {"rover": rover, "received_at": time.time(), "status": st.model_dump()})
+        except FleetError as e:
+            raise HTTPException(503, f"status store unwritable: {e}")
+        return {"stored": key}
+
+    @router.get("/metrics/fleet/rovers", dependencies=[Depends(require_admin)])
+    def get_rovers():
+        """3.380.K: the owner's fleet list (`fleet_list`)."""
+        try:
+            out = fleet_list(_reg())
+        except FleetError as e:
+            raise HTTPException(503, f"fleet registry unreadable: {e}")
+        return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
     @router.post("/metrics/fleet/enrol", dependencies=[Depends(require_admin)])
     def post_enrol(req: RoverRequest):

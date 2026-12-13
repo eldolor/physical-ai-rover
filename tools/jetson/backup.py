@@ -49,6 +49,11 @@ Standard library only, like `hw_metrics`: it runs under the system
 python3 as its own unit (`picar-backup`), so it keeps forwarding while the
 stack is down.
 
+Status (3.380.K): after every pass the board posts its status (files and
+bytes in each state, the last good send, the last error, the last
+snapshot) to the walks API, which keeps it as `fleet/<rover>/status.json`
+for the owner's fleet list; an unchanged status goes again every 10 min.
+
     python3 -m tools.jetson.backup \\
         --root recordings=/home/picar/vision-picar-service/recordings \\
         --root hw-metrics=/home/picar/hw-metrics \\
@@ -117,6 +122,7 @@ BATCH = 100                                             # the route's MAX_BATCH
 REQUEUE_S = 6 * 3600.0
 SNAPSHOT_EVERY_S = 24 * 3600.0
 SNAPSHOT_RETRY_S = 15 * 60.0                            # after an outage on a snapshot
+STATUS_EVERY_S = 600.0                                  # 3.380.K: an unchanged status, again
 MANIFEST_FORMAT = 1
 # Presigned URLs live 900 s and S3 checks the expiry when a PUT starts: no
 # PUT is started past this much of a URL's life; the rest are asked again.
@@ -682,6 +688,10 @@ class Backup:
         self.last_error: Optional[str] = None
         self.snapshot_error: Optional[str] = None
         self.kept_never_free: set = set()
+        # 3.380.K: the last status posted (all but `at`), when, and why not.
+        self.status_posted: Optional[str] = None
+        self.status_posted_at: Optional[float] = None
+        self.status_error: Optional[str] = None
 
     def url(self, verb: str) -> str:
         return f"{self.api_url}/{verb}"
@@ -1092,14 +1102,41 @@ class Backup:
         return True
 
     def status(self) -> dict:
+        """What the board posts after a pass (3.380.K) and keeps in
+        `<state>/status.json`: control/fleet_routes.BoardStatus's shape."""
+        at = self.ledger.meta("snapshot_at")
         return {"board": self.board, "at": self.clock(), "counts": self.ledger.counts(),
                 "last_ok": self.last_ok, "last_error": self.last_error,
-                "snapshot": {"at": self.ledger.meta("snapshot_at"),
+                "snapshot": {"at": float(at) if at is not None else None,
                              "date": self.ledger.meta("snapshot_date"), "error": self.snapshot_error},
                 "roots": {r.label: r.path for r in self.roots}}
 
+    def post_status(self, status: dict) -> bool:
+        """3.380.K: post the pass's status to `fleet/<rover>/status.json` for
+        the owner's fleet list. Again only when something but `at` changed,
+        or STATUS_EVERY_S after the last post. A failure is kept in
+        `status_error` and tried on the next pass; it never stops a pass."""
+        if not self.token:
+            return False
+        same = json.dumps({k: v for k, v in status.items() if k != "at"}, sort_keys=True)
+        now = self.clock()
+        if (same == self.status_posted and self.status_posted_at is not None
+                and 0 <= now - self.status_posted_at < STATUS_EVERY_S):
+            return False
+        try:
+            self.post(self.url("status"), self.token, status)
+        except (Transport, Refused) as e:
+            self.status_error = str(e)[:300]
+            print(f"backup: status: {self.status_error}", file=sys.stderr, flush=True)
+            return False
+        self.status_posted, self.status_posted_at, self.status_error = same, now, None
+        return True
+
     def write_status(self) -> None:
-        write_atomic(os.path.join(self.state_dir, "status.json"), self.status())
+        st = self.status()
+        self.post_status(st)
+        write_atomic(os.path.join(self.state_dir, "status.json"),
+                     dict(st, post={"at": self.status_posted_at, "error": self.status_error}))
 
     def run(self, scan_every_s: float = SCAN_EVERY_S, sleep=time.sleep, once: bool = False) -> None:
         backoff = BACKOFF_S

@@ -250,13 +250,17 @@ def test_criterion_10_no_manifest_names_another_rovers_blob(svc):
 
 
 def test_criterion_10_no_rover_replaces_anothers_rollup(svc, tmp_path):
+    """3.380.K: each rover's rollup is in its own container, so the same id
+    from two rovers is two rows, neither replacing the other (G answered 409)."""
     client, s3 = svc
     t17, t18 = _enrol(client, "r17"), _enrol(client, "r18")
     body = _rollup(tmp_path)
     assert _post_rollup(client, t17, body).status_code == 200
-    assert _post_rollup(client, t18, body).status_code == 409
-    key = "recordings/metrics-hw-mission/20261210T024355.812267Z-Running_shoes.json"
-    assert json.loads(s3.objects[key])["rover"] == "r17"
+    assert _post_rollup(client, t18, body).status_code == 200
+    name = "20261210T024355.812267Z-Running_shoes.json"
+    for r in ("r17", "r18"):
+        assert json.loads(s3.objects[f"recordings/metrics-hw-mission.{r}/{name}"])["rover"] == r
+    assert f"recordings/metrics-hw-mission/{name}" not in s3.objects
     assert _post_rollup(client, t17, body).status_code == 200       # its own retry replaces it
 
 
@@ -502,7 +506,7 @@ def test_criterion_14_the_rollups_reach_s3_with_the_rover_token(svc, tmp_path):
         assert ob.tick() == 1 and ob.pending() == []
     finally:
         srv.shutdown()
-    key = "recordings/metrics-hw-mission/20261210T024355.812267Z-Running_shoes.json"
+    key = "recordings/metrics-hw-mission.jetson/20261210T024355.812267Z-Running_shoes.json"
     row = json.loads(s3.objects[key])
     assert row["rover"] == "jetson" and row["kind"] == "mission"
 

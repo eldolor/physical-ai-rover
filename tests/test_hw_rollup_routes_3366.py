@@ -55,14 +55,15 @@ def test_a_boards_rollup_is_stored_beside_the_mission_metrics(admin, tmp_path):
     r = _post(client, closed)
     assert r.status_code == 200, r.text
     name = "20261210T024355.812267Z-Running_shoes.json"
-    assert r.json() == {"stored": f"metrics-hw-mission/{name}"}
-    kept = store.read_json("metrics-hw-mission", name)
+    # 3.380.K: a rover-token post goes to the rover's own container.
+    assert r.json() == {"stored": f"metrics-hw-mission.jetson/{name}"}
+    kept = store.read_json("metrics-hw-mission.jetson", name)
     assert kept["metrics"]["temp.tj"]["hi"] == 55.0 and kept["metrics"]["temp.tj"]["lo"] == 51.0
     assert kept["schema"] == 1 and kept["job"] == "find" and kept["stored_at"] > 0
     # A retry replaces it; it is never listed as a walk.
     assert _post(client, closed).status_code == 200
-    assert "metrics-hw-mission" not in [w["name"] if isinstance(w, dict) else w
-                                         for w in store.list_walks()]
+    walks = [w["name"] if isinstance(w, dict) else w for w in store.list_walks()]
+    assert "metrics-hw-mission" not in walks and "metrics-hw-mission.jetson" not in walks
 
 
 def test_a_day_rollup_goes_to_its_own_container(admin, tmp_path):
@@ -70,7 +71,7 @@ def test_a_day_rollup_goes_to_its_own_container(admin, tmp_path):
     r = hr.Rollups(str(tmp_path / "board"))
     r.add(_row(DEC9 + 86399))
     (day,) = r.add(_row(DEC9 + 86400))
-    assert _post(client, day).json() == {"stored": "metrics-hw-day/20261209.json"}
+    assert _post(client, day).json() == {"stored": "metrics-hw-day.jetson/20261209.json"}
 
 
 def test_odd_ids_get_the_boards_own_safe_name(admin, tmp_path):
@@ -81,10 +82,10 @@ def test_odd_ids_get_the_boards_own_safe_name(admin, tmp_path):
     for rid, want in (("...", "x__.json"), ("", "x.json"), ("_a", "x_a.json"),
                       ("a" * 300, "a" * 112 + ".json")):
         r = _post(client, {**closed, "id": rid})
-        assert r.json() == {"stored": f"metrics-hw-mission/{want}"}, (rid, r.text)
+        assert r.json() == {"stored": f"metrics-hw-mission.jetson/{want}"}, (rid, r.text)
         assert hr.safe_name(rid) + ".json" == want
     assert _post(client, {**closed, "part": 2}).json() == {
-        "stored": "metrics-hw-mission/20261210T024355.812267Z-Running_shoes.p2.json"}
+        "stored": "metrics-hw-mission.jetson/20261210T024355.812267Z-Running_shoes.p2.json"}
 
 
 def test_a_store_failure_is_retried_not_rejected(tmp_path, monkeypatch):
@@ -120,8 +121,13 @@ def test_the_rover_token_gates_it(admin, tmp_path):
     name = "20261210T024355.812267Z-Running_shoes.json"
     assert store.read_json("metrics-hw-mission", name)["rover"] is None
     assert _post(client, json.loads(body)).status_code == 200
-    assert store.read_json("metrics-hw-mission", name)["rover"] == "jetson"
-    assert walks(SECRET).status_code == 409          # the owner's post never replaces a rover's
+    # 3.380.K: the rover's copy is in its own container; the pre-fleet one stays.
+    assert store.read_json("metrics-hw-mission.jetson", name)["rover"] == "jetson"
+    assert store.read_json("metrics-hw-mission", name)["rover"] is None
+    # A row a rover stored in the pre-fleet container (3.380.G, before K) is
+    # never replaced by the owner's post.
+    store.write_json("metrics-hw-mission", name, {**json.loads(body), "rover": "jetson"})
+    assert walks(SECRET).status_code == 409
 
 
 def test_bad_bodies_are_refused(admin, tmp_path):
@@ -220,7 +226,7 @@ def test_the_board_to_the_route_end_to_end(admin, tmp_path):
 
     ob = hr.Outbox(str(tmp_path / "board"), send)
     assert ob.tick() == 1 and ob.pending() == []
-    assert store.list_names("metrics-hw-mission") == ["20261210T024355.812267Z-Running_shoes.json"]
+    assert store.list_names("metrics-hw-mission.jetson") == ["20261210T024355.812267Z-Running_shoes.json"]
 
 
 def test_an_open_rollup_is_stored_apart_from_the_closed_one(admin, tmp_path):
@@ -229,9 +235,9 @@ def test_an_open_rollup_is_stored_apart_from_the_closed_one(admin, tmp_path):
     client, store = admin
     closed = _closed(tmp_path)
     name = "20261210T024355.812267Z-Running_shoes"
-    assert _post(client, closed).json() == {"stored": f"metrics-hw-mission/{name}.json"}
+    assert _post(client, closed).json() == {"stored": f"metrics-hw-mission.jetson/{name}.json"}
     late = _post(client, {**closed, "open": True, "rows": 1})
-    assert late.json() == {"stored": f"metrics-hw-mission/{name}.open.json"}
-    kept = store.read_json("metrics-hw-mission", name + ".json")
+    assert late.json() == {"stored": f"metrics-hw-mission.jetson/{name}.open.json"}
+    kept = store.read_json("metrics-hw-mission.jetson", name + ".json")
     assert "open" not in kept and kept["rows"] == closed["rows"]
-    assert store.read_json("metrics-hw-mission", name + ".open.json")["open"] is True
+    assert store.read_json("metrics-hw-mission.jetson", name + ".open.json")["open"] is True

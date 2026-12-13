@@ -21,10 +21,18 @@ reads stay behind the walks secret: they are the owner's console.
 Same argument as `control/metrics_routes.py`: the write path follows the
 storage, and the board carries no AWS key (the user's choice, 2026-12-09).
 
-One object per rollup, beside the mission metrics, in a container per kind:
+One object per rollup, beside the mission metrics, in a container per kind
+and, since 3.380.K, per rover:
 
-    metrics-hw-mission/<id>.json
-    metrics-hw-day/<YYYYMMDD>.json
+    metrics-hw-mission.<rover>/<id>.json     a rover-token post
+    metrics-hw-day.<rover>/<YYYYMMDD>.json
+    metrics-hw-mission/<id>.json             before the fleet, and a walks-secret
+    metrics-hw-day/<YYYYMMDD>.json           post until 3.380.E (no rover)
+
+So 100 rovers each post their own day's rollup under the same name, and a
+trends read lists one rover's names, not the fleet's. A rover id never
+holds a `.`, so a container names one rover. The pre-fleet containers stay
+where they are and read as before.
 
 The `metrics-` prefix keeps them out of the walks listing (`walk_store.py`'s
 filter) and no walk may take it. A rollup posted twice (a retry after a lost
@@ -46,7 +54,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from control import hw_summary, hw_trends
-from control.fleet_routes import make_require_rover, make_rover_or_secret, registry_for
+from control.fleet_routes import check_rover, make_require_rover, make_rover_or_secret, registry_for
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -126,6 +134,12 @@ def object_name(rid: str, part: int = 1) -> str:
 
 READ_WORKERS = 16
 OPEN_SUFFIX = ".open.json"      # 3.367.G
+KINDS = ("day", "mission")
+
+
+def container_for(kind: str, rover: Optional[str]) -> str:
+    """3.380.K: a rover's own container for a kind, or the pre-fleet one."""
+    return CONTAINER + kind + (f".{check_rover(rover)}" if rover else "")
 
 
 def _first_day(now: float, days: int) -> str:
@@ -134,30 +148,49 @@ def _first_day(now: float, days: int) -> str:
             - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
 
 
-def read_window(store, now: float, days: int) -> list:
+def read_window(store, now: float, days: int, rover: Optional[str] = None,
+                legacy: bool = False) -> list:
     """Every stored rollup that may fall in the window. The day is read off
     the object's name where it has one (a day's id, a mission id's start),
     so older objects are never fetched; any other name is read and left to
-    `hw_trends` to place."""
+    `hw_trends` to place.
+
+    3.380.K: with no `rover`, the pre-fleet containers, as before. With one,
+    that rover's containers, plus the pre-fleet rows that name it, plus,
+    with `legacy`, the pre-fleet rows that name no rover (the one board
+    before the fleet). A name held in both is the rover's copy: `hw_trends`
+    combines a day's parts, so a copy read twice would count twice."""
     first = _first_day(now, days)
-    wanted = []
-    for kind in ("day", "mission"):
-        container = CONTAINER + kind
-        try:
-            names = store.list_names(container, suffix=".json")
-        except FileNotFoundError:
-            continue
-        for name in names:
-            m = re.match(r"^(\d{8})", name)
-            if m and m.group(1) < first:
+    wanted = []                                   # (container, name, rover filter or None)
+    for kind in KINDS:
+        sources = [(container_for(kind, rover), None)]
+        if rover:
+            sources.append((container_for(kind, None), {rover, None} if legacy else {rover}))
+        own = set()
+        for container, only in sources:
+            try:
+                names = store.list_names(container, suffix=".json")
+            except FileNotFoundError:
                 continue
-            wanted.append((container, name))
+            for name in names:
+                m = re.match(r"^(\d{8})", name)
+                if m and m.group(1) < first:
+                    continue
+                if only is None:
+                    own.add(name)
+                elif name in own:
+                    continue                      # the rover's own copy wins
+                wanted.append((container, name, only))
 
     def read(item):
+        container, name, only = item
         try:
-            return store.read_json(*item)
+            row = store.read_json(container, name)
         except (FileNotFoundError, ValueError):
             return None
+        if only is not None and (not isinstance(row, dict) or row.get("rover") not in only):
+            return None
+        return row
     with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
         return [r for r in pool.map(read, wanted) if isinstance(r, dict)]
 
@@ -227,10 +260,13 @@ def register_hw_rollup_routes(app, store, require_secret,
             row.pop("open", None)                 # a closed copy has no `open` key at all
         row["stored_at"] = time.time()
         row["rover"] = rover
-        container = CONTAINER + rollup.kind
+        # 3.380.K: a rover's own container, so 100 rovers each keep their
+        # own day; the walks secret (no rover) keeps the pre-fleet one.
+        container = container_for(rollup.kind, rover)
         try:
             # 3.380.G: one rover may not replace another's rollup. A row from
-            # before the fleet names no rover and may be replaced.
+            # before the fleet names no rover and may be replaced. Since K
+            # only the pre-fleet containers can hold another rover's row.
             try:
                 held = store.read_json(container, name)
             except Exception as e:                # noqa: BLE001 -- review: an S3 read error is the store's
@@ -243,18 +279,23 @@ def register_hw_rollup_routes(app, store, require_secret,
         return {"stored": f"{container}/{name}"}
 
     @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
-    def get_trends(days: int = Query(14, ge=1, le=90)):
+    def get_trends(days: int = Query(14, ge=1, le=90),
+                   rover: Optional[str] = Query(None, max_length=32),
+                   legacy: bool = False):
         """3.367: the window's days, missions, weeks, KPIs and flags
-        (`control/hw_trends.py`), for the Lab console's Board health tab."""
+        (`control/hw_trends.py`), for the Lab console's Board health tab.
+        3.380.K: `rover` picks one rover's rollups (`read_window`)."""
+        if rover is not None:
+            check_rover(rover)
         now = time.time()
-        rollups = _read_or_503(now, days)
+        rollups = _read_or_503(now, days, rover, legacy)
         return JSONResponse(hw_trends.trends(rollups, now, days))
 
-    def _read_or_503(now, days):
+    def _read_or_503(now, days, rover=None, legacy=False):
         # The baseline days too (hw_trends.BASELINE_DAYS). Any store failure,
         # botocore's included, is the store's: 503, never a bare 500.
         try:
-            return read_window(store, now, days + hw_trends.BASELINE_DAYS)
+            return read_window(store, now, days + hw_trends.BASELINE_DAYS, rover=rover, legacy=legacy)
         except Exception as e:                    # noqa: BLE001 -- named in the answer
             raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
 
