@@ -123,6 +123,7 @@ REQUEUE_S = 6 * 3600.0
 SNAPSHOT_EVERY_S = 24 * 3600.0
 SNAPSHOT_RETRY_S = 15 * 60.0                            # after an outage on a snapshot
 STATUS_EVERY_S = 600.0                                  # 3.380.K: an unchanged status, again
+MAX_BOARD_LABEL = 64                                    # fleet_routes.BoardStatus
 MANIFEST_FORMAT = 1
 # Presigned URLs live 900 s and S3 checks the expiry when a PUT starts: no
 # PUT is started past this much of a URL's life; the rest are asked again.
@@ -692,6 +693,7 @@ class Backup:
         self.status_posted: Optional[str] = None
         self.status_posted_at: Optional[float] = None
         self.status_error: Optional[str] = None
+        self.status_tried_at: Optional[float] = None
 
     def url(self, verb: str) -> str:
         return f"{self.api_url}/{verb}"
@@ -1123,8 +1125,16 @@ class Backup:
         if (same == self.status_posted and self.status_posted_at is not None
                 and 0 <= now - self.status_posted_at < STATUS_EVERY_S):
             return False
+        # In an outage (the pass failed too, and so did the last post) a post
+        # waits STATUS_EVERY_S, so a dead link does not add a timeout to
+        # every pass (review of K).
+        if (self.last_error and self.status_error and self.status_tried_at is not None
+                and 0 <= now - self.status_tried_at < STATUS_EVERY_S):
+            return False
+        self.status_tried_at = now
         try:
-            self.post(self.url("status"), self.token, status)
+            # The roots' local paths stay on the board (review of K).
+            self.post(self.url("status"), self.token, {k: v for k, v in status.items() if k != "roots"})
         except (Transport, Refused) as e:
             self.status_error = str(e)[:300]
             print(f"backup: status: {self.status_error}", file=sys.stderr, flush=True)
@@ -1230,6 +1240,10 @@ def main(argv=None) -> int:
         ap.error("at least one --root")
     if len({r.label for r in roots}) != len(roots):
         ap.error("each --root label once")
+    # The status route's limit (control/fleet_routes.BoardStatus): past it
+    # every status post would be refused (review of K).
+    if len(a.board) > MAX_BOARD_LABEL:
+        ap.error(f"--board is at most {MAX_BOARD_LABEL} characters")
     token = read_token(a.rover_token)
     if not token:
         print(f"backup: no ROVER_TOKEN in {a.rover_token}: files are scanned and kept pending"

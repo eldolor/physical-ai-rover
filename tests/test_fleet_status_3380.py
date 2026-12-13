@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from control import fleet_retention as fret
 from control import fleet_routes as fr
 from control.walk_store import S3WalkStore
-from tests.test_board_backup_3380 import FakeCloud, _backup, _write
+from tests.test_board_backup_3380 import FakeCloud, _backup, _dead_url, _write
 from tests.test_fleet_identity_3380 import ADMIN, WALKS, FakeS3, _admin, _enrol
 from tests.test_hw_trends_3367 import _m, day, mission
 from tools.jetson import backup as bk
@@ -51,8 +51,7 @@ def _status(i=0, **over):
     st = {"board": "jetson", "at": 1796774400.0 + i,
           "counts": {s: {"files": 0, "bytes": 0} for s in STATES},
           "last_ok": 1796774000.0 + i, "last_error": None,
-          "snapshot": {"at": 1796770000.0 + i, "date": "2026-12-09", "error": None},
-          "roots": {"recordings": "/home/picar/recordings"}}
+          "snapshot": {"at": 1796770000.0 + i, "date": "2026-12-09", "error": None}}
     st["counts"]["pending"] = {"files": i, "bytes": i * 1000}
     st["counts"]["rejected"] = {"files": i % 3, "bytes": (i % 3) * 7}
     st["counts"]["archived"] = {"files": i % 7, "bytes": (i % 7) * 11}
@@ -133,8 +132,9 @@ def test_bar_1_the_board_posts_its_status_after_a_pass(tmp_path, cloud):
     assert held["rover"] == "jetson" and held["received_at"] > 0
     assert held["status"]["counts"]["sent"] == {"files": 3, "bytes": local["counts"]["sent"]["bytes"]}
     assert set(held["status"]["counts"]) == set(STATES)
-    mine = {k: v for k, v in local.items() if k not in ("at", "post")}
+    mine = {k: v for k, v in local.items() if k not in ("at", "post", "roots")}
     assert {k: v for k, v in held["status"].items() if k != "at"} == mine
+    assert "roots" in local and "roots" not in held["status"]      # local paths stay on the board
     assert local["post"] == {"at": clock.t, "error": None}
     assert held["status"]["snapshot"]["date"] and isinstance(held["status"]["snapshot"]["at"], float)
     # Unchanged: again only after STATUS_EVERY_S.
@@ -188,6 +188,33 @@ def test_bar_1_a_failed_status_post_never_stops_a_pass(tmp_path, cloud, fault):
     clock.t += 1
     b.run(once=True)
     assert "fleet/jetson/status.json" in cloud.s3.objects and b.status_error is None
+
+
+def test_bar_1_in_an_outage_a_status_post_waits_status_every_s(tmp_path):
+    """Review of K: a dead link does not add a timeout to every pass."""
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a" * 100)
+    clock = _Clock(time.time())
+    b = _backup(tmp_path, _dead_url(), "rvr_" + "A" * 43, clock=clock)
+    tried = []
+    real = b.post
+
+    def post(url, token, body, *a, **k):
+        if url.endswith("/status"):
+            tried.append(clock.t)
+        return real(url, token, body, *a, **k)
+    b.post = post
+    for _ in range(12):                            # 11 min of passes a minute apart
+        b.run(once=True)
+        clock.t += 60
+    assert len(tried) == 2 and tried[1] - tried[0] >= bk.STATUS_EVERY_S
+    assert b.last_error and b.status_error
+
+
+def test_bar_1_the_board_refuses_a_label_the_route_would_refuse(tmp_path):
+    with pytest.raises(SystemExit):
+        bk.main(["--api", "http://127.0.0.1:9/metrics/board-backup", "--state", str(tmp_path / "s"),
+                 "--rover-token", str(tmp_path / "none"), "--once",
+                 "--board", "b" * 65, "--root", f"recordings={tmp_path}"])
 
 
 def test_bar_1_no_token_posts_nothing(tmp_path, cloud):
@@ -279,6 +306,25 @@ def test_bar_2_a_rover_that_never_posted_and_damaged_objects(svc):
     assert bp["last_backup"]["snapshot_date"] is not None      # the listing still says which day
 
 
+def test_bar_2_a_nan_or_infinity_in_a_stored_object_lists_as_null(svc):
+    """Review of K: `json.loads` reads NaN, which the answer cannot carry."""
+    client, s3 = svc
+    tok = _enrol(client, "r1")
+    assert _post_status(client, tok, _status(4)).status_code == 200
+    _snapshot_for(client, s3, "r1", tok, 1)
+    s3.objects["fleet/r1/retention.json"] = b'{"date": "2026-12-13", "freed": NaN, "at": Infinity, "done": true}'
+    (ptr,) = [k for k in s3.objects if k.startswith("fleet/r1/snapshots/")]
+    s3.objects[ptr] = s3.objects[ptr].replace(b'"files": 2', b'"files": -Infinity')
+    held = json.loads(s3.objects["fleet/r1/status.json"])
+    held["status"]["counts"]["pending"] = {"files": float("inf"), "bytes": float("nan")}
+    s3.objects["fleet/r1/status.json"] = json.dumps(held).encode()
+    r = _rovers(client)
+    assert r.status_code == 200, r.text
+    (row,) = r.json()["rovers"]
+    assert row["retention"]["freed"] is None and row["retention"]["at"] is None
+    assert row["snapshot"]["files"] is None and row["pending"] == {"files": 0, "bytes": 0}
+
+
 def test_bar_2_past_the_budget_the_rest_list_as_unread(svc, monkeypatch):
     client, s3 = svc
     for i in range(20):
@@ -289,6 +335,30 @@ def test_bar_2_past_the_budget_the_rest_list_as_unread(svc, monkeypatch):
     out = r.json()
     assert out["count"] == 20 and out["unread"] == 20
     assert all(row == {"rover": row["rover"], "unread": True} for row in out["rovers"])
+
+
+def test_bar_2_a_hung_read_lists_its_rover_unread_and_the_rest_answer(svc, monkeypatch):
+    """Review of K: a read running when the budget ends is not waited for."""
+    client, s3 = svc
+    toks = {f"r{i}": _enrol(client, f"r{i}") for i in range(5)}
+    for i, (r, t) in enumerate(toks.items()):
+        assert _post_status(client, t, _status(i)).status_code == 200
+    real = s3.get_object
+
+    def slow(**kw):
+        if kw["Key"] == "fleet/r3/status.json":
+            time.sleep(3.0)
+        return real(**kw)
+    s3.get_object = slow
+    monkeypatch.setattr(fr, "LIST_BUDGET_S", 0.5)
+    monkeypatch.setattr(fr, "LIST_GRACE_S", 0.2)
+    t0 = time.monotonic()
+    r = _rovers(client)
+    took = time.monotonic() - t0
+    assert r.status_code == 200 and took < 2.0, took
+    rows = {row["rover"]: row for row in r.json()["rovers"]}
+    assert rows["r3"] == {"rover": "r3", "unread": True}
+    assert all(rows[f"r{i}"]["pending"]["files"] == i for i in (0, 1, 2, 4))
 
 
 def test_bar_2_an_unreadable_registry_is_503(svc):
@@ -385,7 +455,7 @@ def test_bar_3_revoked_and_reenrolled_rovers(svc):
     {"board": "b" * 65},
     {"snapshot": {"at": None, "date": "2026-12-9", "error": None}},
     {"snapshot": {"at": None, "date": None, "error": None, "rover": "r2"}},
-    {"roots": {f"r{i}": "/x" for i in range(33)}},
+    {"roots": {"recordings": "/home/picar/recordings"}},
     {"at": None},
 ])
 def test_bar_3_a_malformed_status_is_422_and_stores_nothing(svc, bad):
@@ -398,8 +468,8 @@ def test_bar_3_a_malformed_status_is_422_and_stores_nothing(svc, bad):
 def test_bar_3_a_status_over_16_kb_or_not_json_is_refused(svc):
     client, s3 = svc
     tok = _enrol(client, "r1")
-    big = _status(1, roots={"recordings": "/x" * 9000})
-    assert _post_status(client, tok, big).status_code == 413
+    big = json.dumps(_status(1))[:-1] + ', "pad": "' + "x" * 17000 + '"}'
+    assert _post_status(client, tok, None, raw=big.encode()).status_code == 413
     assert _post_status(client, tok, None, raw=b"{cut").status_code == 400
     assert _post_status(client, "", _status(1)).status_code == 401
     assert "fleet/r1/status.json" not in s3.objects
@@ -467,13 +537,15 @@ def test_bar_4_pre_fleet_rollups_read_as_before_and_merge_for_their_rover(svc):
     tok = _enrol(client, "jetson")
     assert _post_rollup(client, tok, day(today, now - 3600, **{"temp.tj": _m(30, 63, 35, 10, 1, 2)})).json() == {
         "stored": f"metrics-hw-day.jetson/{today}.json"}
-    assert _trends(client, days=7) == before                # no rover: exactly as before
     only = _trends(client, rover="jetson", days=7)
     assert [d["id"] for d in only["days"]] == [today]       # rows naming no rover stay out
     both = _trends(client, rover="jetson", legacy="true", days=7)
     hi = {d["id"]: d["metrics"]["temp.tj"]["hi"] for d in both["days"]}
     assert hi == {today: 63, yday: 61}                      # the rover's copy wins its name
     assert all(d.get("parts", 1) == 1 for d in both["days"])
+    # Review of K: no rover is the Jetson's with the pre-fleet rows, so the
+    # Board health tab and the summaries keep showing it across the enrol.
+    assert _trends(client, days=7) == both
     other = _trends(client, rover="r2", legacy="true", days=7)
     assert sorted(d["id"] for d in other["days"]) == sorted([yday, today])   # legacy=true is the owner's word
 
@@ -489,3 +561,4 @@ def test_bar_4_a_pre_fleet_row_a_rover_stored_reads_as_its_own(svc):
     assert [d["id"] for d in _trends(client, rover="r9", days=7)["days"]] == [today]
     assert _trends(client, rover="r8", days=7)["days"] == []
     assert _trends(client, rover="r8", legacy="true", days=7)["days"] == []
+    assert _trends(client, days=7)["days"] == []            # not the Jetson's either

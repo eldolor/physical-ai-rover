@@ -32,7 +32,10 @@ and, since 3.380.K, per rover:
 So 100 rovers each post their own day's rollup under the same name, and a
 trends read lists one rover's names, not the fleet's. A rover id never
 holds a `.`, so a container names one rover. The pre-fleet containers stay
-where they are and read as before.
+where they are. A read that names no rover is `LEGACY_ROVER`'s with the
+pre-fleet rows (review of K): the one board before the fleet is enrolled
+as `jetson` (3.380.E), so the Board health tab and the summaries, which
+name no rover, keep showing it across the enrol.
 
 The `metrics-` prefix keeps them out of the walks listing (`walk_store.py`'s
 filter) and no walk may take it. A rollup posted twice (a retry after a lost
@@ -135,6 +138,9 @@ def object_name(rid: str, part: int = 1) -> str:
 READ_WORKERS = 16
 OPEN_SUFFIX = ".open.json"      # 3.367.G
 KINDS = ("day", "mission")
+# The rover the pre-fleet rollups belong to: the one board, enrolled as
+# `jetson` by 3.380.E. A read naming no rover is this rover's, with them.
+LEGACY_ROVER = "jetson"
 
 
 def container_for(kind: str, rover: Optional[str]) -> str:
@@ -155,17 +161,18 @@ def read_window(store, now: float, days: int, rover: Optional[str] = None,
     so older objects are never fetched; any other name is read and left to
     `hw_trends` to place.
 
-    3.380.K: with no `rover`, the pre-fleet containers, as before. With one,
-    that rover's containers, plus the pre-fleet rows that name it, plus,
-    with `legacy`, the pre-fleet rows that name no rover (the one board
-    before the fleet). A name held in both is the rover's copy: `hw_trends`
-    combines a day's parts, so a copy read twice would count twice."""
+    3.380.K: one rover's containers, plus the pre-fleet rows that name it,
+    plus, with `legacy`, the pre-fleet rows that name no rover (the one
+    board before the fleet). With no `rover`, LEGACY_ROVER with `legacy`.
+    A name held in both is the rover's copy: `hw_trends` combines a day's
+    parts, so a copy read twice would count twice."""
+    if rover is None:
+        rover, legacy = LEGACY_ROVER, True
     first = _first_day(now, days)
     wanted = []                                   # (container, name, rover filter or None)
     for kind in KINDS:
-        sources = [(container_for(kind, rover), None)]
-        if rover:
-            sources.append((container_for(kind, None), {rover, None} if legacy else {rover}))
+        sources = [(container_for(kind, rover), None),
+                   (container_for(kind, None), {rover, None} if legacy else {rover})]
         own = set()
         for container, only in sources:
             try:
@@ -284,7 +291,8 @@ def register_hw_rollup_routes(app, store, require_secret,
                    legacy: bool = False):
         """3.367: the window's days, missions, weeks, KPIs and flags
         (`control/hw_trends.py`), for the Lab console's Board health tab.
-        3.380.K: `rover` picks one rover's rollups (`read_window`)."""
+        3.380.K: `rover` picks one rover's rollups (`read_window`); none
+        is LEGACY_ROVER's with the pre-fleet rows."""
         if rover is not None:
             check_rover(rover)
         now = time.time()

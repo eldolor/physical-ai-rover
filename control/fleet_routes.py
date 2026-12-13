@@ -53,15 +53,18 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import wait as wait_futures
 from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr, ValidationError
 
@@ -88,6 +91,7 @@ STATES = ("pending", "sent", "rejected", "gone", "archived")   # tools/jetson/ba
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 LIST_BUDGET_S = 10.0     # inside the HTTP API's 30 s; the rovers left list as `unread`
 LIST_WORKERS = 16
+LIST_GRACE_S = 2.0       # past the budget, for reads already running
 MAX_ROVERS_LISTED = 1000
 
 
@@ -386,8 +390,9 @@ class SnapshotStatus(BaseModel):
 
 
 class BoardStatus(BaseModel):
-    """What `tools/jetson/backup.py`'s `Backup.status()` posts after a pass.
-    Extra keys are refused: the rover is the token's, never the body's."""
+    """What `tools/jetson/backup.py`'s `Backup.status()` posts after a pass,
+    without its local `roots` (paths on the board; review of K). Extra keys
+    are refused: the rover is the token's, never the body's."""
     model_config = {"extra": "forbid"}
     board: str = Field(max_length=64)
     at: float = Field(allow_inf_nan=False)
@@ -395,7 +400,6 @@ class BoardStatus(BaseModel):
     last_ok: Optional[float] = Field(default=None, allow_inf_nan=False)
     last_error: Optional[str] = Field(default=None, max_length=400)
     snapshot: SnapshotStatus = SnapshotStatus()
-    roots: dict[str, str] = Field(default={}, max_length=32)
 
 
 def status_key(rover: str) -> str:
@@ -403,7 +407,11 @@ def status_key(rover: str) -> str:
 
 
 def _num(v) -> Optional[float]:
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    """A finite number, else None: `json.loads` reads NaN and Infinity, which
+    the answer cannot carry (review of K: one such object 500'd the list)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return v if math.isfinite(v) else None
 
 
 def _count(counts: dict, state: str) -> dict:
@@ -417,10 +425,23 @@ def _str(v, n: int = 400) -> Optional[str]:
     return v[:n] if isinstance(v, str) else None
 
 
-def fleet_row(registry, rover: str) -> dict:
+class _Late(Exception):
+    pass
+
+
+def fleet_row(registry, rover: str, deadline: Optional[float] = None) -> dict:
     """One rover's line in the fleet list, from five reads: its record, its
     status post, its retention state, its snapshot listing and the latest
-    pointer. A read that fails names itself in `errors`; the rest still list."""
+    pointer. A read that fails names itself in `errors`; the rest still list.
+    Past `deadline` (time.monotonic) no further read starts: the row is
+    `unread` (review of K)."""
+    try:
+        return _fleet_row(registry, rover, deadline)
+    except _Late:
+        return {"rover": rover, "unread": True}
+
+
+def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
     row = {"rover": rover, "active": False, "enrolled_at": None, "revoked_at": None,
            "last_backup": {"snapshot_date": None, "snapshot_at": None, "sent_at": None},
            "pending": _count({}, "pending"), "rejected": _count({}, "rejected"),
@@ -428,7 +449,12 @@ def fleet_row(registry, rover: str) -> dict:
            "last_error": None, "status": None, "snapshot": None, "retention": None, "errors": {}}
     prefix = rover_prefix(rover)
 
+    def late():
+        if deadline is not None and time.monotonic() > deadline:
+            raise _Late()
+
     def read(what, key):
+        late()
         try:
             return registry.get(key)
         except FleetError as e:
@@ -465,6 +491,7 @@ def fleet_row(registry, rover: str) -> dict:
                                       "rewritten", "forgotten", "error")}
         row["retention"]["done"] = ret.get("done") is True
 
+    late()
     try:
         snaps = [k for k in registry.keys(f"{prefix}{SNAPSHOTS}/", limit=100_000)
                  if k.endswith(".json") and DATE_RE.fullmatch(k.rsplit("/", 1)[-1][:-5])]
@@ -501,15 +528,22 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
     names = names[:MAX_ROVERS_LISTED]
 
     def one(rover):
-        if time.monotonic() > deadline:
-            return {"rover": rover, "unread": True}
         try:
-            return fleet_row(registry, rover)
+            return fleet_row(registry, rover, deadline)
         except Exception as e:                         # noqa: BLE001 -- one rover never hides the rest
             return {"rover": rover, "unread": True, "errors": {"row": type(e).__name__}}
 
-    with ThreadPoolExecutor(max_workers=LIST_WORKERS) as pool:
-        rows = list(pool.map(one, names))
+    # A read already running when the budget ends is not waited for past a
+    # grace (review of K: one hung S3 call held the answer past the gateway's
+    # 30 s); its row lists as unread and the thread is left to finish.
+    pool = ThreadPoolExecutor(max_workers=LIST_WORKERS)
+    try:
+        futures = [pool.submit(one, r) for r in names]
+        wait_futures(futures, timeout=max(0.0, deadline - time.monotonic()) + LIST_GRACE_S)
+        rows = [f.result() if f.done() else {"rover": r, "unread": True}
+                for f, r in zip(futures, names)]
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return {"at": time.time(), "count": len(rows), "unread": sum(bool(r.get("unread")) for r in rows),
             "truncated": truncated, "rovers": rows}
 
@@ -542,8 +576,11 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
         except ValidationError as e:
             raise HTTPException(422, f"not a status: {e.error_count()} error(s)")
         key = status_key(rover)
+        reg = _reg()
         try:
-            _reg().put(key, {"rover": rover, "received_at": time.time(), "status": st.model_dump()})
+            # The store is blocking I/O: off the event loop (review of K).
+            await run_in_threadpool(reg.put, key, {"rover": rover, "received_at": time.time(),
+                                                   "status": st.model_dump()})
         except FleetError as e:
             raise HTTPException(503, f"status store unwritable: {e}")
         return {"stored": key}
