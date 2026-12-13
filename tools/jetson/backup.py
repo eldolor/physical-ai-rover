@@ -25,17 +25,25 @@ file is tried again at start and every 6 h.
 
 Snapshots: once a day the board stores a manifest (gzip, JSON lines: a
 header with the worktree's git revision and the count of files not yet
-sent, then `[path, sha256, size, mtime_ns, mode]` for every `sent` file) as
-a blob, then asks the service to record it as that day's snapshot. The
-service names it by its own UTC date. A snapshot is taken every day,
-backlog or not.
+sent, then `[path, sha256, size, mtime_ns, mode]` for every `sent` file,
+with a sixth element `"archived"` for a freed one) as a blob, then asks the
+service to record it as that day's snapshot. The service names it by its
+own UTC date. A snapshot is taken every day, backlog or not.
+
+Freeing (3.380.F): in a root marked `free` (or `free=GLOB`), a file is
+deleted from the board 30 days after it was sent, by the board's clock and
+by the service's dates between the first snapshot that named it and the
+latest, and only while the latest recorded snapshot (from the last 6 h)
+names it, after its bytes hash to the stored blob once more. Its row is
+`archived`: a scan does not call it gone, and every later manifest names
+it, so a recording outlives its local copy.
 
 Never sent: symlinks, sockets and other non-regular files, anything under
 a dot-directory, a dot-file (except in a root marked `dotfiles`, for the
 rotated service logs), any name that looks like a secret, a file over 5 GB
 (`rejected`, one PUT's limit), and in a root marked `nosecrets` (the
 systemd drop-ins) any file that assigns a secret-looking variable. The
-uploader never deletes or changes a local file.
+uploader never changes a local file, and deletes one only when freeing it.
 
 Standard library only, like `hw_metrics`: it runs under the system
 python3 as its own unit (`picar-backup`), so it keeps forwarding while the
@@ -53,6 +61,7 @@ stack is down.
 from __future__ import annotations
 
 import argparse
+import datetime
 import fnmatch
 import gzip
 import hashlib
@@ -114,8 +123,25 @@ MANIFEST_FORMAT = 1
 URL_MARGIN_S = 300.0
 MIN_FRESH_S = 60.0
 
+# 3.380.F: freeing. A file is deleted from the board FREE_AFTER_S after it
+# was sent, and only once the latest recorded snapshot names it, so S3 holds
+# it first (decision 3). Freeing runs after a snapshot is recorded, for at
+# most FREE_WINDOW_S after it (a snapshot that old may not be kept), and
+# hashes at most FREE_BUDGET_S a pass.
+FREE_AFTER_S = 30 * 86400.0
+FREE_AFTER_DAYS = 30
+FREE_WINDOW_S = 6 * 3600.0
+FREE_BUDGET_S = 60.0
+
 PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
-MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER")
+# 3.380.F: freed from the board after it was stored; named in every later
+# manifest, marked "archived", so a recording outlives its local copy.
+ARCHIVED = "archived"
+STATES = (PENDING, SENT, REJECTED, GONE, ARCHIVED)
+# The rows a manifest names (one parameter: GONE).
+MANIFEST_WHERE = "state != ? AND sent_sha IS NOT NULL"
+MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER",
+            "named_sha TEXT", "named_first TEXT")
 
 
 class Transport(Exception):
@@ -145,17 +171,21 @@ class Root:
     """A directory to back up, its label (the first segment of every remote
     path) and its options: `dotfiles` keeps dot-files (`_` replaces the dot),
     `only=GLOB` keeps only top-level names matching GLOB, `nosecrets` refuses
-    a file whose text assigns a secret-looking variable."""
+    a file whose text assigns a secret-looking variable, and `free` (the
+    whole root) or `free=GLOB` (top-level names matching GLOB, repeatable)
+    lets the board delete a stored file after FREE_AFTER_S (3.380.F). A
+    root frees nothing unless it says so."""
 
     def __init__(self, spec: str):
         label, _, rest = spec.partition("=")
         path, _, opts = rest.partition(":")
         if not SEGMENT_RE.fullmatch(label) or not path or ".." in label or SECRET_RE.search(label):
-            raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,nosecrets], got {spec!r}")
+            raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free[=GLOB]], got {spec!r}")
         self.label = label
         self.path = os.path.abspath(os.path.expanduser(path))
-        self.dotfiles = self.nosecrets = False
+        self.dotfiles = self.nosecrets = self.free = False
         self.only: Optional[str] = None
+        self.free_globs: list = []
         for opt in filter(None, opts.split(",")):
             if opt == "dotfiles":
                 self.dotfiles = True
@@ -163,8 +193,25 @@ class Root:
                 self.nosecrets = True
             elif opt.startswith("only=") and len(opt) > 5:
                 self.only = opt[5:]
+            elif opt == "free":
+                self.free = True
+            elif opt.startswith("free=") and len(opt) > 5:
+                self.free_globs.append(opt[5:])
             else:
                 raise ValueError(f"--root {label}: unknown option {opt!r}")
+
+    def frees(self, local: str) -> bool:
+        """May the board delete `local` once it is stored? Only a path under
+        this root's current path, and only when the root frees it."""
+        if not (self.free or self.free_globs):
+            return False
+        rel = os.path.relpath(local, self.path)
+        if rel.startswith(os.pardir) or os.path.isabs(rel) or rel == os.curdir:
+            return False                           # moved roots: never outside the current one
+        if self.free:
+            return True
+        top = rel.split(os.sep, 1)[0]
+        return any(fnmatch.fnmatchcase(top, g) for g in self.free_globs)
 
 
 def remote_name(name: str, dotfiles: bool) -> Optional[str]:
@@ -265,8 +312,9 @@ class Ledger:
     state, and `sent` is committed only after S3's 200 or the service's
     `have`."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, clock: Callable = time.time):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        self.clock = clock                         # sent_at: what FREE_AFTER_S counts from
         self.db = sqlite3.connect(path)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("""CREATE TABLE IF NOT EXISTS files (
@@ -316,6 +364,13 @@ class Ledger:
         pending). A file back with the same size and mtime keeps its hash."""
         row = self.get(remote)
         if row and row[0] == local and row[1] == size and row[2] == mtime_ns:
+            if row[4] == ARCHIVED:
+                # Freed, and back with the size and mtime it was stored with
+                # (a restore with --archived): sent again, and kept another
+                # FREE_AFTER_S rather than freed at the next pass.
+                self.db.execute("UPDATE files SET state=?, reason=NULL, mode=?, sent_at=? WHERE remote=?",
+                                (SENT, mode, self.clock(), remote))
+                return False
             if row[4] != GONE:
                 if row[5] != mode:
                     self.db.execute("UPDATE files SET mode=? WHERE remote=?", (mode, remote))
@@ -332,11 +387,12 @@ class Ledger:
         return True
 
     def known(self, label: str) -> set:
-        """Remote paths under `label/` the ledger holds as not gone. ('0'
-        follows '/' in every collation sqlite uses for TEXT.)"""
+        """Remote paths under `label/` the ledger expects on the board: not
+        gone, and not archived (freed on purpose, so its absence is no
+        deletion). ('0' follows '/' in every collation sqlite uses for TEXT.)"""
         return {r[0] for r in self.db.execute(
-            "SELECT remote FROM files WHERE remote >= ? AND remote < ? AND state != ?",
-            (label + "/", label + "0", GONE))}
+            "SELECT remote FROM files WHERE remote >= ? AND remote < ? AND state NOT IN (?, ?)",
+            (label + "/", label + "0", GONE, ARCHIVED))}
 
     def mark_gone(self, remotes, reason: str) -> None:
         self.db.executemany("UPDATE files SET state=?, reason=? WHERE remote=?",
@@ -363,7 +419,7 @@ class Ledger:
             size=COALESCE(?, size), mtime_ns=COALESCE(?, mtime_ns),
             sent_at=CASE WHEN ?='sent' THEN ? ELSE sent_at END,
             tries=CASE WHEN ?='pending' THEN tries+1 ELSE tries END WHERE remote=?""",
-                        (state, reason, sha256, size, mtime_ns, state, time.time(), state, remote))
+                        (state, reason, sha256, size, mtime_ns, state, self.clock(), state, remote))
         if state == SENT:
             self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
                             "sent_mode=mode WHERE remote=?", (remote,))
@@ -387,6 +443,13 @@ class Ledger:
             n = self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
                                 (sha, PENDING)).rowcount
             out, waiting = out + n, waiting + n
+            # A freed file whose blob is gone (forgotten by its owner, 3.380.J):
+            # no copy is left to send, so it leaves the ledger's manifest as
+            # gone, or every later snapshot would be refused.
+            out += self.db.execute("""UPDATE files SET state=?, reason=?, sent_sha=NULL, named_sha=NULL,
+                named_first=NULL WHERE sent_sha=? AND state=?""",
+                                   (GONE, "archived, and the service no longer holds its blob", sha,
+                                    ARCHIVED)).rowcount
             out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,)).rowcount
         self.db.commit()
         return out, waiting
@@ -395,10 +458,35 @@ class Ledger:
         return self.db.execute("SELECT COUNT(*) FROM files WHERE state=?", (PENDING,)).fetchone()[0]
 
     def sent_rows(self) -> Iterator[tuple]:
-        """Every file's last stored version, the files still on the board:
-        a file changed since is named as it was until the change is stored."""
-        return self.db.execute("""SELECT remote, sent_sha, sent_size, sent_mtime_ns, COALESCE(sent_mode, mode)
-            FROM files WHERE state != ? AND sent_sha IS NOT NULL ORDER BY remote""", (GONE,))
+        """Every file's last stored version, the files still on the board and
+        the ones freed from it (the last element True): a file changed since
+        is named as it was until the change is stored. MANIFEST_WHERE is the
+        set `named()` marks once the manifest is recorded."""
+        return self.db.execute(f"""SELECT remote, sent_sha, sent_size, sent_mtime_ns, COALESCE(sent_mode, mode),
+            state = ? FROM files WHERE {MANIFEST_WHERE} ORDER BY remote""", (ARCHIVED, GONE))
+
+    def named(self, date: str) -> None:
+        """The manifest just recorded as the snapshot of service date `date`
+        names every row in MANIFEST_WHERE, each at its sent_sha: record that,
+        and the date it was first named at that version. A row out of it is
+        named by no current snapshot. Nothing changes the ledger between the
+        manifest's writing and this call (one thread; `snapshot()`)."""
+        self.db.execute(f"""UPDATE files SET
+            named_first = CASE WHEN named_sha IS sent_sha AND named_first IS NOT NULL THEN named_first ELSE ? END,
+            named_sha = sent_sha WHERE {MANIFEST_WHERE}""", (date, GONE))
+        self.db.execute(f"""UPDATE files SET named_sha=NULL, named_first=NULL
+            WHERE named_sha IS NOT NULL AND NOT ({MANIFEST_WHERE})""", (GONE,))
+        self.db.commit()
+
+    def freeable(self, sent_before: float, named_by: str):
+        """Rows that may be freed, oldest first: sent and unchanged since,
+        stored before `sent_before` (board clock), named by the latest
+        snapshot at that version since service date `named_by` or earlier."""
+        return self.db.execute("""SELECT remote, local, sent_sha, sent_size, sent_mtime_ns FROM files
+            WHERE state=? AND sha256 IS sent_sha AND named_sha IS sent_sha AND sent_sha IS NOT NULL
+            AND size=sent_size AND mtime_ns=sent_mtime_ns
+            AND sent_at IS NOT NULL AND sent_at <= ? AND named_first IS NOT NULL AND named_first <= ?
+            ORDER BY sent_at, remote""", (SENT, sent_before, named_by)).fetchall()
 
     def unsent(self) -> dict:
         n, b = self.db.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM files WHERE state IN (?, ?)",
@@ -421,7 +509,7 @@ class Ledger:
         self.db.commit()
 
     def counts(self) -> dict:
-        out = {s: {"files": 0, "bytes": 0} for s in (PENDING, SENT, REJECTED, GONE)}
+        out = {s: {"files": 0, "bytes": 0} for s in STATES}
         for state, n, b in self.db.execute("SELECT state, COUNT(*), COALESCE(SUM(size), 0) FROM files GROUP BY state"):
             out[state] = {"files": n, "bytes": b}
         return out
@@ -524,7 +612,7 @@ class Backup:
         self.by_label = {r.label: r for r in roots}
         self.state_dir = os.path.expanduser(state_dir)
         os.makedirs(self.state_dir, exist_ok=True)
-        self.ledger = Ledger(os.path.join(self.state_dir, "ledger.sqlite3"))
+        self.ledger = Ledger(os.path.join(self.state_dir, "ledger.sqlite3"), clock=clock)
         self.api_url, self.token = api_url.rstrip("/"), token
         self.settle_s, self.rate_bps = settle_s, rate_bps
         self.post, self.put, self.clock = post, put, clock
@@ -722,9 +810,11 @@ class Backup:
         files = 0
         with open(path, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
             gz.write(json.dumps(header, sort_keys=True, separators=(",", ":")).encode() + b"\n")
-            for remote, sha, size, mtime_ns, mode in self.ledger.sent_rows():
-                gz.write(json.dumps([remote, sha, size, mtime_ns, 0o644 if mode is None else mode],
-                                    separators=(",", ":")).encode() + b"\n")
+            for remote, sha, size, mtime_ns, mode, archived in self.ledger.sent_rows():
+                row = [remote, sha, size, mtime_ns, 0o644 if mode is None else mode]
+                if archived:
+                    row.append(ARCHIVED)           # freed from the board (3.380.F)
+                gz.write(json.dumps(row, separators=(",", ":")).encode() + b"\n")
                 files += 1
         return {"files": files, "unsent": unsent}
 
@@ -772,12 +862,116 @@ class Backup:
                 os.remove(tmp)
             except OSError:
                 pass
+        self.ledger.named(out["date"])
         self.ledger.set_meta("snapshot_at", self.clock())
         self.ledger.set_meta("snapshot_date", out["date"])
+        self.ledger.set_meta("free_due", 1)        # 3.380.F: a pass may free what it names
         self.ledger.set_meta("snapshot_retry_at", None)
         self.ledger.set_meta("snapshot_wait_drain", None)
         self.snapshot_error = None
         return out
+
+    # ---------- freeing (3.380.F) ----------
+
+    def free_due(self) -> bool:
+        """After a recorded snapshot, until a pass finishes or FREE_WINDOW_S
+        (board clock) runs out: a snapshot older than that may already be
+        out of the kept set, so a file it names waits for the next one."""
+        if self.ledger.meta("free_due") is None:
+            return False
+        at = self.ledger.meta("snapshot_at")
+        if at is None or not 0 <= self.clock() - float(at) < FREE_WINDOW_S:
+            self.ledger.set_meta("free_due", None)
+            return False
+        return True
+
+    def free(self, budget_s: Optional[float] = None) -> int:
+        """Delete from the board every file its root frees that was sent
+        FREE_AFTER_S ago (board clock), first named at that version by a
+        snapshot FREE_AFTER_DAYS before the latest (service dates), and
+        named by the latest. Each is hashed again first: only bytes S3
+        holds are freed. The row is `archived` and committed before the
+        unlink, so a crash between leaves the file on the board (scan sends
+        it back to `sent`), never a freed file the ledger calls sent.
+        Answers how many were freed; clears free_due unless the budget ran
+        out first."""
+        date = self.ledger.meta("snapshot_date")
+        try:
+            latest = datetime.date.fromisoformat(date) if date else None
+        except ValueError:
+            latest = None
+        if latest is None:
+            self.ledger.set_meta("free_due", None)
+            return 0
+        named_by = (latest - datetime.timedelta(days=FREE_AFTER_DAYS)).isoformat()
+        end, freed = time.monotonic() + (FREE_BUDGET_S if budget_s is None else budget_s), 0
+        rows = self.ledger.freeable(self.clock() - FREE_AFTER_S, named_by)
+        for at in range(0, len(rows), BATCH):
+            verified, out_of_time = [], False
+            for remote, local, sha, size, mtime_ns in rows[at:at + BATCH]:
+                if time.monotonic() >= end:
+                    out_of_time = True             # the rest at the next pass
+                    break
+                if self._verify_free(remote, local, sha, size, mtime_ns):
+                    verified.append((remote, local, size, mtime_ns))
+            # Archived and committed before any unlink: a crash between
+            # leaves files on the board that the ledger calls archived, and
+            # the next scan calls them sent again; never the reverse.
+            self.ledger.db.executemany("UPDATE files SET state=?, reason=? WHERE remote=? AND state=?",
+                                       [(ARCHIVED, f"freed {date}, {FREE_AFTER_DAYS} days after it was stored",
+                                         remote, SENT) for remote, *_ in verified])
+            self.ledger.commit()
+            for remote, local, size, mtime_ns in verified:
+                try:
+                    st = os.lstat(local)
+                    if st.st_size != size or st.st_mtime_ns != mtime_ns:
+                        # Written since it was hashed: kept; the next scan
+                        # sees the change and sends it.
+                        self.ledger.db.execute("UPDATE files SET state=?, reason=? WHERE remote=?",
+                                               (SENT, "changed while it was being freed", remote))
+                        continue
+                    os.unlink(local)
+                except FileNotFoundError:
+                    pass                           # gone already: archived is still the truth in S3
+                except OSError as e:
+                    self.ledger.db.execute("UPDATE files SET state=?, reason=? WHERE remote=?",
+                                           (SENT, f"could not free: {e}"[:300], remote))
+                    continue
+                freed += 1
+            self.ledger.commit()
+            if out_of_time:
+                return freed
+        self.ledger.set_meta("free_due", None)
+        return freed
+
+    def _verify_free(self, remote: str, local: str, sha: str, size: int, mtime_ns: int) -> bool:
+        """May this row's file be deleted now? Its root frees it, it is the
+        regular file the ledger stored, its directory lets us unlink, and
+        its bytes hash to the stored blob. Other bytes behind the stored
+        size and mtime: kept, and pending again as a new version."""
+        root = self.by_label.get(remote.split("/", 1)[0])
+        if root is None or not root.frees(local):
+            return False
+        try:
+            st = os.lstat(local)
+        except OSError:
+            return False                           # the next scan sorts it out
+        if not stat.S_ISREG(st.st_mode) or st.st_size != size or st.st_mtime_ns != mtime_ns:
+            return False
+        if not os.access(os.path.dirname(local), os.W_OK | os.X_OK):
+            return False                           # read-only or root's: never hashed for nothing
+        try:
+            digest = sha256_of(local)
+            after = os.lstat(local)
+        except OSError:
+            return False
+        if after.st_size != size or after.st_mtime_ns != mtime_ns:
+            return False
+        if digest != sha:
+            self.ledger.db.execute("UPDATE files SET state=?, sha256=NULL, reason=?, tries=0 WHERE remote=?",
+                                   (PENDING, "its bytes differ from the stored blob", remote))
+            return False
+        return True
 
     def status(self) -> dict:
         return {"board": self.board, "at": self.clock(), "counts": self.ledger.counts(),
@@ -817,6 +1011,16 @@ class Backup:
                         pass
                 self.snapshot_error = f"{type(e).__name__}: {e}"[:300]
                 print(f"backup: snapshot: {self.snapshot_error}", file=sys.stderr, flush=True)
+            # 3.380.F: after a recorded snapshot, free what it names that is
+            # old enough. A local failure here never stops the uploader.
+            try:
+                if self.free_due():
+                    n = self.free()
+                    if n:
+                        print(f"backup: freed {n} files stored {FREE_AFTER_DAYS}+ days ago",
+                              file=sys.stderr, flush=True)
+            except (OSError, sqlite3.Error) as e:
+                print(f"backup: free: {type(e).__name__}: {e}"[:300], file=sys.stderr, flush=True)
             try:
                 self.write_status()
             except OSError:
@@ -841,7 +1045,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--board", default="jetson", help="a label for status.json; the rover is the token's")
     ap.add_argument("--root", action="append", default=[],
-                    help="LABEL=PATH[:dotfiles,only=GLOB,nosecrets], repeatable")
+                    help="LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free,free=GLOB], repeatable")
     ap.add_argument("--state", default="~/board-backup")
     ap.add_argument("--api", help="the walks API's board-backup base URL")
     # A unit installed before 3.380.H still passes these: accepted, so a
