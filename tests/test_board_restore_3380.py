@@ -355,6 +355,8 @@ def test_bar_1_and_2_a_2000_file_board_wiped_and_restored_is_identical_and_sends
     # The logs root's dot-files came back as dot-files.
     dots = [r for r in original if r.startswith("log-archive/") and os.path.basename(r).startswith(".")]
     assert len(dots) > 50 and all(r in after for r in dots)
+    print(f"bar 1: {len(original)} files, {sum(v[1] for v in original.values())} bytes, {len(dots)} dot-files, "
+          f"{len(EXTRAS)} extras aside")
     out = capsys.readouterr().out
     assert "1990 written" not in out and "2000 written" in out
 
@@ -1265,8 +1267,28 @@ def test_one_failed_refetch_fails_the_batch_once_not_each_file():
 
     u = rs.Urls(Api(), ["a", "b", "c"])
     assert u.get("a") == "u-a"
-    u.at -= rs.URL_FRESH_S + 1
+    u.at -= rs.URL_LIFE_S                                  # the old URLs are dead too
     for s in "abc":
         with pytest.raises(rs.RestoreError):
             u.get(s)
     assert len(calls) == 2
+
+
+def test_a_failed_refetch_uses_the_old_urls_while_they_still_live():
+    calls = []
+
+    class Api:
+        def fetch(self, shas):
+            calls.append(1)
+            if len(calls) > 1:
+                raise rs.RestoreError("fetch: 503")
+            return {s: f"u-{s}" for s in shas}
+
+    u = rs.Urls(Api(), ["a"])
+    u.at -= rs.URL_FRESH_S + 1                             # 601 s old: stale, still alive
+    assert u.get("a") == "u-a" and u.error is None
+
+
+def test_an_empty_or_numeric_user_is_read_as_systemd_reads_it(tmp_path):
+    assert rs.uploader_ids(str(tmp_path), "")[0] == 0
+    assert rs.uploader_ids(str(tmp_path), "65534")[0] == 65534

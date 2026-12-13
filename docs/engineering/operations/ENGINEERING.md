@@ -719,8 +719,8 @@ fetched 100 hashes a call (`POST .../fetch`) and 4 at a time into
 `<root>/.restore-parts/` (a dot-directory, which the uploader never
 enters; a link or a file planted there is moved aside first, and a link
 there is never followed), with the batch's URLs asked for again, once for all threads, when they
-are past 600 s of their 900 (a refetch that fails fails the rest of that
-batch at once) (`URL_FRESH_S`: a batch can wait behind large
+are past 600 s of their 900 (a refetch that fails falls back to the old
+URLs while they have 120 s left, then fails the rest of that batch at once) (`URL_FRESH_S`: a batch can wait behind large
 files),
 checked against its size and SHA-256 as it streams, in a `nosecrets` root
 also skipped when a line assigns a secret (the uploader's own rule; a kept
@@ -737,7 +737,8 @@ could have named goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
 (a name already there gains `.1`, `.2`); across file systems a copy, then
 each copied file and its directory flushed, then the original removed. A
 file the uploader refuses (over 5 GB, unreadable by the uploader's user,
-the unit's `User=` or else the state directory's owner, judged by the mode
+the unit's `User=` (an empty one is root, a number a uid) or else the
+state directory's owner, judged by the mode
 bits of the file and of every directory down to it from the root, since the
 restore itself runs as root and ACLs are not read, or a `nosecrets` file holding a secret, such
 as a unit with its token) is never in a manifest, so it is no extra and
