@@ -1154,13 +1154,18 @@ def test_a_tampered_manifest_cannot_plant_a_unit_a_secret_or_a_setuid_file(tmp_p
     args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
             "--rover-token", token_file(tmp_path, cloud.token),
             "--root", f"config={base}/systemd:only=picar-*,nosecrets", "--root", f"recordings={base}/recordings"]
-    assert rs.main(args) == rs.FAILED
+    assert rs.main(args) == rs.PARTIAL                       # done, with files skipped by the rules
     out = capsys.readouterr().out
-    assert "outside the root's only=picar-*" in out and "REFUSED config/picar-x.conf" in out
+    assert "outside the root's only=picar-*" in out and "SKIPPED config/picar-x.conf" in out
     assert not os.path.exists(os.path.join(base, "systemd", "other.service"))
     assert not os.path.exists(os.path.join(base, "systemd", "picar-x.conf"))
     assert stat.S_IMODE(os.lstat(os.path.join(base, "recordings", "tool")).st_mode) == 0o755
     assert os.path.exists(os.path.join(base, "systemd", "picar-ok.conf"))
+    # Left out of the ledger, so the next snapshot drops them; a rerun ends the same, never FAILED.
+    remotes = {r[0] for r in ledger_rows(base) if isinstance(r[0], str)}
+    assert {"config/picar-ok.conf", "recordings/tool"} <= remotes
+    assert not remotes & {"config/other.service", "config/picar-x.conf"}
+    assert rs.main(args) == rs.PARTIAL
 
 
 def test_a_parts_directory_planted_as_a_link_is_never_written_through(tmp_path, cloud):
@@ -1183,3 +1188,50 @@ def test_a_parts_directory_planted_as_a_link_is_never_written_through(tmp_path, 
     assert not os.path.lexists(os.path.join(base, "recordings", rs.PARTS))
     aside = [os.path.join(dp, n) for dp, dns, fns in os.walk(os.path.join(base, "state")) for n in dns + fns]
     assert [p for p in aside if os.path.islink(p) and os.readlink(p) == str(elsewhere)]
+
+
+def test_a_stray_key_under_snapshots_never_blocks_latest(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "recordings", "a.bin"), b"a", int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"recordings={base}/recordings")]).ledger.db.close()
+    cloud.s3.put_object(Bucket="bk", Key="fleet/jetson/snapshots/notes.json", Body=b"{}")
+    wipe(base)
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"recordings={base}/recordings"]
+    assert rs.main(args) == rs.OK
+
+
+def test_a_file_at_the_parts_path_is_moved_aside_not_a_crash(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "recordings", "a.bin"), b"a" * 99, int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"recordings={base}/recordings")]).ledger.db.close()
+    wipe(base)
+    put(os.path.join(base, "recordings", rs.PARTS), b"a file where the parts go", int(time.time() * 1e9))
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"recordings={base}/recordings"]
+    assert rs.main(args) == rs.OK
+    assert sha(b"a file where the parts go") in aside_files(base).values()
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() != 0, reason="needs root to own files as another user")
+def test_a_file_only_root_can_read_is_no_extra_for_the_picar_uploader(tmp_path, cloud):
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "maps", "m.db"), b"map", int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"maps={base}/maps")]).ledger.db.close()
+    os.chown(os.path.join(base, "state"), 65534, 65534)      # the uploader is not root
+    secret_map = os.path.join(base, "maps", "root-only.db")
+    put(secret_map, b"written by the ROS container as root", int((time.time() - 60) * 1e9), 0o600)
+    put(os.path.join(base, "maps", "readable.db"), b"an extra", int((time.time() - 60) * 1e9), 0o644)
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token), "--root", f"maps={base}/maps"]
+    assert rs.main(args) == rs.OK
+    assert os.path.exists(secret_map)
+    assert not os.path.exists(os.path.join(base, "maps", "readable.db"))
+    assert sha(b"an extra") in aside_files(base).values()
+
+
+def test_root_options_keep_the_bind_mounts_scan_path(tmp_path):
+    u = {"roots": ["maps=/var/lib/docker/volumes/picar-maps/_data", "recordings=/home/picar/r"],
+         "scan": {"maps": "/srv/picar-maps", "recordings": "/home/picar/r"}}
+    roots = [bk.Root("maps=/var/lib/docker/volumes/picar-maps/_data"), bk.Root("recordings=/elsewhere")]
+    assert rs.scan_for(roots, u) == {"maps": "/srv/picar-maps"}

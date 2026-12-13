@@ -704,7 +704,10 @@ written); then the plan: each entry maps to `<root path>/<rest>` (or
 `_rest` maps back to `.rest`, since the uploader sent `.rest` that way; a
 name it could not have sent from that root (`_.`, `_`), or a top-level
 name outside the root's `only=` glob, is skipped and reported, so a manifest
-can never put a non-picar unit under `/etc/systemd/system`. An entry under
+can never put a non-picar unit under `/etc/systemd/system`; so is a file a
+`nosecrets` root refuses (below). These rule skips are left out of the
+rebuilt ledger, so the next snapshot drops them, and they end the run with
+exit 2, never as a failure a rerun repeats. An entry under
 a label with no root on this board is not written. Every directory on
 a target's path is made real: a file or a symlink in the way is moved
 aside first, so no write follows a link inside a root (the root itself may
@@ -713,10 +716,12 @@ whose bytes hash to it is kept (its mode and mtime set); every other is
 fetched 100 hashes a call (`POST .../fetch`) and 4 at a time into
 `<root>/.restore-parts/` (a dot-directory, which the uploader never
 enters; a link or a file planted there is moved aside first, and a link
-there is never followed), with the URL asked for again when it is past
-600 s of its 900 (`URL_FRESH_S`: a batch can wait behind large files),
+there is never followed), with the batch's URLs asked for again, once for all threads, when they
+are past 600 s of their 900 (`URL_FRESH_S`: a batch can wait behind large
+files),
 checked against its size and SHA-256 as it streams, in a `nosecrets` root
-also refused when a line assigns a secret (the uploader's own rule), given
+also skipped when a line assigns a secret (the uploader's own rule; a kept
+local copy is judged the same way and left in place), given
 its mode (never setuid or setgid: those bits are dropped), mtime and owner (as root: the owner of its nearest existing
 directory, so files under `/home/picar` stay the picar user's), flushed,
 and renamed into place; a target already there is moved aside just before
@@ -727,23 +732,27 @@ phases, and a rerun finishes it. Aside (in place only): every file
 `backup.walk()` yields under each root that the snapshot does not name and
 could have named goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
 (a name already there gains `.1`, `.2`); across file systems a copy, then
-`sync`, then the original removed. A file the uploader refuses (over 5 GB,
-unreadable, or a `nosecrets` file holding a secret, such as a unit with
-its token) is never in a manifest, so it is no extra and stays; nor is a
+each copied file and its directory flushed, then the original removed. A
+file the uploader refuses (over 5 GB, unreadable by the uploader's user,
+which is the state directory's owner, judged by the mode bits since the
+restore itself runs as root, or a `nosecrets` file holding a secret, such
+as a unit with its token) is never in a manifest, so it is no extra and
+stays; only a `nosecrets` root's extras are read to decide it; nor is a
 local file at an `archived` entry's path. Nothing a restore finds is deleted;
 only its own parts are. Ledger: written to `ledger.sqlite3.restore`, in
 `DELETE` journal mode, chowned to the state directory's owner, then the
 old ledger and its WAL files are moved aside and the new one renamed into
 place, each row's local path as the uploader's scan names it (the unit's
 own root path, `/srv/picar-maps/...` for the map volume, not the host path
-the restore wrote to). Each written or kept file is `sent` with `sent_at` the restore's
+the restore wrote to; a `--root` whose path is the unit's translated one
+keeps that mapping). Each written or kept file is `sent` with `sent_at` the restore's
 time and no `named_*`, so freeing waits 30 days by both clocks; an
 `archived` entry not fetched stays `archived`; an entry with no root here
 is `archived` with an empty local path, so the next manifest still names
 it. The uploader's first pass after a restore finds every file unchanged,
 presigns nothing for them, and records a snapshot at once (no
 `snapshot_at`). `latest` refuses, asking for `--snapshot`, when a newer
-pointer could not be read (a throttled read must never mean an older day)
+dated pointer could not be read (a stray key whose name is no date never counts) (a throttled read must never mean an older day)
 or when it names no files while an earlier one names some (a board that
 backed up empty). `--to DIR`: DIR must be empty, or hold the marker
 `.restore-snapshot.json` of a cut-short run of the same snapshot; no root,
@@ -1030,7 +1039,7 @@ and are not repeated here. These are the implementation gaps:
   than the root itself) is moved aside and replaced by a real directory, so
   files that lived on another disk through it come back on the root's. A
   setuid or setgid bit is dropped on restore. The cross-file-system branch
-  of a move aside (copy, `sync`, remove) has no test: the tests run on one
+  of a move aside (copy, flush, remove) has no test: the tests run on one
   file system. If a restore stops before its ledger phase and
   `picar-backup` is started anyway, the old ledger sends the restored files
   as new versions (their blobs are held, so no bytes go) and the extras
