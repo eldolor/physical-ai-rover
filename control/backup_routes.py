@@ -32,7 +32,8 @@ day is the snapshot's job.
 A URL signs `x-amz-checksum-sha256` and `Content-Length`, so S3 refuses any
 bytes or length other than the ones declared here. The snapshot names a
 manifest the rover already stored as a blob (gzip, JSON lines: a header,
-then one `[path, sha256, size, mtime_ns, mode]` a file). The service checks
+then one `[path, sha256, size, mtime_ns, mode]` a file, with a sixth
+element `"archived"` for one the board freed, 3.380.F). The service checks
 every line, refuses a manifest that names a blob the rover does not hold
 (409, with the missing hashes, so the board sends them again), and writes
 `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` naming the manifest, dated by
@@ -86,6 +87,7 @@ SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", 
 # A manifest: one line a file, about 150 bytes, so 64 MB of gzip holds far
 # more than any board; the read caps keep a hostile one from filling Lambda.
 MANIFEST_FORMAT = 1
+ARCHIVED = "archived"                                 # backup.ARCHIVED
 MAX_MANIFEST_GZ = 64 * 1024 ** 2
 MAX_MANIFEST_RAW = 512 * 1024 ** 2
 MAX_LINE = MAX_PATH + 256
@@ -182,7 +184,7 @@ def parse_manifest(gz: bytes) -> dict:
 
     names: dict = {}
     paths: set = set()
-    total = files = nbytes = 0
+    total = files = nbytes = archived = 0
     header = None
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(gz)) as f:
@@ -215,9 +217,13 @@ def parse_manifest(gz: bytes) -> dict:
                         raise bad("unsent is {files, bytes}, both counts")
                     header = obj
                     continue
-                if not (isinstance(obj, list) and len(obj) == 5):
-                    raise bad("a file is [path, sha256, size, mtime_ns, mode]")
-                path, sha, size, mtime_ns, mode = obj
+                # 3.380.F: a sixth element, exactly "archived", marks a file
+                # the board freed after it was stored.
+                if not (isinstance(obj, list) and (len(obj) == 5 or (len(obj) == 6 and obj[5] == ARCHIVED))):
+                    raise bad('a file is [path, sha256, size, mtime_ns, mode] or [..., "archived"]')
+                path, sha, size, mtime_ns, mode = obj[:5]
+                if len(obj) == 6:
+                    archived += 1
                 check_path(path)
                 check_sha(sha)
                 if not (_int(size) and 0 <= size <= MAX_SIZE):
@@ -240,7 +246,7 @@ def parse_manifest(gz: bytes) -> dict:
         raise bad("not gzip, or cut short") from None
     if header is None:
         raise bad("no header")
-    return {"header": header, "names": names, "files": files, "bytes": nbytes}
+    return {"header": header, "names": names, "files": files, "bytes": nbytes, "archived": archived}
 
 
 class ListingTooLong(Exception):
@@ -422,7 +428,8 @@ def register_backup_routes(app, store, require_rover,
         h = m["header"]
         pointer = {"format": MANIFEST_FORMAT, "date": date, "received_at": now,
                    "manifest_sha256": sha, "manifest_size": req.size,
-                   "files": m["files"], "bytes": m["bytes"], "unsent": h["unsent"], "git": h["git"],
+                   "files": m["files"], "bytes": m["bytes"], "archived": m["archived"],
+                   "unsent": h["unsent"], "git": h["git"],
                    "full_check": full}
         skey = snapshot_key(rover, date)
         try:

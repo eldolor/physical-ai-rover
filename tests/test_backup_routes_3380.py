@@ -297,6 +297,10 @@ def _ok_line(s3):
     lambda s3: _manifest([[*_ok_line(s3)[:3], 1.5, 0o644]]),
     lambda s3: _manifest([[*_ok_line(s3)[:4], 0o10000]]),
     lambda s3: _manifest([_ok_line(s3) + ["extra"]]),
+    lambda s3: _manifest([_ok_line(s3) + [True]]),                            # 3.380.F: only "archived"
+    lambda s3: _manifest([_ok_line(s3) + ["ARCHIVED"]]),
+    lambda s3: _manifest([_ok_line(s3) + ["archived", "archived"]]),
+    lambda s3: _manifest([_ok_line(s3)[:4] + ["archived"]]),
     lambda s3: _manifest([{"path": "recordings/a.bin"}]),
     lambda s3: _manifest([_ok_line(s3), _ok_line(s3)]),                       # a path twice
     lambda s3: _manifest([_ok_line(s3), ["recordings/b.bin", s3.blob(b"aaa"), 4, 1, 0o644]]),
@@ -370,6 +374,23 @@ def test_an_unreadable_store_is_503(api):
     assert client.post("/metrics/board-backup/snapshot", json={"sha256": sha, "size": len(gz)}).status_code == 503
 
 
+def test_an_archived_file_passes_and_the_pointer_counts_it(api, monkeypatch):
+    """3.380.F: a sixth element, exactly "archived", marks a file the board
+    freed; its blob is still checked and still counted."""
+    client, s3 = api
+    monkeypatch.setattr(br, "utc_now", lambda: calendar.timegm((2027, 1, 4, 12, 0, 0)))
+    a, b = s3.blob(b"aaa"), s3.blob(b"bbbb")
+    gz = _manifest([["recordings/a.bin", a, 3, 1, 0o644, "archived"], ["recordings/b.bin", b, 4, 2, 0o640]])
+    r = _snapshot(client, s3, gz)
+    assert r.status_code == 200, r.text
+    assert r.json()["files"] == 2 and r.json()["bytes"] == 7
+    ptr = json.loads(s3.objects["fleet/jetson/snapshots/2027-01-04.json"])
+    assert ptr["archived"] == 1
+    lost = _manifest([["recordings/c.bin", hashlib.sha256(b"lost").hexdigest(), 4, 1, 0o644, "archived"]])
+    r = _snapshot(client, s3, lost)
+    assert r.status_code == 409 and r.json()["count"] == 1
+
+
 def test_the_board_writes_manifests_the_route_takes(api, tmp_path):
     """The uploader's own manifest, every root's kind of name, passes."""
     from tools.jetson import backup as bk
@@ -382,10 +403,12 @@ def test_the_board_writes_manifests_the_route_takes(api, tmp_path):
         sha = s3.blob(name.encode())
         b.ledger.seen(name, "/x", len(name), i, 0o640)
         b.ledger.mark(name, bk.SENT, sha256=sha)
-    b.write_manifest(str(tmp_path / "m.gz"))
+    b.ledger.db.execute("UPDATE files SET state=? WHERE remote=?", (bk.ARCHIVED, names[3]))   # 3.380.F
+    assert b.write_manifest(str(tmp_path / "m.gz"))["files"] == len(names)
     r = _snapshot(client, s3, (tmp_path / "m.gz").read_bytes())
     assert r.status_code == 200, r.text
     assert r.json()["files"] == len(names)
+    assert json.loads(s3.objects[r.json()["key"]])["archived"] == 1
 
 
 def test_every_hash_is_checked_against_a_listing_at_least_weekly(api, monkeypatch):
