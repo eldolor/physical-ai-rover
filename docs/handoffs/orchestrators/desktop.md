@@ -13,6 +13,8 @@ updated: 2026-12-12 19:45
 
 ## Queue
 
+The user, 2026-12-13 (quota): this week only 3.342.B runs (worker local_41c033be); 3.230.D-live, 3.377.A, 3.379.A and 3.378.A are parked until the replacement Rover arrives.
+
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
 the board lock.
