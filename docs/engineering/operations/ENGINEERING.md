@@ -571,13 +571,10 @@ stored clears it). A 409 naming an archived file's blob makes the row
 `gone`, since no copy is left to send (its owner forgot it, 3.380.J),
 unless a copy of the same bytes on the board is pending and sends the blob
 again: then the row stays `archived` and the snapshot's hold waits for that
-copy. If a rejected copy of the same bytes waited at that moment, the row keeps
-its hash and `archived_at` and is `archived` again whenever that copy, or
-any file of those bytes, stores the blob; with no copy at all (a path its
-owner forgot, or a blob truly lost) it is gone for good and no later
-identical file brings it back. Every file a 409 or the free pass sets
-`pending` for a lost blob keeps its hash, so a later 409 still counts it as
-a copy, but is marked so that it is hashed again before it goes up. A ledger with `archived` rows from before
+copy. Gone this way is for good: no later identical file brings the path back.
+Every file a 409 or the free pass sets `pending` for a lost blob keeps its
+hash, so a later 409 still counts it as a copy, but is marked `RESENT` so
+that it is hashed again before it goes up (a fresh hash ends the mark). A ledger with `archived` rows from before
 `archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
 files and bytes, counted by state (a freed version waiting behind a newer
 file counts under `pending`).
@@ -760,7 +757,10 @@ and are not repeated here. These are the implementation gaps:
   (3.380.J) must reach the board's ledger: an archived row it does not
   drop is named again in the next manifest, and stays named for good if
   another live file holds the same bytes, since that blob is never freed.
-  The 60 s budget is checked before each file is
+  A freed file whose blob is lost while the only copy of its bytes on the
+  board is `rejected`, or a copy whose bytes changed under the same size
+  and mtime, leaves the manifest for good although the copy may store the
+  blob later; that takes a lost blob and a refused copy together. The 60 s budget is checked before each file is
   hashed, so one large recording can hold the uploader's loop past it
   (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
