@@ -760,7 +760,10 @@ and are not repeated here. These are the implementation gaps:
   A freed file whose blob is lost while the only copy of its bytes on the
   board is `rejected`, or a copy whose bytes changed under the same size
   and mtime, leaves the manifest for good although the copy may store the
-  blob later; that takes a lost blob and a refused copy together. The 60 s budget is checked before each file is
+  blob later; that takes a lost blob and a refused copy together. An
+  archived row kept for a pending copy holds each snapshot (up to 6 h at a
+  time) until the copy is stored or rejected, so a large copy on a slow
+  link delays the day's snapshot and freeing by its upload time. The 60 s budget is checked before each file is
   hashed, so one large recording can hold the uploader's loop past it
   (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's

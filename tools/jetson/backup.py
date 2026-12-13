@@ -399,8 +399,9 @@ class Ledger:
                 if row[5] != mode:
                     self.db.execute("UPDATE files SET mode=? WHERE remote=?", (mode, remote))
                 return False
-            self.db.execute("UPDATE files SET state=?, reason=NULL, tries=0, mode=? WHERE remote=?",
-                            (PENDING, mode, remote))
+            # Back after its blob was lost: its old hash is not trusted (review of F).
+            self.db.execute("UPDATE files SET state=?, reason=CASE WHEN reason=? THEN ? ELSE NULL END, tries=0, "
+                            "mode=? WHERE remote=?", (PENDING, LOST_BLOB, RESENT, mode, remote))
             return True
         self.db.execute("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries, mode)
             VALUES (?, ?, ?, ?, NULL, ?, NULL, 0, ?)
@@ -460,11 +461,12 @@ class Ledger:
         if commit:
             self.db.commit()
 
-    def resend(self, shas) -> int:
+    def resend(self, shas) -> tuple:
         """Files whose stored version the service no longer holds: pending
         again (if they were sent), and out of the manifest until they are
-        stored again. Answers (how many left the manifest, how many of them
-        are pending: only those are worth holding the snapshot for)."""
+        stored again. Answers (how many left the manifest, how many rows the
+        snapshot should hold for: the ones set pending, and the archived ones
+        kept because a copy sends their blob again)."""
         out = waiting = 0
         for sha in shas:
             # Asked before anything changes (review of F): does a copy of
