@@ -434,9 +434,6 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     rep["kept"] = len(keep)
     gone = [{"Key": ptrs[d]} for d in sorted(ptrs) if d not in keep]
     rep["deleted"] = _delete(client, bucket, gone)       # 1: pointers before any blob
-    if odd:
-        rep["error"] = f"a snapshot pointer that is no date: {odd[0]}"[:300]
-        return rep
     try:
         pairs = forgotten_pairs(client, bucket, rover)
     except Unreadable as e:
@@ -461,10 +458,10 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
                 newest_at = got if newest_at is None else max(newest_at, got)
             if new_sha != sha:
                 again = _json(client, bucket, ptrs[d])
-                if (again or {}).get("manifest_sha256") != sha:
+                if again != ptr:
                     rep["error"] = "the snapshots or the forgets changed during the pass"
                     return rep                         # a snapshot replaced it: never write over it
-                _repoint(client, bucket, ptrs[d], ptr, new_sha, gz, dropped, now)
+                _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now)
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
             rep["error"] = f"snapshot {d} unreadable: {type(e).__name__}: {e}"[:300]
             return rep
@@ -479,7 +476,11 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     if late():
         rep["error"] = "out of time"
         return rep
-    marks = [k for k, _, _ in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")]
+    if odd:                                            # forgets applied; nothing deleted
+        rep["error"] = f"a snapshot pointer that is no date: {odd[0]}"[:300]
+        return rep
+    listed = {k: lm for k, _, lm in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")}
+    marks = list(listed)
     erase = replaced | {k.rsplit("/", 1)[-1] for k in marks}
     forgot_at = {}
     for (_, sha), at in pairs.items():
@@ -495,9 +496,12 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         # after it was stored, does not name it: the bytes the forget saw,
         # or a forgotten file still on the board sent again. One stored
         # since the newest snapshot waits: it may be a copy under another
-        # path that the next snapshot names (review of J).
-        if sha in erase or (sha in forgot_at and stored is not None
-                            and newest_at is not None and stored < newest_at):
+        # path that the next snapshot names (review of J). A rover with no
+        # snapshot since the forget (revoked, offline) still loses what the
+        # forget saw, once the forget is GRACE_DAYS old.
+        if sha in erase or (sha in forgot_at and stored is not None and (
+                (newest_at is not None and stored < newest_at)
+                or (stored <= forgot_at[sha] and now - forgot_at[sha] >= GRACE_DAYS * 86400))):
             kill.extend({"Key": key, "VersionId": vid} for vid in v["ids"])
             rep["erased"] += 1
         elif v["latest"] is not None and not v["latest"][0] and newest_at is not None \
@@ -516,7 +520,8 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     # A snapshot recorded, or another pass's rewrite, or a new forget since
     # this pass read them: collect nothing now; the next run passes again.
     try:
-        moved = set(pointers(client, bucket, rover).values()) != set(expect) or any(
+        odd2 = []
+        moved = set(pointers(client, bucket, rover, odd2).values()) != set(expect) or bool(odd2) or any(
             (_json(client, bucket, k) or {}).get("manifest_sha256") != s_ for k, s_ in expect.items()) \
             or forgotten_pairs(client, bucket, rover).keys() != pairs.keys()
     except Unreadable:
@@ -528,8 +533,10 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     _delete(client, bucket, kill)
     _delete(client, bucket, mark)
     # A mark goes once its manifest has no version left (review of J).
-    done = [{"Key": k} for k in marks if k.rsplit("/", 1)[-1] in erased
-            or k.rsplit("/", 1)[-1] not in versions]
+    # A mark re-put since the listing (the snapshot route, mid-pass) stays.
+    now_marks = {k: lm for k, _, lm in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")}
+    done = [{"Key": k} for k in marks if now_marks.get(k) == listed[k]
+            and (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)]
     _delete(client, bucket, done)
     rep["done"] = True
     return rep
@@ -673,11 +680,11 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     try:
         for i in range(0, len(pairs), PAIRS_PER_OBJECT):   # each object well inside FORGET_READ_LIMIT
             key = f"{rover_prefix(rover)}{FORGET}/{fid}-{i // PAIRS_PER_OBJECT:04d}.json"
+            written.append(key)                        # before the put: a put S3 kept but we saw fail
             client.put_object(Bucket=bucket, Key=key,
                               Body=json.dumps({"at": now, "pairs": pairs[i:i + PAIRS_PER_OBJECT]},
                                               sort_keys=True).encode("utf-8"),
                               ContentType="application/json")
-            written.append(key)
     except Exception:
         # All or none: a part left behind would apply half a forget the
         # owner was told had failed (review of J).
@@ -687,9 +694,15 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
             except Exception:                          # noqa: BLE001 -- the first error is the one to report
                 pass
         raise
-    for sha in sorted(dirty):          # every manifest that named a pair, current or collected
-        mark_erase(client, bucket, rover, sha)
-    rep = pass_rover(client, bucket, rover, now=now, deadline=deadline)
+    # The forget is stored: from here an error leaves it pending, never
+    # "failed", since snapshots and the next pass already apply it.
+    try:
+        for sha in sorted(dirty):      # every manifest that named a pair, current or collected
+            mark_erase(client, bucket, rover, sha)
+        rep = pass_rover(client, bucket, rover, now=now, deadline=deadline)
+    except Exception as e:                             # noqa: BLE001 -- reported, finished by the schedule
+        rep = {"rover": rover, "date": today_of(now), "rewritten": 0, "forgotten": 0, "erased": 0,
+               "freed": 0, "deleted": 0, "done": False, "error": f"{type(e).__name__}: {e}"[:300]}
     _save_state(client, bucket, rover, rep, now)
     out.update({k: rep[k] for k in ("rewritten", "forgotten", "erased", "freed", "deleted")})
     out["pending"] = not rep["done"]
