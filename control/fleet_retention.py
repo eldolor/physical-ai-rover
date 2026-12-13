@@ -65,6 +65,7 @@ import gzip
 import hashlib
 import io
 import json
+import logging
 import re
 import secrets
 import time
@@ -88,6 +89,10 @@ FORGET_SCAN_S = 12.0            # the scan before anything is stored; past it, 5
 DELETE_BATCH = 1000             # S3's DeleteObjects limit
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SCHEDULE_EVENT = "fleet-retention"   # the schedule's input: {"picar": "fleet-retention"}
+
+
+log = logging.getLogger("fleet_retention")
+log.setLevel(logging.INFO)           # the run's INFO line logs whatever the root's level
 
 
 class Unreadable(Exception):
@@ -613,7 +618,7 @@ def run_scheduled(bucket: str) -> dict:  # pragma: no cover -- needs real creds;
     if not bucket:
         raise RuntimeError("no walks bucket to keep")
     out = run(boto3.client("s3"), bucket)
-    print(json.dumps({"fleet_retention": out}, sort_keys=True))
+    (log.warning if out["errors"] else log.info)(json.dumps({"fleet_retention": out}, sort_keys=True))
     return out
 
 
