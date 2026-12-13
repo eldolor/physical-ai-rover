@@ -3,10 +3,10 @@ scope: data-retention
 kind: cloud
 session: session_01JbXvZqV5oEqo2pJabvCsrB (lineage 1 of 8)
 handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
-slots: 1 (the user, 2026-12-13: one worker session, no Agent-tool subagents in the orchestrator)
-running: none; held idle (the user, 2026-12-13 ~13:05 UTC: "Start nothing now"; F, J, K wait for the user's word)
+slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
+running: 3.380.F (session_01JbXvZrZtnv8FJTRmMwBLBH, Opus, est 3 h, started 13:07 UTC); then J, K, I in that order
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 13:05
+updated: 2026-12-13 13:07
 ---
 
 # data-retention
