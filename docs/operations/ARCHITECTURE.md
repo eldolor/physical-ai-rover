@@ -260,7 +260,12 @@ move the robot on its own.
   versioned prefix per robot; `PLAN-ros-alignment.md` section 6, question
   6), and widened on 2026-12-13 to everything the board writes: 3.380's
   store-and-forward backup sends the maps with the recordings, the metrics
-  rows and the rotated logs to `board-backup/<board>/` in the recordings
-  bucket. Built in the simulator; not yet on the board (3.380.E).
+  rows and the rotated logs to the recordings bucket. Amendment 1 of 3.380
+  (the user, the same day) makes it a fleet design: each rover has its own
+  token and reaches only `fleet/<rover>/`; files are stored once by
+  SHA-256; a daily manifest is a snapshot (30 daily and 12 monthly kept),
+  and any snapshot restores onto the same or a new board. Secrets are never
+  backed up; a restored board is enrolled afresh. Steps B-D are built in
+  the simulator under the single-rover layout; G-K replace it.
 - **Release rollback (M11).** The health exit code is designed to gate it.
   M11 itself is proposed, not built.
