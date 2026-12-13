@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqV5oEqo2pJabvCsrB (lineage 1 of 8)
 handoff: HANDOFF-2026-12-13-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.F (session_01JbXvZrZtnv8FJTRmMwBLBH, Opus, est 3 h, started 13:07 UTC); then J, K, I, L in that order
+running: 3.380.J (starting 16:10 UTC); then K, I, L in that order
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-13 13:20
+updated: 2026-12-13 16:10
 ---
 
 # data-retention
@@ -25,7 +25,7 @@ desktop scope; the deploys in it are asked of the user one by one.
    from G: backup.py and its unit move to the rover token (the board is not
    reinstalled before then), and `service/tunnel/README.md`'s line on the
    walks secret as METRICS_SECRET is corrected.
-3. Once H is done, beside each other: 3.380.F (free after 30 days,
+3. Done 2026-12-13 (dev `dd693eca8`): 3.380.F. Then, one at a time (rule 8): 3.380.F (free after 30 days,
    `archived` entries), 3.380.J (retention, blob collection, forget, the
    two template changes as files only) and 3.380.K (status and the fleet
    list; it needs only G, so it may start right after G). Carry from G to
@@ -39,7 +39,9 @@ desktop scope; the deploys in it are asked of the user one by one.
    `restore.py` command (a restore runs on the board; the cloud cannot
    reach into one). After K and I. Steps row added when F lands (F's
    branch edits the section file). The pages ship with the twin's sync;
-   the routes behind them ride E's walks Lambda deploy.
+   the routes behind them ride E's walks Lambda deploy. Steps row and E's
+   Needs change go in with J's first commit (a section-file edit needs
+   the section's claim).
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
