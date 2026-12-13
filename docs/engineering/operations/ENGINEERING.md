@@ -430,7 +430,7 @@ row a file: remote path, local path, size, `mtime_ns`, mode, SHA-256, state
 (`pending`, `sent`, `rejected`, `gone`, and since 3.380.F `archived`), the
 reason, tries and `sent_at`, and a `meta` table (the last snapshot). A
 ledger from before 3.380.H gains the `mode` column on open, and one from
-before 3.380.F `named_sha` and `named_first`. A scan every 60 s walks the
+before 3.380.F `named_sha`, `named_first` and `archived_at`. A scan every 60 s walks the
 roots (`--root LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free,free=GLOB]`,
 more from `BACKUP_ROOTS`; an unknown option is refused): `recordings` (the repo's `recordings/`),
 `hw-metrics`, `logs` (`~/log-archive/`, the rotated service logs, dot-files
@@ -548,11 +548,17 @@ fails, or a file written since it was hashed, puts the row back to `sent`
 with the reason. Every later manifest names an
 archived file with a sixth element, `"archived"`, at the SHA-256, size,
 mtime and mode it was stored with. A freed file back on the board with that
-size and mtime (a restore with `--archived`) is `sent` again with `sent_at`
-reset, so it is kept another 30 days; one with other bytes is `pending`,
-and the manifest names the stored version until the new one is stored. A
-409 naming an archived file's blob (its owner forgot it, 3.380.J) makes the
-row `gone`, since no copy is left to send. `status.json` counts `archived`
+size and mtime (a restore with `--archived`) is `sent` again with `sent_at`,
+`named_sha` and `named_first` reset, so both clocks start again and it is
+kept another 30 days; one with other bytes is `pending`, and the manifest
+names the stored version until the new one is stored. If that newer file
+goes before it is sent, the row is `archived` again at the stored version
+(`archived_at` marks a row whose stored version was freed; a newer version
+stored clears it). A 409 naming an archived file's blob makes the row
+`gone`, since no copy is left to send (its owner forgot it, 3.380.J),
+unless a copy of the same bytes on the board is pending and sends the blob
+again: then the row stays `archived` and the snapshot's hold waits for that
+copy. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
 files and bytes.
 `tests/test_board_backup_3380.py` (against the real walks app over HTTP on
 a fake S3), `tests/test_board_free_3380.py` (3.380.F, with a fake board
@@ -720,7 +726,9 @@ and are not repeated here. These are the implementation gaps:
   pass's last `lstat` and its unlink, or keeps the size and mtime, loses
   that change; a file 30 days unchanged makes that unlikely, not
   impossible. Freeing leaves empty
-  directories in place. The snapshot route
+  directories in place. The 60 s budget is checked before each file is
+  hashed, so one large recording can hold the uploader's loop past it
+  (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
   lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
   30 s, on a rover's first snapshot and whenever more than 2,000 blobs are
   new since its last; how many fit is not measured, and past that the

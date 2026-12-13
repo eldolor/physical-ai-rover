@@ -141,7 +141,7 @@ STATES = (PENDING, SENT, REJECTED, GONE, ARCHIVED)
 # The rows a manifest names (one parameter: GONE).
 MANIFEST_WHERE = "state != ? AND sent_sha IS NOT NULL"
 MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER",
-            "named_sha TEXT", "named_first TEXT")
+            "named_sha TEXT", "named_first TEXT", "archived_at REAL")
 
 
 class Transport(Exception):
@@ -368,8 +368,9 @@ class Ledger:
                 # Freed, and back with the size and mtime it was stored with
                 # (a restore with --archived): sent again, and kept another
                 # FREE_AFTER_S rather than freed at the next pass.
-                self.db.execute("UPDATE files SET state=?, reason=NULL, mode=?, sent_at=? WHERE remote=?",
-                                (SENT, mode, self.clock(), remote))
+                # Both clocks start again (review of F): named_first too.
+                self.db.execute("""UPDATE files SET state=?, reason=NULL, mode=?, sent_at=?, archived_at=NULL,
+                    named_sha=NULL, named_first=NULL WHERE remote=?""", (SENT, mode, self.clock(), remote))
                 return False
             if row[4] != GONE:
                 if row[5] != mode:
@@ -395,8 +396,16 @@ class Ledger:
             (label + "/", label + "0", GONE, ARCHIVED))}
 
     def mark_gone(self, remotes, reason: str) -> None:
-        self.db.executemany("UPDATE files SET state=?, reason=? WHERE remote=?",
-                            [(GONE, reason, r) for r in remotes])
+        """Gone from the board. A row whose stored version was freed
+        (`archived_at`) and that held only a newer file never sent goes back
+        to `archived` at that stored version, so the freed recording stays
+        in later manifests (review of F)."""
+        for r in remotes:
+            self.db.execute("""UPDATE files SET state=?, reason='freed earlier; a newer file there went before it was sent',
+                sha256=sent_sha, size=sent_size, mtime_ns=sent_mtime_ns, mode=COALESCE(sent_mode, mode), tries=0
+                WHERE remote=? AND archived_at IS NOT NULL AND sent_sha IS NOT NULL""", (ARCHIVED, r))
+            self.db.execute("UPDATE files SET state=?, reason=? WHERE remote=? AND state != ?",
+                            (GONE, reason, r, ARCHIVED))
 
     def requeue_rejected(self) -> int:
         n = self.db.execute("UPDATE files SET state=?, tries=0 WHERE state=?", (PENDING, REJECTED)).rowcount
@@ -422,7 +431,7 @@ class Ledger:
                         (state, reason, sha256, size, mtime_ns, state, self.clock(), state, remote))
         if state == SENT:
             self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
-                            "sent_mode=mode WHERE remote=?", (remote,))
+                            "sent_mode=mode, archived_at=NULL WHERE remote=?", (remote,))
         if commit:
             self.db.commit()
 
@@ -446,11 +455,18 @@ class Ledger:
             # A freed file whose blob is gone (forgotten by its owner, 3.380.J):
             # no copy is left to send, so it leaves the ledger's manifest as
             # gone, or every later snapshot would be refused.
-            out += self.db.execute("""UPDATE files SET state=?, reason=?, sent_sha=NULL, named_sha=NULL,
-                named_first=NULL WHERE sent_sha=? AND state=?""",
-                                   (GONE, "archived, and the service no longer holds its blob", sha,
-                                    ARCHIVED)).rowcount
-            out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,)).rowcount
+            # A copy of the same bytes still on the board, now pending, sends
+            # the blob again: the archived row keeps its place, and the hold
+            # on the snapshot waits for that copy (review of F).
+            again = self.db.execute("SELECT 1 FROM files WHERE state=? AND sha256=? LIMIT 1",
+                                    (PENDING, sha)).fetchone() is not None
+            if not again:
+                out += self.db.execute("""UPDATE files SET state=?, reason=?, sent_sha=NULL, named_sha=NULL,
+                    named_first=NULL WHERE sent_sha=? AND state=?""",
+                                       (GONE, "archived, and the service no longer holds its blob", sha,
+                                        ARCHIVED)).rowcount
+            out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state != ?",
+                                   (sha, ARCHIVED)).rowcount
         self.db.commit()
         return out, waiting
 
@@ -665,13 +681,13 @@ class Backup:
         try:
             st = os.lstat(local)
         except FileNotFoundError:
-            self.ledger.mark(remote, GONE, "deleted on the board before it was sent", commit=False)
+            self.ledger.mark_gone([remote], "deleted on the board before it was sent")
             return None
         except OSError as e:
             self.ledger.mark(remote, REJECTED, f"unreadable: {e}"[:300], commit=False)
             return None
         if not stat.S_ISREG(st.st_mode):
-            self.ledger.mark(remote, GONE, "no longer a regular file", commit=False)
+            self.ledger.mark_gone([remote], "no longer a regular file")
             return None
         if st.st_size != size or st.st_mtime_ns != mtime_ns:
             # Changed since the scan: hash what is there now once it settles.
@@ -689,7 +705,7 @@ class Backup:
             digest = sha256_of(local, refuse_secrets=bool(root and root.nosecrets))
             after = os.lstat(local)
         except FileNotFoundError:
-            self.ledger.mark(remote, GONE, "deleted on the board before it was sent", commit=False)
+            self.ledger.mark_gone([remote], "deleted on the board before it was sent")
             return None
         except ValueError as e:
             self.ledger.mark(remote, REJECTED, str(e), commit=False)
@@ -895,6 +911,9 @@ class Backup:
         it back to `sent`), never a freed file the ledger calls sent.
         Answers how many were freed; clears free_due unless the budget ran
         out first."""
+        if not any(r.free or r.free_globs for r in self.roots):
+            self.ledger.set_meta("free_due", None)  # no root frees: no rows to read (review of F)
+            return 0
         date = self.ledger.meta("snapshot_date")
         try:
             latest = datetime.date.fromisoformat(date) if date else None
@@ -917,9 +936,9 @@ class Backup:
             # Archived and committed before any unlink: a crash between
             # leaves files on the board that the ledger calls archived, and
             # the next scan calls them sent again; never the reverse.
-            self.ledger.db.executemany("UPDATE files SET state=?, reason=? WHERE remote=? AND state=?",
+            self.ledger.db.executemany("UPDATE files SET state=?, reason=?, archived_at=? WHERE remote=? AND state=?",
                                        [(ARCHIVED, f"freed {date}, {FREE_AFTER_DAYS} days after it was stored",
-                                         remote, SENT) for remote, *_ in verified])
+                                         self.clock(), remote, SENT) for remote, *_ in verified])
             self.ledger.commit()
             for remote, local, size, mtime_ns in verified:
                 try:
@@ -927,14 +946,14 @@ class Backup:
                     if st.st_size != size or st.st_mtime_ns != mtime_ns:
                         # Written since it was hashed: kept; the next scan
                         # sees the change and sends it.
-                        self.ledger.db.execute("UPDATE files SET state=?, reason=? WHERE remote=?",
+                        self.ledger.db.execute("UPDATE files SET state=?, reason=?, archived_at=NULL WHERE remote=?",
                                                (SENT, "changed while it was being freed", remote))
                         continue
                     os.unlink(local)
                 except FileNotFoundError:
                     pass                           # gone already: archived is still the truth in S3
                 except OSError as e:
-                    self.ledger.db.execute("UPDATE files SET state=?, reason=? WHERE remote=?",
+                    self.ledger.db.execute("UPDATE files SET state=?, reason=?, archived_at=NULL WHERE remote=?",
                                            (SENT, f"could not free: {e}"[:300], remote))
                     continue
                 freed += 1
