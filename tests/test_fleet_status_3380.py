@@ -412,7 +412,6 @@ def test_bar_2_one_calls_hung_reads_never_starve_the_next(svc, monkeypatch):
     assert second.status_code == 200 and second.json()["unread"] == 0
 
 
-@pytest.mark.timing
 def test_bar_2_a_cut_at_the_pointer_keeps_the_date_and_names_the_read(svc, monkeypatch):
     client, s3 = svc
     tok = _enrol(client, "r1")
@@ -441,7 +440,7 @@ def test_bar_2_threads_alive_across_calls_are_capped(svc, monkeypatch):
     _enrol(client, "r1")
     monkeypatch.setattr(fr, "_LIVE", __import__("threading").BoundedSemaphore(0))
     r = _rovers(client)                                    # every thread slot held by hung reads
-    assert r.status_code == 503 and "hung" in r.json()["detail"]
+    assert r.status_code == 503 and "still hung" in r.json()["detail"]
     monkeypatch.setattr(fr, "_LIVE", __import__("threading").BoundedSemaphore(2))
     for _ in range(5):                                     # a finished thread gives its slot back
         r = _rovers(client)

@@ -450,8 +450,6 @@ def fleet_row(registry, rover: str, deadline: Optional[float] = None) -> dict:
         row, done = e.row, e.done
         if not done:                                   # nothing read: nothing to show
             return {"rover": rover, "unread": True}
-        if "record" not in done:                       # the order may change: null all it would set
-            row["active"] = row["enrolled_at"] = row["revoked_at"] = None
         if "status" not in done:
             row["pending"] = row["rejected"] = None
             row["archived"]["files"] = row["archived"]["bytes"] = None
@@ -548,13 +546,16 @@ def _run(fn, items: list, workers: int, until: float) -> list:
     one not finished by `until` (`_now`), or not started because
     MAX_LIVE_THREADS are already alive.
     A thread hung in a read is left to finish (review of K): daemon, so it
-    never holds the process at exit, and this call's own, so it never
-    starves the next call, as one shared pool did."""
+    never holds the process at exit. One call's queued work never waits
+    behind another's, as in one shared pool; only once MAX_LIVE_THREADS are
+    hung (four calls' worth) does a later call find no thread, until the S3
+    client's own timeouts end those reads. Returns (results, started)."""
     todo: "queue.SimpleQueue" = queue.SimpleQueue()
     for i, item in enumerate(items):
         todo.put((i, item))
     out: list = [None] * len(items)
     stop = threading.Event()
+    live = _LIVE                                       # released on the one acquired from
 
     def work():
         try:
@@ -568,25 +569,25 @@ def _run(fn, items: list, workers: int, until: float) -> list:
                 except Exception as e:                 # noqa: BLE001 -- the caller names it
                     out[i] = e
         finally:
-            _LIVE.release()
+            live.release()
 
     threads = []
     for _ in range(min(workers, len(items))):
         # A cap on threads alive across calls (review of K): during a stall
         # each call would otherwise leave its hung reads behind, without end.
-        if not _LIVE.acquire(blocking=False):
+        if not live.acquire(blocking=False):
             break
         t = threading.Thread(target=work, daemon=True, name="fleet-list")
         try:
             t.start()
         except RuntimeError:
-            _LIVE.release()
+            live.release()
             break
         threads.append(t)
     for t in threads:
         t.join(max(0.0, until - _now()))
     stop.set()                                         # a queued item never starts late
-    return list(out)
+    return list(out), len(threads)
 
 
 def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
@@ -599,10 +600,12 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
     deadline = start + budget_s
     prefix = f"{PREFIX}/rovers/"
 
-    (keys,) = _run(lambda _: registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1), [None], 1,
-                   deadline + LIST_GRACE_S)
+    (keys,), started = _run(lambda _: registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1), [None], 1,
+                            deadline + LIST_GRACE_S)
+    if not started:
+        raise FleetError(f"no thread to list the rovers: {MAX_LIVE_THREADS} reads are still hung")
     if keys is None:
-        raise FleetError("the rover listing ran past the budget, or too many reads are still hung")
+        raise FleetError("the rover listing ran past the budget")
     if isinstance(keys, FleetError):
         raise keys
     if isinstance(keys, Exception):
@@ -621,7 +624,7 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
         except Exception as e:                         # noqa: BLE001 -- one rover never hides the rest
             return {"rover": rover, "unread": True, "errors": {"row": type(e).__name__}}
 
-    got = _run(one, names, LIST_WORKERS, deadline + LIST_GRACE_S)
+    got, _ = _run(one, names, LIST_WORKERS, deadline + LIST_GRACE_S)
     rows = [g if isinstance(g, dict) else {"rover": r, "unread": True} for g, r in zip(got, names)]
     return {"at": time.time(), "count": len(rows), "unread": sum(bool(r.get("unread")) for r in rows),
             "truncated": truncated, "rovers": rows}
