@@ -375,7 +375,7 @@ def test_a_freed_file_comes_back_when_a_rejected_copy_stores_its_lost_blob(monke
     assert d.rows()["recordings/old/a.bin"][0] == bk.GONE
     refuse["on"] = False
     d.b.ledger.requeue_rejected()
-    d.board[0] += 3600                             # the requeue, an hour after the loss
+    d.step(2)                                      # the requeue, days after the loss
     d.run()
     assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
     d.step()
@@ -383,9 +383,10 @@ def test_a_freed_file_comes_back_when_a_rejected_copy_stores_its_lost_blob(monke
     assert cloud.manifest()[1]["recordings/old/a.bin"][-1] == "archived"
 
 
-def test_a_lost_blob_stored_again_days_later_does_not_bring_the_path_back(monkeypatch, tmp_path, cloud):
-    """Review of F: past REVIVE_S, an identical file stored later (or a path
-    its owner forgot) stays gone."""
+def test_a_lost_blob_with_no_copy_left_never_brings_the_path_back(monkeypatch, tmp_path, cloud):
+    """Review of F: a freed row lost with no copy of its bytes on the board
+    (its owner forgot it) stays gone, even when an identical file is stored
+    soon after."""
     d = Days(monkeypatch, tmp_path, cloud, roots=[bk.Root(f"recordings={tmp_path / 'recordings'}:free")])
     d.write("recordings/a.bin", b"forgotten bytes")
     d.run()
@@ -396,12 +397,40 @@ def test_a_lost_blob_stored_again_days_later_does_not_bring_the_path_back(monkey
     for _ in range(br.FULL_CHECK_DAYS + 1):
         d.step()
         d.run()
+        if d.rows()["recordings/a.bin"][0] == bk.GONE:
+            break
     assert d.rows()["recordings/a.bin"][0] == bk.GONE
-    d.step(3)
+    d.board[0] += 600
     d.write("recordings/new/copy.bin", b"forgotten bytes")
     d.run()
     assert d.rows()["recordings/new/copy.bin"][0] == bk.SENT
     assert d.rows()["recordings/a.bin"][0] == bk.GONE
+
+
+def test_every_copy_resend_sets_pending_is_hashed_again_and_still_counts_as_a_copy(
+        monkeypatch, tmp_path, cloud):
+    """Reviews of F: each file of a lost blob is hashed again before it goes
+    up, duplicates included; and a second resend before the copy is stored
+    still sees that copy, so the freed row stays archived."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    led = d.b.ledger
+    for name in ("recordings/rot.bin", "recordings/dup.bin", "recordings/old.bin"):
+        p = d.write(name, b"AAAA")
+        st = os.stat(p)
+        led.seen(name, str(p), 4, st.st_mtime_ns)
+        led.mark(name, bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.resend([_sha(b"AAAA")])
+    led.resend([_sha(b"AAAA")])                    # again, before the copies are stored
+    rows = d.rows()
+    assert rows["recordings/old.bin"][0] == bk.ARCHIVED
+    for name in ("recordings/rot.bin", "recordings/dup.bin"):
+        assert rows[name][0] == bk.PENDING
+    hashed = []
+    real = bk.sha256_of
+    monkeypatch.setattr(bk, "sha256_of", lambda path, **kw: hashed.append(path) or real(path, **kw))
+    d.b.send_batch()
+    assert {os.path.basename(h) for h in hashed} == {"rot.bin", "dup.bin"}
 
 
 def test_a_lost_blob_found_by_the_free_pass_is_hashed_again_before_it_is_sent(monkeypatch, tmp_path, cloud):
@@ -709,7 +738,7 @@ def test_a_ledger_from_h_gains_the_named_columns(tmp_path):
     db.close()
     led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
     cols = {r[1] for r in led.db.execute("PRAGMA table_info(files)")}
-    assert {"named_sha", "named_first", "archived_at", "lost_at"} <= cols
+    assert {"named_sha", "named_first", "archived_at"} <= cols
     led.db.execute("UPDATE files SET state='archived'")   # an archived row with no archived_at
     led.db.commit()
     led.db.close()
