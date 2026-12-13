@@ -13,8 +13,10 @@ its low and high water marks with their times, the mean and the count. It
 posts each one here from its outbox, and retries until this answers. Since
 3.380.G the post carries the rover's token (`control/fleet_routes.py`), not
 the walks secret, which no board holds; the stored row names the rover, and
-a rover may not replace a rollup another rover stored (409). The reads stay
-behind the walks secret: they are the owner's console.
+a rover may not replace a rollup another rover stored (409). Until 3.380.E
+the walks secret is still taken here (stored with `rover: null`), so a walks
+deploy before the live board is enrolled keeps its rollups; E drops it. The
+reads stay behind the walks secret: they are the owner's console.
 
 Same argument as `control/metrics_routes.py`: the write path follows the
 storage, and the board carries no AWS key (the user's choice, 2026-12-09).
@@ -39,7 +41,7 @@ from typing import Annotated, Callable, Literal, Optional
 
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
@@ -200,8 +202,17 @@ def register_hw_rollup_routes(app, store, require_secret,
     if require_rover is None:
         require_rover = make_require_rover(lambda: registry_for(store))
 
+    def rollup_caller(x_rover_token: str = Header(default=""),
+                      x_app_secret: str = Header(default="")) -> Optional[str]:
+        """The rover token's rover; with no token, the walks secret until
+        3.380.E (None: the owner's, or the live board before it is enrolled)."""
+        if x_rover_token:
+            return require_rover(x_rover_token)
+        require_secret(x_app_secret)
+        return None
+
     @router.post("/metrics/hw-rollups")
-    async def put_rollup(request: Request, rover: str = Depends(require_rover)):
+    async def put_rollup(request: Request, rover: Optional[str] = Depends(rollup_caller)):
         raw = await request.body()
         if len(raw) > MAX_BODY_BYTES:
             raise HTTPException(413, f"a rollup is at most {MAX_BODY_BYTES} bytes")
@@ -227,7 +238,10 @@ def register_hw_rollup_routes(app, store, require_secret,
         try:
             # 3.380.G: one rover may not replace another's rollup. A row from
             # before the fleet names no rover and may be replaced.
-            held = store.read_json(container, name)
+            try:
+                held = store.read_json(container, name)
+            except Exception as e:                # noqa: BLE001 -- review: an S3 read error is the store's
+                raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
             if isinstance(held, dict) and held.get("rover") not in (None, rover):
                 raise HTTPException(409, "another rover stored this rollup")
             store.write_json(container, name, row)

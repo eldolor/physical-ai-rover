@@ -55,11 +55,22 @@ def check_url(url: str) -> str:
     raise FleetCommandError("--url must be https:// (http:// only to this machine)")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect would carry the admin secret's header to wherever it
+    points; refused, so the secret only ever goes to `--url` (review)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, f"redirect to {newurl} refused", headers, fp)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def http_post(url: str, secret: str, body: dict, timeout: float = TIMEOUT_S) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"content-type": "application/json", ADMIN_HEADER: secret})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _OPENER.open(req, timeout=timeout) as resp:
             out = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         try:
@@ -124,11 +135,23 @@ def main(argv: Optional[list] = None, post: Callable = http_post) -> int:
         if not secret:
             raise FleetCommandError(f"no FLEET_ADMIN_SECRET in {a.secrets} (or the file is readable by others)")
         if a.cmd == "enrol":
-            if a.out and os.path.exists(os.path.expanduser(a.out)):
-                raise FleetCommandError(f"{a.out} exists; move it first (it may hold a live token)")
+            if a.out:
+                out = os.path.expanduser(a.out)
+                if os.path.exists(out):
+                    raise FleetCommandError(f"{a.out} exists; move it first (it may hold a live token)")
+                parent = os.path.dirname(os.path.abspath(out))
+                if not (os.path.isdir(parent) and os.access(parent, os.W_OK)):
+                    raise FleetCommandError(f"cannot write in {parent}; nothing was enrolled")
             token = enrol(base, secret, a.rover, post)
             if a.out:
-                write_token(a.out, token)
+                try:
+                    write_token(a.out, token)
+                except OSError as err:
+                    # Minted and the old token revoked: never drop the new one (review).
+                    print(f"fleet: enrolled {a.rover}, but {a.out} could not be written "
+                          f"({type(err).__name__}); the token, shown once:", file=sys.stderr)
+                    print(token)
+                    return 1
                 print(f"enrolled {a.rover}: token in {a.out}; copy it to the board as "
                       f"~/.vision-picar-rover-token (mode 600). Its old token is revoked.")
             else:
