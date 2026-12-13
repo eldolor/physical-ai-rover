@@ -44,8 +44,11 @@ path with other bytes is a new pair and is backed up as usual.
 Objects, beside the snapshots (`control/backup_routes.py`):
 
     fleet/<rover>/forget/<id>-<n>.json  {"at", "pairs": [[path_sha, sha], ...]}
-    fleet/<rover>/erase/<sha256>      empty: a board's manifest the snapshot
-                                      route replaced; erased by the next pass
+    fleet/<rover>/erase/<sha256>      empty: a manifest to erase once no pointer
+                                      names it, written by the snapshot route
+                                      (the board's, replaced), by a pass before
+                                      it rewrites a pointer, and by a forget
+                                      before its parts
     fleet/<rover>/retention.json      the last pass: date, counts, error
 
 The schedule (an EventBridge Scheduler schedule against the walks Lambda,
@@ -463,7 +466,8 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
                     rep["error"] = "the snapshots or the forgets changed during the pass"
                     return rep                         # a snapshot replaced it: never write over it
                 # Marked first: whatever stops this pass, the next erases the old one.
-                mark_erase(client, bucket, rover, sha)
+                if sha not in replaced:
+                    mark_erase(client, bucket, rover, sha)
                 ptr = _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now)
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
             rep["error"] = f"snapshot {d} unreadable: {type(e).__name__}: {e}"[:300]
@@ -534,11 +538,11 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         return rep
     _delete(client, bucket, kill)
     _delete(client, bucket, mark)
-    # A mark goes once its manifest has no version left (review of J).
     # A mark goes once a fresh read finds no version of its manifest: one
     # stored again mid-pass (the snapshot route) keeps its mark.
-    done = [{"Key": k} for k in marks if (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)
-            and not _versions_of(client, bucket, br.blob_key(rover, k.rsplit("/", 1)[-1]))]
+    done = [] if late() else [   # marks are harmless: out of time, the next pass clears them
+        {"Key": k} for k in marks if (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)
+        and not _versions_of(client, bucket, br.blob_key(rover, k.rsplit("/", 1)[-1]))]
     _delete(client, bucket, done)
     rep["done"] = True
     return rep
@@ -615,6 +619,14 @@ def run_scheduled(bucket: str) -> dict:  # pragma: no cover -- needs real creds;
 
 # ---------- forget ----------
 
+def _undo(client, bucket: str, keys: list) -> None:
+    for key in keys:
+        try:
+            client.delete_object(Bucket=bucket, Key=key)
+        except Exception:                              # noqa: BLE001 -- the first error is the one to report
+            pass
+
+
 def check_forget_path(path: str) -> str:
     """A path to forget: a file, or a directory (one trailing / allowed). 422 otherwise."""
     if isinstance(path, str) and path.endswith("/"):
@@ -680,10 +692,16 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
     # The marks first: a failure here answers 503 with no forget stored. A
     # mark only erases a manifest no pointer names, so a mark left by a
     # forget that then fails costs at most a collected snapshot's manifest.
-    for sha in sorted(dirty):          # every manifest that named a pair, current or collected
-        mark_erase(client, bucket, rover, sha)
-    pairs = sorted([list(p) for p in found])
+    had = {k.rsplit("/", 1)[-1] for k, _, _ in _list(client, bucket, f"{rover_prefix(rover)}{ERASE}/")}
     written = []
+    try:
+        for sha in sorted(dirty - had):  # every manifest that named a pair, current or collected
+            written.append(f"{rover_prefix(rover)}{ERASE}/{sha}")
+            mark_erase(client, bucket, rover, sha)
+    except Exception:
+        _undo(client, bucket, written)
+        raise
+    pairs = sorted([list(p) for p in found])
     try:
         for i in range(0, len(pairs), PAIRS_PER_OBJECT):   # each object well inside FORGET_READ_LIMIT
             key = f"{rover_prefix(rover)}{FORGET}/{fid}-{i // PAIRS_PER_OBJECT:04d}.json"
@@ -694,12 +712,9 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
                               ContentType="application/json")
     except Exception:
         # All or none: a part left behind would apply half a forget the
-        # owner was told had failed (review of J).
-        for key in written:
-            try:
-                client.delete_object(Bucket=bucket, Key=key)
-            except Exception:                          # noqa: BLE001 -- the first error is the one to report
-                pass
+        # owner was told had failed, and a mark would erase a manifest's
+        # noncurrent keep for a forget that never was (review of J).
+        _undo(client, bucket, written)
         raise
     # The forget is stored: from here an error leaves it pending, never
     # "failed", since snapshots and the next pass already apply it.
