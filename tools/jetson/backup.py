@@ -399,9 +399,12 @@ class Ledger:
                 if row[5] != mode:
                     self.db.execute("UPDATE files SET mode=? WHERE remote=?", (mode, remote))
                 return False
-            # Back after its blob was lost: its old hash is not trusted (review of F).
-            self.db.execute("UPDATE files SET state=?, reason=CASE WHEN reason=? THEN ? ELSE NULL END, tries=0, "
-                            "mode=? WHERE remote=?", (PENDING, LOST_BLOB, RESENT, mode, remote))
+            # Back after its blob was lost: no longer freed, and its old hash
+            # dropped, so it is hashed before it goes up (review of F).
+            self.db.execute("""UPDATE files SET state=?, reason=NULL, tries=0, mode=?,
+                sha256=CASE WHEN reason=? THEN NULL ELSE sha256 END,
+                archived_at=CASE WHEN reason=? THEN NULL ELSE archived_at END WHERE remote=?""",
+                            (PENDING, mode, LOST_BLOB, LOST_BLOB, remote))
             return True
         self.db.execute("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries, mode)
             VALUES (?, ?, ?, ?, NULL, ?, NULL, 0, ?)
@@ -490,16 +493,15 @@ class Ledger:
             n = self.db.execute("""UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?
                 AND NOT (archived_at IS NOT NULL AND ?)""", (sha, PENDING, again)).rowcount
             out, waiting = out + n, waiting + n
-            if again:
-                waiting += self.db.execute("SELECT COUNT(*) FROM files WHERE sent_sha=? AND state=? "
-                                           "AND archived_at IS NOT NULL", (sha, PENDING)).fetchone()[0]
+
             # A freed file whose blob is gone. A copy sending it again: the
             # archived row keeps its place, and the snapshot holds until the
             # copy is stored. No copy (its owner forgot it, 3.380.J, or it is
             # lost): gone for good, or every later snapshot would be refused.
             if again:
-                waiting += self.db.execute("SELECT COUNT(*) FROM files WHERE sent_sha=? AND state=?",
-                                           (sha, ARCHIVED)).fetchone()[0]
+                # Every freed version kept, whatever its row's state now.
+                waiting += self.db.execute("SELECT COUNT(*) FROM files WHERE sent_sha=? AND state != ? "
+                                           "AND archived_at IS NOT NULL", (sha, GONE)).fetchone()[0]
             else:
                 out += self.db.execute("""UPDATE files SET state=?, reason=?, sent_sha=NULL,
                     named_sha=NULL, named_first=NULL WHERE sent_sha=? AND state=?""",
