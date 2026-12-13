@@ -59,8 +59,7 @@ import re
 import secrets
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import wait as wait_futures
+import queue
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -427,25 +426,39 @@ def _str(v, n: int = 400) -> Optional[str]:
 
 
 class _Late(Exception):
-    def __init__(self, row: Optional[dict]):
+    def __init__(self, row: dict, done: list):
         super().__init__("past the budget")
-        self.row = row
+        self.row, self.done = row, done
+
+
+def _now() -> float:
+    """The fleet list's clock (time.monotonic), its own name so a test can
+    move it without moving every thread's."""
+    return time.monotonic()
 
 
 def fleet_row(registry, rover: str, deadline: Optional[float] = None) -> dict:
     """One rover's line in the fleet list, from five reads: its record, its
     status post, its retention state, its snapshot listing and the latest
     pointer. A read that fails names itself in `errors`; the rest still list.
-    Past `deadline` (time.monotonic) no further read starts: the row keeps
-    what it read, marked `unread`, with `errors.budget` (review of K)."""
+    Past `deadline` (`_now`) no further read starts: the row keeps what it
+    read, marked `unread`; what it did not read is null, never a zero that
+    looks read, and `errors.budget` names the skipped reads (review of K)."""
     try:
         return _fleet_row(registry, rover, deadline)
     except _Late as e:
-        if e.row is None:                              # nothing read: nothing to show
+        row, done = e.row, e.done
+        if not done:                                   # nothing read: nothing to show
             return {"rover": rover, "unread": True}
-        e.row["unread"] = True
-        e.row["errors"]["budget"] = "the list's time ran out before this row was read whole"
-        return e.row
+        if "record" not in done:
+            row["active"] = None
+        if "status" not in done:
+            row["pending"] = row["rejected"] = None
+            row["archived"]["files"] = row["archived"]["bytes"] = None
+        skipped = [w for w in ("record", "status", "retention", "snapshots") if w not in done]
+        row["unread"] = True
+        row["errors"]["budget"] = "the list's time ran out before " + ", ".join(skipped)
+        return row
 
 
 def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
@@ -456,15 +469,15 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
            "last_error": None, "status": None, "snapshot": None, "retention": None, "errors": {}}
     prefix = rover_prefix(rover)
 
-    started = []
+    done = []                                          # the reads that ran
 
-    def late():
-        if deadline is not None and time.monotonic() > deadline:
-            raise _Late(row if started else None)
-        started.append(1)
+    def late(what):
+        if deadline is not None and _now() > deadline:
+            raise _Late(row, done)
+        done.append(what)
 
     def read(what, key):
-        late()
+        late(what)
         try:
             return registry.get(key)
         except FleetError as e:
@@ -501,7 +514,7 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
                                       "rewritten", "forgotten", "error")}
         row["retention"]["done"] = ret.get("done") is True
 
-    late()
+    late("snapshots")
     try:
         snaps = [k for k in registry.keys(f"{prefix}{SNAPSHOTS}/", limit=100_000)
                  if k.endswith(".json") and DATE_RE.fullmatch(k.rsplit("/", 1)[-1][:-5])]
@@ -509,7 +522,7 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
         row["errors"]["snapshots"] = str(e)[:200]
         snaps = []
     if snaps:
-        ptr = read("snapshot", snaps[-1])
+        ptr = read("snapshot", snaps[-1])          # inside "snapshots": cut here, the date still stands
         date = snaps[-1].rsplit("/", 1)[-1][:-5]
         row["last_backup"]["snapshot_date"] = date
         if ptr is not None:
@@ -523,18 +536,34 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
     return row
 
 
-_POOL: Optional[ThreadPoolExecutor] = None
-_POOL_LOCK = threading.Lock()
+def _run(fn, items: list, workers: int, until: float) -> list:
+    """fn(item) for each item on up to `workers` daemon threads of this call
+    alone; each result, or None for one not finished by `until` (`_now`).
+    A thread hung in a read is left to finish (review of K): daemon, so it
+    never holds the process at exit, and this call's own, so it never
+    starves the next call, as one shared pool did."""
+    todo: "queue.SimpleQueue" = queue.SimpleQueue()
+    for i, item in enumerate(items):
+        todo.put((i, item))
+    out: list = [None] * len(items)
+    stop = threading.Event()
 
+    def work():
+        while not stop.is_set():
+            try:
+                i, item = todo.get_nowait()
+            except queue.Empty:
+                return
+            out[i] = fn(item)
 
-def _pool() -> ThreadPoolExecutor:
-    """One pool for every fleet-list call (review of K): a read left hung
-    past the budget holds one of its LIST_WORKERS threads, never a new one."""
-    global _POOL
-    with _POOL_LOCK:
-        if _POOL is None:
-            _POOL = ThreadPoolExecutor(max_workers=LIST_WORKERS, thread_name_prefix="fleet-list")
-        return _POOL
+    threads = [threading.Thread(target=work, daemon=True, name="fleet-list")
+               for _ in range(min(workers, len(items)))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, until - _now()))
+    stop.set()                                         # a queued item never starts late
+    return list(out)
 
 
 def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
@@ -543,16 +572,22 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
     running gets LIST_GRACE_S more, then its row lists as `unread`. A
     listing of the rovers that runs past both is FleetError (503)."""
     budget_s = LIST_BUDGET_S if budget_s is None else budget_s
-    deadline = time.monotonic() + budget_s
-    pool = _pool()
+    start = _now()
+    deadline = start + budget_s
     prefix = f"{PREFIX}/rovers/"
-    listing = pool.submit(registry.keys, prefix, MAX_ROVERS_LISTED + 1)
-    wait_futures([listing], timeout=budget_s + LIST_GRACE_S)
-    if not listing.done():
-        listing.cancel()
+
+    def listing(_):
+        try:
+            return registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1)
+        except FleetError as e:
+            return e
+    (keys,) = _run(listing, [None], 1, deadline + LIST_GRACE_S)
+    if keys is None:
         raise FleetError("the rover listing ran past the budget")
+    if isinstance(keys, FleetError):
+        raise keys
     names = []
-    for key in listing.result():
+    for key in keys:
         name = key[len(prefix):]
         if name.endswith(".json") and ROVER_RE.fullmatch(name[:-5]) and name[:-5] not in RESERVED:
             names.append(name[:-5])
@@ -565,18 +600,8 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
         except Exception as e:                         # noqa: BLE001 -- one rover never hides the rest
             return {"rover": rover, "unread": True, "errors": {"row": type(e).__name__}}
 
-    # A read already running when the budget ends is not waited for past a
-    # grace (review of K: one hung S3 call held the answer past the gateway's
-    # 30 s); its row lists as unread and the thread is left to finish.
-    futures = [pool.submit(one, r) for r in names]
-    wait_futures(futures, timeout=max(0.0, deadline - time.monotonic()) + LIST_GRACE_S)
-    rows = []
-    for f, r in zip(futures, names):
-        if f.done() and not f.cancelled():
-            rows.append(f.result())
-        else:
-            f.cancel()                                 # a queued row never starts late
-            rows.append({"rover": r, "unread": True})
+    got = _run(one, names, LIST_WORKERS, deadline + LIST_GRACE_S)
+    rows = [g if g is not None else {"rover": r, "unread": True} for g, r in zip(got, names)]
     return {"at": time.time(), "count": len(rows), "unread": sum(bool(r.get("unread")) for r in rows),
             "truncated": truncated, "rovers": rows}
 

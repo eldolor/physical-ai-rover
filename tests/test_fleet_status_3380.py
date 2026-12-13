@@ -362,20 +362,56 @@ def test_bar_2_a_hung_read_lists_its_rover_unread_and_the_rest_answer(svc, monke
     rows = {row["rover"]: row for row in r.json()["rovers"]}
     assert rows["r3"] == {"rover": "r3", "unread": True}
     assert all(rows[f"r{i}"]["pending"]["files"] == i for i in (0, 1, 2, 4))
-    assert fr._pool()._max_workers == fr.LIST_WORKERS        # one shared pool, never one a call
+    assert not [t for t in __import__("threading").enumerate()
+                if t.name == "fleet-list" and not t.daemon]       # a hung read never holds exit
 
 
 def test_bar_2_a_row_cut_by_the_budget_keeps_what_it_read(svc, monkeypatch):
     client, s3 = svc
     tok = _enrol(client, "r1")
     assert _post_status(client, tok, _status(6)).status_code == 200
-    clock = iter([0.0, 0.0, 0.0, 100.0, 100.0, 100.0, 100.0])  # record and status read, then late
-    monkeypatch.setattr(fr.time, "monotonic", lambda: next(clock, 100.0))
-    row = fr.fleet_row(fr.registry_for(S3WalkStore("bk", client=s3)), "r1", deadline=50.0)
-    assert row["unread"] is True and set(row["errors"]) == {"budget"}
+    reg = fr.registry_for(S3WalkStore("bk", client=s3))
+    clock = iter([0.0, 0.0, 100.0])                        # record and status read, then late
+    monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
+    row = fr.fleet_row(reg, "r1", deadline=50.0)
+    assert row["unread"] is True and row["errors"] == {
+        "budget": "the list's time ran out before retention, snapshots"}
     assert row["active"] is True and row["pending"]["files"] == 6 and row["retention"] is None
+    clock = iter([0.0, 100.0])                             # the record only
+    monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
+    row = fr.fleet_row(reg, "r1", deadline=50.0)
+    assert row["active"] is True and row["pending"] is None and row["rejected"] is None
+    assert row["archived"] == {"files": None, "bytes": None, "in_snapshot": None}
+    clock = iter([100.0])                                  # nothing read: a bare row
+    monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
+    assert fr.fleet_row(reg, "r1", deadline=50.0) == {"rover": "r1", "unread": True}
 
 
+@pytest.mark.timing
+def test_bar_2_one_calls_hung_reads_never_starve_the_next(svc, monkeypatch):
+    """Review of K: a shared pool full of one call's hung reads 503'd the next."""
+    client, s3 = svc
+    toks = {f"r{i}": _enrol(client, f"r{i}") for i in range(20)}
+    for i, (r, t) in enumerate(toks.items()):
+        assert _post_status(client, t, _status(i)).status_code == 200
+    real = s3.get_object
+    hang = {"on": True}
+
+    def slow(**kw):
+        if hang["on"] and kw["Key"].endswith("/status.json"):
+            time.sleep(2.0)
+        return real(**kw)
+    s3.get_object = slow
+    monkeypatch.setattr(fr, "LIST_BUDGET_S", 0.3)
+    monkeypatch.setattr(fr, "LIST_GRACE_S", 0.1)
+    first = _rovers(client)
+    assert first.status_code == 200 and first.json()["unread"] == 20
+    hang["on"] = False                                     # the store is well again; 16 threads still hung
+    second = _rovers(client)
+    assert second.status_code == 200 and second.json()["unread"] == 0
+
+
+@pytest.mark.timing
 def test_bar_2_a_hung_rover_listing_is_503(svc, monkeypatch):
     client, s3 = svc
     _enrol(client, "r1")
