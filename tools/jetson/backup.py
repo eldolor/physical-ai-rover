@@ -147,12 +147,13 @@ PENDING, SENT, REJECTED, GONE = "pending", "sent", "rejected", "gone"
 # manifest, marked "archived", so a recording outlives its local copy.
 ARCHIVED = "archived"
 STATES = (PENDING, SENT, REJECTED, GONE, ARCHIVED)
-LOST_BLOB = "archived, and the service no longer holds its blob"
-REVIVE_S = 2 * REQUEUE_S                                 # a lost blob stored again this soon revives its freed rows
+LOST_BLOB = "archived, and the service lost its blob; a rejected copy may store it again"
+LOST_FOR_GOOD = "archived, and the service no longer holds its blob"
+RESENT = "the service did not hold its blob"
 # The rows a manifest names (one parameter: GONE).
 MANIFEST_WHERE = "state != ? AND sent_sha IS NOT NULL"
 MIGRATED = ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER", "sent_mode INTEGER",
-            "named_sha TEXT", "named_first TEXT", "archived_at REAL", "lost_at REAL")
+            "named_sha TEXT", "named_first TEXT", "archived_at REAL")
 
 
 class Transport(Exception):
@@ -436,7 +437,7 @@ class Ledger:
         return n
 
     def pending(self, limit: int):
-        return self.db.execute("""SELECT remote, local, size, mtime_ns, tries, sha256 FROM files
+        return self.db.execute("""SELECT remote, local, size, mtime_ns, tries, sha256, reason FROM files
             WHERE state=? ORDER BY mtime_ns, remote LIMIT ?""", (PENDING, limit)).fetchall()
 
     def set_sha(self, remote: str, sha: str) -> None:
@@ -458,15 +459,12 @@ class Ledger:
             # A freed file whose blob was lost, stored again by a copy of the
             # same bytes (a copy rejected at the 409, requeued since): archived
             # again, back in the manifest (review of F).
-            # Only within REVIVE_S of the loss: a requeued copy stores it
-            # within REQUEUE_S; a later identical file must not bring back a
-            # path its owner forgot (review of F).
-            now = self.clock()
-            self.db.execute("""UPDATE files SET state=?, reason='its blob was stored again', sent_sha=sha256,
-                lost_at=NULL WHERE state=? AND reason=? AND archived_at IS NOT NULL
-                AND lost_at IS NOT NULL AND lost_at <= ? AND lost_at > ?
-                AND sha256=(SELECT sha256 FROM files WHERE remote=?)""",
-                            (ARCHIVED, GONE, LOST_BLOB, now, now - REVIVE_S, remote))
+            # Only a row lost while a rejected copy of its bytes waited
+            # (LOST_BLOB, not LOST_FOR_GOOD): a path its owner forgot, with
+            # no copy on the board, is never brought back (review of F).
+            self.db.execute("""UPDATE files SET state=?, reason='its blob was stored again', sent_sha=sha256
+                WHERE state=? AND reason=? AND archived_at IS NOT NULL
+                AND sha256=(SELECT sha256 FROM files WHERE remote=?)""", (ARCHIVED, GONE, LOST_BLOB, remote))
         if commit:
             self.db.commit()
 
@@ -477,9 +475,19 @@ class Ledger:
         are pending: only those are worth holding the snapshot for)."""
         out = waiting = 0
         for sha in shas:
+            # Asked before anything changes (review of F): does a copy of
+            # these bytes on the board send the blob again (sent now, or
+            # pending with this hash), or wait to (rejected, requeued later)?
+            again = self.db.execute("SELECT 1 FROM files WHERE (state=? AND sent_sha=?) OR (state=? AND sha256=?) "
+                                    "LIMIT 1", (SENT, sha, PENDING, sha)).fetchone() is not None
+            later = self.db.execute("SELECT 1 FROM files WHERE state=? AND sha256=? LIMIT 1",
+                                    (REJECTED, sha)).fetchone() is not None
+            # Pending again, marked RESENT: the hash stays (so a later resend
+            # still sees this copy) but _hash_row does not trust it, so bytes
+            # changed under the same size and mtime never go up under the old
+            # checksum (review of F).
             n = self.db.execute("""UPDATE files SET state=?, tries=0, reason=?, sent_sha=NULL
-                WHERE sent_sha=? AND state=?""",
-                                (PENDING, "the service did not hold its blob", sha, SENT)).rowcount
+                WHERE sent_sha=? AND state=?""", (PENDING, RESENT, sha, SENT)).rowcount
             out, waiting = out + n, waiting + n
             # A changed file waiting behind its next version: out of the
             # manifest too, and waited for like the rest; a rejected or gone
@@ -487,20 +495,16 @@ class Ledger:
             n = self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state=?",
                                 (sha, PENDING)).rowcount
             out, waiting = out + n, waiting + n
-            # A freed file whose blob is gone (forgotten by its owner, 3.380.J):
-            # no copy is left to send, so it leaves the ledger's manifest as
-            # gone, or every later snapshot would be refused.
-            # A copy of the same bytes still on the board, now pending, sends
-            # the blob again: the archived row keeps its place, and the hold
-            # on the snapshot waits for that copy (review of F).
-            again = self.db.execute("SELECT 1 FROM files WHERE state=? AND sha256=? LIMIT 1",
-                                    (PENDING, sha)).fetchone() is not None
+            # A freed file whose blob is gone. A copy sending it again: the
+            # archived row keeps its place, and the snapshot's hold waits for
+            # that copy. A rejected copy: gone until that copy stores the
+            # blob, then archived again (mark()). No copy (its owner forgot
+            # it, 3.380.J, or it is lost): gone for good, or every later
+            # snapshot would be refused.
             if not again:
-                # sha256, sent_size and archived_at are kept, so the row comes
-                # back as archived if the blob is ever stored again (mark()).
                 out += self.db.execute("""UPDATE files SET state=?, reason=?, sha256=sent_sha, sent_sha=NULL,
-                    named_sha=NULL, named_first=NULL, lost_at=? WHERE sent_sha=? AND state=?""",
-                                       (GONE, LOST_BLOB, self.clock(), sha, ARCHIVED)).rowcount
+                    named_sha=NULL, named_first=NULL WHERE sent_sha=? AND state=?""",
+                                       (GONE, LOST_BLOB if later else LOST_FOR_GOOD, sha, ARCHIVED)).rowcount
             out += self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=? AND state != ?",
                                    (sha, ARCHIVED)).rowcount
         self.db.commit()
@@ -716,7 +720,9 @@ class Backup:
     def _hash_row(self, row, now: float):
         """The hash of one pending row, or None when it was marked gone,
         rejected or is waiting (and so is not in this batch)."""
-        remote, local, size, mtime_ns, _tries, sha = row
+        remote, local, size, mtime_ns, _tries, sha, reason = row
+        if reason == RESENT:
+            sha = None                             # its blob was lost: hashed again, never trusted
         try:
             st = os.lstat(local)
         except FileNotFoundError:
@@ -1006,12 +1012,8 @@ class Backup:
                 lost = sorted({c[2] for c in candidates if answers[c[2]].get("have") is not True})
                 if lost:
                     # Named, yet not held: sent again now, not at the weekly
-                    # check, and hashed again first, since these were not
-                    # hashed in this pass (review of F).
+                    # check (resend() clears each hash, so each is hashed first).
                     self.ledger.resend(lost)
-                    self.ledger.db.executemany("UPDATE files SET sha256=NULL WHERE remote=? AND state=?",
-                                               [(c[0], PENDING) for c in candidates if c[2] in lost])
-                    self.ledger.commit()
                 candidates = [c for c in candidates if answers[c[2]].get("have") is True]
             verified = []
             for remote, local, sha, size, mtime_ns in candidates:
