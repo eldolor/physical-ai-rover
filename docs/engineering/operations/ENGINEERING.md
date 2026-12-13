@@ -705,9 +705,11 @@ written); then the plan: each entry maps to `<root path>/<rest>` (or
 name it could not have sent from that root (`_.`, `_`), or a top-level
 name outside the root's `only=` glob, is skipped and reported, so a manifest
 can never put a non-picar unit under `/etc/systemd/system`; so is a file a
-`nosecrets` root refuses (below). These rule skips are left out of the
-rebuilt ledger, so the next snapshot drops them, and they end the run with
-exit 2, never as a failure a rerun repeats. An entry under
+`nosecrets` root refuses (below). These rule skips stay `archived` in the
+rebuilt ledger with an empty local path, as entries with no root do, so
+later snapshots still name them and a restore never loses a cloud copy (the
+owner's forget removes one); they end the run with exit 2, never as a
+failure a rerun repeats. An entry under
 a label with no root on this board is not written. Every directory on
 a target's path is made real: a file or a symlink in the way is moved
 aside first, so no write follows a link inside a root (the root itself may
@@ -717,7 +719,8 @@ fetched 100 hashes a call (`POST .../fetch`) and 4 at a time into
 `<root>/.restore-parts/` (a dot-directory, which the uploader never
 enters; a link or a file planted there is moved aside first, and a link
 there is never followed), with the batch's URLs asked for again, once for all threads, when they
-are past 600 s of their 900 (`URL_FRESH_S`: a batch can wait behind large
+are past 600 s of their 900 (a refetch that fails fails the rest of that
+batch at once) (`URL_FRESH_S`: a batch can wait behind large
 files),
 checked against its size and SHA-256 as it streams, in a `nosecrets` root
 also skipped when a line assigns a secret (the uploader's own rule; a kept
@@ -734,8 +737,9 @@ could have named goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
 (a name already there gains `.1`, `.2`); across file systems a copy, then
 each copied file and its directory flushed, then the original removed. A
 file the uploader refuses (over 5 GB, unreadable by the uploader's user,
-which is the state directory's owner, judged by the mode bits since the
-restore itself runs as root, or a `nosecrets` file holding a secret, such
+the unit's `User=` or else the state directory's owner, judged by the mode
+bits of the file and of every directory down to it from the root, since the
+restore itself runs as root and ACLs are not read, or a `nosecrets` file holding a secret, such
 as a unit with its token) is never in a manifest, so it is no extra and
 stays; only a `nosecrets` root's extras are read to decide it; nor is a
 local file at an `archived` entry's path. Nothing a restore finds is deleted;
