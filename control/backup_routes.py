@@ -38,7 +38,9 @@ every line, refuses a manifest that names a blob the rover does not hold
 (409, with the missing hashes, so the board sends them again), and writes
 `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` naming the manifest, dated by
 the service's own UTC clock, never the board's. A second snapshot the same
-day replaces that day's. The hold check trusts the blobs the rover's latest
+day replaces that day's. 3.380.J: a manifest naming a file the owner
+forgot (`control/fleet_retention.py`) is stored again without it, and the
+snapshot names that copy. The hold check trusts the blobs the rover's latest
 snapshot names (they were checked then, and retention frees only blobs no
 kept snapshot names) and HEADs the rest, up to `HEAD_LIMIT`; past that,
 with no readable previous snapshot, or when the last full check is
@@ -415,6 +417,21 @@ def register_backup_routes(app, store, require_rover,
         if len(gz) != req.size or hashlib.sha256(gz).hexdigest() != sha:
             raise HTTPException(422, "the stored manifest is not these bytes")
         m = parse_manifest(gz)
+        # 3.380.J: the owner's forgets. A board may still name a forgotten
+        # file (an archived row, or a live file with its bytes); the day's
+        # snapshot names a copy of the manifest without it, and the board's
+        # own is erased by the next retention pass.
+        from control import fleet_retention as fret
+        dropped = []
+        try:
+            pairs = fret.forgotten_pairs(c, b, rover)
+            new, dropped = fret.filter_manifest(gz, pairs)
+            if new is not None:
+                fret.mark_erase(c, b, rover, sha)
+                gz, sha = new, fret.store_manifest(c, b, rover, new)
+                m = parse_manifest(gz)
+        except Exception as e:                         # noqa: BLE001 -- never record a forgotten path
+            raise HTTPException(503, f"could not apply the forgets: {type(e).__name__}")
         now = utc_now()
         date = time.strftime("%Y-%m-%d", time.gmtime(now))
         try:
@@ -427,10 +444,10 @@ def register_backup_routes(app, store, require_rover,
                                 status_code=409)
         h = m["header"]
         pointer = {"format": MANIFEST_FORMAT, "date": date, "received_at": now,
-                   "manifest_sha256": sha, "manifest_size": req.size,
+                   "manifest_sha256": sha, "manifest_size": len(gz),
                    "files": m["files"], "bytes": m["bytes"], "archived": m["archived"],
                    "unsent": h["unsent"], "git": h["git"],
-                   "full_check": full}
+                   "full_check": full, "forgotten": len(dropped)}
         skey = snapshot_key(rover, date)
         try:
             c.put_object(Bucket=b, Key=skey, Body=json.dumps(pointer, sort_keys=True).encode("utf-8"),
