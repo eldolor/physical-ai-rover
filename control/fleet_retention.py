@@ -16,10 +16,12 @@ point. A pass over one rover:
    pointer ever names a blob already freed);
 2. applies the owner's forgets to every pointer left (below);
 3. frees every blob that no pointer left names, the pointers' own manifest
-   blobs included, once it is `GRACE_DAYS` old: a blob sent between two
-   snapshots is named by the next one, so a young blob is never collected.
-   A collected blob gets a delete marker; the bucket's noncurrent rule keeps
-   its bytes 90 days, so a mistaken collection can be undone.
+   blobs included, once it is `GRACE_DAYS` old and was stored before the
+   newest snapshot: a blob sent since may be named by the next one. A
+   collected blob gets a delete marker; the bucket's noncurrent rule keeps
+   its bytes 90 days, so a mistaken collection can be undone. Before any
+   delete the pass reads the pointers and the forgets again, and collects
+   nothing if a snapshot, a rewrite or a forget landed meanwhile.
 
 A manifest that cannot be read stops step 3 for that rover: what it named
 is not known, so nothing is freed until it reads again.
@@ -28,7 +30,8 @@ Forget (decision 9). `POST /metrics/fleet/forget` (admin secret) takes a
 rover and up to 100 paths; a path names that file, or every file under it.
 The service finds every (path, blob) pair the rover's snapshots name under
 those paths and stores them, as (SHA-256 of the path, SHA-256 of the bytes),
-in `fleet/<rover>/forget/<id>.json`: the path itself is not kept. Then a
+in `fleet/<rover>/forget/<id>-<part>.json`, 4,000 pairs a part: the path
+itself is not kept. Then a
 pass: each manifest naming a pair is rewritten without it and stored as a
 new blob, its pointer moved to it, and every blob that only forgotten
 entries named, and every manifest blob that named one, is erased, every
@@ -40,7 +43,7 @@ path with other bytes is a new pair and is backed up as usual.
 
 Objects, beside the snapshots (`control/backup_routes.py`):
 
-    fleet/<rover>/forget/<id>.json    {"at", "pairs": [[path_sha, sha], ...]}
+    fleet/<rover>/forget/<id>-<n>.json  {"at", "pairs": [[path_sha, sha], ...]}
     fleet/<rover>/erase/<sha256>      empty: a board's manifest the snapshot
                                       route replaced; erased by the next pass
     fleet/<rover>/retention.json      the last pass: date, counts, error
@@ -65,7 +68,7 @@ import time
 from typing import Iterable, Optional
 
 from control import backup_routes as br
-from control.fleet_routes import MAX_FORGET_PATHS, PREFIX, RESERVED, ROVER_RE, rover_prefix
+from control.fleet_routes import PREFIX, RESERVED, ROVER_RE, rover_prefix
 from control.walk_store import _is_not_found as _not_found
 
 DAILY_DAYS = 30
@@ -170,18 +173,26 @@ def _json(client, bucket: str, key: str, limit: int = 1 << 20) -> Optional[dict]
     return obj
 
 
-def pointers(client, bucket: str, rover: str) -> dict:
-    """date -> key of every snapshot pointer the rover has."""
+def pointers(client, bucket: str, rover: str, odd: Optional[list] = None) -> dict:
+    """date -> key of every snapshot pointer the rover has. A `.json` key
+    there whose name is not a date is left out and, when `odd` is given,
+    added to it: the snapshot route may still trust it (it sorts the keys),
+    so a pass that finds one collects nothing (review of J)."""
     prefix = f"{rover_prefix(rover)}{br.SNAPSHOTS}/"
     out = {}
     for key, _, _ in _list(client, bucket, prefix):
         name = key[len(prefix):]
-        if name.endswith(".json") and DATE_RE.fullmatch(name[:-5]):
-            try:
-                dt.date.fromisoformat(name[:-5])
-            except ValueError:
-                continue                               # not a date: never kept, never deleted
-            out[name[:-5]] = key
+        if not name.endswith(".json"):
+            continue
+        try:
+            if not DATE_RE.fullmatch(name[:-5]):
+                raise ValueError(name)
+            dt.date.fromisoformat(name[:-5])
+        except ValueError:
+            if odd is not None:
+                odd.append(key)
+            continue
+        out[name[:-5]] = key
     return out
 
 
@@ -337,8 +348,9 @@ def _delete(client, bucket: str, objects: list) -> int:
 
 
 def _blob_versions(client, bucket: str, rover: str) -> dict:
-    """sha -> {"latest": (is_marker, last_modified) or None, "ids": [version ids]}
-    for every blob key under the rover, every version and delete marker."""
+    """sha -> {"latest": (is_marker, last_modified) or None, "ids": [version
+    ids], "stored": the newest stored version's time or None} for every blob
+    key under the rover, every version and delete marker."""
     prefix = f"{rover_prefix(rover)}{br.BLOBS}/"
     out, km, vm = {}, None, None
     while True:
@@ -368,6 +380,8 @@ def _blob_versions(client, bucket: str, rover: str) -> dict:
 
 
 def _ts(last_modified) -> float:
+    if last_modified is None:
+        return time.time()                             # unknown: as young as can be
     if isinstance(last_modified, (int, float)):
         return float(last_modified)
     return last_modified.timestamp()
@@ -413,12 +427,16 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     def late():
         return deadline is not None and time.monotonic() > deadline
 
-    ptrs = pointers(client, bucket, rover)
+    odd = []
+    ptrs = pointers(client, bucket, rover, odd)
     rep["snapshots"] = len(ptrs)
     keep = kept_dates(ptrs, today)
     rep["kept"] = len(keep)
     gone = [{"Key": ptrs[d]} for d in sorted(ptrs) if d not in keep]
     rep["deleted"] = _delete(client, bucket, gone)       # 1: pointers before any blob
+    if odd:
+        rep["error"] = f"a snapshot pointer that is no date: {odd[0]}"[:300]
+        return rep
     try:
         pairs = forgotten_pairs(client, bucket, rover)
     except Unreadable as e:
@@ -442,6 +460,10 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             if isinstance(got, (int, float)) and not isinstance(got, bool):
                 newest_at = got if newest_at is None else max(newest_at, got)
             if new_sha != sha:
+                again = _json(client, bucket, ptrs[d])
+                if (again or {}).get("manifest_sha256") != sha:
+                    rep["error"] = "the snapshots or the forgets changed during the pass"
+                    return rep                         # a snapshot replaced it: never write over it
                 _repoint(client, bucket, ptrs[d], ptr, new_sha, gz, dropped, now)
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
             rep["error"] = f"snapshot {d} unreadable: {type(e).__name__}: {e}"[:300]
@@ -469,16 +491,17 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             continue
         key = br.blob_key(rover, sha)
         stored = v["stored"]
-        # A forgotten blob is erased when the forget saw it, or when the
-        # newest snapshot, recorded after it was stored, does not name it
-        # (a forgotten file still on the board, sent again). One stored
+        # A forgotten blob is erased once the newest snapshot, recorded
+        # after it was stored, does not name it: the bytes the forget saw,
+        # or a forgotten file still on the board sent again. One stored
         # since the newest snapshot waits: it may be a copy under another
         # path that the next snapshot names (review of J).
-        if sha in erase or (sha in forgot_at and stored is not None and (
-                stored <= forgot_at[sha] or (newest_at is not None and stored < newest_at))):
+        if sha in erase or (sha in forgot_at and stored is not None
+                            and newest_at is not None and stored < newest_at):
             kill.extend({"Key": key, "VersionId": vid} for vid in v["ids"])
             rep["erased"] += 1
         elif v["latest"] is not None and not v["latest"][0] and newest_at is not None \
+                and v["latest"][1] is not None \
                 and _ts(v["latest"][1]) < newest_at \
                 and _age_s(v["latest"][1], now) >= GRACE_DAYS * 86400:
             # Stored before the newest snapshot and not named by it: the
@@ -489,6 +512,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         rep["error"] = "out of time"
         rep["erased"] = rep["freed"] = 0
         return rep
+    erased = {k["Key"].rsplit("/", 1)[-1] for k in kill}
     # A snapshot recorded, or another pass's rewrite, or a new forget since
     # this pass read them: collect nothing now; the next run passes again.
     try:
@@ -497,13 +521,15 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             or forgotten_pairs(client, bucket, rover).keys() != pairs.keys()
     except Unreadable:
         moved = True
-    if moved:
-        rep["error"] = "the snapshots or the forgets changed during the pass"
+    if moved or late():
+        rep["error"] = "the snapshots or the forgets changed during the pass" if moved else "out of time"
         rep["erased"] = rep["freed"] = 0
         return rep
     _delete(client, bucket, kill)
     _delete(client, bucket, mark)
-    done = [{"Key": k} for k in marks if k.rsplit("/", 1)[-1] not in referenced]
+    # A mark goes once its manifest has no version left (review of J).
+    done = [{"Key": k} for k in marks if k.rsplit("/", 1)[-1] in erased
+            or k.rsplit("/", 1)[-1] not in versions]
     _delete(client, bucket, done)
     rep["done"] = True
     return rep
@@ -643,11 +669,24 @@ def forget(client, bucket: str, rover: str, paths: list, dry_run: bool = False,
         return out
     fid = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now)) + "-" + secrets.token_hex(4)
     pairs = sorted([list(p) for p in found])
-    for i in range(0, len(pairs), PAIRS_PER_OBJECT):   # each object well inside FORGET_READ_LIMIT
-        client.put_object(Bucket=bucket, Key=f"{rover_prefix(rover)}{FORGET}/{fid}-{i // PAIRS_PER_OBJECT:04d}.json",
-                          Body=json.dumps({"at": now, "pairs": pairs[i:i + PAIRS_PER_OBJECT]},
-                                          sort_keys=True).encode("utf-8"),
-                          ContentType="application/json")
+    written = []
+    try:
+        for i in range(0, len(pairs), PAIRS_PER_OBJECT):   # each object well inside FORGET_READ_LIMIT
+            key = f"{rover_prefix(rover)}{FORGET}/{fid}-{i // PAIRS_PER_OBJECT:04d}.json"
+            client.put_object(Bucket=bucket, Key=key,
+                              Body=json.dumps({"at": now, "pairs": pairs[i:i + PAIRS_PER_OBJECT]},
+                                              sort_keys=True).encode("utf-8"),
+                              ContentType="application/json")
+            written.append(key)
+    except Exception:
+        # All or none: a part left behind would apply half a forget the
+        # owner was told had failed (review of J).
+        for key in written:
+            try:
+                client.delete_object(Bucket=bucket, Key=key)
+            except Exception:                          # noqa: BLE001 -- the first error is the one to report
+                pass
+        raise
     for sha in sorted(dirty):          # every manifest that named a pair, current or collected
         mark_erase(client, bucket, rover, sha)
     rep = pass_rover(client, bucket, rover, now=now, deadline=deadline)

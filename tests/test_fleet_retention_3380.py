@@ -186,9 +186,11 @@ class Fleet:
 
     def snapshot(self, rover, files: dict):
         """files: path -> bytes. Stores the blobs and a manifest, records it."""
+        self.svc[0] -= 1                           # the board stores its blobs, then records the snapshot
         lines = [[p, self.blob(rover, b), len(b), 1, 0o644] for p, b in sorted(files.items())]
         gz = _gz(lines)
         sha = self.blob(rover, gz)
+        self.svc[0] += 1
         r = self.app.post("/metrics/board-backup/snapshot", json={"sha256": sha, "size": len(gz)},
                           headers={"x-rover-token": self.tokens[rover]})
         assert r.status_code == 200, r.text
@@ -799,13 +801,55 @@ def test_review_no_snapshot_means_nothing_is_collected(fleet):
     assert fleet.s3.held(late)
 
 
-def test_review_a_pointer_name_that_is_no_date_is_left_alone(fleet):
+def test_review_a_pointer_name_that_is_no_date_stops_collection_and_is_left_alone(fleet):
     fleet.enrol("jetson")
     fleet.snapshot("jetson", {"recordings/a.bin": b"a"})
+    orphan = br.blob_key("jetson", fleet.blob("jetson", b"named only by the odd pointer"))
     odd = "fleet/jetson/snapshots/2026-13-45.json"
     fleet.s3.put_object(Bucket=BUCKET, Key=odd, Body=b"{}")
-    assert fret.pass_rover(fleet.s3, BUCKET, "jetson")["done"]
-    assert fleet.s3.held(odd)
+    for _ in range(10):
+        fleet.step()
+        fleet.snapshot("jetson", {"recordings/a.bin": b"a"})
+        rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+        assert not rep["done"] and "no date" in rep["error"]
+    assert fleet.s3.held(odd) and fleet.s3.held(orphan)
+
+
+def test_review_a_snapshot_replacing_a_pointer_the_pass_rewrites_is_never_written_over(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/walk-a/f.bin": b"x", "recordings/k.bin": b"k"})
+    fleet.s3.put_object(Bucket=BUCKET, Key="fleet/jetson/forget/x-0000.json", Body=json.dumps(
+        {"at": fleet.svc[0], "pairs": [[fret.path_sha("recordings/walk-a/f.bin"), _sha(b"x")]]}))
+    real = fret._filtered
+
+    def racing(*a, **k):
+        out = real(*a, **k)
+        fleet.snapshot("jetson", {"recordings/k.bin": b"k", "recordings/new.bin": b"n"})   # the day's second
+        return out
+
+    monkeypatch.setattr(fret, "_filtered", racing)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert not rep["done"] and "changed" in rep["error"]
+    ptr = fleet.pointers("jetson")[fleet.today()]
+    assert sorted(e[0] for e in fleet.manifest("jetson", ptr)) == ["recordings/k.bin", "recordings/new.bin"]
+
+
+def test_review_a_forget_whose_parts_fail_part_way_leaves_none(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {f"recordings/walk-a/f{i}.bin": b"%d" % i for i in range(30)})
+    monkeypatch.setattr(fret, "PAIRS_PER_OBJECT", 10)
+    real, n = fleet.s3.put_object, []
+
+    def flaky(Bucket, Key, Body, **kw):
+        if "/forget/" in Key:
+            n.append(Key)
+            if len(n) == 2:
+                raise RuntimeError("SlowDown")
+        return real(Bucket=Bucket, Key=Key, Body=Body, **kw)
+
+    monkeypatch.setattr(fleet.s3, "put_object", flaky)
+    assert fleet.forget("jetson", ["recordings/walk-a"]).status_code == 503
+    assert not [k for k in fleet.s3.objects if k.startswith("fleet/jetson/forget/")]
 
 
 def test_review_a_forget_whose_scan_runs_long_stores_nothing(fleet, monkeypatch):

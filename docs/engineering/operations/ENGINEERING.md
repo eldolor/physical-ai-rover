@@ -619,9 +619,8 @@ forgotten pair without it (stored as a new blob with its checksum, the
 pointer moved to it and given `forgotten` and `forgot_at`); (3) it lists
 every version under `fleet/<rover>/blobs/` and, for each blob no kept
 pointer names (their manifests included), erases every version when it is
-a replaced manifest, or marked under `erase/`, or forgotten and either
-stored no later than the forget or stored before the newest snapshot that
-does not name it; otherwise, once 7 days old and stored before the newest
+a replaced manifest, or marked under `erase/`, or forgotten and stored
+before the newest snapshot (which does not name it); otherwise, once 7 days old and stored before the newest
 snapshot, it deletes it with a delete marker, so the bucket's 90-day
 noncurrent rule keeps a mistaken collection recoverable. A blob stored
 after the newest snapshot waits however old it is (it may be in the next
@@ -630,8 +629,12 @@ reads the pointers and the forgets again; if a snapshot was recorded, a
 pointer moved or a forget added since it began, it collects nothing and is
 not counted, and the next run passes the rover again. A forget list or a
 kept manifest that cannot be read stops (2) and (3) for that rover that
-day: nothing is freed while what it named is unknown. A pointer whose name
-is not a date is never kept, read or deleted. Deletes go 1,000 a
+day: nothing is freed while what it named is unknown, and so does a key
+under `snapshots/` whose name is not a date (the snapshot route sorts the
+keys and may trust it); it is never deleted. A pointer is rewritten only
+after a fresh read shows it unchanged, so a snapshot that replaced it is
+never written over. A mark under `erase/` goes once its manifest has no
+version left. Deletes go 1,000 a
 `DeleteObjects` call. The pass records itself in `fleet/<rover>/retention.json`.
 `run()` passes every enrolled rover (revoked ones too, whose backups are
 kept) not yet passed that service date, the longest unpassed first, until
@@ -641,7 +644,8 @@ kept) not yet passed that service date, the longest unpassed first, until
 event to the app. Forget stores its pairs as `fleet/<rover>/forget/<id>-<part>.json`,
 `[SHA-256 of the path, SHA-256 of the bytes]` (the path itself is not
 kept), 4,000 a part (about 560 KB; a part is read whole up to 4 MB), with
-the forget's time. Its scan of the pointer versions stops at 12 s
+the forget's time; a part that fails deletes the parts already written,
+so a forget is stored whole or not at all. Its scan of the pointer versions stops at 12 s
 (`FORGET_SCAN_S`) with a 503 before anything is stored. It marks every manifest that named one under `erase/`, then runs the
 pass. The snapshot route reads the forgets on every snapshot and drops
 those pairs from the board's manifest, stores the rest as a new blob, names
@@ -847,7 +851,16 @@ and are not repeated here. These are the implementation gaps:
   last backed a file nobody forgot: the owner forgot those bytes. The
   snapshot route marks the board's manifest for erasure before it knows the
   snapshot will be recorded; after a 409 the board stores its manifest
-  again on the retry. A forget whose scan passes 12 s (a long history of
+  again on the retry. The rules compare S3's `LastModified` (whole
+  seconds) with the service clock's `received_at`; a blob stored in the
+  same second as the newest snapshot is taken as stored after it and
+  waits for the next one. A pass checks its deadline before the version
+  listing, the second read and the deletes, but not inside them, so a
+  forget's pass on a large rover can outlast the gateway's 30 s; its pairs
+  and marks are stored by then and the schedule finishes it. A kept
+  pointer with a damaged manifest hash stops that rover's collection until
+  it leaves the kept set, which for the newest is never; the error is in
+  `retention.json`. A forget whose scan passes 12 s (a long history of
   large manifests) cannot run through the route; it wants a job. A forgotten
   path's name and blob hash, never its bytes, stay in a manifest a board
   stored but whose snapshot was refused (named by no pointer) until
