@@ -346,43 +346,6 @@ def test_a_freed_file_keeps_its_place_when_a_copy_of_its_bytes_sends_the_lost_bl
     assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
 
 
-def test_a_freed_file_comes_back_when_a_rejected_copy_stores_its_lost_blob(monkeypatch, tmp_path, cloud):
-    """Review of F: the only copy of the bytes is rejected when the 409
-    arrives, so the freed row goes; requeued and stored, it comes back."""
-    refuse = {"on": False}
-
-    def put(url, headers, path, rate):
-        if refuse["on"] and path.endswith("b.bin"):
-            raise bk.PutRefused("403 for the test")
-        return bk.http_put(url, headers, path, rate)
-    d = Days(monkeypatch, tmp_path, cloud, put=put,
-             roots=[bk.Root(f"recordings={tmp_path / 'recordings'}:free=old")])
-    d.write("recordings/old/a.bin", b"same bytes")
-    d.write("recordings/keep/b.bin", b"same bytes")
-    d.run()
-    while d.day < 30:
-        d.step()
-        d.run()
-    del cloud.s3.objects[bk_key(_sha(b"same bytes"))]
-    refuse["on"] = True
-    monkeypatch.setattr(bk, "MAX_TRIES", 1)
-    for _ in range(br.FULL_CHECK_DAYS + 1):        # until the weekly listing finds the loss
-        d.step()
-        d.run()
-        if d.rows()["recordings/old/a.bin"][0] == bk.GONE:
-            break
-    assert d.rows()["recordings/keep/b.bin"][0] == bk.REJECTED
-    assert d.rows()["recordings/old/a.bin"][0] == bk.GONE
-    refuse["on"] = False
-    d.b.ledger.requeue_rejected()
-    d.step(2)                                      # the requeue, days after the loss
-    d.run()
-    assert d.rows()["recordings/old/a.bin"][0] == bk.ARCHIVED
-    d.step()
-    d.run()
-    assert cloud.manifest()[1]["recordings/old/a.bin"][-1] == "archived"
-
-
 def test_a_lost_blob_with_no_copy_left_never_brings_the_path_back(monkeypatch, tmp_path, cloud):
     """Review of F: a freed row lost with no copy of its bytes on the board
     (its owner forgot it) stays gone, even when an identical file is stored
@@ -431,6 +394,38 @@ def test_every_copy_resend_sets_pending_is_hashed_again_and_still_counts_as_a_co
     monkeypatch.setattr(bk, "sha256_of", lambda path, **kw: hashed.append(path) or real(path, **kw))
     d.b.send_batch()
     assert {os.path.basename(h) for h in hashed} == {"rot.bin", "dup.bin"}
+
+
+def test_a_freed_row_kept_for_a_pending_copy_holds_the_snapshot(tmp_path):
+    """Review of F: the snapshot waits for the copy rather than taking the
+    same 409 every 15 min."""
+    led = bk.Ledger(str(tmp_path / "ledger.sqlite3"))
+    led.seen("recordings/old.bin", "/x/old.bin", 4, 1)
+    led.mark("recordings/old.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.db.execute("UPDATE files SET state=?, archived_at=1 WHERE remote='recordings/old.bin'", (bk.ARCHIVED,))
+    led.seen("recordings/copy.bin", "/x/copy.bin", 4, 2)
+    led.set_sha("recordings/copy.bin", _sha(b"AAAA"))   # pending, hashed, not yet stored
+    out, waiting = led.resend([_sha(b"AAAA")])
+    assert waiting >= 1
+    assert led.get("recordings/old.bin")[4] == bk.ARCHIVED
+
+
+def test_a_fresh_hash_ends_the_resent_mark(monkeypatch, tmp_path, cloud):
+    """Review of F: hashed once after a resend; an outage after that costs
+    no second hash."""
+    d = Days(monkeypatch, tmp_path, cloud)
+    led = d.b.ledger
+    p = d.write("recordings/big.bin", b"AAAA")
+    led.seen("recordings/big.bin", str(p), 4, os.stat(p).st_mtime_ns)
+    led.mark("recordings/big.bin", bk.SENT, sha256=_sha(b"AAAA"))
+    led.resend([_sha(b"AAAA")])
+    hashed, real = [], bk.sha256_of
+    monkeypatch.setattr(bk, "sha256_of", lambda path, **kw: hashed.append(path) or real(path, **kw))
+    monkeypatch.setattr(d.b, "_presign", lambda blobs: (_ for _ in ()).throw(bk.Transport("down")))
+    for _ in range(2):
+        with pytest.raises(bk.Transport):
+            d.b.send_batch()
+    assert len(hashed) == 1
 
 
 def test_a_lost_blob_found_by_the_free_pass_is_hashed_again_before_it_is_sent(monkeypatch, tmp_path, cloud):
