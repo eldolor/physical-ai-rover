@@ -537,7 +537,10 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="", help="HOUSE/TARGET: run just that pair (3.342.B, a known miss)")
     a = ap.parse_args(argv)
     if a.only:
+        if a.houses != ",".join(HOUSES):
+            raise SystemExit("--only and --houses together: pick one")
         h, t = parse_only(a.only)
+        # Process-local: the soak is this process's last act, and schedule() reads this dict.
         TARGETS[h] = (t,)
         a.houses = h
     houses = tuple(h for h in a.houses.split(",") if h)
