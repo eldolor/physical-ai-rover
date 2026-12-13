@@ -131,6 +131,16 @@ def register_metrics_routes(app, store, require_secret, require_rover=None) -> A
         row["rover"] = rover
         day = _day_of(run.finished_at or run.started_at)
         try:
+            # 3.380.G review: as the rollups, one rover (or the walks secret)
+            # may not replace a row another rover stored.
+            try:
+                held = store.read_json(f"{METRICS_PREFIX}{day}", f"{run.run_id}.json")
+            except WalkStoreError:
+                raise
+            except Exception as e:                # noqa: BLE001 -- an S3 read error is the store's
+                raise HTTPException(503, f"metrics store unreadable: {type(e).__name__}")
+            if isinstance(held, dict) and held.get("rover") not in (None, rover):
+                raise HTTPException(409, "another rover stored this run")
             store.write_json(f"{METRICS_PREFIX}{day}", f"{run.run_id}.json", row)
         except WalkStoreError:
             # 3.76 F7: RUN_ID_RE allows "x..y", the store does not.
