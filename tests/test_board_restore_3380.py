@@ -1329,3 +1329,36 @@ def test_a_refetch_that_takes_its_timeout_judges_the_old_urls_after_it(monkeypat
     clock[0] += 770.0                                      # alive before the call, not after it
     with pytest.raises(rs.RestoreError):
         u.get("a")
+
+
+def test_the_admin_secret_is_never_written_and_the_default_path_needs_only_the_rover_token(
+        tmp_path, cloud, monkeypatch, capsys):
+    """The orchestrator, under the user's approval (2026-12-03): restore.py
+    takes the admin secret only from FLEET_ADMIN_SECRET or a prompt, never a
+    file, never written, never logged; the runbook's path is the rover token."""
+    base = str(tmp_path / "board")
+    put(os.path.join(base, "recordings", "w", "a.bin"), b"a" * 300, int((time.time() - 3600) * 1e9))
+    backup(base, cloud, rs_=[bk.Root(f"recordings={base}/recordings")]).ledger.db.close()
+    # The default path: the rover token alone, no admin secret anywhere in the restore's environment.
+    new = str(tmp_path / "new")
+    with monkeypatch.context() as m:
+        m.delenv(fr.ADMIN_ENV, raising=False)
+        assert rs.main(["--api", cloud.api, "--state", os.path.join(new, "state"), "--no-service-check",
+                        "--unit", "/x", "--rover-token", token_file(tmp_path, cloud.token),
+                        "--root", f"recordings={new}/recordings"]) == rs.OK
+    assert tree_files(os.path.join(new, "recordings")) == tree_files(os.path.join(base, "recordings"))
+    # The admin path, the secret from the environment: on no disk, in no output.
+    other = str(tmp_path / "other")
+    assert rs.main(["--api", cloud.api, "--admin", "--rover", "jetson", "--state", os.path.join(other, "state"),
+                    "--no-service-check", "--unit", "/x", "--root", f"recordings={other}/recordings"]) == rs.OK
+    for top in (new, other):
+        for dp, _, fns in os.walk(top):
+            for n in fns:
+                with open(os.path.join(dp, n), "rb") as f:
+                    assert ADMIN.encode() not in f.read(), os.path.join(dp, n)
+    assert ADMIN not in capsys.readouterr().out
+    # With no environment variable and no terminal, --admin refuses rather than look for a file.
+    monkeypatch.delenv(fr.ADMIN_ENV)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    with pytest.raises(SystemExit):
+        rs.main(["--api", cloud.api, "--admin", "--rover", "jetson", "--to", str(tmp_path / "x")])
