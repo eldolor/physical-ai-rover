@@ -1308,3 +1308,24 @@ def test_an_empty_or_numeric_user_is_read_as_systemd_reads_it(tmp_path):
     assert rs.uploader_ids(str(tmp_path), "")[0] == 0
     assert rs.uploader_ids(str(tmp_path), "65534")[0] == 65534
     assert rs.uploader_ids(str(tmp_path), "4000123")[0] == 4000123      # no passwd entry: the bare uid
+    assert rs.uploader_ids(str(tmp_path), "\u00b2")[0] == rs.owner_of(str(tmp_path))[0]   # not a number
+
+
+def test_a_refetch_that_takes_its_timeout_judges_the_old_urls_after_it(monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(rs.time, "monotonic", lambda: clock[0])
+
+    class Api:
+        n = 0
+
+        def fetch(self, shas):
+            Api.n += 1
+            if Api.n > 1:
+                clock[0] += 60.0                           # the refetch hangs to its timeout
+                raise rs.RestoreError("fetch: timed out")
+            return {s: "u" for s in shas}
+
+    u = rs.Urls(Api(), ["a"])
+    clock[0] += 770.0                                      # alive before the call, not after it
+    with pytest.raises(rs.RestoreError):
+        u.get("a")

@@ -354,7 +354,8 @@ class Urls:
                 try:
                     self.urls, self.at = self.api.fetch(self.shas), time.monotonic()
                 except RestoreError as e:
-                    if alive:                          # the old URLs still live: use them, ask again later
+                    now = time.monotonic()             # a refetch can take its whole timeout
+                    if now - self.at < URL_LIFE_S - URL_MARGIN_S:   # the old URLs still live: use them
                         self.retry_at = now + URL_RETRY_S
                         return self.urls[sha]
                     self.error = e
@@ -370,10 +371,11 @@ def uploader_ids(state_dir: str, user: Optional[str] = None) -> tuple:
         uid, gid = 0, 0                                # an empty User= resets the unit to root
     elif user:
         try:
-            pw = pwd.getpwuid(int(user)) if user.isdigit() else pwd.getpwnam(user)
+            numeric = user.isascii() and user.isdecimal()
+            pw = pwd.getpwuid(int(user)) if numeric else pwd.getpwnam(user)
             uid, gid = pw.pw_uid, pw.pw_gid
         except (KeyError, ValueError, OverflowError):
-            if user.isdigit() and int(user) < 2 ** 32:
+            if numeric and int(user) < 2 ** 32 - 1:
                 uid = gid = int(user)                  # systemd runs a bare uid as it is
             else:
                 say(f"the unit's User={user} is no user here: the state directory's owner is taken")
