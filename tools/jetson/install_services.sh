@@ -85,7 +85,7 @@ fi
 # under ~ (EnvironmentFile=) rather than found missing from a restore.
 SECRET_NAMES='(SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIAL)'
 SECRET_FLAGS='(SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API-?KEY|PRIVATE-?KEY|ACCESS-?KEY|CREDENTIAL)'
-SECRET_ASSIGN_RE="^[[:space:]]*([^#;[:space:]].*)?(${SECRET_NAMES}[A-Za-z0-9_]*[[:space:]]*=|--[A-Za-z0-9-]*${SECRET_FLAGS}[A-Za-z0-9-]*(=|[[:space:]]+)[^/~[:space:]])"
+SECRET_ASSIGN_RE="^[[:space:]]*([^#;[:space:]].*)?(${SECRET_NAMES}S?(_[A-Za-z0-9_]{0,64})?[[:space:]]*=|--[A-Za-z0-9-]{0,64}${SECRET_FLAGS}[A-Za-z0-9-]{0,64}(=|[[:space:]]+)[^/~%[:space:]])"
 UNSENT="$(grep -liE "$SECRET_ASSIGN_RE" "$UNIT_DIR"/picar-*.service "$UNIT_DIR"/picar-*.service.d/*.conf 2>/dev/null || true)"
 if [ -n "$UNSENT" ]; then
   echo "WARNING: these assign a secret-looking variable, so picar-backup never sends them" \

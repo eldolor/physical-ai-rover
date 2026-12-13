@@ -84,14 +84,18 @@ SECRET_RE = re.compile(r"secret|\.env$|^\.env|\.pem$|\.key$|id_rsa|id_ed25519", 
 # In a `nosecrets` root: a line that assigns a variable named like a secret
 # (`Environment=NGROK_AUTHTOKEN=...`, `sh -c 'cd /x; LOCAL_SECRET=y run'`), or
 # passes a flag named like one a value that is not a path (`--authtoken abc`;
-# `--rover-token /home/...` names a file and passes). A line whose first
+# `--rover-token /home/...` or `%h/...` names a file and passes). A name ends
+# at an optional S and then `_` or `=`, so TOKENIZERS_PARALLELISM passes.
+# Quantifiers are bounded (64), so a crafted line cannot make the search slow. A line whose first
 # character is `#` or `;` is a comment (systemd's rule) and skipped.
 # install_services.sh's SECRET_ASSIGN_RE is the same rule in ERE.
 SECRET_TEXT_RE = re.compile(
     rb"(?im)^[^\S\n]*(?:[^#;\s][^\n]*?)?(?:"
-    rb"(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIAL)[A-Z0-9_]*[^\S\n]*="
-    rb"|--[A-Z0-9-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API-?KEY|PRIVATE-?KEY|ACCESS-?KEY|CREDENTIAL)"
-    rb"[A-Z0-9-]*(?:=|[^\S\n]+)[^/~\s])")
+    rb"(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIAL)"
+    rb"S?(?:_[A-Z0-9_]{0,64})?[^\S\n]*="
+    rb"|--[A-Z0-9-]{0,64}(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API-?KEY|PRIVATE-?KEY|ACCESS-?KEY|CREDENTIAL)"
+    rb"[A-Z0-9-]{0,64}(?:=|[^\S\n]+)[^/~%\s])")
+MAX_TEXT_LINE = 4096
 TOKEN_RE = re.compile(r"rvr_[A-Za-z0-9_-]{43}")         # fleet_routes.TOKEN_RE
 GIT_RE = re.compile(r"[0-9a-f]{7,64}")
 MAX_PATH = 512
@@ -195,6 +199,8 @@ def walk(root: Root, unreadable: Optional[set] = None) -> Iterator[tuple[str, st
             try:
                 st = e.stat(follow_symlinks=False)
             except OSError:
+                if unreadable is not None:         # not seen is not deleted
+                    unreadable.add(f"{remote}/{e.name}")
                 continue
             if stat.S_ISDIR(st.st_mode):
                 # The route's segment rule in full (`..` included): a name it
@@ -226,20 +232,30 @@ def open_regular(path: str):
 
 
 def sha256_of(path: str, refuse_secrets: bool = False) -> str:
-    """The file's SHA-256. With `refuse_secrets`, ValueError when its text
-    assigns a secret-looking variable (a line is never split across reads:
-    each block is searched with the tail of the one before)."""
+    """The file's SHA-256. With `refuse_secrets`, ValueError when a line of
+    its text assigns a secret-looking variable, or is over MAX_TEXT_LINE
+    bytes (the rule is searched a whole line at a time, never split across
+    reads, and a long line would make the search slow: a unit file has
+    none)."""
     h = hashlib.sha256()
     tail = b""
     with open_regular(path) as f:
         for block in iter(lambda: f.read(CHUNK), b""):
             h.update(block)
             if refuse_secrets:
-                text = tail + block
-                if SECRET_TEXT_RE.search(text):
-                    raise ValueError("holds what looks like a secret assignment")
-                tail = text[text.rfind(b"\n") + 1:][-4096:]
+                *lines, tail = (tail + block).split(b"\n")
+                _refuse_secret_lines(lines + ([tail] if len(tail) > MAX_TEXT_LINE else []))
+        if refuse_secrets:
+            _refuse_secret_lines([tail])
     return h.hexdigest()
+
+
+def _refuse_secret_lines(lines) -> None:
+    for line in lines:
+        if len(line) > MAX_TEXT_LINE:
+            raise ValueError(f"a line over {MAX_TEXT_LINE} bytes in a nosecrets root")
+        if SECRET_TEXT_RE.search(line):
+            raise ValueError("holds what looks like a secret assignment")
 
 
 class Ledger:
@@ -255,16 +271,23 @@ class Ledger:
             remote TEXT PRIMARY KEY, local TEXT NOT NULL, size INTEGER NOT NULL,
             mtime_ns INTEGER NOT NULL, sha256 TEXT, state TEXT NOT NULL,
             reason TEXT, tries INTEGER NOT NULL DEFAULT 0, sent_at REAL)""")
+        self.db.commit()
+        # A ledger from before 3.380.H: its columns added in one transaction
+        # (SQLite's DDL is transactional), so a crash part way leaves none.
+        # sent_*: the version last stored, kept while a newer one waits, so
+        # a changed file stays in the day's manifest as it was (review of H).
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(files)")}
-        if "mode" not in cols:                     # a ledger from before 3.380.H
-            self.db.execute("ALTER TABLE files ADD COLUMN mode INTEGER")
-        if "sent_sha" not in cols:
-            # The version last stored, kept while a newer one waits, so a
-            # changed file stays in the day's manifest as it was (review of H).
-            for col in ("sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER"):
+        added = [c for c in ("mode INTEGER", "sent_sha TEXT", "sent_size INTEGER", "sent_mtime_ns INTEGER",
+                             "sent_mode INTEGER") if c.split()[0] not in cols]
+        if added:
+            self.db.execute("BEGIN IMMEDIATE")
+            for col in added:
                 self.db.execute(f"ALTER TABLE files ADD COLUMN {col}")
-            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns "
-                            "WHERE state=? AND sha256 IS NOT NULL", (SENT,))
+            if "sent_sha TEXT" in added:
+                self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
+                                "sent_mode=mode WHERE state=? AND sha256 IS NOT NULL", (SENT,))
+            self.db.commit()
+        self.db.execute("CREATE INDEX IF NOT EXISTS files_sent_sha ON files (sent_sha)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_state ON files (state, mtime_ns)")
         self.db.execute("CREATE INDEX IF NOT EXISTS files_sha ON files (sha256)")
         self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
@@ -328,8 +351,8 @@ class Ledger:
             tries=CASE WHEN ?='pending' THEN tries+1 ELSE tries END WHERE remote=?""",
                         (state, reason, sha256, size, mtime_ns, state, time.time(), state, remote))
         if state == SENT:
-            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns "
-                            "WHERE remote=?", (remote,))
+            self.db.execute("UPDATE files SET sent_sha=sha256, sent_size=size, sent_mtime_ns=mtime_ns, "
+                            "sent_mode=mode WHERE remote=?", (remote,))
         if commit:
             self.db.commit()
 
@@ -338,9 +361,10 @@ class Ledger:
         again, and out of the manifest until they are stored again."""
         n = 0
         for sha in shas:
-            n += self.db.execute("""UPDATE files SET state=CASE WHEN state=? THEN ? ELSE state END,
-                tries=0, reason=?, sent_sha=NULL WHERE sent_sha=?""",
-                                 (SENT, PENDING, "the service did not hold its blob", sha)).rowcount
+            n += self.db.execute("""UPDATE files SET state=?, tries=0, reason=?, sent_sha=NULL
+                WHERE sent_sha=? AND state=?""",
+                                 (PENDING, "the service did not hold its blob", sha, SENT)).rowcount
+            self.db.execute("UPDATE files SET sent_sha=NULL WHERE sent_sha=?", (sha,))
         self.db.commit()
         return n
 
@@ -350,8 +374,8 @@ class Ledger:
     def sent_rows(self) -> Iterator[tuple]:
         """Every file's last stored version, the files still on the board:
         a file changed since is named as it was until the change is stored."""
-        return self.db.execute("""SELECT remote, sent_sha, sent_size, sent_mtime_ns, mode FROM files
-            WHERE state != ? AND sent_sha IS NOT NULL ORDER BY remote""", (GONE,))
+        return self.db.execute("""SELECT remote, sent_sha, sent_size, sent_mtime_ns, COALESCE(sent_mode, mode)
+            FROM files WHERE state != ? AND sent_sha IS NOT NULL ORDER BY remote""", (GONE,))
 
     def unsent(self) -> dict:
         n, b = self.db.execute("SELECT COUNT(*), COALESCE(SUM(size), 0) FROM files WHERE state IN (?, ?)",
@@ -518,7 +542,8 @@ class Backup:
             if present and root.label not in unreadable:
                 skip = tuple(u + "/" for u in unreadable)
                 self.ledger.mark_gone([r for r in self.ledger.known(root.label) - found
-                                       if not r.startswith(skip)], "no longer on the board")
+                                       if r not in unreadable and not r.startswith(skip)],
+                                      "no longer on the board")
         self.ledger.commit()
         return n
 
@@ -651,11 +676,14 @@ class Backup:
 
     def snapshot_due(self) -> bool:
         now = self.clock()
-        if self.ledger.meta("snapshot_wait_drain") and self.ledger.pending_count() == 0:
-            return True                            # what a 409 queued again is stored now
         retry = self.ledger.meta("snapshot_retry_at")
         if retry is not None and now < float(retry) and now >= float(retry) - REQUEUE_S:
-            return False
+            return False                           # an outage (15 min) or a refusal (6 h)
+        hold = self.ledger.meta("snapshot_wait_drain")
+        if hold is not None:
+            # After a 409: once what it queued again is stored, or REQUEUE_S.
+            hold = float(hold)
+            return self.ledger.pending_count() == 0 or now >= hold or now < hold - REQUEUE_S
         last = self.ledger.meta("snapshot_at")
         if last is None:
             return True
@@ -696,19 +724,22 @@ class Backup:
                 # The day's snapshot waits until what was queued again is
                 # stored (or REQUEUE_S), so it never leaves those files out.
                 n = self.ledger.resend([s for s in e.shas if s != sha])
-                self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
-                self.ledger.set_meta("snapshot_wait_drain", 1)
+                if n:
+                    self.ledger.set_meta("snapshot_wait_drain", self.clock() + REQUEUE_S)
+                else:                              # only the manifest itself: try again soon, not each pass
+                    self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
                 self.snapshot_error = f"the service lacked {len(e.shas)} blobs; {n} files queued again"
                 return None
             except Refused as e:
                 self.ledger.set_meta("snapshot_retry_at", self.clock() + REQUEUE_S)
+                self.ledger.set_meta("snapshot_wait_drain", None)
                 self.snapshot_error = f"refused: {e}"[:300]
                 return None
             except Transport:
                 # Not every pass: a snapshot that outruns the gateway would
                 # start another long check each minute (review of H).
+                # A 409's hold is kept: the files it queued stay waited for.
                 self.ledger.set_meta("snapshot_retry_at", self.clock() + SNAPSHOT_RETRY_S)
-                self.ledger.set_meta("snapshot_wait_drain", None)
                 raise
         finally:
             try:

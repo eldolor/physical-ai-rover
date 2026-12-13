@@ -386,3 +386,23 @@ def test_the_board_writes_manifests_the_route_takes(api, tmp_path):
     r = _snapshot(client, s3, (tmp_path / "m.gz").read_bytes())
     assert r.status_code == 200, r.text
     assert r.json()["files"] == len(names)
+
+
+def test_every_hash_is_checked_against_a_listing_at_least_weekly(api, monkeypatch):
+    client, s3 = api
+    day = [calendar.timegm((2026, 12, 1, 12, 0, 0))]
+    monkeypatch.setattr(br, "utc_now", lambda: day[0])
+    a = s3.blob(b"aaa")
+    gz = _manifest([["recordings/a.bin", a, 3, 1, 0o644]])
+    assert _snapshot(client, s3, gz).status_code == 200
+    ptr = json.loads(s3.objects["fleet/jetson/snapshots/2026-12-01.json"])
+    assert ptr["full_check"] == "2026-12-01"
+    del s3.objects[f"fleet/jetson/blobs/{a}"]      # lost some other way
+    for d in range(1, br.FULL_CHECK_DAYS):         # trusted for the week
+        day[0] += 86400
+        s3.lists = 0
+        assert _snapshot(client, s3, gz).status_code == 200
+        assert s3.lists == 1                       # only the snapshots
+    day[0] += 86400                                # a week on: every hash listed
+    r = _snapshot(client, s3, gz)
+    assert r.status_code == 409 and r.json()["missing"] == [a]

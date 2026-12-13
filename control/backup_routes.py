@@ -39,8 +39,10 @@ every line, refuses a manifest that names a blob the rover does not hold
 the service's own UTC clock, never the board's. A second snapshot the same
 day replaces that day's. The hold check trusts the blobs the rover's latest
 snapshot names (they were checked then, and retention frees only blobs no
-kept snapshot names) and HEADs the rest, up to `HEAD_LIMIT`; past that, or
-with no readable previous snapshot, it lists the rover's blobs.
+kept snapshot names) and HEADs the rest, up to `HEAD_LIMIT`; past that,
+with no readable previous snapshot, or when the last full check is
+`FULL_CHECK_DAYS` old, it lists the rover's blobs, so a blob lost some
+other way is found within a week and sent again.
 
 Under `/metrics/` so the existing `ANY /metrics/{proxy+}` gateway route and
 `/metrics/*` CloudFront behaviour carry it (no template change), as
@@ -50,6 +52,7 @@ Under `/metrics/` so the existing `ANY /metrics/{proxy+}` gateway route and
 from __future__ import annotations
 
 import base64
+import calendar
 import gzip
 import hashlib
 import io
@@ -89,6 +92,7 @@ MAX_LINE = MAX_PATH + 256
 MAX_ENTRIES = 1_000_000
 MAX_MISSING_SHOWN = 1000
 HEAD_LIMIT = 2000                 # new hashes HEADed one by one; more, and the prefix is listed
+FULL_CHECK_DAYS = 7               # every hash checked against a listing at least this often
 MODE_BITS = 0o7777
 
 
@@ -267,41 +271,50 @@ def _blob_size(client, bucket: str, key: str) -> Optional[int]:
         raise
 
 
-def previous_names(client, bucket: str, rover: str) -> dict:
-    """hash -> size of every blob the rover's latest snapshot names, or {}
-    when there is none, or it cannot be read whole (the caller then checks
-    every hash). The pointers are few (retention keeps 42), so one list."""
+def _day(date: str) -> float:
+    return calendar.timegm(time.strptime(date, "%Y-%m-%d"))
+
+
+def previous_names(client, bucket: str, rover: str) -> tuple:
+    """(hash -> size of every blob the rover's latest snapshot names, the
+    date of its last full check), or ({}, None) when there is none or it
+    cannot be read whole (the caller then lists every blob). The pointers
+    are few (retention keeps 42), so one list call."""
     prefix = f"{rover_prefix(rover)}{SNAPSHOTS}/"
     try:
         page = client.list_objects_v2(Bucket=bucket, Prefix=prefix, MaxKeys=1000)
         if page.get("IsTruncated"):
-            return {}
+            return {}, None
         keys = sorted(o["Key"] for o in page.get("Contents") or [] if o["Key"].endswith(".json"))
         if not keys:
-            return {}
+            return {}, None
         ptr = json.loads(client.get_object(Bucket=bucket, Key=keys[-1])["Body"].read(65536))
+        full = ptr.get("full_check")
+        _day(full)                                     # a date, or the except below
         sha = check_sha(ptr["manifest_sha256"])
         gz = client.get_object(Bucket=bucket, Key=blob_key(rover, sha))["Body"].read(MAX_MANIFEST_GZ + 1)
         if hashlib.sha256(gz).hexdigest() != sha:
-            return {}
-        return parse_manifest(gz)["names"]
+            return {}, None
+        return parse_manifest(gz)["names"], full
     except Exception:                                  # noqa: BLE001 -- see docstring
-        return {}
+        return {}, None
 
 
-def missing_blobs(client, bucket: str, rover: str, names: dict) -> list:
-    """The hashes of `names` (hash -> size) this rover does not hold with
-    that size, sorted. Raises on a read that fails."""
-    prev = previous_names(client, bucket, rover)
+def missing_blobs(client, bucket: str, rover: str, names: dict, today: str) -> tuple:
+    """(the hashes of `names` (hash -> size) this rover does not hold with
+    that size, sorted; the date of the last full check, today when this one
+    listed every blob). Raises on a read that fails."""
+    prev, full = previous_names(client, bucket, rover)
     new = {s: n for s, n in names.items() if prev.get(s) != n}
-    if len(new) <= HEAD_LIMIT:
-        order = list(new)
-        with ThreadPoolExecutor(HEAD_WORKERS) as ex:
-            sizes = list(ex.map(lambda s: _blob_size(client, bucket, blob_key(rover, s)), order))
-        held = dict(zip(order, sizes))
-    else:
+    stale = full is None or _day(today) - _day(full) >= FULL_CHECK_DAYS * 86400
+    if stale or len(new) > HEAD_LIMIT:
         held = _held(client, bucket, f"{rover_prefix(rover)}{BLOBS}/")
-    return sorted(s for s, n in new.items() if held.get(s) != n)
+        return sorted(s for s, n in names.items() if held.get(s) != n), today
+    order = list(new)
+    with ThreadPoolExecutor(HEAD_WORKERS) as ex:
+        sizes = list(ex.map(lambda s: _blob_size(client, bucket, blob_key(rover, s)), order))
+    held = dict(zip(order, sizes))
+    return sorted(s for s, n in new.items() if held.get(s) != n), full
 
 
 def signing_client():  # pragma: no cover -- needs real creds
@@ -381,20 +394,21 @@ def register_backup_routes(app, store, require_rover,
         if len(gz) != req.size or hashlib.sha256(gz).hexdigest() != sha:
             raise HTTPException(422, "the stored manifest is not these bytes")
         m = parse_manifest(gz)
+        now = utc_now()
+        date = time.strftime("%Y-%m-%d", time.gmtime(now))
         try:
-            missing = missing_blobs(c, b, rover, m["names"])
+            missing, full = missing_blobs(c, b, rover, m["names"], date)
         except Exception as e:                         # noqa: BLE001 -- named in the answer
             raise HTTPException(503, f"could not check the blobs: {type(e).__name__}")
         if missing:
             return JSONResponse({"detail": "the manifest names blobs this rover does not hold",
                                  "missing": missing[:MAX_MISSING_SHOWN], "count": len(missing)},
                                 status_code=409)
-        now = utc_now()
-        date = time.strftime("%Y-%m-%d", time.gmtime(now))
         h = m["header"]
         pointer = {"format": MANIFEST_FORMAT, "date": date, "received_at": now,
                    "manifest_sha256": sha, "manifest_size": req.size,
-                   "files": m["files"], "bytes": m["bytes"], "unsent": h["unsent"], "git": h["git"]}
+                   "files": m["files"], "bytes": m["bytes"], "unsent": h["unsent"], "git": h["git"],
+                   "full_check": full}
         skey = snapshot_key(rover, date)
         try:
             c.put_object(Bucket=b, Key=skey, Body=json.dumps(pointer, sort_keys=True).encode("utf-8"),

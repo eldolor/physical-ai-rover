@@ -810,6 +810,9 @@ SECRET_LINES = {        # line -> refused by the `nosecrets` rule
     "ExecStart=/x --rover-token=~/t": True,                               # safe side: an assignment
     "ExecStart=/x --secrets /home/p/s --root c=/e:only=picar-*,nosecrets": False,
     "Environment=ROBOT_FRAME_LOG=/z": False,
+    "Environment=TOKENIZERS_PARALLELISM=false": False,                    # a name ends at S? then _ or =
+    "ExecStart=/x --rover-token %h/.tok": False,                          # a systemd specifier is a path
+    "ExecStart=/x --max-tokens 512": True,                                # safe side, by name
 }
 
 
@@ -1042,3 +1045,163 @@ def test_a_unit_from_before_h_still_runs(tmp_path, cloud):
     assert r.returncode == 0, r.stderr
     assert "re-run install_services.sh" in r.stderr
     assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.SENT
+
+
+# ---------- review of H's fixes (code-review and the Thermos bug pass, 2026-12-13) ----------
+
+def _held_snapshot(tmp_path, cloud, now):
+    """A board whose day-2 snapshot met a 409: c queued again, held up."""
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    _write(str(tmp_path / "recordings" / "c.bin"), b"c")
+    b.scan()
+    b.drain(60)
+    del cloud.s3.objects[BLOBS + _sha(b"c")]
+    now[0] += 86400
+    put = b.put
+
+    def held(url, headers, path, rate):
+        if path.endswith("c.bin"):
+            raise bk.Transport("put 503")
+        return put(url, headers, path, rate)
+    b.put = held
+    b.run(once=True)
+    assert cloud.snapshots[-1][0] == 409
+    return b, put
+
+
+def test_an_outage_after_a_409_keeps_waiting_for_the_queued_files(tmp_path, cloud):
+    now = [time.time()]
+    b, put = _held_snapshot(tmp_path, cloud, now)
+    n = len(cloud.snapshots)
+    for _ in range(3):                             # 45 min, c still held up
+        now[0] += bk.SNAPSHOT_RETRY_S
+        b.run(once=True)
+    assert len(cloud.snapshots) == n               # never a snapshot without c
+    b.put = put
+    b.run(once=True)
+    assert cloud.snapshots[-1][0] == 200 and "recordings/c.bin" in cloud.manifest()[1]
+
+
+def test_a_refusal_after_a_409_waits_requeue_s(tmp_path, cloud):
+    now = [time.time()]
+    b, put = _held_snapshot(tmp_path, cloud, now)
+    b.put = put
+    calls = []
+    real = b.post
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            calls.append(now[0])
+            raise bk.Refused("422 manifest: a line is not JSON")
+        return real(url, token, body)
+    b.post = post
+    b.run(once=True)                               # c stored, the snapshot refused
+    for _ in range(5):
+        now[0] += 60
+        b.run(once=True)
+    assert len(calls) == 1
+
+
+def test_a_409_naming_only_the_manifest_waits_snapshot_retry_s(tmp_path, cloud):
+    now = [time.time()]
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    calls = []
+
+    def post(url, token, body):
+        if url.endswith("/snapshot"):
+            calls.append(now[0])
+            raise bk.Missing([body["sha256"]])
+        return bk.http_post(url, token, body)
+    b = _backup(tmp_path, cloud.url, cloud.token, post=post, clock=lambda: now[0])
+    b.run(once=True)
+    now[0] += 60
+    b.run(once=True)
+    assert len(calls) == 1
+    now[0] += bk.SNAPSHOT_RETRY_S
+    b.run(once=True)
+    assert len(calls) == 2
+
+
+def test_resend_touches_only_files_that_were_sent(tmp_path):
+    led = bk.Ledger(str(tmp_path / "l.sqlite3"))
+    for r in ("s", "r", "g"):
+        led.seen(r, "/x", 1, 1)
+        led.mark(r, bk.SENT, sha256="a" * 64)
+    led.mark("r", bk.REJECTED, "over 5 GB, one PUT's limit")
+    led.mark("g", bk.GONE, "no longer on the board")
+    assert led.resend(["a" * 64]) == 1
+    rows = {r[0]: r[1:] for r in led.db.execute("SELECT remote, state, reason, sent_sha FROM files")}
+    assert rows == {"s": (bk.PENDING, "the service did not hold its blob", None),
+                    "r": (bk.REJECTED, "over 5 GB, one PUT's limit", None),
+                    "g": (bk.GONE, "no longer on the board", None)}
+
+
+def test_the_last_stored_version_keeps_its_own_mode(tmp_path, cloud):
+    now = [time.time()]
+    p = tmp_path / "recordings" / "run.sh"
+    _write(str(p), b"v1")
+    os.chmod(p, 0o644)
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    _write(str(p), b"v2, waiting", age_s=600)
+    os.chmod(p, 0o755)
+
+    def held(url, headers, path, rate):
+        if path.endswith("run.sh"):
+            raise bk.Transport("put 503")
+        return bk.http_put(url, headers, path, rate)
+    b.put = held
+    now[0] += 86400
+    b.run(once=True)
+    sha, _, _, mode = cloud.manifest()[1]["recordings/run.sh"]
+    assert (sha, mode) == (_sha(b"v1"), 0o644)
+
+
+def test_a_file_that_cannot_be_statted_is_not_taken_for_deleted(tmp_path, cloud, monkeypatch):
+    now = [time.time()]
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    b = _backup(tmp_path, cloud.url, cloud.token, clock=lambda: now[0])
+    b.run(once=True)
+    real = os.scandir
+
+    class Entry:
+        def __init__(self, e):
+            self.e, self.name, self.path = e, e.name, e.path
+
+        def stat(self, follow_symlinks=True):
+            raise OSError(5, "Input/output error", self.path)
+
+    def scandir(path):
+        entries = list(real(path))
+        return [Entry(e) if e.name == "a.bin" else e for e in entries]
+    monkeypatch.setattr(bk.os, "scandir", scandir)
+    b.scan()
+    assert _ledger(tmp_path)["recordings/a.bin"][0] == bk.SENT
+
+
+def test_a_long_line_in_a_nosecrets_root_is_refused_quickly(tmp_path):
+    p = tmp_path / "x.conf"
+    p.write_bytes(b"--TOKEN" * 100_000)
+    t = time.monotonic()
+    with pytest.raises(ValueError, match="over 4096"):
+        bk.sha256_of(str(p), refuse_secrets=True)
+    assert time.monotonic() - t < 2
+    for line in (b"--TOKEN" * 585, b"TOKEN" * 819, b"SECRET_" * 585):
+        t = time.monotonic()
+        bk.SECRET_TEXT_RE.search(line)
+        assert time.monotonic() - t < 0.5, line[:20]
+
+
+def test_a_ledger_part_way_migrated_is_finished(tmp_path, cloud):
+    os.makedirs(tmp_path / "state")
+    db = sqlite3.connect(tmp_path / "state" / "ledger.sqlite3")
+    db.execute("""CREATE TABLE files (remote TEXT PRIMARY KEY, local TEXT NOT NULL, size INTEGER NOT NULL,
+        mtime_ns INTEGER NOT NULL, sha256 TEXT, state TEXT NOT NULL, reason TEXT,
+        tries INTEGER NOT NULL DEFAULT 0, sent_at REAL, mode INTEGER, sent_sha TEXT)""")
+    db.commit()
+    db.close()
+    _write(str(tmp_path / "recordings" / "a.bin"), b"a")
+    _backup(tmp_path, cloud.url, cloud.token).run(once=True)
+    assert "recordings/a.bin" in cloud.manifest()[1]
