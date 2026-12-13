@@ -362,8 +362,8 @@ def test_bar_2_a_hung_read_lists_its_rover_unread_and_the_rest_answer(svc, monke
     rows = {row["rover"]: row for row in r.json()["rovers"]}
     assert rows["r3"] == {"rover": "r3", "unread": True}
     assert all(rows[f"r{i}"]["pending"]["files"] == i for i in (0, 1, 2, 4))
-    assert not [t for t in __import__("threading").enumerate()
-                if t.name == "fleet-list" and not t.daemon]       # a hung read never holds exit
+    hung = [t for t in __import__("threading").enumerate() if t.name == "fleet-list" and t.is_alive()]
+    assert hung and all(t.daemon for t in hung)              # left to finish, never holding exit
 
 
 def test_bar_2_a_row_cut_by_the_budget_keeps_what_it_read(svc, monkeypatch):
@@ -375,7 +375,7 @@ def test_bar_2_a_row_cut_by_the_budget_keeps_what_it_read(svc, monkeypatch):
     monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
     row = fr.fleet_row(reg, "r1", deadline=50.0)
     assert row["unread"] is True and row["errors"] == {
-        "budget": "the list's time ran out before retention, snapshots"}
+        "budget": "the list's time ran out before retention, snapshot list, latest snapshot"}
     assert row["active"] is True and row["pending"]["files"] == 6 and row["retention"] is None
     clock = iter([0.0, 100.0])                             # the record only
     monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
@@ -407,8 +407,45 @@ def test_bar_2_one_calls_hung_reads_never_starve_the_next(svc, monkeypatch):
     first = _rovers(client)
     assert first.status_code == 200 and first.json()["unread"] == 20
     hang["on"] = False                                     # the store is well again; 16 threads still hung
+    monkeypatch.setattr(fr, "LIST_BUDGET_S", 5.0)          # only starvation under test
     second = _rovers(client)
     assert second.status_code == 200 and second.json()["unread"] == 0
+
+
+@pytest.mark.timing
+def test_bar_2_a_cut_at_the_pointer_keeps_the_date_and_names_the_read(svc, monkeypatch):
+    client, s3 = svc
+    tok = _enrol(client, "r1")
+    snap = _snapshot_for(client, s3, "r1", tok, 0)
+    clock = iter([0.0, 0.0, 0.0, 0.0, 100.0])              # record, status, retention, listing; late
+    monkeypatch.setattr(fr, "_now", lambda: next(clock, 100.0))
+    row = fr.fleet_row(fr.registry_for(S3WalkStore("bk", client=s3)), "r1", deadline=50.0)
+    assert row["last_backup"]["snapshot_date"] == snap["date"] and row["snapshot"] is None
+    assert row["errors"]["budget"] == "the list's time ran out before latest snapshot"
+
+
+def test_bar_2_a_listing_that_fails_says_so(svc, monkeypatch):
+    client, s3 = svc
+    _enrol(client, "r1")
+
+    def broken(prefix, limit=0):
+        raise ValueError("odd")
+    reg = fr.registry_for(S3WalkStore("bk", client=s3))
+    monkeypatch.setattr(reg, "keys", broken)
+    with pytest.raises(fr.FleetError, match="failed: ValueError"):
+        fr.fleet_list(reg)
+
+
+def test_bar_2_threads_alive_across_calls_are_capped(svc, monkeypatch):
+    client, s3 = svc
+    _enrol(client, "r1")
+    monkeypatch.setattr(fr, "_LIVE", __import__("threading").BoundedSemaphore(0))
+    r = _rovers(client)                                    # every thread slot held by hung reads
+    assert r.status_code == 503 and "hung" in r.json()["detail"]
+    monkeypatch.setattr(fr, "_LIVE", __import__("threading").BoundedSemaphore(2))
+    for _ in range(5):                                     # a finished thread gives its slot back
+        r = _rovers(client)
+        assert r.status_code == 200 and r.json()["unread"] == 0
 
 
 @pytest.mark.timing

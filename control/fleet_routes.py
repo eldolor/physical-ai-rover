@@ -450,12 +450,14 @@ def fleet_row(registry, rover: str, deadline: Optional[float] = None) -> dict:
         row, done = e.row, e.done
         if not done:                                   # nothing read: nothing to show
             return {"rover": rover, "unread": True}
-        if "record" not in done:
-            row["active"] = None
+        if "record" not in done:                       # the order may change: null all it would set
+            row["active"] = row["enrolled_at"] = row["revoked_at"] = None
         if "status" not in done:
             row["pending"] = row["rejected"] = None
             row["archived"]["files"] = row["archived"]["bytes"] = None
-        skipped = [w for w in ("record", "status", "retention", "snapshots") if w not in done]
+        names = {"record": "record", "status": "status", "retention": "retention",
+                 "snapshots": "snapshot list", "snapshot": "latest snapshot"}
+        skipped = [n for w, n in names.items() if w not in done]
         row["unread"] = True
         row["errors"]["budget"] = "the list's time ran out before " + ", ".join(skipped)
         return row
@@ -522,9 +524,9 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
         row["errors"]["snapshots"] = str(e)[:200]
         snaps = []
     if snaps:
-        ptr = read("snapshot", snaps[-1])          # inside "snapshots": cut here, the date still stands
         date = snaps[-1].rsplit("/", 1)[-1][:-5]
-        row["last_backup"]["snapshot_date"] = date
+        row["last_backup"]["snapshot_date"] = date     # the listing says so, cut or not
+        ptr = read("snapshot", snaps[-1])
         if ptr is not None:
             row["snapshot"] = {"date": date, "received_at": _num(ptr.get("received_at")),
                                "files": _num(ptr.get("files")), "bytes": _num(ptr.get("bytes")),
@@ -536,9 +538,15 @@ def _fleet_row(registry, rover: str, deadline: Optional[float]) -> dict:
     return row
 
 
+MAX_LIVE_THREADS = 64   # fleet-list threads alive at once, hung ones included
+_LIVE = threading.BoundedSemaphore(MAX_LIVE_THREADS)
+
+
 def _run(fn, items: list, workers: int, until: float) -> list:
     """fn(item) for each item on up to `workers` daemon threads of this call
-    alone; each result, or None for one not finished by `until` (`_now`).
+    alone; each result (an exception fn raised, as the value), or None for
+    one not finished by `until` (`_now`), or not started because
+    MAX_LIVE_THREADS are already alive.
     A thread hung in a read is left to finish (review of K): daemon, so it
     never holds the process at exit, and this call's own, so it never
     starves the next call, as one shared pool did."""
@@ -549,17 +557,32 @@ def _run(fn, items: list, workers: int, until: float) -> list:
     stop = threading.Event()
 
     def work():
-        while not stop.is_set():
-            try:
-                i, item = todo.get_nowait()
-            except queue.Empty:
-                return
-            out[i] = fn(item)
+        try:
+            while not stop.is_set():
+                try:
+                    i, item = todo.get_nowait()
+                except queue.Empty:
+                    return
+                try:
+                    out[i] = fn(item)
+                except Exception as e:                 # noqa: BLE001 -- the caller names it
+                    out[i] = e
+        finally:
+            _LIVE.release()
 
-    threads = [threading.Thread(target=work, daemon=True, name="fleet-list")
-               for _ in range(min(workers, len(items)))]
-    for t in threads:
-        t.start()
+    threads = []
+    for _ in range(min(workers, len(items))):
+        # A cap on threads alive across calls (review of K): during a stall
+        # each call would otherwise leave its hung reads behind, without end.
+        if not _LIVE.acquire(blocking=False):
+            break
+        t = threading.Thread(target=work, daemon=True, name="fleet-list")
+        try:
+            t.start()
+        except RuntimeError:
+            _LIVE.release()
+            break
+        threads.append(t)
     for t in threads:
         t.join(max(0.0, until - _now()))
     stop.set()                                         # a queued item never starts late
@@ -576,16 +599,14 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
     deadline = start + budget_s
     prefix = f"{PREFIX}/rovers/"
 
-    def listing(_):
-        try:
-            return registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1)
-        except FleetError as e:
-            return e
-    (keys,) = _run(listing, [None], 1, deadline + LIST_GRACE_S)
+    (keys,) = _run(lambda _: registry.keys(prefix, limit=MAX_ROVERS_LISTED + 1), [None], 1,
+                   deadline + LIST_GRACE_S)
     if keys is None:
-        raise FleetError("the rover listing ran past the budget")
+        raise FleetError("the rover listing ran past the budget, or too many reads are still hung")
     if isinstance(keys, FleetError):
         raise keys
+    if isinstance(keys, Exception):
+        raise FleetError(f"the rover listing failed: {type(keys).__name__}")
     names = []
     for key in keys:
         name = key[len(prefix):]
@@ -601,7 +622,7 @@ def fleet_list(registry, budget_s: Optional[float] = None) -> dict:
             return {"rover": rover, "unread": True, "errors": {"row": type(e).__name__}}
 
     got = _run(one, names, LIST_WORKERS, deadline + LIST_GRACE_S)
-    rows = [g if g is not None else {"rover": r, "unread": True} for g, r in zip(got, names)]
+    rows = [g if isinstance(g, dict) else {"rover": r, "unread": True} for g, r in zip(got, names)]
     return {"at": time.time(), "count": len(rows), "unread": sum(bool(r.get("unread")) for r in rows),
             "truncated": truncated, "rovers": rows}
 
