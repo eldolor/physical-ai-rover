@@ -571,12 +571,13 @@ stored clears it). A 409 naming an archived file's blob makes the row
 `gone`, since no copy is left to send (its owner forgot it, 3.380.J),
 unless a copy of the same bytes on the board is pending and sends the blob
 again: then the row stays `archived` and the snapshot's hold waits for that
-copy. A row made `gone` this way keeps its hash and `archived_at`, and is
-`archived` again when a copy stores that blob within 12 h (`REVIVE_S`,
-`lost_at`: a copy rejected at the 409 and requeued since); later, an
-identical file does not bring the path back. A lost blob the free pass
-finds sets its files `pending` with no hash, so they are hashed again
-before they go up. A ledger with `archived` rows from before
+copy. If a rejected copy of the same bytes waited at that moment, the row keeps
+its hash and `archived_at` and is `archived` again whenever that copy, or
+any file of those bytes, stores the blob; with no copy at all (a path its
+owner forgot, or a blob truly lost) it is gone for good and no later
+identical file brings it back. Every file a 409 or the free pass sets
+`pending` for a lost blob keeps its hash, so a later 409 still counts it as
+a copy, but is marked so that it is hashed again before it goes up. A ledger with `archived` rows from before
 `archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
 files and bytes, counted by state (a freed version waiting behind a newer
 file counts under `pending`).
