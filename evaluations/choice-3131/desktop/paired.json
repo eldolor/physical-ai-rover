@@ -1,6 +1,6 @@
 {
  "label": "desktop",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "machine": "x86_64",
  "start_unix": 1793463121,
  "end_unix": 1793463134,

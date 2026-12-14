@@ -4,7 +4,7 @@
  "reading": "as F6, the robot on an explore mission's nav2 goal",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-05T21:06:38-0600",
  "restarted": [
   "brain"

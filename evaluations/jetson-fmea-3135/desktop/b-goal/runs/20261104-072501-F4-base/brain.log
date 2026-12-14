@@ -1,4 +1,4 @@
-1793799102.780 WARNING identity vision-picar brain server starting -- git=ad1def4b executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1793799102.780 WARNING identity vision-picar brain server starting -- git=ad1def4b executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1793799112.506 WARNING explore goal call failed (1 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:10350/world/goal'
 For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
 1793799113.041 WARNING explore goal call failed (2 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:10350/world/goal'
@@ -81,30 +81,30 @@ For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/St
 For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
 1793799134.170 ERROR mission_runner mission step failed
 Traceback (most recent call last):
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/mission_runner.py", line 1016, in tick
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/mission_runner.py", line 1016, in tick
     result = self.agent.step()
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 371, in step
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 371, in step
     action, executed, detail = self._choose(frame, scene)
                                ~~~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 397, in _choose
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 397, in _choose
     out = self._choose_tick(frame, scene)
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 435, in _choose_tick
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 435, in _choose_tick
     state = self._goal_state()
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 553, in _goal_state
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 553, in _goal_state
     self._bridge_blip(exc)
     ~~~~~~~~~~~~~~~~~^^^^^
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 588, in _bridge_blip
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 588, in _bridge_blip
     raise exc
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 551, in _goal_state
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/brain/explore.py", line 551, in _goal_state
     g = (self.navigator.get_goal() or {}).get("goal") or {}
          ~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/mission_runner.py", line 369, in get_goal
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/mission_runner.py", line 369, in get_goal
     return self._nav.get_goal()
            ~~~~~~~~~~~~~~~~~~^^
-  File "/home/anshu/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/remote_navigator.py", line 71, in get_goal
+  File "/home/user/vision-picar/.claude/worktrees/gracious-saha-df23c5/control/remote_navigator.py", line 71, in get_goal
     r.raise_for_status()
     ~~~~~~~~~~~~~~~~~~^^
-  File "/home/anshu/vision-picar/.venv/lib/python3.14/site-packages/httpx/_models.py", line 829, in raise_for_status
+  File "/home/user/vision-picar/.venv/lib/python3.14/site-packages/httpx/_models.py", line 829, in raise_for_status
     raise HTTPStatusError(message, request=request, response=self)
 httpx.HTTPStatusError: Server error '503 Service Unavailable' for url 'http://127.0.0.1:10350/world/goal'
 For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503

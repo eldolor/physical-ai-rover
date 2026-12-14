@@ -23,7 +23,7 @@ cloud orchestrator, today `session_01JbXvZtFYJGwZHveCfeUJDa`).
 
 ## Desktop facts
 
-* Python: `/home/anshu/vision-picar/.venv/bin/python` (plain `python` is not
+* Python: `/home/user/vision-picar/.venv/bin/python` (plain `python` is not
   on PATH). Never use the main checkout `~/vision-picar`, which is shared and
   stale.
 * Work in the session's own worktree. A hook blocks writes to another

@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 HERE = Path(__file__).parent
-RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", "/home/anshu/vision-picar-data/recordings"))
+RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", str(Path.home() / "vision-picar-data" / "recordings")))
 SET = HERE / "set.json"
 # Criterion 1: the set the plan pinned (3.177.A, 2026-11-12).
 PINNED = "00d12dbc44f6495a927a2a58d53887fc58c9e468e5774d65a8d90288d364a2d6"

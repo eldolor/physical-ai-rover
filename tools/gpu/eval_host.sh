@@ -34,7 +34,7 @@ REGION="${AWS_REGION:-us-east-2}"
 export HAILO_HOST_NAME="${GPU_HOST_NAME:-vision-picar-gpu-eval}"
 export HAILO_INSTANCE_TYPE="${GPU_INSTANCE_TYPE:-g5.2xlarge}"
 export HAILO_VOLUME_GB="${GPU_VOLUME_GB:-120}"
-export HAILO_BUCKET="${GPU_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+export HAILO_BUCKET="${GPU_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 export HAILO_PREFIX="${GPU_PREFIX:-gpu-eval}"
 # us-east-2 on-demand g5.2xlarge. Cost readout only -- change with TYPE or
 # the number printed is a lie.
@@ -47,7 +47,7 @@ export HAILO_AMI="${GPU_AMI:-$(aws --region "$REGION" ec2 describe-images \
             Name=state,Values=available \
   --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)}"
 
-CORPUS_BUCKET="${CORPUS_BUCKET:-vision-picar-recordings-303351622021-us-east-2}"
+CORPUS_BUCKET="${CORPUS_BUCKET:-vision-picar-recordings-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 EC2="tools/hailo/ec2.sh"
 REMOTE=/opt/eval
 OUT_LOCAL="${GPU_OUT:-evaluations/gpu-yoloe}"

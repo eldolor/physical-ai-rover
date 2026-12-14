@@ -16,6 +16,7 @@ the shelf without `--replace` (C4: frozen once published).
 
 from __future__ import annotations
 
+import os
 import argparse
 import json
 import subprocess
@@ -26,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 
-BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 REGION = "us-east-2"
 PREFIX = "evaluations/mujoco-3329/C2"
 TYPES = {".html": "text/html", ".json": "application/json"}

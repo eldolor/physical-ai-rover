@@ -48,7 +48,7 @@
 set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${HAILO_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+BUCKET="${HAILO_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 PREFIX="${HAILO_PREFIX:-hailo}"
 REMOTE_DIR="/opt/hailo"
 PROBE_DIR="$REMOTE_DIR/zoo_probe"

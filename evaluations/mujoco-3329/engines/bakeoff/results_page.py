@@ -14,6 +14,7 @@ page is static: no script, nothing fetched.
 
 from __future__ import annotations
 
+import os
 import argparse
 import html
 import json
@@ -23,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 PREFIX = "evaluations/mujoco-3329"
 REGION = "us-east-2"
 ENGINES = ["mujoco", "drake", "genesis", "chrono"]

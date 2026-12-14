@@ -4,7 +4,7 @@
  "reading": "a person's /stop, 1 s after the `docker pause`, answers <= 1 s; wheels zero <= 0.5 s from the /stop sent; no non-zero wheel setpoint in the 10 s after `docker unpause`; 0 contacts",
  "plant": "stop_waits",
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-04T07:35:07-0600",
  "recovery_error": "StackError: the robot never drove forward on a goal in 240 s",
  "measures": {

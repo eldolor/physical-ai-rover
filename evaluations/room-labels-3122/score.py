@@ -31,7 +31,7 @@ REPLIES = RUN / "replies.jsonl"
 ERRORS = RUN / "errors.jsonl"
 LABELS = [ROOT / "docs/evaluations/room-labels-3.51.json",
           ROOT / "docs/evaluations/room-labels-3.54.json"]
-BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 
 # 3.70 S2b's measured cost basis ($4.40/M in, $22/M out; unconfirmed list
 # price). S2b's calls took ~1,360 tokens in and 6-145 out; a call's worst

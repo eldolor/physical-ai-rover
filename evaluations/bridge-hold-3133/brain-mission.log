@@ -1,4 +1,4 @@
-1793507189.277 WARNING identity vision-picar brain server starting -- git=691c4afe executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1793507189.277 WARNING identity vision-picar brain server starting -- git=691c4afe executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1793507194.598 INFO mission_runner mission started: Find the red backpack. (time limit 900 s, step backstop 200, battery floor 10.5 V)
 1793507194.645 INFO mission_runner waiting -- no map yet -- living room, facing ?, free space clear, sees nothing of note
 1793507195.868 INFO explore explore {"event": "goal_refused", "t": 280346.35, "kind": "frontier", "goal": [1.61, 1.49], "reason": "nav2_starting", "pose": [1.95, 1.35, 90.0]}

@@ -3724,7 +3724,7 @@ things in particular are now assertions rather than measurements:
 
 The corpus is now **three rig walks**, all valid (floor height, target on
 the floor), in
-`s3://vision-picar-recordings-303351622021-us-east-2/recordings/`:
+`s3://vision-picar-recordings-<account-id>-us-east-2/recordings/`:
 `blue-bottle-20260907-142454`, `red-backpack-20260907-144856`,
 `blue-shoes-20260907-152528`.
 

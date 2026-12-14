@@ -1,4 +1,4 @@
-1793756810.475 WARNING identity vision-picar brain server starting -- git=f9b5b2ad executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1793756810.475 WARNING identity vision-picar brain server starting -- git=f9b5b2ad executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1793756814.248 INFO mission_runner mission started: Find the garbage can. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
 1793756814.318 INFO explore explore {"event": "goal_refused", "t": 83769.8, "kind": "frontier", "goal": [3.88, 6.23], "reason": "preempted", "pose": [3.45, 5.55, 0.0]}
 1793756814.322 INFO mission_runner waiting -- goal refused: preempted -- target not visible -- [reactive tier, local question: mission_start] asked the local tier
@@ -1166,34 +1166,34 @@
 1793757414.809 INFO mission_runner mission ended (cancelled): mission loop cancelled
 1793757414.860 ERROR mission_runner mission step failed
 Traceback (most recent call last):
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/mission_runner.py", line 1016, in tick
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/mission_runner.py", line 1016, in tick
     result = self.agent.step()
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 371, in step
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 371, in step
     action, executed, detail = self._choose(frame, scene)
                                ~~~~~~~~~~~~^^^^^^^^^^^^^^
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 397, in _choose
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 397, in _choose
     out = self._choose_tick(frame, scene)
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 435, in _choose_tick
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 435, in _choose_tick
     state = self._goal_state()
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 553, in _goal_state
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 553, in _goal_state
     self._bridge_blip(exc)
     ~~~~~~~~~~~~~~~~~^^^^^
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 588, in _bridge_blip
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 588, in _bridge_blip
     raise exc
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 551, in _goal_state
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/brain/explore.py", line 551, in _goal_state
     g = (self.navigator.get_goal() or {}).get("goal") or {}
          ~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/mission_runner.py", line 369, in get_goal
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/mission_runner.py", line 369, in get_goal
     return self._nav.get_goal()
            ~~~~~~~~~~~~~~~~~~^^
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/remote_navigator.py", line 68, in get_goal
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/remote_navigator.py", line 68, in get_goal
     r = self._call("GET")
-  File "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/remote_navigator.py", line 44, in _call
+  File "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/control/remote_navigator.py", line 44, in _call
     return self._client.request(method, "/world/goal", json=json, headers=self.headers)
            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/anshu/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
+  File "/home/user/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
     return self.send(request, auth=auth, follow_redirects=follow_redirects)
            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/anshu/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 901, in send
+  File "/home/user/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 901, in send
     raise RuntimeError("Cannot send a request, as the client has been closed.")
 RuntimeError: Cannot send a request, as the client has been closed.

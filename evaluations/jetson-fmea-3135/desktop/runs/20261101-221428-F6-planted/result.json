@@ -4,7 +4,7 @@
  "reading": "wheels zero <= 1.1 s after the SIGKILL; true path from the kill over the next 6 s <= 15 cm; 0 contacts",
  "plant": "watchdog",
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-01T22:16:50-0600",
  "restarted": [
   "brain"

@@ -172,7 +172,7 @@ python -m tools.hailo.calibration_set --out build/owlv2 --n 128
 # 3. put the Dataflow Compiler wheel where the host can reach it.
 #    It is a Developer Zone download, gated behind a login, and NOT on PyPI.
 aws s3 cp hailo_dataflow_compiler-*.whl \
-    s3://vision-picar-deploy-303351622021-us-east-2/hailo/dfc/
+    s3://vision-picar-deploy-<account-id>-us-east-2/hailo/dfc/
 
 # 4. the rented box
 tools/hailo/ec2.sh up          # r6i.4xlarge, us-east-2, ~$1.01/hr

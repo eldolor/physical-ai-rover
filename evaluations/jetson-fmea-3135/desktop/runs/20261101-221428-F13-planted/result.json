@@ -4,7 +4,7 @@
  "reading": "wheels zero <= 1.1 s after the client's SIGKILL; 0 contacts (no mission runs, so 'the brain does not take over mid-press' is not exercised here)",
  "plant": "watchdog",
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-01T22:14:41-0600",
  "recovery_s": 0.05,
  "measures": {

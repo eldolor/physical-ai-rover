@@ -1,7 +1,7 @@
-waiting for the heavy-run lock (/home/anshu/vision-picar/.git/heavy-run.lock): another job is queued ahead; holding now: shared pid 1030709 3.141 criterion 1 equivalence since Tue Nov  3 12:30:15 2026; shared pid 975120 3.143 A3n since Tue Nov  3 12:19:55 2026; shared pid 978811 3.143 tiered tests since Tue Nov  3 12:20:08 2026
-waiting for the heavy-run lock (/home/anshu/vision-picar/.git/heavy-run.lock): shared pid 1030709 3.141 criterion 1 equivalence since Tue Nov  3 12:30:15 2026; shared pid 975120 3.143 A3n since Tue Nov  3 12:19:55 2026; shared pid 978811 3.143 tiered tests since Tue Nov  3 12:20:08 2026
-waiting for the heavy-run lock (/home/anshu/vision-picar/.git/heavy-run.lock): exclusive pid 1038711 3.135.B planted checks (goal rows, F16, F15) since Tue Nov  3 12:41:00 2026
-board lock held: plan/3.142-soak-memory-trend pid 1097326 (anshu-Legion-T5-28IMB05): 3.135.C run2, since 2026-11-03T13:22:52-06:00, until 2026-11-03T19:22:54-06:00, token 552c377a5ff63ecb
+waiting for the heavy-run lock (/home/user/vision-picar/.git/heavy-run.lock): another job is queued ahead; holding now: shared pid 1030709 3.141 criterion 1 equivalence since Tue Nov  3 12:30:15 2026; shared pid 975120 3.143 A3n since Tue Nov  3 12:19:55 2026; shared pid 978811 3.143 tiered tests since Tue Nov  3 12:20:08 2026
+waiting for the heavy-run lock (/home/user/vision-picar/.git/heavy-run.lock): shared pid 1030709 3.141 criterion 1 equivalence since Tue Nov  3 12:30:15 2026; shared pid 975120 3.143 A3n since Tue Nov  3 12:19:55 2026; shared pid 978811 3.143 tiered tests since Tue Nov  3 12:20:08 2026
+waiting for the heavy-run lock (/home/user/vision-picar/.git/heavy-run.lock): exclusive pid 1038711 3.135.B planted checks (goal rows, F16, F15) since Tue Nov  3 12:41:00 2026
+board lock held: plan/3.142-soak-memory-trend pid 1097326 (desktop): 3.135.C run2, since 2026-11-03T13:22:52-06:00, until 2026-11-03T19:22:54-06:00, token 552c377a5ff63ecb
 {"met": false, "run_s": 15463.1}
 a {"account_min_mb": 760.1, "sysfs_min_mb": 669, "samples": 3090, "sysfs_samples": 13449, "min_mb": 669, "met": true}
 b {"slope_mb_per_h": 31.18, "slope_missions": 14, "hour1_missions": 7, "hour4_missions": 6, "roles_not_in_both_hours": [], "over": [], "met": true, "reasons": []}

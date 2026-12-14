@@ -33,7 +33,7 @@ from control.identity_eval import cloud_records, confabulations, current_labels 
 from control.perception_eval import load_corpus                                # noqa: E402
 from pilot import DEFAULT_VISION_URL, secrets                                   # noqa: E402
 
-RECORDINGS = Path("/Users/anshugaind/vision-picar/recordings")
+RECORDINGS = Path(str(Path.home()) + "/vision-picar/recordings")
 WALKS = ["blue-bottle-20260907-142454", "blue-bottle-20260907-185007",
          "blue-shoes-20260907-152528", "red-backpack-20260907-144856"]   # 3.48's pin
 

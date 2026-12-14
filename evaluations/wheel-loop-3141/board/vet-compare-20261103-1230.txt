@@ -1,5 +1,5 @@
-board busy, waiting: plan/3.135.B-single-faults pid 1027886 (anshu-Legion-T5-28IMB05): 3.135.B restore picar-stack after the 12:27 orphan, since 2026-11-03T12:29:34-06:00, until 2026-11-03T16:29:36-06:00
-board lock held: plan/3.141-wheel-loop-fix pid 1031355 (anshu-Legion-T5-28IMB05): 3.141 criterion 2 vet bench, rerun (two minutes), since 2026-11-03T12:30:22-06:00, until 2026-11-03T16:31:51-06:00
+board busy, waiting: plan/3.135.B-single-faults pid 1027886 (desktop): 3.135.B restore picar-stack after the 12:27 orphan, since 2026-11-03T12:29:34-06:00, until 2026-11-03T16:29:36-06:00
+board lock held: plan/3.141-wheel-loop-fix pid 1031355 (desktop): 3.141 criterion 2 vet bench, rerun (two minutes), since 2026-11-03T12:30:22-06:00, until 2026-11-03T16:31:51-06:00
 NV Power Mode: 15W
  12:31:52 up 23:36,  1 user,  load average: 0.15, 1.25, 1.07
 straight, open           dev p50   0.63 p90   0.65 | 3.141 p50   0.63 p90   0.65 | same True

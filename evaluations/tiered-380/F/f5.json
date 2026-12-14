@@ -1,5 +1,5 @@
 {
- "records": "/Users/anshugaind/vision-picar/evaluations/gpu-yoloe/yoloe-11s-seg_none.json",
+ "records": "/Users/user/vision-picar/evaluations/gpu-yoloe/yoloe-11s-seg_none.json",
  "config": {
   "detector": "crops:yoloe:yoloe-11s-seg",
   "device": "cuda",

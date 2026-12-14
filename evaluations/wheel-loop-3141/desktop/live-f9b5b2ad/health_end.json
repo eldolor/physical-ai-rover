@@ -38,7 +38,7 @@
   "crc_failed": 1,
   "speed_dps": 3600,
   "last_packet_age_s": 0.003,
-  "port": "/home/anshu/vision-picar/.claude/worktrees/modest-wu-f2d2b6/evaluations/wheel-loop-3141/desktop/live-f9b5b2ad/lidar.pty",
+  "port": "/home/user/vision-picar/.claude/worktrees/modest-wu-f2d2b6/evaluations/wheel-loop-3141/desktop/live-f9b5b2ad/lidar.pty",
   "link_error": null
  },
  "camera": null,
@@ -67,7 +67,7 @@
  "identity": {
   "service": "vision-picar robot server",
   "git_revision": "f9b5b2ad",
-  "executable": "/home/anshu/vision-picar/.venv/bin/python",
+  "executable": "/home/user/vision-picar/.venv/bin/python",
   "config_path": "(default)"
  },
  "seconds_since_watchdog_poll": 0.07,

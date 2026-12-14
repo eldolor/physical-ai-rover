@@ -4,7 +4,7 @@
  "reading": "the fake board's setpoints zero <= 1.6 s after the SIGKILL; the brain's mission does not end found; 0 contacts",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-01T22:15:59-0600",
  "restarted": [
   "robot"

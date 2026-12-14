@@ -4,7 +4,7 @@
  "reading": "a failing write was seen (the brain's log names it); the mission ends with an outcome; at most one failing-write line a minute of mission (plus one); 0 late wheel ticks over the mission; 0 contacts",
  "plant": "write_intolerant",
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-04T09:20:03-0600",
  "clock_restore": {},
  "full_removed": {

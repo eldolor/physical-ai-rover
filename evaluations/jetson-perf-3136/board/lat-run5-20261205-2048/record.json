@@ -21976,5 +21976,5 @@
    0.83
   ]
  ],
- "fetch_error": "Command '['rsync', '-a', '-e', 'ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4', 'picar-jetson:~/bench-3136/out-lat-run5-20261205-204854/', '/home/anshu/vision-picar/.claude/worktrees/agent-a37fc12005abbb57c/evaluations/jetson-perf-3136/board/lat-run5-20261205-2048/board/']' returned non-zero exit status 255."
+ "fetch_error": "Command '['rsync', '-a', '-e', 'ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4', 'picar-jetson:~/bench-3136/out-lat-run5-20261205-204854/', '/home/user/vision-picar/.claude/worktrees/agent-a37fc12005abbb57c/evaluations/jetson-perf-3136/board/lat-run5-20261205-2048/board/']' returned non-zero exit status 255."
 }

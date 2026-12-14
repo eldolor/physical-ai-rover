@@ -28,7 +28,7 @@ run-book), 3.332 (the engine re-evaluation), 3.333 (done).
 * **The user, 2026-12-04: results on the admin console's Evaluations tab**
   (https://d114x92g7i4syl.cloudfront.net/lab#evaluations): each round's
   videos, stills, page and JSON under `evaluations/<folder>/` in
-  `vision-picar-recordings-303351622021-us-east-2` (the cloud IAM writes
+  `vision-picar-recordings-<account-id>-us-east-2` (the cloud IAM writes
   it). Check: the shelf's own listing (`control/evaluation_shelf.py`
   against the bucket) plus a 390 px Playwright screenshot of the deployed
   `/lab#evaluations` with `/recording/evaluations*` routed to the real

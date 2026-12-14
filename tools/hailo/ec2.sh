@@ -33,7 +33,7 @@ REGION="${AWS_REGION:-us-east-2}"
 NAME="${HAILO_HOST_NAME:-vision-picar-hailo-compile}"
 TYPE="${HAILO_INSTANCE_TYPE:-r6i.4xlarge}"
 VOLUME_GB="${HAILO_VOLUME_GB:-200}"
-BUCKET="${HAILO_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+BUCKET="${HAILO_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 PREFIX="${HAILO_PREFIX:-hailo}"
 LOCAL_BUILD="${HAILO_BUILD:-build/owlv2}"
 # The sweep module and the remote build directory follow LOCAL_BUILD, so a

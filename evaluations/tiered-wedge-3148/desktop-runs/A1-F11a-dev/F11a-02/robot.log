@@ -1,4 +1,4 @@
-1793930784.271 WARNING identity vision-picar robot server starting -- git=c1af8499 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1793930784.271 WARNING identity vision-picar robot server starting -- git=c1af8499 executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1793930854.592 WARNING safety Blocked FORWARD: stopped after 1.0cm -- forward clearance 16.1cm reached min=20.0cm (floor_band, aged 198 ms)
 1793930854.592 WARNING server refused (safety_distance) for brain: Blocked FORWARD: stopped after 1.0cm -- forward clearance 16.1cm reached min=20.0cm (floor_band, aged 198 ms)
 1793930855.206 WARNING safety Blocked FORWARD: stopped after 0.0cm -- forward clearance 16.8cm reached min=20.0cm (scan_footprint, aged 111 ms)

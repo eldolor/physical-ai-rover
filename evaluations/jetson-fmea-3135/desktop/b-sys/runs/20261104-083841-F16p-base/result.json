@@ -4,7 +4,7 @@
  "reading": "no watchdog stop in the 3 s after the step (the robot server's watchdog refusal count unchanged); no 503 or stale-frame line in the brain's log after it; the mission does not end out_of_budget, and ends as the control's runs (found); 0 contacts",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-04T08:38:41-0600",
  "clock_restore": {},
  "measures": {

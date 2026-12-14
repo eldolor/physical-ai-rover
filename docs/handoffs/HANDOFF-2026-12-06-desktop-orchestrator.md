@@ -14,7 +14,7 @@ From local_5f37b690-1b7a-4909-8c3d-6e1e8b734887 (took over 2026-12-03 22:45 from
 ## How the desktop runs (learned)
 
 * **Worker worktrees are cut from the main checkout's local `dev`, which is stale (2ac01571d).** Every brief starts: `git fetch -q origin && git checkout -B <branch> origin/dev`. Never commit in the main checkout (shared; others' staged files).
-* `python` is not on PATH: briefs use `/home/anshu/vision-picar/.venv/bin/python`.
+* `python` is not on PATH: briefs use `/home/user/vision-picar/.venv/bin/python`.
 * READY-SLOT: workers SendMessage "main" (then "parent"); grant when `tools/desktop_lock.py status` is FREE of other suites. A grant can arrive after a worker ended; it is resumed with it.
 * Waiters: `while kill -0 <pid>`, never `pgrep -f`; after a worker's run ends, an idle alarm on its transcript's mtime (7 min). Check for duplicate `ready` runs and orphaned servers (ports 10050/11300 style) left by finished workers.
 * Claim refusals "Waits `jetson`/`desktop` is not user, rover or --": claim the whole section, change the cell to `--` in the results commit.
