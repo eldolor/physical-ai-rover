@@ -854,6 +854,14 @@ def test_a_forget_the_gateway_cut_off_warns_where_it_stays_seen(monkeypatch, tmp
     page.click("#bk-refresh")
     page.wait_for_load_state("networkidle")
     sync_api.expect(page.locator("#bk-warn")).to_contain_text("may have run")
+    # The forget did finish elsewhere; a dry run that then counts nothing
+    # never clears the warning (an unreadable manifest counts nothing too).
+    r = cloud.app.post("/metrics/fleet/forget", json={"rover": "jetson", "paths": ["recordings/m1/"]},
+                       headers=admin())
+    assert r.status_code == 200 and r.json()["files"] == 10, r.text
+    page.click("#bk-forget")
+    sync_api.expect(page.locator("#bk-forget-status")).to_contain_text("Nothing to forget")
+    sync_api.expect(page.locator("#bk-warn")).to_contain_text("may have run")
     assert p.errors == []
     p.close()
 

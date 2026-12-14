@@ -1096,8 +1096,8 @@ and are not repeated here. These are the implementation gaps:
   which the route answers both when the forget undid its own marks and when
   it failed after storing. The service marks no 503 as "stored nothing" in
   a field, and matching more prose would be brittle. A dry run that counts
-  nothing never clears a forget's warning: an unreadable manifest also
-  counts nothing.
+  nothing never clears a forget's warning: a manifest whose bytes are gone
+  or damaged also counts nothing.
 - **A restore brings back files, not everything around them (3.380.I).**
   A manifest holds no owner, so a file restored as root takes its nearest
   directory's owner; a file another user owned in a picar directory comes
