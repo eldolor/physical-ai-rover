@@ -129,7 +129,7 @@ def register_metrics_routes(app, store, require_secret, require_rover=None) -> A
         row["rover"] = rover
         day = _day_of(run.finished_at or run.started_at)
         try:
-            # 3.380.G review: as the rollups, one rover (or the walks secret)
+            # 3.380.G review: as the rollups, one rover
             # may not replace a row another rover stored.
             try:
                 held = store.read_json(f"{METRICS_PREFIX}{day}", f"{run.run_id}.json")

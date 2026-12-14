@@ -83,7 +83,8 @@ export VISION_SHARED_SECRET="${VISION_SECRET:-}"
 export METRICS_URL="${METRICS_URL:-$VISION_URL}"
 # 3.380.G: a board's credential is its rover token, never the walks secret
 # (criterion 14). Read, not sourced, so ROVER_TOKEN is exported to no one.
-# Until the board is enrolled (3.380.E), the walks secret as before.
+# Since 3.380.E the walks secret no longer posts a row: with no token file
+# (a laptop, or a board not yet enrolled) shipping is off, and said so.
 ROVER_TOKEN_FILE="$HOME/.vision-picar-rover-token"
 ROVER_TOKEN=
 if [ -f "$ROVER_TOKEN_FILE" ]; then
@@ -99,7 +100,11 @@ if [ -f "$ROVER_TOKEN_FILE" ]; then
     exit 1
   fi
 fi
-export METRICS_SECRET="${ROVER_TOKEN:-${WALKS_SECRET:-}}"
+if [ -z "$ROVER_TOKEN" ]; then
+  echo "no $ROVER_TOKEN_FILE: mission metrics rows are not posted (enrol with tools/fleet/fleet.py)" >&2
+  METRICS_URL=
+fi
+export METRICS_SECRET="$ROVER_TOKEN"
 # 3.46: each mission's object inventory (labels and map positions, never an
 # image) is uploaded to the private recordings bucket, read from the
 # recordings stack's export. 3.55: `INVENTORY_BUCKET=` (set but empty)

@@ -579,7 +579,7 @@ def _run_sh_metrics(tmp_path, token_text=None, mode=0o600, walks="w-secret"):
         (home / ".vision-picar-rover-token").write_text(token_text)
         (home / ".vision-picar-rover-token").chmod(mode)
     script = "set -euo pipefail\n" + fn + "\nVISION_URL=x\nWALKS_SECRET=" + walks + "\n" + block \
-        + "\necho \"M=$METRICS_SECRET\"\nenv | grep -c ^ROVER_TOKEN= || true\n"
+        + "\necho \"M=$METRICS_SECRET\"\necho \"U=$METRICS_URL\"\nenv | grep -c ^ROVER_TOKEN= || true\n"
     return subprocess.run(["bash", "-c", script], capture_output=True, text=True,
                           env={"HOME": str(home), "PATH": "/usr/bin:/bin"})
 
@@ -591,8 +591,10 @@ def test_criterion_14_run_sh_sends_the_rover_token_when_the_board_has_one(tmp_pa
     assert f"M={tok}\n" in r.stdout
     assert r.stdout.endswith("0\n")                          # read, never exported
     (tmp_path / "b").mkdir()
-    r = _run_sh_metrics(tmp_path / "b")                       # not enrolled yet: as before
-    assert "M=w-secret\n" in r.stdout
+    assert "U=x\n" in r.stdout
+    r = _run_sh_metrics(tmp_path / "b")                       # not enrolled: nothing posts (3.380.E)
+    assert r.returncode == 0 and "M=\n" in r.stdout and "U=\n" in r.stdout
+    assert "w-secret" not in r.stdout and "rows are not posted" in r.stderr
     (tmp_path / "c").mkdir()
     r = _run_sh_metrics(tmp_path / "c", f"ROVER_TOKEN={tok}\n", mode=0o644)
     assert r.returncode != 0 and "chmod 600" in r.stderr

@@ -1435,8 +1435,9 @@ def create_app(
         # harness contract (AGENT-HARNESS.md) and a dashboard is not part
         # of it. Off entirely unless a URL is set.
         runner.metrics_url = config.get("metrics_url", "")
-        runner.metrics_secret = (config.get("metrics_secret")
-                                 or os.environ.get("WALKS_SHARED_SECRET", ""))
+        # 3.380.E: the board's rover token only; the walks secret is refused
+        # by the metrics post, so it is never a fallback here.
+        runner.metrics_secret = config.get("metrics_secret", "")
         runner.git_revision = git_revision()
         # 3.46: the object inventory goes to a local file and, when a bucket
         # is configured, to S3 (decided by the user 2026-10-07) -- on a
