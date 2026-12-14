@@ -85,15 +85,34 @@
     e.hidden = !msg;
   }
 
+  // Every call ends: past this, body included, it fails (reviews of L: a
+  // stalled read held the queue of fleet reads for good). Past the API
+  // gateway's 30 s, which answers first when the service is slow.
+  var API_TIMEOUT_MS = window.BACKUPS_API_TIMEOUT_MS || 35000;
+
   // `secret`: a secret being tried by Use, sent on that one list only.
   async function api(method, path, body, secret) {
     var headers = {};
     headers[ADMIN_HEADER] = secret === undefined ? admin : secret;
     if (body !== undefined) headers["content-type"] = "application/json";
-    var opts = { method: method, headers: headers, cache: "no-store" };
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, API_TIMEOUT_MS);
+    var opts = { method: method, headers: headers, cache: "no-store", signal: ctl.signal };
     if (body !== undefined) opts.body = JSON.stringify(body);
-    var res = await fetch(path, opts);
-    var data = await res.json().catch(function () { return {}; });
+    var res, data;
+    try {
+      res = await fetch(path, opts);
+      data = await res.json().catch(function (e) {
+        if (ctl.signal.aborted) throw e;
+        return {};
+      });
+    } catch (e) {
+      if (!ctl.signal.aborted) throw e;
+      throw new Error("no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
+        + (method === "GET" ? "" : "; it may still have been done, so refresh to see"));
+    } finally {
+      clearTimeout(timer);
+    }
     if (!res.ok) {
       var detail = data.detail == null ? ""
         : (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
@@ -127,10 +146,15 @@
       setStatus("bk-status", "That is the walks secret. This tab needs FLEET_ADMIN_SECRET.", "err");
       return;
     }
-    setStatus("bk-status", "Connecting…", "busy");
+    if (tried === queuedSecret) return;          // Enter, then Use: the same try, once
+    queuedSecret = tried;
     // The secret is tried on its own list and kept only if the service
     // accepts it: `admin` only ever holds a secret a list accepted.
-    if (await loadFleet(tried) === true) {
+    var ok = await loadFleet(tried, function () {
+      setStatus("bk-status", "Connecting…", "busy");   // when its own read starts, not before
+    });
+    if (queuedSecret === tried) queuedSecret = null;
+    if (ok === true) {
       setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
     }
   }
@@ -150,9 +174,16 @@
   // overtaken and a Refresh pressed during a Use is sent with the secret
   // that Use settled (reviews of L: every overtaking rule raced).
   var fleetQueue = Promise.resolve();
-  function loadFleet(secret) {
-    var run = fleetQueue.then(function () { return readFleet(secret); });
-    fleetQueue = run.catch(function () {});
+  var queuedSecret = null;           // a Use's secret waiting in the queue or in flight
+  function loadFleet(secret, onStart) {
+    var run = fleetQueue.then(function () {
+      if (onStart) onStart();
+      return readFleet(secret);
+    }).catch(function (e) {              // every caller gets true, false or null
+      showError("Could not list the rovers: " + (e && e.message));
+      return null;
+    });
+    fleetQueue = run;
     return run;
   }
 
@@ -169,7 +200,8 @@
       return true;
     } catch (e) {
       if (e.status === 401) {
-        setStatus("bk-status", "The admin secret was refused.", "err");
+        setStatus("bk-status", "The admin secret was refused."
+          + (secret !== undefined && admin ? " The one already in use is kept." : ""), "err");
         if (!fleet) connected(false);
         return false;
       }
@@ -407,8 +439,14 @@
       $("bk-more").hidden = data.next == null;
     } catch (e) {
       if (mine !== seq.files) return;
-      box.textContent = "";
-      box.appendChild(el("p", "empty", "Could not read the files: " + e.message));
+      if (fresh || !files.sha) {
+        files.sha = null;              // nothing drawn: the next filter change reads again
+        box.textContent = "";
+        box.appendChild(el("p", "empty", "Could not read the files: " + e.message));
+      } else {                         // a More page failed: keep the pages read, offer More again
+        $("bk-files-stats").textContent = "Could not read more: " + e.message;
+        $("bk-more").hidden = files.next == null;
+      }
     }
   }
 
@@ -433,7 +471,15 @@
     seq.files++;                   // a page still out answers for the old filter: dropped
     $("bk-more").hidden = true;
     clearTimeout(prefixTimer);
-    prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
+    prefixTimer = setTimeout(function () {
+      // Back to the filter on screen, with its list drawn: keep the pages
+      // read. A list still loading (no hash yet) is read again (reviews of L).
+      if ($("bk-prefix").value === files.prefix && files.sha) {
+        $("bk-more").hidden = files.next == null;
+        return;
+      }
+      loadFiles(true);
+    }, 300);
   });
   $("bk-archived-only").onchange = function () { loadFiles(true); };
 

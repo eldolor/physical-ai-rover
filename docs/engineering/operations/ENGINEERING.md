@@ -799,7 +799,9 @@ out, until the fresh read. Use tries a secret on its own fleet list and
 keeps it only when the service accepts it. Fleet reads run one at a time
 (Use, Refresh, and the reads after an enrol, a revoke or a forget), so no
 answer is overtaken and a Refresh pressed during a Use goes out with the
-secret that Use settled. A row whose status read failed or was cut reads "status not read",
+secret that Use settled; every call ends after 35 s (`BACKUPS_API_TIMEOUT_MS`
+for a test), body included, so a stalled read frees the queue, and a write
+that runs out says it may still have been done. A row whose status read failed or was cut reads "status not read",
 never "never posted". A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived

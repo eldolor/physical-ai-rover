@@ -740,3 +740,30 @@ def test_a_refresh_pressed_during_a_use_waits_and_goes_out_with_the_new_secret(
     assert sent == [new], sent
     assert p.errors == []
     p.close()
+
+
+@pytest.mark.timing
+def test_a_fleet_read_that_never_answers_frees_the_tab(monkeypatch, tmp_path, cloud, live, browser):
+    """Reviews of L: with fleet reads one at a time and no deadline, one
+    stalled list held every later Use and Refresh until a reload."""
+    three_days(monkeypatch, tmp_path, cloud)
+    real, calls = fr.fleet_list, []
+
+    def hang_first(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(10)
+        return real(*a, **k)
+
+    monkeypatch.setattr(fr, "fleet_list", hang_first)
+    context = browser.new_context(viewport=PHONE)
+    context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 1500;")
+    page = context.new_page()
+    page.goto(live + "/lab#backups", wait_until="load")
+    page.fill("#bk-admin", ADMIN)
+    page.click("#bk-connect")
+    sync_api.expect(page.locator("#bk-error")).to_contain_text("no answer within 2 s", timeout=5000)
+    page.click("#bk-connect")
+    sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected", timeout=5000)
+    sync_api.expect(page.locator(".bk-rover")).to_have_count(1)
+    context.close()
