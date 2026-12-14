@@ -43,6 +43,12 @@ Two credentials, never the same one:
         -> {"rover", "blobs": [{"sha256", "key", "url", "expires_in": 900}]}   1 to 100:
         presigned GETs for exactly `fleet/<rover>/blobs/<sha256>`, the token's
         rover or the named one; `tools/jetson/restore.py` checks every byte
+    GET  /metrics/fleet/snapshot-files?rover=<id>&date=<YYYY-MM-DD>[&prefix=<p>]
+         [&archived=true][&offset=<n>][&limit=<1-500>]   admin secret, 3.380.L
+        -> {"rover", "date", "manifest_sha256", "files", "archived", "offset",
+            "entries": [{"path", "size", "mtime_ns", "mode", "archived"}, ...],
+            "next": <offset> | null}   a day's manifest, in its own order, paged:
+        the Lab console's Backups tab reads a day's contents with it
 
 Objects, in the recordings bucket beside `recordings/`:
 
@@ -727,6 +733,89 @@ def fetch_urls(signer, bucket: str, rover: str, shas: list) -> dict:
     return {"rover": rover, "blobs": out}
 
 
+# ---------- 3.380.L: a day's contents for the console ----------
+
+FILES_PAGE_MAX = 500             # entries a page: 500 paths of 512 bytes stay under 1 MB
+FILES_BUDGET_S = 20.0            # inside API Gateway's 29 s
+
+
+def _manifest_rows(gz: bytes, until: float):
+    """Each file row of a stored manifest, in its order: (path, sha, size,
+    mtime_ns, mode, archived). The manifest was checked line by line when it
+    was stored (backup_routes.parse_manifest); a row here that is not that
+    shape is skipped, never trusted. FleetError past `until` (monotonic)."""
+    import gzip
+    import io
+    with gzip.GzipFile(fileobj=io.BytesIO(gz)) as f:
+        first = True
+        for n, line in enumerate(f):
+            if n % 4096 == 0 and time.monotonic() > until:
+                raise FleetError("the manifest took too long to read")
+            if not line.strip():
+                continue
+            if first:                                  # the header
+                first = False
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not (isinstance(row, list) and len(row) in (5, 6) and isinstance(row[0], str)
+                    and all(isinstance(v, int) and not isinstance(v, bool) for v in row[2:5])):
+                continue
+            yield row[0], row[1], row[2], row[3], row[4], len(row) == 6
+
+
+def snapshot_files(registry, rover: str, date: str, prefix: str = "", archived: bool = False,
+                   offset: int = 0, limit: int = FILES_PAGE_MAX) -> dict:
+    """One page of a day's manifest: the entries whose path starts with
+    `prefix` (and only `archived` ones when asked), from the `offset`-th
+    such entry, at most `limit`. `next` is the next page's offset, or None.
+    The manifest's hash rides on every page: a forget rewrites the day's
+    manifest, and a page read after it is of another manifest."""
+    from control import backup_routes as br
+    from control import fleet_retention as fret
+    client, bucket = _s3_of(registry)
+    until = time.monotonic() + FILES_BUDGET_S
+    key = f"{rover_prefix(rover)}{br.SNAPSHOTS}/{date}.json"
+    try:
+        ptr = fret._json(client, bucket, key, POINTER_LIMIT)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not read the snapshot: {type(e).__name__}")
+    if ptr is None:
+        raise HTTPException(404, "no such snapshot")
+    try:
+        sha = br.check_sha(ptr.get("manifest_sha256"))
+    except HTTPException:
+        raise HTTPException(503, "the snapshot names no manifest")
+    if ptr.get("date") != date:
+        raise HTTPException(503, "the snapshot's pointer names another day")
+    try:
+        gz = fret.read_manifest(client, bucket, rover, sha)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not read the manifest: {str(e)[:120] or type(e).__name__}")
+    entries, seen, nxt = [], 0, None
+    try:
+        for path, _sha, size, mtime_ns, mode, arch in _manifest_rows(gz, until):
+            if (prefix and not path.startswith(prefix)) or (archived and not arch):
+                continue
+            if seen >= offset + limit:
+                nxt = seen
+                break
+            if seen >= offset:
+                entries.append({"path": path, "size": size, "mtime_ns": mtime_ns, "mode": mode,
+                                "archived": arch})
+            seen += 1
+    except FleetError as e:
+        raise HTTPException(503, str(e))
+    except (OSError, EOFError):
+        raise HTTPException(503, "the manifest is not gzip, or is cut short")
+    return {"rover": rover, "date": date, "manifest_sha256": sha,
+            "files": _num(ptr.get("files")), "archived": _num(ptr.get("archived")),
+            "forgotten": ptr.get("forgotten") if isinstance(ptr.get("forgotten"), int) else None,
+            "offset": offset, "entries": entries, "next": nxt}
+
+
 def register_fleet_routes(app, get_registry) -> APIRouter:
     """Mount the admin routes. `get_registry()` answers the registry (or None
     when the service has no store for one)."""
@@ -846,6 +935,22 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
         rover = check_rover(req.rover)
         _, bucket = _s3_of(_reg())
         return JSONResponse(fetch_urls(_signer(), bucket, rover, req.blobs),
+                            headers={"Cache-Control": "no-store"})
+
+    @router.get("/metrics/fleet/snapshot-files", dependencies=[Depends(require_admin)])
+    def get_snapshot_files(rover: str = "", date: str = "", prefix: str = "", archived: bool = False,
+                           offset: int = 0, limit: int = FILES_PAGE_MAX):
+        """3.380.L: a day's contents, paged, for the Lab console."""
+        rover = check_rover(rover)
+        if not DATE_RE.fullmatch(date):
+            raise HTTPException(422, "date must be YYYY-MM-DD")
+        if len(prefix.encode("utf-8")) > 512 or "\x00" in prefix:
+            raise HTTPException(422, "prefix must be at most 512 bytes")
+        if not 0 <= offset <= 10_000_000:
+            raise HTTPException(422, "offset must be 0 to 10,000,000")
+        if not 1 <= limit <= FILES_PAGE_MAX:
+            raise HTTPException(422, f"limit must be 1 to {FILES_PAGE_MAX}")
+        return JSONResponse(snapshot_files(_reg(), rover, date, prefix, archived, offset, limit),
                             headers={"Cache-Control": "no-store"})
 
     app.include_router(router)
