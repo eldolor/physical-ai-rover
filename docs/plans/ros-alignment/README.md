@@ -384,6 +384,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
 | [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 | [3.380](3.380-board-backup.md) | Store-and-forward backup of the board's data to S3 |
+| [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
 <!-- /sections -->
 
 ## By category
@@ -832,4 +833,5 @@ board --category <name>` lists one category's open steps.
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
+| [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
 <!-- /categories -->
