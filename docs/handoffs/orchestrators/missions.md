@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
 slots: 0 (idle on the user's word, 2026-12-13: quota shared with 5 orchestrators)
 running: none
 paused: yes
-updated: 2026-12-13 19:20
+updated: 2026-12-14
 ---
 
 # missions
@@ -32,8 +32,13 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
 
 1. 3.374.B (carries 3.365's five Thermos findings); then 3.373.B (both
    touch `config/robot.yaml` and `brain_config.py`: one after the other).
-2. 3.376.B and 3.248.C (safety: second opinion before dev).
-3. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
+2. Tilt record, one small step (the user, 2026-12-14): one command that
+   restarts the robot server and re-applies `--tilt-record` only when
+   asked (the one-shot token stays), and the twin shows the tilt guard's
+   state: record on, suspended with its reason, or off. Not automatic
+   across restarts. Item 41 (the false trips themselves) stays with 3.315.
+3. 3.376.B and 3.248.C (safety: second opinion before dev).
+4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
-4. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
+5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
    defaults; `test_day.py putback` when the board is next on.
