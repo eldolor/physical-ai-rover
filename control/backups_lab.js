@@ -112,7 +112,7 @@
         if (ctl.signal.aborted || res.ok) throw e;   // a 200 cut short is no answer, nor a success
         return {};
       });
-      if (!data || typeof data !== "object") {      // `null`, a number: no answer either
+      if (!data || typeof data !== "object" || Array.isArray(data)) {   // `null`, a number, a list: no answer
         if (res.ok) throw new Error("not an object");
         data = {};
       }
@@ -158,6 +158,7 @@
       b.type = "button";
       b.onclick = function () { warn(key); };
       item.appendChild(b);
+      box.hidden = false;            // shown before the alert lands, so it is announced
       box.appendChild(item);
       warnings[key] = item;
     }
@@ -636,6 +637,7 @@
         $("bk-token-value").textContent = data.token;
         if (!tokenDialog.open) tokenDialog.showModal();
       } catch (shown) {
+        $("bk-token-value").textContent = "";   // never left in a closed dialog
         warn("enrol:" + id, "The enrol of " + id + " ran, but its token could not be shown. "
           + "Enrol " + id + " again to get a token.");
       }
@@ -685,6 +687,7 @@
       setStatus("bk-forget-status", "Counting what " + path + " names…", "busy");
       var dry = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: true });
       if (!dry.files) {
+        warn(forgetKey(id, path));   // nothing left under it: an earlier unsure forget is settled
         setStatus("bk-forget-status", "Nothing to forget: no snapshot of " + id + " names " + path + ".", "");
         return;
       }

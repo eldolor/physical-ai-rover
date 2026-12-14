@@ -1089,7 +1089,11 @@ and are not repeated here. These are the implementation gaps:
   against a manifest near the 1,000,000-entry cap; the suite's largest is
   10,000 entries on its fake S3.
   The tab cannot tell a file the board freed from an entry a restore's
-  root rules skipped: both are `archived` in the manifest.
+  root rules skipped: both are `archived` in the manifest. It warns that a
+  write "may have run" on any 5xx but the forget route's two pre-store
+  503s, so a 503 from a missing or misconfigured admin secret or registry
+  also warns, though nothing ran; the service marks no 503 as "stored
+  nothing" in a field, and matching more prose would be brittle.
 - **A restore brings back files, not everything around them (3.380.I).**
   A manifest holds no owner, so a file restored as root takes its nearest
   directory's owner; a file another user owned in a picar directory comes
