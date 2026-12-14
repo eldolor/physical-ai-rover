@@ -108,8 +108,11 @@
       });
     } catch (e) {
       if (!ctl.signal.aborted) throw e;
-      throw new Error("no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
-        + (method === "GET" ? "" : "; it may still have been done, so refresh to see"));
+      var err = new Error("no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
+        + (method === "GET" || (body && body.dry_run === true) ? ""
+          : "; it may still have been done"));
+      err.timedOut = true;
+      throw err;
     } finally {
       clearTimeout(timer);
     }
@@ -148,6 +151,7 @@
     }
     if (tried === queuedSecret) return;          // Enter, then Use: the same try, once
     queuedSecret = tried;
+    if (fleetBusy) setStatus("bk-status", "Waiting for the list already being read…", "busy");
     // The secret is tried on its own list and kept only if the service
     // accepts it: `admin` only ever holds a secret a list accepted.
     var ok = await loadFleet(tried, function () {
@@ -184,8 +188,11 @@
       return null;
     });
     fleetQueue = run;
+    fleetBusy++;
+    run.then(function () { fleetBusy--; });
     return run;
   }
+  var fleetBusy = 0;                 // fleet reads queued or in flight
 
   // true: listed (and `secret`, when given, kept as the admin secret);
   // false: the secret was refused; null: another failure.
@@ -206,11 +213,19 @@
         return false;
       }
       showError("Could not list the rovers: " + e.message);
-      setStatus("bk-status", e.status === 503 ? "The service is not ready: " + e.message : "Not connected.", "err");
+      // A failed read is not a lost connection: with a list drawn and a
+      // secret kept, the last list stays and says so (review of L).
+      setStatus("bk-status", e.status === 503 ? "The service is not ready: " + e.message
+        : (admin && fleet ? "The list did not answer; the last one is shown." : "Not connected."), "err");
       return null;
     }
   }
-  $("bk-refresh").onclick = function () { loadFleet(); };
+  var refreshQueued = false;         // one Refresh waiting at most: a stalled service never stacks them
+  $("bk-refresh").onclick = function () {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    loadFleet(undefined, function () { refreshQueued = false; });
+  };
 
   function line(parent, label, value, cls) {
     var p = el("span", "bk-kv" + (cls ? " " + cls : ""));
@@ -567,7 +582,15 @@
       $("bk-enrol-rover").value = "";
       loadFleet();
     } catch (err) {
-      showError("Could not enrol " + id + ": " + err.message);
+      if (err.timedOut) {
+        // The enrol may have run: then the old token is revoked and the new
+        // one was never shown (review of L).
+        var said = "Could not enrol " + id + ": " + err.message + ". If " + id + " now lists as active, "
+          + "its old token is revoked and the new one was never shown: enrol it again.";
+        loadFleet().then(function () { showError(said); });   // after the read, which clears errors
+      } else {
+        showError("Could not enrol " + id + ": " + err.message);
+      }
     } finally {
       btn.disabled = false;
     }
@@ -585,7 +608,9 @@
       await api("POST", "/metrics/fleet/revoke", { rover: id });
       await loadFleet();
     } catch (err) {
-      showError("Could not revoke " + id + ": " + err.message);
+      var said = "Could not revoke " + id + ": " + err.message;
+      if (err.timedOut) loadFleet().then(function () { showError(said); });
+      else showError(said);
     }
   };
 
@@ -624,7 +649,14 @@
       }
       setStatus("bk-forget-status", said, "ok");
     } catch (err) {
-      setStatus("bk-forget-status", "Could not forget " + path + ": " + err.message, "err");
+      var why = "Could not forget " + path + ": " + err.message + ".";
+      if (err.timedOut && id === rover && day) {   // it may have run: read the day again
+        var keepDay = day.date;
+        await pickRover(id);
+        var back = days && (days.snapshots || []).find(function (s) { return s.date === keepDay; });
+        if (back) pickDay(back);
+      }
+      setStatus("bk-forget-status", why, "err");
     } finally {
       btn.disabled = false;
     }

@@ -747,17 +747,17 @@ def test_a_fleet_read_that_never_answers_frees_the_tab(monkeypatch, tmp_path, cl
     """Reviews of L: with fleet reads one at a time and no deadline, one
     stalled list held every later Use and Refresh until a reload."""
     three_days(monkeypatch, tmp_path, cloud)
-    real, calls = fr.fleet_list, []
+    real, calls, release = fr.fleet_list, [], threading.Event()
 
     def hang_first(*a, **k):
         calls.append(1)
         if len(calls) == 1:
-            time.sleep(10)
+            release.wait(30)               # held until the test ends, never a fixed sleep
         return real(*a, **k)
 
     monkeypatch.setattr(fr, "fleet_list", hang_first)
     context = browser.new_context(viewport=PHONE)
-    context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 1500;")
+    context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 2000;")
     page = context.new_page()
     page.goto(live + "/lab#backups", wait_until="load")
     page.fill("#bk-admin", ADMIN)
@@ -766,4 +766,41 @@ def test_a_fleet_read_that_never_answers_frees_the_tab(monkeypatch, tmp_path, cl
     page.click("#bk-connect")
     sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected", timeout=5000)
     sync_api.expect(page.locator(".bk-rover")).to_have_count(1)
+    release.set()
+    context.close()
+
+
+@pytest.mark.timing
+def test_an_enrol_that_runs_out_says_to_enrol_again_and_reads_the_fleet(
+        monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L: an enrol past the deadline may have run, revoking the old
+    token behind a new one nobody saw; the page said only "refresh to see"."""
+    three_days(monkeypatch, tmp_path, cloud)
+    real, release, done = fr.enrol, threading.Event(), threading.Event()
+
+    def slow(*a, **k):
+        release.wait(30)
+        try:
+            return real(*a, **k)
+        finally:
+            done.set()
+
+    monkeypatch.setattr(fr, "enrol", slow)
+    context = browser.new_context(viewport=PHONE)
+    context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 2000;")
+    page = context.new_page()
+    reads = []
+    page.on("request", lambda r: reads.append(r.url) if r.url.endswith("/metrics/fleet/rovers") else None)
+    page.goto(live + "/lab#backups", wait_until="load")
+    page.fill("#bk-admin", ADMIN)
+    page.click("#bk-connect")
+    sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
+    page.fill("#bk-enrol-rover", "rover-9")
+    page.click("#bk-enrol")
+    sync_api.expect(page.locator("#bk-error")).to_contain_text("enrol it again", timeout=5000)
+    sync_api.expect(page.locator("#bk-token")).to_be_hidden()
+    page.wait_for_timeout(300)
+    assert len(reads) == 2                                       # Use's list, then the one after the timeout
+    release.set()
+    assert done.wait(10)
     context.close()
