@@ -2,11 +2,11 @@
 scope: data-retention
 kind: cloud
 session: session_01JbXvZpXPw6PQ1G7QZrcnX9 (lineage 3 of 8)
-handoff: HANDOFF-2026-12-13c-data-retention-orchestrator.md
+handoff: HANDOFF-2026-12-14-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.L (session_01JbXvZrgd7EYfj9M7wfLJYa, Opus, est 5 h, started 00:24 UTC 12-14); then M, then E queued
+running: none; next 3.380.M (successor starts it), then E queued
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-14 00:35
+updated: 2026-12-14 03:55
 ---
 
 # data-retention
@@ -32,7 +32,7 @@ desktop scope; the deploys in it are asked of the user one by one.
    K: a per-rover layout for the 3.366 rollups (a second rover's day
    rollup gets 409 today).
 4. Done 2026-12-13 (dev `e763334f6`; bars 1-8 met in the simulator, bar 9 met except its "K suite unchanged" clause, NOT MET; K's bar 3 superseded by a dated decision with a second opinion): 3.380.I, after H and F: restore, `--to`, onto a new board; the runbook.
-5. Running since 2026-12-14 00:24 UTC (session_01JbXvZrgd7EYfj9M7wfLJYa): 3.380.L (the user, 2026-12-13): backup and restore in the admin console
+5. Done 2026-12-14 (dev `514b1724d`; bars 1-8 met in the simulator, bar 9 NOT MET: K's route pin edited 11 to 12): 3.380.L (the user, 2026-12-13): backup and restore in the admin console
    (`control/lab.html`, `control/admin.js`): the fleet and each rover's
    backup status, snapshots by day and their contents, enrol and revoke,
    forget with a typed confirmation, and for a restore the exact
