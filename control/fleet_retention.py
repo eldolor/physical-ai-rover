@@ -430,6 +430,17 @@ def _filtered(client, bucket, rover, sha, pairs) -> tuple:
     return store_manifest(client, bucket, rover, new), new, br.parse_manifest(new)["names"], len(dropped)
 
 
+def _s3_answer(e: Exception) -> tuple:
+    """(error code, HTTP status) of a botocore-style error; ("", None) when
+    it carries no readable response."""
+    resp = getattr(e, "response", None)
+    if not isinstance(resp, dict):
+        return "", None
+    err, meta = resp.get("Error"), resp.get("ResponseMetadata")
+    code = str(err.get("Code", "")) if isinstance(err, dict) else ""
+    return code, meta.get("HTTPStatusCode") if isinstance(meta, dict) else None
+
+
 class Moved(Exception):
     """A conditional rewrite found the pointer replaced or deleted since the
     read it compared (3.380.M): the newer write stands."""
@@ -443,11 +454,7 @@ def _lost_race(e: Exception) -> bool:
     an access point, one with no code, a 409 for the bucket's state, is an
     error to report, not a race (review of M). The path has no HEAD, whose
     bare 404 would carry no code."""
-    resp = getattr(e, "response", None)
-    if not isinstance(resp, dict):
-        return False
-    code = str(resp.get("Error", {}).get("Code", ""))
-    status = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
+    code, status = _s3_answer(e)
     return (code == "PreconditionFailed" or status == 412) \
         or code == "ConditionalRequestConflict" or code == "NoSuchKey"
 
@@ -458,8 +465,7 @@ def _read_back(client, bucket: str, key: str) -> Optional[dict]:
     try:
         raw = client.get_object(Bucket=bucket, Key=key)["Body"].read((1 << 20) + 1)
     except Exception as e:                             # noqa: BLE001 -- sorted below
-        code = str((getattr(e, "response", None) or {}).get("Error", {}).get("Code", ""))
-        if code == "NoSuchKey":
+        if _s3_answer(e)[0] == "NoSuchKey":
             return None
         raise Unreadable(f"{key}: {type(e).__name__}") from None
     return _parse_json(key, raw, 1 << 20)

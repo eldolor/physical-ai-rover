@@ -173,6 +173,11 @@ def test_m1_lost_race_reads_the_answers_s3_gives():
     assert not fret._lost_race(E("AccessDenied", 403))
     assert not fret._lost_race(RuntimeError("no response"))
 
+    class Odd(Exception):
+        response = {"Error": None, "ResponseMetadata": "x"}
+    assert not fret._lost_race(Odd())
+    assert fret._s3_answer(Odd()) == ("", None)
+
 
 def test_m1_a_put_s3_refuses_otherwise_is_unreadable_and_frees_nothing(fleet, monkeypatch):
     _forgotten_pending(fleet)
@@ -250,6 +255,7 @@ def test_m1_a_put_refused_with_a_bare_404_is_an_error_and_the_pointer_stays(flee
     _pointer_puts(fleet, monkeypatch, before=bare)
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert not rep["done"] and "unreadable" in rep["error"] and "_Bare404" in rep["error"], rep
+    assert rep["erased"] == 0 and rep["freed"] == 0
     assert {k: o["data"] for k, o in fleet.s3.objects.items() if k.startswith(PTRS)} == before
 
 

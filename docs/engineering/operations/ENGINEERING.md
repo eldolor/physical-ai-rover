@@ -1047,7 +1047,11 @@ and are not repeated here. These are the implementation gaps:
   botocore from the python3.12 runtime, whose version is not read here: an
   older one fails the rewrite as a parameter error, so the pass stops
   uncounted and frees nothing, and E reads the first `fleet_retention` log
-  line. A 409 read back while our own first try is still being committed
+  line. The pass's own pointer reads before the rewrite still take any 404,
+  NoSuchBucket included, as a pointer deleted (J's code, kept): a pointer
+  so read is skipped, its names not counted as referenced, and the
+  pre-delete check finds the listing changed, so nothing is freed; the
+  error then reads as a race, not the bucket. A 409 read back while our own first try is still being committed
   reads the old pointer: the pass stops as a lost race and the rewrite
   lands uncounted; the next pass finds it done. The old manifest's erase mark is written before the conditional
   put, so a lost race leaves it; it erases nothing while a pointer names
