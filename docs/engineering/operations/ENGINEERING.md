@@ -805,9 +805,13 @@ whose outcome is unknown (no answer in time, a failed or cut connection, an
 answer it cannot read, an enrol answer with no token, or any 5xx, the
 service's own included: enrol and revoke delete the old token before the
 write that can fail) puts a warning under Rovers, outside the rover and day
-panels, one per write; only that same write succeeding, or Dismiss, takes it
-away, never a read or another write. Only a 4xx is a write that did not
-run. An enrol warning says to
+panels, one per write, each with its own Dismiss; only that write
+succeeding (an enrol or a revoke that worked settles both of that rover's
+token warnings), or its Dismiss, takes it away, never a read or another
+write. Only a 4xx is a write that did not run, and the forget route's own
+503s that come before anything is stored (no S3 store; the scan ran out,
+"nothing was stored"). A 200 whose answer cannot be read, or is not an
+object, is a failure for a read and an unknown outcome for a write. An enrol warning says to
 enrol the rover again to get a token, since one that ran revoked the old
 token behind a new one nobody saw; a revoke says to refresh; a forget says
 to pick the day again in a minute. Nothing is read again by itself. One

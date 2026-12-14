@@ -109,14 +109,18 @@
     try {
       res = await fetch(path, opts);
       data = await res.json().catch(function (e) {
-        if (ctl.signal.aborted || (write && res.ok)) throw e;   // a 200 cut short is no success
+        if (ctl.signal.aborted || res.ok) throw e;   // a 200 cut short is no answer, nor a success
         return {};
       });
+      if (!data || typeof data !== "object") {      // `null`, a number: no answer either
+        if (res.ok) throw new Error("not an object");
+        data = {};
+      }
     } catch (e) {
       var lost = new Error(ctl.signal.aborted ? "no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
         : "the connection failed");
       lost.timedOut = ctl.signal.aborted;
-      if (!ctl.signal.aborted && res && res.ok) lost.message = "the answer was cut short";
+      if (!ctl.signal.aborted && res && res.ok) lost.message = "the answer could not be read";
       lost.unknown = write;
       throw lost;
     } finally {
@@ -138,21 +142,30 @@
   // write; only the same write succeeding, or Dismiss, takes one away
   // (reviews of L: a reload or an unrelated write erased it, or it landed
   // in a hidden panel).
-  var warnings = {};
+  // Each warning is its own paragraph with its own Dismiss, added or
+  // removed alone, so a screen reader announces only the new one.
+  var warnings = {};                 // key -> its element
   function warn(key, msg) {
-    if (msg) warnings[key] = msg; else delete warnings[key];
     var box = $("bk-warn");
-    box.textContent = "";
-    var keys = Object.keys(warnings);
-    keys.forEach(function (k) { box.appendChild(el("p", null, warnings[k])); });
-    if (keys.length) {
+    var old = warnings[key];
+    if (old) { old.remove(); delete warnings[key]; }
+    if (msg) {
+      var item = el("div", "bk-warn-item");
+      item.setAttribute("role", "alert");
+      item.setAttribute("data-key", key);
+      item.appendChild(el("p", null, msg));
       var b = el("button", "ghost", "Dismiss");
       b.type = "button";
-      b.onclick = function () { warnings = {}; warn(); };
-      box.appendChild(b);
+      b.onclick = function () { warn(key); };
+      item.appendChild(b);
+      box.appendChild(item);
+      warnings[key] = item;
     }
-    box.hidden = !keys.length;
+    box.hidden = !Object.keys(warnings).length;
   }
+  // A token write that settled clears both token warnings for that rover.
+  function tokenSettled(id) { warn("enrol:" + id); warn("revoke:" + id); }
+  function forgetKey(id, path) { return "forget:" + id + ":" + path.replace(/\/+$/, ""); }
 
   function sentence(msg) {
     msg = String(msg || "");
@@ -250,7 +263,7 @@
       // kept, and a list drawn stays drawn (reviews of L).
       var kept = admin ? (secret !== undefined ? " This secret was not checked; the one already in use is kept."
         : fleet ? " The last list is shown." : "") : "";
-      setStatus("bk-status", (e.status === 503 ? "The service is not ready: " + e.message
+      setStatus("bk-status", (e.status === 503 ? "The service is not ready: " + sentence(e.message)
         : admin ? "The list could not be read: " + sentence(e.message) : "Not connected.") + kept, "err");
       return null;
     }
@@ -617,11 +630,16 @@
         bad.unknown = true;
         throw bad;
       }
-      warn("enrol:" + id);
-      $("bk-token-title").textContent = "The new token for " + data.rover;
-      $("bk-token-value").textContent = data.token;
+      tokenSettled(id);
+      try {
+        $("bk-token-title").textContent = "The new token for " + data.rover;
+        $("bk-token-value").textContent = data.token;
+        if (!tokenDialog.open) tokenDialog.showModal();
+      } catch (shown) {
+        warn("enrol:" + id, "The enrol of " + id + " ran, but its token could not be shown. "
+          + "Enrol " + id + " again to get a token.");
+      }
       data = null;
-      tokenDialog.showModal();
       $("bk-enrol-rover").value = "";
       loadFleet();
     } catch (err) {
@@ -646,7 +664,7 @@
     if (!yes || id !== rover) return;
     try {
       await api("POST", "/metrics/fleet/revoke", { rover: id });
-      warn("revoke:" + id);
+      tokenSettled(id);
       await loadFleet();
     } catch (err) {
       if (err.unknown) warn("revoke:" + id, "The revoke of " + id + " may have run (" + err.message
@@ -680,7 +698,7 @@
       if (!yes) { setStatus("bk-forget-status", "Nothing forgotten.", ""); return; }
       setStatus("bk-forget-status", "Forgetting…", "busy");
       var out = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: false });
-      warn("forget:" + id + ":" + path);
+      warn(forgetKey(id, path));
       var said = "Forgot " + count(out.files, "file", "files") + " under " + path + "."
         + (out.pending ? " The rest finishes at the next scheduled pass." : "");
       if (id === rover) {
@@ -692,10 +710,11 @@
       }
       setStatus("bk-forget-status", said, "ok");
     } catch (err) {
-      if (err.unknown) {
+      // The service's own 503s that come before anything is stored.
+      if (err.unknown && !(err.status === 503 && /nothing was stored|needs the S3 walk store/.test(err.message))) {
         var unsure = "The forget of " + path + " from " + id + " may have run, or may still be running ("
           + err.message + "). Pick the day again in a minute to see.";
-        warn("forget:" + id + ":" + path, unsure);
+        warn(forgetKey(id, path), unsure);
         setStatus("bk-forget-status", unsure, "err");
       } else {
         setStatus("bk-forget-status", "Could not forget " + path + ": " + sentence(err.message), "err");

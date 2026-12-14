@@ -470,4 +470,6 @@ ul.bk-days, ul.bk-files { list-style: none; margin: 0; padding: 0; }
 #bk-more { margin-top: var(--space-2); }
 #bk-typed .text-input { width: 100%; }
 .bk-warn-box { border-left: 3px solid var(--accent-warn); }
-.bk-warn-box p { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.bk-warn-item { display: flex; gap: var(--space-2); align-items: flex-start; }
+.bk-warn-item + .bk-warn-item { margin-top: var(--space-2); }
+.bk-warn-item p { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }

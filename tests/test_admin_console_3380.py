@@ -874,7 +874,7 @@ def test_a_cut_answer_or_a_500_on_a_write_warns_and_dismiss_clears(monkeypatch, 
     page.fill("#bk-enrol-rover", "rover-7")
     page.click("#bk-enrol")
     warning = page.locator("#bk-warn")
-    sync_api.expect(warning).to_contain_text("The enrol of rover-7 may have run (the answer was cut short)")
+    sync_api.expect(warning).to_contain_text("The enrol of rover-7 may have run (the answer could not be read)")
     sync_api.expect(page.locator("#bk-token")).to_be_hidden()
     p.card("jetson").locator(".bk-rover-pick").click()
     page.click("#bk-revoke")
@@ -882,7 +882,35 @@ def test_a_cut_answer_or_a_500_on_a_write_warns_and_dismiss_clears(monkeypatch, 
     page.click("#bk-typed-ok")
     sync_api.expect(warning).to_contain_text("The revoke of jetson may have run (HTTP 500)")
     sync_api.expect(warning).to_contain_text("The enrol of rover-7")
-    warning.locator("button", has_text="Dismiss").click()
+    # Each warning has its own Dismiss.
+    page.locator('.bk-warn-item[data-key="revoke:jetson"] button').click()
+    sync_api.expect(warning).not_to_contain_text("The revoke of jetson")
+    sync_api.expect(warning).to_contain_text("The enrol of rover-7")
+    # A `null` answer to a write is no answer either.
+    page.unroute("**/metrics/fleet/enrol")
+    page.route("**/metrics/fleet/enrol", lambda r: r.fulfill(status=200, content_type="application/json", body="null"))
+    page.fill("#bk-enrol-rover", "rover-8")
+    page.click("#bk-enrol")
+    sync_api.expect(warning).to_contain_text("The enrol of rover-8 may have run (the answer could not be read)")
+    for key in ("enrol:rover-7", "enrol:rover-8"):
+        page.locator(f'.bk-warn-item[data-key="{key}"] button').click()
+    sync_api.expect(warning).to_be_hidden()
+    # The service's own 503 that stored nothing is a plain failure, no warning.
+    p.card("jetson").locator(".bk-rover-pick").click()
+    page.locator("#bk-days .bk-day-pick").first.click()
+
+    def scan_ran_out(route):
+        if json.loads(route.request.post_data or "{}").get("dry_run"):
+            return route.continue_()
+        route.fulfill(status=503, content_type="application/json", body=json.dumps(
+            {"detail": "could not forget in time: the scan passed 12.0 s; nothing was stored"}))
+
+    page.route("**/metrics/fleet/forget", scan_ran_out)
+    page.fill("#bk-forget-path", "recordings/m1/")
+    page.click("#bk-forget")
+    page.fill("#bk-typed-input", "jetson recordings/m1/")
+    page.click("#bk-typed-ok")
+    sync_api.expect(page.locator("#bk-forget-status")).to_contain_text("nothing was stored")
     sync_api.expect(warning).to_be_hidden()
     assert p.errors == []
     p.close()
