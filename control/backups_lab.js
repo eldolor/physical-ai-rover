@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
+/* control/backups_lab.js -- the Lab console's Backups tab (3.380.L).
+ *
+ * The fleet's backups, read through the walks service's fleet routes
+ * (control/fleet_routes.py), with the owner's admin secret:
+ *
+ *   GET  /metrics/fleet/rovers               every rover and its backup status
+ *   GET  /metrics/fleet/snapshots?rover=     a rover's kept days, oldest first
+ *   GET  /metrics/fleet/snapshot-files?...   a day's files, paged
+ *   POST /metrics/fleet/enrol                a new token, shown once
+ *   POST /metrics/fleet/revoke               after the rover id is typed
+ *   POST /metrics/fleet/forget               a dry run, then the typed `<rover> <path>`
+ *
+ * A restore runs on the board, never from here: the tab only writes out the
+ * `tools/jetson/restore.py` command for the picked day. It calls no fetch
+ * route.
+ *
+ * The admin secret lives in one variable of this script: never in storage,
+ * a cookie or a URL, and only ever in the x-fleet-admin-secret header. The
+ * walks secret (Lab.secret) is never sent from here. A reload forgets it.
+ *
+ * Every string a rover or the store supplied (a board label, a last error,
+ * a path) reaches the page through textContent, never innerHTML: K's note,
+ * a rover's free text is untrusted.
+ */
+(function () {
+  "use strict";
+
+  var Lab = window.Lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var ADMIN_HEADER = "x-fleet-admin-secret";
+  var ROVER_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+  var RESERVED = ["tokens", "rovers"];
+  var PAGE = 200;                    // entries a page of a day's files (the route allows 500)
+
+  var admin = "";                    // the admin secret, once a list has worked with it
+  var fleet = null;                  // the last fleet list
+  var rover = null;                  // the picked rover's id
+  var days = null;                   // its snapshot list
+  var day = null;                    // the picked day's snapshot entry
+  var files = { offset: 0, next: null, sha: null };
+  var seq = { fleet: 0, days: 0, files: 0 };   // a newer read makes an older answer stale
+
+  // ---------- small helpers ----------
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+
+  function bytes(n) {
+    if (n == null) return "?";
+    if (n < 1024) return n + " B";
+    var u = ["KB", "MB", "GB", "TB"], v = n / 1024, i = 0;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return v.toFixed(v < 10 ? 1 : 0) + " " + u[i];
+  }
+
+  function count(n, one, many) {
+    if (n == null) return "? " + many;
+    return n + " " + (n === 1 ? one : many);
+  }
+
+  function when(t) {
+    if (t == null) return "never";
+    return new Date(t * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+
+  function setStatus(id, text, kind) {
+    var s = $(id);
+    s.textContent = text;
+    s.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function showError(msg) {
+    var e = $("bk-error");
+    e.textContent = msg || "";
+    e.hidden = !msg;
+  }
+
+  async function api(method, path, body) {
+    var headers = {};
+    headers[ADMIN_HEADER] = admin;
+    if (body !== undefined) headers["content-type"] = "application/json";
+    var opts = { method: method, headers: headers, cache: "no-store" };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    var res = await fetch(path, opts);
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var detail = data.detail == null ? ""
+        : (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+      var err = new Error(detail || ("HTTP " + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  function q(params) {
+    return Object.keys(params).filter(function (k) { return params[k] !== "" && params[k] != null; })
+      .map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+  }
+
+  // ---------- the admin secret ----------
+
+  $("bk-reveal").onclick = function () {
+    var f = $("bk-admin");
+    var hidden = f.type === "password";
+    f.type = hidden ? "text" : "password";
+    this.textContent = hidden ? "Hide" : "Show";
+    this.setAttribute("aria-pressed", hidden ? "true" : "false");
+  };
+
+  async function connect() {
+    var tried = Lab.cleanSecret($("bk-admin").value);
+    if (!tried) { setStatus("bk-status", "Paste the admin secret, then Use.", "err"); return; }
+    if (tried === Lab.secret) {
+      // The walks secret is never sent as the admin header (bar 7).
+      setStatus("bk-status", "That is the walks secret. This tab needs FLEET_ADMIN_SECRET.", "err");
+      return;
+    }
+    var before = admin;
+    admin = tried;
+    setStatus("bk-status", "Connecting…", "busy");
+    var ok = await loadFleet();
+    if (ok) {
+      setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
+    } else if (ok === false) {
+      admin = before;              // a refused secret never replaces one that worked
+    }
+  }
+  $("bk-connect").onclick = connect;
+  $("bk-admin").addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
+
+  function connected(on) {
+    $("bk-refresh").disabled = !on;
+    $("bk-enrol-rover").disabled = !on;
+    $("bk-enrol").disabled = !on;
+  }
+
+  // ---------- the fleet ----------
+
+  // true: listed; false: the secret was refused; null: another failure.
+  async function loadFleet() {
+    var mine = ++seq.fleet;
+    showError("");
+    try {
+      var data = await api("GET", "/metrics/fleet/rovers");
+      if (mine !== seq.fleet) return null;
+      fleet = data;
+      connected(true);
+      renderFleet();
+      return true;
+    } catch (e) {
+      if (mine !== seq.fleet) return null;
+      if (e.status === 401) {
+        setStatus("bk-status", "The admin secret was refused.", "err");
+        if (!fleet) connected(false);
+        return false;
+      }
+      showError("Could not list the rovers: " + e.message);
+      setStatus("bk-status", e.status === 503 ? "The service is not ready: " + e.message : "Not connected.", "err");
+      return null;
+    }
+  }
+  $("bk-refresh").onclick = function () { loadFleet(); };
+
+  function line(parent, label, value, cls) {
+    var p = el("span", "bk-kv" + (cls ? " " + cls : ""));
+    p.appendChild(el("span", "bk-k", label));
+    p.appendChild(el("span", "bk-v", value));
+    parent.appendChild(p);
+  }
+
+  function roverState(r) {
+    if (r.unread && r.active === undefined) return ["unread", "not read in time"];
+    if (r.revoked_at != null && !r.active) return ["revoked", "revoked " + when(r.revoked_at)];
+    if (!r.active) return ["revoked", "no token"];
+    if (!r.status) return ["quiet", "enrolled, never posted"];
+    return ["active", "active"];
+  }
+
+  function renderFleet() {
+    var box = $("bk-fleet");
+    box.textContent = "";
+    var rows = (fleet && fleet.rovers) || [];
+    $("bk-fleet-stats").textContent = count(rows.length, "rover", "rovers")
+      + (fleet && fleet.unread ? ", " + fleet.unread + " not read in time" : "")
+      + (fleet && fleet.truncated ? ", more not listed" : "");
+    if (!rows.length) {
+      box.appendChild(el("p", "empty", "No rover is enrolled yet. Enrol one below."));
+      return;
+    }
+    rows.forEach(function (r) {
+      var card = el("div", "bk-rover" + (r.rover === rover ? " bk-picked" : ""));
+      card.setAttribute("data-rover", r.rover);
+      var head = el("div", "bk-rover-head");
+      var pick = el("button", "bk-rover-pick", r.rover);
+      pick.type = "button";
+      pick.setAttribute("aria-label", "Show the days of " + r.rover);
+      pick.onclick = function () { pickRover(r.rover); };
+      head.appendChild(pick);
+      var st = roverState(r);
+      head.appendChild(el("span", "bk-badge bk-" + st[0], st[1]));
+      card.appendChild(head);
+      var body = el("div", "bk-rover-body");
+      var lb = r.last_backup || {};
+      line(body, "Last snapshot", lb.snapshot_date || "none");
+      line(body, "Last sent", when(lb.sent_at));
+      var p = r.pending || {}, j = r.rejected || {}, a = r.archived || {};
+      line(body, "Waiting", count(p.files, "file", "files") + ", " + bytes(p.bytes));
+      line(body, "Refused", count(j.files, "file", "files") + ", " + bytes(j.bytes), j.files ? "bk-warn" : "");
+      line(body, "Archived", count(a.files, "file", "files") + ", " + bytes(a.bytes));
+      if (r.status && r.status.board) line(body, "Board", r.status.board);
+      if (r.last_error) line(body, "Last error", r.last_error, "bk-alert");
+      var errs = r.errors || {};
+      Object.keys(errs).forEach(function (k) { line(body, "Not read (" + k + ")", errs[k], "bk-warn"); });
+      if (r.rover === "jetson") {
+        // The Board health tab is the Jetson's view today (K's note).
+        var link = el("a", "bk-link", "Board health");
+        link.href = "#board";
+        body.appendChild(link);
+      }
+      card.appendChild(body);
+      box.appendChild(card);
+    });
+  }
+
+  function rowOf(id) {
+    return ((fleet && fleet.rovers) || []).find(function (r) { return r.rover === id; }) || null;
+  }
+
+  // ---------- a rover's days ----------
+
+  async function pickRover(id) {
+    rover = id;
+    day = null;
+    days = null;
+    $("bk-day-panel").hidden = true;
+    renderFleet();
+    var panel = $("bk-rover-panel");
+    panel.hidden = false;
+    $("bk-rover-title").textContent = id;
+    var r = rowOf(id);
+    $("bk-revoke").disabled = !(r && r.active);
+    var box = $("bk-days");
+    box.textContent = "";
+    box.appendChild(el("p", "empty", "Loading…"));
+    var mine = ++seq.days;
+    try {
+      var data = await api("GET", "/metrics/fleet/snapshots?" + q({ rover: id }));
+      if (mine !== seq.days) return;
+      days = data;
+      renderDays();
+    } catch (e) {
+      if (mine !== seq.days) return;
+      box.textContent = "";
+      box.appendChild(el("p", "empty", "Could not list the days: " + e.message));
+    }
+  }
+
+  function renderDays() {
+    var box = $("bk-days");
+    box.textContent = "";
+    var snaps = (days && days.snapshots) || [];
+    var bad = (days && days.unreadable) || [];
+    if (!snaps.length && !bad.length) {
+      box.appendChild(el("p", "empty", "No snapshot yet."));
+      return;
+    }
+    var list = el("ul", "bk-days");
+    snaps.forEach(function (s) {
+      var li = el("li", "bk-day" + (day && day.date === s.date ? " bk-picked" : ""));
+      var b = el("button", "bk-day-pick", s.date);
+      b.type = "button";
+      b.onclick = function () { pickDay(s); };
+      li.appendChild(b);
+      var meta = count(s.files, "file", "files") + ", " + bytes(s.bytes)
+        + (s.archived ? ", " + s.archived + " archived" : "")
+        + (s.forgotten ? ", " + s.forgotten + " forgotten" : "")
+        + (s.git ? ", git " + String(s.git).slice(0, 9) : "");
+      li.appendChild(el("span", "bk-day-meta", meta));
+      list.appendChild(li);
+    });
+    bad.forEach(function (d) {
+      var li = el("li", "bk-day bk-unreadable");
+      li.appendChild(el("span", "bk-day-name", d));
+      li.appendChild(el("span", "bk-day-meta", "unreadable: no restore offered"));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+  }
+
+  // ---------- a day: its restore command and its files ----------
+
+  function pickDay(s) {
+    day = s;
+    renderDays();
+    $("bk-day-panel").hidden = false;
+    $("bk-day-title").textContent = rover + ", " + s.date;
+    $("bk-forget-status").textContent = "";
+    renderCommand();
+    loadFiles(true);
+  }
+
+  // A path the shell takes as it is, or the path in single quotes. A leading
+  // `~/` stays outside the quotes so the shell still expands it.
+  function shellArg(v) {
+    if (/^[A-Za-z0-9_.\/@%+=:,-]+$/.test(v)) return v;
+    if (/^~\/[A-Za-z0-9_.\/@%+=:,-]*$/.test(v)) return v;
+    if (v.indexOf("~/") === 0) return "~/" + shellArg(v.slice(2));
+    return "'" + v.replace(/'/g, "'\\''") + "'";
+  }
+
+  function command() {
+    if (!day) return "";
+    var to = $("bk-opt-to").value.trim();
+    var cmd = (to ? "" : "sudo ") + "python3 -m tools.jetson.restore --snapshot " + day.date;
+    if (to) cmd += " --to " + shellArg(to);
+    if ($("bk-opt-archived").checked) cmd += " --archived";
+    if ($("bk-opt-other").checked) cmd += " --admin --rover " + rover;
+    return cmd;
+  }
+
+  function renderCommand() { $("bk-cmd").textContent = command(); }
+  ["bk-opt-archived", "bk-opt-other"].forEach(function (id) { $(id).onchange = renderCommand; });
+  $("bk-opt-to").oninput = renderCommand;
+
+  function copyText(text, button) {
+    function done(ok) {
+      var was = button.textContent;
+      button.textContent = ok ? "Copied" : "Select and copy";
+      setTimeout(function () { button.textContent = was; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  }
+  $("bk-copy").onclick = function () { copyText($("bk-cmd").textContent, this); };
+
+  async function loadFiles(fresh) {
+    if (!day) return;
+    var mine = ++seq.files;
+    if (fresh) files = { offset: 0, next: null, sha: null };
+    var box = $("bk-files");
+    var at = fresh ? 0 : files.next;
+    if (fresh) { box.textContent = ""; box.appendChild(el("p", "empty", "Loading…")); }
+    $("bk-more").hidden = true;
+    var params = { rover: rover, date: day.date, prefix: $("bk-prefix").value,
+                   archived: $("bk-archived-only").checked ? "true" : "", offset: at, limit: PAGE };
+    try {
+      var data = await api("GET", "/metrics/fleet/snapshot-files?" + q(params));
+      if (mine !== seq.files) return;
+      if (!fresh && files.sha && data.manifest_sha256 !== files.sha) {
+        // A forget rewrote the day between two pages: start again.
+        $("bk-files-stats").textContent = "The day changed while it was read. Reading it again.";
+        return loadFiles(true);
+      }
+      if (fresh) box.textContent = "";
+      files.sha = data.manifest_sha256;
+      files.next = data.next;
+      var list = box.querySelector("ul.bk-files");
+      if (!list) { list = el("ul", "bk-files"); box.appendChild(list); }
+      data.entries.forEach(function (f) { list.appendChild(fileRow(f)); });
+      var shown = list.children.length;
+      $("bk-files-stats").textContent = (shown ? shown + " shown" : "None match")
+        + " of " + count(data.files, "file", "files") + " that day"
+        + (data.archived ? ", " + data.archived + " archived" : "") + ".";
+      $("bk-more").hidden = data.next == null;
+    } catch (e) {
+      if (mine !== seq.files) return;
+      box.textContent = "";
+      box.appendChild(el("p", "empty", "Could not read the files: " + e.message));
+    }
+  }
+
+  function fileRow(f) {
+    var li = el("li", "bk-file" + (f.archived ? " bk-archived" : ""));
+    var b = el("button", "bk-file-path", f.path);
+    b.type = "button";
+    b.title = "Put this path in Forget";
+    b.onclick = function () { $("bk-forget-path").value = f.path; };
+    li.appendChild(b);
+    var mode = "0" + (f.mode & 4095).toString(8);
+    var mt = new Date(Math.floor(f.mtime_ns / 1e6)).toISOString().slice(0, 10);
+    li.appendChild(el("span", "bk-file-meta", bytes(f.size) + ", " + mt + ", " + mode
+      + (f.archived ? ", archived" : "")));
+    return li;
+  }
+
+  $("bk-more").onclick = function () { loadFiles(false); };
+  var prefixTimer = null;
+  $("bk-prefix").addEventListener("input", function () {
+    clearTimeout(prefixTimer);
+    prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
+  });
+  $("bk-archived-only").onchange = function () { loadFiles(true); };
+
+  // ---------- typed confirmations ----------
+
+  var typed = $("bk-typed");
+  var typedPending = null;
+
+  function typedAnswer(yes) {
+    var p = typedPending;
+    typedPending = null;
+    $("bk-typed-input").value = "";
+    if (typed.open) typed.close();
+    if (p) p(yes);
+  }
+
+  // Resolves true only when `words` were typed exactly and Confirm pressed.
+  function askTyped(title, lines, words, okLabel) {
+    if (typedPending) { var older = typedPending; typedPending = null; older(false); }
+    $("bk-typed-title").textContent = title;
+    var body = $("bk-typed-body");
+    body.textContent = "";
+    lines.forEach(function (l) { body.appendChild(el("p", null, l)); });
+    $("bk-typed-label").textContent = "Type " + words + " to confirm";
+    var input = $("bk-typed-input"), ok = $("bk-typed-ok");
+    input.value = "";
+    ok.disabled = true;
+    ok.textContent = okLabel || "Confirm";
+    input.oninput = function () { ok.disabled = input.value !== words; };
+    ok.onclick = function () { if (input.value === words) typedAnswer(true); };
+    input.onkeydown = function (e) {
+      if (e.key === "Enter" && input.value === words) { e.preventDefault(); typedAnswer(true); }
+    };
+    return new Promise(function (resolve) {
+      typedPending = resolve;
+      if (!typed.open) typed.showModal();
+      input.focus();
+    });
+  }
+  $("bk-typed-cancel").onclick = function () { typedAnswer(false); };
+  typed.addEventListener("cancel", function (e) { e.preventDefault(); typedAnswer(false); });
+
+  // ---------- enrol and revoke ----------
+
+  var tokenDialog = $("bk-token");
+  function forgetToken() {
+    $("bk-token-value").textContent = "";
+    if (tokenDialog.open) tokenDialog.close();
+  }
+  $("bk-token-done").onclick = forgetToken;
+  tokenDialog.addEventListener("cancel", function (e) { e.preventDefault(); forgetToken(); });
+  $("bk-token-copy").onclick = function () { copyText($("bk-token-value").textContent, this); };
+
+  $("bk-enrol-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var id = $("bk-enrol-rover").value.trim();
+    if (!ROVER_RE.test(id) || RESERVED.indexOf(id) >= 0) {
+      showError("A rover id is 1 to 32 of a-z, 0-9 and -, starting with a letter or digit, "
+        + "and not tokens or rovers.");
+      return;
+    }
+    showError("");
+    var r = rowOf(id);
+    if (r && r.active) {
+      var yes = await askTyped("Enrol " + id + " again", [
+        id + " is enrolled and backing up with a token.",
+        "A new enrol revokes that token: the board holding it stops backing up until it gets the new one.",
+      ], id, "Enrol again");
+      if (!yes) return;
+    }
+    var btn = $("bk-enrol");
+    btn.disabled = true;
+    try {
+      var data = await api("POST", "/metrics/fleet/enrol", { rover: id });
+      $("bk-token-title").textContent = "The new token for " + data.rover;
+      $("bk-token-value").textContent = data.token;
+      data = null;
+      tokenDialog.showModal();
+      $("bk-enrol-rover").value = "";
+      loadFleet();
+    } catch (err) {
+      showError("Could not enrol " + id + ": " + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("bk-revoke").onclick = async function () {
+    var id = rover;
+    if (!id) return;
+    var yes = await askTyped("Revoke " + id, [
+      "The board holding " + id + "'s token stops backing up at its next call.",
+      "Its backups are kept. Enrol it again to give it a new token.",
+    ], id, "Revoke");
+    if (!yes || id !== rover) return;
+    try {
+      await api("POST", "/metrics/fleet/revoke", { rover: id });
+      await loadFleet();
+      if (id === rover) $("bk-revoke").disabled = !(rowOf(id) && rowOf(id).active);
+    } catch (err) {
+      showError("Could not revoke " + id + ": " + err.message);
+    }
+  };
+
+  // ---------- forget ----------
+
+  $("bk-forget-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var id = rover, path = $("bk-forget-path").value.trim();
+    if (!id || !path) { setStatus("bk-forget-status", "Name a path to forget.", "err"); return; }
+    var btn = $("bk-forget");
+    btn.disabled = true;
+    try {
+      setStatus("bk-forget-status", "Counting what " + path + " names…", "busy");
+      var dry = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: true });
+      if (!dry.files) {
+        setStatus("bk-forget-status", "Nothing to forget: no snapshot of " + id + " names " + path + ".", "");
+        return;
+      }
+      var words = id + " " + path;
+      var yes = await askTyped("Forget " + path, [
+        "From every snapshot of " + id + ": " + count(dry.files, "file", "files") + ", "
+          + bytes(dry.bytes) + ", named in " + count(dry.snapshots, "kept snapshot", "kept snapshots")
+          + (dry.older ? " and " + count(dry.older, "older version", "older versions") : "") + ".",
+        "Blobs no other snapshot uses are freed. This cannot be undone.",
+      ], words, "Forget");
+      if (!yes) { setStatus("bk-forget-status", "Nothing forgotten.", ""); return; }
+      setStatus("bk-forget-status", "Forgetting…", "busy");
+      var out = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: false });
+      var said = "Forgot " + count(out.files, "file", "files") + " under " + path + "."
+        + (out.pending ? " The rest finishes at the next scheduled pass." : "");
+      if (id === rover) {
+        var keep = day && day.date;
+        await pickRover(id);
+        var again = keep && days && (days.snapshots || []).find(function (s) { return s.date === keep; });
+        if (again) pickDay(again);
+      }
+      setStatus("bk-forget-status", said, "ok");
+    } catch (err) {
+      setStatus("bk-forget-status", "Could not forget " + path + ": " + err.message, "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();

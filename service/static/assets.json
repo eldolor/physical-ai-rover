@@ -79,6 +79,7 @@
     {"src": "control/admin.js",                 "key": "admin.js",                "type": "application/javascript",         "cache": "none", "publish": "root"},
     {"src": "control/metrics.js",               "key": "metrics.js",              "type": "application/javascript",         "cache": "none", "publish": "root"},
     {"src": "control/evaluations.js",           "key": "evaluations.js",          "type": "application/javascript",         "cache": "none", "publish": "root"},
-    {"src": "control/board_health_lab.js",      "key": "board_health_lab.js",     "type": "application/javascript",         "cache": "none", "publish": "root"}
+    {"src": "control/board_health_lab.js",      "key": "board_health_lab.js",     "type": "application/javascript",         "cache": "none", "publish": "root"},
+    {"src": "control/backups_lab.js",           "key": "backups_lab.js",          "type": "application/javascript",         "cache": "none", "publish": "root"}
   ]
 }

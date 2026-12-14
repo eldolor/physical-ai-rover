@@ -155,6 +155,7 @@ def test_the_lab_page_keeps_the_consoles_extensionless_keys():
                                  "web-shared/ui.css", "web-twin/twin.css", "web-twin/strings.js",
                                  "control/lab.js", "control/lab.css", "control/metrics.js",
                                  "control/evaluations.js", "control/board_health_lab.js",
+                                 "control/backups_lab.js",
                                  "web-twin/js/theme.js"])
 def test_the_pages_and_scripts_are_served_no_cache(src):
     """This project deliberately does not use content-hashed filenames (see

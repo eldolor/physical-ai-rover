@@ -54,7 +54,8 @@ frames it already holds on local disk over HTTP to have them read back.
     GET    /admin, /metrics, /lab                  the Lab console (control/lab.html,
                                                    3.132 Stage 4), on its Walks or Metrics tab
     GET    /admin.js, /metrics.js, /lab.js,        its scripts
-           /evaluations.js
+           /evaluations.js, /board_health_lab.js,
+           /backups_lab.js (3.380.L)
     GET    /ui.css, /lab.css                       its stylesheets
     GET    /theme.js                               the theme control (3.371)
     GET    /recording/walks                        list saved walks (label, model, score)
@@ -277,6 +278,7 @@ _LAB_FILES = {
     "lab.js": (_CONTROL_DIR / "lab.js", "application/javascript"),
     "evaluations.js": (_CONTROL_DIR / "evaluations.js", "application/javascript"),
     "board_health_lab.js": (_CONTROL_DIR / "board_health_lab.js", "application/javascript"),
+    "backups_lab.js": (_CONTROL_DIR / "backups_lab.js", "application/javascript"),   # 3.380.L
     "lab.css": (_CONTROL_DIR / "lab.css", "text/css"),
     "ui.css": (_CONTROL_DIR.parent / "web-shared" / "ui.css", "text/css"),
     "theme.js": (_CONTROL_DIR.parent / "web-twin" / "js" / "theme.js", "application/javascript"),   # 3.371

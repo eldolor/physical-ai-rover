@@ -1133,6 +1133,30 @@ failed sends. "Times in" shows every clock time in UTC, US Central,
 Eastern or Pacific, or the browser's own zone, and is remembered; days
 and weeks stay UTC days.
 Refresh says "Refreshing…" while it reads and then when it last updated.
+
+**Backups** (3.380.L, the Lab console's Backups tab). Each rover's backups
+in S3 and how to restore one. It needs the owner's admin secret
+(`FLEET_ADMIN_SECRET`), typed into the tab; the page keeps it only until a
+reload and sends it only in its own header, and the walks secret is refused
+there. The rovers list shows every rover ever enrolled: active, revoked, or
+enrolled and never posted, with its last snapshot day, when it last sent a
+file, what waits to go, what S3 refused, what is archived, its board label
+and its last error. The Jetson's row links to Board health. Pick a rover to
+see its kept days, oldest first, each with its files, size, archived and
+forgotten counts and git revision; a day that cannot be read is listed and
+offers nothing. Pick a day to see its files, 200 at a time with More, by
+path prefix or archived only, and its restore command: `sudo python3 -m
+tools.jetson.restore --snapshot <day>`, with `--archived` to bring back
+files the board freed, `--admin --rover <rover>` for another rover's board,
+or `--to <dir>` to check into an empty directory without sudo. Copy puts it
+on the clipboard. The restore runs on the board, from the service worktree
+with the services stopped, as `tools/jetson/README.md` section 6 says; the
+page never runs one. Archived means kept in S3 and not on the board: freed
+there 30 days after it was stored, or skipped at a restore by its root's
+rules. Enrol makes a rover's token and shows it once; enrolling an active
+rover again, or revoking one, needs its id typed. Forget erases a file or a
+directory from every snapshot of the rover: it shows a dry run's count
+first and needs the rover and the path typed, and it cannot be undone.
 "Over time" draws one strip per metric chosen under Metrics (several at
 once, remembered in the browser), every strip over the same days, weeks
 or missions so a rise in one lines up with the others: a measurement as a
