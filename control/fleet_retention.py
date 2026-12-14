@@ -438,14 +438,15 @@ class Moved(Exception):
 def _lost_race(e: Exception) -> bool:
     """True for S3's answers to a conditional put whose object moved: 412
     (the ETag no longer matches), 409 (a concurrent conditional write) and
-    404 (the key is gone)."""
+    404 NoSuchKey (the key is gone). A 404 for anything else (NoSuchBucket)
+    is a real error, not a race."""
     resp = getattr(e, "response", None)
     if not isinstance(resp, dict):
         return False
     code = str(resp.get("Error", {}).get("Code", ""))
     status = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
-    return code in ("PreconditionFailed", "ConditionalRequestConflict") or status in (409, 412) \
-        or _not_found(e)
+    return code in ("PreconditionFailed", "ConditionalRequestConflict", "NoSuchKey") \
+        or (status in (409, 412) and code != "NoSuchBucket")
 
 
 def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
@@ -457,14 +458,19 @@ def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
     ptr = dict(ptr, manifest_sha256=sha, manifest_size=len(gz), files=m["files"],
                bytes=m["bytes"], archived=m["archived"],
                forgotten=int(ptr.get("forgotten") or 0) + dropped, forgot_at=now)
+    put = json.loads(json.dumps(ptr))                  # as a read gives it back
     try:
         client.put_object(Bucket=bucket, Key=key, Body=json.dumps(ptr, sort_keys=True).encode("utf-8"),
                           ContentType="application/json", IfMatch=etag)
     except Exception as e:                             # noqa: BLE001 -- sorted below
-        if _lost_race(e):
+        if not _lost_race(e):
+            raise
+        # The client retries: a first try S3 stored, whose answer was lost,
+        # makes the retry's IfMatch stale. Ours if it reads back as ours
+        # (review of M).
+        if _json(client, bucket, key) != put:
             raise Moved(key) from None
-        raise
-    return json.loads(json.dumps(ptr))                 # as a read gives it back
+    return put
 
 
 def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,

@@ -655,8 +655,10 @@ rewritten only after a fresh read shows it whole and unchanged, and the
 rewrite is a conditional put naming that read's ETag (`IfMatch`, 3.380.M):
 S3 refuses it (412, 409, or 404 for a deleted key) when a snapshot or a
 delete landed since, the newer write stands, and the pass stops uncounted
-with "the snapshots or the forgets changed during the pass". A read with no
-ETag rewrites nothing. So a snapshot that replaced a pointer is never
+with "the snapshots or the forgets changed during the pass". A refusal is
+read back first: a retry whose first try S3 stored, its answer lost, finds
+its own pointer and carries on. A 404 other than `NoSuchKey` is an error,
+not a race. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
 written over; the old manifest is marked under `erase/` before the
 rewrite, so a pass that stops after it still has the next one erase it. A
 mark goes once a fresh read finds no version of its manifest. The check
@@ -1039,7 +1041,14 @@ and are not repeated here. These are the implementation gaps:
   botocore from the python3.12 runtime, whose version is not read here: an
   older one fails the rewrite as a parameter error, so the pass stops
   uncounted and frees nothing, and E reads the first `fleet_retention` log
-  line. The pass reads the pointers and forgets again before
+  line. The old manifest's erase mark is written before the conditional
+  put, so a lost race leaves it; it erases nothing while a pointer names
+  that manifest. Two S3 clients the walks service builds keep botocore's
+  defaults (60 s, 60 s, legacy retries): `control/evaluation_shelf.py`'s and
+  `control/inventory_store.py`'s (the brain's), outside 3.380.M's Touches.
+  The 10 s read timeout is also a send timeout on a put: from the walks
+  Lambda that never stalls; a walk store used over a slow uplink would see
+  a stalled put fail and retry. The pass reads the pointers and forgets again before
   its deletes, which narrows that to the moment between that check and the
   deletes. Two passes at once on one rover (a forget beside the schedule)
   can each write a pointer the other moved; the check stops the one that

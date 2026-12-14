@@ -163,6 +163,7 @@ def test_m1_lost_race_reads_the_answers_s3_gives():
     assert fret._lost_race(E("PreconditionFailed", 412))
     assert fret._lost_race(E("ConditionalRequestConflict", 409))
     assert fret._lost_race(E("NoSuchKey", 404))
+    assert not fret._lost_race(E("NoSuchBucket", 404))
     assert not fret._lost_race(E("SlowDown", 503))
     assert not fret._lost_race(E("AccessDenied", 403))
     assert not fret._lost_race(RuntimeError("no response"))
@@ -181,6 +182,24 @@ def test_m1_a_put_s3_refuses_otherwise_is_unreadable_and_frees_nothing(fleet, mo
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert not rep["done"] and "unreadable" in rep["error"] and "_Denied" in rep["error"], rep
     assert rep["erased"] == 0 and rep["freed"] == 0
+
+
+def test_m1_a_retry_after_a_stored_rewrite_whose_answer_was_lost_counts_as_written(fleet, monkeypatch):
+    # botocore re-sends after a timeout; the first try landed, so the
+    # retry's IfMatch is stale and S3 answers 412 (review of M).
+    pair = _forgotten_pending(fleet)
+    real = fleet.s3.put_object
+
+    def landed_then_412(Bucket, Key, Body, **kw):
+        out = real(Bucket=Bucket, Key=Key, Body=Body, **kw)
+        if Key.startswith(PTRS) and "IfMatch" in kw:
+            raise tbb._PreconditionFailed(Key)
+        return out
+
+    monkeypatch.setattr(fleet.s3, "put_object", landed_then_412)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert rep["done"] and rep["error"] is None and rep["rewritten"] == 2, rep
+    assert pair not in _named_pairs(fleet)
 
 
 # ---------- bar 2: timeouts and retries ----------
@@ -255,6 +274,9 @@ def test_m2_a_read_that_never_answers_ends_after_three_tries(aws_env):
         with pytest.raises(ReadTimeoutError):
             c.get_object(Bucket="bk", Key="k")
         took = time.monotonic() - t0
+        until = time.monotonic() + 3.0                         # the accept thread may lag a loaded box
+        while len(srv.conns) < 3 and time.monotonic() < until:
+            time.sleep(0.01)
     finally:
         srv.close()
     assert len(srv.conns) == 3, len(srv.conns)
