@@ -13,13 +13,12 @@ updated: 2026-12-12 19:45
 
 ## Queue
 
-The user, 2026-12-13 (quota): this week only 3.342.B runs (worker local_41c033be); 3.230.D-live, 3.377.A, 3.379.A and 3.378.A are parked until the replacement Rover arrives.
+The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 2026-12-14); 3.230.D-live, 3.377.A, 3.379.A and 3.378.A are parked until the replacement Rover arrives.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
 the board lock.
 
-1. 3.342.B (free), board lock: one soak mission on the Jetson in sim mode, the record on.
 2. 3.230.D-live (free), under the exclusive desktop lock.
 3. 3.377.A (free; P8, the local VLM's p90 under steady load), 3.379.A (free; P7, arrival to verdict) and 3.378.A (free; late wheel-loop ticks under that load), board lock; opened 2026-12-12 from 3.136.B and C, evidence only.
 
