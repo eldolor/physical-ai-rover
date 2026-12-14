@@ -2,11 +2,11 @@
 scope: data-retention
 kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
-handoff: HANDOFF-2026-12-14b-data-retention-orchestrator.md
+handoff: HANDOFF-2026-12-14c-data-retention-orchestrator.md
 slots: 0 (queue done; E is the desktop's)
-running: none; 3.380.E queued in DESKTOP-QUEUE.md 2026-12-14 ~05:50 UTC; the twin's sync after E's step 2
+running: none; 3.380.E on the desktop: step 1 and 2a deployed 2026-12-14, 2b parked (the user away); the twin's sync moved to the desktop after 2b
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-14 05:50
+updated: 2026-12-14 18:05
 ---
 
 # data-retention
