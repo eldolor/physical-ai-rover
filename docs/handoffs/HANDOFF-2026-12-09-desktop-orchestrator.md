@@ -13,7 +13,7 @@ reloaded) manages workers and the queue and no longer runs Rover steps itself. T
 * A second opinion before any safety or motion change. No unattended motion.
 * Clearing a `rover` (or `user`) Waits cell needs the user's explicit yes by pop-up, with them present; the auto-mode
   classifier blocks it otherwise. Record their word in the section's file.
-* `python` is not on PATH: use `/home/anshu/vision-picar/.venv/bin/python`. The Rover helper is
+* `python` is not on PATH: use `/home/user/vision-picar/.venv/bin/python`. The Rover helper is
   `python -m tools.rover.test_day` (`board [--with-kit] [--tilt-record] [--attended]`, `putback [--keep-code]`).
 * Never commit raw logs or maps. The user is not too keen on fiddly hand measurements (2026-12-08: the tape-measure
   check was "too tedious"); plan Rover work that needs few hands.

@@ -1,8 +1,8 @@
 Traceback (most recent call last):
-  File "/Users/anshugaind/vision-picar/.claude/worktrees/plan-3.80/evaluations/tiered-380/O/sweep_inprocess.py", line 38, in <module>
+  File "/Users/user/vision-picar/.claude/worktrees/plan-3.80/evaluations/tiered-380/O/sweep_inprocess.py", line 38, in <module>
     from tests.test_explore import FakeNav, WalkingNav  # noqa: E402
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ImportError: cannot import name 'WalkingNav' from 'tests.test_explore' (/private/tmp/claude-504/-Users-anshugaind-vision-picar/12488a82-ff20-4f3f-a3e3-9a3b4be0425d/scratchpad/base-380O/tests/test_explore.py)
+ImportError: cannot import name 'WalkingNav' from 'tests.test_explore' (/private/tmp/claude-504/-Users-user-vision-picar/12488a82-ff20-4f3f-a3e3-9a3b4be0425d/scratchpad/base-380O/tests/test_explore.py)
 {"house": "home_first_floor", "outcome": "found", "sim_s": 261, "goals": 30, "arrivals": [0.55], "first_arrival_target_m": 0.55, "end_target_m": 0.55, "found_far": false, "local_identity_asked": 0, "guarded": 1, "cloud_confirms": 1, "close_ins": 2, "local_triggers": {"mission_start": 1, "cold_search": 49, "local_track": 7}, "decoy_false_yes": 0}
 {"house": "procthor:val:0", "outcome": "found", "sim_s": 248, "goals": 18, "arrivals": [0.55], "first_arrival_target_m": 0.55, "end_target_m": 0.55, "found_far": false, "local_identity_asked": 0, "guarded": 1, "cloud_confirms": 1, "close_ins": 2, "local_triggers": {"mission_start": 1, "cold_search": 40, "local_track": 12}, "decoy_false_yes": 0}
 {"house": "procthor:val:2", "outcome": "exhausted", "sim_s": 931, "goals": 41, "arrivals": [], "first_arrival_target_m": null, "end_target_m": 11.16, "found_far": false, "local_identity_asked": 0, "guarded": 0, "cloud_confirms": 0, "close_ins": 0, "local_triggers": {"mission_start": 1, "cold_search": 142, "local_track": 14}, "decoy_false_yes": 0}

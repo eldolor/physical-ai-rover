@@ -45,7 +45,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Optional, Sequence
 
-from brain.hazards import HAZARD_CLASSES
+from brain.hazards import HAZARD_CLASSES, cast_sigma_m
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +81,51 @@ def floor_contact(box: tuple, width: float, height: float, *, hfov_deg: float,
         return None
     ahead = fwd + ahead_m
     return math.degrees(math.atan2(right, ahead)), math.hypot(ahead, right)
+
+
+def box_width_m(left: tuple, right: tuple) -> float:
+    """3.358.B: the floor distance between a box's two bottom corners, each
+    (bearing_deg off the axis, distance_m from the centre) as
+    `floor_contact` gives them: the thing's width at its range."""
+    (bl, rl), (br, rr) = left, right
+    xl, yl = rl * math.sin(math.radians(bl)), rl * math.cos(math.radians(bl))
+    xr, yr = rr * math.sin(math.radians(br)), rr * math.cos(math.radians(br))
+    return math.hypot(xr - xl, yr - yl)
+
+
+def floor_camera_of(config: dict) -> dict:
+    """3.365: the pan-tilt camera's floor-contact geometry from the brain's
+    config (the `hazard_camera_*` keys, 3.239), as `target_floor_range`
+    takes it."""
+    return {"height_m": float(config["hazard_camera_height_m"]),
+            "ahead_m": float(config["hazard_camera_ahead_m"]),
+            "mount_pitch_deg": float(config["hazard_camera_mount_pitch_deg"]),
+            "hfov_deg": float(config["hazard_camera_hfov_deg"]),
+            "max_range_m": float(config["hazard_camera_max_range_m"])}
+
+
+def target_floor_range(perception: dict, camera: dict) -> Optional[float]:
+    """3.365: the distance from the robot's centre to the floor under the
+    bottom-centre of perception's best box (its `box`, `image_size` and
+    `tilt_deg`, up positive), or None when perception has no box or the ray
+    meets no floor within reach. For a target standing on the floor this is
+    its range; one on furniture casts past it or to no floor, and callers
+    take the shorter of this and the lidar's."""
+    box, size = perception.get("box"), perception.get("image_size")
+    if not box or not size or len(box) != 4 or len(size) != 2:
+        return None
+    if perception.get("tilt_deg") is None or perception.get("tilt_known") is False:
+        return None             # review: an unknown tilt is no range, never level
+    try:
+        tilt = float(perception["tilt_deg"])
+        hit = floor_contact(tuple(float(v) for v in box), float(size[0]), float(size[1]),
+                            hfov_deg=camera["hfov_deg"],
+                            pitch_down_deg=camera["mount_pitch_deg"] - tilt,
+                            height_m=camera["height_m"], ahead_m=camera["ahead_m"],
+                            max_range_m=camera["max_range_m"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    return None if hit is None else round(hit[1], 4)
 
 
 def _image(frame: dict) -> Optional[bytes]:
@@ -153,13 +198,17 @@ class FloorEye:
                 continue
             det = {"label": label, "bearing_deg": round(hit[0], 2),
                    "distance_m": round(hit[1], 3), "confidence": round(conf, 3),
-                   "range_from": "floor_contact"}
+                   "range_from": "floor_contact",
+                   # 3.358.B: the cast's range error from a pitch error.
+                   "range_sigma_m": round(cast_sigma_m(hit[1], self.height_m), 4)}
             # 3.244: the bottom corners, each cast as a box of no width.
             left = floor_contact((b.x1, b.y1, b.x1, b.y2), w, h, **cast)
             right = floor_contact((b.x2, b.y1, b.x2, b.y2), w, h, **cast)
             if left is not None and right is not None:
                 det["edge"] = [[round(left[0], 2), round(left[1], 3)],
                                [round(right[0], 2), round(right[1], 3)]]
+                # 3.358.B: the box's width on the floor, corner to corner.
+                det["width_m"] = round(box_width_m(left, right), 3)
             out.append(det)
         return out
 

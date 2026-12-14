@@ -143,7 +143,7 @@
 
   // ---------- the tabs ----------
 
-  var TABS = ["walks", "metrics", "evaluations"];
+  var TABS = ["walks", "metrics", "evaluations", "board", "backups"];   // 3.380.L: Backups
   var tabListeners = [];
   Lab.onTab = function (fn) { tabListeners.push(fn); };
   Lab.tab = null;
@@ -313,6 +313,7 @@
         " (an estimate, at this account's Bedrock rates).");
     return out;
   };
+
 
   window.Lab = Lab;
 

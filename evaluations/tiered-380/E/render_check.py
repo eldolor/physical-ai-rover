@@ -27,7 +27,7 @@ from sim.maps.procthor import TARGET                 # noqa: E402
 from sim.mock_robot import MockRobot                 # noqa: E402
 
 HOUSES = ["procthor:val:5", "procthor:val:18", "home_first_floor"]
-CONTROL = Path("/Users/anshugaind/vision-picar/recordings/"
+CONTROL = Path(str(Path.home()) + "/vision-picar/recordings/"
                "grey-backpack-opus-4-5-20260921-210743/frame-0017.jpg")
 
 

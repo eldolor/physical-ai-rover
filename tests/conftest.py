@@ -441,9 +441,12 @@ def pytest_configure(config):
 
 def pytest_collection_modifyitems(config, items):
     from tests.timing_tests import is_listed
+    from tests import remeasure_5cm
     for item in items:
         if is_listed(item.nodeid):
             item.add_marker(pytest.mark.timing)
+        if remeasure_5cm.is_listed(item.nodeid):
+            item.add_marker(pytest.mark.skip(reason=remeasure_5cm.REASON))
 
 
 @pytest.fixture(autouse=True)

@@ -2,7 +2,7 @@
 
 *(Retitled 2026-11-15 by the user. This file began on 2026-09-25 as the plan to adopt ROS 2 properly, "ROS 2, proved on the sim's data", and has been the project's governing plan since; its 3.N sections now cover everything from perception to the phone app. The file and its section folder keep the name `ros-alignment`, because about 1,000 references and the claim tool use that path.)*
 
-**Open steps (2026-12-09, `plan_section.py board --all` on `dev` at `99d6e7ac7`):** 24 free (3.91.C, 3.116.D, 3.135.D, 3.136.B/C, 3.137.D, 3.140.B, 3.228.C, 3.230.D-live, 3.260.J, 3.308.C, 3.332.R1, 3.337.P/F/G, 3.338.E, 3.340.C/D, 3.341.B-E1F, 3.342.B, 3.343.A, 3.344.A, 3.345.A, 3.347.C), 86 waiting (on the Rover, the desktop, the Jetson or the user), 14 unclassified, 13 blocked, 10 claimed by other sessions, 499 done, 19 dropped. Cloud-doable now: none known besides follow-ups (3.338.D is carried by 3.351 J3, not listed) (not checked for cloud-doability); the physics-sim steps among the free ones (3.332.R1, 3.337, 3.338.E, 3.340.C/D, 3.341.B-E1F, 3.343-3.347) are stopped by the user's 2026-12-06 order ("stop all evaluation work"). Not cloud-doable: 3.116.D, 3.136.B/C and 3.140.B (the Rover), 3.135.D, 3.137.D (the Jetson), 3.228.C and 3.230.D-live (desktop live runs). Updated at merge.
+**Open steps (2026-12-14, `plan_section.py board --all` on `dev` at `5980a7aba`; data-retention orchestrator):** 34 free (3.91.C, 3.116.D, 3.135.D, 3.137.D, 3.140.B, 3.175.J, 3.228.C, 3.230.D-live, 3.248.C, 3.252.D, 3.252.E, 3.252.H, 3.260.J, 3.308.C, 3.332.R1, 3.335.C, 3.337.P/F/G, 3.338.E, 3.340.C/D, 3.343.A, 3.344.A, 3.345.A, 3.347.C, 3.360.A, 3.369.A, 3.373.B, 3.374.B, 3.376.B, 3.377.A, 3.378.A, 3.379.A), 101 waiting (on the Rover, the desktop, the Jetson or the user), 29 needing another step, 18 unclassified, 29 blocked, 2 claimed, 542 done, 28 dropped. Cloud-doable now: none in the data-retention queue (3.380.E is queued for the desktop); the rest not checked for cloud-doability; the physics-sim steps among the free ones (3.332.R1, 3.337, 3.338.E, 3.340.C/D, 3.343-3.347) are stopped by the user's 2026-12-06 order ("stop all evaluation work").
 
 *(Retitled 2026-10-01: it was "with the twin still doing the proving", from
 the watched-on-a-phone rule retired the day it was written -- see section 0.)*
@@ -224,7 +224,8 @@ Since 2026-10-07 each `3.N` section is its own file in
 [`ros-alignment/README.md`](ros-alignment/README.md), so parallel sessions
 never edit the same file (`docs/guides/PARALLEL-SESSIONS.md`). A citation
 "`PLAN-ros-alignment.md` 3.18" means `ros-alignment/3.18-*.md`. Start a
-new section with `python tools/plan_section.py new <slug> "<title>"`.
+new section with `python tools/plan_section.py new <slug> "<title>" <category>`;
+the index also groups the sections by category (3.362).
 
 ## 4. Honest residue -- what the twin cannot tell you
 

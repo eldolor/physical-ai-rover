@@ -18,6 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="ui.css">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="twin.css">
 <!-- 3.132 Stage 2B: app.js's modules, fetched beside it rather than after
      it has downloaded and parsed (tests/test_twin_modules.py keeps this
@@ -32,7 +33,9 @@
 <link rel="modulepreload" href="js/connstatus.js">
 <link rel="modulepreload" href="js/request.js">
 <link rel="modulepreload" href="js/last_seen.js">
+<link rel="modulepreload" href="js/debrief.js">
 <link rel="modulepreload" href="js/reading.js">
+<link rel="modulepreload" href="js/board_health.js">
 </head>
 <body>
 <div class="wrap">
@@ -67,6 +70,7 @@
       <div class="mission-summary" id="mission-summary">No rooms searched yet.</div>
     </div>
     <div class="header-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
       <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
     </div>
   </header>
@@ -234,6 +238,22 @@
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
       <div class="mission-card op-only" id="mission-card" data-state="none" hidden></div>
+      <!-- 3.366.D: the robot's hardware and software metrics, now and their
+           low-to-high span this mission or survey and today (GET /brain/metrics,
+           written by picar-metrics on the board). Engineer mode only. -->
+      <details class="board-health eng-only" id="board-health" data-state="none" hidden>
+        <summary class="board-health-summary"><span class="board-health-title" id="board-health-title"></span><span class="board-health-line" id="board-health-line"></span></summary>
+        <div class="board-health-body" id="board-health-body"></div>
+      </details>
+      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
+           the cloud, where the time went. Both voices; drawn by js/debrief.js. -->
+      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
+        <h3 class="debrief-title" id="debrief-title"></h3>
+        <div class="debrief-tiles" id="debrief-tiles"></div>
+        <ul class="debrief-lines" id="debrief-lines"></ul>
+        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
+        <div class="debrief-more" id="debrief-more" hidden></div>
+      </section>
       <!-- 3.156.E (D6): the trip home after the mission's end, or its
            charge, in plain words; Engineer mode's row is "Return" below. -->
       <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>
@@ -909,6 +929,11 @@
         </span>
         <input type="checkbox" id="cfg-debug-readouts" class="switch">
       </label>
+      <!-- 3.371: the Lab console (recorded walks, metrics, board health), Engineer mode
+           only, and on the deployed site only (app.js hides it on a robot-served page). -->
+      <div class="btn-row eng-only" style="margin-top:8px;">
+        <a class="ghost lab-link" id="lab-link" href="/lab" target="_blank" rel="noopener">Lab console</a>
+      </div>
     </div>
 
     <div class="panel">

@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
-rootdir: /home/anshu/vision-picar/.claude/worktrees/agent-a161ed0d95ad5128d
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/user/vision-picar/.venv/bin/python
+rootdir: /home/user/vision-picar/.claude/worktrees/agent-a161ed0d95ad5128d
 configfile: pytest.ini
 plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
 collecting ... collected 5 items

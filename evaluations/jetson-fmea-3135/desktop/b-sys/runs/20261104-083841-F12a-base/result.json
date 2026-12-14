@@ -4,7 +4,7 @@
  "reading": "never two paid calls open at once (open_paid <= 1); the mission ends arrived_unconfirmed, its end <= 30 s after the last paid call was sent (the arrival parks); 0 contacts",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-04T09:23:38-0600",
  "measures": {
   "outcome": "arrived_unconfirmed",

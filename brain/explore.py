@@ -42,6 +42,7 @@ import json
 import logging
 import math
 import re
+import statistics
 
 import httpx
 import numpy as np
@@ -50,7 +51,8 @@ import time
 from typing import Callable, Optional, Protocol, Union
 
 from brain.agent import MissionAgent, StepResult
-from brain.arrival import ARRIVED, CHECKING, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.arrival import ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
 from brain.tiered import candidate_refused as _refused
@@ -110,6 +112,9 @@ SUPPORT_M = 0.5
 # ProcTHOR find made at most 192 (3.213.A), so the cap changes no measured row
 # and bounds `_keeps_approach`'s scan on a long mission.
 SIGHTED_MAX = 1000
+# 3.365: the pinned estimate of a target is the median of the best-supported
+# cluster among this many latest sightings (bounds the per-tick scan).
+PIN_WINDOW = 200
 # 3.69 B: a turn to face the target that the pivot guard refuses is tried
 # again at half the angle, down to this, before the robot backs off.
 FACE_MIN_TURN_DEG = 10
@@ -235,6 +240,9 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # `verbs.step_m`, Y8), at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
+# 3.358.B: a camera hazard's zone is its extent plus its place's sigma
+# (`hazards.HazardList`), so its margin is amendment 1's 3 cm alone.
+TRACKED_MARGIN_M = 0.03
 HAZARD_STEP_DEG = 5.0
 # 3.252: a body cannot overlap a real obstacle. A low thing whose point lies
 # this far inside the chassis outline is not there (a phantom of the sensor's,
@@ -582,6 +590,7 @@ class ExploreAgent(MissionAgent):
         self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
         self.hazards_inside = 0            # 3.252: points refused inside the chassis outline
         self.hazards_swept = 0             # 3.252: live hazards dropped under the chassis
+        self.hazards_depth_ranged = 0      # 3.358.B: camera sightings the OAK-D's depth ranged
         self._hazard_failed = False
         self._hazard_blind = False
         # 3.239: a real camera's eye (brain/floor_eye.py), set by MissionRunner
@@ -685,6 +694,13 @@ class ExploreAgent(MissionAgent):
         self._tracking = False
         self._local_wait_since: Optional[float] = None
         self._sighting_memo: Optional[tuple] = None
+        # 3.365: the camera's floor-contact geometry (`floor_eye.floor_camera_of`)
+        # when `explore_floor_range` is on (MissionRunner sets it); None: off.
+        self.floor_camera: Optional[dict] = None
+        # 3.365: the sightings the floor contact ranged (it was the shorter
+        # or the only range), one a tick as `_sighted`; `_pinned` prefers them.
+        self._floor_sighted = collections.deque(maxlen=PIN_WINDOW)
+        self._floor_ranged = False      # this tick's `_sighting_now` used the floor contact
         self._pan_memo: Optional[tuple] = None
         self._ticks = 0
         self._local_track_fn = local_track_fn   # the tier's `set_local_track`
@@ -974,7 +990,7 @@ class ExploreAgent(MissionAgent):
 
         sighting = self._sighting(frame)
         if sighting is not None:
-            tx, ty = sighting
+            tx, ty = self._pinned(sighting)
             self._last_seen = (tx, ty)
             self._note_seen_at(tx, ty)
             moved = (self._approach is None
@@ -1297,6 +1313,9 @@ class ExploreAgent(MissionAgent):
                     ttl_s=old_list.ttl_s, half_m=old_list.half_m,
                     merge_m=old_list.merge_m, cap=old_list.cap)
                 self.hazards.added = dict(old_list.added)     # the report's counts carry on
+                self.hazards.added_labels = dict(old_list.added_labels)
+                for k in ("sightings", "joined", "shrunk"):
+                    setattr(self.hazards, k, getattr(old_list, k))
                 self.hazards.rev = old_list.rev + 1           # the set changed: zones and nav2 follow
                 self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
                 if self.stairs is not None:
@@ -1320,12 +1339,13 @@ class ExploreAgent(MissionAgent):
                 want_stairs = self.stairs is not None
                 if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
-                    # slippers would wall off what it came for).
+                    # slippers would wall off what it came for). 3.358.B: by
+                    # its noun, so "blue running shoes" leaves out "shoe".
                     target = (self.memory.target_object or "").strip().lower()
-                    classes = ([c for c in self.hazard_classes if c.lower() != target]
+                    classes = (hazards_mod.classes_for_target(self.hazard_classes, target)
                                if "camera" in self.hazard_sources else [])
                     # 3.244: the stairs prompts ride in the same call.
-                    stairs_cls = [c for c in self.stairs_classes if c.lower() != target]
+                    stairs_cls = hazards_mod.classes_for_target(self.stairs_classes, target)
                     seen = frame
                     if self.hazard_eye is not None:
                         # 3.239: a real camera -- YOLOE's boxes, floor-placed;
@@ -1337,12 +1357,22 @@ class ExploreAgent(MissionAgent):
                         # perception frames) feeds no camera hazard; said once.
                         self._hazard_blind = True
                         self._event("hazard_camera_blind", sight_from=self.sight_from)
-                    for label, x, y in hazards_mod.detection_points(seen, pose, self._pan(),
-                                                                    classes):
+                    pan = self._pan()
+                    band = self._grid().get("floor") if "camera" in self.hazard_sources else None
+                    if isinstance(band, dict) and seen.get("detections"):
+                        # 3.358.B: the OAK-D's depth ranges a detection where
+                        # it reaches and agrees with the cast.
+                        seen = {**seen, "detections": hazards_mod.depth_ranged(
+                            seen["detections"], band, pan, height_m=self._cast_height_m())}
+                    for s in hazards_mod.detection_sightings(seen, pose, pan, classes,
+                                                             height_m=self._cast_height_m()):
+                        x, y, label = s["x"], s["y"], s["label"]
                         if self._under_body(x, y, body):
                             self.hazards_inside += 1
                             continue
-                        if self.hazards.add(x, y, now, "camera", label):
+                        if s["range_from"] == "depth":
+                            self.hazards_depth_ranged += 1
+                        if self.hazards.add_sighting(s, now, "camera"):
                             new.append(("camera", label, x, y))
                     if want_stairs:
                         stairs_dets = [d for d in seen.get("detections") or ()
@@ -1362,6 +1392,11 @@ class ExploreAgent(MissionAgent):
                             continue
                         if self.hazards.add(x, y, now, "floor_band", confirm=True):
                             new.append(("floor_band", "", x, y))
+                # 3.358.B: a camera hazard whose zone would reach the chassis
+                # is cut to clear it (the robot stands there touching
+                # nothing); after the sightings, so the zones given out this
+                # tick are the cut ones (review). Counted, not logged.
+                self.hazards.clear_of(lambda hx, hy: _point_gap((hx, hy), body))
             except Exception as exc:  # noqa: BLE001 -- steering only: no mark this tick
                 if not self._hazard_failed:
                     self._hazard_failed = True
@@ -1407,6 +1442,12 @@ class ExploreAgent(MissionAgent):
     def _under_body(x: float, y: float, body: tuple) -> bool:
         """3.252: (x, y) lies more than SELF_INSET_M inside the outline."""
         return _point_gap((x, y), body) < -SELF_INSET_M
+
+    def _cast_height_m(self) -> float:
+        """3.358.B: the pan-tilt lens over the floor, for a cast's range
+        error: the floor camera's (3.365) when given, else the Rover's."""
+        cam = self.floor_camera
+        return float(cam["height_m"]) if cam else hazards_mod.CAST_HEIGHT_M
 
     def _update_drops(self, now: float) -> None:
         """3.249: the depth camera's drop evidence, confirmed from a second
@@ -1534,11 +1575,13 @@ class ExploreAgent(MissionAgent):
         self._nav_told_at = now
         # 3.230.D: a held mark (under `held_on`) with a turning chassis' reach
         # and its core (`robot/wedge_watch.py` `drawn_r`); every other as before.
-        r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
         held = self._keeping()
         spots = []
         inside = []
-        for x, y, left, label in self.hazards.live_labelled(now):
+        for x, y, left, label, half in self.hazards.live_sized(now):
+            # 3.312: the body's grow; 3.358.B: each zone's own half, never
+            # past the disc the robot server takes (a wider one refuses the post).
+            r_m = min(hazards_mod.keepout_r_m(self.zone_grow_m, half), hazards_mod.HELD_MAX_R_M)
             spot = {"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
                     "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
             if held and label == hazards_mod.HELD_LABEL:
@@ -1678,6 +1721,8 @@ class ExploreAgent(MissionAgent):
         # 3.213.B review: a refused place supports nothing (a sighting near it
         # must not out-vote a live approach on the refused object's ticks).
         self._sighted = collections.deque((p for p in self._sighted if far(p)), maxlen=SIGHTED_MAX)
+        self._floor_sighted = collections.deque((p for p in self._floor_sighted if far(p)),
+                                                maxlen=PIN_WINDOW)     # 3.365 review
         if self._reseen:
             self.recall = [p for p in self.recall if far(p) or p in self._carried]
         self._last_seen = None
@@ -1819,8 +1864,13 @@ class ExploreAgent(MissionAgent):
         if g is None or g.get("kind") != "approach" or not g.get("target"):
             return False
 
+        # 3.365 review: with floor-ranged sightings, support is counted over
+        # those alone, as `_pinned` does -- the lidar's wall-behind sightings
+        # from before the first floor reading would outvote the pinned place.
+        pts = self._floor_sighted if (self.floor_camera is not None and self._floor_sighted) else self._sighted
+
         def support(p):
-            return sum(1 for q in self._sighted
+            return sum(1 for q in pts
                        if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
         return support((tx, ty)) <= support(g["target"])
 
@@ -4227,7 +4277,10 @@ class ExploreAgent(MissionAgent):
             # reach: the chassis may come no nearer than half + margin, nor
             # nearer than it is.
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
-            reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
+            # 3.358.B: a camera hazard's zone already holds its place's
+            # uncertainty, so it keeps TRACKED_MARGIN_M (amendment 1's 3 cm).
+            margin = TRACKED_MARGIN_M if z.get("tracked") else HAZARD_MARGIN_M
+            reach = (z["x1"] - z["x0"]) / 2.0 + margin
             now = _point_gap((cx, cy), here)
             worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)
             if worst < reach and worst < now - 1e-3:
@@ -4311,6 +4364,8 @@ class ExploreAgent(MissionAgent):
             self._sighting_memo = m = (self._ticks, frame, self._scene, self._sighting_now(frame))
             if m[3] is not None:
                 self._sighted.append(m[3])      # 3.213.B: counted once a tick it is read
+                if self._floor_ranged:
+                    self._floor_sighted.append(m[3])
         return m[3]
 
     def _pan(self) -> float:
@@ -4342,9 +4397,62 @@ class ExploreAgent(MissionAgent):
         bearing = hits[0]["bearing_deg"]
         if self._sighted_by_local and abs(bearing) > LOCAL_FACE_DEG:
             return None     # faced first (`_glimpse`), ranged once centred
+        r = self._lidar_range(bearing)
+        floor = self._floor_range(hits[0])
+        self._floor_ranged = floor is not None and (r is None or r > floor + FLOOR_PAST_M)
+        if self._floor_ranged:
+            # 3.365: a lidar range well past the floor contact's (arrival's
+            # FLOOR_PAST_M) is the wall behind a target under its plane. One
+            # near it is the target itself, a shorter one something in front:
+            # the lidar's, as before.
+            r = floor
+        pose = self._pose()
+        if r is None or not pose.get("usable"):
+            return None
+        a = math.radians(pose["heading_deg"] + bearing)
+        return pose["x_m"] + r * math.sin(a), pose["y_m"] - r * math.cos(a)
+
+    def _floor_range(self, hit: dict) -> Optional[float]:
+        """3.365: the camera's floor-contact range of this tick's sighting, or
+        None (off, no box, no floor within reach). The simulator's detection
+        carries its stand-in (`floor_range_m`, `sim/grid_world.py`); a real
+        frame's comes from perception's box (`floor_eye.target_floor_range`).
+        The local VLM's yes has no box: none."""
+        if self.floor_camera is None:
+            return None
+        if hit.get("floor_range_m") is not None:
+            return float(hit["floor_range_m"])
+        if self.sight_from != "perception" or self._sighted_by_local:
+            return None
+        p = (self._scene or {}).get("_perception") or {}
+        return target_floor_range(p, self.floor_camera)
+
+    def _pinned(self, sighting: tuple) -> tuple:
+        """3.365: with the floor range on, the target's one estimate -- the
+        median of the sightings near the best-supported one of the latest
+        PIN_WINDOW floor-ranged sightings (SUPPORT_M; ties to the newest) --
+        rather than this tick's sighting. Floor-ranged ones only: a lidar
+        range at a low target's bearing (past the camera's reach) is the wall
+        behind it and would outvote the true place, and a tall or moved
+        target ranged by the lidar keeps today's behaviour (review). No
+        floor-ranged sighting yet, or off: the sighting itself, as before."""
+        if self.floor_camera is None or not self._floor_sighted:
+            return sighting
+        pts = list(self._floor_sighted)
+        best, best_n = None, -1
+        for p in pts:                                   # oldest first: ties go to the newest
+            n = sum(1 for q in pts if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
+            if n >= best_n:
+                best, best_n = p, n
+        near = [q for q in pts if math.hypot(q[0] - best[0], q[1] - best[1]) <= SUPPORT_M]
+        return statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+
+    def _lidar_range(self, bearing: float) -> Optional[float]:
+        """The lidar's range at `bearing` (3.69 C's two-surface rule), or
+        None: no scan, or no range this frame."""
         try:
             scan = self.robot.get_scan()
-        except Exception:  # noqa: BLE001 -- no scan, no range, no approach
+        except Exception:  # noqa: BLE001 -- no scan, no range
             return None
         if not scan.get("usable"):
             return None
@@ -4369,15 +4477,8 @@ class ExploreAgent(MissionAgent):
             if near is None:
                 return None
             if near > band:
-                r = round(near, 4)
-            elif middle is not None and middle <= band:
-                r = middle
-            else:
-                return None
-        else:
-            r = ArrivalCheck._range_at(scan, bearing, lidar_x_m)
-        pose = self._pose()
-        if r is None or not pose.get("usable"):
+                return round(near, 4)
+            if middle is not None and middle <= band:
+                return middle
             return None
-        a = math.radians(pose["heading_deg"] + bearing)
-        return pose["x_m"] + r * math.sin(a), pose["y_m"] - r * math.cos(a)
+        return ArrivalCheck._range_at(scan, bearing, lidar_x_m)

@@ -1,0 +1,36 @@
+[Unit]
+Description=vision-picar store-and-forward backup to S3 (tools/jetson/backup.py, 3.380)
+After=local-fs.target network-online.target
+Wants=network-online.target
+
+[Service]
+User=picar
+WorkingDirectory=/home/picar/vision-picar-service
+# Standard library only: the system python, so a broken .venv cannot stop it.
+# Its own unit (3.380): it keeps forwarding while the stack is down.
+# Through the walks API's presigned PUTs, with the rover token (3.380.G-H);
+# no AWS key and no walks secret on the board.
+# The map volume is root's (/var/lib/docker is 0710): bound read-only into
+# this unit's namespace so the uploader stays an ordinary user; "-" skips it
+# on a board with no such volume.
+BindReadOnlyPaths=-/var/lib/docker/volumes/picar-maps/_data:/srv/picar-maps
+# `config` is the picar-* units and drop-ins under /etc/systemd/system, so a
+# restore brings the board's settings back; `nosecrets` refuses a file there
+# that assigns a secret-looking variable (decision 5).
+# install_services.sh adds `--root frame-log=<dir>` here when picar-stack sets
+# ROBOT_FRAME_LOG (a drop-in, frame-log.conf).
+Environment=BACKUP_ROOTS=
+ExecStart=/usr/bin/python3 -m tools.jetson.backup --board jetson --state /home/picar/board-backup --root recordings=/home/picar/vision-picar-service/recordings --root hw-metrics=/home/picar/hw-metrics --root logs=/home/picar/log-archive:dotfiles --root maps=/srv/picar-maps --root config=/etc/systemd/system:only=picar-*,nosecrets --api https://d114x92g7i4syl.cloudfront.net/metrics/board-backup --rover-token /home/picar/.vision-picar-rover-token --worktree /home/picar/vision-picar-service
+Restart=always
+RestartSec=10
+Nice=15
+IOSchedulingClass=idle
+# Killed before the stack when memory runs out, with the metrics logger.
+OOMScoreAdjust=500
+MemoryMax=200M
+TimeoutStopSec=10
+StandardOutput=append:/home/picar/.vision-picar-backup.log
+StandardError=append:/home/picar/.vision-picar-backup.log
+
+[Install]
+WantedBy=multi-user.target

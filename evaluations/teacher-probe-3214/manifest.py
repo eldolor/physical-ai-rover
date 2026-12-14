@@ -40,9 +40,9 @@ VE_2261 = ROOT / "evaluations/tier-calibration-392/qwen-VE.jsonl"
 FT = ROOT / "evaluations/qwen-finetune-3188"
 SETS_380 = ROOT / "evaluations/tiered-380/I"
 
-RECORDINGS_BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+RECORDINGS_BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 RECORDINGS_PREFIX = "recordings"
-DEPLOY_BUCKET = "vision-picar-deploy-303351622021-us-east-2"
+DEPLOY_BUCKET = os.environ.get("PICAR_DEPLOY_BUCKET", "<set PICAR_DEPLOY_BUCKET>")
 STAGE_PREFIX = "gpu-eval/teacher-probe-3214"
 REGION = "us-east-2"
 TAUPE_TARGET = "red backpack"

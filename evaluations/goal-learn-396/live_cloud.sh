@@ -27,7 +27,7 @@ export GPU_VOLUME_GB=60
 export GPU_PURPOSE=live-396
 export GPU_AZ="${GPU_AZ:-us-east-2c}"       # the cheapest zone that day
 REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${GPU_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+BUCKET="${GPU_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 S3="s3://$BUCKET/$GPU_PREFIX"
 MAX_HOURS="${MAX_HOURS:-6}"   # the instance powers itself off (terminate) by then:
                               # the build plus six runs capped at 1,800 s each fits

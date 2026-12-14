@@ -5,7 +5,8 @@ tools/plan_claims.py -- discrete plan steps and live claims, so parallel
 Claude Code sessions never work on the same thing (PLAN 3.75 and 3.139,
 docs/guides/PARALLEL-SESSIONS.md rules 8 and 12).
 
-    python tools/plan_section.py board [--all]     every open step: claimed, active, waiting, blocked or free
+    python tools/plan_section.py board [--all] [--category <name>] [--owner <scope>]
+                                                   every open step: claimed, active, waiting, blocked or free
     python tools/plan_section.py next              the first step this session may claim
     python tools/plan_section.py claim <step> [--accept-overlap]
                                                    take a step (refused if it would collide; a whole
@@ -688,9 +689,24 @@ def _no_entry(cell: str, words: bool = True) -> bool:
                         cell, re.IGNORECASE) is not None
 
 
+def _plan_section():
+    """tools/plan_section.py, imported from beside this file (3.362)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.append(here)
+    import plan_section
+    return plan_section
+
+
+def _category(text: str) -> str:
+    """The section's primary category (3.362), parsed by plan_section."""
+    return _plan_section().parse_category(text)[0]
+
+
 def parse_steps(text: str, section: str) -> list:
     """The rows of a section file's `## Steps` table."""
-    steps, inside = [], False
+    steps, inside, category = [], False, _category(text)
+    owner = _plan_section().parse_owner(text)             # 3.372
     for line in text.split("\n"):
         if line.startswith("## "):
             inside = line.strip().lower() == "## steps"
@@ -703,7 +719,8 @@ def parse_steps(text: str, section: str) -> list:
         waits = _waits(c[3])
         touches, stray = _items(c[4])
         steps.append({
-            "id": c[0], "section": section, "title": c[1],
+            "id": c[0], "section": section, "title": c[1], "category": category,
+            "owner": _plan_section().owner_of(c[0], owner), "owner_line": owner,
             "needs": STEP_ID_RE.findall(c[2]),
             "waits": waits,
             "touches": touches,
@@ -841,7 +858,9 @@ def load_steps(root: str, branches=None) -> list:
         elif sec in branches:                          # a section with no table yet
             bs = branches[sec]
             steps.append({
-                "id": sec, "section": sec, "implicit": True,
+                "id": sec, "section": sec, "implicit": True, "category": _category(text),
+                "owner": _plan_section().parse_owner(text)[0],
+                "owner_line": _plan_section().parse_owner(text),
                 "title": (re.sub(r"^#+\s*3\.\d+[a-z]?\s*", "", text.split("\n", 1)[0])
                           or bs[0][0])[:70],
                 "needs": [], "waits": "", "state": "open",
@@ -985,12 +1004,15 @@ def assess(step: dict, steps: list, live: list, me, branches: dict, here_branch:
     unmet = [n for n in step["needs"] if state.get(n) != "done"]
     if unmet:
         return "blocked", "needs " + ", ".join(unmet)
+    let_in = [y for y in live if any(same_owner(a, me) for a in y.get("allowed") or [])]
     for c in live:
-        if same_owner(c, me):
-            continue
+        if same_owner(c, me) or any(y["step"] == c["step"] and same_owner(y, c) for y in let_in):
+            continue                     # 3.370: the user let this session in (`allow`), on
+                                         # either copy of the claim (local file or origin)
         hits = overlap(step["touches"], c.get("touches", []))
         if hits:
-            return "conflict", f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)})"
+            return "conflict", (f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)}); "
+                                f"the user's allow lets it in: {allow_cmd(c['step'], me)}")
     for sec, bs in act.items():
         if (sec == step["section"] or here_branch in bs
                 or any(claim_section(c) == sec for c in live)):
@@ -1093,11 +1115,35 @@ def _rows(b, show_all=False) -> list:
     return rows
 
 
-def cmd_board(show_all=False, short=False, cwd=None, b=None) -> str:
+def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owner=None) -> str:
     b = b or Board(cwd)
     rows = _rows(b, show_all)
     if short:
         rows = [r for r in rows if r[0] in ("mine", "claimed", "active", "free", "unknown")]
+    hidden = 0
+    if category:                       # 3.362: one category's rows; a claim row by its section's
+        plan_section = _plan_section()
+        of = {s["section"]: s.get("category", "") for s in b.steps}
+
+        def cat(step):
+            c = step.get("category") or of.get(section_of(step["id"]), "")
+            return c if c in plan_section.CATEGORIES else plan_section.UNCATEGORISED
+        hidden = sum(1 for r in rows if cat(r[1]) == plan_section.UNCATEGORISED
+                     and category != plan_section.UNCATEGORISED)
+        rows = [r for r in rows if cat(r[1]) == category]
+    unowned = 0
+    if owner:                          # 3.372: one scope's rows; a claim row by its section's owner
+        plan_section = _plan_section()
+        lines_of = {s["section"]: s.get("owner_line", ("", {}, [])) for s in b.steps}
+        known = plan_section.known_scopes(b.top)
+
+        def own(step):                 # a board step carries its owner; a claim row, its line's
+            if "owner" in step:
+                return step["owner"]
+            return plan_section.owner_of(step["id"],
+                                         lines_of.get(section_of(step["id"]), ("", {}, [])))
+        unowned = sum(1 for r in rows if own(r[1]) not in known)   # none, or no scope file
+        rows = [r for r in rows if own(r[1]) == owner]
     lines = []
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
@@ -1107,6 +1153,10 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None) -> str:
         lines.append(f"{label:9} {s['id']:10} {s['title'][:60]}" + (f"\n{'':20} {why}" if why else ""))
     if len(lines) == (1 if b.remote_err else 0):
         lines.append("no open steps")
+    if hidden:                         # never let a filter hide a row silently
+        lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
+    if unowned:                        # 3.372: likewise for owners
+        lines.append(f"({unowned} row(s) with no owner, or an owner with no scope file)")
     return "\n".join(lines)
 
 
@@ -1170,6 +1220,20 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
              "session": b.me.get("session") or "", "host": b.me.get("host") or host(),
              "worktree": b.top, "branch": b.here, "accepted_overlap": accepted or [],
              "claimed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "at": _utc()}
+        # 3.370: a claim taken through an allow lets the allowing holders back
+        # in, so they keep editing, pushing and claiming their own Touches.
+        back = []
+        for x in b.live:
+            if (not same_owner(x, b.me) and any(same_owner(a, b.me) for a in x.get("allowed") or [])
+                    and overlap(c["touches"], x.get("touches")
+                                or (b.find(x["step"]) or {}).get("touches", []))
+                    and not any(same_owner(x, y) or same_owner(y, x) for y in back)):
+                back.append({k: x.get(k) for k in ("session", "pid", "start", "host")})
+        if back:
+            c["allowed"] = back
+            if not all(allowed_token(a) for a in back):
+                print(f"claim: warning: a holder that allowed this session is not named by its "
+                      f"digest; it is let back in on this host only, not on origin", file=sys.stderr)
         ours = next((x for x in b.remote if x["step"] == sid and same_owner(x, b.me)), None)
         _link_parent(c, ours, [x for x in b.claims if same_owner(x, b.me)])
         if ours:                                      # already published: the file follows origin
@@ -1182,8 +1246,9 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
                     if k in local:
                         c[k] = local[k]
                 allowed = list(local.get("allowed") or [])
-                allowed += [a for a in ours.get("allowed") or []
-                            if not any(same_owner(x, a) or same_owner(a, x) for x in allowed)]
+                for a in (ours.get("allowed") or []) + back:
+                    if not any(same_owner(x, a) or same_owner(a, x) for x in allowed):
+                        allowed.append(a)
                 if allowed:
                     c["allowed"] = allowed
             _write_claim(path, c)
@@ -1228,10 +1293,13 @@ def claim(sid: str, cwd=None, me=None, accept_overlap=False) -> dict:
         # then holds twice) (review: two machines both won one section).
         after, err2 = remote_claims(b.top)
         procs = processes()
+        let_in = [y for y in b.live if any(same_owner(a, b.me) for a in y.get("allowed") or [])]
         rivals = [x for x in after if x["sha"] != sha and not same_owner(x, b.me)
                   and held(x, procs, b.me)
                   and (claim_section(x) == c["section"]
-                       or overlap(c["touches"], (b.find(x["step"]) or {}).get("touches", [])))]
+                       or (overlap(c["touches"], (b.find(x["step"]) or {}).get("touches", []))
+                           and not any(same_owner(a, b.me) for a in x.get("allowed") or [])
+                           and not any(y["step"] == x["step"] and same_owner(y, x) for y in let_in)))]
         if rivals:
             done, rejected, e = _withdraw(b.top, sid, sha, b.me)
             if not done and not rejected:
@@ -1527,7 +1595,9 @@ def _refusal(rel: str, secs: set, hint: str) -> str:
 
 def allow(sid: str, cwd=None, me=None, session: str = "") -> dict:
     """The user agreed this session may edit inside another session's claim:
-    recorded in that claim, for as long as it lives. `session` (3.166 F5)
+    recorded in that claim, for as long as it lives. Since 3.370 it also
+    lets this session claim a step whose Touches overlap that claim (the
+    new claim lets the holder back in). `session` (3.166 F5)
     names the session to let in -- its id, or `pid:<n>` -- so the user can
     run this from any shell; without it, the Claude process above.
 
@@ -1870,7 +1940,24 @@ def main(argv):
         raise SystemExit(__doc__)
     cmd, args = argv[0], argv[1:]
     if cmd == "board":
-        print(cmd_board(show_all="--all" in args, short="--short" in args))
+        category = None
+        if "--category" in args:
+            i = args.index("--category")
+            category = args[i + 1] if i + 1 < len(args) else ""
+            plan_section = _plan_section()
+            names = [*plan_section.CATEGORIES, plan_section.UNCATEGORISED]
+            if category not in names:
+                raise SystemExit(f"board --category: one of {', '.join(names)}")
+        owner = None
+        if "--owner" in args:          # 3.372
+            i = args.index("--owner")
+            owner = args[i + 1] if i + 1 < len(args) else ""
+            plan_section = _plan_section()
+            names = sorted(plan_section.known_scopes((repo() or (os.getcwd(),))[0]))
+            if owner not in names:
+                raise SystemExit(f"board --owner: one of {', '.join(names)}")
+        print(cmd_board(show_all="--all" in args, short="--short" in args, category=category,
+                        owner=owner))
     elif cmd == "next":
         print(cmd_next())
     elif cmd == "claim" and len([a for a in args if a != "--accept-overlap"]) == 1:

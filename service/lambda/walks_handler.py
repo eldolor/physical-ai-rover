@@ -31,6 +31,12 @@ artifact serves every deployment:
 back to a local directory, which is what a developer running the same code
 under `uvicorn` gets.
 
+## The retention schedule (3.380.J)
+
+An EventBridge Scheduler schedule invokes this function with
+`{"picar": "fleet-retention"}` every 6 hours; `handler` sends that event to
+`control/fleet_retention.run_scheduled` and every other one to the app.
+
 ## Invocation, and the 6MB rule
 
 Reached through an API Gateway HTTP API with a `credentials` role on the
@@ -61,7 +67,18 @@ _CONFIG = Path(__file__).resolve().parents[2] / "config" / "robot.yaml"
 
 app = create_app(config_path=str(_CONFIG) if _CONFIG.is_file() else None)
 
-handler = Mangum(app, lifespan="off")
+_asgi = Mangum(app, lifespan="off")
+
+
+def handler(event, context):
+    """An API Gateway event goes to the app. 3.380.J: the retention
+    schedule's event, `{"picar": "fleet-retention"}`, runs the fleet's
+    retention pass instead (control/fleet_retention.py). Only a principal
+    allowed to invoke this function can send one: the schedule's own role."""
+    if isinstance(event, dict) and event.get("picar") == "fleet-retention":
+        from control.fleet_retention import run_scheduled
+        return run_scheduled(os.environ.get("RECORDING_BUCKET", ""))
+    return _asgi(event, context)
 
 
 def _assert_configured():

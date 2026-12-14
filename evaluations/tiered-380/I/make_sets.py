@@ -31,7 +31,7 @@ from sim.maps.procthor import TARGET                 # noqa: E402
 from sim.mock_robot import MockRobot                 # noqa: E402
 
 HERE = Path(__file__).parent
-RECORDINGS = Path("/Users/anshugaind/vision-picar/recordings")
+RECORDINGS = Path(str(Path.home()) + "/vision-picar/recordings")
 SEED = 380
 HOUSES = ["home_first_floor"] + [f"procthor:val:{i}" for i in
                                  (0, 2, 3, 4, 5, 9, 10, 11, 12, 13, 15, 17, 18,

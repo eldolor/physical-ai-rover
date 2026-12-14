@@ -46,7 +46,7 @@
    ],
    "plant": null,
    "git": "90c642594ccb66d1d44fb1062794503394a7ffe4",
-   "host": "anshu-Legion-T5-28IMB05"
+   "host": "desktop"
   },
   "end": {
    "error": "SystemExit: signal 15",

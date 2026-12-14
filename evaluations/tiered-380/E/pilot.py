@@ -54,7 +54,7 @@ SWEEP_HOUSES = ["home_first_floor"] + [f"procthor:val:{i}" for i in
 DEFAULT_VISION_URL = "https://d114x92g7i4syl.cloudfront.net"   # service/tunnel/run.sh
 # Opus 4.5 on Bedrock, USD per token (the claude-api price list, 2026-10).
 PRICE_IN, PRICE_OUT = 5e-6, 25e-6
-RECORDINGS = Path(os.environ.get("RECORDINGS", "/Users/anshugaind/vision-picar/recordings"))
+RECORDINGS = Path(os.environ.get("RECORDINGS", str(Path.home()) + "/vision-picar/recordings"))
 
 
 def secrets() -> dict:

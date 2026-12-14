@@ -32,6 +32,7 @@ key put there is listed.
 
 from __future__ import annotations
 
+import os
 import argparse
 import hashlib
 import importlib.util
@@ -46,7 +47,7 @@ HERE = Path(__file__).resolve().parent
 EVAL = HERE.parent
 ROOT = EVAL.parent.parent
 ROUND = EVAL / "R1"
-BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 REGION = "us-east-2"
 PREFIX = "evaluations/engine-reeval-3332"
 TYPES = {".mp4": "video/mp4", ".html": "text/html", ".json": "application/json",

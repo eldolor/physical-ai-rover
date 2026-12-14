@@ -11,8 +11,8 @@ The brief is all a worker knows. It states:
 1. **The step:** id, title, section file (`docs/plans/ros-alignment/3.N-*.md`)
    or, for a new step, slug, title and bars. The worker's first command is
    `PICAR_PARENT_SESSION=<your session id> python tools/plan_section.py claim <step>`
-   (`claim 3.N` for a section with no Steps table; `new <slug> "<title>"`
-   for a new one: `new` claims the section for whoever runs it, so the
+   (`claim 3.N` for a section with no Steps table; `new <slug> "<title>" <category>`
+   for a new one, the category from `plan_section.CATEGORIES` (3.362): `new` claims the section for whoever runs it, so the
    worker runs it, not you). The prefix lets you free the claim if the
    worker dies (3.323; cloud orchestrator and cloud worker only; later
    claims of the session inherit it). If refused, it stops and reports
@@ -119,10 +119,17 @@ desktop session for each, clears the queue's branch deletes **once a day
 in one batch** (after rule 11's checks), and answers **in the queue**: a
 one-line answer under the request, pushed. A `send_message` to the cloud
 orchestrator is an extra, never the only record (it fails on the trust
-card, and the orchestrator may have handed over). It reads the registry's
-Pause line at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
+card, and the orchestrator may have handed over). It reads the Pause all
+line and its scope file's `paused` field at every wake (`SKILL.md` section 4). Its queue watcher (`HANDOFF-2026-11-30-desktop-orchestrator.md`,
 "The queue") is an event source, not a timed check. Protocol for writers:
 append under "## Open requests"; move answered requests out of it.
+
+Since 2026-12-09 (the user) Rover work runs in its own desktop sessions:
+calibration and fixes in the Rover session, find missions in the missions
+session (2026-12-10). The desktop orchestrator runs no Rover step and asks
+those sessions before it takes the board lock. Desktop sessions report no
+`lineage`: the user starts the desktop successor (push the handoff, then one
+pop-up with the successor prompt).
 
 ## E. Bookkeeping after a merge (give it to a Sonnet subagent)
 

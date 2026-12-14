@@ -515,13 +515,34 @@ def mem_available_mb() -> Optional[int]:
     return None
 
 
+def parse_only(only: str, targets=None) -> tuple:
+    """`--only HOUSE/TARGET`: exactly one "/", a known house, a non-empty target."""
+    targets = TARGETS if targets is None else targets
+    if only.count("/") != 1:
+        raise SystemExit(f"--only wants HOUSE/TARGET with one '/': {only!r}")
+    h, t = only.split("/")
+    if h not in targets:
+        raise SystemExit(f"--only: no target list for house {h!r}")
+    if not t:
+        raise SystemExit(f"--only: empty target in {only!r}")
+    return h, t
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--seconds", type=float, default=14400.0)
     ap.add_argument("--houses", default=",".join(HOUSES))
     ap.add_argument("--no-perception", action="store_true")
+    ap.add_argument("--only", default="", help="HOUSE/TARGET: run just that pair (3.342.B, a known miss)")
     a = ap.parse_args(argv)
+    if a.only:
+        if a.houses != ",".join(HOUSES):
+            raise SystemExit("--only and --houses together: pick one")
+        h, t = parse_only(a.only)
+        # Process-local: the soak is this process's last act, and schedule() reads this dict.
+        TARGETS[h] = (t,)
+        a.houses = h
     houses = tuple(h for h in a.houses.split(",") if h)
     unknown = [h for h in houses if h not in TARGETS]
     if unknown:

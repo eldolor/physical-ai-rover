@@ -1,4 +1,4 @@
-2026-12-02T14:12:52.579513641Z [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-02-14-12-52-578395-anshu-Legion-T5-28IMB05-1
+2026-12-02T14:12:52.579513641Z [INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-02-14-12-52-578395-desktop-1
 2026-12-02T14:12:52.579564844Z [INFO] [launch]: Default logging verbosity is set to INFO
 2026-12-02T14:12:52.747491871Z [INFO] [robot_state_publisher-1]: process started with pid [32]
 2026-12-02T14:12:52.747509488Z [INFO] [ros2_control_node-2]: process started with pid [34]

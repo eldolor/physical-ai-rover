@@ -6,6 +6,7 @@ starts one g6.2xlarge that terminates on shutdown (DONE, error, or 3 h).
 
     .venv/bin/python evaluations/tiered-380/N/launch.py
 """
+import os
 import io
 import json
 import tarfile
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import boto3
 
-REGION, BUCKET = "us-east-2", "vision-picar-deploy-303351622021-us-east-2"
+REGION, BUCKET = "us-east-2", os.environ.get("PICAR_DEPLOY_BUCKET", "<set PICAR_DEPLOY_BUCKET>")
 PREFIX = "tiered-380N"
 AMI, TYPE = "ami-0f5f372f671b84b92", "g6.2xlarge"
 HERE = Path(__file__).parent

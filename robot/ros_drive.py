@@ -50,6 +50,7 @@ from typing import Optional, Tuple
 
 import httpx
 
+from robot.identity import mission_headers
 from robot.interface import (DRIVER_MANUAL, VERB_MAX_REASON, VERB_MAX_S, VERB_STALL_S,
                              VERB_START_STALL_S, RobotInterface,
                              WheelFeedbackLost, driver_priority, verb_stop_baseline)
@@ -141,6 +142,14 @@ def ros_input_for(driver: Optional[str]) -> str:
     return "brain"
 
 
+def _stamp_mission(request: httpx.Request) -> None:
+    """3.375: the current mission's `x-mission-id` on each call to the bridge,
+    read when the call is sent (the brain's id is set after this object is
+    built). Headers only; the bridge logs it."""
+    for name, value in mission_headers().items():
+        request.headers[name] = value
+
+
 class RosDriveRobot(RobotInterface):
     """Verbs through ROS, reads from the robot underneath."""
 
@@ -151,7 +160,8 @@ class RosDriveRobot(RobotInterface):
         self.inner = inner
         self.bridge_url = bridge_url.rstrip("/")
         headers = {"x-app-secret": secret.encode("utf-8")} if secret else {}
-        self._http = httpx.Client(base_url=self.bridge_url, headers=headers, timeout=timeout_s)
+        self._http = httpx.Client(base_url=self.bridge_url, headers=headers, timeout=timeout_s,
+                                  event_hooks={"request": [_stamp_mission]})
         self._local = threading.local()
         # A verb in progress is superseded by the next one to START --
         # robot/server.py's M4 arbitration has already decided the newcomer

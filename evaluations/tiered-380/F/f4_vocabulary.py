@@ -25,7 +25,7 @@ import httpx
 
 HERE = Path(__file__).parent
 RENDERS = HERE.parent / "E" / "render-check"
-RECORDINGS = Path("/Users/anshugaind/vision-picar/recordings")
+RECORDINGS = Path(str(Path.home()) + "/vision-picar/recordings")
 RENDER_FILES = ["home_first_floor-1.0m.jpg", "home_first_floor-3.0m.jpg",
                 "procthor-val-18-2.0m.jpg", "procthor-val-5-1.5m.jpg",
                 "procthor-val-5-1.0m.jpg"]

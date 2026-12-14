@@ -1,0 +1,44 @@
+---
+scope: missions
+kind: desktop
+session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
+handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
+slots: 0 (idle on the user's word, 2026-12-13: quota shared with 5 orchestrators)
+running: none
+paused: yes
+updated: 2026-12-14
+---
+
+# missions
+
+## State on 2026-12-13 (idle)
+
+The user chose "finish two, then stop" (2026-12-13, 20% of the weekly
+quota used, five other orchestrators share it). No worker runs. Landed:
+3.373.A, 3.374.A, 3.376.A, 3.358.A, and 3.358.B (`e1116937d`, opt-in under
+`explore_hazards`, step open: A2, E1, B2 met; A1, E2, E3, E4, E5 failed;
+second opinion: land as is). 3.369.A parked on its branch
+`plan/3.369-clutter-a` (`e76f81490`): G1-G5 not measured, the generator
+ran about 4 h with no output and was stopped on the user's word; its file
+says what to change before the next run, and two review findings are open
+(the simulator spec, a dropped command reported as blocked).
+
+Open question for the user: open a step so `--tilt-record` is re-applied
+after every robot-server restart and the twin shows whether record mode is
+on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
+12-10; all 18 trips were plain trips under 2 cm.
+
+## Queue (when the user restarts this scope)
+
+1. 3.374.B (carries 3.365's five Thermos findings); then 3.373.B (both
+   touch `config/robot.yaml` and `brain_config.py`: one after the other).
+2. Tilt record, one small step (the user, 2026-12-14): one command that
+   restarts the robot server and re-applies `--tilt-record` only when
+   asked (the one-shot token stays), and the twin shows the tilt guard's
+   state: record on, suspended with its reason, or off. Not automatic
+   across restarts. Item 41 (the false trips themselves) stays with 3.315.
+3. 3.376.B and 3.248.C (safety: second opinion before dev).
+4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
+   3.369.A's rerun with per-layout output and a capped budget.
+5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
+   defaults; `test_day.py putback` when the board is next on.

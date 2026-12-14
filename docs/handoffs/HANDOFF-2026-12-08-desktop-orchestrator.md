@@ -8,7 +8,7 @@ From local_b05461a3 (took over 2026-12-06 from local_5f37b690). The user clears 
 * Ask the user only about spending, their hands or presence, or calls reserved to their word: one pop-up each, recommendation first. Workers never ask the user.
 * Never: a force push, `PICAR_CLAIM_BYPASS`, `PICAR_SKIP_GATE`, `release --force`, `allow`. Do NOT approve the `confirm_repository_trust` card.
 * A second opinion before any safety or motion change (3.353.D's tilt threshold, if it comes to that).
-* `python` is not on PATH: use `/home/anshu/vision-picar/.venv/bin/python`. The Rover helper is `python -m tools.rover.test_day` (not `tools/jetson/`).
+* `python` is not on PATH: use `/home/user/vision-picar/.venv/bin/python`. The Rover helper is `python -m tools.rover.test_day` (not `tools/jetson/`).
 
 ## The Rover and the board, right now
 

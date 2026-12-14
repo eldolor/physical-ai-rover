@@ -1,0 +1,6 @@
+== soak 07:03:39 rev c2c46222d image vision-picar-ros:latest
+== NV Power Mode: 15W; boot 2026-12-11 18:54:44; uptime 130134.86 s
+== desktop: inactive; twin units: inactive inactive; vlm: active
+== MemAvailable before anything: 2999 MB
+== soak.py exit 0 07:05:25; MemAvailable 2757 MB
+== torn down 07:05:26; desktop: active; vlm: active

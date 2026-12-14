@@ -204,7 +204,7 @@ backends and cannot tell which, the way `tests/test_robot_contract.py`
 does for robots.
 
 **The corpus is already in S3 and verified**:
-`s3://vision-picar-recordings-303351622021-us-east-2/recordings/` --
+`s3://vision-picar-recordings-<account-id>-us-east-2/recordings/` --
 39 walks, 821 frames, 58,860,594 bytes, 1016 files including sidecars.
 The admin app running on S3 answered `/recording/walks` with **zero
 differences** from the live EFS-backed service across all 39 walks on
@@ -689,11 +689,11 @@ correctness signal available to a credential-less session.
 ## 8. Facts that are easy to get wrong
 
 - **Region is us-east-2**, for every stack in this project.
-- **Account 303351622021.** The account also holds unrelated work
+- **Account <account-id>.** The account also holds unrelated work
   (`bedrock-agentcore-*`, `model-orchestrator`, `llama-agent`,
   `qwen-agent`), so ECR and Secrets Manager totals are **not** all this
   project's.
-- **The bucket name is `vision-picar-recordings-303351622021-us-east-2`**
+- **The bucket name is `vision-picar-recordings-<account-id>-us-east-2`**
   and the prefix is `recordings/`. S3 bucket names are globally unique,
   which is why it carries the account and region.
 - **`admin_server.py`'s `_walk_recorded_at` has a pre-existing timezone

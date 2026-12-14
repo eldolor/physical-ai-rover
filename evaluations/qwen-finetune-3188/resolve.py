@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 import split as split_mod  # noqa: E402  (obj() and the pinned source rows)
 
 BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET",
-                        "vision-picar-recordings-303351622021-us-east-2")
+                        "<set PICAR_RECORDINGS_BUCKET>")
 PREFIX = "recordings"
 
 # 3.48's pinned arrival set (docs/plans/ros-alignment/3.48-local-identity.md)

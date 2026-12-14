@@ -578,6 +578,9 @@ class Perception:
     reason: str = ""
     pan_deg: float = 0.0
     tilt_deg: float = 0.0
+    # 3.365: whether the frame carried its tilt (`tilt_deg` above reads 0.0
+    # when it did not): a floor-contact range needs a known one.
+    tilt_known: bool = True
     # True when no model produced this -- the simulator reported what its
     # geometry says is visible (`FrameReportedPipeline`, 1.12). Carried on
     # every tier frame so a recorded walk can never be scored as though the
@@ -623,15 +626,42 @@ class Perception:
             "synthesised": self.synthesised,
             "pan_deg": self.pan_deg,
             "tilt_deg": self.tilt_deg,
+            "tilt_known": self.tilt_known,
             "bearing_deg": self.bearing_deg,
             "match_margin": round(self.best.margin, 4) if self.best else None,
             "match_probability": (round(self.best.probability, 4)
                                   if self.best else None),
             "similarity": round(self.best.similarity, 4) if self.best else None,
             "label": self.best.detection.label if self.best else None,
+            # 3.359: the strongest crop's P even under the gate (an ABSENT
+            # frame keeps its crops but has no `best`), so a mission's
+            # debrief can say how close it came; None with no crop.
+            **_strongest(self.candidates),
             "candidates": len(self.candidates),
             "box_share": None if share is None else round(share, 3),
+            # 3.365: the best box in pixels and the frame's size, for the
+            # floor-contact range of a target under the lidar's plane.
+            "box": (None if self.best is None else
+                    [round(float(v), 1) for v in (self.best.detection.box.x1, self.best.detection.box.y1,
+                                                  self.best.detection.box.x2, self.best.detection.box.y2)]),
+            "image_size": (None if not self.image_size else
+                           [float(self.image_size[0]), float(self.image_size[1])]),
         }
+
+
+def _strongest(candidates) -> dict:
+    """3.359: `{"best_probability", "best_label"}` over the crops scored for
+    the target, None for both when there is none or a score will not read."""
+    try:
+        best = max((c for c in candidates if getattr(c, "for_target", True)),
+                   key=lambda c: float(c.probability), default=None)
+        if best is None:
+            return {"best_probability": None, "best_label": None}
+        p = float(best.probability)
+        return {"best_probability": round(p, 4) if math.isfinite(p) else None,
+                "best_label": best.detection.label}
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return {"best_probability": None, "best_label": None}
 
 
 class Detector(Protocol):
@@ -969,7 +999,9 @@ class PerceptionPipeline:
                               tilt_deg=float(frame.get("tilt_deg") or 0.0))
         self._busy_since = time.monotonic()
         try:
-            return self._perceive_counted(frame)
+            out = self._perceive_counted(frame)
+            out.tilt_known = frame.get("tilt_deg") is not None     # 3.365
+            return out
         finally:
             self._busy_since = None     # before the release: never read stale
             self._busy.release()

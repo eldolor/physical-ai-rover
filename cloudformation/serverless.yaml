@@ -99,11 +99,22 @@ Parameters:
       the only dataset this project has. Same reasoning as
       control/admin_server.py's require_secret docstring.
 
+  FleetAdminSecret:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: >
+      3.380.G/J: x-fleet-admin-secret for the fleet's admin routes (enrol,
+      revoke, forget). The owner's alone: it never goes on a board, and it
+      must differ from WalksSharedSecret. EMPTY OR SHORTER THAN 16 LEAVES
+      THOSE ROUTES CLOSED (503), never open.
+
 Conditions:
   HasEnvLabel: !Not [!Equals [!Ref EnvLabel, ""]]
   HasVisionSecret: !Not [!Equals [!Ref VisionSharedSecret, ""]]
   HasWalksSecret: !Not [!Equals [!Ref WalksSharedSecret, ""]]
   HasReplayVisionUrl: !Not [!Equals [!Ref ReplayVisionUrl, ""]]
+  HasFleetAdminSecret: !Not [!Equals [!Ref FleetAdminSecret, ""]]
 
 Resources:
 
@@ -199,6 +210,27 @@ Resources:
                 Resource:
                   - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*"
                   - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
+        # 3.380.J: the owner's forget reads every version of a rover's
+        # snapshots (a collected one keeps its bytes 90 days) and erases
+        # every version of what it forgets; retention lists the versions to
+        # do it. Under fleet/ only: the walks keep their versions, which is
+        # why the bucket has them.
+        - PolicyName: fleet-erase
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:ListBucketVersions]
+                Resource:
+                  Fn::ImportValue: !Sub "${RecordingsStackName}-BucketArn"
+                Condition:
+                  StringLike: {"s3:prefix": ["fleet/*"]}
+              - Effect: Allow
+                Action: [s3:GetObjectVersion, s3:DeleteObjectVersion]
+                Resource: !Sub
+                  - "${Arn}/fleet/*"
+                  - Arn:
+                      Fn::ImportValue: !Sub "${RecordingsStackName}-BucketArn"
 
   VisionFunction:
     Type: AWS::Lambda::Function
@@ -245,6 +277,47 @@ Resources:
           # -- the WALKS secret -- and the vision function answers 401.
           VISION_URL: !If [HasReplayVisionUrl, !Ref ReplayVisionUrl, !Ref "AWS::NoValue"]
           VISION_SHARED_SECRET: !If [HasVisionSecret, !Ref VisionSharedSecret, !Ref "AWS::NoValue"]
+          FLEET_ADMIN_SECRET: !If [HasFleetAdminSecret, !Ref FleetAdminSecret, !Ref "AWS::NoValue"]
+
+  # ------------------------------------------------------------- retention
+  # 3.380.J: the fleet's retention pass (control/fleet_retention.py). An
+  # EventBridge SCHEDULER schedule, not an EventBridge rule: a rule invokes
+  # Lambda through a resource-based policy, which does not grant invocation
+  # on this account (the header). The scheduler assumes its own role, which
+  # is identity-based, the path that works. Every 6 hours, each rover once a
+  # service date; no retry, since the next run picks up what one missed.
+  RetentionScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}
+      Policies:
+        - PolicyName: invoke-walks
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt WalksFunction.Arn
+
+  RetentionSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Description: 3.380.J fleet retention (control/fleet_retention.py)
+      ScheduleExpression: rate(6 hours)
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: ENABLED
+      Target:
+        Arn: !GetAtt WalksFunction.Arn
+        RoleArn: !GetAtt RetentionScheduleRole.Arn
+        Input: '{"picar": "fleet-retention"}'
+        RetryPolicy: {MaximumRetryAttempts: 0}
 
   # ------------------------------------------------------------ api gateway
 

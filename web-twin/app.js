@@ -37,6 +37,8 @@ import { state } from "./js/state.js";
 import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/connstatus.js";
 import { createFindReader, renderFindReading } from "./js/request.js";
 import { createLastSeen, lastSeenView } from "./js/last_seen.js";
+import { debriefView, curveSvg } from "./js/debrief.js";
+import { boardHealthView } from "./js/board_health.js";
 import { createReading, readingView } from "./js/reading.js";
 
 (function () {
@@ -3808,6 +3810,7 @@ import { createReading, readingView } from "./js/reading.js";
   document.getElementById("btn-rooms").onclick = openRooms;
   document.getElementById("saw-found").onclick = showSawFound;
   document.getElementById("saw-open").onclick = openSawList;
+  document.getElementById("debrief-toggle").onclick = function () { setDebriefOpen(!state.debriefOpen); };   // 3.359
   document.getElementById("saw-delete").onclick = deleteSaw;
   document.getElementById("saw-close").onclick = closeSaw;
   document.addEventListener("keydown", function (ev) {
@@ -4409,6 +4412,105 @@ import { createReading, readingView } from "./js/reading.js";
     const cls = BRAIN_OUTCOME_CLASS[r.outcome];
     return { text: words + ".", kind: cls === "safe" ? "found" : cls ? "warn" : "idle" };
   }
+  // ---------- 3.359: the end-of-mission debrief ----------
+  // Shown once a mission has ended and its status carries `debrief`. The
+  // saved copy (GET /mission/reports/{id}'s `debrief`) is for reading a past
+  // mission back; a brain restarted since reads idle, and shows none. Redrawn
+  // only when the debrief or the voice changes: it is read on every poll.
+  var DEBRIEF_COLOURS = {
+    driving: "var(--accent-safe)", turning: "var(--accent-primary)", navigating: "var(--accent-safe)",
+    waiting: "var(--text-dim)", blocked: "var(--accent-alert)", held_by_person: "var(--accent-warn)",
+    cooldown: "var(--accent-warn)", returning: "var(--accent-primary)", charging: "var(--accent-warn)",
+    other: "var(--border-strong)"
+  };
+
+  function debriefOf(status) {
+    return status && !status.running && status.debrief ? status.debrief : null;
+  }
+
+  function renderDebrief(status) {
+    var el = document.getElementById("debrief");
+    if (!el) return;
+    var d = debriefOf(status);
+    var key = d ? JSON.stringify([d.mission_id, d.headline, engineerMode()]) : null;
+    if (key === state.debriefKey) return;
+    state.debriefKey = key;
+    var view = d ? debriefView(d, t, escapeHtml, engineerMode()) : null;
+    el.hidden = !view;
+    if (!view) { state.debriefOpen = false; return; }
+    state.debriefFor = d;
+    document.getElementById("debrief-title").textContent = view.title;
+    var tiles = document.getElementById("debrief-tiles");
+    tiles.innerHTML = view.tiles.map(function (x) {
+      return '<div class="debrief-tile"><span class="k">' + escapeHtml(x.label) + '</span><span class="v">'
+        + escapeHtml(x.value) + "</span></div>";
+    }).join("");
+    document.getElementById("debrief-lines").innerHTML =
+      view.lines.map(function (l) { return "<li>" + l + "</li>"; }).join("");
+    var more = document.getElementById("debrief-more");
+    var parts = [];
+    if (view.misses.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.missesTitle")) + "</h4>" + view.misses.map(function (m, i) {
+        return '<p class="debrief-miss"><img hidden alt="" data-frame="' + escapeHtml(m.frame || "") + '">'
+          + "<span>" + m.text + "</span></p>";
+      }).join("") + "</div>");
+    }
+    if (view.calls.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.callsTitle")) + '</h4><table class="debrief-calls"><thead><tr>'
+        + ["headStep", "headWhy", "headLocal", "headCloud", "headFollowed"].map(function (k) {
+          return "<th>" + escapeHtml(t("debrief." + k)) + "</th>"; }).join("") + "</tr></thead><tbody>"
+        + view.calls.map(function (c) {
+          return "<tr><td>" + escapeHtml(c.step) + "</td><td>" + c.why + "</td><td>" + c.local + "</td><td>"
+            + c.cloud + "</td><td>" + escapeHtml(c.followed) + "</td></tr>"
+            + (c.reason ? '<tr><td></td><td class="reason" colspan="4">' + c.reason + "</td></tr>" : "");
+        }).join("") + "</tbody></table></div>");
+    }
+    if (view.time.length) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.timeTitle")) + '</h4><div class="debrief-bar">'
+        + view.time.map(function (b) {
+          return '<span style="width:' + (b.share * 100).toFixed(1) + "%;background:" + DEBRIEF_COLOURS[b.key]
+            + '"></span>'; }).join("") + '</div><ul class="debrief-legend">'
+        + view.time.map(function (b) {
+          return '<li><i style="background:' + DEBRIEF_COLOURS[b.key] + '"></i>' + escapeHtml(b.label) + " "
+            + escapeHtml(Math.round(b.s) + " s") + "</li>"; }).join("") + "</ul></div>");
+    }
+    if (view.curve) {
+      parts.push("<div><h4>" + escapeHtml(t("debrief.curveTitle")) + "</h4>" + curveSvg(view.curve, 300, 48) + "</div>");
+    }
+    if (view.notes.length) {
+      parts.push('<ul class="debrief-notes">' + view.notes.map(function (n) { return "<li>" + n + "</li>"; }).join("")
+        + "</ul>");
+    }
+    more.innerHTML = parts.join("");
+    setDebriefOpen(!!state.debriefOpen);
+  }
+
+  function setDebriefOpen(open) {
+    state.debriefOpen = open;
+    var more = document.getElementById("debrief-more");
+    var btn = document.getElementById("debrief-toggle");
+    more.hidden = !open;
+    btn.textContent = t(open ? "debrief.hide" : "debrief.details");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) loadDebriefFrames();
+  }
+
+  // The pictures the debrief cites, from the brain's report store; one that
+  // is not there (yet) stays hidden and is asked again on the next open.
+  function loadDebriefFrames() {
+    var d = state.debriefFor;
+    if (!d || !d.mission_id) return;
+    document.querySelectorAll("#debrief-more img[data-frame]").forEach(function (img) {
+      var name = img.getAttribute("data-frame");
+      if (!name || !img.hidden) return;
+      sawImage(d.mission_id, name).then(function (url) {
+        if (state.debriefFor !== d) return;
+        img.src = url;
+        img.hidden = false;
+      }, function () {});
+    });
+  }
+
   // ---------- 3.162: what the last mission saw ----------
   // After a mission ends, the brain's newest report (GET /mission/reports):
   // the frame its identity check judged, shown on the card (1 tap opens it,
@@ -4457,6 +4559,12 @@ import { createReading, readingView } from "./js/reading.js";
     var cache = state.sawCache || {};
     Object.keys(cache).forEach(function (k) { URL.revokeObjectURL(cache[k]); });
     state.sawCache = {};
+    // 3.359: the debrief's pictures used those URLs; hidden, they load again.
+    document.querySelectorAll("#debrief-more img[data-frame]").forEach(function (img) {
+      img.hidden = true;
+      img.removeAttribute("src");
+    });
+    if (state.debriefOpen) loadDebriefFrames();
     state.sawReport = null;
     state.sawListing = false;
     var el = document.getElementById("saw");
@@ -4633,6 +4741,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const card = missionCardText(state.lastBrainStatus);
+    renderDebrief(state.lastBrainStatus);   // 3.359
     loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
     loadSchedules(false);                // 3.163.B: at most every 20 s
     // Only on a change: the card is read on every poll.
@@ -5246,6 +5355,70 @@ import { createReading, readingView } from "./js/reading.js";
     showToast(t("brain.lost"), "err");
   }
 
+  // 3.366.D: the Board health card. Engineer mode only (the user,
+  // 2026-12-09), and only while a brain is connected: every 2 s while a
+  // mission or survey runs, every 10 s otherwise. One request at a time; a
+  // brain without the route (404) is not asked again for a minute.
+  const BOARD_MISSION_MS = 2000, BOARD_IDLE_MS = 10000, BOARD_MISSING_MS = 60000;
+  let boardNextAt = 0, boardInFlight = false;
+  function boardHealthCard() { return document.getElementById("board-health"); }
+  function hideBoardHealth() {
+    const card = boardHealthCard();
+    if (card) card.hidden = true;
+  }
+  function renderBoardHealth(m) {
+    const card = boardHealthCard();
+    if (!card) return;
+    const view = boardHealthView(m, t, escapeHtml);
+    if (!view) { card.hidden = true; return; }
+    card.hidden = false;
+    card.dataset.state = view.state;
+    document.getElementById("board-health-title").textContent = t("board.title");
+    document.getElementById("board-health-line").innerHTML = view.summary;
+    const head = "<tr><th></th><th>" + escapeHtml(t("board.colNow")) + "</th>"
+      + (view.inMission ? "<th>" + view.missionLabel + "</th>" : "")
+      + "<th>" + escapeHtml(t("board.colDay")) + "</th></tr>";
+    document.getElementById("board-health-body").innerHTML = view.groups.map(function (g) {
+      const rows = g.rows.map(function (r) {
+        return "<tr data-metric=\"" + r.name + "\"><td>" + r.label + "</td><td>" + r.now + "</td>"
+          + (view.inMission ? "<td>" + r.mission + "</td>" : "") + "<td>" + r.day + "</td></tr>";
+      }).join("");
+      return "<div class=\"board-health-group\" data-group=\"" + g.key + "\"><h4>"
+        + escapeHtml(t("board.group." + g.key)) + "</h4><table class=\"board-health-table\"><thead>"
+        + head + "</thead><tbody>" + rows + "</tbody></table></div>";
+    }).join("");
+  }
+  async function pollBoardHealth() {
+    if (!engineerMode() || !state.brainConnected || document.hidden) {
+      if (!state.brainConnected || !engineerMode()) hideBoardHealth();
+      return;
+    }
+    const now = Date.now();
+    if (boardInFlight || now < boardNextAt) return;
+    boardInFlight = true;
+    boardNextAt = now + (state.brainMissionRunning ? BOARD_MISSION_MS : BOARD_IDLE_MS);
+    const asked = state.brainUrl;
+    // Thermos: an answer that lands after a disconnect, a new brain or
+    // operator mode is dropped, never drawn.
+    const current = () => state.brainConnected && state.brainUrl === asked && engineerMode();
+    try {
+      const m = await brainApi("GET", "/metrics");
+      if (current()) renderBoardHealth(m); else hideBoardHealth();
+    } catch (e) {
+      if (!current()) hideBoardHealth();
+      else if (e.status === 404) { hideBoardHealth(); boardNextAt = Date.now() + BOARD_MISSING_MS; }
+      else if (!brainGone(e)) renderBoardHealth({ configured: true, stale: true, error: e.message });
+    } finally {
+      boardInFlight = false;
+    }
+  }
+  function startBoardHealth() {
+    if (state.boardHealthTimerId) return;
+    state.boardHealthTimerId = setInterval(pollBoardHealth, 500);
+  }
+  // A mission's start asks at once, not at the idle period's end.
+  function boardHealthSoon() { boardNextAt = 0; }
+
   function startBrainLiveness() {
     if (state.brainLivenessTimerId) return;
     state.brainLivenessTimerId = setInterval(async function () {
@@ -5304,6 +5477,7 @@ import { createReading, readingView } from "./js/reading.js";
 
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
+    if (state.brainMissionRunning && !wasRunning) boardHealthSoon();
     setBrainAsk(status.running && status.explore ? status.explore.ask : null);
     showRunningTarget(status);
     renderBrainStatus(status);
@@ -5768,6 +5942,30 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.364: the policy a Find starts under. The default is explore; a phone
+  // that never picked one falls back to the rule-based search only when the
+  // robot server itself answers 501 on GET /world/goal (its "this world
+  // takes no goals"). Anything else -- a 404 from a tunnel or a prefix, a
+  // ROS hiccup's 503, no answer within FIND_PROBE_MS, no robot connected --
+  // sends explore and leaves the decision to the brain.
+  const FIND_PROBE_MS = 2000;
+  async function findPolicy() {
+    if (state.brainPolicy !== "explore" || state.brainPolicyChosen || !state.serverUrl) {
+      return state.brainPolicy;
+    }
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, FIND_PROBE_MS);
+    try {
+      const res = await fetch(state.serverUrl + "/world/goal",
+                              { headers: authHeaders(), signal: ctl.signal });
+      return res.status === 501 ? "frontier" : "explore";     // said at the start's toast
+    } catch (e) {
+      return "explore";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function startBrainMissionWith(survey, typed, fields) {
     const target = survey ? null : fields.target_object;
     // A survey sends no drill: its picker is hidden, and may still hold one.
@@ -5799,15 +5997,26 @@ import { createReading, readingView } from "./js/reading.js";
     if (!survey) saveTargetToHistory(target);
     setButtonBusy(btn, true, "Starting\u2026");
     brainStartStopBusy = true;
+    const stops = state.personStops;
+    const policy = survey ? "explore" : await findPolicy();
+    if (state.personStops !== stops) {
+      // A STOP while the robot was asked: the start is cancelled (F2's rule).
+      brainStartStopBusy = false;
+      setButtonBusy(btn, false);
+      updateBrainControls();
+      showToast(t("mission.startCancelled"), "info");
+      return;
+    }
     const body = survey ? { job: "survey", policy: "explore" }
-      : Object.assign({}, fields, { fault: fault, policy: state.brainPolicy });
+      : Object.assign({}, fields, { fault: fault, policy: policy });
+    if (policy !== state.brainPolicy) delete body.room_hint;   // the rule-based search reads none
     // 3.88 A: sent only when switched on, and only for explore's search.
-    if (state.brainAsk && engineerMode() && (survey || state.brainPolicy === "explore")) body.explore_ask = true;
+    if (state.brainAsk && engineerMode() && (survey || policy === "explore")) body.explore_ask = true;
     // Sent only on the policy that reads them, and only when actually
     // picked: an absent field means "whatever the brain, and then the vision
     // service, defaults to". Sending null instead would be the same value
     // with a worse story about where it came from.
-    if (!survey && isCloudPolicy(state.brainPolicy)) {
+    if (!survey && isCloudPolicy(policy)) {
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
@@ -5822,8 +6031,10 @@ import { createReading, readingView } from "./js/reading.js";
       brainRunIsOurs = true;
       state.brainLogSignature = "";
       const drill = fault !== "none";
-      const key = survey ? "mission.surveyStarted" : drill ? "mission.drillStarted" : "mission.started";
-      showToast(t(key, {fault: fault}), drill ? "info" : "ok");
+      const fellBack = !survey && policy !== state.brainPolicy;      // 3.364
+      const key = survey ? "mission.surveyStarted" : drill ? "mission.drillStarted"
+        : fellBack ? "mission.noGoalsFallback" : "mission.started";
+      showToast(t(key, {fault: fault}), drill || fellBack ? "info" : "ok");
       startBrainPolling();
     } catch (e) {
       brainRunIsOurs = false;          // 3.201: nothing of ours is running
@@ -5925,6 +6136,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   document.getElementById("brain-policy").addEventListener("change", function () {
     state.brainPolicy = this.value;
+    state.brainPolicyChosen = true;
     prefSet(PREF.brainPolicy, this.value);
     renderFindBox();   // 3.176.C: whether the room is sent depends on it
     // The model and wording pickers live on the Guide tab and were
@@ -8817,6 +9029,20 @@ import { createReading, readingView } from "./js/reading.js";
       if (fpvShowingPlaceholder) renderFpvPlaceholder(fpvPlaceholderMessage);
     });
   } catch (e) { /* an old browser without addEventListener on MediaQueryList */ }
+  // 3.371: so does the page's own theme control.
+  window.addEventListener("vp-theme", function () {
+    if (fpvShowingPlaceholder) renderFpvPlaceholder(fpvPlaceholderMessage);
+  });
+
+
+  // 3.371: the Lab console, published at /lab on the deployed site. A twin
+  // a robot server served (its picar-robot-origin marker) cannot know where
+  // a Lab runs -- through the tunnel /lab is the robot's, and locally 8002
+  // may be the simulated body -- so the link is the deployed site's only.
+  (function () {
+    var a = document.getElementById("lab-link");
+    if (a && document.querySelector('meta[name="picar-robot-origin"]')) a.parentNode.style.display = "none";   // .btn-row is flex: [hidden] alone would lose
+  })();
   setEmptyState(document.getElementById("brain-log"), BRAIN_EMPTY[0], BRAIN_EMPTY[1]);
   setEmptyState(document.getElementById("log"), LOG_EMPTY[0], LOG_EMPTY[1]);
 
@@ -9272,11 +9498,15 @@ import { createReading, readingView } from "./js/reading.js";
   if (savedPolicy === "vision" || savedPolicy === "frontier" || savedPolicy === "tiered"
       || savedPolicy === "explore") {
     state.brainPolicy = savedPolicy;
+    state.brainPolicyChosen = true;
     brainPolicyEl.value = savedPolicy;
     // A remembered "vision" has to bring the Guide tab's pickers back with
     // it, or the panel names a model nobody can see or change.
     updateModelPickerRow();
   }
+  // 3.364: the dropdown shows the policy a Find will run, saved or default
+  // (its first option is not the default).
+  brainPolicyEl.value = state.brainPolicy;
   updateBrainControls();
   const recordToggleEl = document.getElementById("cfg-record-walk");
   state.recordWalk = prefGet(PREF.recordWalk) === "1";
@@ -9308,6 +9538,7 @@ import { createReading, readingView } from "./js/reading.js";
     connectBrain({ silent: true });
   }
   startBrainLiveness();
+  startBoardHealth();
   renderEnvBanner();
   renderEndpointNote();
 })();

@@ -136,11 +136,24 @@ required):
 | `ANY /metrics/{proxy+}` | walks | see below |
 | everything else | static bucket | default behaviour, `index.html` at `/` |
 
-**Metrics routes** (`x-app-secret` = the walks secret):
+**Metrics routes** (`x-app-secret` = the walks secret, except where a row
+names the rover token or the admin secret, 3.380.G):
 
 | Method, path | Request | Response |
 |---|---|---|
-| `POST /metrics/runs` | `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
+| `POST /metrics/runs` | Since 3.380.G a board posts with its rover token (`x-rover-token`) and the stored row adds `rover`; with no token the walks secret is taken until 3.380.E (`rover: null`), and a revoked or unknown token is 401. A row another rover stored is not replaced (409), nor by the walks secret; the check reads the held row first, and a read that fails is 503. `MetricsRun`: `run_id` (matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$`), `started_at`, `finished_at`, `git_revision`, `policy`, `config`, `outcome`, `cancelled_by` (`stop` or `dpad` when `outcome` is `cancelled`, else null; 3.76 C9 -- deploy the walks function before any brain sends it; a walks function that does not know the field (422, `extra_forbidden` on `cancelled_by`) gets the row again without it, so only the label is lost, never the run; a refused value is not retried), `steps`, `target_object`, `walk`, `stats` (the tier's stats verbatim; since `50b2293` `cloud_calls` includes one `arrival_confirmation` call per arrival the cloud decides, so a release comparison across that commit shows the step; since 3.80.C a clear local VLM answer, and since 3.98 a simulator arrival, make none). Extra fields are refused (422); a `run_id` that fails the pattern, or that the store refuses (`x..y`, 3.76 F7), is a 400 | `{stored, day}`. Stored in the walk store as container `metrics-YYYY-MM-DD` (one per UTC day, beside the walks), object `<run_id>.json` |
+| `POST /metrics/board-backup/presign` | 3.380.C, by content since 3.380.H: presigned PUTs for up to 100 blobs of the board's backup in one call. Behind the rover token (`x-rover-token`; the walks secret is refused, 401), and the rover is the token's: `{blobs: [{sha256, size}, ...]}`, 1 to 100 items (`MAX_BATCH`), each hash once a call; extra keys 422 at either level, a `board` or `rover` field included. `sha256` 64 lowercase hex; `size` an integer 0 to 5 GB (a string or a boolean 422). A store with no bucket (the local walk store) is 503, and so is a signing failure. | `{blobs: [...]}`, one answer a blob in the request's order: `{sha256, key, have: true}` when `fleet/<rover>/blobs/<sha256>` is held with that length and checksum (a `head_object` with `ChecksumMode`, 8 at a time); else `{sha256, key, url, expires_in: 900, headers}`: a SigV4 URL for that key whose signed headers include `content-length` and `x-amz-checksum-sha256`, so S3 refuses other bytes. Another rover's copy of the same bytes is never `have`. Signed by its own `s3v4` client: the default client in us-east-1 signs SigV2, which leaves the checksum in the query and drops the length |
+| `POST /metrics/board-backup/snapshot` | 3.380.H: record a manifest the rover already stored as a blob as its snapshot for the day. Rover token; `{sha256, size}` of the manifest blob, `size` 1 to 64 MB (`MAX_MANIFEST_GZ`), extra keys 422. The manifest is gzip, JSON lines: a header `{format: 1, git, unsent: {files, bytes}}` (`git` null or 7-64 lowercase hex), then one `[path, sha256, size, mtime_ns, mode]` a file (`path` by the presign path rule below, `mode` 0 to 0o7777), with a sixth element, exactly `"archived"`, for a file the board freed (3.380.F; its blob is checked and counted like any other). The service reads it as a stream with caps (a line 768 bytes, 512 MB unpacked, 1,000,000 files) and refuses with 422: bytes that are not the named hash and length, not gzip or cut short, a bad header or line, a path named twice, one hash with two sizes. Path rule: relative, at most 512 bytes, at least two segments (the root's label first), each `^[A-Za-z0-9_][A-Za-z0-9._+=@-]{0,254}$` without `..`, and no segment matching the secret rule (`backup_routes.SECRET_RE`). The hold check trusts the blobs the rover's latest snapshot names (checked when it was written; retention frees only blobs no kept snapshot names) and HEADs the rest, 8 at a time, up to 2,000 (`HEAD_LIMIT`); past that, with no readable previous snapshot, it lists `fleet/<rover>/blobs/` (one call a 1,000) and checks every hash. When the last full check (`full_check` in the pointer) is 7 days old (`FULL_CHECK_DAYS`) or dated ahead of today, it lists as well, so a blob lost some other way is found within a week; a listing that runs past 8 s (`FULL_CHECK_BUDGET_S`) gives way to the HEADs and the full check is tried the next day | `{date, key, files, bytes}`: `fleet/<rover>/snapshots/<YYYY-MM-DD>.json` (`{format, date, received_at, manifest_sha256, manifest_size, files, bytes, archived, unsent, git, full_check, forgotten}`; `archived` counts the files marked so, since 3.380.F; `forgotten` the rows dropped, since 3.380.J), dated by the service's UTC clock, never the board's; a second the same day replaces it. 409 `{detail, missing, count}` when the manifest, or a blob it names, is not under this rover's prefix with that size (at most 1,000 hashes shown), and nothing is written. A read, list or write that fails is 503 |
+| `GET /metrics/board-backup/snapshots`, `GET /metrics/fleet/snapshots?rover=` | 3.380.I (`control/fleet_routes.py`): the snapshot list a restore picks from. The first behind the rover token, its own rover only (a `rover` query parameter is ignored); the second behind the admin secret (a rover token 401), `rover` by the enrol rule (else 422). Each pointer is read with the registry's own client, 8 at a time (`fleet_retention.pointers`, then each object up to 64 KB); one that is not JSON, not dated as its key, or without a valid `manifest_sha256` and a `manifest_size` of 1 byte to 64 MB lists under `unreadable` and is never offered, as does a `.json` key there whose name is not a date. A store with no bucket, or a listing that fails, is 503 | `{rover, snapshots, unreadable}`, oldest first, each `{date, received_at, manifest_sha256, manifest_size, files, bytes, archived, unsent, git, forgotten, forgot_at}`. `Cache-Control: no-store` |
+| `POST /metrics/board-backup/fetch`, `POST /metrics/fleet/fetch` | 3.380.I: presigned GETs for a restore. Rover token `{blobs: [<sha256>, ...]}` (the token's rover), or admin secret `{rover, blobs}`; 1 to 100 hashes (`RESTORE_BATCH`), each 64 lowercase hex and once a call; extra keys 422 (a `rover` field on the rover route included). Nothing is read: a blob that is not there answers the GET with 404, and the board checks every byte against the hash it asked for. Signed by the same `s3v4` client as the presign route; a signing failure, or a store with no bucket, is 503 | `{rover, blobs}`, in the request's order, each `{sha256, key, url, expires_in: 900}`, `key` exactly `fleet/<rover>/blobs/<sha256>`. `Cache-Control: no-store` |
+| `POST /metrics/fleet/forget` | 3.380.J (`control/fleet_routes.py`, `control/fleet_retention.py`): the owner's forget, behind the admin secret as enrol is (a rover token or none 401, the secret unset 503). `{rover, paths, dry_run}`: 1 to 100 paths, each by the snapshot route's path rule after one trailing `/` is dropped; a path names that file or every file under it; extra keys 422. It reads every version the bucket keeps of the rover's snapshot pointers (a collected one keeps its bytes for the noncurrent rule's 90 days) and each one's manifest. A dry run writes nothing. A store with no bucket, or a read that fails, is 503 | `{rover, files, snapshots, older, bytes, dry_run}`: the (path, blob) pairs found, the current snapshots and the older pointer versions naming one. After a real forget also `{rewritten, forgotten, erased, freed, deleted, pending, error}` from the pass it runs; 202 with `pending: true` when the pass ran out of its 20 s (`FORGET_BUDGET_S`): the pairs are stored and the next scheduled pass finishes it. `Cache-Control: no-store` |
+| `POST /metrics/board-backup/status` | 3.380.K (`control/fleet_routes.py`): the board's status after a pass. Rover token; the rover is the token's. `BoardStatus`: `board` (a label, 64 characters), `at`, `counts` (any of `pending`, `sent`, `rejected`, `gone`, `archived` -> `{files, bytes}`, integers 0 or more), `last_ok`, `last_error` (400 characters), `snapshot` (`at`, `date` `YYYY-MM-DD`, `error`); the board's local `roots` stay on the board. Extra keys at any level 422, a `rover` field included; times finite. At most 16 KB (413); not JSON 400. A registry the service cannot write is 503 | `{stored}`: `fleet/<rover>/status.json` as `{rover, received_at, status}`, `received_at` by the service's clock; each post replaces the last. No rover reads it back |
+| `GET /metrics/fleet/rovers` | 3.380.K: the owner's fleet list, behind the admin secret (a rover token under any header, the walks secret or none 401; the secret unset 503). Every rover ever enrolled, read 16 at a time, five reads a rover: its record, `status.json`, J's `retention.json`, the listing of its snapshot pointers and the latest pointer. A read that fails, or an object that is not what it should be, names itself in the row's `errors` and the rest of the row still lists; past 10 s (`LIST_BUDGET_S`, inside the API's 30 s) no further read starts, and a row cut short keeps what it read with `unread: true`, nulls what it did not (never a zero that looks read) and names the skipped reads in `errors.budget`; a read already running gets 2 s more (`LIST_GRACE_S`) and is then left to finish on its daemon thread, its row `{rover, unread: true}`. Each call has its own 16 threads, so its queued reads never wait behind another call's; at most 64 fleet-list threads are alive at once across calls (`MAX_LIVE_THREADS`), hung ones included, so after four calls' worth of hung reads a later call finds no thread until the S3 client's own timeouts end them (since 3.380.M, 3 s to connect and 10 s a read, 3 tries in all: about 45 s at worst), and a row with no thread to read it lists `unread`. A rover listing that runs past both, finds no thread, or fails is 503, naming which; a stored number that is not finite lists as null; at most 1,000 rovers (`truncated`). A registry listing that fails is 503 | `{at, count, unread, truncated, rovers}`, each row `{rover, active, enrolled_at, revoked_at, last_backup: {snapshot_date, snapshot_at, sent_at}, pending, rejected, archived: {files, bytes, in_snapshot}, last_error, status, snapshot, retention, errors}`: `snapshot_date` and `snapshot_at` are the service's latest pointer, `sent_at` the board's `last_ok`; `pending`, `rejected` and `archived` the board's counts, `in_snapshot` the pointer's `archived` (3.380.F); `last_error` the board's, else its snapshot error; `retention` J's last pass or null. `Cache-Control: no-store` |
+| `GET /metrics/fleet/snapshot-files?rover=&date=&prefix=&archived=&offset=&limit=` | 3.380.L (`control/fleet_routes.py`): one page of a day's manifest for the Lab's Backups tab, behind the admin secret (a rover token, the walks secret or none 401; the secret unset 503). `rover` by the enrol rule, `date` `YYYY-MM-DD`, `prefix` at most 512 bytes, `offset` 0 to 10,000,000, `limit` 1 to 500 (`FILES_PAGE_MAX`), else 422; no pointer for that day 404. Reads the pointer, then its manifest blob (`fleet_retention.read_manifest`, checked against its hash, at most 64 MB) with the registry's own client, and streams it, stopping at the page's end; a whole read past 20 s (`FILES_BUDGET_S`) is 503. Entries keep the manifest's order; a row that is not the stored shape is skipped. A pointer that names no manifest, another day, or a manifest that is not stored is 503 | `{rover, date, manifest_sha256, files, archived, forgotten, offset, entries: [{path, size, mtime_ns, mode, archived}], next}`: `next` the next page's offset or null. The hash rides on every page, since a forget rewrites the day's manifest. `Cache-Control: no-store` |
+| `POST /metrics/fleet/enrol`, `POST /metrics/fleet/revoke` | 3.380.G (`control/fleet_routes.py`): behind the owner's admin secret (`x-fleet-admin-secret`, compared in constant time against `FLEET_ADMIN_SECRET`); unset, shorter than 16 characters or equal to the walks secret, 503, never open; a rover token or the walks secret is 401. `{rover}`, extra keys 422; `rover` 1-32 of `[a-z0-9-]`, starting with a letter or digit, and never `tokens` or `rovers` (else 422). Enrol deletes the rover's old token object, writes `fleet/rovers/<rover>.json` naming the new token's SHA-256, then `fleet/tokens/<sha256>.json` naming the rover, in that order, so a failure part way leaves no working token the owner was not given (run it again). A rover token is live only while both objects agree: the lookup reads the token's object, then the rover's record, and requires the record's hash to be this token's (two reads at any fleet size; one before the review, which let two enrols at once leave both tokens live). A stored object that is not a JSON object is damage and answers 503, never "absent". The token is `rvr_` and `secrets.token_urlsafe(32)`; only its hash is stored. Revoke deletes the token object and marks the record `revoked_at`. A registry the service cannot write is 503 | Enrol: `{rover, token}`, `Cache-Control: no-store`, the only time the token is shown. Revoke: `{rover, revoked: true}`; 404 a rover never enrolled |
+| `POST /metrics/hw-rollups` | 3.366.E: one closed hardware/software metrics rollup from the board (`tools/jetson/hw_rollup.py`), behind the rover token since 3.380.G (a registry that cannot be read is 503). With no token the walks secret is still taken until 3.380.E, stored with `rover: null`, so a walks deploy before the live board is enrolled keeps its rollups: `HwRollup` -- `schema` 1, `kind` `mission` or `day`, `id`, `part`, `job`, `start_wall`, `end_wall`, `rows`, `boot_ids`, `revisions`, `metrics` (name -> `unit`, `lo`, `lo_at`, `hi`, `hi_at`, `mean`, `n`), and optional (3.367.E) `source` (`logger` or `reconstructed`), `outcome` (40 characters) and `provenance` (an object), which the board leaves out and `tools/jetson/hw_backfill.py` sets on a rollup rebuilt from older logs. At most 64 KB (413); not JSON or not an object 400; extra fields or a wrong type 422; `part` 1-999, `lo`/`hi`/`mean` and their times finite (NaN or infinity 422). The id is made safe by the board's own rule (`safe_id` = `hw_rollup.safe_name`: other characters to `_`, `..` to `__`, an `x` before a first character that is not a letter or digit, at most 112, no trailing dot), so every id is stored; a store that fails is a 503. The stored row adds `rover`, the token's. Since 3.380.K a rover-token post goes to the rover's own container, so 100 rovers each keep a rollup of the same id; a walks-secret post (no rover) goes to the pre-fleet container, where a row a rover stored before K is not replaced (409). The check reads the object first; a store read that fails is 503. The board sets a 400, 409, 413 or 422 aside as `.rejected` and retries anything else, a 401 included, so a board enrolled late sends its outbox then. 3.367.G: `open: true` marks the logger's open day or mission so far, stored as `<name>.open.json` beside the closed copy's `<name>.json`, so no order of requests can put one over the other; a closed copy is stored without an `open` key. | `{stored}`. Container `metrics-hw-<kind>.<rover>` for a rover's post (3.380.K; a rover id never holds a `.`, so a container names one rover), the pre-fleet `metrics-hw-mission` or `metrics-hw-day` for the walks secret's (the `metrics-` prefix keeps all of them out of the walks listing), object `<safe id>[.pN].json`; a repeat replaces it |
+| `GET /metrics/hw-trends?days=&rover=&legacy=` | 3.367.A: the board's rollups read back for the Lab's Board health tab, behind the walks secret. `days` 1-90 (default 14, else 422): UTC days up to today. 3.380.K: with `rover` (a rover id, else 422), objects are listed in the rover's own containers (`metrics-hw-day.<rover>/`, `metrics-hw-mission.<rover>/`), plus the pre-fleet `metrics-hw-day/` and `metrics-hw-mission/` rows that name it, plus with `legacy=true` the pre-fleet rows that name no rover (the one board before the fleet); a name in both is read once, the rover's copy, because a day's parts are combined. With no `rover` the read is `jetson`'s with `legacy` (`LEGACY_ROVER`, the id 3.380.E enrols the one board under), whatever `legacy` says: before the enrol that is every pre-fleet row with no rover, as before the fleet, and a pre-fleet row a rover other than `jetson` stored (3.380.G's token posts, before K) shows only under its `rover`. Objects whose name starts with an earlier day are not fetched; the rest are read 16 at a time, with the 7 days before the window (`BASELINE_DAYS`: never listed, only rss_growth's look-back, so a flag does not depend on the window). A day rollup whose id is not `YYYYMMDD` is skipped. `control/hw_trends.py` answers: `days` and `missions` (a mission's `.pN` parts combined as one), `weeks` (ISO, UTC, built from the days), each with per metric `lo`/`lo_at`/`hi`/`hi_at`, a `mean` weighted by count, `n`, `rise` (a counter's growth, `hi - lo` summed over the parts whose low came no later than their high) and `resets` (parts whose counter went back, a robot server restart: left out of `rise`); a week cut by the window's start has `partial: true`; a day's parts (the logger's part 1 and a rebuilt stretch's `--day-part`, 900; the logger never reopens a day) are combined as one day, and a week or the window takes each day's `rise` and `resets` as combined, never `hi - lo` across parts, as a mission's are (3.367.F); an open copy is dropped where the closed copy of the same kind, id and part was read, and one not refreshed for 30 min (`OPEN_STALE_S`: a logger that stopped) keeps its data but is no longer open (`unfinished: true`); every period carries `open` (any part still being written, 3.367.G), `source` (`logger`, `reconstructed` or `mixed`, a rollup without the field being the logger's) and `outcome` (the last part's); `kpis` for the window (`KPIS`); `flags` (`FLAGS`: memory available under 500 MB, late wheel ticks rising, a throttle state above 0, tj at or above 80 C; and a service's RSS high more than 20% over its highest in the 7 calendar days before; each with its threshold's source). Combining never blends a percentile | `{days_asked, first_day, days, missions, weeks, kpis, flags, checks}` (`checks`, 3.367.H: every rule over the window's days and missions, its threshold and source, `worst` (lowest for a `<` rule, else highest) with its period, `checked` (for `rss_growth`, days with an RSS high and one in the 7 before: a first day is `no_data`, not `pass`), `failed` (`{mission, day}`: distinct periods) and `status` `pass`, `fail` or `no_data`; each label is built from its rule's threshold); 401 without the secret; 503 for a store that cannot be listed or read (any store error) |
+| `POST /metrics/hw-summary`, `GET /metrics/hw-summary?scope=&id=` | 3.367.C: the written analysis of one `mission`, `day` or `week`, on demand only (the user, 2026-12-10), behind the walks secret. POST `{scope, id, again}` (extra keys 422): the last 90 days (plus the baseline) are read as `hw-trends` reads them, the period, the one before it of its kind and its flags are put as compact JSON (`control/hw_summary.py` `build_input`: lows, highs, means, units and UTC times; no frames, walks or map; over 24 KB 413), and a saved summary of the same input (`input_sha`, sha256 of it) is returned with no call (`saved: true`); a saved one of other input is returned with `stale: true` and no call unless `again`. Otherwise a `pending` marker is written first (a second POST or a GET within 180 s, `PENDING_S`, gets 202 and no call), then one Bedrock Converse call is made on `BOARD_SUMMARY_MODEL_ID` (`config/models.json` `bedrock.routes.board_summary`, Claude Opus 5.5 since 3.367.I, the user's pick 2026-12-10: current, and the room route's id, confirmed on this account by real calls; `BEDROCK_BOARD_SUMMARY_MODEL_ID` overrides; it was the walks judge, Opus 4.5, before), `maxTokens` 700, one attempt (a client of its own with no retry, read timeout 60 s). The answer is saved to `metrics-hw-summary/<scope>-<safe id, 80>-<sha256 of the id, 12>.json` (the hash keeps "a b" and "a_b" apart; a file whose `id` differs is not read as this one's) before it is returned: `text`, `model_id`, `tokens`, `cost_usd` (`admin_prices`), `written_at`, `previous_id`, `flags`, `input_bytes` (UTF-8 bytes), `input_sha`. A failed call or save puts back what was there before the marker; a failed save after a paid call returns the text with `save_error`. Not gated on `WALK_JUDGE_ENABLED`: that switch turns on Evaluate's automatic judge scoring, and each summary is already a person's click through a confirm that names the cost (review of 3.367). A gateway timeout (30 s) loses nothing: the Lambda still saves it and GET reads it. GET never calls the model: 200 the saved one with `stale` (the period's input now hashed again; `null` if it cannot be read), 202 one being written, 404 none | POST: the summary and `saved`; 404 a period not in the last 90 days; 502 a failed call (nothing saved); 503 an unreadable store or no model configured |
 | `GET /metrics/summary?days=14` | `days` clamped to 1..90 | `{days, runs, count}`, newest first, rows whole, never aggregated. A store that cannot be listed is a 503 naming the error, never "no runs" (3.76 F12) |
 
 **Health routes** (unauthenticated on both servers):
@@ -180,7 +193,7 @@ exceptions (among them the two outbound secrets below).
 | `ROBOT_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py` | The brain calling the robot. Same value locally. Set but empty sends no secret (an exception to the empty-value rule, 3.273) |
 | `VISION_SHARED_SECRET` | `APP_SHARED_SECRET` | secret | `control/brain_server.py`, `control/admin_server.py` | The deployed vision service has its own secret; sending the local one would 401. `run.sh` sets it from `VISION_SECRET`, empty when there is none: the brain then sends no secret, never the local one (an exception to the empty-value rule, 3.273); the walks service's read treats empty as unset |
 | `WALKS_SHARED_SECRET` | empty | secret | `control/brain_server.py` (metrics fallback); `build.sh`'s printed deploy command | The walks and metrics secret. Reviewing walks is a separate privilege |
-| `METRICS_URL` / `METRICS_SECRET` | empty / empty | URL / secret | `control/brain_config.py` (overrides `brain.metrics_url` / `brain.metrics_secret`) | Empty disables shipping, so tests and laptops post nothing. `run.sh` points it at the vision URL with `WALKS_SECRET` |
+| `METRICS_URL` / `METRICS_SECRET` | empty / empty | URL / secret | `control/brain_config.py` (overrides `brain.metrics_url` / `brain.metrics_secret`) | Empty disables shipping, so tests and laptops post nothing. `run.sh` points it at the vision URL with the board's `ROVER_TOKEN` (3.380.G, read from `~/.vision-picar-rover-token`, mode 600, never exported itself; a file there whose last `ROVER_TOKEN=` line is not `rvr_` and 43 URL-safe characters stops `run.sh`), else, with no file, `WALKS_SECRET`; `control/metrics_client.py` sends a value starting `rvr_` as `x-rover-token`, anything else as `x-app-secret` |
 | `VISION_URL` | config `brain.vision_url` (empty) | URL | `control/brain_config.py`, `control/admin_server.py` | `run.sh` defaults it to a hard-coded literal: the distribution's address as it was when written, not read from the `SiteUrl` output (see Known gaps) |
 | `ROUTE_PREFIX` | empty | path | `robot/server.py`, `control/brain_server.py` | Lets two servers share one front door. The brain runs with `/brain` |
 | `PROXY_ROBOT_URL` / `PROXY_BRAIN_URL` / `PROXY_VISION_URL` | `http://127.0.0.1:8000` / `:8001` / a hard-coded literal, as `VISION_URL` | URL | `service/tunnel/proxy.py` | Upstreams of the fan-out |
@@ -191,7 +204,12 @@ exceptions (among them the two outbound secrets below).
 | `TUNNEL_LOG` | `~/.vision-picar-tunnel.log` | path | `service/tunnel/restart.sh` | Where `restart.sh` sends the detached `run.sh`'s output and says to look (`OK: ... (log: <path>)`). Only `restart.sh` reads it: a `run.sh` started by hand logs to the terminal. Not a spec of the log's content |
 | `PICAR_MEMLOCK`, `PICAR_MEMLOCK_WAIT_S` | unset; `0` | `0` / seconds | `robot/locked_serve.py` | 3.155: `PICAR_MEMLOCK=0` (exactly `0`) skips the robot server's `mlockall`, for a harness's planted check; anything else locks. `PICAR_MEMLOCK_WAIT_S` is how long the lock waits for an unlimited memlock limit to appear (a harness's `prlimit` after the spawn) before serving unlocked; a value that is not a number is ignored (waits 0) and the line says `wait_s_ignored`. `picar-stack.service` sets neither. One stderr line, `robot server memory lock: {json}`, says what happened. `tests/test_locked_serve_3155.py` |
 | `~/.vision-picar-local-secrets` | must exist (mode 600) | file | `run.sh`, `restart.sh` | `run.sh` refuses it, naming `chmod 600`, when group or others have any permission (Y19 S5; 400 passes; a symlink is judged by its target), and `restart.sh` says so before it stops the running stack. Holds `LOCAL_SECRET` (16 characters at least: `run.sh` refuses less) and `VISION_SECRET` (optional). Never in the repo |
-| `~/.vision-picar-serverless-secrets` | optional | file | `run.sh` | Holds `WALKS_SECRET` for metrics. When present, the same mode check as the local file (Y19 S5) |
+| `~/.vision-picar-serverless-secrets` | optional | file | `run.sh` | Holds `WALKS_SECRET` for metrics. When present, the same mode check as the local file (Y19 S5). Since 3.380.G `install_services.sh` refuses a board whose copy holds `WALKS_SECRET` |
+| `~/.vision-picar-rover-token` | optional (mode 600) | file | `tools/jetson/hw_metrics.py`, `tools/jetson/backup.py`, `install_services.sh`, `run.sh` | 3.380.G: `ROVER_TOKEN`, the board's one credential for the cloud, minted by `tools/fleet/fleet.py enrol`. Without it rollups wait in the outbox and backups stay `pending` |
+| `FLEET_ADMIN_SECRET` | unset (admin routes 503; also under 16 characters) | secret | `control/fleet_routes.py` on the walks function | 3.380.G: the owner's enrol, revoke and (3.380.J) forget. Never on a board; must differ from the walks secret. Set from the template's `FleetAdminSecret` parameter (`NoEcho`, empty by default, which leaves the variable unset) since 3.380.J |
+| Retention: `DAILY_DAYS`, `MONTHS`, `GRACE_DAYS` | 30, 12, 7 | days, months, days | `control/fleet_retention.py` | 3.380.J, decision 7: the snapshots of the last 30 service dates, the earliest of each of the 12 calendar months ending with today's, and the newest whatever its age; a blob no kept snapshot names is collected once 7 days old |
+| `RetentionSchedule` | `rate(6 hours)`, no retry | | `serverless.yaml` | 3.380.J: an EventBridge Scheduler schedule invoking the walks function with `{"picar": "fleet-retention"}`; each rover is passed once a service date inside `RUN_BUDGET_S` (600 s) |
+| `fleet-blobs-to-glacier-ir` | 90 | days | `recordings-s3.yaml` | 3.380.J, decision 8: objects under `fleet/` over 128 KB move to Glacier Instant Retrieval |
 | `NavigateModelId` | `us.anthropic.claude-opus-4-5-20251101-v1:0` | model id | `serverless.yaml` -> `BEDROCK_NAVIGATE_MODEL_ID` | Chosen by measurement; owned by cloud-vision. Keep in step with the code default |
 | `RoomModelId` | `us.anthropic.claude-opus-5-5` | model id | `serverless.yaml` -> `BEDROCK_ROOM_MODEL_ID` on the vision function | The model `/room` names a survey's rooms with (3.70 S2) and `/room-prior` asks a find's room prior with (3.190.C); owned by cloud-vision. Keep in step with `vision_core.py`'s `ROOM_MODEL_ID` default, for `NavigateModelId`'s reason: the variable wins over the code |
 | `VisionSharedSecret` / `WalksSharedSecret` | `""` | secret | `serverless.yaml` | Empty means the function runs with NO auth. `build.sh` says so |
@@ -354,7 +372,471 @@ systemd units from `tools/jetson/systemd/`, installed by
 robot server, brain and proxy, in simulator mode, `Restart=on-failure`) and
 `picar-ngrok`, and since 3.108 (2026-10-26) `picar-local-vlm`, enabled only
 where its `~/.vision-picar-local-vlm.env` exists (`tools/jetson/README.md`
-section 5).
+section 5), and since 3.366 `picar-metrics`.
+`picar-metrics` (`tools/jetson/hw_metrics.py`, the system `python3`, standard
+library only) writes one JSON row a second to `~/hw-metrics/hw-<UTC
+date>.jsonl`: every thermal zone (°C, `null` where the zone cannot be read),
+the INA3221 rails (mV, mA, mW), CPU busy and MHz per core, GPU load,
+`MemAvailable` and swap, the fan, the throttle-alert cooling devices, the
+robot server's whole `/health`, the brain's `/health` status, and with the
+board's `LOCAL_SECRET` the running mission's id from `/brain/mission/status`.
+A source or server that fails is its error string and the row is still
+written. A new file at UTC midnight and at each start; closed files are
+gzipped and the directory held under 2,048 MB, oldest closed file first,
+never the open one. It is its own unit, not part of `picar-stack`, so it
+writes while the stack is down, and it only reads (`Restart=always`,
+`Nice=10`, `OOMScoreAdjust=500`, `MemoryMax=200M`).
+Since 3.366.B the sysfs files each source reads (zone types, rail labels, the fan's and cooling devices' names, the GPU load file) are found once and found again every 60 s (`LAYOUT_EVERY_S`), at once after a name or a rail or fan value could not be read; values are read every row, so a new zone or rail can take up to 60 s to appear. Since 3.366.C each row also carries `procs`: CPU % (of one core) and RSS
+(MB) summed per service, matched by command line (`robot`, `brain`, `proxy`,
+`local_vlm`, `ngrok`, the logger as `metrics`) or, for the ROS container, by
+its `docker-<id>` cgroup; the classification is cached per pid for 60 s.
+`tools/jetson/hw_rollup.py` names about 40 metrics in a row (`temp.*`,
+`power.*`, `cpu.*`, `gpu.load`, `mem.*`, `fan.rpm`, `throttle.max`,
+`proc.<service>.cpu|rss`, `robot.wheel.*`, `robot.board.*`, `robot.lidar.*`,
+`robot.camera.age`, `robot.depth.*`, `robot.battery`, `brain.tick_age`,
+`mission.*`; a metric the row lacks is left out, never 0) and keeps, for
+each, the low and high water marks with their times, the mean and the count,
+in two rollups: one per mission or survey (by `mission_id`, closed when the
+brain answers with no mission, another id or `running: false`; a row where
+the brain did not answer or its status could not be read stays in the open
+mission, which closes only after 120 s of that, `UNKNOWN_CLOSE_S`) and one
+per UTC day. Closed rollups are written to
+`~/hw-metrics/rollups/<kind>-<id>[.pN].json` (the id made safe and at most
+112 characters, the same rule as the route's; a mission id reopened after a
+close is part 2, never a replacement) and copied
+to `~/hw-metrics/outbox/`; the open ones are saved to `~/hw-metrics/rollups/open.json`
+every 10 rows, so a restart carries on. Each row also replaces
+`~/hw-metrics/latest.json` atomically: the metrics now, their units, and
+both open rollups' marks. Since 3.367.G, every `OPEN_EVERY_S` (600 s of row time, the first a full period after start) the open day and mission are also written to the outbox as `open-<name>` with `open: true`, a name the closed copy never uses (so the outbox thread cannot send, set aside or delete a closed copy in a snapshot's place); closing removes the waiting snapshot, and no snapshot is written of a rollup after it closed; `rollups/` still holds closed copies only, which keeps part numbering. A counter's rise in a rollup is `hi - lo` while
+the robot server did not restart.
+`tools/jetson/hw_backfill.py` (3.367.E) writes rollups of the same format
+for runs from before the logger, off copies of what they left: a
+mission's `report.json` (start from its id, end and outcome from the
+report), the robot server's frame logs (`robot.link.wheel_queued`,
+`.wheel_delivered` (answered wheel commands, not repeats), `.stale_stops`,
+`.send_errors` (failed attempts, retries included) as one count each,
+n = 1, so `rise` is 0; `robot.link.cmd_rtt` (answered wheel commands) and
+`.rx_gap` as marks, a gap never spanning two files; `frame_coverage`
+counts only time within 2 s of a row), a `tegrastats` log as a day part (900 by default, local time
+`--tz`; RAM used is `mem.ram_used`, never `mem.available`) and readings by
+hand (`--spot`). Each carries `source: "reconstructed"` and a
+`provenance` of its inputs' sha256; each is checked against `HwRollup`
+before it is written. The first use: `docs/evaluations/board-bench/2026-12-09-backfill/`. Since 3.366.E the unit passes
+`--rollup-url` (the walks API's `POST /metrics/hw-rollups` through CloudFront).
+Since 3.380.G the logger sends with the rover's token, `ROVER_TOKEN` from
+`--rover-token` (`~/.vision-picar-rover-token` by default, mode 600). The
+unit no longer passes `--rollup-secrets` (3.380.H); `hw_metrics.py` still
+accepts it and never reads it.
+A thread sends the outbox every 5 s, deletes a file only
+once it was stored (and only the copy it sent), sets a 400/409/413/422 aside as `.rejected`, and backs off
+from 30 s to 30 min on any other failure. No AWS key is on the board.
+`tests/test_hw_metrics_3366.py`, `tests/test_hw_rollup_3366.py`.
+
+`picar-backup` (3.380, `tools/jetson/backup.py`, the system `python3`,
+standard library only) is the board's store-and-forward backup. Files stay
+where their writers put them; `~/board-backup/ledger.sqlite3` (WAL) holds a
+row a file: remote path, local path, size, `mtime_ns`, mode, SHA-256, state
+(`pending`, `sent`, `rejected`, `gone`, and since 3.380.F `archived`), the
+reason, tries and `sent_at`, and a `meta` table (the last snapshot). A
+ledger from before 3.380.H gains the `mode` column on open, and one from
+before 3.380.F `named_sha`, `named_first` and `archived_at`. A scan every 60 s walks the
+roots (`--root LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free,free=GLOB]`,
+more from `BACKUP_ROOTS`; an unknown option is refused): `recordings` (the repo's `recordings/`),
+`hw-metrics`, `logs` (`~/log-archive/`, the rotated service logs, dot-files
+sent as `_<name>`), `maps` (the `picar-maps` volume, bound read-only at
+`/srv/picar-maps` by the unit, since `/var/lib/docker` is root's), `config`
+(3.380.H: `/etc/systemd/system`, top-level names matching `picar-*` only, so
+the picar units and their drop-ins) and, when `picar-stack` sets
+`ROBOT_FRAME_LOG`, `frame-log` (a drop-in `install_services.sh` writes). A
+new or changed file is `pending`; one written in the last 30 s (`--settle`)
+waits for the next scan (a future mtime, after the clock was set back,
+counts as settled). A file the ledger knows that a scan no longer finds is
+`gone`, so it drops out of later manifests (an `archived` file is never
+called gone); a root that is not a directory
+at that scan (an unmounted volume), a directory that could not be read and
+an entry that could not be statted are skipped, never read as every file under them deleted. A file back with
+the same size and mtime keeps its hash. The ledger keeps each file's last
+stored version (`sent_sha`, `sent_size`, `sent_mtime_ns`, `sent_mode`) apart
+from the version waiting (a ledger from before H gains these columns in one
+transaction, reading them under the write lock, and an open fills any a
+cut-short migration left empty; an open with nothing to migrate takes no
+write lock), so a file changed since stays in the manifest as it was
+stored until the change is. Never
+sent: symlinks, FIFOs, sockets, dot-directories, dot-files outside a
+`dotfiles` root, names matching `secret`, `.env`, `.pem`, `.key`, `id_rsa`
+or `id_ed25519`, names the route's segment rule refuses, a file over 5 GB
+(`rejected`, one PUT's limit), and in a `nosecrets` root a file with a line
+that assigns a variable named like `*SECRET*`, `*TOKEN*`, `*PASSWORD*`,
+`*PASSWD*`, `*PASSPHRASE*`, `*API_KEY*`, `*PRIVATE_KEY*`, `*ACCESS_KEY*` or
+`*CREDENTIAL*` anywhere on it, or passes a flag named like one a value that
+is not a path (`--authtoken abc`; `--rover-token /home/...` passes)
+(`SECRET_TEXT_RE`; a name with any suffix counts, `TOKEN2=` and
+`SECRETKEY=` included; a flag value starting `/`, `~` or a systemd specifier
+and `/` (`%h/`) is a path;
+a line whose first character is `#` or `;` is a comment and skipped; the
+rule is searched a line at a time, a flag's name is bounded at 64
+characters, and a line over 4,096 bytes is refused, so a crafted line
+cannot make the search slow; `rejected` with that reason, decision 5). A directory whose
+name the route's segment rule refuses (`..` in it, a leading dot, a secret
+name) is never entered, and a root label must pass the same rule, so no
+manifest line can make the route refuse the day's snapshot. Files are opened with `O_NOFOLLOW |
+O_NONBLOCK` and checked regular by `fstat`, so a swap after the scan neither
+follows a link nor blocks on a pipe.
+
+Forwarding is by content (3.380.H). The uploader takes up to 100 pending
+files oldest first, hashes each (a hash taken before an outage is kept
+while the file's size and mtime hold), and asks `POST
+/metrics/board-backup/presign` once for their distinct hashes with the
+rover token (`--rover-token`, `ROVER_TOKEN` in
+`~/.vision-picar-rover-token`, mode 600; a value that is not `rvr_` and 43
+URL-safe characters is not sent). A `have` marks every file of that hash
+`sent` with no bytes moved; otherwise it PUTs one file of the hash at
+`--rate-mbps` (4 by default) and marks them all `sent` on S3's 200; a 4xx
+from S3 counts against the copy it sent only. No PUT
+starts after its URL has lived `expires_in` less 300 s, nor after the
+pass's budget once one PUT went: the rest stay `pending` and are asked
+again. A 422 from the route marks the batch `rejected` with the reason, as
+does a file the uploader cannot read; a 4xx from S3 counts a try and is
+`rejected` after 5 (`MAX_TRIES`). Every `rejected` file goes back to
+`pending` at each start and every 6 h (`REQUEUE_S`). Anything else (no
+network, a 400, 401 or 413 from the gateway, a 5xx, a truncated reply, an
+answer that leaves a hash unanswered, a timeout, no `ROVER_TOKEN`) backs the
+whole loop off, 5 s doubling to 10 min. A file deleted before it was sent
+is `gone`. The uploader never changes a local file and deletes one only
+when freeing it (below); a file the board deletes stays in S3.
+
+Snapshots (3.380.H). After every pass, backlog or not, the uploader checks
+whether a snapshot is due: none yet, 24 h by the board's clock since the
+last, or the clock set back before the last. It writes the manifest of
+every `sent` file (gzip with no timestamp, so an unchanged tree makes the
+same bytes and so the same blob; the header carries `git rev-parse HEAD` of
+`--worktree` and the count and bytes of files `pending` or `rejected`),
+stores it as a blob through the same presign route, then posts `POST
+/metrics/board-backup/snapshot`. A 409 puts every `sent` file of a missing hash
+back to `pending`, takes every file whose last stored version it names out
+of the manifest (a changed file waiting behind its next version included), and the snapshot waits until
+nothing is `pending` (or `REQUEUE_S`), so the day's snapshot never leaves
+those files out (a 409 that leaves nothing to wait for, a rejected or gone file's blob or
+only the manifest itself, waits 15 min); a 422 waits `REQUEUE_S`; an outage waits 15 min
+(`SNAPSHOT_RETRY_S`), so a check that outruns the gateway is not started
+every pass; a local failure (a full disk) waits 15 min too. None of
+them stops the uploader. A unit installed before 3.380.H still passes
+`--presign-url` and `--secrets`: both are accepted (the API is derived from
+the first, the second never read), with a warning to re-run the installer. `~/board-backup/status.json`
+(atomic) holds the counts and bytes per state, `last_ok`, `last_error` and
+`snapshot` (`at` by the board's clock, the service's `date`, the last
+`error`), and `post` (when the last status post landed and why the last
+one failed). Status (3.380.K): after every pass the uploader posts the same
+status (without `post` and `roots`, the local paths) to `POST /metrics/board-backup/status`, which keeps
+it as `fleet/<rover>/status.json` for the owner's fleet list
+(`GET /metrics/fleet/rovers`). An unchanged status (all but `at`) goes again
+only after 10 min (`STATUS_EVERY_S`); a changed one at once, except in an
+outage (below). A failed post
+(an outage, a 401, a 422) is kept in `post.error`, never stops a pass or
+changes a ledger row, and is tried on the next pass; when the pass failed
+too (an outage), only after 10 min, so a dead link does not add a timeout
+to every pass. A `--board` label over 64 characters is cut to 64 in the
+status, since the route would refuse every post. With no token nothing
+is posted. `/etc/logrotate.d/picar` (`tools/jetson/logrotate/picar`) rotates
+every unit's `append:` log daily (and past 50 MB at that run) into
+`~/log-archive/`, gzipped, `copytruncate`, nothing deleted.
+Freeing (3.380.F, decision 3). A root frees nothing unless it is marked
+`free` (the whole root) or `free=GLOB` (top-level names matching GLOB,
+repeatable); `picar-backup.service` marks none yet, so nothing frees on the
+board until 3.380.E names its roots with the user. The `maps` and `config`
+roots, and any `nosecrets` root, refuse `free` when the arguments are
+parsed. `NEVER_FREE` names the state the robot and the brain read back,
+which no `free` reaches: under `recordings`, `stairs/`, `nogo/`,
+`inventory/`, `room-names/`, `room-prior.json` and `schedules/`; a pass
+that skips any of them says so in the log. When a snapshot is recorded, the ledger notes the version
+each named row was named at (`named_sha`) and the service date it was first
+named at that version (`named_first`), and clears both on a row the
+manifest left out. A free pass follows, within 6 h of that snapshot by the
+board's clock (`FREE_WINDOW_S`) and at most 60 s of work a pass
+(`FREE_BUDGET_S`; the rest at the next pass, the same window). It frees a
+file only when its root frees it and its local path is under the root's
+current path; it is `sent` and unchanged since (`sha256`, size and mtime
+equal the stored version's); the latest snapshot named that version; 30
+days have passed since `sent_at` by the board's clock (`FREE_AFTER_S`) and
+since `named_first` by the service's dates up to the latest snapshot
+(`FREE_AFTER_DAYS`), so a board clock that jumps ahead frees nothing early;
+its directory lets the uploader unlink (`os.access`, so a read-only or
+root-owned directory is never hashed for nothing); its bytes hash to the
+stored blob once more; and the presign route answers `have` for that blob
+now (one call a batch of 100, before any hashing: the route HEADs each blob
+with its length and checksum, where the snapshot route trusts the last
+snapshot's names for up to a week). A blob not held keeps its file, which
+is set `pending` and sent again at once; no answer waits 15 min
+(`free_retry_at`) and a refusal ends the pass until the next snapshot. A 409 or
+422 on the snapshot ends any free pass still due. Other bytes behind the stored size and mtime are
+kept and set `pending`, so they go up as a new version. Rows are marked
+`archived` and committed a batch of up to 100 at a time before any unlink,
+so a crash between leaves files on the board that the ledger calls
+archived; the next scan calls each `sent` again. Each file's size and
+mtime are checked once more just before its unlink, and an unlink that
+fails, or a file written since it was hashed, puts the row back to `sent`
+with the reason. Every later manifest names an
+archived file with a sixth element, `"archived"`, at the SHA-256, size,
+mtime and mode it was stored with: `[path, sha256, size, mtime_ns, mode,
+"archived"]`, the sixth element exactly that string (a row without it is a
+file on the board). A restore (3.380.I) fetches an archived row only with
+`--archived`. The flag comes from `archived_at`, not the state, so a freed
+version stays marked while a newer file at its path waits to be stored. A freed file back on the board with that
+size and mtime (a restore with `--archived`) is `sent` again with `sent_at`,
+`named_sha` and `named_first` reset, so both clocks start again and it is
+kept another 30 days; one with other bytes is `pending`, and the manifest
+names the stored version until the new one is stored. If that newer file
+goes before it is sent, the row is `archived` again at the stored version
+(`archived_at` marks a row whose stored version was freed; a newer version
+stored clears it). A 409 naming an archived file's blob makes the row
+`gone`, since no copy is left to send (its owner forgot it, 3.380.J),
+unless a copy of the same bytes on the board is pending and sends the blob
+again: then the row stays `archived` and the snapshot's hold waits for that
+copy. Gone this way is for good: no later identical file brings the path back.
+Every file a 409 or the free pass sets `pending` for a lost blob keeps its
+hash, so a later 409 still counts it as a copy, but is marked `RESENT` so
+that it is hashed again before it goes up (a fresh hash ends the mark); a
+freed file whose blob was lost and that comes back to the board drops its
+old hash and `archived_at`, so it too is hashed first. While a copy sends
+the blob again, every freed version of that hash is kept and the snapshot
+holds for it, whatever its row's state. A ledger with `archived` rows from before
+`archived_at` existed gains it on open. With no root marked `free` the pass reads no rows. `status.json` counts `archived`
+files and bytes, counted by state (a freed version waiting behind a newer
+file counts under `pending`).
+`tests/test_board_backup_3380.py` (against the real walks app over HTTP on
+a fake S3), `tests/test_board_free_3380.py` (3.380.F, with a fake board
+clock and a fake service clock), `tests/test_backup_routes_3380.py`.
+
+Fleet identity (3.380.G). A board's one credential for the cloud is its
+rover token, in `~/.vision-picar-rover-token` (`ROVER_TOKEN=`, mode 600).
+The owner mints it on their own machine with `python3 -m tools.fleet.fleet
+--url <walks API> --secrets ~/.vision-picar-fleet-admin enrol <rover> --out
+FILE` (`tools/fleet/fleet.py`, standard library only): HTTPS only (plain
+HTTP only to this machine) and no redirect followed, so the admin secret
+goes only to `--url`; the secret read from a mode-600 file; the token
+written mode 600 beside the target and renamed into place; an existing
+`--out`, or a directory it cannot write in, refused before anything is
+minted; a write that fails after the mint prints the token rather than
+losing it. `revoke <rover>` ends a
+token at once. `install_services.sh` refuses a board that holds
+`WALKS_SECRET`, `WALKS_SHARED_SECRET` or `FLEET_ADMIN_SECRET` in any
+`~/.vision-picar-*` file, `picar-*` unit or unit drop-in (`PICAR_UNIT_DIR` points
+the suite at a stand-in), checks the token file is owner-only, and warns
+when there is none. `tests/test_fleet_identity_3380.py`.
+
+Retention and forget (3.380.J, `control/fleet_retention.py`). A pass over
+one rover lists its snapshot pointers and keeps the last 30 service dates,
+the earliest of each of the 12 calendar months ending with today's, the
+newest whatever its age (the snapshot route trusts the newest one's names,
+and a rover that stopped backing up keeps its last restore point), and any
+dated ahead of today. In order: (1) it deletes every other pointer, before
+any blob, so no pointer names a freed blob; (2) it reads every forget the
+owner stored for the rover and rewrites each kept manifest that names a
+forgotten pair without it (stored as a new blob with its checksum, the
+pointer moved to it and given `forgotten` and `forgot_at`); (3) it lists
+every version under `fleet/<rover>/blobs/` and, for each blob no kept
+pointer names (their manifests included), erases every version when it is
+a replaced manifest, or marked under `erase/`, or forgotten and stored
+before the newest snapshot (which does not name it), or forgotten, stored
+no later than the forget, and the forget 7 days old (a rover silent since,
+revoked or offline); otherwise, once 7 days old and stored before the newest
+snapshot, it deletes it with a delete marker, so the bucket's 90-day
+noncurrent rule keeps a mistaken collection recoverable. A blob stored
+after the newest snapshot waits however old it is (it may be in the next
+one), so a rover with no snapshot loses nothing. Before any delete the pass
+reads the pointers and the forgets again; if a snapshot was recorded, a
+pointer moved or a forget added since it began, it collects nothing and is
+not counted, and the next run passes the rover again. A forget list or a
+kept manifest that cannot be read stops (2) and (3) for that rover that
+day: nothing is freed while what it named is unknown. A key under
+`snapshots/` whose name is not a date stops (3) only (the snapshot route
+sorts the keys and may trust it); it is never deleted. A pointer is
+rewritten only after a fresh read shows it whole and unchanged, and the
+rewrite is a conditional put naming that read's ETag (`IfMatch`, 3.380.M):
+S3 refuses it (412 PreconditionFailed, 409 ConditionalRequestConflict, or
+404 NoSuchKey for a deleted key) when a snapshot or a delete landed since, the newer write stands, and the pass stops uncounted
+with "the snapshots or the forgets changed during the pass". A refusal is
+read back first: a retry refused because its first try S3 stored, its
+answer lost, finds its own pointer and carries on. A put whose every try
+timed out or failed otherwise is an error; the next pass finds the pointer
+rewritten (a try S3 stored) or still due (none stored), and either way the
+old manifest's erase mark is already written. Every other refusal (a 404
+for a bucket or an access point or with no code, a 409 for the bucket's
+state) is an error, not a race, and the read-back counts only NoSuchKey as
+a deleted pointer. The path makes no HEAD call, whose bare 404 carries no
+code. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
+written over; the old manifest is marked under `erase/` before the
+rewrite, so a pass that stops after it still has the next one erase it. A
+mark goes once a fresh read finds no version of its manifest. The check
+before the deletes compares each pointer whole, so the day's snapshot
+recorded again with the same manifest also stops the collection. Deletes go 1,000 a
+`DeleteObjects` call. The pass records itself in `fleet/<rover>/retention.json`.
+The scheduled run's client is `control/walk_store.py`'s bounded one (3 s to
+connect, 10 s a read, 3 tries in all), so a hung read ends inside the run.
+`run()` passes every enrolled rover (revoked ones too, whose backups are
+kept) not yet passed that service date, the longest unpassed first, until
+600 s; a pass cut short is not counted, so the next run takes it again.
+`service/lambda/walks_handler.py` sends the schedule's event to
+`run_scheduled()` with the walks bucket (`RECORDING_BUCKET`, which the handler already reads) and every other
+event to the app. Forget stores its pairs as `fleet/<rover>/forget/<id>-<part>.json`,
+`[SHA-256 of the path, SHA-256 of the bytes]` (the path itself is not
+kept), 4,000 a part (about 560 KB; a part is read whole up to 4 MB), with
+the forget's time; a part that fails deletes the parts already written,
+so a forget is stored whole or not at all (a snapshot recorded while the
+parts go up may already have applied the first ones). Its marks go up
+before its parts, and a failure in either deletes the marks and parts this
+call wrote, so a 503 leaves nothing behind. Once
+stored, an error in its pass answers 202 `pending` with the error, never
+a failure, since snapshots and the next pass apply it. Its scan of the pointer versions stops at 12 s
+(`FORGET_SCAN_S`) with a 503 before anything is stored. The marks are
+every manifest that named a pair, current or collected; then it runs the
+pass. The snapshot route reads the forgets on every snapshot and drops
+those pairs from the board's manifest, stores the rest as a new blob, names
+it in the pointer and marks the board's own for erasure; so a board whose
+ledger still holds a forgotten file, as an archived row or as a live file,
+never brings the pair back, and the board never gets a 409 for it. A new
+file at a forgotten path with other bytes is a new pair, backed up as
+usual. The walks role gains `s3:ListBucketVersions`, `s3:GetObjectVersion`
+and `s3:DeleteObjectVersion`, under `fleet/` only. `tests/test_fleet_retention_3380.py`.
+
+Restore (3.380.I, `tools/jetson/restore.py`, the system `python3`, standard
+library only). Run on the board as root; in place it refuses to start while
+`systemctl is-active` says `picar-stack` or `picar-backup` runs, while
+`docker ps` lists `picar-ros` or `picar-ros-<n>`, or when either command
+cannot answer (no `docker` at all counts as no container). It reads its
+roots, state directory, API and token file from the installed
+`picar-backup` unit and its drop-ins (`--unit`), translating a
+`BindReadOnlyPaths` destination back to its source, so `maps` restores into
+`/var/lib/docker/volumes/picar-maps/_data`; `--root`, `--state`, `--api`
+and `--rover-token` override. With the rover token it reads its own rover's
+snapshots; with `--admin --rover ID` any rover's, the admin secret from
+`FLEET_ADMIN_SECRET` or a prompt, never a file. In order: the snapshot list
+and the chosen pointer (`latest`, or `--snapshot YYYY-MM-DD`); the manifest
+blob, checked against the pointer's SHA-256 and size and then line by line
+by the snapshot route's rules (a pointer whose manifest is gone, which a
+forget's rewrite can leave for a moment, stops it before anything is
+written); then the plan: each entry maps to `<root path>/<rest>` (or
+`DIR/<label>/<rest>` with `--to`), and in a `dotfiles` root a last segment
+`_rest` maps back to `.rest`, since the uploader sent `.rest` that way; a
+name it could not have sent from that root (`_.`, `_`), or a top-level
+name outside the root's `only=` glob, is skipped and reported, so a manifest
+can never put a non-picar unit under `/etc/systemd/system`; so is a file a
+`nosecrets` root refuses (below). These rule skips stay `archived` in the
+rebuilt ledger with an empty local path, as entries with no root do, so
+later snapshots still name them and a restore never loses a cloud copy (the
+owner's forget removes one); they end the run with exit 2, never as a
+failure a rerun repeats. An entry under
+a label with no root on this board is not written. Every directory on
+a target's path is made real: a file or a symlink in the way is moved
+aside first, so no write follows a link inside a root (the root itself may
+be a link). Fetch: a target that is a regular file of the entry's size
+whose bytes hash to it is kept (its mode and mtime set); every other is
+fetched 100 hashes a call (`POST .../fetch`) and 4 at a time into
+`<root>/.restore-parts/` (a dot-directory, which the uploader never
+enters; a link or a file planted there is moved aside first, and a link
+there is never followed), with the batch's URLs asked for again, once for all threads, when they
+are past 600 s of their 900 (a refetch that fails falls back to the old
+URLs while they have 120 s left, asking again at most every 30 s, then
+fails the rest of that batch at once) (`URL_FRESH_S`: a batch can wait behind large
+files),
+checked against its size and SHA-256 as it streams, in a `nosecrets` root
+also skipped when a line assigns a secret (the uploader's own rule; a kept
+local copy is judged the same way and left in place), given
+its mode (never setuid or setgid: those bits are dropped), mtime and owner (as root: the owner of its nearest existing
+directory, so files under `/home/picar` stay the picar user's), flushed,
+and renamed into place; a target already there is moved aside just before
+the rename. A blob whose bytes miss (more or fewer bytes, another hash, a
+cut connection) is refused, its part deleted and its target left as it
+was; the run ends nonzero naming each path, before the aside and ledger
+phases, and a rerun finishes it. Aside (in place only): every file
+`backup.walk()` yields under each root that the snapshot does not name and
+could have named goes to `<state>/restore-aside-<UTC date>/<label>/<path>`
+(a name already there gains `.1`, `.2`); across file systems a copy, then
+each copied file and its directory flushed, then the original removed. A
+file the uploader refuses (over 5 GB, unreadable by the uploader's user,
+the unit's `User=` (an empty one is root, a number a uid even with no
+passwd entry) or else the
+state directory's owner, judged by the mode
+bits of the file and of every directory down to it from the root, since the
+restore itself runs as root and ACLs are not read, or a `nosecrets` file holding a secret, such
+as a unit with its token) is never in a manifest, so it is no extra and
+stays; only a `nosecrets` root's extras are read to decide it; nor is a
+local file at an `archived` entry's path. Nothing a restore finds is deleted;
+only its own parts are. Ledger: written to `ledger.sqlite3.restore`, in
+`DELETE` journal mode, chowned to the state directory's owner, then the
+old ledger and its WAL files are moved aside and the new one renamed into
+place, each row's local path as the uploader's scan names it (the unit's
+own root path, `/srv/picar-maps/...` for the map volume, not the host path
+the restore wrote to; a `--root` whose path is the unit's translated one
+keeps that mapping). Each written or kept file is `sent` with `sent_at` the restore's
+time and no `named_*`, so freeing waits 30 days by both clocks; an
+`archived` entry not fetched stays `archived`; an entry with no root here
+is `archived` with an empty local path, so the next manifest still names
+it. The uploader's first pass after a restore finds every file unchanged,
+presigns nothing for them, and records a snapshot at once (no
+`snapshot_at`). `latest` refuses, asking for `--snapshot`, when a newer
+dated pointer could not be read (a stray key whose name is no date never counts) (a throttled read must never mean an older day)
+or when it names no files while an earlier one names some (a board that
+backed up empty). `--to DIR`: DIR must be empty, or hold the marker
+`.restore-snapshot.json` of a cut-short run of the same snapshot; no root,
+aside directory or ledger is touched, and the marker goes at the end. The
+state directory and `--to` may not be under a root. The report names the
+manifest's git revision and whether the worktree's matches; it checks out
+nothing. Exit 0 done, 1 stopped or not finished, 2 done with entries that
+have no root here.
+
+The Backups tab (3.380.L, `control/backups_lab.js`, a tab of
+`control/lab.html`) is the owner's view of all this, read through the fleet
+routes with the admin secret: the fleet list (`GET /metrics/fleet/rovers`),
+a rover's days (`GET /metrics/fleet/snapshots`), a day's files
+(`GET /metrics/fleet/snapshot-files`, 200 a page, by prefix and by
+`archived`), enrol, revoke and forget. The admin secret is typed into the
+tab and held in one script variable: never in storage, a cookie or a URL,
+sent only as `x-fleet-admin-secret`, and a reload forgets it. The walks
+secret typed there is refused before anything is sent, and the tab never
+sends `x-app-secret`. Every string from a row or a manifest (a board label,
+a last error, a path) goes in by `textContent`. Enrol shows the token once
+in a dialog that Done or Escape empties; re-enrolling an active rover and
+revoking each need the rover id typed exactly; so does enrolling a rover
+whose record the list could not read, or one missing from a cut list, and
+such a row reads "not read", never revoked. Forget asks a dry run first,
+then needs `<rover> <path>` typed exactly, then reloads the day. A restore
+never runs from the tab, and it calls no fetch route: it writes out the
+command for the picked day, `sudo python3 -m tools.jetson.restore
+--snapshot <date>`, with `--archived` when ticked, `--admin --rover
+<rover>` for another rover's board, and with a check directory `python3 -m
+tools.jetson.restore --snapshot <date> --to <dir>` (no sudo, as the
+runbook's check; every argument shell-quoted, and a directory starting
+with `-` given as `./-...` so argparse never reads it as an option; a rover
+id and a date cannot start with `-`). More sends the
+filter that made the list; a new filter hides it and drops a page still
+out, until the fresh read. Use tries a secret on its own fleet list and
+keeps it only when the service accepts it. Fleet reads run one at a time
+(Use, Refresh, and the reads after an enrol, a revoke or a forget), so no
+answer is overtaken and a Refresh pressed during a Use goes out with the
+secret that Use settled; every call ends after 35 s (`BACKUPS_API_TIMEOUT_MS`
+for a test), body included, so a stalled read frees the queue. A write
+whose outcome is unknown (no answer in time, a failed or cut connection, an
+answer it cannot read, an enrol answer with no token, or any 5xx, the
+service's own included: enrol and revoke delete the old token before the
+write that can fail) puts a warning under Rovers, outside the rover and day
+panels, one per write, each with its own Dismiss; only that write
+succeeding (an enrol or a revoke that worked settles both of that rover's
+token warnings), or its Dismiss, takes it away, never a read or another
+write. Only a 4xx is a write that did not run, and the forget route's own
+503s that come before anything is stored (no S3 store; the scan ran out,
+"nothing was stored"). A 200 whose answer cannot be read, or is not an
+object, is a failure for a read and an unknown outcome for a write. An enrol warning says to
+enrol the rover again to get a token, since one that ran revoked the old
+token behind a new one nobody saw; a revoke says to refresh; a forget says
+to pick the day again in a minute. Nothing is read again by itself. One
+Refresh waits at most, and a failed read keeps the secret in use and the
+list drawn and says so, never "Not connected". A row whose status read failed or was cut reads "status not read",
+never "never posted". A manifest's `archived` mark
+does not say why: a file the board freed and an entry a restore's root rules
+skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived
+entry beside forget under that one name.
+
 The rest is not built. `PLAN-brain-relocation.md` B5 lists what the units
 must cover: the robot server first, and the ROS
 container started only after `GET /wheels` reports `usable: true` (the
@@ -441,9 +923,16 @@ platform domain's procedure (`tools/jetson/README.md`).
 | `tests/test_serverless_routes.py` | Every public route crosses both the CloudFront behaviour and the API Gateway route to the right function; the vision zip's flat layout imports (7 tests) |
 | `tests/test_static_assets.py` | Every file `web-twin/index.html` and `control/lab.html` reference is in `service/static/assets.json` (the Lab page is both consoles since 3.132 Stage 4), plus the PWA manifest's icons, the manifest's keys and cache policies, and that `sync.sh` reads the same manifest; since 3.310 the twin's references are versioned, the Lab's stay at the root, and the PWA manifest names its start and icons by absolute path |
 | `tests/test_plan_section.py` | the parallel-sessions tooling. 3.319: in temp git repos with dev's `.gitattributes` (`merge=union` on the section index), a stacked rebase leaves duplicate rows; `plan_section.refresh_index()` (run by `ready`) regenerates and commits just the index, so it equals a fresh `index`; the push gate's `refuse_stale_index()` refuses a committed index that `index` would change |
+| `tests/test_plan_categories_3362.py` | 3.362: every section file names one of the 13 categories (`plan_section.CATEGORIES`) in a `*Category: <name>.*` line, so a section without one fails the docs-only gate too; the index's grouped table lists every section once under its category, with no count in any heading so two sections landing at once still rebase to a fresh index under `merge=union`; `board --category` lists exactly one category's steps, claimed ones included, and says how many rows with no category it hid (`--category uncategorised` lists them); the tree and a commit parse a category line alike, whatever its line endings; `new` refuses an unknown category before reserving a number |
+| `tests/test_plan_owners_3372.py` | 3.372: every section with an open Steps row names an owner scope for each such row (`*Owner: <scope>.*`, or `*Owner: <scope>; 3.N.X <scope>.*` for a few steps), and every owner has a scope file in `docs/handoffs/orchestrators/`; each scope file's header (`scope`, `kind`, `session`, `handoff`, `slots`, `running`, `paused`, `updated`) parses and names its own file; the table in `docs/handoffs/ORCHESTRATORS.md` equals what `plan_section.py scopes` generates; `board --owner` lists exactly one scope's rows, claimed ones included, says how many rows had no owner, and refuses an unknown scope; owner lines carry over the 2026-12-10 per-owner lists |
 | `tests/test_release_version.py` | 3.310: `VERSION` is one CalVer line; both servers' `/health` report it as `identity.version`, `unknown` without a file (the server still starts); `control.health` prints it and never fails on it; `sync.sh`, run in a throwaway git repo against a fake `aws`, puts the whole prefix (immutable) before any root key and the `<base>`d root `index.html` last, writes disjoint prefixes for two commits, and puts nothing on a modified or untracked twin file or a bad `VERSION` |
 | `tests/test_ui_versioned_prefix.py` | 3.310: the staged bucket layout, behind a static server, loads the twin at 390 px against a real robot server: every asset 200 from the prefix, none from the root or an older (poisoned) prefix, no page error |
 | `tests/test_board_lock.py` | 3.93: a second hold is refused with the owner's line, by hand or by the tool; the lock frees on SIGKILL, on a silent heartbeat and at `--max`; the board-side check refuses a missing, wrong or expired token; review fixes: unreachable is not busy, SIGTERM ends the command first, a waiting or abandoned `hold` never takes the board later, a reused pid is not a hold, a bench keeps the board on its own, after its session's hold ends and against a waiting session, an orphan of the bench holds nothing, a Ctrl-C or SIGTERM reaches the command once and the hold outlasts its teardown, `run` never leaves its group, `release` reports a keeper that did not stop (30 tests, ~70 s, a local shell for ssh; on `SLOW_FILES`) |
+| `tests/test_fleet_retention_3380.py` | 3.380.J, criteria 12 and 15 on a fake bucket with versions and ages and the real walks app: 400 daily snapshots keep exactly the reference set each day and never free a named blob; an unnamed blob waits 7 days; a rover silent from day 100 keeps its newest to day 500; an unreadable kept manifest frees nothing; 100 rovers, each pass writing under its own prefix only, a cut run resuming; the schedule's event reaches retention and both templates carry J's changes; forget, with the board's uploader over HTTP, erases a mission from every snapshot and every version, keeps a shared blob and a live copy, and stays forgotten through 10 more snapshots; a forget cut short is finished by the next pass |
+| `tests/test_pre_e_fixes_3380.py` | 3.380.M, on J's versioned fake S3 (an ETag on every read, `IfMatch` refused as S3 refuses it) and the real walks app: every pointer rewrite is a put conditional on the ETag of the read it compared; a snapshot recorded, or the pointer deleted, at the rewrite stands and the pass frees nothing, and the next pass finishes the forget; a read with no ETag rewrites nothing. walk_store's client, the signing client and the scheduled retention client carry 3 s, 10 s and 3 tries; a silent endpoint ends a read after 3 connections (`timing`). Seven snapshots list whole on a 2-key page through both list routes, and retention keeps the same set there; both fetch routes only sign |
+| `tests/test_board_restore_3380.py` | 3.380.I, criteria 8, 9, 10's restore and 13: `restore.py` against the real walks app on H's fake S3 serving presigned GETs, with the uploader making the snapshots. A 2,000-file board over seven roots wiped and restored identical (bytes, mtimes, modes), extras moved aside, dot-files back as dot-files, and the next pass sending nothing; `--to`; three days restored in any order; a freed file back only with `--archived` and kept 30 more days; 100 rovers' isolation and rover 17 restored onto a new board by the admin secret, then backing up on a fresh token; 20 SIGKILLs at random times plus 10 aimed at the aside and ledger phases, never a partial target or a lost file; refused blobs; forgotten files; the service guard and the unit's roots |
+| `tests/test_admin_console_3380.py` | 3.380.L, on the real walks app over a live uvicorn with J's versioned fake S3 and snapshots from the real uploader, in Chromium at 390 px with no route stubbed: the fleet list with markup in a status post's free text shown as text; days oldest first with an unreadable one never offered; a day's files paged through `More`; the restore command for each option; enrol's token shown once and gone after Done; revoke and forget only after the exact words, forget after a dry run, and the forgotten paths gone from every day; the admin secret in no storage, URL or other header; no fetch route and no unconfirmed write; no sideways scroll. The route: every page of a 10,000-entry manifest gives each entry once in order, a 500-entry page of 500-byte paths under 1 MB, its refusals |
+| `tests/test_fleet_status_3380.py` | 3.380.K, on a fake S3 and the real walks app: the board's uploader over HTTP posts its status after a pass, again only on a change or after 10 min, and a failed post (an outage, a 422, a revoked token) never stops a pass; the fleet list over 100 rovers matches what each posted and recorded, with J's retention state where it exists, in at most 5 store calls a rover plus one listing; a rover that never posted, damaged objects and a spent budget list without a 500; criterion 10's status half (100 hostile posts 422, 300 fleet-list calls with rover tokens 401, revoked and re-enrolled rovers, the rover-token-free GET route set pinned); 100 rovers each keep their own day and mission rollups, and the pre-fleet rollups read as before and merge for their rover |
 | `tests/test_alb_routes.py` | The same check against the deleted ECS templates. History, still green |
 | `tests/test_tunnel_proxy.py` | The proxy's prefix routing and header handling, no network (8 tests) |
 | `tests/test_health.py` | Non-zero exit when either half is unreachable or broken, and the verdict's silence for a parked robot, an idle robot and a recorded veto (19 tests) |
@@ -470,6 +959,210 @@ The open design questions (B5, CORS on the serverless stack, replay as a
 job, map backup, M11 rollback) are in the
 [architecture spec's open questions](../../operations/ARCHITECTURE.md#open-questions)
 and are not repeated here. These are the implementation gaps:
+
+- **Fleet identity is half built (3.380.G).** The uploader and both units
+  are on the rover token since 3.380.H, and each rover's rollups are in its
+  own containers since 3.380.K. A read naming no rover (the Board health
+  tab, the written summaries) is `jetson`'s with the pre-fleet rows
+  (`LEGACY_ROVER`), so the one board shows across its enrol; another rover's
+  rollups show only with `rover`, and a summary's saved name carries no
+  rover, so summaries of a second rover wait for 3.380.L. The default rover is
+  hard-coded (`LEGACY_ROVER = "jetson"`): 3.380.L passes `rover`
+  explicitly, and 3.380.E confirms the board is enrolled as exactly
+  `jetson`. Until it posts with its token, a no-rover read is byte-identical
+  to the read before K (pinned); a pre-fleet row a rover other than
+  `jetson` stored (3.380.G, never deployed) shows only under its `rover`. A mission metrics row (`POST /metrics/runs`) still
+  shares one container a day across rovers, with G's 409 on a shared id;
+  its ids carry the mission's start to the microsecond. The pre-fleet 409
+  check reads, then writes. The rollup and mission metrics posts take the walks secret as well
+  until 3.380.E, which drops it after the walks deploy and the board's enrol.
+  A mission row has no outbox: one refused (a revoked token, or a token
+  file copied before the walks deploy) is lost, with a warning in the
+  brain's log, as any row the service refuses has always been. The deployed
+  stack has no `FleetAdminSecret` until 3.380.E deploys J's template, so the
+  deployed admin routes answer 503 until then; `service/lambda/build.sh`'s
+  printed deploy command does not name the parameter yet. The admin routes have
+  no lockout; the secret's length and API Gateway's throttle are the guard.
+  The fleet list's `status` is the board's own word, posted with its token;
+  `last_backup.snapshot_date` and `snapshot_at` are the service's. A board
+  whose token was revoked cannot post why it stopped: the list shows the
+  record's `revoked_at` and the last status it posted. Its free text
+  (`last_error`, `board`, the snapshot error) reaches the list as the rover
+  wrote it, capped; 3.380.L's console must escape it. A rover read with
+  `legacy` fetches every pre-fleet object in the window to sort them by
+  `rover`. A status post every
+  pass during a backlog is one walks invocation a minute a rover.
+- **The board backup keeps everything on the board too (3.380).** Freeing
+  is built (3.380.F) but no root of `picar-backup.service` is marked `free`,
+  so nothing frees on the board until a unit change names the roots.
+  Nothing in S3 is collected until 3.380.E deploys J's templates and code. An archived file
+  lives in S3 only while some manifest names it: a ledger lost and rebuilt
+  by a scan alone forgets its archived rows; `restore.py` (3.380.I)
+  rebuilds them from the manifest, and writes each file it fetches at the
+  mtime it was stored with. A writer that changes a file between the free
+  pass's last `lstat` and its unlink, or keeps the size and mtime, loses
+  that change; a file 30 days unchanged makes that unlikely, not
+  impossible. Freeing leaves empty
+  directories in place. A writer holding a file open for 30 days that
+  writes after the unlink writes to a deleted inode, and that data is lost;
+  so is a file renamed over the path between the last `lstat` and the
+  unlink. 3.380.E checks that no service keeps such a handle in a root it
+  marks `free`. `NEVER_FREE` and the refusal of `free` go by root label
+  and top-level name: a root labelled otherwise, or a store moved by its
+  environment variable (`INVENTORY_DIR`, `SCHEDULE_DIR` and the like), is
+  not protected, so 3.380.E names the roots with that in mind. A lost blob
+  found by the free pass while a copy is pending can make the next
+  snapshot a 409 until the copy is stored (a stall, never a loss). A
+  forgotten file's ledger rows stay on the board (3.380.J reaches the
+  ledger only through the snapshot route's filter): every manifest still
+  names them and the route drops them each day. A forgotten file still on
+  the board goes up again when the free pass finds its blob gone, at most
+  once each 30 days, named by no snapshot and erased by the next pass; it
+  is never freed on the board.
+  A freed file whose blob is lost while the only copy of its bytes on the
+  board is `rejected`, or a copy whose bytes changed under the same size
+  and mtime, leaves the manifest for good although the copy may store the
+  blob later; that takes a lost blob and a refused copy together. An
+  archived row kept for a pending copy holds each snapshot (up to 6 h at a
+  time) until the copy is stored or rejected, so a large copy on a slow
+  link delays the day's snapshot and freeing by its upload time. The 60 s budget is checked before each file is
+  hashed, so one large recording can hold the uploader's loop past it
+  (a 5 GB file at 50 MB/s, about 100 s, once a day at most). The snapshot route
+  lists all of a rover's blobs, one S3 call a 1,000, inside API Gateway's
+  30 s, on a rover's first snapshot and whenever more than 2,000 blobs are
+  new since its last; how many fit is not measured, and past that the
+  check wants a job. A blob deleted from S3 by anything but retention is not
+  noticed while a kept snapshot names it until the weekly full check, up to
+  7 days; on a rover whose listing takes over 8 s the full check never
+  completes and such a blob is not noticed until a restore reads it
+  (3.380.I).
+  Retention and forget (3.380.J) take no lock against a snapshot. A
+  snapshot recorded in the seconds between a pass's reading of the pointers
+  and its deletes can name a blob the pass collects; the board's free pass
+  asks for `have` before any unlink, and the weekly full check finds it, so
+  it is sent again. A snapshot recorded between a pass's fresh read of a
+  pointer and its rewrite is no longer written over: the rewrite is a
+  conditional put on that read's ETag (3.380.M). It needs a botocore that
+  knows `IfMatch` on `PutObject` (1.44.23 here); the walks Lambda takes
+  botocore from the python3.12 runtime, whose version is not read here: an
+  older one fails the rewrite as a parameter error, so the pass stops
+  uncounted and frees nothing, and E reads the first `fleet_retention` log
+  line. The pass's own pointer reads before the rewrite still take any 404,
+  NoSuchBucket included, as a pointer deleted (J's code, kept): a pointer
+  so read is skipped, its names not counted as referenced, and the
+  pre-delete check finds the listing changed, so nothing is freed; the
+  error then reads as a race, not the bucket. A 409 read back while our own first try is still being committed
+  reads the old pointer: the pass stops as a lost race and the rewrite
+  lands uncounted; the next pass finds it done. The old manifest's erase mark is written before the conditional
+  put, so a lost race leaves it; it erases nothing while a pointer names
+  that manifest. Two S3 clients the walks service builds keep botocore's
+  defaults (60 s, 60 s, legacy retries): `control/evaluation_shelf.py`'s and
+  `control/inventory_store.py`'s (the brain's), outside 3.380.M's Touches.
+  The 10 s read timeout is also a send timeout on a put: from the walks
+  Lambda that never stalls; a walk store used over a slow uplink would see
+  a stalled put fail and retry. The pass reads the pointers and forgets again before
+  its deletes, which narrows that to the moment between that check and the
+  deletes. Two passes at once on one rover (a forget beside the schedule)
+  can each write a pointer the other moved; the check stops the one that
+  sees the other's change, and a pass that finishes with an old forget list
+  leaves a forgotten row named until the next pass, at most a day. A
+  forgotten blob that no snapshot names any longer is erased with every
+  version, without the 7 days or the 90-day noncurrent keep, even when it
+  last backed a file nobody forgot: the owner forgot those bytes. The
+  snapshot route marks the board's manifest for erasure before it knows the
+  snapshot will be recorded; after a 409 the board stores its manifest
+  again on the retry. The rules compare S3's `LastModified` (whole
+  seconds) with the service clock's `received_at`; a blob stored in the
+  same second as the newest snapshot, even just after it, counts as stored
+  before it (a forgotten copy under another path is then erased early, and
+  the board sends it again after a 409). A forget's pass that raises part
+  way reports zero counts for work it may have done. A pass checks its deadline before the version
+  listing, the second read and the deletes, but not inside them, so a
+  forget's pass on a large rover can outlast the gateway's 30 s; its pairs
+  and marks are stored by then and the schedule finishes it. A kept
+  pointer with a damaged manifest hash stops that rover's collection until
+  it leaves the kept set, which for the newest is never; the error is in
+  `retention.json`. A forget whose scan passes 12 s (a long history of
+  large manifests) cannot run through the route; it wants a job. A forgotten
+  path's name and blob hash, never its bytes, stay in a manifest a board
+  stored but whose snapshot was refused (named by no pointer) until
+  retention collects it at 7 days, then for the noncurrent rule's 90; and
+  the forget objects keep each path as an unkeyed SHA-256, which a guess
+  of the path confirms. Forgets are never pruned. A rover whose pass alone
+  takes over 600 s never completes one (not measured on Lambda; one rover
+  today). Glacier Instant Retrieval bills a minimum storage duration, so a
+  blob collected soon after its move to that class at 90 days is charged
+  for the rest of it. The lifecycle rule takes every object over 128 KB
+  under `fleet/`; only blobs and manifests reach that today. A manifest over 1,000,000 files or 64 MB of gzip is refused and
+  retried every 6 h; a synthetic 100,000-file manifest from the uploader's
+  own writer was 51 bytes a file, so the file cap binds first. A board that is never enrolled,
+  or whose token is revoked, keeps every file `pending` and takes no
+  snapshot. The `nosecrets` rule matches by name, so a secret in a drop-in
+  under another name, or a bare value with no name, would be sent; it also
+  refuses some lines that hold none (`X_TOKEN_FILE=/path`,
+  `TOKENIZERS_PARALLELISM=false`, `--rover-token=/path`, `--max-tokens
+  512`), and a unit with a line over 4,096 bytes. The route parses the previous
+  manifest as well as the new one; on a synthetic manifest that doubles the
+  parse but not the S3 calls (not measured on Lambda). `install_services.sh` names the drop-ins it
+  refuses, after the units are written. A file
+  the board deletes, a person's "What I saw" delete included, stays in S3.
+  logrotate runs once a day, so a service log can pass 50 MB before it is
+  rotated, and a board lost mid-day loses that day's live logs. The same
+  holds for today's `hw-<date>.jsonl`, appended every second and so never
+  settled until it closes at UTC midnight (its rollups go up every 10 min,
+  3.367.G). A dot-file `.x` in the `logs` root and a file `_x` beside it
+  would share a remote name; the rotated logs never do. The map volume's read-only bind is unproven on the board until
+  3.380.E.
+
+- **A day's files page by rescanning (3.380.L).** `GET
+  /metrics/fleet/snapshot-files` reads the day's manifest from S3 and
+  unpacks it from the start on every page, so page N costs N pages of
+  reading, and a read past the 20 s budget answers 503. Nothing timed it
+  against a manifest near the 1,000,000-entry cap; the suite's largest is
+  10,000 entries on its fake S3.
+  The tab cannot tell a file the board freed from an entry a restore's
+  root rules skipped: both are `archived` in the manifest. It warns that a
+  write "may have run" on any 5xx but the forget route's two pre-store
+  503s, so a 503 from a missing or misconfigured admin secret or registry
+  also warns, though nothing ran, and so does "could not forget: <type>",
+  which the route answers both when the forget undid its own marks and when
+  it failed after storing. The service marks no 503 as "stored nothing" in
+  a field, and matching more prose would be brittle. A dry run that counts
+  nothing never clears a forget's warning: a manifest whose bytes are gone
+  or damaged also counts nothing.
+- **A restore brings back files, not everything around them (3.380.I).**
+  A manifest holds no owner, so a file restored as root takes its nearest
+  directory's owner; a file another user owned in a picar directory comes
+  back as picar's. Directory modes and mtimes, and empty directories, are
+  not in a manifest and are not restored; the moved-aside extras leave
+  their directories behind. In a `dotfiles` root a real file named `_x`
+  comes back as `.x` (the uploader sends both as `_x`; the rotated logs are
+  all dot-files). A blob the bucket no longer holds fails its file with a
+  404 on every run, and the restore never finishes in place; `--to` shows
+  which. The aside directory is never emptied by any tool. Random-time
+  SIGKILLs land almost all in the fetch phase, since the rest takes
+  milliseconds (bar 6 aims 10 more at the aside and ledger phases). A
+  cross-rover restore with `--admin` has the owner type the admin secret
+  on the board; it is never written there, but it passes through the
+  board's memory and terminal. A symlinked directory inside a root (other
+  than the root itself) is moved aside and replaced by a real directory, so
+  files that lived on another disk through it come back on the root's. A
+  setuid or setgid bit is dropped on restore. The cross-file-system branch
+  of a move aside (copy, flush, remove) has no test: the tests run on one
+  file system. If a restore stops before its ledger phase and
+  `picar-backup` is started anyway, the old ledger sends the restored files
+  as new versions (their blobs are held, so no bytes go) and the extras
+  stay. The uploader's user for the readability check is the unit's
+  `User=` and that user's groups; `Group=` and `SupplementaryGroups=` are
+  not read (the unit sets neither), and a bare numeric uid with no passwd
+  entry is taken as its own gid. The restore routes have no test for an
+  uppercase or newline-padded hash, a call carrying both the rover and the
+  admin header, or a repeated `rover` parameter (a
+  reviewer's second opinion, 2026-12-13: low risk by the code). A pointer
+  listing past one S3 page is tested since 3.380.M. The fetch routes only
+  sign, with no network call (`tests/test_pre_e_fixes_3380.py` pins it), and
+  the client they sign with is bounded anyway. Nothing is measured on the board until
+  3.380.E (criterion 16).
 
 - **The brain's mission ID is one process-wide value (Y18, 3.309).** A start
   names its mission before it waits (up to `PREVIOUS_CLOSE_WAIT_S`) for the

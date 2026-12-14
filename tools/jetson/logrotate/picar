@@ -1,0 +1,26 @@
+# 3.380.D: the board's service logs, rotated into ~/log-archive/ where the
+# backup (picar-backup, tools/jetson/backup.py) sends each closed segment
+# to S3. The live files are never sent. systemd holds them open with
+# `append:`, so copytruncate. Ubuntu runs logrotate once a day
+# (logrotate.timer); maxsize is checked at that run. Nothing is deleted
+# here: how long the board keeps a sent segment is 3.380.F, the user's call.
+# Installed by tools/jetson/install_services.sh as /etc/logrotate.d/picar.
+/home/picar/.vision-picar-tunnel.log
+/home/picar/.vision-picar-ngrok.log
+/home/picar/.vision-picar-local-vlm.log
+/home/picar/.vision-picar-metrics.log
+/home/picar/.vision-picar-backup.log
+{
+    su picar picar
+    daily
+    maxsize 50M
+    rotate 100000
+    dateext
+    dateformat -%Y%m%d-%s
+    olddir /home/picar/log-archive
+    createolddir 750 picar picar
+    compress
+    copytruncate
+    missingok
+    notifempty
+}

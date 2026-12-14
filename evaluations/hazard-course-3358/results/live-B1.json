@@ -1,0 +1,19 @@
+{
+ "house": "hazard_course",
+ "target": "blue running shoes",
+ "pitch_seed": 0,
+ "pitch_seed_fixes_run": false,
+ "outcome": "found",
+ "seconds": 80,
+ "steps": 3,
+ "arrivals_judged": 1,
+ "perception_source": "frame_reported",
+ "goals_sent": 3,
+ "camera_hazards": 5,
+ "hazard_moves_refused": 0,
+ "return": "docked",
+ "end_target_m": 2.452,
+ "min_gap_cm": 11.2,
+ "contact_samples": 0,
+ "wall_s": 80
+}

@@ -14,7 +14,7 @@ HERE = Path(__file__).parent
 # 3.80.U: another frame set (the Rover's) is a directory holding its own
 # sets.json and labels-s1.json, and its walks may live elsewhere.
 SETS = Path(os.environ.get("PICAR_380_SETS", HERE))
-RECORDINGS = Path(os.environ.get("PICAR_380_RECORDINGS", "/Users/anshugaind/vision-picar/recordings"))
+RECORDINGS = Path(os.environ.get("PICAR_380_RECORDINGS", str(Path.home()) + "/vision-picar/recordings"))
 SWAP = {"LEFT": "RIGHT", "RIGHT": "LEFT", "FORWARD": "FORWARD", None: None}
 
 

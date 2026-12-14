@@ -47,8 +47,16 @@ def referenced_paths(html_path):
         if (not ref or ref.startswith(("http://", "https://", "//", "#", "data:",
                                        "mailto:", "{", "$"))):
             continue
+        if ref.startswith("/"):
+            continue                    # root-absolute: root_paths() (3.371)
         out.add(ref.lstrip("./"))
     return out
+
+
+def root_paths(html_path):
+    """Root-absolute href=/src= targets ("/lab"): a <base> does not move
+    them, so each must be published at the root (3.371: the twin's Lab link)."""
+    return {m.group(1)[1:] for m in re.finditer(r'(?:src|href)\s*=\s*"(/[^/"][^"]*)"', html_path.read_text())}
 
 
 def test_the_manifest_lists_only_files_that_exist():
@@ -146,7 +154,9 @@ def test_the_lab_page_keeps_the_consoles_extensionless_keys():
 @pytest.mark.parametrize("src", ["web-twin/app.js", "control/admin.js", "web-twin/index.html",
                                  "web-shared/ui.css", "web-twin/twin.css", "web-twin/strings.js",
                                  "control/lab.js", "control/lab.css", "control/metrics.js",
-                                 "control/evaluations.js"])
+                                 "control/evaluations.js", "control/board_health_lab.js",
+                                 "control/backups_lab.js",
+                                 "web-twin/js/theme.js"])
 def test_the_pages_and_scripts_are_served_no_cache(src):
     """This project deliberately does not use content-hashed filenames (see
     web-twin/app.js's banner), so a cached script is a stale UI that nobody
@@ -173,3 +183,12 @@ def test_the_sync_script_reads_the_same_manifest():
     # exactly that.
     assert "mapfile" not in code and "readarray" not in code, (
         "mapfile/readarray need bash 4; macOS has 3.2 and fails silently")
+
+
+def test_root_absolute_links_are_published_at_the_root():
+    keys = {a["key"] for a in manifest() if a["publish"] in ("root", "both")}
+    twin = root_paths(REPO_ROOT / "web-twin" / "index.html")
+    assert "lab" in twin                                       # 3.371's Lab link
+    refs = twin | root_paths(REPO_ROOT / "control" / "lab.html")
+    missing = sorted(r for r in refs if r not in keys)
+    assert not missing, f"root-absolute links not published at the root: {missing}"

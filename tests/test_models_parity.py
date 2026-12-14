@@ -187,3 +187,13 @@ def test_a_missing_or_broken_file_raises_naming_it(tmp_path, body):
     for load in (model_config.load, admin_prices.load_models):
         with pytest.raises(RuntimeError, match=re.escape(str(path))):
             load(path)
+
+
+def test_board_summaries_use_their_own_current_route():
+    """3.367.I: Opus 5.5 (confirmed by the room route's real calls), priced here."""
+    from control import admin_prices, admin_server
+    assert _models()["bedrock"]["routes"]["board_summary"] == "us.anthropic.claude-opus-5-5"
+    assert _models()["bedrock"]["routes"]["board_summary"] == _models()["bedrock"]["routes"]["room"]
+    assert admin_prices.price_of("us.anthropic.claude-opus-5-5") == (4.40, 22.00)
+    if not os.environ.get("BEDROCK_BOARD_SUMMARY_MODEL_ID"):
+        assert admin_server.BOARD_SUMMARY_MODEL_ID == "us.anthropic.claude-opus-5-5"

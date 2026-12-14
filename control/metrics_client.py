@@ -26,6 +26,7 @@ import threading
 import time
 from typing import Optional
 from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
+from control.fleet_routes import ROVER_HEADER, TOKEN_PREFIX
 
 logger = logging.getLogger("metrics")
 
@@ -51,7 +52,12 @@ def ship_run(url: str, row: dict, *, secret: str = "",
     try:
         import httpx
 
-        headers = {**({"x-app-secret": secret.encode("utf-8")} if secret else {}),
+        # 3.380.G: a board's `metrics_secret` is its rover token (run.sh sets
+        # it from ~/.vision-picar-rover-token), sent as one, malformed or not,
+        # so a bad copy is refused as a token; anything else is the walks
+        # secret, as before.
+        name = ROVER_HEADER if (secret or "").startswith(TOKEN_PREFIX) else "x-app-secret"
+        headers = {**({name: secret.encode("utf-8")} if secret else {}),
                    **mission_headers()}          # Y18 (3.309): x-mission-id
         endpoint = url.rstrip("/") + "/metrics/runs"
         r = httpx.post(endpoint, json=row, headers=headers, timeout=timeout_s)

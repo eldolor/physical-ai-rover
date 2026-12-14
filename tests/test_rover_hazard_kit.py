@@ -279,7 +279,12 @@ def test_hazards_reach_the_navigator_on_every_change():
     agent.hazards.add(5.0, 5.0, agent.clock(), "camera", "sock")
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(nav.posts) == n + 1
-    assert all(s["r_m"] == hz.keepout_r_m(rg.ZONE_GROW_M) == 0.27 and 0 < s["ttl_s"] <= hz.TTL_S for s in nav.posts[-1])
+    # 3.358.B: a tracked camera hazard posts its own size; the square added
+    # here keeps 0.27, and none is past the disc the robot server takes.
+    sock = [s for s in nav.posts[-1] if (s["x_m"], s["y_m"]) == (5.0, 5.0)]
+    assert sock[0]["r_m"] == hz.keepout_r_m(rg.ZONE_GROW_M) == 0.27
+    assert all(hz.keepout_r_m(rg.ZONE_GROW_M) <= s["r_m"] <= hz.HELD_MAX_R_M
+               and 0 < s["ttl_s"] <= hz.TTL_S for s in nav.posts[-1])
     assert len(nav.posts[-1]) == len(agent.hazards) >= 1
     agent._update_hazards({"detections": []}, agent.clock())
     assert len(nav.posts) == n + 1                  # no change, no post

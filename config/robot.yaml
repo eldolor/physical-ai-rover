@@ -116,7 +116,10 @@ world:
 # Safety thresholds (used identically in sim and hardware phases --
 # see robot/safety.py)
 safety:
-  min_distance_cm: 20 # ultrasonic/simulated-distance floor before forced STOP
+  # 5 since 2026-12-10 (3.370, the user's call after the Rover's runs that
+  # evening; was 20). Set without the footprint sweep or a simulator run, by
+  # the user's decision: judge it there before trusting it (CLAUDE.md 6).
+  min_distance_cm: 5 # ultrasonic/simulated-distance floor before forced STOP
   watchdog_timeout_s: 1.0 # max silence from MacBook before Pi stops motors
   # How far the range sensor sits BEHIND the leading edge of the chassis,
   # subtracted from every measured clearance so min_distance_cm above is
@@ -149,6 +152,21 @@ battery:
   # null: `systemctl poweroff` in mode: hardware, nothing (a logged stub)
   # in every other mode. BATTERY_POWEROFF_CMD overrides; "" is the stub.
   poweroff_cmd: null
+
+# 3.335.B: teleop demonstrations for imitation learning
+# (robot/demo_recorder.py). Off by default; DEMO_RECORD=1 turns it on and
+# DEMO_DIR moves it. An episode runs from a person's first move to `pause_s`
+# without a person's command. Episodes are a home's interior: they stay on
+# the machine that recorded them, never committed and never uploaded unasked.
+demo:
+  record: false
+  dir: recordings/demos     # gitignored
+  rate_hz: 5.0
+  pause_s: 10.0
+  # The brain's driving kept before a person's takeover (DAgger's lead-in).
+  lead_in_s: 10.0
+  # No episode starts, and an open one ends, below this free space.
+  min_free_mb: 2000
 
 server:
   # Origins allowed to call robot/server.py's and control/brain_server.py's
@@ -487,6 +505,13 @@ brain:
   # across it while it is fresh. Steers only. EXPLORE_FELT overrides.
   # docs/plans/ros-alignment/3.263-felt-obstacle.md.
   explore_felt: "on"
+  # 3.365: a target under the lidar's plane (running shoes) ranged by the
+  # camera's floor contact -- the box's bottom edge cast onto the floor with
+  # the hazard_camera_* geometry below -- its sightings pinned to one
+  # estimate, and arrival judged on that range. Off until 3.365's criteria are
+  # all met. EXPLORE_FLOOR_RANGE overrides.
+  # docs/plans/ros-alignment/3.365-floor-target-range.md.
+  explore_floor_range: "off"
   # 3.230.C: driven and held -- the robot server reports a setpoint delivered
   # whose wheels do not turn (a doormat's lip, 2026-11-27) -- ends the goal at
   # once and marks a felt obstacle; explore's own held straight moves too.
@@ -597,7 +622,7 @@ brain:
   # NOT 30.0: that is exactly one grid cell, so with sim.sensor_noise on it
   # vetoes about half of the legal one-cell moves. See
   # control/mission_runner.py's DEFAULT_MIN_DISTANCE_CM for the full note.
-  min_distance_cm: 20.0
+  min_distance_cm: 5.0
   # End a mission `blocked` after this many FORWARDs in a row refused by
   # the safety layer (0 disables).
   stuck_after: 5

@@ -40,6 +40,7 @@ would point somewhere else.
 import math
 from typing import Optional
 
+from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 
 # Measured, not chosen (3.11): over the 3.5/3.6b starts the scan at the
@@ -48,6 +49,9 @@ from brain.perceive import DETECTED
 # continuous motion 40 cm out -- arrived, for a floor robot looking for an
 # object on the floor.
 ARRIVAL_RADIUS_M = 0.40
+# 3.365: a lidar range this far past the camera's floor-contact range is the
+# wall behind a target under the lidar's plane; the floor contact stands in.
+FLOOR_PAST_M = 0.30
 # The tier's steering band (brain/tiered.py STEER_BAND_DEG). Duplicated
 # rather than imported so the agent does not import the tier; a test pins
 # the two together.
@@ -133,6 +137,9 @@ class ArrivalCheck:
         self._local_at: Optional[float] = None   # when the streak last counted a frame
         self._last: Optional[dict] = None
         self._lidar_x: Optional[float] = None    # Y8: the robot's, read once (`_lidar_x_m`)
+        # 3.365: the camera's floor-contact geometry (`floor_eye.floor_camera_of`)
+        # when `explore_floor_range` is on; None: the lidar alone, as before.
+        self.floor_camera: Optional[dict] = None
 
     def _lidar_x_m(self, robot) -> float:
         """Y8 (3.278): the lidar's offset ahead of the centre on this robot's
@@ -231,11 +238,24 @@ class ArrivalCheck:
         middle = sorted(window)[len(window) // 2]
         range_m = None if math.isinf(middle) else round(middle, 4)
         edge = self._is_edge(window)
+        floor = (target_floor_range(perception, self.floor_camera)
+                 if self.floor_camera is not None and source == SOURCE_PERCEPTION else None)
+        # Every beam of the window past the floor contact (review: a window
+        # half on a jamb is still an edge, and stays one).
+        on_floor = floor is not None and all(
+            r > floor + FLOOR_PAST_M for r in window if not math.isinf(r))
+        if on_floor:
+            # 3.365: the target is under the lidar's plane (its beams pass
+            # over it to what stands behind): the camera's floor contact is
+            # the range, and the beams' spread says nothing about the target.
+            range_m, edge = floor, False
         centred = abs(bearing) <= self.centre_deg
         close = range_m is not None and range_m <= self.radius_m
         readout = {"bearing_deg": round(bearing, 1),
                    "range_m": None if range_m is None else round(range_m, 3),
                    "radius_m": self.radius_m, "source": source}
+        if on_floor:
+            readout["range_from"] = "floor"
         if not (centred and close) or edge:
             self.streak = 0
             self.source = None

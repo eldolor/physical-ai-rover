@@ -61,6 +61,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from control.fleet_routes import make_rover_or_secret
 from control.walk_store import METRICS_PREFIX, WalkStoreError  # one definition, beside the filter
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 MAX_DAYS = 90
@@ -100,23 +101,46 @@ def _day_of(ts: Optional[float]) -> str:
     return when.strftime("%Y-%m-%d")
 
 
-def register_metrics_routes(app, store, require_secret) -> APIRouter:
+def register_metrics_routes(app, store, require_secret, require_rover=None) -> APIRouter:
     """Mount POST /metrics/runs and GET /metrics/summary on `app`.
 
     `store` is a `control/walk_store.py` backend -- the same abstraction
     the walks themselves use, so this works against a local directory in
     development and a bucket in Lambda with no branch here.
+
+    3.380.G: with `require_rover` (the rover-token dependency,
+    `control/fleet_routes.py`) the post takes a board's rover token and the
+    row names its rover; with no token the walks secret is still taken until
+    3.380.E, and the row's rover is None. Without `require_rover` the post
+    is behind `require_secret` alone, as before. The summary stays the
+    owner's, behind the walks secret.
     """
     router = APIRouter()
+    if require_rover is not None:
+        caller = make_rover_or_secret(require_rover, require_secret)
+    else:
+        def caller(_=Depends(require_secret)) -> Optional[str]:
+            return None
 
-    @router.post("/metrics/runs", dependencies=[Depends(require_secret)])
-    async def put_run(run: MetricsRun):
+    @router.post("/metrics/runs")
+    async def put_run(run: MetricsRun, rover: Optional[str] = Depends(caller)):
         if not RUN_ID_RE.match(run.run_id):
             raise HTTPException(400, "run_id must be a short safe name")
         row = run.model_dump()
         row["stored_at"] = time.time()
+        row["rover"] = rover
         day = _day_of(run.finished_at or run.started_at)
         try:
+            # 3.380.G review: as the rollups, one rover (or the walks secret)
+            # may not replace a row another rover stored.
+            try:
+                held = store.read_json(f"{METRICS_PREFIX}{day}", f"{run.run_id}.json")
+            except WalkStoreError:
+                raise
+            except Exception as e:                # noqa: BLE001 -- an S3 read error is the store's
+                raise HTTPException(503, f"metrics store unreadable: {type(e).__name__}")
+            if isinstance(held, dict) and held.get("rover") not in (None, rover):
+                raise HTTPException(409, "another rover stored this run")
             store.write_json(f"{METRICS_PREFIX}{day}", f"{run.run_id}.json", row)
         except WalkStoreError:
             # 3.76 F7: RUN_ID_RE allows "x..y", the store does not.
