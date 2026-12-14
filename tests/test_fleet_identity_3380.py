@@ -516,15 +516,15 @@ def _run(run_id="m1"):
 
 
 def test_criterion_14_the_mission_metrics_row_takes_the_rover_token(svc):
-    """The token is taken and names its rover; until 3.380.E the walks
-    secret is too, with no rover; a revoked or made-up token is refused."""
+    """The token is taken and names its rover; since 3.380.E the walks
+    secret is refused; a revoked or made-up token is refused."""
     client, s3 = svc
     tok = _enrol(client, "jetson")
 
     def post(run_id, **headers):
         return client.post("/metrics/runs", json=_run(run_id), headers=headers)
     assert post("a", **{"x-rover-token": tok}).status_code == 200
-    assert post("b", **{"x-app-secret": WALKS}).status_code == 200
+    assert post("b", **{"x-app-secret": WALKS}).status_code == 401     # 3.380.E: no fallback
     assert post("c").status_code == 401
     assert post("d", **{"x-app-secret": "wrong"}).status_code == 401
     assert post("e", **{"x-rover-token": "rvr_" + "A" * 43}).status_code == 401
@@ -532,14 +532,18 @@ def test_criterion_14_the_mission_metrics_row_takes_the_rover_token(svc):
     assert post("f", **{"x-rover-token": tok}).status_code == 401
     rows = {k.rsplit("/", 1)[1]: json.loads(v) for k, v in s3.objects.items()
             if k.startswith("recordings/metrics-2025")}
-    assert {n: r["rover"] for n, r in rows.items()} == {"a.json": "jetson", "b.json": None}
+    assert {n: r["rover"] for n, r in rows.items()} == {"a.json": "jetson"}
     tok2 = _enrol(client, "jetson")
     assert post("a", **{"x-rover-token": _enrol(client, "r9")}).status_code == 409
     assert post("a", **{"x-rover-token": tok2}).status_code == 200      # its own resend
-    # One rover may not replace another's row, nor the walks secret a rover's.
+    # One rover may not replace another's row. A row the walks secret stored
+    # before 3.380.E names no rover and may be replaced; the secret itself
+    # can no longer post, not even over a rover's row.
+    day_key = next(k for k in s3.objects if k.endswith("/a.json")).rsplit("/", 1)[0]
+    s3.objects[f"{day_key}/b.json"] = json.dumps({**_run("b"), "rover": None}).encode()
     other = _enrol(client, "r2")
-    assert post("b", **{"x-rover-token": other}).status_code == 200      # a walks-secret row: replaced
-    assert post("b", **{"x-app-secret": WALKS}).status_code == 409
+    assert post("b", **{"x-rover-token": other}).status_code == 200      # a pre-fleet row: replaced
+    assert post("b", **{"x-app-secret": WALKS}).status_code == 401
     rows = {k.rsplit("/", 1)[1]: json.loads(v) for k, v in s3.objects.items()
             if k.startswith("recordings/metrics-2025")}
     assert rows["b.json"]["rover"] == "r2"

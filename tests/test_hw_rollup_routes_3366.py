@@ -105,8 +105,8 @@ def test_a_store_failure_is_retried_not_rejected(tmp_path, monkeypatch):
 
 def test_the_rover_token_gates_it(admin, tmp_path):
     """3.380.G: the post takes the rover token, and a made-up one is refused.
-    Until 3.380.E the walks secret is taken too, stored with no rover, so a
-    walks deploy before the live board is enrolled keeps its rollups."""
+    Since 3.380.E the walks secret is refused too; the rows it stored before
+    stay in the pre-fleet container, naming no rover."""
     client, store = admin
     body = json.dumps(_closed(tmp_path))
 
@@ -116,18 +116,15 @@ def test_the_rover_token_gates_it(admin, tmp_path):
     assert _post(client, json.loads(body), token="rvr_" + "A" * 43).status_code == 401
     assert _post(client, json.loads(body), token="wrong").status_code == 401
     assert walks("wrong").status_code == 401
+    assert walks(SECRET).status_code == 401                     # 3.380.E: no fallback
     assert store.list_names("metrics-hw-mission") == []
-    assert walks(SECRET).status_code == 200
     name = "20261210T024355.812267Z-Running_shoes.json"
-    assert store.read_json("metrics-hw-mission", name)["rover"] is None
+    store.write_json("metrics-hw-mission", name, {**json.loads(body), "rover": None})   # a pre-E row
     assert _post(client, json.loads(body)).status_code == 200
     # 3.380.K: the rover's copy is in its own container; the pre-fleet one stays.
     assert store.read_json("metrics-hw-mission.jetson", name)["rover"] == "jetson"
     assert store.read_json("metrics-hw-mission", name)["rover"] is None
-    # A row a rover stored in the pre-fleet container (3.380.G, before K) is
-    # never replaced by the owner's post.
-    store.write_json("metrics-hw-mission", name, {**json.loads(body), "rover": "jetson"})
-    assert walks(SECRET).status_code == 409
+    assert walks(SECRET).status_code == 401
 
 
 def test_bad_bodies_are_refused(admin, tmp_path):

@@ -61,7 +61,6 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from control.fleet_routes import make_rover_or_secret
 from control.walk_store import METRICS_PREFIX, WalkStoreError  # one definition, beside the filter
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 MAX_DAYS = 90
@@ -109,15 +108,14 @@ def register_metrics_routes(app, store, require_secret, require_rover=None) -> A
     development and a bucket in Lambda with no branch here.
 
     3.380.G: with `require_rover` (the rover-token dependency,
-    `control/fleet_routes.py`) the post takes a board's rover token and the
-    row names its rover; with no token the walks secret is still taken until
-    3.380.E, and the row's rover is None. Without `require_rover` the post
-    is behind `require_secret` alone, as before. The summary stays the
-    owner's, behind the walks secret.
+    `control/fleet_routes.py`) the post takes a board's rover token only, and
+    the row names its rover; since 3.380.E the walks secret is refused there.
+    Without `require_rover` the post is behind `require_secret` alone, as
+    before. The summary stays the owner's, behind the walks secret.
     """
     router = APIRouter()
     if require_rover is not None:
-        caller = make_rover_or_secret(require_rover, require_secret)
+        caller = require_rover
     else:
         def caller(_=Depends(require_secret)) -> Optional[str]:
             return None

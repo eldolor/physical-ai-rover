@@ -640,10 +640,12 @@ def test_bar_4_pre_fleet_rollups_read_as_before_and_merge_for_their_rover(svc):
     def walks_post(body):
         return client.post("/metrics/hw-rollups", content=json.dumps(body),
                            headers={"x-app-secret": WALKS, "content-type": "application/json"})
-    # Before the board is enrolled: the walks secret, the pre-fleet containers.
-    assert walks_post(day(yday, now - 86400 - 60, **{"temp.tj": _m(30, 61, 35, 10, 1, 2)})).json() == {
-        "stored": f"metrics-hw-day/{yday}.json"}
-    assert walks_post(day(today, now - 7200, **{"temp.tj": _m(30, 62, 35, 10, 1, 2)})).status_code == 200
+    # Before the board was enrolled the walks secret stored these in the
+    # pre-fleet containers, naming no rover. Since 3.380.E it is refused.
+    for d, at, hi in ((yday, now - 86400 - 60, 61), (today, now - 7200, 62)):
+        row = {**day(d, at, **{"temp.tj": _m(30, hi, 35, 10, 1, 2)}), "rover": None, "stored_at": now}
+        s3.objects[f"recordings/metrics-hw-day/{d}.json"] = json.dumps(row).encode()
+    assert walks_post(day(today, now - 60, **{"temp.tj": _m(30, 99, 35, 10, 1, 2)})).status_code == 401
     before = _trends(client, days=7)
     assert sorted(d["id"] for d in before["days"]) == sorted([yday, today])
     # Enrolled as jetson: today's rollup again, under the rover's own name.

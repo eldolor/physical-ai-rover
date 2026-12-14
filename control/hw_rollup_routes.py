@@ -27,7 +27,7 @@ and, since 3.380.K, per rover:
     metrics-hw-mission.<rover>/<id>.json     a rover-token post
     metrics-hw-day.<rover>/<YYYYMMDD>.json
     metrics-hw-mission/<id>.json             before the fleet, and a walks-secret
-    metrics-hw-day/<YYYYMMDD>.json           post until 3.380.E (no rover)
+    metrics-hw-day/<YYYYMMDD>.json           post before 3.380.E (no rover)
 
 So 100 rovers each post their own day's rollup under the same name, and a
 trends read lists one rover's names, not the fleet's. A rover id never
@@ -57,7 +57,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from control import hw_summary, hw_trends
-from control.fleet_routes import check_rover, make_require_rover, make_rover_or_secret, registry_for
+from control.fleet_routes import check_rover, make_require_rover, registry_for
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -242,10 +242,8 @@ def register_hw_rollup_routes(app, store, require_secret,
     if require_rover is None:
         require_rover = make_require_rover(lambda: registry_for(store))
 
-    rollup_caller = make_rover_or_secret(require_rover, require_secret)
-
     @router.post("/metrics/hw-rollups")
-    async def put_rollup(request: Request, rover: Optional[str] = Depends(rollup_caller)):
+    async def put_rollup(request: Request, rover: str = Depends(require_rover)):
         raw = await request.body()
         if len(raw) > MAX_BODY_BYTES:
             raise HTTPException(413, f"a rollup is at most {MAX_BODY_BYTES} bytes")
@@ -268,7 +266,8 @@ def register_hw_rollup_routes(app, store, require_secret,
         row["stored_at"] = time.time()
         row["rover"] = rover
         # 3.380.K: a rover's own container, so 100 rovers each keep their
-        # own day; the walks secret (no rover) keeps the pre-fleet one.
+        # own day. Since 3.380.E only a rover token posts; the pre-fleet
+        # containers keep the rows the walks secret stored before it.
         container = container_for(rollup.kind, rover)
         try:
             # 3.380.G: one rover may not replace another's rollup. A row from
