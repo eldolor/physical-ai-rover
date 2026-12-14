@@ -3,10 +3,10 @@ scope: data-retention
 kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
 handoff: HANDOFF-2026-12-14-data-retention-orchestrator.md
-slots: 1 (the user, 2026-12-13 ~13:05 UTC: run F, J, K and I this week; one at a time, rule 8 allows one session per section)
-running: 3.380.M (session_01JbXvZppAUu9mxKK4bPAKmZ, Opus, est 3 h, started 03:51 UTC); then E queued
+slots: 0 (queue done; E is the desktop's)
+running: none; 3.380.E queued in DESKTOP-QUEUE.md 2026-12-14 ~05:50 UTC; the twin's sync after E's step 2
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-14 03:52
+updated: 2026-12-14 05:50
 ---
 
 # data-retention
@@ -43,7 +43,7 @@ desktop scope; the deploys in it are asked of the user one by one.
    Needs change go in with J's first commit (a section-file edit needs
    the section's claim).
 
-6. 3.380.M (the user, 2026-12-13 ~20:45 UTC, by pop-up): the pre-E fix. The user, 2026-12-13: start I as soon as K lands, L right after I lands, M right after L lands, and queue E right after M lands (the deploys and the board install, in DESKTOP-QUEUE.md if the cloud IAM refuses the Lambda and template deploys); send the user one PushNotification when E is queued. A conditional put on the retention pass's pointer rewrite (J's open race) and explicit connect and read timeouts on walk_store's S3 client (K's gap), each with a test. Steps row added by I's first commit (a section-file edit needs the section's claim); E then needs M.
+6. Done 2026-12-14 (dev `5980a7aba`; bars 1-5 met in the simulator; E queued for the desktop ~05:50 UTC): 3.380.M (the user, 2026-12-13 ~20:45 UTC, by pop-up): the pre-E fix. The user, 2026-12-13: start I as soon as K lands, L right after I lands, M right after L lands, and queue E right after M lands (the deploys and the board install, in DESKTOP-QUEUE.md if the cloud IAM refuses the Lambda and template deploys); send the user one PushNotification when E is queued. A conditional put on the retention pass's pointer rewrite (J's open race) and explicit connect and read timeouts on walk_store's S3 client (K's gap), each with a test. Steps row added by I's first commit (a section-file edit needs the section's claim); E then needs M.
 
 The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied into the section Log by I's worker): (a) close the pointer race before E: yes; (b) S3 client timeouts before E: yes; (c) the walks Lambda code-only deploy at E, once I, L and M are on dev with gates passed: yes, stop and ask if the change set holds anything but code; (d) both template changes at E (schedule and role, FleetAdminSecret, version erase on fleet/, Glacier IR rule): yes, change set's resource list in the report, the user sets the secret value; (e) the board install at E (enrol as `jetson`, uploader and unit, criteria 6, 7, 16; freeing stays off): yes, by a desktop session under the board lock.
 
