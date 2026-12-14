@@ -3,27 +3,37 @@ scope: missions
 kind: desktop
 session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
 handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 2 (the user, 2026-12-12)
-running: 3.374.A (background agent), 3.373.A (local_17aa8b37)
-paused: no
-updated: 2026-12-12 07:50
+slots: 0 (idle on the user's word, 2026-12-13: quota shared with 5 orchestrators)
+running: none
+paused: yes
+updated: 2026-12-13 19:20
 ---
 
 # missions
 
-## Queue
+## State on 2026-12-13 (idle)
 
-Two workers (the user, 2026-12-12). Order from
-`ros-alignment/3.370-mission-backlog.md`. No Rover until the replacement
-(late January 2027): simulator and desk work only. Step 0 landed on `dev`
-2026-12-12 (`f07395b9e`: 3.365 off by default, the 3.368, 3.369 and 3.370
-plans; 3.335 and 3.361 freed by the user).
+The user chose "finish two, then stop" (2026-12-13, 20% of the weekly
+quota used, five other orchestrators share it). No worker runs. Landed:
+3.373.A, 3.374.A, 3.376.A, 3.358.A, and 3.358.B (`e1116937d`, opt-in under
+`explore_hazards`, step open: A2, E1, B2 met; A1, E2, E3, E4, E5 failed;
+second opinion: land as is). 3.369.A parked on its branch
+`plan/3.369-clutter-a` (`e76f81490`): G1-G5 not measured, the generator
+ran about 4 h with no output and was stopped on the user's word; its file
+says what to change before the next run, and two review findings are open
+(the simulator spec, a dropped command reported as blocked).
 
-1. 3.374.A, the simulator repro of arrival on a lidar-height target (C1);
-   then 3.374.B, which carries 3.365's five open Thermos findings.
-2. 3.373.A, the record design (needs the user's agreement), with item 43.
-3. Item 7, reversing refused (order 1c), then items 41 and 42.
-4. Items 35-38 (1b) after 3.374.A; then items 9, 29, 3.358.A, 3.369.A.
-5. Beside, when a slot allows: the 56 tests at 5 cm
-   (`tests/remeasure_5cm.py`); the stale 20 cm defaults (3.370's Thermos
-   tidy-ups); `test_day.py putback` when the board is next on.
+Open question for the user: open a step so `--tilt-record` is re-applied
+after every robot-server restart and the twin shows whether record mode is
+on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
+12-10; all 18 trips were plain trips under 2 cm.
+
+## Queue (when the user restarts this scope)
+
+1. 3.374.B (carries 3.365's five Thermos findings); then 3.373.B (both
+   touch `config/robot.yaml` and `brain_config.py`: one after the other).
+2. 3.376.B and 3.248.C (safety: second opinion before dev).
+3. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
+   3.369.A's rerun with per-layout output and a capped budget.
+4. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
+   defaults; `test_day.py putback` when the board is next on.
