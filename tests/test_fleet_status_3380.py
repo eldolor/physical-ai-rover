@@ -522,10 +522,16 @@ def test_bar_3_no_get_route_under_the_fleet_takes_a_rover_token(svc):
     # list, and the admin's for any rover. Their isolation test is
     # tests/test_board_restore_3380.py's bar 5 (a `rover` query parameter
     # answers the token's own rover only).
-    assert gets == ["/metrics/board-backup/snapshots", "/metrics/fleet/rovers", "/metrics/fleet/snapshots"]
+    # 3.380.L added the admin's day contents (GET /metrics/fleet/snapshot-files,
+    # admin secret only); its isolation test is tests/test_admin_console_3380.py's
+    # bar 3 (a rover token, a neighbour's id by a rover token, the walks secret
+    # and no credential 401).
+    assert gets == ["/metrics/board-backup/snapshots", "/metrics/fleet/rovers", "/metrics/fleet/snapshot-files",
+                    "/metrics/fleet/snapshots"]
     assert sum(p.startswith(("/metrics/fleet", "/metrics/board-backup"))
-               for _, p in app_routes(client.app)) == 11  # enrol, revoke, forget, rovers, presign, snapshot,
-    #                                                       status; 3.380.I: two snapshot lists, two fetches
+               for _, p in app_routes(client.app)) == 12  # enrol, revoke, forget, rovers, presign, snapshot,
+    #                                                       status; 3.380.I: two snapshot lists, two fetches;
+    #                                                       3.380.L: the day contents
 
 
 def test_bar_3_revoked_and_reenrolled_rovers(svc):

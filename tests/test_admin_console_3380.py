@@ -203,6 +203,19 @@ def test_bar_3_the_contents_route_refuses_what_it_should(monkeypatch, tmp_path, 
     assert files_page(cloud, headers={"x-app-secret": WALKS}, **ok).status_code == 401
     assert files_page(cloud, headers={"x-fleet-admin-secret": WALKS}, **ok).status_code == 401
     assert files_page(cloud, headers={"x-fleet-admin-secret": cloud.token}, **ok).status_code == 401
+    # A neighbour's rover id by a rover token (the orchestrator's condition, 2026-12-14).
+    neighbour = fr.enrol(fr.registry_for(cloud.store), "r2")
+    assert files_page(cloud, headers={"x-rover-token": neighbour}, **ok).status_code == 401
+    assert files_page(cloud, headers={"x-rover-token": cloud.token}, rover="r2", date=date).status_code == 401
+    # A path-traversal prefix filters this rover's own manifest and reads no other key:
+    # no stored path can start with it, so it answers no entries.
+    gets = []
+    real_get = cloud.s3.get_object
+    monkeypatch.setattr(cloud.s3, "get_object", lambda **kw: (gets.append(kw["Key"]), real_get(**kw))[1])
+    for bad_prefix in ("../", "../r2/", "/etc/", "recordings/../../r2/blobs/"):
+        r = files_page(cloud, prefix=bad_prefix, **ok)
+        assert r.status_code == 200 and r.json()["entries"] == [] and r.json()["next"] is None, bad_prefix
+    assert gets and all(k.startswith("fleet/jetson/") for k in gets), gets
     for bad in ({"rover": "Jet son"}, {"rover": "tokens"}, {"rover": ""}, {"date": "2027-1-4"},
                 {"date": "../x"}, {"limit": 0}, {"limit": 501}, {"offset": -1}, {"limit": "x"}):
         r = files_page(cloud, **{**ok, **bad})
