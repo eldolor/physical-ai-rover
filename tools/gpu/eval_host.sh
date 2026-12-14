@@ -34,7 +34,14 @@ REGION="${AWS_REGION:-us-east-2}"
 export HAILO_HOST_NAME="${GPU_HOST_NAME:-vision-picar-gpu-eval}"
 export HAILO_INSTANCE_TYPE="${GPU_INSTANCE_TYPE:-g5.2xlarge}"
 export HAILO_VOLUME_GB="${GPU_VOLUME_GB:-120}"
-export HAILO_BUCKET="${GPU_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
+# The account id names both default buckets (3.381). Read it once, loudly:
+# inside `export X="$(...)"` a failed call left a bucket named "...--us-east-2".
+if [ -z "${GPU_BUCKET:-}" ] || [ -z "${CORPUS_BUCKET:-}" ]; then
+  ACCOUNT="$(aws sts get-caller-identity --query Account --output text)" || {
+    printf '[gpu] could not read the AWS account id; set GPU_BUCKET and CORPUS_BUCKET or refresh the session\n' >&2
+    exit 1; }
+fi
+export HAILO_BUCKET="${GPU_BUCKET:-vision-picar-deploy-$ACCOUNT-us-east-2}"
 export HAILO_PREFIX="${GPU_PREFIX:-gpu-eval}"
 # us-east-2 on-demand g5.2xlarge. Cost readout only -- change with TYPE or
 # the number printed is a lie.
@@ -47,7 +54,7 @@ export HAILO_AMI="${GPU_AMI:-$(aws --region "$REGION" ec2 describe-images \
             Name=state,Values=available \
   --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)}"
 
-CORPUS_BUCKET="${CORPUS_BUCKET:-vision-picar-recordings-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
+CORPUS_BUCKET="${CORPUS_BUCKET:-vision-picar-recordings-$ACCOUNT-us-east-2}"
 EC2="tools/hailo/ec2.sh"
 REMOTE=/opt/eval
 OUT_LOCAL="${GPU_OUT:-evaluations/gpu-yoloe}"

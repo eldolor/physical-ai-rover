@@ -426,9 +426,11 @@ resolve_bucket() {
   BUCKET="vision-picar-deploy-$acct-us-east-2"
 }
 
+# Strict only where S3 is used; status, run, shell, down and the usage text
+# keep working on an expired session, as they did before 3.381.
 case "${1:-}" in
-  down|"") resolve_bucket soft ;;
-  *)       resolve_bucket ;;
+  up|push|setup|sweep|compile|pull) resolve_bucket ;;
+  *)                                resolve_bucket soft ;;
 esac
 
 case "${1:-}" in
