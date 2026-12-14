@@ -438,15 +438,14 @@ class Moved(Exception):
 def _lost_race(e: Exception) -> bool:
     """True for S3's answers to a conditional put whose object moved: 412
     (the ETag no longer matches), 409 (a concurrent conditional write) and
-    404 NoSuchKey (the key is gone). A 404 for anything else (NoSuchBucket)
-    is a real error, not a race."""
+    a not-found (the key is gone). NoSuchBucket is a real error, not a race."""
     resp = getattr(e, "response", None)
     if not isinstance(resp, dict):
         return False
     code = str(resp.get("Error", {}).get("Code", ""))
     status = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
-    return code in ("PreconditionFailed", "ConditionalRequestConflict", "NoSuchKey") \
-        or (status in (409, 412) and code != "NoSuchBucket")
+    return code in ("PreconditionFailed", "ConditionalRequestConflict") or status in (409, 412) \
+        or (_not_found(e) and code != "NoSuchBucket")
 
 
 def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:

@@ -656,9 +656,10 @@ rewrite is a conditional put naming that read's ETag (`IfMatch`, 3.380.M):
 S3 refuses it (412, 409, or 404 for a deleted key) when a snapshot or a
 delete landed since, the newer write stands, and the pass stops uncounted
 with "the snapshots or the forgets changed during the pass". A refusal is
-read back first: a retry whose first try S3 stored, its answer lost, finds
-its own pointer and carries on. A 404 other than `NoSuchKey` is an error,
-not a race. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
+read back first: a retry refused because its first try S3 stored, its
+answer lost, finds its own pointer and carries on. A put whose every try
+timed out or failed otherwise is an error, and the next pass finds the
+pointer already rewritten. NoSuchBucket is an error, not a race. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
 written over; the old manifest is marked under `erase/` before the
 rewrite, so a pass that stops after it still has the next one erase it. A
 mark goes once a fresh read finds no version of its manifest. The check
@@ -1041,7 +1042,9 @@ and are not repeated here. These are the implementation gaps:
   botocore from the python3.12 runtime, whose version is not read here: an
   older one fails the rewrite as a parameter error, so the pass stops
   uncounted and frees nothing, and E reads the first `fleet_retention` log
-  line. The old manifest's erase mark is written before the conditional
+  line. A 409 read back while our own first try is still being committed
+  reads the old pointer: the pass stops as a lost race and the rewrite
+  lands uncounted; the next pass finds it done. The old manifest's erase mark is written before the conditional
   put, so a lost race leaves it; it erases nothing while a pointer names
   that manifest. Two S3 clients the walks service builds keep botocore's
   defaults (60 s, 60 s, legacy retries): `control/evaluation_shelf.py`'s and

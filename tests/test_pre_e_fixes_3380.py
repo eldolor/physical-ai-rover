@@ -163,6 +163,7 @@ def test_m1_lost_race_reads_the_answers_s3_gives():
     assert fret._lost_race(E("PreconditionFailed", 412))
     assert fret._lost_race(E("ConditionalRequestConflict", 409))
     assert fret._lost_race(E("NoSuchKey", 404))
+    assert fret._lost_race(E("404", 404))
     assert not fret._lost_race(E("NoSuchBucket", 404))
     assert not fret._lost_race(E("SlowDown", 503))
     assert not fret._lost_race(E("AccessDenied", 403))
