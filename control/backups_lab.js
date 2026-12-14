@@ -99,6 +99,11 @@
     var timer = setTimeout(function () { ctl.abort(); }, API_TIMEOUT_MS);
     var opts = { method: method, headers: headers, cache: "no-store", signal: ctl.signal };
     if (body !== undefined) opts.body = JSON.stringify(body);
+    // A write whose outcome the page cannot know: no answer in time, a
+    // dropped connection, or a gateway's 502 or 504, or a 503 with no
+    // detail (the service's own 503s say why, and say nothing was stored).
+    // The caller warns, and the warning stays until the next write.
+    var write = method !== "GET" && !(body && body.dry_run === true);
     var res, data;
     try {
       res = await fetch(path, opts);
@@ -107,12 +112,11 @@
         return {};
       });
     } catch (e) {
-      if (!ctl.signal.aborted) throw e;
-      var err = new Error("no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
-        + (method === "GET" || (body && body.dry_run === true) ? ""
-          : "; it may still have been done"));
-      err.timedOut = true;
-      throw err;
+      var lost = new Error(ctl.signal.aborted ? "no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
+        : "the connection failed");
+      lost.timedOut = ctl.signal.aborted;
+      lost.unknown = write;
+      throw lost;
     } finally {
       clearTimeout(timer);
     }
@@ -121,9 +125,19 @@
         : (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
       var err = new Error(detail || ("HTTP " + res.status));
       err.status = res.status;
+      err.unknown = write && (res.status === 502 || res.status === 504 || (res.status === 503 && !detail));
       throw err;
     }
     return data;
+  }
+
+  // The warning for a write whose outcome is unknown: outside every panel,
+  // and cleared only when the next write starts, never by a read (reviews
+  // of L: a reload erased it, or it landed in a hidden panel).
+  function warn(msg) {
+    var w = $("bk-warn");
+    w.textContent = msg || "";
+    w.hidden = !msg;
   }
 
   function q(params) {
@@ -213,10 +227,12 @@
         return false;
       }
       showError("Could not list the rovers: " + e.message);
-      // A failed read is not a lost connection: with a list drawn and a
-      // secret kept, the last list stays and says so (review of L).
-      setStatus("bk-status", e.status === 503 ? "The service is not ready: " + e.message
-        : (admin && fleet ? "The list did not answer; the last one is shown." : "Not connected."), "err");
+      // A failed read is not a lost connection: a secret already kept stays
+      // kept, and a list drawn stays drawn (reviews of L).
+      var kept = admin ? (secret !== undefined ? " This secret was not checked; the one already in use is kept."
+        : fleet ? " The last list is shown." : "") : "";
+      setStatus("bk-status", (e.status === 503 ? "The service is not ready: " + e.message
+        : admin ? "The list could not be read: " + e.message + "." : "Not connected.") + kept, "err");
       return null;
     }
   }
@@ -573,6 +589,7 @@
     }
     var btn = $("bk-enrol");
     btn.disabled = true;
+    warn("");
     try {
       var data = await api("POST", "/metrics/fleet/enrol", { rover: id });
       $("bk-token-title").textContent = "The new token for " + data.rover;
@@ -582,12 +599,9 @@
       $("bk-enrol-rover").value = "";
       loadFleet();
     } catch (err) {
-      if (err.timedOut) {
-        // The enrol may have run: then the old token is revoked and the new
-        // one was never shown (review of L).
-        var said = "Could not enrol " + id + ": " + err.message + ". If " + id + " now lists as active, "
-          + "its old token is revoked and the new one was never shown: enrol it again.";
-        loadFleet().then(function () { showError(said); });   // after the read, which clears errors
+      if (err.unknown) {
+        warn("The enrol of " + id + " may have run (" + err.message + "). If it did, any token " + id
+          + " had is revoked and the new one was never shown. Enrol " + id + " again to get a token.");
       } else {
         showError("Could not enrol " + id + ": " + err.message);
       }
@@ -604,13 +618,13 @@
       "Its backups are kept. Enrol it again to give it a new token.",
     ], id, "Revoke");
     if (!yes || id !== rover) return;
+    warn("");
     try {
       await api("POST", "/metrics/fleet/revoke", { rover: id });
       await loadFleet();
     } catch (err) {
-      var said = "Could not revoke " + id + ": " + err.message;
-      if (err.timedOut) loadFleet().then(function () { showError(said); });
-      else showError(said);
+      if (err.unknown) warn("The revoke of " + id + " may have run (" + err.message + "). Refresh to see.");
+      else showError("Could not revoke " + id + ": " + err.message);
     }
   };
 
@@ -638,25 +652,27 @@
       ], words, "Forget");
       if (!yes) { setStatus("bk-forget-status", "Nothing forgotten.", ""); return; }
       setStatus("bk-forget-status", "Forgetting…", "busy");
+      warn("");
       var out = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: false });
       var said = "Forgot " + count(out.files, "file", "files") + " under " + path + "."
         + (out.pending ? " The rest finishes at the next scheduled pass." : "");
       if (id === rover) {
         var keep = day && day.date;
         await pickRover(id);
-        var again = keep && days && (days.snapshots || []).find(function (s) { return s.date === keep; });
+        var again = id === rover && keep && days && (days.snapshots || []).find(function (s) {
+          return s.date === keep; });
         if (again) pickDay(again);
       }
       setStatus("bk-forget-status", said, "ok");
     } catch (err) {
-      var why = "Could not forget " + path + ": " + err.message + ".";
-      if (err.timedOut && id === rover && day) {   // it may have run: read the day again
-        var keepDay = day.date;
-        await pickRover(id);
-        var back = days && (days.snapshots || []).find(function (s) { return s.date === keepDay; });
-        if (back) pickDay(back);
+      if (err.unknown) {
+        var unsure = "The forget of " + path + " from " + id + " may have run, or may still be running ("
+          + err.message + "). Pick the day again in a minute to see.";
+        warn(unsure);
+        setStatus("bk-forget-status", unsure, "err");
+      } else {
+        setStatus("bk-forget-status", "Could not forget " + path + ": " + err.message + ".", "err");
       }
-      setStatus("bk-forget-status", why, "err");
     } finally {
       btn.disabled = false;
     }

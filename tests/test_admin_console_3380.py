@@ -760,21 +760,24 @@ def test_a_fleet_read_that_never_answers_frees_the_tab(monkeypatch, tmp_path, cl
     context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 2000;")
     page = context.new_page()
     page.goto(live + "/lab#backups", wait_until="load")
-    page.fill("#bk-admin", ADMIN)
-    page.click("#bk-connect")
-    sync_api.expect(page.locator("#bk-error")).to_contain_text("no answer within 2 s", timeout=5000)
-    page.click("#bk-connect")
-    sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected", timeout=5000)
-    sync_api.expect(page.locator(".bk-rover")).to_have_count(1)
-    release.set()
-    context.close()
+    try:
+        page.fill("#bk-admin", ADMIN)
+        page.click("#bk-connect")
+        sync_api.expect(page.locator("#bk-error")).to_contain_text("no answer within 2 s", timeout=5000)
+        page.click("#bk-connect")
+        sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected", timeout=5000)
+        sync_api.expect(page.locator(".bk-rover")).to_have_count(1)
+    finally:
+        release.set()
+        context.close()
 
 
 @pytest.mark.timing
 def test_an_enrol_that_runs_out_says_to_enrol_again_and_reads_the_fleet(
         monkeypatch, tmp_path, cloud, live, browser):
-    """Review of L: an enrol past the deadline may have run, revoking the old
-    token behind a new one nobody saw; the page said only "refresh to see"."""
+    """Reviews of L: an enrol past the deadline may have run, revoking the old
+    token behind a new one nobody saw; the page said only "refresh to see",
+    and a later read erased the warning."""
     three_days(monkeypatch, tmp_path, cloud)
     real, release, done = fr.enrol, threading.Event(), threading.Event()
 
@@ -789,18 +792,53 @@ def test_an_enrol_that_runs_out_says_to_enrol_again_and_reads_the_fleet(
     context = browser.new_context(viewport=PHONE)
     context.add_init_script("window.BACKUPS_API_TIMEOUT_MS = 2000;")
     page = context.new_page()
-    reads = []
-    page.on("request", lambda r: reads.append(r.url) if r.url.endswith("/metrics/fleet/rovers") else None)
     page.goto(live + "/lab#backups", wait_until="load")
     page.fill("#bk-admin", ADMIN)
     page.click("#bk-connect")
     sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
-    page.fill("#bk-enrol-rover", "rover-9")
-    page.click("#bk-enrol")
-    sync_api.expect(page.locator("#bk-error")).to_contain_text("enrol it again", timeout=5000)
-    sync_api.expect(page.locator("#bk-token")).to_be_hidden()
-    page.wait_for_timeout(300)
-    assert len(reads) == 2                                       # Use's list, then the one after the timeout
-    release.set()
+    try:
+        page.fill("#bk-enrol-rover", "rover-9")
+        page.click("#bk-enrol")
+        warning = page.locator("#bk-warn")
+        sync_api.expect(warning).to_contain_text("Enrol rover-9 again to get a token", timeout=5000)
+        sync_api.expect(page.locator("#bk-token")).to_be_hidden()
+        # A read never clears it; the next write does.
+        page.click("#bk-refresh")
+        sync_api.expect(page.locator(".bk-rover")).to_have_count(1)
+        page.wait_for_load_state("networkidle")
+        sync_api.expect(warning).to_contain_text("Enrol rover-9 again")
+    finally:
+        release.set()
     assert done.wait(10)
     context.close()
+
+
+
+def test_a_forget_the_gateway_cut_off_warns_where_it_stays_seen(monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L: a gateway's 504 on a forget read as a plain failure, though
+    the forget may have run; the warning must sit outside the day panel."""
+    three_days(monkeypatch, tmp_path, cloud)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    p.card("jetson").locator(".bk-rover-pick").click()
+    page.locator("#bk-days .bk-day-pick").nth(2).click()
+    sync_api.expect(page.locator(".bk-file-path").first).to_be_visible()
+
+    def gateway(route):
+        if json.loads(route.request.post_data or "{}").get("dry_run"):
+            return route.continue_()
+        route.fulfill(status=504, content_type="application/json", body='{"message":"Endpoint request timed out"}')
+
+    page.route("**/metrics/fleet/forget", gateway)                 # the gateway answering first
+    page.fill("#bk-forget-path", "recordings/m1/")
+    page.click("#bk-forget")
+    page.fill("#bk-typed-input", "jetson recordings/m1/")
+    page.click("#bk-typed-ok")
+    sync_api.expect(page.locator("#bk-warn")).to_contain_text("may have run")
+    sync_api.expect(page.locator("#bk-warn")).to_be_visible()
+    page.click("#bk-refresh")
+    page.wait_for_load_state("networkidle")
+    sync_api.expect(page.locator("#bk-warn")).to_contain_text("may have run")
+    assert p.errors == []
+    p.close()

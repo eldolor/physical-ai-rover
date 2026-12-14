@@ -801,11 +801,15 @@ keeps it only when the service accepts it. Fleet reads run one at a time
 answer is overtaken and a Refresh pressed during a Use goes out with the
 secret that Use settled; every call ends after 35 s (`BACKUPS_API_TIMEOUT_MS`
 for a test), body included, so a stalled read frees the queue. A write
-that runs out says it may still have been done and reads the fleet (or the
-day, after a forget) again; an enrol that runs out also says the rover must
-be enrolled again if it now lists as active, since its new token was never
-shown. One Refresh waits at most, and a failed read with a list drawn keeps
-that list and says so, never "Not connected". A row whose status read failed or was cut reads "status not read",
+whose outcome is unknown (no answer in time, a dropped connection, a
+gateway's 502 or 504, or a 503 with no detail; the service's own 503s say
+why and that nothing was stored) puts a warning under Rovers, outside the
+rover and day panels, that only the next write clears: an enrol says to
+enrol the rover again to get a token, since one that ran revoked the old
+token behind a new one nobody saw; a revoke says to refresh; a forget says
+to pick the day again in a minute. Nothing is read again by itself. One
+Refresh waits at most, and a failed read keeps the secret in use and the
+list drawn and says so, never "Not connected". A row whose status read failed or was cut reads "status not read",
 never "never posted". A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived
