@@ -436,16 +436,33 @@ class Moved(Exception):
 
 
 def _lost_race(e: Exception) -> bool:
-    """True for S3's answers to a conditional put whose object moved: 412
-    (the ETag no longer matches), 409 (a concurrent conditional write) and
-    a not-found (the key is gone). NoSuchBucket is a real error, not a race."""
+    """True only for S3's answers to a conditional put whose object moved:
+    412 PreconditionFailed (the ETag no longer matches), 409
+    ConditionalRequestConflict (a concurrent conditional write) and 404
+    NoSuchKey (the key is gone). Every other refusal, a 404 for a bucket or
+    an access point, one with no code, a 409 for the bucket's state, is an
+    error to report, not a race (review of M). The path has no HEAD, whose
+    bare 404 would carry no code."""
     resp = getattr(e, "response", None)
     if not isinstance(resp, dict):
         return False
     code = str(resp.get("Error", {}).get("Code", ""))
     status = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
-    return code in ("PreconditionFailed", "ConditionalRequestConflict") or status in (409, 412) \
-        or (_not_found(e) and code != "NoSuchBucket")
+    return (code == "PreconditionFailed" or status == 412) \
+        or code == "ConditionalRequestConflict" or code == "NoSuchKey"
+
+
+def _read_back(client, bucket: str, key: str) -> Optional[dict]:
+    """The pointer as stored now; None only for NoSuchKey. Any other
+    failure (a missing bucket included) is Unreadable, never "gone"."""
+    try:
+        raw = client.get_object(Bucket=bucket, Key=key)["Body"].read((1 << 20) + 1)
+    except Exception as e:                             # noqa: BLE001 -- sorted below
+        code = str((getattr(e, "response", None) or {}).get("Error", {}).get("Code", ""))
+        if code == "NoSuchKey":
+            return None
+        raise Unreadable(f"{key}: {type(e).__name__}") from None
+    return _parse_json(key, raw, 1 << 20)
 
 
 def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
@@ -467,7 +484,7 @@ def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
         # The client retries: a first try S3 stored, whose answer was lost,
         # makes the retry's IfMatch stale. Ours if it reads back as ours
         # (review of M).
-        if _json(client, bucket, key) != put:
+        if _read_back(client, bucket, key) != put:
             raise Moved(key) from None
     return put
 

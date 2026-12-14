@@ -163,8 +163,12 @@ def test_m1_lost_race_reads_the_answers_s3_gives():
     assert fret._lost_race(E("PreconditionFailed", 412))
     assert fret._lost_race(E("ConditionalRequestConflict", 409))
     assert fret._lost_race(E("NoSuchKey", 404))
-    assert fret._lost_race(E("404", 404))
     assert not fret._lost_race(E("NoSuchBucket", 404))
+    assert not fret._lost_race(E("NoSuchAccessPoint", 404))
+    assert not fret._lost_race(E("", 404))                      # no code: an error, not a race
+    assert not fret._lost_race(E("404", 404))                   # a bare 404 names no key
+    assert not fret._lost_race(E("OperationAborted", 409))
+    assert not fret._lost_race(E("InvalidBucketState", 409))
     assert not fret._lost_race(E("SlowDown", 503))
     assert not fret._lost_race(E("AccessDenied", 403))
     assert not fret._lost_race(RuntimeError("no response"))
@@ -201,6 +205,52 @@ def test_m1_a_retry_after_a_stored_rewrite_whose_answer_was_lost_counts_as_writt
     rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
     assert rep["done"] and rep["error"] is None and rep["rewritten"] == 2, rep
     assert pair not in _named_pairs(fleet)
+
+
+class _NoSuchBucket(Exception):
+    response = {"Error": {"Code": "NoSuchBucket"}, "ResponseMetadata": {"HTTPStatusCode": 404}}
+
+
+def test_m1_a_missing_bucket_at_the_read_back_is_an_error_not_a_race(fleet, monkeypatch):
+    # The put is refused (412), then the read-back finds no bucket: that is
+    # reported as unreadable, never as a pointer deleted (review of M).
+    _forgotten_pending(fleet)
+    real_put, real_get = fleet.s3.put_object, fleet.s3.get_object
+    refused = []
+
+    def put(Bucket, Key, Body, **kw):
+        if Key.startswith(PTRS) and "IfMatch" in kw:
+            refused.append(Key)
+            raise tbb._PreconditionFailed(Key)
+        return real_put(Bucket=Bucket, Key=Key, Body=Body, **kw)
+
+    def get(Bucket, Key, VersionId=None):
+        if refused and Key == refused[0]:
+            raise _NoSuchBucket(Key)
+        return real_get(Bucket=Bucket, Key=Key, VersionId=VersionId)
+
+    monkeypatch.setattr(fleet.s3, "put_object", put)
+    monkeypatch.setattr(fleet.s3, "get_object", get)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert refused and not rep["done"], rep
+    assert "unreadable" in rep["error"] and "Unreadable" in rep["error"], rep
+    assert rep["erased"] == 0 and rep["freed"] == 0
+
+
+def test_m1_a_put_refused_with_a_bare_404_is_an_error_and_the_pointer_stays(fleet, monkeypatch):
+    _forgotten_pending(fleet)
+    before = {k: o["data"] for k, o in fleet.s3.objects.items() if k.startswith(PTRS)}
+
+    class _Bare404(Exception):
+        response = {"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}
+
+    def bare(key, kw):
+        raise _Bare404(key)
+
+    _pointer_puts(fleet, monkeypatch, before=bare)
+    rep = fret.pass_rover(fleet.s3, BUCKET, "jetson")
+    assert not rep["done"] and "unreadable" in rep["error"] and "_Bare404" in rep["error"], rep
+    assert {k: o["data"] for k, o in fleet.s3.objects.items() if k.startswith(PTRS)} == before
 
 
 # ---------- bar 2: timeouts and retries ----------

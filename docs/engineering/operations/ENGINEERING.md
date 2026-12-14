@@ -653,13 +653,18 @@ day: nothing is freed while what it named is unknown. A key under
 sorts the keys and may trust it); it is never deleted. A pointer is
 rewritten only after a fresh read shows it whole and unchanged, and the
 rewrite is a conditional put naming that read's ETag (`IfMatch`, 3.380.M):
-S3 refuses it (412, 409, or 404 for a deleted key) when a snapshot or a
-delete landed since, the newer write stands, and the pass stops uncounted
+S3 refuses it (412 PreconditionFailed, 409 ConditionalRequestConflict, or
+404 NoSuchKey for a deleted key) when a snapshot or a delete landed since, the newer write stands, and the pass stops uncounted
 with "the snapshots or the forgets changed during the pass". A refusal is
 read back first: a retry refused because its first try S3 stored, its
 answer lost, finds its own pointer and carries on. A put whose every try
-timed out or failed otherwise is an error, and the next pass finds the
-pointer already rewritten. NoSuchBucket is an error, not a race. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
+timed out or failed otherwise is an error; the next pass finds the pointer
+rewritten (a try S3 stored) or still due (none stored), and either way the
+old manifest's erase mark is already written. Every other refusal (a 404
+for a bucket or an access point or with no code, a 409 for the bucket's
+state) is an error, not a race, and the read-back counts only NoSuchKey as
+a deleted pointer. The path makes no HEAD call, whose bare 404 carries no
+code. A read with no ETag rewrites nothing. So a snapshot that replaced a pointer is never
 written over; the old manifest is marked under `erase/` before the
 rewrite, so a pass that stops after it still has the next one erase it. A
 mark goes once a fresh read finds no version of its manifest. The check
