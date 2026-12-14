@@ -153,7 +153,6 @@ their own variables and are not listed here.
 | `TRACK_SCRUB` | The chassis' effective/geometric track ratio (3.35); wins over the unit's calibration file (Y7); the ROS container reads it too | no yaml twin | unset | `robot/body.py` |
 | `VISION_SHARED_SECRET` | The secret sent to the vision service (the brain's; the walks service's falls back to APP_SHARED_SECRET) | no yaml twin | *exception* | `control/admin_server.py`, `control/brain_server.py` |
 | `VISION_URL` | The cloud vision service (/navigate, /room, /health); also read directly by brain/navigate.py's direct client | `brain.vision_url` | unset | `brain/navigate.py`, `control/brain_config.py` |
-| `WALKS_SHARED_SECRET` | The metrics secret when `brain.metrics_secret` is empty | no yaml twin | unset | `control/brain_server.py` |
 | `WALK_JUDGE_ENABLED` | 1/true/yes: run the walk judge (Bedrock) | no yaml twin | unset | `control/admin_server.py` |
 | `WHAT_I_SAW_DIR` | Where 'what I saw' reports are kept (else beside the inventory) | no yaml twin | unset | `control/brain_server.py` |
 | `WORLD_MODE` | The world backend: none, sim, ros | `world.mode` | unset | `world/factory.py` |

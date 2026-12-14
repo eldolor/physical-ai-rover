@@ -461,8 +461,6 @@ ROWS = {
                             NO_YAML_TWIN),
     "VISION_SHARED_SECRET": ("The secret sent to the vision service (the brain's; the walks "
                              "service's falls back to APP_SHARED_SECRET)", NO_YAML_TWIN),
-    "WALKS_SHARED_SECRET": ("The metrics secret when `brain.metrics_secret` is empty",
-                            NO_YAML_TWIN),
     "WHAT_I_SAW_DIR": ("Where 'what I saw' reports are kept (else beside the inventory)",
                        NO_YAML_TWIN),
     "SIM_PERCEPTION_BLIND": ("`1`: perception blind to the target, so only the local tier "

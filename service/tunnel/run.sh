@@ -51,8 +51,8 @@ owner_only "$SECRETS"
 set -a; source "$SECRETS"; set +a
 # The DEPLOYED services have their own secrets, in their own file --
 # reviewing walks and metrics is a different privilege from driving the
-# robot. Sourced when present so METRICS_SECRET below can be the walks
-# one rather than the local one, which would 401.
+# robot. Sourced when present for VISION_SECRET; METRICS_SECRET below is
+# the rover token only (3.380.E).
 SERVERLESS_SECRETS="$HOME/.vision-picar-serverless-secrets"
 # shellcheck disable=SC1090
 [ -f "$SERVERLESS_SECRETS" ] && { owner_only "$SERVERLESS_SECRETS"; set -a; source "$SERVERLESS_SECRETS"; set +a; }
@@ -101,7 +101,7 @@ if [ -f "$ROVER_TOKEN_FILE" ]; then
   fi
 fi
 if [ -z "$ROVER_TOKEN" ]; then
-  echo "no $ROVER_TOKEN_FILE: mission metrics rows are not posted (enrol with tools/fleet/fleet.py)" >&2
+  echo "no $ROVER_TOKEN_FILE: METRICS_URL cleared, mission metrics rows are not posted (enrol with tools/fleet/fleet.py)" >&2
   METRICS_URL=
 fi
 export METRICS_SECRET="$ROVER_TOKEN"
