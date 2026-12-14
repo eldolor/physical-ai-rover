@@ -85,9 +85,10 @@
     e.hidden = !msg;
   }
 
-  async function api(method, path, body) {
+  // `secret`: a secret being tried by Use, sent on that one list only.
+  async function api(method, path, body, secret) {
     var headers = {};
-    headers[ADMIN_HEADER] = admin;
+    headers[ADMIN_HEADER] = secret === undefined ? admin : secret;
     if (body !== undefined) headers["content-type"] = "application/json";
     var opts = { method: method, headers: headers, cache: "no-store" };
     if (body !== undefined) opts.body = JSON.stringify(body);
@@ -126,14 +127,12 @@
       setStatus("bk-status", "That is the walks secret. This tab needs FLEET_ADMIN_SECRET.", "err");
       return;
     }
-    var before = admin;
-    admin = tried;
     setStatus("bk-status", "Connecting…", "busy");
-    var ok = await loadFleet();
-    if (ok) {
+    // The secret is tried on its own list and kept only if that list answers
+    // and is still the newest: `admin` only ever holds a secret a list
+    // accepted (reviews of L).
+    if (await loadFleet(tried)) {
       setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
-    } else {
-      admin = before;              // only a secret a list worked with is kept (review of L)
     }
   }
   $("bk-connect").onclick = connect;
@@ -147,13 +146,16 @@
 
   // ---------- the fleet ----------
 
-  // true: listed; false: the secret was refused; null: another failure.
-  async function loadFleet() {
+  // true: listed (and `secret`, when given, kept as the admin secret);
+  // false: the secret was refused; null: another failure, or a newer read
+  // made this one stale.
+  async function loadFleet(secret) {
     var mine = ++seq.fleet;
     showError("");
     try {
-      var data = await api("GET", "/metrics/fleet/rovers");
+      var data = await api("GET", "/metrics/fleet/rovers", undefined, secret);
       if (mine !== seq.fleet) return null;
+      if (secret !== undefined) admin = secret;
       fleet = data;
       connected(true);
       renderFleet();
@@ -183,6 +185,7 @@
   // read is "not read", never "revoked" (review of L).
   function roverState(r) {
     if (r.active === undefined || (r.errors && r.errors.record)) return ["unread", "not read"];
+    if (r.unread && !r.status) return ["unread", "status not read"];
     if (r.revoked_at != null && !r.active) return ["revoked", "revoked " + when(r.revoked_at)];
     if (!r.active) return ["revoked", "no token"];
     if (!r.status) return ["quiet", "enrolled, never posted"];
@@ -196,6 +199,7 @@
     $("bk-fleet-stats").textContent = count(rows.length, "rover", "rovers")
       + (fleet && fleet.unread ? ", " + fleet.unread + " not read in time" : "")
       + (fleet && fleet.truncated ? ", more not listed" : "");
+    if (rover) $("bk-revoke").disabled = !canRevoke(rowOf(rover));
     if (!rows.length) {
       box.appendChild(el("p", "empty", "No rover is enrolled yet. Enrol one below."));
       return;
@@ -233,7 +237,6 @@
       card.appendChild(body);
       box.appendChild(card);
     });
-    if (rover) $("bk-revoke").disabled = !canRevoke(rowOf(rover));
   }
 
   // Revoke is offered for an active rover, and for one whose record was not
@@ -322,7 +325,6 @@
   // `~/` stays outside the quotes so the shell still expands it.
   function shellArg(v) {
     v = String(v);
-    if (v.charAt(0) === "-") v = "./" + v;   // never read as an option (review of L)
     if (/^[A-Za-z0-9_.\/@%+=:,-]+$/.test(v)) return v;
     if (/^~\/[A-Za-z0-9_.\/@%+=:,-]*$/.test(v)) return v;
     if (v.indexOf("~/") === 0) return "~/" + shellArg(v.slice(2));
@@ -333,7 +335,8 @@
     if (!day) return "";
     var to = $("bk-opt-to").value.trim();
     var cmd = (to ? "" : "sudo ") + "python3 -m tools.jetson.restore --snapshot " + shellArg(day.date);
-    if (to) cmd += " --to " + shellArg(to);
+    // A directory starting with - is given as ./-..., never read as an option (review of L).
+    if (to) cmd += " --to " + shellArg(to.charAt(0) === "-" ? "./" + to : to);
     if ($("bk-opt-archived").checked) cmd += " --archived";
     if ($("bk-opt-other").checked) cmd += " --admin --rover " + shellArg(rover);
     return cmd;
@@ -414,6 +417,7 @@
   $("bk-more").onclick = function () { loadFiles(false); };
   var prefixTimer = null;
   $("bk-prefix").addEventListener("input", function () {
+    seq.files++;                   // a page still out answers for the old filter: dropped
     $("bk-more").hidden = true;
     clearTimeout(prefixTimer);
     prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
@@ -485,8 +489,9 @@
     // (review of L).
     var known = r ? (r.active === false && roverState(r)[0] !== "unread") : !(fleet && fleet.truncated);
     if (!known) {
-      var yes = await askTyped("Enrol " + id + " again", [
-        r && r.active ? id + " is enrolled and backing up with a token."
+      var yes = await askTyped(r ? "Enrol " + id + " again" : "Enrol " + id, [
+        !r ? "The rover list was cut before it reached " + id + ", so it may be enrolled with a live token."
+          : r.active ? id + " is enrolled and backing up with a token."
           : "The list could not read " + id + ", so it may hold a live token.",
         "A new enrol revokes that token: the board holding it stops backing up until it gets the new one.",
       ], id, "Enrol again");

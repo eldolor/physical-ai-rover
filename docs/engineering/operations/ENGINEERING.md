@@ -793,7 +793,9 @@ command for the picked day, `sudo python3 -m tools.jetson.restore
 tools.jetson.restore --snapshot <date> --to <dir>` (no sudo, as the
 runbook's check; every argument shell-quoted, and one starting with `-`
 given as `./-...` so argparse never reads it as an option). More sends the
-filter that made the list; a new filter hides it until the fresh read. A manifest's `archived` mark
+filter that made the list; a new filter hides it and drops a page still
+out, until the fresh read. Use tries a secret on its own fleet list and
+keeps it only when that list answers and is still the newest read. A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived
 entry beside forget under that one name.
@@ -1061,9 +1063,9 @@ and are not repeated here. These are the implementation gaps:
 - **A day's files page by rescanning (3.380.L).** `GET
   /metrics/fleet/snapshot-files` reads the day's manifest from S3 and
   unpacks it from the start on every page, so page N costs N pages of
-  reading. A day of a few thousand files reads in well under a second; a
-  manifest near the 1,000,000-entry cap at a deep offset can pass the
-  20 s budget and answer 503. Nothing on the board comes near that today.
+  reading, and a read past the 20 s budget answers 503. Nothing timed it
+  against a manifest near the 1,000,000-entry cap; the suite's largest is
+  10,000 entries on its fake S3.
   The tab cannot tell a file the board freed from an entry a restore's
   root rules skipped: both are `archived` in the manifest.
 - **A restore brings back files, not everything around them (3.380.I).**

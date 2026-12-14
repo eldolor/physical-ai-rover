@@ -373,10 +373,6 @@ def test_bar_2_and_4_days_contents_and_the_restore_command(monkeypatch, tmp_path
     assert page.locator(".bk-file-path").all_text_contents() == want
     page.fill("#bk-prefix", "maps/")
     sync_api.expect(page.locator(".bk-file-path")).to_have_count(5)
-    page.type("#bk-prefix", "v", delay=0)                       # More is gone while a new filter waits
-    sync_api.expect(page.locator("#bk-more")).to_be_hidden()
-    page.fill("#bk-prefix", "maps/")
-    sync_api.expect(page.locator(".bk-file-path")).to_have_count(5)
     assert page.locator(".bk-file-path").all_text_contents() == [w for w in want if w.startswith("maps/")]
     picks.nth(2).click()
     sync_api.expect(page.locator("#bk-day-title")).to_have_text(f"jetson, {dates[2]}")
@@ -397,6 +393,11 @@ def test_bar_4_more_pages_through_a_day_larger_than_one_page(monkeypatch, tmp_pa
     p.card("jetson").locator(".bk-rover-pick").click()
     page.locator("#bk-days .bk-day-pick").first.click()
     sync_api.expect(page.locator(".bk-file-path")).to_have_count(200)
+    sync_api.expect(page.locator("#bk-more")).to_be_visible()
+    page.type("#bk-prefix", "r", delay=0)                       # More is gone while a new filter waits
+    sync_api.expect(page.locator("#bk-more")).to_be_hidden()
+    page.fill("#bk-prefix", "")
+    sync_api.expect(page.locator("#bk-more")).to_be_visible()
     page.click("#bk-more")
     sync_api.expect(page.locator(".bk-file-path")).to_have_count(400)
     page.click("#bk-more")
@@ -589,4 +590,53 @@ def test_a_record_the_list_could_not_read_is_not_shown_revoked_and_enrol_asks(
     page.click("#bk-typed-cancel")
     assert p.writes() == []
     assert p.errors == []
+    p.close()
+
+
+def test_a_secret_tried_twice_keeps_the_one_that_worked(monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L, both reviewers: Enter then Use with a new secret, the
+    first list slow, put the old secret back when the first answered stale,
+    so every later call went out with a secret the service had rotated away."""
+    three_days(monkeypatch, tmp_path, cloud)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    new = "the-rotated-admin-secret-3380-L"
+    monkeypatch.setenv(fr.ADMIN_ENV, new)
+    real, calls = fr.fleet_list, []
+
+    def slow_first(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1.5)
+        return real(*a, **k)
+
+    monkeypatch.setattr(fr, "fleet_list", slow_first)
+    page.fill("#bk-admin", new)
+    page.press("#bk-admin", "Enter")
+    page.click("#bk-connect")
+    sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
+    page.wait_for_timeout(2500)                                  # the slow first list answers, stale
+    n = len(p.requests)
+    page.click("#bk-refresh")
+    page.wait_for_timeout(800)
+    sent = [r["headers"].get("x-fleet-admin-secret") for r in p.requests[n:] if "/metrics/fleet" in r["url"]]
+    assert sent == [new], sent
+    sync_api.expect(page.locator("#bk-status")).not_to_contain_text("refused")
+    assert p.errors == []
+    p.close()
+
+
+def test_revoke_is_off_once_a_refresh_no_longer_lists_the_rover(monkeypatch, tmp_path, cloud, live, browser):
+    three_days(monkeypatch, tmp_path, cloud)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    p.card("jetson").locator(".bk-rover-pick").click()
+    sync_api.expect(page.locator("#bk-revoke")).to_be_enabled()
+    for k in [k for k in cloud.s3.objects if k.startswith("fleet/rovers/")]:
+        del cloud.s3.objects[k]
+    page.click("#bk-refresh")
+    sync_api.expect(page.locator("#bk-fleet")).to_contain_text("No rover is enrolled yet")
+    sync_api.expect(page.locator("#bk-revoke")).to_be_disabled()
     p.close()
