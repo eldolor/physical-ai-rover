@@ -801,10 +801,13 @@ keeps it only when the service accepts it. Fleet reads run one at a time
 answer is overtaken and a Refresh pressed during a Use goes out with the
 secret that Use settled; every call ends after 35 s (`BACKUPS_API_TIMEOUT_MS`
 for a test), body included, so a stalled read frees the queue. A write
-whose outcome is unknown (no answer in time, a dropped connection, a
-gateway's 502 or 504, or a 503 with no detail; the service's own 503s say
-why and that nothing was stored) puts a warning under Rovers, outside the
-rover and day panels, that only the next write clears: an enrol says to
+whose outcome is unknown (no answer in time, a failed or cut connection, an
+answer it cannot read, an enrol answer with no token, or any 5xx, the
+service's own included: enrol and revoke delete the old token before the
+write that can fail) puts a warning under Rovers, outside the rover and day
+panels, one per write; only that same write succeeding, or Dismiss, takes it
+away, never a read or another write. Only a 4xx is a write that did not
+run. An enrol warning says to
 enrol the rover again to get a token, since one that ran revoked the old
 token behind a new one nobody saw; a revoke says to refresh; a forget says
 to pick the day again in a minute. Nothing is read again by itself. One

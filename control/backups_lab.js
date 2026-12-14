@@ -100,21 +100,23 @@
     var opts = { method: method, headers: headers, cache: "no-store", signal: ctl.signal };
     if (body !== undefined) opts.body = JSON.stringify(body);
     // A write whose outcome the page cannot know: no answer in time, a
-    // dropped connection, or a gateway's 502 or 504, or a 503 with no
-    // detail (the service's own 503s say why, and say nothing was stored).
-    // The caller warns, and the warning stays until the next write.
+    // failed or cut connection, an answer it cannot read, or any 5xx (a
+    // gateway's, or the service's own: enrol and revoke delete the old token
+    // before the write that can fail). Only a 4xx is a write that did not
+    // run. The caller keeps a warning (reviews of L).
     var write = method !== "GET" && !(body && body.dry_run === true);
     var res, data;
     try {
       res = await fetch(path, opts);
       data = await res.json().catch(function (e) {
-        if (ctl.signal.aborted) throw e;
+        if (ctl.signal.aborted || (write && res.ok)) throw e;   // a 200 cut short is no success
         return {};
       });
     } catch (e) {
       var lost = new Error(ctl.signal.aborted ? "no answer within " + Math.round(API_TIMEOUT_MS / 1000) + " s"
         : "the connection failed");
       lost.timedOut = ctl.signal.aborted;
+      if (!ctl.signal.aborted && res && res.ok) lost.message = "the answer was cut short";
       lost.unknown = write;
       throw lost;
     } finally {
@@ -125,19 +127,36 @@
         : (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
       var err = new Error(detail || ("HTTP " + res.status));
       err.status = res.status;
-      err.unknown = write && (res.status === 502 || res.status === 504 || (res.status === 503 && !detail));
+      err.unknown = write && res.status >= 500;
       throw err;
     }
     return data;
   }
 
-  // The warning for a write whose outcome is unknown: outside every panel,
-  // and cleared only when the next write starts, never by a read (reviews
-  // of L: a reload erased it, or it landed in a hidden panel).
-  function warn(msg) {
-    var w = $("bk-warn");
-    w.textContent = msg || "";
-    w.hidden = !msg;
+  // Warnings for writes whose outcome is unknown, one per write (its kind
+  // and target): outside every panel, never cleared by a read or by another
+  // write; only the same write succeeding, or Dismiss, takes one away
+  // (reviews of L: a reload or an unrelated write erased it, or it landed
+  // in a hidden panel).
+  var warnings = {};
+  function warn(key, msg) {
+    if (msg) warnings[key] = msg; else delete warnings[key];
+    var box = $("bk-warn");
+    box.textContent = "";
+    var keys = Object.keys(warnings);
+    keys.forEach(function (k) { box.appendChild(el("p", null, warnings[k])); });
+    if (keys.length) {
+      var b = el("button", "ghost", "Dismiss");
+      b.type = "button";
+      b.onclick = function () { warnings = {}; warn(); };
+      box.appendChild(b);
+    }
+    box.hidden = !keys.length;
+  }
+
+  function sentence(msg) {
+    msg = String(msg || "");
+    return /[.!?]$/.test(msg) ? msg : msg + ".";
   }
 
   function q(params) {
@@ -187,8 +206,8 @@
 
   // ---------- the fleet ----------
 
-  // One fleet read at a time: Use, Refresh and the reads after an enrol, a
-  // revoke or a forget wait for the one in flight, so no answer is ever
+  // One fleet read at a time: Use, Refresh and the reads after an enrol or
+  // a revoke that worked wait for the one in flight, so no answer is ever
   // overtaken and a Refresh pressed during a Use is sent with the secret
   // that Use settled (reviews of L: every overtaking rule raced).
   var fleetQueue = Promise.resolve();
@@ -232,7 +251,7 @@
       var kept = admin ? (secret !== undefined ? " This secret was not checked; the one already in use is kept."
         : fleet ? " The last list is shown." : "") : "";
       setStatus("bk-status", (e.status === 503 ? "The service is not ready: " + e.message
-        : admin ? "The list could not be read: " + e.message + "." : "Not connected.") + kept, "err");
+        : admin ? "The list could not be read: " + sentence(e.message) : "Not connected.") + kept, "err");
       return null;
     }
   }
@@ -581,6 +600,8 @@
     if (!known) {
       var yes = await askTyped(r ? "Enrol " + id + " again" : "Enrol " + id, [
         !r ? "The rover list was cut before it reached " + id + ", so it may be enrolled with a live token."
+          : r.active && warnings["enrol:" + id] ? id + " lists as active, but its last enrol may have run "
+            + "unseen: its token may be one nobody holds."
           : r.active ? id + " is enrolled and backing up with a token."
           : "The list could not read " + id + ", so it may hold a live token.",
         "A new enrol revokes that token: the board holding it stops backing up until it gets the new one.",
@@ -589,9 +610,14 @@
     }
     var btn = $("bk-enrol");
     btn.disabled = true;
-    warn("");
     try {
       var data = await api("POST", "/metrics/fleet/enrol", { rover: id });
+      if (typeof data.token !== "string" || !data.token) {
+        var bad = new Error("the answer held no token");
+        bad.unknown = true;
+        throw bad;
+      }
+      warn("enrol:" + id);
       $("bk-token-title").textContent = "The new token for " + data.rover;
       $("bk-token-value").textContent = data.token;
       data = null;
@@ -600,8 +626,8 @@
       loadFleet();
     } catch (err) {
       if (err.unknown) {
-        warn("The enrol of " + id + " may have run (" + err.message + "). If it did, any token " + id
-          + " had is revoked and the new one was never shown. Enrol " + id + " again to get a token.");
+        warn("enrol:" + id, "The enrol of " + id + " may have run (" + err.message + "). If it did, any token "
+          + id + " had is revoked and the new one was never shown. Enrol " + id + " again to get a token.");
       } else {
         showError("Could not enrol " + id + ": " + err.message);
       }
@@ -618,12 +644,13 @@
       "Its backups are kept. Enrol it again to give it a new token.",
     ], id, "Revoke");
     if (!yes || id !== rover) return;
-    warn("");
     try {
       await api("POST", "/metrics/fleet/revoke", { rover: id });
+      warn("revoke:" + id);
       await loadFleet();
     } catch (err) {
-      if (err.unknown) warn("The revoke of " + id + " may have run (" + err.message + "). Refresh to see.");
+      if (err.unknown) warn("revoke:" + id, "The revoke of " + id + " may have run (" + err.message
+        + "). Refresh to see.");
       else showError("Could not revoke " + id + ": " + err.message);
     }
   };
@@ -652,8 +679,8 @@
       ], words, "Forget");
       if (!yes) { setStatus("bk-forget-status", "Nothing forgotten.", ""); return; }
       setStatus("bk-forget-status", "Forgetting…", "busy");
-      warn("");
       var out = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: false });
+      warn("forget:" + id + ":" + path);
       var said = "Forgot " + count(out.files, "file", "files") + " under " + path + "."
         + (out.pending ? " The rest finishes at the next scheduled pass." : "");
       if (id === rover) {
@@ -668,10 +695,10 @@
       if (err.unknown) {
         var unsure = "The forget of " + path + " from " + id + " may have run, or may still be running ("
           + err.message + "). Pick the day again in a minute to see.";
-        warn(unsure);
+        warn("forget:" + id + ":" + path, unsure);
         setStatus("bk-forget-status", unsure, "err");
       } else {
-        setStatus("bk-forget-status", "Could not forget " + path + ": " + err.message + ".", "err");
+        setStatus("bk-forget-status", "Could not forget " + path + ": " + sentence(err.message), "err");
       }
     } finally {
       btn.disabled = false;

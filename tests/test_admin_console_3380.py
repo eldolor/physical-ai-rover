@@ -810,6 +810,20 @@ def test_an_enrol_that_runs_out_says_to_enrol_again_and_the_warning_stays(
     finally:
         release.set()
     assert done.wait(10)
+    # Another write does not clear it; the same write succeeding does.
+    page.fill("#bk-enrol-rover", "rover-10")
+    page.click("#bk-enrol")
+    sync_api.expect(page.locator("#bk-token")).to_be_visible()
+    page.click("#bk-token-done")
+    sync_api.expect(warning).to_contain_text("Enrol rover-9 again")
+    page.fill("#bk-enrol-rover", "rover-9")
+    page.click("#bk-enrol")
+    sync_api.expect(page.locator("#bk-typed-body")).to_contain_text("may have run unseen")
+    page.fill("#bk-typed-input", "rover-9")
+    page.click("#bk-typed-ok")
+    sync_api.expect(page.locator("#bk-token")).to_be_visible()
+    page.click("#bk-token-done")
+    sync_api.expect(warning).to_be_hidden()
     context.close()
 
 
@@ -840,5 +854,35 @@ def test_a_forget_the_gateway_cut_off_warns_where_it_stays_seen(monkeypatch, tmp
     page.click("#bk-refresh")
     page.wait_for_load_state("networkidle")
     sync_api.expect(page.locator("#bk-warn")).to_contain_text("may have run")
+    assert p.errors == []
+    p.close()
+
+
+
+def test_a_cut_answer_or_a_500_on_a_write_warns_and_dismiss_clears(monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L, both reviewers: a 200 whose body was cut read as an enrol
+    that worked, with an empty token; a 500 after a partial revoke read as a
+    revoke that did not run."""
+    three_days(monkeypatch, tmp_path, cloud)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    page.route("**/metrics/fleet/enrol", lambda r: r.fulfill(
+        status=200, content_type="application/json", body='{"rover": "rover-7", "tok'))
+    page.route("**/metrics/fleet/revoke", lambda r: r.fulfill(
+        status=500, content_type="application/json", body='{"message": "Internal Server Error"}'))
+    page.fill("#bk-enrol-rover", "rover-7")
+    page.click("#bk-enrol")
+    warning = page.locator("#bk-warn")
+    sync_api.expect(warning).to_contain_text("The enrol of rover-7 may have run (the answer was cut short)")
+    sync_api.expect(page.locator("#bk-token")).to_be_hidden()
+    p.card("jetson").locator(".bk-rover-pick").click()
+    page.click("#bk-revoke")
+    page.fill("#bk-typed-input", "jetson")
+    page.click("#bk-typed-ok")
+    sync_api.expect(warning).to_contain_text("The revoke of jetson may have run (HTTP 500)")
+    sync_api.expect(warning).to_contain_text("The enrol of rover-7")
+    warning.locator("button", has_text="Dismiss").click()
+    sync_api.expect(warning).to_be_hidden()
     assert p.errors == []
     p.close()
