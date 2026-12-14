@@ -796,8 +796,10 @@ with `-` given as `./-...` so argparse never reads it as an option; a rover
 id and a date cannot start with `-`). More sends the
 filter that made the list; a new filter hides it and drops a page still
 out, until the fresh read. Use tries a secret on its own fleet list and
-keeps it only when the service accepts it; a Use another read overtook
-says so. A row whose status read failed or was cut reads "status not read",
+keeps it only when the service accepts it. Fleet reads run one at a time
+(Use, Refresh, and the reads after an enrol, a revoke or a forget), so no
+answer is overtaken and a Refresh pressed during a Use goes out with the
+secret that Use settled. A row whose status read failed or was cut reads "status not read",
 never "never posted". A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived

@@ -405,6 +405,22 @@ def test_bar_4_more_pages_through_a_day_larger_than_one_page(monkeypatch, tmp_pa
     sync_api.expect(page.locator("#bk-more")).to_be_hidden()
     assert page.locator(".bk-file-path").all_text_contents() == \
         [r[0] for r in stored_manifest(cloud, "jetson", d.date())]
+    # Review of L: a filter typed and deleted while a read is out never leaves "Loading…".
+    real, slow = fr.snapshot_files, [1]
+
+    def slow_once(*a, **k):
+        if slow:
+            slow.pop()
+            time.sleep(1.0)
+        return real(*a, **k)
+
+    monkeypatch.setattr(fr, "snapshot_files", slow_once)
+    page.locator("#bk-days .bk-day-pick").first.click()
+    sync_api.expect(page.locator("#bk-files")).to_contain_text("Loading")
+    page.type("#bk-prefix", "r", delay=0)
+    page.press("#bk-prefix", "Backspace")
+    sync_api.expect(page.locator(".bk-file-path")).to_have_count(200)
+    sync_api.expect(page.locator("#bk-more")).to_be_visible()
     p.close()
 
 
@@ -617,10 +633,12 @@ def test_a_secret_tried_twice_keeps_the_one_that_worked(monkeypatch, tmp_path, c
 
     monkeypatch.setattr(fr, "fleet_list", slow_first)
     page.fill("#bk-admin", new)
-    page.press("#bk-admin", "Enter")
-    page.click("#bk-connect")
+    with page.expect_response("**/metrics/fleet/rovers", timeout=20_000):
+        page.press("#bk-admin", "Enter")
+        page.click("#bk-connect")
+    assert first_done.wait(20)
     sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
-    assert first_done.wait(20)                                   # the slow first list answers, stale
+    page.wait_for_load_state("networkidle")                      # both Use lists answered
     n = len(p.requests)
     with page.expect_response("**/metrics/fleet/rovers") as resp:
         page.click("#bk-refresh")
@@ -680,10 +698,11 @@ def test_a_status_the_list_did_not_read_is_never_never_posted_and_revoked_stays_
     p.close()
 
 
-def test_a_secret_the_service_accepted_is_kept_though_a_refresh_overtook_it(
+def test_a_refresh_pressed_during_a_use_waits_and_goes_out_with_the_new_secret(
         monkeypatch, tmp_path, cloud, live, browser):
-    """Review of L: Use with a new secret, then Refresh before it answered,
-    dropped the accepted secret and left "Connecting…" on screen."""
+    """Review of L: Use with a new secret, then Refresh before it answered:
+    the Refresh went out with the rotated-away secret and the accepted one
+    was dropped. Fleet reads now run one at a time."""
     three_days(monkeypatch, tmp_path, cloud)
     p = Page(browser, live)
     p.connected()
@@ -704,10 +723,15 @@ def test_a_secret_the_service_accepted_is_kept_though_a_refresh_overtook_it(
 
     monkeypatch.setattr(fr, "fleet_list", slow_first)
     page.fill("#bk-admin", new)
+    n0 = len(p.requests)
     page.click("#bk-connect")
-    page.click("#bk-refresh")                                    # the old secret: refused
+    page.click("#bk-refresh")                                    # waits for the Use
     assert first_done.wait(20)
     sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
+    page.wait_for_load_state("networkidle")
+    sent = [r["headers"].get("x-fleet-admin-secret") for r in p.requests[n0:] if "/metrics/fleet" in r["url"]]
+    assert sent == [new, new], sent
+    sync_api.expect(page.locator("#bk-status")).not_to_contain_text("refused")
     n = len(p.requests)
     with page.expect_response("**/metrics/fleet/rovers") as resp:
         page.click("#bk-refresh")

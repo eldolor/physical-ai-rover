@@ -40,7 +40,7 @@
   var days = null;                   // its snapshot list
   var day = null;                    // the picked day's snapshot entry
   var files = { offset: 0, next: null, sha: null, prefix: "", archived: false };
-  var seq = { fleet: 0, days: 0, files: 0 };   // a newer read makes an older answer stale
+  var seq = { days: 0, files: 0 };   // a newer read makes an older answer stale
 
   // ---------- small helpers ----------
 
@@ -128,14 +128,10 @@
       return;
     }
     setStatus("bk-status", "Connecting…", "busy");
-    // The secret is tried on its own list and kept only if that list answers
-    // and is still the newest: `admin` only ever holds a secret a list
-    // accepted (reviews of L).
-    var ok = await loadFleet(tried);
-    if (ok === true || ok === "kept") {
+    // The secret is tried on its own list and kept only if the service
+    // accepts it: `admin` only ever holds a secret a list accepted.
+    if (await loadFleet(tried) === true) {
       setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
-    } else if (ok === "stale") {
-      setStatus("bk-status", "Another read finished first and this secret was not checked. Press Use again.", "err");
     }
   }
   $("bk-connect").onclick = connect;
@@ -149,27 +145,29 @@
 
   // ---------- the fleet ----------
 
+  // One fleet read at a time: Use, Refresh and the reads after an enrol, a
+  // revoke or a forget wait for the one in flight, so no answer is ever
+  // overtaken and a Refresh pressed during a Use is sent with the secret
+  // that Use settled (reviews of L: every overtaking rule raced).
+  var fleetQueue = Promise.resolve();
+  function loadFleet(secret) {
+    var run = fleetQueue.then(function () { return readFleet(secret); });
+    fleetQueue = run.catch(function () {});
+    return run;
+  }
+
   // true: listed (and `secret`, when given, kept as the admin secret);
-  // "kept": a newer read overtook this one, but the service accepted
-  // `secret`, so it is kept; "stale": overtaken, and the answer was no
-  // list; false: the secret was refused; null: another failure.
-  async function loadFleet(secret) {
-    var mine = ++seq.fleet;
+  // false: the secret was refused; null: another failure.
+  async function readFleet(secret) {
     showError("");
     try {
       var data = await api("GET", "/metrics/fleet/rovers", undefined, secret);
-      if (mine !== seq.fleet) {
-        if (secret === undefined) return "stale";
-        admin = secret;              // the service accepted it (review of L)
-        return "kept";
-      }
       if (secret !== undefined) admin = secret;
       fleet = data;
       connected(true);
       renderFleet();
       return true;
     } catch (e) {
-      if (mine !== seq.fleet) return "stale";
       if (e.status === 401) {
         setStatus("bk-status", "The admin secret was refused.", "err");
         if (!fleet) connected(false);
@@ -435,13 +433,7 @@
     seq.files++;                   // a page still out answers for the old filter: dropped
     $("bk-more").hidden = true;
     clearTimeout(prefixTimer);
-    prefixTimer = setTimeout(function () {
-      if ($("bk-prefix").value === files.prefix) {   // back where it was: keep the pages read
-        $("bk-more").hidden = files.next == null;
-        return;
-      }
-      loadFiles(true);
-    }, 300);
+    prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
   });
   $("bk-archived-only").onchange = function () { loadFiles(true); };
 
