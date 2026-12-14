@@ -773,7 +773,7 @@ def test_a_fleet_read_that_never_answers_frees_the_tab(monkeypatch, tmp_path, cl
 
 
 @pytest.mark.timing
-def test_an_enrol_that_runs_out_says_to_enrol_again_and_reads_the_fleet(
+def test_an_enrol_that_runs_out_says_to_enrol_again_and_the_warning_stays(
         monkeypatch, tmp_path, cloud, live, browser):
     """Reviews of L: an enrol past the deadline may have run, revoking the old
     token behind a new one nobody saw; the page said only "refresh to see",
