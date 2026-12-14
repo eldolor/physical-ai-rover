@@ -340,14 +340,15 @@ def missing_blobs(client, bucket: str, rover: str, names: dict, today: str) -> t
     return sorted(s for s, n in new.items() if held.get(s) != n), full
 
 
-def signing_client():  # pragma: no cover -- needs real creds
+def signing_client():
     """Its own client, SigV4 by name: only SigV4 signs `Content-Length` and
     `x-amz-checksum-sha256` as headers. A default client in us-east-1 signs
     SigV2, which puts the checksum in the query and drops the length (seen
-    with botocore 1.44.23, 2026-12-13)."""
-    import boto3
-    from botocore.config import Config
-    return boto3.client("s3", config=Config(signature_version="s3v4"))
+    with botocore 1.44.23, 2026-12-13). The presign and snapshot routes
+    also read and write with it, so it carries walk_store's timeouts and
+    retries (3.380.M)."""
+    from control.walk_store import make_s3_client
+    return make_s3_client({"signature_version": "s3v4"})
 
 
 def register_backup_routes(app, store, require_rover,

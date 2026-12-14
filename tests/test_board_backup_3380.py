@@ -42,9 +42,22 @@ class _NotFound(Exception):
     response = {"Error": {"Code": "NoSuchKey"}, "ResponseMetadata": {"HTTPStatusCode": 404}}
 
 
+class _PreconditionFailed(Exception):
+    response = {"Error": {"Code": "PreconditionFailed"}, "ResponseMetadata": {"HTTPStatusCode": 412}}
+
+
+def _etag(o) -> str:
+    """S3's ETag of a single-part object; derived for an object a test
+    planted in `objects` by hand."""
+    return o.get("etag") or '"%s"' % hashlib.md5(o.get("data") or b"").hexdigest()
+
+
 class FakeS3:
-    """The bucket. `objects[key]` is {sha, size, b64, data}; presigned URLs
-    point at the FakeCloud server, which stores a PUT the way S3 would."""
+    """The bucket. `objects[key]` is {sha, size, b64, data, etag}; presigned
+    URLs point at the FakeCloud server, which stores a PUT the way S3 would.
+    A GET answers the object's ETag and a put with `IfMatch` is refused, as
+    S3 refuses it, when the key is gone (404) or holds another ETag (412)
+    (3.380.M)."""
 
     def __init__(self):
         self.objects, self.signed, self.puts = {}, {}, Counter()
@@ -53,12 +66,19 @@ class FakeS3:
         self.ids = itertools.count()
         self.base = None
 
-    def _store(self, key, data: bytes):
+    def _store(self, key, data: bytes, if_match=None):
         d = hashlib.sha256(data)
         with self.lock:
+            if if_match is not None:
+                o = self.objects.get(key)
+                if o is None:
+                    raise _NotFound(key)
+                if _etag(o) != if_match:
+                    raise _PreconditionFailed(key)
             self.objects[key] = {"sha": d.hexdigest(), "size": len(data),
                                  "b64": base64.b64encode(d.digest()).decode(),
-                                 "data": data if len(data) <= KEEP_BYTES else None}
+                                 "data": data if len(data) <= KEEP_BYTES else None,
+                                 "etag": '"%s"' % hashlib.md5(data).hexdigest()}
 
     def head_object(self, Bucket, Key, ChecksumMode=None):
         o = self.objects.get(Key)
@@ -75,10 +95,10 @@ class FakeS3:
         class _Body:
             def read(self, n=-1):
                 return data if n is None or n < 0 else data[:n]
-        return {"Body": _Body()}
+        return {"Body": _Body(), "ETag": _etag(o)}
 
-    def put_object(self, Bucket, Key, Body, **kw):
-        self._store(Key, Body if isinstance(Body, bytes) else Body.encode("utf-8"))
+    def put_object(self, Bucket, Key, Body, IfMatch=None, **kw):
+        self._store(Key, Body if isinstance(Body, bytes) else Body.encode("utf-8"), if_match=IfMatch)
 
     def delete_object(self, Bucket, Key):
         self.objects.pop(Key, None)

@@ -167,7 +167,25 @@ def _get(client, bucket: str, key: str, limit: int) -> Optional[bytes]:
 
 
 def _json(client, bucket: str, key: str, limit: int = 1 << 20) -> Optional[dict]:
-    raw = _get(client, bucket, key, limit + 1)
+    return _json_tagged(client, bucket, key, limit)[0]
+
+
+def _json_tagged(client, bucket: str, key: str, limit: int = 1 << 20) -> tuple:
+    """(the object, its ETag), (None, None) when it is not there. The ETag
+    is what a conditional rewrite of it names (3.380.M); None when the read
+    carried none."""
+    try:
+        resp = client.get_object(Bucket=bucket, Key=key)
+        raw = resp["Body"].read(limit + 1)
+    except Exception as e:                             # noqa: BLE001 -- sorted below
+        if _not_found(e):
+            return None, None
+        raise Unreadable(f"{key}: {type(e).__name__}") from None
+    tag = resp.get("ETag")
+    return _parse_json(key, raw, limit), tag if isinstance(tag, str) and tag else None
+
+
+def _parse_json(key: str, raw: Optional[bytes], limit: int) -> Optional[dict]:
     if raw is not None and len(raw) > limit:
         raise Unreadable(f"{key}: over {limit} bytes")
     if raw is None:
@@ -412,14 +430,40 @@ def _filtered(client, bucket, rover, sha, pairs) -> tuple:
     return store_manifest(client, bucket, rover, new), new, br.parse_manifest(new)["names"], len(dropped)
 
 
-def _repoint(client, bucket, key, ptr, sha, gz, dropped, now) -> dict:
-    """Move a pointer to the manifest `sha` (`gz`), which dropped `dropped` rows."""
+class Moved(Exception):
+    """A conditional rewrite found the pointer replaced or deleted since the
+    read it compared (3.380.M): the newer write stands."""
+
+
+def _lost_race(e: Exception) -> bool:
+    """True for S3's answers to a conditional put whose object moved: 412
+    (the ETag no longer matches), 409 (a concurrent conditional write) and
+    404 (the key is gone)."""
+    resp = getattr(e, "response", None)
+    if not isinstance(resp, dict):
+        return False
+    code = str(resp.get("Error", {}).get("Code", ""))
+    status = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
+    return code in ("PreconditionFailed", "ConditionalRequestConflict") or status in (409, 412) \
+        or _not_found(e)
+
+
+def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
+    """Move a pointer to the manifest `sha` (`gz`), which dropped `dropped`
+    rows, only if it is still the object whose ETag is `etag`: a snapshot
+    recorded since that read is never written over (J's open race). Moved
+    when it was."""
     m = br.parse_manifest(gz)
     ptr = dict(ptr, manifest_sha256=sha, manifest_size=len(gz), files=m["files"],
                bytes=m["bytes"], archived=m["archived"],
                forgotten=int(ptr.get("forgotten") or 0) + dropped, forgot_at=now)
-    client.put_object(Bucket=bucket, Key=key, Body=json.dumps(ptr, sort_keys=True).encode("utf-8"),
-                      ContentType="application/json")
+    try:
+        client.put_object(Bucket=bucket, Key=key, Body=json.dumps(ptr, sort_keys=True).encode("utf-8"),
+                          ContentType="application/json", IfMatch=etag)
+    except Exception as e:                             # noqa: BLE001 -- sorted below
+        if _lost_race(e):
+            raise Moved(key) from None
+        raise
     return json.loads(json.dumps(ptr))                 # as a read gives it back
 
 
@@ -466,14 +510,20 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
             if isinstance(got, (int, float)) and not isinstance(got, bool):
                 newest_at = got if newest_at is None else max(newest_at, got)
             if new_sha != sha:
-                again = _json(client, bucket, ptrs[d])
+                again, tag = _json_tagged(client, bucket, ptrs[d])
                 if again != ptr:
                     rep["error"] = "the snapshots or the forgets changed during the pass"
                     return rep                         # a snapshot replaced it: never write over it
+                if tag is None:                        # S3 always sends one; without it no safe rewrite
+                    rep["error"] = f"snapshot {d}: a pointer read without an ETag"
+                    return rep
                 # Marked first: whatever stops this pass, the next erases the old one.
                 if sha not in replaced:
                     mark_erase(client, bucket, rover, sha)
-                ptr = _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now)
+                ptr = _repoint(client, bucket, ptrs[d], again, new_sha, gz, dropped, now, tag)
+        except Moved:                                  # a snapshot or a delete won: it stands
+            rep["error"] = "the snapshots or the forgets changed during the pass"
+            return rep
         except Exception as e:                         # noqa: BLE001 -- unsure: free nothing
             rep["error"] = f"snapshot {d} unreadable: {type(e).__name__}: {e}"[:300]
             return rep
@@ -611,13 +661,13 @@ def run(client, bucket: str, now: Optional[float] = None,
     return out
 
 
-def run_scheduled(bucket: str) -> dict:  # pragma: no cover -- needs real creds; run() is the tested part
+def run_scheduled(bucket: str) -> dict:
     """The schedule's entry: service/lambda/walks_handler.py passes the
     walks bucket, where the fleet's objects live beside `recordings/`."""
-    import boto3
+    from control.walk_store import make_s3_client
     if not bucket:
         raise RuntimeError("no walks bucket to keep")
-    out = run(boto3.client("s3"), bucket)
+    out = run(make_s3_client(), bucket)       # bounded: a hung read never outlasts the run (3.380.M)
     (log.warning if out["errors"] else log.info)(json.dumps({"fleet_retention": out}, sort_keys=True))
     return out
 
