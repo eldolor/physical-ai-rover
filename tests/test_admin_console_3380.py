@@ -208,6 +208,16 @@ def test_bar_3_the_contents_route_refuses_what_it_should(monkeypatch, tmp_path, 
         r = files_page(cloud, **{**ok, **bad})
         assert r.status_code == 422, (bad, r.status_code, r.text)
     assert files_page(cloud, rover="jetson", date="2026-01-01").status_code == 404
+    # A stored manifest whose deflate data is damaged: 503 with a reason, never a 500 (review of L).
+    good = gzip.compress(b'{"format":1,"git":null,"unsent":{"files":0,"bytes":0}}\n["recordings/a/b",'
+                         + b'"' + b"0" * 64 + b'",1,1,420]\n' * 50, mtime=0)
+    bad = good[:12] + bytes(b ^ 0x5A for b in good[12:-8]) + good[-8:]
+    sha = tbr.sha(bad)
+    cloud.s3.objects[f"fleet/jetson/blobs/{sha}"] = {"sha": sha, "size": len(bad), "b64": "", "data": bad}
+    cloud.s3.objects["fleet/jetson/snapshots/2026-02-02.json"] = {"sha": "", "size": 0, "b64": "", "data": json.dumps(
+        {"date": "2026-02-02", "manifest_sha256": sha, "manifest_size": len(bad)}).encode()}
+    r = files_page(cloud, rover="jetson", date="2026-02-02")
+    assert r.status_code == 503 and "gzip" in r.json()["detail"], r.text
     assert files_page(cloud, rover="nobody", date=date).status_code == 404
     from tests.test_serverless_routes import app_routes
     assert ("GET", "/metrics/fleet/snapshot-files") in set(app_routes(cloud.app.app))
@@ -349,6 +359,9 @@ def test_bar_2_and_4_days_contents_and_the_restore_command(monkeypatch, tmp_path
     page.fill("#bk-opt-to", "/tmp/it's")
     sync_api.expect(cmd).to_have_text(
         f"python3 -m tools.jetson.restore --snapshot {dates[1]} --to '/tmp/it'\\''s' --archived")
+    page.fill("#bk-opt-to", "-check")                             # never read as an option
+    sync_api.expect(cmd).to_have_text(
+        f"python3 -m tools.jetson.restore --snapshot {dates[1]} --to ./-check --archived")
     page.fill("#bk-opt-to", "")
     page.uncheck("#bk-opt-archived")
     page.check("#bk-opt-other")
@@ -358,6 +371,10 @@ def test_bar_2_and_4_days_contents_and_the_restore_command(monkeypatch, tmp_path
     want = [r[0] for r in stored_manifest(cloud, "jetson", dates[1])]
     sync_api.expect(page.locator("#bk-files-stats")).to_contain_text(f"of {len(want)} files")
     assert page.locator(".bk-file-path").all_text_contents() == want
+    page.fill("#bk-prefix", "maps/")
+    sync_api.expect(page.locator(".bk-file-path")).to_have_count(5)
+    page.type("#bk-prefix", "v", delay=0)                       # More is gone while a new filter waits
+    sync_api.expect(page.locator("#bk-more")).to_be_hidden()
     page.fill("#bk-prefix", "maps/")
     sync_api.expect(page.locator(".bk-file-path")).to_have_count(5)
     assert page.locator(".bk-file-path").all_text_contents() == [w for w in want if w.startswith("maps/")]
@@ -543,4 +560,33 @@ def test_bar_8_the_backups_tab_fits_a_phone(monkeypatch, tmp_path, cloud, live, 
     if os.environ.get("ADMIN_CONSOLE_EVIDENCE"):
         os.makedirs(EVIDENCE, exist_ok=True)
         page.screenshot(path=os.path.join(EVIDENCE, "backups-390.png"), full_page=True)
+    p.close()
+
+
+def test_a_record_the_list_could_not_read_is_not_shown_revoked_and_enrol_asks(
+        monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L: a throttled or damaged record read showed an active rover
+    as revoked, and enrolling it skipped the typed confirmation; a status
+    post with a time no Date can hold blanked the whole list."""
+    three_days(monkeypatch, tmp_path, cloud)
+    counts = {s: {"files": 0, "bytes": 0} for s in fr.STATES}
+    r = cloud.app.post("/metrics/board-backup/status", headers={"x-rover-token": cloud.token}, json={
+        "board": "b", "at": 1e20, "counts": counts, "last_ok": 1e20, "last_error": None, "snapshot": {}})
+    assert r.status_code == 200, r.text
+    cloud.s3.objects["fleet/rovers/jetson.json"] = {"sha": "", "size": 0, "b64": "", "data": b"{damaged"}
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    j = p.card("jetson")
+    sync_api.expect(j.locator(".bk-badge")).to_have_text("not read")
+    sync_api.expect(j.locator(".bk-kv", has_text="Last sent")).to_contain_text("100000000000000000000")
+    j.locator(".bk-rover-pick").click()
+    sync_api.expect(page.locator("#bk-revoke")).to_be_enabled()
+    page.fill("#bk-enrol-rover", "jetson")
+    page.click("#bk-enrol")
+    sync_api.expect(page.locator("#bk-typed")).to_be_visible()
+    sync_api.expect(page.locator("#bk-typed-body")).to_contain_text("could not read jetson")
+    page.click("#bk-typed-cancel")
+    assert p.writes() == []
+    assert p.errors == []
     p.close()

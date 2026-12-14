@@ -782,14 +782,18 @@ secret typed there is refused before anything is sent, and the tab never
 sends `x-app-secret`. Every string from a row or a manifest (a board label,
 a last error, a path) goes in by `textContent`. Enrol shows the token once
 in a dialog that Done or Escape empties; re-enrolling an active rover and
-revoking each need the rover id typed exactly. Forget asks a dry run first,
+revoking each need the rover id typed exactly; so does enrolling a rover
+whose record the list could not read, or one missing from a cut list, and
+such a row reads "not read", never revoked. Forget asks a dry run first,
 then needs `<rover> <path>` typed exactly, then reloads the day. A restore
 never runs from the tab, and it calls no fetch route: it writes out the
 command for the picked day, `sudo python3 -m tools.jetson.restore
 --snapshot <date>`, with `--archived` when ticked, `--admin --rover
 <rover>` for another rover's board, and with a check directory `python3 -m
 tools.jetson.restore --snapshot <date> --to <dir>` (no sudo, as the
-runbook's check; the directory shell-quoted). A manifest's `archived` mark
+runbook's check; every argument shell-quoted, and one starting with `-`
+given as `./-...` so argparse never reads it as an option). More sends the
+filter that made the list; a new filter hides it until the fresh read. A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived
 entry beside forget under that one name.
@@ -1054,6 +1058,14 @@ and are not repeated here. These are the implementation gaps:
   would share a remote name; the rotated logs never do. The map volume's read-only bind is unproven on the board until
   3.380.E.
 
+- **A day's files page by rescanning (3.380.L).** `GET
+  /metrics/fleet/snapshot-files` reads the day's manifest from S3 and
+  unpacks it from the start on every page, so page N costs N pages of
+  reading. A day of a few thousand files reads in well under a second; a
+  manifest near the 1,000,000-entry cap at a deep offset can pass the
+  20 s budget and answer 503. Nothing on the board comes near that today.
+  The tab cannot tell a file the board freed from an entry a restore's
+  root rules skipped: both are `archived` in the manifest.
 - **A restore brings back files, not everything around them (3.380.I).**
   A manifest holds no owner, so a file restored as root takes its nearest
   directory's owner; a file another user owned in a picar directory comes

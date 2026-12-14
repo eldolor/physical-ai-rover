@@ -76,6 +76,7 @@ import secrets
 import threading
 import time
 import queue
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
@@ -808,11 +809,12 @@ def snapshot_files(registry, rover: str, date: str, prefix: str = "", archived: 
             seen += 1
     except FleetError as e:
         raise HTTPException(503, str(e))
-    except (OSError, EOFError):
+    except (OSError, EOFError, zlib.error):
         raise HTTPException(503, "the manifest is not gzip, or is cut short")
     return {"rover": rover, "date": date, "manifest_sha256": sha,
             "files": _num(ptr.get("files")), "archived": _num(ptr.get("archived")),
-            "forgotten": ptr.get("forgotten") if isinstance(ptr.get("forgotten"), int) else None,
+            "forgotten": ptr.get("forgotten") if isinstance(ptr.get("forgotten"), int)
+            and not isinstance(ptr.get("forgotten"), bool) else None,
             "offset": offset, "entries": entries, "next": nxt}
 
 

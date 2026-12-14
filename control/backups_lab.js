@@ -39,7 +39,7 @@
   var rover = null;                  // the picked rover's id
   var days = null;                   // its snapshot list
   var day = null;                    // the picked day's snapshot entry
-  var files = { offset: 0, next: null, sha: null };
+  var files = { offset: 0, next: null, sha: null, prefix: "", archived: false };
   var seq = { fleet: 0, days: 0, files: 0 };   // a newer read makes an older answer stale
 
   // ---------- small helpers ----------
@@ -64,9 +64,13 @@
     return n + " " + (n === 1 ? one : many);
   }
 
+  // A time as UTC; one a Date cannot hold (a rover may post any finite
+  // number) is shown as its number, never thrown (review of L).
   function when(t) {
     if (t == null) return "never";
-    return new Date(t * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    var d = new Date(t * 1000);
+    if (!isFinite(d.getTime())) return String(t);
+    return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
   }
 
   function setStatus(id, text, kind) {
@@ -128,8 +132,8 @@
     var ok = await loadFleet();
     if (ok) {
       setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
-    } else if (ok === false) {
-      admin = before;              // a refused secret never replaces one that worked
+    } else {
+      admin = before;              // only a secret a list worked with is kept (review of L)
     }
   }
   $("bk-connect").onclick = connect;
@@ -175,8 +179,10 @@
     parent.appendChild(p);
   }
 
+  // What the list knows of a rover's token. A record the list could not
+  // read is "not read", never "revoked" (review of L).
   function roverState(r) {
-    if (r.unread && r.active === undefined) return ["unread", "not read in time"];
+    if (r.active === undefined || (r.errors && r.errors.record)) return ["unread", "not read"];
     if (r.revoked_at != null && !r.active) return ["revoked", "revoked " + when(r.revoked_at)];
     if (!r.active) return ["revoked", "no token"];
     if (!r.status) return ["quiet", "enrolled, never posted"];
@@ -227,6 +233,13 @@
       card.appendChild(body);
       box.appendChild(card);
     });
+    if (rover) $("bk-revoke").disabled = !canRevoke(rowOf(rover));
+  }
+
+  // Revoke is offered for an active rover, and for one whose record was not
+  // read (the server answers 404 when there is no such rover).
+  function canRevoke(r) {
+    return !!r && (r.active === true || roverState(r)[0] === "unread");
   }
 
   function rowOf(id) {
@@ -244,8 +257,7 @@
     var panel = $("bk-rover-panel");
     panel.hidden = false;
     $("bk-rover-title").textContent = id;
-    var r = rowOf(id);
-    $("bk-revoke").disabled = !(r && r.active);
+    $("bk-revoke").disabled = !canRevoke(rowOf(id));
     var box = $("bk-days");
     box.textContent = "";
     box.appendChild(el("p", "empty", "Loading…"));
@@ -309,6 +321,8 @@
   // A path the shell takes as it is, or the path in single quotes. A leading
   // `~/` stays outside the quotes so the shell still expands it.
   function shellArg(v) {
+    v = String(v);
+    if (v.charAt(0) === "-") v = "./" + v;   // never read as an option (review of L)
     if (/^[A-Za-z0-9_.\/@%+=:,-]+$/.test(v)) return v;
     if (/^~\/[A-Za-z0-9_.\/@%+=:,-]*$/.test(v)) return v;
     if (v.indexOf("~/") === 0) return "~/" + shellArg(v.slice(2));
@@ -318,10 +332,10 @@
   function command() {
     if (!day) return "";
     var to = $("bk-opt-to").value.trim();
-    var cmd = (to ? "" : "sudo ") + "python3 -m tools.jetson.restore --snapshot " + day.date;
+    var cmd = (to ? "" : "sudo ") + "python3 -m tools.jetson.restore --snapshot " + shellArg(day.date);
     if (to) cmd += " --to " + shellArg(to);
     if ($("bk-opt-archived").checked) cmd += " --archived";
-    if ($("bk-opt-other").checked) cmd += " --admin --rover " + rover;
+    if ($("bk-opt-other").checked) cmd += " --admin --rover " + shellArg(rover);
     return cmd;
   }
 
@@ -346,13 +360,16 @@
   async function loadFiles(fresh) {
     if (!day) return;
     var mine = ++seq.files;
-    if (fresh) files = { offset: 0, next: null, sha: null };
+    // More sends the filter that made the list, never one typed since
+    // (review of L); a fresh read takes the filter on screen.
+    if (fresh) files = { offset: 0, next: null, sha: null, prefix: $("bk-prefix").value,
+                         archived: $("bk-archived-only").checked };
     var box = $("bk-files");
     var at = fresh ? 0 : files.next;
     if (fresh) { box.textContent = ""; box.appendChild(el("p", "empty", "Loading…")); }
     $("bk-more").hidden = true;
-    var params = { rover: rover, date: day.date, prefix: $("bk-prefix").value,
-                   archived: $("bk-archived-only").checked ? "true" : "", offset: at, limit: PAGE };
+    var params = { rover: rover, date: day.date, prefix: files.prefix,
+                   archived: files.archived ? "true" : "", offset: at, limit: PAGE };
     try {
       var data = await api("GET", "/metrics/fleet/snapshot-files?" + q(params));
       if (mine !== seq.files) return;
@@ -387,7 +404,8 @@
     b.onclick = function () { $("bk-forget-path").value = f.path; };
     li.appendChild(b);
     var mode = "0" + (f.mode & 4095).toString(8);
-    var mt = new Date(Math.floor(f.mtime_ns / 1e6)).toISOString().slice(0, 10);
+    var md = new Date(Math.floor(f.mtime_ns / 1e6));
+    var mt = isFinite(md.getTime()) ? md.toISOString().slice(0, 10) : "?";
     li.appendChild(el("span", "bk-file-meta", bytes(f.size) + ", " + mt + ", " + mode
       + (f.archived ? ", archived" : "")));
     return li;
@@ -396,6 +414,7 @@
   $("bk-more").onclick = function () { loadFiles(false); };
   var prefixTimer = null;
   $("bk-prefix").addEventListener("input", function () {
+    $("bk-more").hidden = true;
     clearTimeout(prefixTimer);
     prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
   });
@@ -461,9 +480,14 @@
     }
     showError("");
     var r = rowOf(id);
-    if (r && r.active) {
+    // Confirm unless the list read this rover as holding no token: an
+    // unread row, or a rover missing from a cut list, may hold a live one
+    // (review of L).
+    var known = r ? (r.active === false && roverState(r)[0] !== "unread") : !(fleet && fleet.truncated);
+    if (!known) {
       var yes = await askTyped("Enrol " + id + " again", [
-        id + " is enrolled and backing up with a token.",
+        r && r.active ? id + " is enrolled and backing up with a token."
+          : "The list could not read " + id + ", so it may hold a live token.",
         "A new enrol revokes that token: the board holding it stops backing up until it gets the new one.",
       ], id, "Enrol again");
       if (!yes) return;
@@ -496,7 +520,6 @@
     try {
       await api("POST", "/metrics/fleet/revoke", { rover: id });
       await loadFleet();
-      if (id === rover) $("bk-revoke").disabled = !(rowOf(id) && rowOf(id).active);
     } catch (err) {
       showError("Could not revoke " + id + ": " + err.message);
     }
