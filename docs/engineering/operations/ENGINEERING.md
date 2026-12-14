@@ -1092,8 +1092,12 @@ and are not repeated here. These are the implementation gaps:
   root rules skipped: both are `archived` in the manifest. It warns that a
   write "may have run" on any 5xx but the forget route's two pre-store
   503s, so a 503 from a missing or misconfigured admin secret or registry
-  also warns, though nothing ran; the service marks no 503 as "stored
-  nothing" in a field, and matching more prose would be brittle.
+  also warns, though nothing ran, and so does "could not forget: <type>",
+  which the route answers both when the forget undid its own marks and when
+  it failed after storing. The service marks no 503 as "stored nothing" in
+  a field, and matching more prose would be brittle. A dry run that counts
+  nothing never clears a forget's warning: an unreadable manifest also
+  counts nothing.
 - **A restore brings back files, not everything around them (3.380.I).**
   A manifest holds no owner, so a file restored as root takes its nearest
   directory's owner; a file another user owned in a picar directory comes

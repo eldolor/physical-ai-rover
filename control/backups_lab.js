@@ -687,7 +687,6 @@
       setStatus("bk-forget-status", "Counting what " + path + " names…", "busy");
       var dry = await api("POST", "/metrics/fleet/forget", { rover: id, paths: [path], dry_run: true });
       if (!dry.files) {
-        warn(forgetKey(id, path));   // nothing left under it: an earlier unsure forget is settled
         setStatus("bk-forget-status", "Nothing to forget: no snapshot of " + id + " names " + path + ".", "");
         return;
       }
