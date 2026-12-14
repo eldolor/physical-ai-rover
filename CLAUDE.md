@@ -188,7 +188,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `f2939cf00` (2026-12-06, 3.105.B; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
+* **Deploys:** the twin is live from `dev` `a03935803` (2026-12-14, 3.380.L's Backups tab; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda from `f17eccf58` (2026-12-14 22:01 UTC, 3.380.E step 7) and the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, E step 2); the vision Lambda from `e3736502c` (2026-12-04; 3.267, 3.309). Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).
