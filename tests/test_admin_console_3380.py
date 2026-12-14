@@ -603,12 +603,16 @@ def test_a_secret_tried_twice_keeps_the_one_that_worked(monkeypatch, tmp_path, c
     page = p.page
     new = "the-rotated-admin-secret-3380-L"
     monkeypatch.setenv(fr.ADMIN_ENV, new)
-    real, calls = fr.fleet_list, []
+    real, calls, first_done = fr.fleet_list, [], threading.Event()
 
     def slow_first(*a, **k):
         calls.append(1)
         if len(calls) == 1:
             time.sleep(1.5)
+            try:
+                return real(*a, **k)
+            finally:
+                first_done.set()
         return real(*a, **k)
 
     monkeypatch.setattr(fr, "fleet_list", slow_first)
@@ -616,10 +620,11 @@ def test_a_secret_tried_twice_keeps_the_one_that_worked(monkeypatch, tmp_path, c
     page.press("#bk-admin", "Enter")
     page.click("#bk-connect")
     sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
-    page.wait_for_timeout(2500)                                  # the slow first list answers, stale
+    assert first_done.wait(20)                                   # the slow first list answers, stale
     n = len(p.requests)
-    page.click("#bk-refresh")
-    page.wait_for_timeout(800)
+    with page.expect_response("**/metrics/fleet/rovers") as resp:
+        page.click("#bk-refresh")
+    assert resp.value.status == 200
     sent = [r["headers"].get("x-fleet-admin-secret") for r in p.requests[n:] if "/metrics/fleet" in r["url"]]
     assert sent == [new], sent
     sync_api.expect(page.locator("#bk-status")).not_to_contain_text("refused")
@@ -639,4 +644,75 @@ def test_revoke_is_off_once_a_refresh_no_longer_lists_the_rover(monkeypatch, tmp
     page.click("#bk-refresh")
     sync_api.expect(page.locator("#bk-fleet")).to_contain_text("No rover is enrolled yet")
     sync_api.expect(page.locator("#bk-revoke")).to_be_disabled()
+    p.close()
+
+
+def test_a_status_the_list_did_not_read_is_never_never_posted_and_revoked_stays_revoked(
+        monkeypatch, tmp_path, cloud, live, browser):
+    """Reviews of L: a status read that failed, or a row cut by the list's
+    budget, read as "enrolled, never posted"; and a cut row of a revoked
+    rover must still read revoked, with Revoke off."""
+    three_days(monkeypatch, tmp_path, cloud)
+    reg = fr.registry_for(cloud.store)
+    fr.enrol(reg, "r2")
+    fr.revoke(reg, "r2")
+    real = fr.fleet_row
+
+    def cut(registry, rover, deadline=None):
+        row = real(registry, rover, deadline)
+        if rover == "jetson":                      # the status read failed
+            row.update(status=None, pending=None, rejected=None)
+            row["errors"]["status"] = "unreadable fleet/jetson/status.json: ValueError"
+        if rover == "r2":                          # cut after the status read: revoked is still known
+            row["unread"] = True
+            row["errors"]["budget"] = "the list's time ran out before retention"
+        return row
+
+    monkeypatch.setattr(fr, "fleet_row", cut)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    sync_api.expect(p.card("jetson").locator(".bk-badge")).to_have_text("status not read")
+    sync_api.expect(p.card("r2").locator(".bk-badge")).to_contain_text("revoked")
+    p.card("r2").locator(".bk-rover-pick").click()
+    sync_api.expect(page.locator("#bk-revoke")).to_be_disabled()
+    assert p.errors == []
+    p.close()
+
+
+def test_a_secret_the_service_accepted_is_kept_though_a_refresh_overtook_it(
+        monkeypatch, tmp_path, cloud, live, browser):
+    """Review of L: Use with a new secret, then Refresh before it answered,
+    dropped the accepted secret and left "Connecting…" on screen."""
+    three_days(monkeypatch, tmp_path, cloud)
+    p = Page(browser, live)
+    p.connected()
+    page = p.page
+    new = "the-rotated-admin-secret-3380-L2"
+    monkeypatch.setenv(fr.ADMIN_ENV, new)
+    real, calls, first_done = fr.fleet_list, [], threading.Event()
+
+    def slow_first(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1.5)
+            try:
+                return real(*a, **k)
+            finally:
+                first_done.set()
+        return real(*a, **k)
+
+    monkeypatch.setattr(fr, "fleet_list", slow_first)
+    page.fill("#bk-admin", new)
+    page.click("#bk-connect")
+    page.click("#bk-refresh")                                    # the old secret: refused
+    assert first_done.wait(20)
+    sync_api.expect(page.locator("#bk-status")).to_contain_text("Connected")
+    n = len(p.requests)
+    with page.expect_response("**/metrics/fleet/rovers") as resp:
+        page.click("#bk-refresh")
+    assert resp.value.status == 200
+    sent = [r["headers"].get("x-fleet-admin-secret") for r in p.requests[n:] if "/metrics/fleet" in r["url"]]
+    assert sent == [new], sent
+    assert p.errors == []
     p.close()

@@ -791,11 +791,14 @@ command for the picked day, `sudo python3 -m tools.jetson.restore
 --snapshot <date>`, with `--archived` when ticked, `--admin --rover
 <rover>` for another rover's board, and with a check directory `python3 -m
 tools.jetson.restore --snapshot <date> --to <dir>` (no sudo, as the
-runbook's check; every argument shell-quoted, and one starting with `-`
-given as `./-...` so argparse never reads it as an option). More sends the
+runbook's check; every argument shell-quoted, and a directory starting
+with `-` given as `./-...` so argparse never reads it as an option; a rover
+id and a date cannot start with `-`). More sends the
 filter that made the list; a new filter hides it and drops a page still
 out, until the fresh read. Use tries a secret on its own fleet list and
-keeps it only when that list answers and is still the newest read. A manifest's `archived` mark
+keeps it only when the service accepts it; a Use another read overtook
+says so. A row whose status read failed or was cut reads "status not read",
+never "never posted". A manifest's `archived` mark
 does not say why: a file the board freed and an entry a restore's root rules
 skipped (`only=`, `nosecrets`) look the same, so the tab lists every archived
 entry beside forget under that one name.

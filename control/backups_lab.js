@@ -131,8 +131,11 @@
     // The secret is tried on its own list and kept only if that list answers
     // and is still the newest: `admin` only ever holds a secret a list
     // accepted (reviews of L).
-    if (await loadFleet(tried)) {
+    var ok = await loadFleet(tried);
+    if (ok === true || ok === "kept") {
       setStatus("bk-status", "Connected. The admin secret is kept in this page only.", "ok");
+    } else if (ok === "stale") {
+      setStatus("bk-status", "Another read finished first and this secret was not checked. Press Use again.", "err");
     }
   }
   $("bk-connect").onclick = connect;
@@ -147,21 +150,26 @@
   // ---------- the fleet ----------
 
   // true: listed (and `secret`, when given, kept as the admin secret);
-  // false: the secret was refused; null: another failure, or a newer read
-  // made this one stale.
+  // "kept": a newer read overtook this one, but the service accepted
+  // `secret`, so it is kept; "stale": overtaken, and the answer was no
+  // list; false: the secret was refused; null: another failure.
   async function loadFleet(secret) {
     var mine = ++seq.fleet;
     showError("");
     try {
       var data = await api("GET", "/metrics/fleet/rovers", undefined, secret);
-      if (mine !== seq.fleet) return null;
+      if (mine !== seq.fleet) {
+        if (secret === undefined) return "stale";
+        admin = secret;              // the service accepted it (review of L)
+        return "kept";
+      }
       if (secret !== undefined) admin = secret;
       fleet = data;
       connected(true);
       renderFleet();
       return true;
     } catch (e) {
-      if (mine !== seq.fleet) return null;
+      if (mine !== seq.fleet) return "stale";
       if (e.status === 401) {
         setStatus("bk-status", "The admin secret was refused.", "err");
         if (!fleet) connected(false);
@@ -181,13 +189,20 @@
     parent.appendChild(p);
   }
 
-  // What the list knows of a rover's token. A record the list could not
-  // read is "not read", never "revoked" (review of L).
+  // A record the list could not read, so its token state is unknown.
+  function recordUnread(r) {
+    return r.active === undefined || !!(r.errors && r.errors.record);
+  }
+
+  // What the list knows of a rover: its token state from the record first,
+  // never "revoked" for a record it could not read; then, for an active
+  // rover, "status not read" when the status read failed or was cut (the
+  // row's counts are then null), never "never posted" (reviews of L).
   function roverState(r) {
-    if (r.active === undefined || (r.errors && r.errors.record)) return ["unread", "not read"];
-    if (r.unread && !r.status) return ["unread", "status not read"];
+    if (recordUnread(r)) return ["unread", "not read"];
     if (r.revoked_at != null && !r.active) return ["revoked", "revoked " + when(r.revoked_at)];
     if (!r.active) return ["revoked", "no token"];
+    if (r.pending === null || (r.errors && r.errors.status)) return ["unread", "status not read"];
     if (!r.status) return ["quiet", "enrolled, never posted"];
     return ["active", "active"];
   }
@@ -242,7 +257,7 @@
   // Revoke is offered for an active rover, and for one whose record was not
   // read (the server answers 404 when there is no such rover).
   function canRevoke(r) {
-    return !!r && (r.active === true || roverState(r)[0] === "unread");
+    return !!r && (r.active === true || recordUnread(r));
   }
 
   function rowOf(id) {
@@ -420,7 +435,13 @@
     seq.files++;                   // a page still out answers for the old filter: dropped
     $("bk-more").hidden = true;
     clearTimeout(prefixTimer);
-    prefixTimer = setTimeout(function () { loadFiles(true); }, 300);
+    prefixTimer = setTimeout(function () {
+      if ($("bk-prefix").value === files.prefix) {   // back where it was: keep the pages read
+        $("bk-more").hidden = files.next == null;
+        return;
+      }
+      loadFiles(true);
+    }, 300);
   });
   $("bk-archived-only").onchange = function () { loadFiles(true); };
 
@@ -487,14 +508,14 @@
     // Confirm unless the list read this rover as holding no token: an
     // unread row, or a rover missing from a cut list, may hold a live one
     // (review of L).
-    var known = r ? (r.active === false && roverState(r)[0] !== "unread") : !(fleet && fleet.truncated);
+    var known = r ? (r.active === false && !recordUnread(r)) : !(fleet && fleet.truncated);
     if (!known) {
       var yes = await askTyped(r ? "Enrol " + id + " again" : "Enrol " + id, [
         !r ? "The rover list was cut before it reached " + id + ", so it may be enrolled with a live token."
           : r.active ? id + " is enrolled and backing up with a token."
           : "The list could not read " + id + ", so it may hold a live token.",
         "A new enrol revokes that token: the board holding it stops backing up until it gets the new one.",
-      ], id, "Enrol again");
+      ], id, r ? "Enrol again" : "Enrol");
       if (!yes) return;
     }
     var btn = $("bk-enrol");
