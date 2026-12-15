@@ -385,6 +385,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
 | [3.380](3.380-board-backup.md) | Store-and-forward backup of the board's data to S3 |
 | [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
+| [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
 <!-- /sections -->
 
 ## By category
@@ -601,6 +602,7 @@ board --category <name>` lists one category's open steps.
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
+| [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
