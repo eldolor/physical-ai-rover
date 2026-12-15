@@ -1,0 +1,44 @@
+{
+ "name": "paligemma2-3b-448.fp16.mac",
+ "form": "detect",
+ "gate": 0.47541338283778967,
+ "d_sha256": "e608cf8c0dbd9765a1e481922e4ae1587e77cd3d04499485afcb135ea6b48f61",
+ "scored": true,
+ "per_form": {
+  "detect": {
+   "gate": 0.47541338283778967,
+   "frames": 299,
+   "visible": 74,
+   "tp": 74,
+   "fp": 3,
+   "fn": 0,
+   "tn": 222,
+   "noparse": 0,
+   "precision": 0.961038961038961,
+   "recall": 1.0,
+   "reached": true,
+   "lookalikes_yes": 0,
+   "lookalikes": 34,
+   "at_0.5": {
+    "gate": 0.5,
+    "frames": 299,
+    "visible": 74,
+    "tp": 74,
+    "fp": 2,
+    "fn": 0,
+    "tn": 223,
+    "noparse": 0,
+    "precision": 0.9736842105263158,
+    "recall": 1.0,
+    "lookalikes_yes": 0,
+    "lookalikes": 34
+   },
+   "d_sha256": "e608cf8c0dbd9765a1e481922e4ae1587e77cd3d04499485afcb135ea6b48f61"
+  }
+ },
+ "c1": {
+  "met": true,
+  "fails": []
+ },
+ "rule": "3.383 Method: lowest gate with D precision >= 95% (amendment 1 if none); the form with more recall there"
+}
