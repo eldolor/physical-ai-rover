@@ -62,6 +62,19 @@ section's own file has the numbers, failed criteria and review rounds.
   band moving the robot (`fc5c2122`), one seed's variance (four seeds pooled
   96.5% -> 96.9%). 3.60's precision bar is judged on seeds 346, 3461,
   3462, 3463 pooled (the user, 2026-11-07); `dev` `b45c949d` 96.85%, met.
+* 3.382 (`dev` `f94df432a`, 2026-12-15): every Bedrock route is on Opus 5.5
+  (`default`, `navigate`, `guidance`, `judge`, with `room` and
+  `board_summary` already there); AWS lists Opus 4.5 and Sonnet 4.5 LEGACY and
+  refuses Sonnet 4.5 to this account. Opus 5.5 always thinks, so every call
+  to an id in `models.json`'s `effort_models` sends effort `low`; without it
+  4 of 10 `/navigate` replies were cut. Caps from 20 real frames: 600
+  (`/navigate`, `/guidance`, judge), 936 (`/describe`, `/analyze`), 300
+  (collision). Opus 4.5 stays in the picker as the previous default; Sonnet
+  4.5 left it. A score by another judge is stale (`older judge`).
+  `/describe`'s latency bar FAILED (about 1 call in 20 past the 20 s
+  `read_timeout`), shipped on the user's word; the timeout is a later step.
+  `anthropic_api.vision` is unchanged until the desktop confirms the direct-API
+  id. Live only after the vision and walks Lambdas are redeployed.
 
 ## Explore and goal choice
 
