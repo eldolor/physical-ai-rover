@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
 handoff: HANDOFF-2026-12-14c-data-retention-orchestrator.md
 slots: 0 (queue done; E is the desktop's)
-running: none; 3.380.E on the desktop: step 1 and 2a deployed 2026-12-14, 2b parked (the user away); the twin's sync moved to the desktop after 2b
+running: none; 3.380.E on the desktop: steps 1-4 (E's 1-7) deployed and the board installed 2026-12-14; criterion 6 latency and 16 (12-14 snapshot) met; 24 h CPU/RSS, criterion 7's daily volume and the full restore owed 2026-12-15 after ~22:10 UTC (desktop.md). Twin synced from a03935803 2026-12-14 ~21:50 UTC
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-14 18:05
+updated: 2026-12-15
 ---
 
 # data-retention

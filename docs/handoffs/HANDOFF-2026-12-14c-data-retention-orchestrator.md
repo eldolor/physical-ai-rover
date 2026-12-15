@@ -10,7 +10,7 @@ From session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8), idle at about 201K token
 
 ## Workers
 
-None. 3.380.E on the desktop: step 1 (walks Lambda code, 15:39 UTC) and 2a (recordings-s3 Glacier IR rule, 15:44 UTC) deployed; 2b (serverless: FleetAdminSecret, schedule, role) parked, the user away; steps 3 (board install, criteria 6, 7, 16) and 4 (drop the walks-secret fallback) not started.
+None. Updated 2026-12-15: 3.380.E on the desktop is deployed in full (walks Lambda last from `f17eccf58`, 22:01 UTC 12-14; serverless template with the retention schedule every 6 h and `FLEET_ADMIN_SECRET`; Glacier IR rule) and the board is enrolled as `jetson` and installed. Criterion 6 latency and 16 (the 12-14 snapshot) met. Owed on 12-15 after ~22:10 UTC, by a desktop session (docs/handoffs/orchestrators/desktop.md): the 24 h CPU and RSS, criterion 7's daily volume, `restore --to` on the 12-15 snapshot, and the first `fleet_retention` log line (IfMatch). The twin was synced by this orchestrator from `a03935803` at ~21:50 UTC 12-14, parity checked (dev `404c1a16`). Freeing stays off until its roots are named with the user. `tests/test_plan_claims_3179b.py::test_an_old_reader_takes_a_released_record_as_that_step_held_and_no_other_section` fails in a shallow cloud clone (needs commit `078d2f88`): it wants a shallow skip, outside this scope.
 
 ## Questions open
 
