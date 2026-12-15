@@ -20,6 +20,10 @@
 # logged). Both modes end after MAX_S seconds, or when the ssh session that
 # started them is gone, so a hung job or a dropped link cannot keep the
 # board's services down.
+#
+# VE mode: with VE=1, the production local VLM (picar-local-vlm, :8005) is
+# the server. It is not held or stopped; the twin's units are, as for every
+# candidate. MODEL and MMPROJ are only logged.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source tools/jetson/board_lock_check.sh
@@ -63,15 +67,26 @@ teardown() {
 }
 sudo -n true || { echo "STOP: no passwordless sudo on the board"; exit 2; }
 trap teardown EXIT
+if [ "${VE:-0}" = 1 ]; then
+  [ "$(systemctl is-active picar-local-vlm)" = active ] || { echo "STOP: picar-local-vlm is not active as found"; trap - EXIT; exit 2; }
+  vlm_hold() { :; }; vlm_restore() { echo "vlm_restore: VE mode, never held"; }
+fi
 vlm_hold "$OUT/vlm_hold.log" || { vlm_restore; trap - EXIT; exit 2; }
 sudo -n systemctl isolate multi-user.target; sleep 5
-sudo -n systemctl stop picar-stack picar-ngrok picar-local-vlm 2>/dev/null; sleep 3
+if [ "${VE:-0}" = 1 ]; then
+  sudo -n systemctl stop picar-stack picar-ngrok 2>/dev/null; sleep 3
+else
+  sudo -n systemctl stop picar-stack picar-ngrok picar-local-vlm 2>/dev/null; sleep 3
+fi
 { echo "== 3.383 $NAME $(date +%T) $(sudo -n nvpmodel -q | head -1)"
-  if [ -z "${JOB:-}" ]; then
+  if [ "${VE:-0}" = 1 ]; then
+    echo "== VE: picar-local-vlm $(curl -s localhost:8005/health)"
+    echo "== VE engines: $(cd ~/bench-378/ws91/q25VE/engines && sha256sum llm/llm.engine "$(readlink -f visual/visual.engine)")"
+  elif [ -z "${JOB:-}" ]; then
     echo "== llama-server $LLBIN ($(git -C "$(dirname "$LLBIN")/../.." log -1 --format=%h 2>/dev/null))"
     echo "== mmproj $(sha256sum "$MMPROJ")"
   fi
-  echo "== model $(sha256sum "$MODEL")"
+  [ "${VE:-0}" = 1 ] || echo "== model $(sha256sum "$MODEL")"
   echo "== MemAvailable before: $(mem) MB"; } | tee "$OUT/run.log"
 END=$(( $(date +%s) + MAX_S ))
 if [ -n "${JOB:-}" ]; then
@@ -90,6 +105,20 @@ if [ -n "${JOB:-}" ]; then
   echo "== job exit $jrc $(date +%T)" | tee -a "$OUT/run.log"
   echo "== MemAvailable lowest during the job: $(cat "$OUT/mem_low" 2>/dev/null) MB" | tee -a "$OUT/run.log"
   exit "$jrc"
+fi
+if [ "${VE:-0}" = 1 ]; then
+  ok=; for _ in $(seq 120); do curl -s localhost:8005/health | grep -q '"ready":true' && ok=1 && break; sleep 2; done
+  [ -n "$ok" ] || { echo "STOP: VE never ready" | tee -a "$OUT/run.log"; exit 3; }
+  # The unit's own process: watched, never killed here (teardown stops only SRV and JOBPID).
+  VEPID=$(systemctl show -p MainPID --value picar-local-vlm)
+  echo "== MemAvailable with VE loaded: $(mem) MB" | tee -a "$OUT/run.log"
+  echo "READY $NAME" | tee -a "$OUT/run.log"
+  ( low=999999; while :; do m=$(mem); [ "$m" -lt "$low" ] && { low=$m; echo "$low" > "$OUT/mem_low"; }; sleep 1; done ) &
+  SAMPLER=$!
+  while kill -0 "$VEPID" 2>/dev/null && alive; do sleep 2; done
+  kill -0 "$VEPID" 2>/dev/null || { echo "== VE died $(date +%T)" | tee -a "$OUT/run.log"; exit 3; }
+  echo "== MemAvailable lowest while serving: $(cat "$OUT/mem_low" 2>/dev/null) MB" | tee -a "$OUT/run.log"
+  exit 0
 fi
 "$LLBIN" -m "$MODEL" --mmproj "$MMPROJ" -ngl 99 -c 4096 -np 1 --cache-ram 0 \
   --port "$PORT" --host 127.0.0.1 --image-min-tokens 128 --image-max-tokens 512 "$@" \
