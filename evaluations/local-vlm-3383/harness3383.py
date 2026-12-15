@@ -286,19 +286,19 @@ def apply_overrides(frames: Sequence[Frame], overrides: Mapping[str, bool]) -> t
 
 
 def unchecked(frames: Sequence[Frame], ve: Mapping[str, dict], cand: Mapping[str, dict],
-              gate: float, answered: Mapping[str, str]) -> list:
+              gate: float, answered: Mapping[str, str], ve_gate: float = VE_GATE) -> list:
     """This candidate's disagreements with VE on T the label check has not
     answered yet. T's verdict waits until it is empty (3.383 Method)."""
-    return [k for k in disagreements(frames, ve, [(cand, gate)]) if k not in answered]
+    return [k for k in disagreements(frames, ve, [(cand, gate)], ve_gate) if k not in answered]
 
 
 def disagreements(frames: Sequence[Frame], ve: Mapping[str, dict],
-                  candidates: Sequence[tuple]) -> list:
-    """T frames where VE (at 0.5) and any candidate (at its frozen gate)
-    decide differently. `candidates` is `[(answers, gate)]`."""
+                  candidates: Sequence[tuple], ve_gate: float = VE_GATE) -> list:
+    """T frames where VE (at its gate, 0.5 as deployed) and any candidate (at
+    its frozen gate) decide differently. `candidates` is `[(answers, gate)]`."""
     out = []
     for f in frames:
-        v = says_yes(ve.get(f.key), VE_GATE)
+        v = says_yes(ve.get(f.key), ve_gate)
         if any(says_yes(a.get(f.key), g) != v for a, g in candidates):
             out.append(f.key)
     return out

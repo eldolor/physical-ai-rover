@@ -131,25 +131,41 @@ def cmd_t(a) -> int:
     frames = H.checked_sets()["T"]
     overrides = H.load_overrides()
     frames, flips = H.apply_overrides(frames, overrides)
-    ve, cand = H.load_ve_t(), answers(a.name, choice["form"], "T")
+    # VE: its earlier T record by default; amendment 4 adds VE asked through
+    # this harness (`--ve ve.edge.board`) and VE's model under llama.cpp
+    # (`--ve ve.q4km.llamacpp.board`, a reference), each at its frozen gate.
+    ve_gate, ve_tag = H.VE_GATE, ""
+    if a.ve:
+        vch = H.load_choice(a.ve)
+        if vch is None:
+            print(f"no frozen D choice for {a.ve}")
+            return 2
+        ve, ve_gate, ve_tag = answers(a.ve, vch["form"], "T"), vch["gate"], f".vs-{a.ve}"
+        vgaps = H.coverage(frames, ve)
+        if vgaps:
+            print(f"{len(vgaps)} T frames unanswered by {a.ve}, e.g. {vgaps[:3]}")
+            return 2
+    else:
+        ve = H.load_ve_t()
+    cand = answers(a.name, choice["form"], "T")
     gaps = H.coverage(frames, cand)
     if gaps:
         print(f"{len(gaps)} T frames unanswered, e.g. {gaps[:3]}")
         return 2
     from label_check import answered
-    todo = H.unchecked(frames, ve, cand, choice["gate"], answered())
+    todo = H.unchecked(frames, ve, cand, choice["gate"], answered(), ve_gate)
     if todo and not a.provisional:
         print(f"{len(todo)} of {a.name}'s disagreements with VE wait on the label check "
               f"(label_check.py build {a.name}; serve). --provisional to score anyway.")
         return 2
-    cmp = H.compare(frames, ve, cand, choice["gate"])
+    cmp = H.compare(frames, ve, cand, choice["gate"], ve_gate)
     verdict = H.c2(cmp)
     seen = {H.obj(f.target) for f in H.checked_sets()["D"]}
     split = {}
     for part, keep in (("objects_seen_in_D", lambda f: H.obj(f.target) in seen),
                        ("objects_not_in_D", lambda f: H.obj(f.target) not in seen)):
         sub = [f for f in frames if keep(f)]
-        split[part] = H.compare(sub, ve, cand, choice["gate"]) if sub else None
+        split[part] = H.compare(sub, ve, cand, choice["gate"], ve_gate) if sub else None
     fired = {r["key"] for r in H.iter_jsonl(H.PERCEPTION_T) if r["status"] == "detected"}
     sub = [f for f in frames if f.key in fired]
     doc = {"name": a.name, "form": choice["form"], "gate": choice["gate"],
@@ -157,9 +173,10 @@ def cmd_t(a) -> int:
            "label_check": {"answered": len(overrides), "flips": len(flips), "flipped": flips},
            "c2": verdict, "compare": cmp, "reported": {
                **split,
-               "perception_fired": H.compare(sub, ve, cand, choice["gate"]) if sub else None,
-               "all_at_0.5": H.compare(frames, ve, cand, 0.5)}}
-    p = _write(f"{a.name}.T{'.provisional' if todo else ''}.json", doc)
+               "perception_fired": H.compare(sub, ve, cand, choice["gate"], ve_gate) if sub else None,
+               "all_at_0.5": H.compare(frames, ve, cand, 0.5, ve_gate)},
+           "ve": a.ve or "record (3.92's live /identity rows)", "ve_gate": ve_gate}
+    p = _write(f"{a.name}.T{ve_tag}{'.provisional' if todo else ''}.json", doc)
     ci = cmp["ci"]
     print(f"{a.name} on T ({cmp['frames']} frames, {cmp['walks']} walks; {len(flips)} labels flipped "
           f"by the check): false yeses {cmp['fy_c']} vs VE {cmp['fy_ve']} "
@@ -210,6 +227,8 @@ def main(argv=None) -> int:
     p.add_argument("name")
     p.add_argument("--provisional", action="store_true",
                    help="score before the label check is complete; marked, never a verdict")
+    p.add_argument("--ve", default="", help="VE's answers from this harness run (a frozen choice's name) "
+                   "in place of VE's earlier T record (amendment 4)")
     sub.add_parser("s1").add_argument("name")
     a = ap.parse_args(argv)
     return {"pin": cmd_pin, "verify": cmd_verify, "ve-d": cmd_ve_d, "d": cmd_d,

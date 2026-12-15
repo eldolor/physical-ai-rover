@@ -281,6 +281,8 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
     a = ap.parse_args(argv)
 
     form = F.FORMS[a.form]
+    if a.coords == "none" and a.set == "S1":
+        raise SystemExit("S1 is scored on the box's position: --coords none would answer nothing")
     if a.coords == "qwen25_pixels" and a.runtime in ("llamacpp", "litert"):
         raise SystemExit("qwen25_pixels needs the width the model saw; this runtime does not report it")
     if a.set == "T":

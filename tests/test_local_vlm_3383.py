@@ -500,3 +500,15 @@ def test_coords_none_records_no_steering_fraction():
     assert F.box_frac_x(None, "none") is None
     with pytest.raises(ValueError):
         F.box_frac_x([10, 20, 30, 40], "qwen25_pixels")
+
+
+def test_ve_gate_is_used_when_ve_is_a_harness_row():
+    # Amendment 4: VE's model under llama.cpp has its own frozen gate; a VE
+    # score of 0.9 is a NO at a 0.95 gate and a YES at the deployed 0.5.
+    frames = [fr("w", 0, True)]
+    ve = {frames[0].key: {"key": frames[0].key, "score": 0.9, "parsed": True}}
+    cand = {frames[0].key: {"key": frames[0].key, "score": 0.0, "parsed": True}}
+    assert H.disagreements(frames, ve, [(cand, 0.5)]) == [frames[0].key]
+    assert H.disagreements(frames, ve, [(cand, 0.5)], 0.95) == []
+    assert H.unchecked(frames, ve, cand, 0.5, {}, 0.95) == []
+    assert H.compare(frames, ve, cand, 0.5, 0.95)["recall_ve"] == 0.0
