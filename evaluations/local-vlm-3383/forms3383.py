@@ -62,8 +62,11 @@ FORMS = {
 }
 
 # Where a box's numbers live, per model (`run.py --coords`).
+# "none": the box's convention cannot be read back (VE's Qwen2.5-VL under
+# llama-server answers in pixels of an image size the server does not report),
+# so no steering fraction is recorded; C1 and C2 read only whether a box came.
 COORDS = ("qwen25_pixels", "norm1000", "gemma_yx1000", "loc1024_yx", "molmo_point100",
-          "molmo_point1000")
+          "molmo_point1000", "none")
 
 _NUM = r"-?\d+(?:\.\d+)?"
 # Special-token spellings, for a runtime (llama-server) that does not flag them.
@@ -172,7 +175,7 @@ def box_frac_x(box: Optional[Sequence[float]], coords: str, model_w: int = None,
     """The horizontal center of a box (or a point) as a fraction of the
     frame's width, for steering. `model_w` is the width the model saw
     (`qwen25_pixels` only; required there)."""
-    if not box:
+    if not box or coords == "none":
         return None
     if coords == "qwen25_pixels":
         if not model_w:

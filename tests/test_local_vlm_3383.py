@@ -491,3 +491,12 @@ def test_verify_names_every_set_that_differs(tmp_path, monkeypatch):
     (tmp_path / H.D_WALKS[0] / "frame-0000.jpg").write_bytes(b"edited")
     probs = H.verify(H.frame_sets(tmp_path), pins)
     assert any(p.startswith("D:") for p in probs) and "T: aggregate sha256 differs" in probs
+
+
+def test_coords_none_records_no_steering_fraction():
+    # VE's Qwen2.5-VL under llama-server answers in pixels of an unreported
+    # image size: "none" keeps the box but writes no fraction, never a wrong one.
+    assert F.box_frac_x([10, 20, 30, 40], "none") is None
+    assert F.box_frac_x(None, "none") is None
+    with pytest.raises(ValueError):
+        F.box_frac_x([10, 20, 30, 40], "qwen25_pixels")

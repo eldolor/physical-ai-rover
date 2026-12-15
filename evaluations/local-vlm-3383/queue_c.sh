@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+# evaluations/local-vlm-3383/queue_c.sh -- 3.383.C's board runs, one after
+# another, each under its own board lock (board_d.sh: the twin's units
+# stopped and put back; the exclusive desktop lock for the asking side).
+# Run from the repo root on the desktop:
+#
+#   bash evaluations/local-vlm-3383/queue_c.sh [step...]
+#
+# Steps (default: all, in this order):
+#   ve-llama-d   VE's model, Qwen2.5-VL-3B Q4_K_M under llama.cpp, on D; its
+#                choice frozen by the candidates' rule (reported, no bar)
+#   ve-llama-t   the same on T
+#   ve-edge-t    VE as deployed (Edge-LLM) on T through this harness
+#   <cand>-u0    the candidate's D again on the build its T runs on (C4's
+#                agreement check; 3.80.U's U0), under NAME.u0
+#   <cand>-t     T, at its frozen gate
+#   <cand>-s1    S1 (C3)
+# for cand in lfm3, minicpm, internvl, bonsai.
+# A step whose answers file is complete is skipped (run.py resumes a partial
+# one). The queue stops at the first failed step.
+set -uo pipefail
+S=evaluations/local-vlm-3383; PY=/home/anshu/vision-picar/.venv/bin/python
+LOG="$S/logs/queue_c.log"
+B378=/home/picar/bench-378/llama.cpp/build/bin/llama-server     # 7f51953d7
+B3383=/home/picar/bench-3383/llama.cpp/build/bin/llama-server   # 08c00f2
+PRISM=/home/picar/bench-380R/prism/build/bin/llama-server       # 118091848
+QV=/home/picar/models-3383/Qwen2.5-VL-3B; LF=/home/picar/models-3383/LFM3-VL-2B
+M8=/home/picar/models-380M; BO=/home/picar/models-380R/Ternary-Bonsai-2-2B-gguf
+
+# name model mmproj llbin coords extra
+spec() {
+  case "$1" in
+    ve-llama) echo "ve.q4km.llamacpp.board $QV/Qwen2.5-VL-3B-Q4_K_M.gguf $QV/mmproj-Qwen2.5-VL-3B-F16.gguf $B378 none -";;
+    lfm3)     echo "lfm3-vl-2b.q4km.board $LF/LFM3-VL-2B-Q4_K_M.gguf $LF/mmproj-LFM3-VL-2B-F16.gguf $B3383 norm1000 --no-thinking";;
+    minicpm)  echo "minicpm-v4.q4km.board $M8/ggml-model-Q4_K_M.gguf $M8/mmproj-model-f16.gguf $B378 norm1000 -";;
+    internvl) echo "internvl35-4b.q4km.board $M8/OpenGVLab_InternVL3_5-4B-Q4_K_M.gguf $M8/mmproj-OpenGVLab_InternVL3_5-4B-f16.gguf $B378 norm1000 -";;
+    bonsai)   echo "bonsai2-2b.board $BO/Ternary-Bonsai-2-2B-PQ2_0.gguf $BO/Ternary-Bonsai-2-2B-mmproj-Q8_0.gguf $PRISM norm1000 --no-thinking";;
+  esac
+}
+frames_in() { $PY -c "import sys; sys.path.insert(0,'$S'); import harness3383 as H; print(len(H.checked_sets()['$1']))"; }
+done_rows() { [ -e "$1" ] && $PY -c "import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and 'error' not in json.loads(l)))" "$1" || echo 0; }
+
+run() {  # step model-key set name-suffix
+  local step=$1 key=$2 set=$3 suf=$4
+  read -r name model mmproj llbin coords extra <<<"$(spec "$key")"
+  [ "$extra" = - ] && extra=
+  local nm="$name$suf" ans="$S/answers/$name$suf.box.$set.jsonl"
+  local want; want=$(frames_in "$set")
+  if [ "$(done_rows "$ans")" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
+  echo "$(date +%T) $step: $nm on $set ($want frames)" | tee -a "$LOG"
+  LLBIN=$llbin $PY tools/jetson/board_lock.py run --why "3.383.C: $nm on $set" -- \
+    bash "$S/board_d.sh" "$nm" "$model" "$mmproj" -- --set "$set" --form box --coords "$coords" $extra \
+    > "$S/logs/$nm.$set.log" 2>&1
+  local rc=$? got; got=$(done_rows "$ans")
+  echo "$(date +%T) $step: rc=$rc, $got of $want rows" | tee -a "$LOG"
+  [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $step" | tee -a "$LOG"; exit 3; }
+}
+
+step() {
+  case "$1" in
+    ve-llama-d) run "$1" ve-llama D ""
+                [ -e "$S/choices/ve.q4km.llamacpp.board.json" ] || $PY "$S/score.py" d ve.q4km.llamacpp.board box | tee -a "$LOG";;
+    ve-llama-t) run "$1" ve-llama T "";;
+    ve-edge-t)
+      local ans="$S/answers/ve.edge.board.box.T.jsonl" want; want=$(frames_in T)
+      if [ "$(done_rows "$ans")" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
+      echo "$(date +%T) $1: ve.edge.board on T ($want frames)" | tee -a "$LOG"
+      VE=1 $PY tools/jetson/board_lock.py run --why "3.383.C: VE (Edge-LLM) on T" -- \
+        bash "$S/board_d.sh" ve.edge.board /home/picar/bench-378/ws91/q25VE/engines none -- \
+        --set T --form box --coords qwen25_pixels > "$S/logs/ve.edge.board.T.log" 2>&1
+      local rc=$? got; got=$(done_rows "$ans")
+      echo "$(date +%T) $1: rc=$rc, $got of $want rows" | tee -a "$LOG"
+      [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $1" | tee -a "$LOG"; exit 3; };;
+    *-u0) run "$1" "${1%-u0}" D .u0;;
+    *-t)  run "$1" "${1%-t}" T "";;
+    *-s1) run "$1" "${1%-s1}" S1 "";;
+    *) echo "unknown step $1"; exit 2;;
+  esac
+}
+
+STEPS=("$@")
+[ ${#STEPS[@]} -gt 0 ] || STEPS=(ve-llama-d ve-edge-t lfm3-t lfm3-s1 minicpm-u0 minicpm-t minicpm-s1
+  internvl-u0 internvl-t internvl-s1 bonsai-u0 bonsai-t bonsai-s1 ve-llama-t)
+for s in "${STEPS[@]}"; do step "$s"; done
+echo "$(date +%T) queue done" | tee -a "$LOG"
