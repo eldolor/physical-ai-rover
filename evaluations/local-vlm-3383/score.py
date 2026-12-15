@@ -92,6 +92,7 @@ def cmd_d(a) -> int:
     per = {}
     for form in a.forms:
         ans = answers(a.name, form, "D")
+        d_sha = H.file_sha256(ANSWERS / f"{a.name}.{form}.D.jsonl")
         gaps = H.coverage(frames, ans)
         if gaps:
             print(f"{form}: {len(gaps)} D frames unanswered, e.g. {gaps[:3]}")
@@ -99,9 +100,11 @@ def cmd_d(a) -> int:
         ch = H.choose_gate(frames, ans, scored=not a.unscored)
         ch.update(_d_row(frames, ans, ch["gate"], confab))
         ch["at_0.5"] = _d_row(frames, ans, 0.5, confab)
+        ch["d_sha256"] = d_sha
         per[form] = ch
     form = H.choose_form(per, list(a.forms))
     choice = {"name": a.name, "form": form, "gate": per[form]["gate"],
+              "d_sha256": per[form]["d_sha256"],
               "scored": not a.unscored, "per_form": per, "c1": H.c1(per[form]),
               "rule": "3.383 Method: lowest gate with D precision >= 95% (amendment 1 if none); "
                       "the form with more recall there"}
@@ -129,6 +132,16 @@ def cmd_t(a) -> int:
     overrides = H.load_overrides()
     frames, flips = H.apply_overrides(frames, overrides)
     ve, cand = H.load_ve_t(), answers(a.name, choice["form"], "T")
+    gaps = H.coverage(frames, cand)
+    if gaps:
+        print(f"{len(gaps)} T frames unanswered, e.g. {gaps[:3]}")
+        return 2
+    from label_check import answered
+    todo = H.unchecked(frames, ve, cand, choice["gate"], answered())
+    if todo and not a.provisional:
+        print(f"{len(todo)} of {a.name}'s disagreements with VE wait on the label check "
+              f"(label_check.py build {a.name}; serve). --provisional to score anyway.")
+        return 2
     cmp = H.compare(frames, ve, cand, choice["gate"])
     verdict = H.c2(cmp)
     seen = {H.obj(f.target) for f in H.checked_sets()["D"]}
@@ -140,18 +153,21 @@ def cmd_t(a) -> int:
     fired = {r["key"] for r in H.iter_jsonl(H.PERCEPTION_T) if r["status"] == "detected"}
     sub = [f for f in frames if f.key in fired]
     doc = {"name": a.name, "form": choice["form"], "gate": choice["gate"],
+           "provisional": bool(todo), "unchecked": len(todo),
            "label_check": {"answered": len(overrides), "flips": len(flips), "flipped": flips},
            "c2": verdict, "compare": cmp, "reported": {
                **split,
                "perception_fired": H.compare(sub, ve, cand, choice["gate"]) if sub else None,
                "all_at_0.5": H.compare(frames, ve, cand, 0.5)}}
-    p = _write(f"{a.name}.T.json", doc)
+    p = _write(f"{a.name}.T{'.provisional' if todo else ''}.json", doc)
     ci = cmp["ci"]
     print(f"{a.name} on T ({cmp['frames']} frames, {cmp['walks']} walks; {len(flips)} labels flipped "
           f"by the check): false yeses {cmp['fy_c']} vs VE {cmp['fy_ve']} "
           f"(99% CI of the difference {ci['fy_diff'][0]:+.0f} to {ci['fy_diff'][1]:+.0f}); "
           f"recall {H._pct(cmp['recall_c'])} vs {H._pct(cmp['recall_ve'])} "
           f"(CI {100 * ci['recall_diff'][0]:+.1f} to {100 * ci['recall_diff'][1]:+.1f} points)")
+    if todo:
+        print(f"PROVISIONAL: {len(todo)} disagreements not yet label-checked; not a verdict")
     print(f"C2 {'MET' if verdict['met'] else 'FAILED'}: 2a {verdict['2a_safer']}, "
           f"2b {verdict['2b_finds_more']}, objects over +3: {verdict['objects_over'] or 'none'} "
           f"({p.name})")
@@ -190,8 +206,11 @@ def main(argv=None) -> int:
     p.add_argument("forms", nargs="+", help="in preference order; 3.78's box first")
     p.add_argument("--unscored", action="store_true", help="1/0 answers: no gate to choose")
     p.add_argument("--dry-run", action="store_true", help="print, freeze nothing")
-    for n in ("t", "s1"):
-        sub.add_parser(n).add_argument("name")
+    p = sub.add_parser("t")
+    p.add_argument("name")
+    p.add_argument("--provisional", action="store_true",
+                   help="score before the label check is complete; marked, never a verdict")
+    sub.add_parser("s1").add_argument("name")
     a = ap.parse_args(argv)
     return {"pin": cmd_pin, "verify": cmd_verify, "ve-d": cmd_ve_d, "d": cmd_d,
             "t": cmd_t, "s1": cmd_s1}[a.cmd](a)

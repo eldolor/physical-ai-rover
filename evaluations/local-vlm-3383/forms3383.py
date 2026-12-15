@@ -58,7 +58,7 @@ FORMS = {
                    box_prefixes=("<loc",)),
     # Molmo's points: `<point x=".." y="..">` or `<points ...>`, else prose.
     "point": Form("point", "Point to the {target}.", "first_token",
-                  box_prefixes=("<point", "<")),
+                  box_prefixes=("<point",)),
 }
 
 # Where a box's numbers live, per model (`run.py --coords`).
@@ -66,6 +66,19 @@ COORDS = ("qwen25_pixels", "norm1000", "gemma_yx1000", "loc1024_yx", "molmo_poin
           "molmo_point1000")
 
 _NUM = r"-?\d+(?:\.\d+)?"
+# Special-token spellings, for a runtime (llama-server) that does not flag them.
+_SPECIAL = re.compile(r"^(<\|.*\|>|</s>|<s>|<eos>|<bos>|<end_of_turn>|<pad>|<unk>)$")
+
+
+def _is_special(alt: dict) -> bool:
+    return bool(alt.get("special")) or bool(_SPECIAL.match(alt["token"].strip()))
+
+
+def _opens_box(alt: dict, prefixes) -> bool:
+    """A box prefix wins over a special flag: PaliGemma's <locNNNN> are
+    added tokens, and a tokenizer may mark them special."""
+    t = alt["token"].strip()
+    return t.startswith(tuple(prefixes)) and not _SPECIAL.match(t)
 
 
 def p_first_token(content: Sequence[dict], prefixes: Sequence[str]) -> tuple:
@@ -75,13 +88,12 @@ def p_first_token(content: Sequence[dict], prefixes: Sequence[str]) -> tuple:
     listed mass. An empty reply is a NO that parsed: ending at once is how
     PaliGemma says "none"."""
     for i, step in enumerate(content):
-        tok = step["token"]
-        if not step.get("special") and tok != "" and tok.strip() == "":
-            continue
-        alts = step.get("top_logprobs") or [{"token": tok, "logprob": step.get("logprob", 0.0),
+        if not _is_special(step) and not _opens_box(step, prefixes) and step["token"].strip() == "":
+            continue      # whitespace or an empty (byte-fallback) piece: undecided
+        alts = step.get("top_logprobs") or [{"token": step["token"],
+                                             "logprob": step.get("logprob", 0.0),
                                              "special": step.get("special", False)}]
-        box = sum(math.exp(a["logprob"]) for a in alts
-                  if not a.get("special") and a["token"].strip().startswith(tuple(prefixes)))
+        box = sum(math.exp(a["logprob"]) for a in alts if _opens_box(a, prefixes))
         total = sum(math.exp(a["logprob"]) for a in alts)
         return (box / total if total > 0 else 0.0), True, i
     return 0.0, True, None
@@ -98,7 +110,8 @@ def decided(form: Form, content: Sequence[dict]) -> bool:
     """May generation stop here without changing the score?"""
     if form.kind == "json_box":
         return decision_reached(content)
-    return any(s.get("special") or s["token"].strip() for s in content)
+    return any(_is_special(s) or _opens_box(s, form.box_prefixes) or s["token"].strip()
+               for s in content)
 
 
 def _strip_fence(text: str) -> str:
@@ -156,12 +169,14 @@ def score_text(form: Form, text: str) -> tuple:
 
 def box_frac_x(box: Optional[Sequence[float]], coords: str, model_w: int = None,
                model_h: int = None) -> Optional[float]:
-    """The horizontal centre of a box (or a point) as a fraction of the
+    """The horizontal center of a box (or a point) as a fraction of the
     frame's width, for steering. `model_w` is the width the model saw
-    (`qwen25_pixels` only)."""
+    (`qwen25_pixels` only; required there)."""
     if not box:
         return None
     if coords == "qwen25_pixels":
+        if not model_w:
+            raise ValueError("qwen25_pixels needs the width the model saw")
         x = (box[0] + box[2]) / 2 / model_w
     elif coords == "norm1000":
         x = (box[0] + box[2]) / 2 / 1000

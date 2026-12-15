@@ -149,6 +149,7 @@ def verify(sets: Mapping[str, Sequence[Frame]], pins: Mapping[str, dict]) -> lis
     """Problems, one string each; [] when every set matches its pin."""
     problems = []
     for name, frames in sets.items():
+        before = len(problems)
         want = pins.get(name)
         if want is None:
             problems.append(f"{name}: no pin")
@@ -166,7 +167,7 @@ def verify(sets: Mapping[str, Sequence[Frame]], pins: Mapping[str, dict]) -> lis
                 problems.append(f"{name}: {k} label {b[k][0]} -> {a[k][0]}")
             elif a[k][1] != b[k][1]:
                 problems.append(f"{name}: {k} JPEG changed")
-        if not problems:
+        if len(problems) == before:
             problems.append(f"{name}: aggregate sha256 differs")
     return problems
 
@@ -187,12 +188,16 @@ def checked_sets(root: Path = None, pins_path: Path = PINS) -> dict:
 def load_answers(path: Path) -> dict:
     """`{key: row}` from a runner's JSONL. A key twice is an error: the
     runner resumes by skipping done keys, so a repeat means two runs were
-    appended to one file."""
+    appended to one file. A row marked `error` (a transport failure, not a
+    reply) is left out, so a resume asks that frame again and a scorer
+    finds it missing."""
     out = {}
     for n, line in enumerate(Path(path).read_text().splitlines(), 1):
         if not line.strip():
             continue
         r = json.loads(line)
+        if r.get("error"):
+            continue
         if r["key"] in out:
             raise ValueError(f"{path}:{n}: {r['key']} answered twice")
         out[r["key"]] = r
@@ -215,6 +220,8 @@ def load_ve_t(path: Path = VE_T) -> dict:
     for line in Path(path).read_text().splitlines():
         if line.strip():
             r = json.loads(line)
+            if r["key"] in out:
+                raise ValueError(f"{path}: {r['key']} twice")
             out[r["key"]] = {"key": r["key"], "score": r["score"],
                              "parsed": r["status"] == "answered" and r["score"] is not None}
     return out
@@ -276,6 +283,13 @@ def apply_overrides(frames: Sequence[Frame], overrides: Mapping[str, bool]) -> t
             f = Frame(f.key, f.walk, f.path, f.target, v, True, f.truth)
         out.append(f)
     return out, flips
+
+
+def unchecked(frames: Sequence[Frame], ve: Mapping[str, dict], cand: Mapping[str, dict],
+              gate: float, answered: Mapping[str, str]) -> list:
+    """This candidate's disagreements with VE on T the label check has not
+    answered yet. T's verdict waits until it is empty (3.383 Method)."""
+    return [k for k in disagreements(frames, ve, [(cand, gate)]) if k not in answered]
 
 
 def disagreements(frames: Sequence[Frame], ve: Mapping[str, dict],
@@ -418,8 +432,10 @@ def walk_bootstrap(table: np.ndarray, seed: int = SEED, n: int = RESAMPLES,
     ok = s[:, 4] > 0
     drec = (s[ok, 3] - s[ok, 2]) / s[ok, 4]
     lo, hi = (1 - level) / 2 * 100, (1 + level) / 2 * 100
+    rec = ([float(np.percentile(drec, lo)), float(np.percentile(drec, hi))]
+           if len(drec) else None)    # a subset with nothing in view has no recall
     return {"fy_diff": [float(np.percentile(dfy, lo)), float(np.percentile(dfy, hi))],
-            "recall_diff": [float(np.percentile(drec, lo)), float(np.percentile(drec, hi))],
+            "recall_diff": rec,
             "resamples": n, "no_visible": int((~ok).sum()), "seed": seed, "level": level}
 
 
@@ -453,6 +469,8 @@ def compare(frames: Sequence[Frame], ve: Mapping[str, dict], cand: Mapping[str, 
 
 def c2(cmp: dict) -> dict:
     """3.383 criterion 2, from `compare`'s result."""
+    if cmp["recall_ve"] is None or cmp["ci"]["recall_diff"] is None:
+        raise ValueError("C2 is judged on a set with frames in view")
     fy_ve, fy_c = cmp["fy_ve"], cmp["fy_c"]
     r_ve, r_c = cmp["recall_ve"], cmp["recall_c"]
     (fy_lo, fy_hi), (r_lo, r_hi) = cmp["ci"]["fy_diff"], cmp["ci"]["recall_diff"]
@@ -514,7 +532,7 @@ def s1_ve_box(path: Path = S1_VE) -> dict:
 
 
 def box_thirds(answers: Mapping[str, dict], gate: float) -> dict:
-    """A candidate's S1 answers as thirds: the box's centre, when the row
+    """A candidate's S1 answers as thirds: the box's center, when the row
     says YES at its frozen gate and carries `box_frac_x`; else None."""
     out = {}
     for k, r in answers.items():
@@ -530,3 +548,7 @@ def iter_jsonl(path: Path) -> Iterable[dict]:
     for line in Path(path).read_text().splitlines():
         if line.strip():
             yield json.loads(line)
+
+
+def file_sha256(path: Path) -> Optional[str]:
+    return sha256_file(path) if Path(path).exists() else None

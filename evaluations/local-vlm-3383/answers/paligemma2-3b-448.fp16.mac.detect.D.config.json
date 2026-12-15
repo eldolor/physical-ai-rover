@@ -1,0 +1,26 @@
+{
+ "name": "paligemma2-3b-448.fp16.mac",
+ "set": "D",
+ "form": "detect",
+ "imported_from": "evaluations/tiered-380/R/mac/paligemma2-N.json",
+ "source_sha256": "9befbbf2826773c87f60af6b501211ed052e7d1928e2dfee211f22c371604133",
+ "source_config": {
+  "detector": "native:paligemma2-3b-mix-448",
+  "mmproj": "none",
+  "device": "mac-m1-mps",
+  "runtime": "native_server.py (torch)",
+  "prompt": "detect {target}",
+  "max_tokens": 64,
+  "top_logprobs": 20,
+  "metric": "confidence",
+  "cache_ram_mib": 0,
+  "stop_at_decision": true,
+  "extra_body": {},
+  "harness_commit": "552fcc04"
+ },
+ "device": "mac-m1-mps",
+ "runtime": "native_server.py (torch)",
+ "detector": "native:paligemma2-3b-mix-448",
+ "source_noparse": 0,
+ "source_undecided": null
+}

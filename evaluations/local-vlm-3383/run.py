@@ -172,6 +172,8 @@ def torch_runtime(a, form):  # pragma: no cover - needs a GPU and weights
 
 def llamacpp_runtime(a, form):  # pragma: no cover - needs a running server
     import urllib.request
+    if not form.chat:
+        raise SystemExit(f"form {form.name} is a raw prompt; llama-server's chat route would wrap it")
 
     def ask(frame):
         t0 = time.perf_counter()
@@ -219,6 +221,9 @@ def edge_runtime(a, form):  # pragma: no cover - needs the board's service
                               "target": frame.target, "box": True, "deadline_s": 6.0})
         ms = (time.perf_counter() - t0) * 1000
         got = r.json() if r.status_code == 200 else {"status": f"HTTP {r.status_code}"}
+        if r.status_code != 200:
+            # A transport failure is not a reply: never stored as a NO.
+            return dict(error=f"HTTP {r.status_code}", ms=ms)
         ok = got.get("status") == "answered" and got.get("score") is not None
         w, h = Image.open(frame.path).size
         mw, mh = model_size(w, h)
@@ -239,10 +244,10 @@ def litert_runtime(a, form):  # pragma: no cover - needs the runtime binary
         t0 = time.perf_counter()
         done = subprocess.run(argv, capture_output=True, text=True, timeout=120)
         ms = (time.perf_counter() - t0) * 1000
-        reply = done.stdout.strip() if done.returncode == 0 else ""
-        score, parsed, box = F.score_text(form, reply)
         if done.returncode != 0:
-            parsed = False
+            return dict(error=f"exit {done.returncode}: {done.stderr.strip()[-200:]}", ms=ms)
+        reply = done.stdout.strip()
+        score, parsed, box = F.score_text(form, reply)
         return dict(score=score, parsed=parsed, decided=None, reply=reply, box=box, ms=ms)
     return ask
 
@@ -276,25 +281,37 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
     a = ap.parse_args(argv)
 
     form = F.FORMS[a.form]
+    if a.coords == "qwen25_pixels" and a.runtime in ("llamacpp", "litert"):
+        raise SystemExit("qwen25_pixels needs the width the model saw; this runtime does not report it")
     if a.set == "T":
-        # T is asked only in the form frozen on D (`score.py d`), never before.
+        # T is asked only in the form frozen on D (`score.py d`), never before,
+        # and only while D's answers are the ones the choice was made on.
         frozen = H.load_choice(a.name)
         if frozen is None or frozen["form"] != a.form:
             raise SystemExit(f"T waits on D: no frozen choice for {a.name} in form {a.form} "
                              f"(choices/{a.name}.json: {frozen and frozen['form']})")
+        d_now = H.file_sha256(out_path(a.name, a.form, "D"))
+        if d_now != frozen.get("d_sha256"):
+            raise SystemExit(f"{a.name}: D's answers changed since the choice was frozen")
     sets = H.checked_sets()
     frames = sets[a.set][: a.limit] if a.limit else sets[a.set]
     out = out_path(a.name, a.form, a.set)
     out.parent.mkdir(parents=True, exist_ok=True)
     cfg = out.with_suffix(".config.json")
-    if not cfg.exists():
+    same = {"name": a.name, "set": a.set, "form": a.form, "runtime": a.runtime,
+            "device": a.device, "dtype": a.dtype, "model": a.model, "coords": a.coords,
+            "nf4": a.nf4, "offload": a.offload, "no_thinking": a.no_thinking,
+            "unofficial": a.unofficial or None}
+    if cfg.exists():
+        old = json.loads(cfg.read_text())
+        diff = {k: (old.get(k), v) for k, v in same.items() if old.get(k) != v}
+        if diff:
+            raise SystemExit(f"{out.name} was started with other settings: {diff}")
+    else:
         head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                               cwd=H.REPO).stdout.strip()
         cfg.write_text(json.dumps({
-            "name": a.name, "set": a.set, "form": a.form, "prompt": form.prompt,
-            "runtime": a.runtime, "device": a.device, "dtype": a.dtype, "model": a.model,
-            "unofficial": a.unofficial or None, "coords": a.coords, "nf4": a.nf4,
-            "offload": a.offload, "no_thinking": a.no_thinking,
+            **same, "prompt": form.prompt,
             "build_sha256": {} if a.no_hash or not a.model else build_files(a.model),
             "max_tokens": MAX_TOKENS, "top_logprobs": TOP_LOGPROBS, "git": head,
             "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, indent=1) + "\n")
@@ -308,6 +325,12 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
             if f.key in seen:
                 continue
             got = ask(f)
+            if got.get("error"):
+                fh.write(json.dumps({"key": f.key, "error": got["error"],
+                                     "ms": round(got["ms"], 1)}) + "\n")
+                fh.flush()
+                print(f"{f.key} ERROR {got['error']} (asked again on resume)", flush=True)
+                continue
             r = row_for(f, a.set, form, got["score"], got["parsed"], got["decided"],
                         got["reply"], got.get("box"), a.coords, got["ms"], got.get("n_in"),
                         got.get("model_w"), got.get("model_h"))

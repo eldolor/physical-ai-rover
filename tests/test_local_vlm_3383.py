@@ -15,6 +15,7 @@ import json
 import math
 import sys
 import threading
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -387,7 +388,7 @@ def test_page_is_blind_and_answers_are_recorded(tmp_path):
     jpg.write_bytes(b"\xff\xd8jpeg")
     f = H.Frame("w/frame-0000.jpg", "w", jpg, "woven laundry basket", False)
     out = tmp_path / "label-check.jsonl"
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler([f.key], {f.key: f}, out))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler([f.key], {f.key: f}, out, token="tok"))
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
@@ -398,10 +399,95 @@ def test_page_is_blind_and_answers_are_recorded(tmp_path):
         for word in ("qwen", "ve", "score", "false", "true", "gemma", "label:"):
             assert f" {word} " not in f" {low} ".replace("<", " ").replace(">", " ")
         assert urllib.request.urlopen(base + "/frame/0").read() == b"\xff\xd8jpeg"
-        req = urllib.request.Request(base + "/answer", data=f"i=0&a={H.NO}".encode(),
+        req = urllib.request.Request(base + "/answer", data=f"i=0&a={H.NO}&t=tok".encode(),
                                      method="POST")
         urllib.request.urlopen(req).read()
         assert [json.loads(l)["answer"] for l in out.read_text().splitlines()] == [H.NO]
         assert "All 1 answered" in urllib.request.urlopen(base + "/").read().decode()
     finally:
         srv.shutdown()
+
+
+# ---------------------------------------------------------------------------
+# Review findings (code review and Thermos bug pass, 2026-12-15)
+# ---------------------------------------------------------------------------
+
+def test_a_forged_post_cannot_flip_a_label(tmp_path):
+    jpg = tmp_path / "f.jpg"
+    jpg.write_bytes(b"\xff\xd8")
+    f = H.Frame("w/frame-0000.jpg", "w", jpg, "grey backpack", False)
+    out = tmp_path / "label-check.jsonl"
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), L.make_handler([f.key], {f.key: f}, out, token="tok"))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        for body, hdr in ((f"i=0&a={H.YES}", {}),
+                          (f"i=0&a={H.YES}&t=tok", {"Origin": "http://evil.example"})):
+            req = urllib.request.Request(base + "/answer", data=body.encode(), method="POST",
+                                         headers=hdr)
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req)
+            assert e.value.code == 403
+        assert not out.exists()
+    finally:
+        srv.shutdown()
+
+
+def test_a_transport_error_is_asked_again_not_stored_as_a_no(tmp_path):
+    p = tmp_path / "a.jsonl"
+    p.write_text(json.dumps({"key": "k", "error": "HTTP 503", "ms": 5}) + "\n")
+    assert H.load_answers(p) == {}
+    p.write_text(p.read_text() + json.dumps({"key": "k", "score": 0.7, "parsed": True}) + "\n")
+    assert H.load_answers(p)["k"]["score"] == 0.7
+
+
+def test_an_unflagged_end_token_is_never_a_point():
+    content = [{"token": "<|endoftext|>", "logprob": math.log(0.9),
+                "top_logprobs": [{"token": "<|endoftext|>", "logprob": math.log(0.9)},
+                                 {"token": "<point", "logprob": math.log(0.1)}]}]
+    s, parsed, at = F.score_content(F.FORMS["point"], content)
+    assert parsed and at == 0 and abs(s - 0.1) < 1e-9
+
+
+def test_an_empty_piece_does_not_decide_and_loc_wins_over_a_special_flag():
+    content = [{"token": "", "logprob": 0.0, "top_logprobs": [{"token": "", "logprob": 0.0}]},
+               {"token": "<loc0123>", "logprob": math.log(0.8), "special": True,
+                "top_logprobs": [{"token": "<loc0123>", "logprob": math.log(0.8), "special": True},
+                                 {"token": "<eos>", "logprob": math.log(0.2), "special": True}]}]
+    assert not F.decided(F.FORMS["detect"], content[:1])
+    s, parsed, at = F.score_content(F.FORMS["detect"], content)
+    assert at == 1 and abs(s - 0.8) < 1e-9
+
+
+def test_qwen_pixels_without_the_model_width_is_refused():
+    with pytest.raises(ValueError):
+        F.box_frac_x([0, 0, 10, 10], "qwen25_pixels", None)
+
+
+def test_a_subset_with_nothing_in_view_has_no_recall_interval():
+    frames = [fr("w1", 0, False), fr("w2", 0, False)]
+    ve = {f.key: ans(0.9) for f in frames}
+    c = H.compare(frames, ve, ve, 0.5, n=100)
+    assert c["ci"]["recall_diff"] is None and c["recall_ve"] is None
+    with pytest.raises(ValueError):
+        H.c2(c)
+
+
+def test_t_waits_on_the_label_check():
+    frames = [fr("w", 0, False), fr("w", 1, True), fr("w", 2, False)]
+    ve = {f.key: ans(0.0) for f in frames}
+    cand = {frames[0].key: ans(0.9), frames[1].key: ans(0.9), frames[2].key: ans(0.0)}
+    assert H.unchecked(frames, ve, cand, 0.5, {}) == [frames[0].key, frames[1].key]
+    assert H.unchecked(frames, ve, cand, 0.5, {frames[0].key: H.NO,
+                                               frames[1].key: H.UNSURE}) == []
+
+
+def test_verify_names_every_set_that_differs(tmp_path, monkeypatch):
+    _recordings(tmp_path)
+    monkeypatch.setattr(H, "D_WALKS", (H.D_WALKS[0],))
+    sets = H.frame_sets(tmp_path)
+    pins = {k: H.pin(v) for k, v in sets.items()}
+    pins["T"]["sha256"] = "0" * 64
+    (tmp_path / H.D_WALKS[0] / "frame-0000.jpg").write_bytes(b"edited")
+    probs = H.verify(H.frame_sets(tmp_path), pins)
+    assert any(p.startswith("D:") for p in probs) and "T: aggregate sha256 differs" in probs

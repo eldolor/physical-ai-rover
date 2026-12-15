@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import secrets
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,7 +88,7 @@ def cmd_build(a) -> int:
     return 0
 
 
-def page(i: int, n: int, target: str, done: int) -> str:
+def page(i: int, n: int, target: str, done: int, token: str = "") -> str:
     """The blind page: the frame, the target's words, three buttons."""
     t = html.escape(target)
     return f"""<!doctype html><html><head><meta charset="utf-8">
@@ -100,6 +101,7 @@ button{{font-size:20px;padding:12px 18px;margin:4px}}</style></head><body>
 <img src="/frame/{i}" alt="frame">
 <form method="post" action="/answer">
 <input type="hidden" name="i" value="{i}">
+<input type="hidden" name="t" value="{html.escape(token)}">
 <button name="a" value="{H.YES}">In view (y)</button>
 <button name="a" value="{H.NO}">Not in view (n)</button>
 <button name="a" value="{H.UNSURE}">Can't tell (u)</button>
@@ -109,7 +111,11 @@ if(m!==undefined)document.querySelectorAll('button')[m].click();}});</script>
 </body></html>"""
 
 
-def make_handler(queue: list, frames: dict, out: Path):
+def make_handler(queue: list, frames: dict, out: Path, token: str = None):
+    """`token` is a per-server secret in the page's form: a POST from any
+    other page in the same browser cannot know it, so cannot forge a call."""
+    token = token or secrets.token_urlsafe(16)
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -133,12 +139,19 @@ def make_handler(queue: list, frames: dict, out: Path):
             if not todo:
                 return self._send(200, f"All {len(queue)} answered. Thank you.".encode())
             i = todo[0]
-            self._send(200, page(i, len(queue), frames[queue[i]].target, len(done)).encode())
+            self._send(200, page(i, len(queue), frames[queue[i]].target, len(done),
+                                 token).encode())
 
         def do_POST(self):
             from urllib.parse import parse_qs
             n = int(self.headers.get("content-length") or 0)
             q = parse_qs(self.rfile.read(n).decode())
+            if not secrets.compare_digest((q.get("t") or [""])[0], token):
+                return self._send(403, b"stale or foreign form; reload the page")
+            origin = self.headers.get("origin")
+            host = self.headers.get("host") or ""
+            if origin and origin != f"http://{host}":
+                return self._send(403, b"foreign origin")
             try:
                 i, ans = int(q["i"][0]), q["a"][0]
                 key = queue[i]
