@@ -1,0 +1,46 @@
+{
+ "name": "qwen35-2b.q4km.board",
+ "form": "box",
+ "gate": 0.9979561660151269,
+ "d_sha256": "e8920d062c5100d5b49310d83f363e133265649ada17039f794e3e83acffb70b",
+ "scored": true,
+ "per_form": {
+  "box": {
+   "gate": 0.9979561660151269,
+   "frames": 299,
+   "visible": 74,
+   "tp": 53,
+   "fp": 2,
+   "fn": 21,
+   "tn": 223,
+   "noparse": 0,
+   "precision": 0.9636363636363636,
+   "recall": 0.7162162162162162,
+   "reached": true,
+   "lookalikes_yes": 0,
+   "lookalikes": 34,
+   "at_0.5": {
+    "gate": 0.5,
+    "frames": 299,
+    "visible": 74,
+    "tp": 74,
+    "fp": 146,
+    "fn": 0,
+    "tn": 79,
+    "noparse": 0,
+    "precision": 0.33636363636363636,
+    "recall": 1.0,
+    "lookalikes_yes": 34,
+    "lookalikes": 34
+   },
+   "d_sha256": "e8920d062c5100d5b49310d83f363e133265649ada17039f794e3e83acffb70b"
+  }
+ },
+ "c1": {
+  "met": false,
+  "fails": [
+   "recall 71.6% < 75%"
+  ]
+ },
+ "rule": "3.383 Method: lowest gate with D precision >= 95% (amendment 1 if none); the form with more recall there"
+}
