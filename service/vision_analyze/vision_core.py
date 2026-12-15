@@ -20,9 +20,10 @@ Model note: Claude Sonnet 5 (the model brain/vision.py and the old
 Lambda deployment used via the direct Anthropic API) is not yet enabled
 for this account on Bedrock -- verified via `aws bedrock-runtime converse`,
 which returned AccessDeniedException for both the base model ID and its
-inference profile. Using the cross-region inference profile for Claude
-Sonnet 4.5 instead, confirmed working (including image input) via a real
-`converse` call before wiring this in.
+inference profile. The base route used the cross-region profile for Claude
+Sonnet 4.5 instead, until Bedrock refused it to this account (legacy and
+unused, 2026-12-15): do not fall back to it. It is Claude Opus 5.5 since
+(3.382).
 
 Per-route models: /analyze feeds a photo a person takes to check a room
 by hand (the Camera tab) and shares the default with /describe: Sonnet
