@@ -1451,7 +1451,7 @@ brain's too, which 401s the instant they differ.) `EnvLabel` is a
 `serverless` stack parameter too, becoming `ENV_LABEL` on both functions.
 
 **Models called, per route** (`service/vision_analyze/vision_core.py`):
-`/analyze` -> Claude Sonnet 4.5 (`BEDROCK_ANALYZE_MODEL_ID`); `/navigate`
+`/analyze` and `/describe` -> Claude Opus 5.5 since 3.382 (`BEDROCK_ANALYZE_MODEL_ID`, `BEDROCK_MODEL_ID`; Sonnet 4.5 before, which Bedrock now refuses); `/navigate`
 -> **Claude Opus 5.5** by default since 3.382 (`BEDROCK_NAVIGATE_MODEL_ID`,
 and the stack's `NavigateModelId` parameter, which must be kept in step with
 the code default), with any model on the allow-list selectable per request

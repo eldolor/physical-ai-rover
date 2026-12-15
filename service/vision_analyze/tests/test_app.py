@@ -1318,3 +1318,48 @@ def test_a_default_off_the_effort_list_is_said_at_start_up(monkeypatch, restore_
         importlib.reload(vision_core)
     assert "/navigate's model 'eu.anthropic.claude-opus-5-5'" in caplog.text
     assert "/guidance's model 'amazon.nova-lite-v1:0'" in caplog.text
+
+
+_SCENE_JSON = ('{"obstacles_ahead": [], "free_space": "clear", "doorway_visible": false, '
+               '"important_objects": ["chair"], "safest_direction": "FORWARD"}')
+_DESCRIBE_JSON = '{"summary": "A sunny room.", "room_type": "living room", "objects": ["chair"]}'
+
+
+@pytest.mark.parametrize("call, attr, reply", [
+    (lambda vc: vc.describe_image_bytes(b"x", "image/jpeg"), "ANALYZE_MODEL_ID", _SCENE_JSON),
+    (lambda vc: vc.describe_image_bytes_person(b"x", "image/jpeg"), "MODEL_ID", _DESCRIBE_JSON),
+], ids=["analyze", "describe"])
+def test_analyze_and_describe_on_opus_55_send_low_effort(monkeypatch, call, attr, reply):
+    """3.382: the default route moved to Opus 5.5 (Bedrock refuses Sonnet 4.5
+    to this account). At effort low, 0 of 40 real calls cut under 500, the
+    longest 468; the cap is 936, twice that, by the rule written first."""
+    import vision_core
+
+    monkeypatch.setattr(vision_core, attr, _OPUS_55)
+    fake = _stub_room_converse(monkeypatch, [_REASONING, {"text": reply}], "end_turn")
+    out = call(vision_core)
+    assert "_raw" not in out and "_stop" not in out
+    assert fake.kwargs["modelId"] == _OPUS_55
+    assert fake.kwargs["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert fake.kwargs["inferenceConfig"] == {"maxTokens": 936}
+
+
+@pytest.mark.parametrize("call, attr", [
+    (lambda vc: vc.describe_image_bytes(b"x", "image/jpeg"), "ANALYZE_MODEL_ID"),
+    (lambda vc: vc.describe_image_bytes_person(b"x", "image/jpeg"), "MODEL_ID"),
+], ids=["analyze", "describe"])
+def test_analyze_and_describe_off_the_list_get_no_effort_and_a_cut_says_so(monkeypatch, call, attr):
+    import vision_core
+
+    monkeypatch.setattr(vision_core, attr, "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
+    fake = _stub_room_converse(monkeypatch, [{"text": '{"summary": "A sun'}], "max_tokens")
+    out = call(vision_core)
+    assert "additionalModelRequestFields" not in fake.kwargs
+    assert out["_stop"] == "max_tokens" and "_raw" in out
+
+
+def test_the_default_route_is_on_the_effort_list():
+    import vision_core
+
+    assert vision_core.MODEL_ID in vision_core.EFFORT_MODELS
+    assert vision_core.ANALYZE_MODEL_ID in vision_core.EFFORT_MODELS

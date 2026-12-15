@@ -30,7 +30,7 @@ REPO_MODELS = SERVICE_DIR.parents[1] / "config" / "models.json"
 # Every default this module had as a literal before Y17. Changing one is a
 # model change: a phase of its own, confirmed with a real call (CLAUDE.md 6).
 TODAY = {
-    "MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "MODEL_ID": "us.anthropic.claude-opus-5-5",  # 3.382: Bedrock refuses Sonnet 4.5
     # 3.382 (2026-12-15): both on Opus 5.5, confirmed by 20 real calls each.
     "NAVIGATE_MODEL_ID": "us.anthropic.claude-opus-5-5",
     "GUIDANCE_MODEL_ID": "us.anthropic.claude-opus-5-5",

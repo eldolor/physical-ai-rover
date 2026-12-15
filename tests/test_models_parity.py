@@ -148,13 +148,13 @@ def test_admin_values_unchanged():
         assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-5-5"
 
 
-def test_the_opus_routes_moved_in_3382_and_the_default_did_not():
-    """3.382: navigate, guidance and judge on Opus 5.5, each confirmed by 20
-    real calls at effort low. The default route waits on Sonnet 5.5 access."""
+def test_every_bedrock_route_is_on_opus_55_since_3382():
+    """3.382: navigate, guidance, judge and the default (/describe, /analyze)
+    on Opus 5.5, each confirmed by 20 real calls at effort low. Bedrock
+    refuses Sonnet 4.5 to this account; the user skipped Sonnet 5.5."""
     routes = _models()["bedrock"]["routes"]
-    for route in ("navigate", "guidance", "judge", "room", "board_summary"):
+    for route in ("default", "navigate", "guidance", "judge", "room", "board_summary"):
         assert routes[route] == "us.anthropic.claude-opus-5-5", route
-    assert routes["default"] == "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
     choices = [c["id"] for c in _models()["bedrock"]["navigate_choices"]]
     assert choices[0] == routes["navigate"]
     assert "us.anthropic.claude-opus-4-5-20251101-v1:0" in choices
@@ -165,7 +165,7 @@ def test_every_thinking_route_is_on_the_effort_list():
     3.382 pass A). The judge's caller is walk_eval, the others vision_core."""
     from control import walk_eval
     effort = set(_models()["bedrock"]["effort_models"])
-    for route in ("navigate", "guidance", "judge", "room"):
+    for route in ("default", "navigate", "guidance", "judge", "room"):
         assert _models()["bedrock"]["routes"][route] in effort, route
     assert walk_eval.EFFORT_MODELS == frozenset(effort)
 

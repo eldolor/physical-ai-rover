@@ -25,8 +25,10 @@ Sonnet 4.5 instead, confirmed working (including image input) via a real
 `converse` call before wiring this in.
 
 Per-route models: /analyze feeds a photo a person takes to check a room
-by hand (the Camera tab) and stays on the conservative Sonnet 4.5
-default. /guidance was on Amazon Nova Lite until 2026-12-15 and is on
+by hand (the Camera tab) and shares the default with /describe: Sonnet
+4.5 until 2026-12-15, Claude Opus 5.5 since (3.382: Bedrock refuses Sonnet
+4.5 to this account as legacy and unused; effort low, 40 real calls, none
+cut, but a slow tail past 20 s on 2 of them). /guidance was on Amazon Nova Lite until 2026-12-15 and is on
 Claude Opus 5.5 since (3.382, the user's choice; effort low, 20 real frames,
 none cut).
 
@@ -164,6 +166,15 @@ def _warn_without_effort(route: str, model_id: str) -> None:
 
 _warn_without_effort("/navigate", NAVIGATE_MODEL_ID)
 _warn_without_effort("/guidance", GUIDANCE_MODEL_ID)
+_warn_without_effort("/analyze", ANALYZE_MODEL_ID)
+_warn_without_effort("/describe", MODEL_ID)
+
+# /analyze and /describe (the default route) on Opus 5.5 since 3.382: at
+# effort low on 20 real frames neither cut a reply under 500, but /analyze
+# wrote 468; the section's rule, written before the calls, made the cap twice
+# the longest reply. It bounds cost, never the reply (the model does not see it).
+SCENE_MAX_TOKENS = 936
+DESCRIBE_MAX_TOKENS = 936
 
 # /navigate's model A/B set -- a request may pick one of these by id (app.py
 # validates against this exact set before it ever reaches Bedrock, so an
@@ -548,12 +559,15 @@ def describe_image_bytes(image_bytes: bytes, media_type: str = "image/jpeg") -> 
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 500},
+        inferenceConfig={"maxTokens": SCENE_MAX_TOKENS},
+        **_effort_fields(ANALYZE_MODEL_ID),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
-    return _parse_scene_json(text)
+    result = _parse_scene_json(text)
+    _mark_unclean(result, response, "analyze", text)
+    return result
 
 
 # A fenced block anywhere in the reply: ```json ... ``` (or bare ```).
@@ -1380,12 +1394,15 @@ def describe_image_bytes_person(image_bytes: bytes, media_type: str = "image/jpe
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 500},
+        inferenceConfig={"maxTokens": DESCRIBE_MAX_TOKENS},
+        **_effort_fields(MODEL_ID),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
-    return _parse_describe_json(text)
+    result = _parse_describe_json(text)
+    _mark_unclean(result, response, "describe", text)
+    return result
 
 
 def _parse_describe_json(text: str) -> dict:

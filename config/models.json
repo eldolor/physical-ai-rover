@@ -5,7 +5,7 @@
   },
   "bedrock": {
     "routes": {
-      "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "default": "us.anthropic.claude-opus-5-5",
       "navigate": "us.anthropic.claude-opus-5-5",
       "guidance": "us.anthropic.claude-opus-5-5",
       "room": "us.anthropic.claude-opus-5-5",
