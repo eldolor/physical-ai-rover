@@ -158,6 +158,8 @@ def test_every_bedrock_route_is_on_opus_55_since_3382():
     choices = [c["id"] for c in _models()["bedrock"]["navigate_choices"]]
     assert choices[0] == routes["navigate"]
     assert "us.anthropic.claude-opus-4-5-20251101-v1:0" in choices
+    # Refused by Bedrock to this account (legacy, unused): off the picker.
+    assert "us.anthropic.claude-sonnet-4-5-20250929-v1:0" not in choices
 
 
 def test_every_thinking_route_is_on_the_effort_list():

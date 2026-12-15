@@ -18,7 +18,6 @@
       {"id": "us.anthropic.claude-fable-5-1", "label": "Claude Fable 5.1 (newest, unmeasured)"},
       {"id": "us.anthropic.claude-opus-5", "label": "Claude Opus 5 (newest Opus, unmeasured)"},
       {"id": "us.openai.gpt-6-astra", "label": "GPT-6 Astra (OpenAI, unmeasured)"},
-      {"id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "label": "Claude Sonnet 4.5 (cautious)"},
       {"id": "qwen.qwen3-vl-235b-a22b", "label": "Qwen3-VL (non-Anthropic)"},
       {"id": "amazon.nova-lite-v1:0", "label": "Nova Lite (cheap baseline)"}
     ],

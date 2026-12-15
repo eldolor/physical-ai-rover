@@ -41,7 +41,6 @@ TODAY = {
         ["us.anthropic.claude-fable-5-1", "Claude Fable 5.1 (newest, unmeasured)"],
         ["us.anthropic.claude-opus-5", "Claude Opus 5 (newest Opus, unmeasured)"],
         ["us.openai.gpt-6-astra", "GPT-6 Astra (OpenAI, unmeasured)"],
-        ["us.anthropic.claude-sonnet-4-5-20250929-v1:0", "Claude Sonnet 4.5 (cautious)"],
         ["qwen.qwen3-vl-235b-a22b", "Qwen3-VL (non-Anthropic)"],
         ["amazon.nova-lite-v1:0", "Nova Lite (cheap baseline)"],
     ],

@@ -205,6 +205,9 @@ DESCRIBE_MAX_TOKENS = 936
 #               precisely so that a degenerate baseline is visible in the
 #               comparison rather than assumed.
 #
+# sonnet-4.5 left the list on 2026-12-15 (3.382): Bedrock refuses it to this
+# account as legacy and unused, so picking it made every step a 502.
+#
 # Dropped after the same sweep: haiku-4.5 (sonnet's caution, none of opus's
 # judgement), llama4-scout (as obstacle-blind as nova, no upside),
 # pixtral-large (15 of 22 calls errored, ~42s median latency).
