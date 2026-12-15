@@ -685,7 +685,7 @@ class BedrockBaseline:
     def __init__(self, model: str = BASELINE_MODEL):
         if model not in vision_core.ROOM_EFFORT_MODELS:
             raise SystemExit(f"{model} has no confirmed effort field (config/models.json "
-                             "room_effort_models); confirm one with a real call first")
+                             "effort_models); confirm one with a real call first")
         self.model = model
         self.max_output_tokens = BASELINE_MAX_TOKENS
         self._client = vision_core._get_client(model)

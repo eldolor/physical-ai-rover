@@ -64,15 +64,26 @@ EFFORT_MODELS = frozenset(admin_prices.MODELS["bedrock"]["effort_models"])
 # prices a judge call and a collision check at these (tests pin them equal).
 # 3.382, Opus 5.5 at effort low on 20 real frames: at 200 the judge cut 8 of
 # 20 (the thinking filled the cap before the JSON ended); at 600 none, at
-# most 460 tokens out. The collision check wrote at most 59 under 150.
+# most 460 tokens out. The collision check wrote at most 59 under 150 at low
+# effort, but on 5 frames only, and 123 without effort: 300 for margin.
 JUDGE_MAX_TOKENS = 600
-COLLISION_MAX_TOKENS = 150
+COLLISION_MAX_TOKENS = 300
 
 
 def _effort_fields(model_id: str) -> dict:
     if model_id in EFFORT_MODELS:
         return {"additionalModelRequestFields": {"output_config": {"effort": EFFORT}}}
     return {}
+
+
+def _reply_text(resp: dict) -> str:
+    """The reply's text, or ValueError naming Bedrock's stopReason when it did
+    not end cleanly: a verdict cut at the cap is no verdict (3.382). The
+    callers count it as a failed frame, as they do any unreadable reply."""
+    stop = resp.get("stopReason")
+    if stop not in (None, "end_turn", "stop_sequence"):
+        raise ValueError(f"reply did not end cleanly ({stop})")
+    return "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
 
 # 3: the judge was penalising arrival. It never saw target_reached, and the
 # /navigate prompt tells a model that "action" means movement only and that
@@ -348,8 +359,7 @@ def judge_frame(client, model_id: str, image_bytes: bytes, nav: dict,
         inferenceConfig={"maxTokens": JUDGE_MAX_TOKENS},
         **_effort_fields(model_id),
     )
-    text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
-    verdict = _parse_json_reply(text)
+    verdict = _parse_json_reply(_reply_text(resp))
     sensible = verdict.get("sensible") is True
     better = verdict.get("better_action")
     # A judge that says "not sensible" and then names the SAME action has
@@ -447,8 +457,7 @@ def check_collisions(client, model_id: str, entries: list, frame_bytes_for,
                 inferenceConfig={"maxTokens": COLLISION_MAX_TOKENS},
                 **_effort_fields(model_id),
             )
-            text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
-            verdict = _parse_json_reply(text)
+            verdict = _parse_json_reply(_reply_text(resp))
         except Exception as e:  # noqa: BLE001 -- one bad frame must not lose the check
             logger.warning("collision check failed on %s: %s", entry.get("file"), e)
             return "failed"

@@ -1087,8 +1087,9 @@ GUIDANCE_MAX_TOKENS = 600
 
 def _mark_unclean(result: dict, response: dict, route: str, text: str) -> None:
     """A reply that did not end cleanly (cut on max_tokens, a guardrail) says
-    so with Bedrock's stopReason under _stop, and once in the log. Its fields
-    are already the parser's safe defaults whenever the JSON broke off."""
+    so with Bedrock's stopReason under _stop, and in the log (beside the
+    parser's own line when the JSON broke off). Its fields are then already
+    the parser's safe defaults."""
     stop = response.get("stopReason")
     if stop not in _CLEAN_STOPS:
         logger.warning(f"{route} reply did not end cleanly ({stop}): {text[:200]!r}")

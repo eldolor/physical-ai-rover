@@ -828,6 +828,13 @@ def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
         the walk (3.76 F4)."""
         if record.get("schema") != walk_eval.SCHEMA_VERSION:
             return "older scorer"
+        # 3.382: judged by another model than today's judge, so its
+        # sensible_rate is not comparable (Opus 4.5 judged until 2026-12-15).
+        # Not a schema bump: that would re-score every walk on open (paid),
+        # and a metrics-only score never saw a judge.
+        judge = record.get("judge")
+        if isinstance(judge, dict) and judge.get("model_id") not in (None, JUDGE_MODEL_ID):
+            return "older judge"
         if record.get("frames_deleted"):
             return "frames deleted"
         return None

@@ -635,4 +635,24 @@ def test_the_collision_check_sends_effort_to_a_confirmed_model():
     out = check_collisions(client, "us.anthropic.claude-opus-5-5", entries, lambda e: b"img")
     assert out["checked"] == 1 and out["failed"] == 0
     assert client.kwargs[0]["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
-    assert client.kwargs[0]["inferenceConfig"] == {"maxTokens": 150}
+    assert client.kwargs[0]["inferenceConfig"] == {"maxTokens": 300}
+
+
+def test_a_judge_reply_cut_at_the_cap_is_a_failed_frame_not_a_verdict():
+    """A cut reply can still hold a whole JSON object (a verdict whose "why"
+    broke off after a closing brace is unlikely, but a guardrail stop is
+    not a verdict either). It is an error, counted as the judge failing."""
+    from control.walk_eval import judge_frame, judge_walk
+
+    class Cut(_Recorder):
+        def converse(self, **kwargs):
+            out = super().converse(**kwargs)
+            out["stopReason"] = "max_tokens"
+            return out
+
+    client = Cut('{"sensible": false, "better_action": "STOP", "why": "x"}')
+    with pytest.raises(ValueError, match="max_tokens"):
+        judge_frame(client, "us.anthropic.claude-opus-5-5", b"img", {"action": "FORWARD"}, "x")
+    entries = [{"seq": 0, "file": "frame-0000.jpg", "navigate": {"action": "FORWARD"}}]
+    out = judge_walk(client, "us.anthropic.claude-opus-5-5", entries, lambda e: b"img", "x")
+    assert out["judged"] == 0 and out["frames"][0]["error"] == "ValueError"

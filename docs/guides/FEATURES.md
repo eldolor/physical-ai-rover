@@ -156,9 +156,10 @@ and redesign history for this tab; this section is what it does today.
   The walk recorder saves the same bytes the cloud was sent, so a replay
   asks the model exactly what the live call did.
 - Loop cadence: `GUIDANCE_THROTTLE_MS` / `ROBOT_THROTTLE_MS` = **500ms**.
-  `/guidance` runs on Amazon Nova Lite; `/navigate` defaults to Claude
-  Opus 4.5 (with a model picker), so Robot view's round trip is longer and
-  the overlapping calls below are what keep it near 500ms. On a
+  `/guidance` and `/navigate` both run on Claude Opus 5.5 since 3.382
+  (`/navigate` with a model picker); a call takes about 1.7-2.1 s (3.382,
+  the Converse call alone), so the overlapping calls below are what keep
+  the cadence near 500ms. On a
   consecutive error the delay backs off exponentially, capped at 30s, and
   resets to the base rate the moment a call succeeds. The backoff
   *replaces* the tick already scheduled at the base rate rather than
@@ -284,8 +285,10 @@ rejects malformed ones server-side, falling back to `null`).
   explaining chevron/glow/pulse/outline *before* the camera permission
   prompt fires.
 
-**Cost:** a real Bedrock vision call every ~1.7s effective cycle (500ms
-throttle + ~1.0-1.6s Nova Lite latency). Never auto-starts.
+**Cost:** a real Bedrock vision call every ~2.2s effective cycle (500ms
+throttle + Opus 5.5's ~1.7s median, 2.8s at most, on 20 frames in 3.382;
+it was ~1.7s on Nova Lite). The lost-target grace, 3 ticks, is about 7s
+now (about 5s on Nova Lite). Never auto-starts.
 
 **Never touches** `RobotInterface`, `robot/server.py`, or `control/`.
 Same phone-as-sensor / human-as-actuator design as the rest of the twin's
@@ -316,7 +319,8 @@ unchecks the other, enforced both directions in the checkbox handlers.
 #### 1.2.a Default: one-off `/navigate` preview
 
 **Backend:** `POST /navigate` on the vision-analyze service
-(`describe_image_bytes_navigate()`, Claude Opus 4.5 by default, and any
+(`describe_image_bytes_navigate()`, Claude Opus 5.5 by default since
+3.382, and any
 model on the service's allow-list via the model picker). Exactly
 the same request/response plumbing as Guide me (`callGuidanceEndpoint()`
 picks the route: `state.guidanceMode === "robot" ? "/navigate" : "/guidance"`),
@@ -1448,13 +1452,14 @@ brain's too, which 401s the instant they differ.) `EnvLabel` is a
 
 **Models called, per route** (`service/vision_analyze/vision_core.py`):
 `/analyze` -> Claude Sonnet 4.5 (`BEDROCK_ANALYZE_MODEL_ID`); `/navigate`
--> **Claude Opus 4.5** by default (`BEDROCK_NAVIGATE_MODEL_ID`, and the
-stack's `NavigateModelId` parameter, which must be kept in step with the
-code default), with any model on the allow-list selectable per request from
-the picker; `/guidance` -> Amazon Nova Lite (`BEDROCK_GUIDANCE_MODEL_ID`),
-chosen for a loop where latency dominates. Opus 4.5 was chosen for
-`/navigate` by replaying one walk through every invokable model (`CLAUDE.md`
-section 5).
+-> **Claude Opus 5.5** by default since 3.382 (`BEDROCK_NAVIGATE_MODEL_ID`,
+and the stack's `NavigateModelId` parameter, which must be kept in step with
+the code default), with any model on the allow-list selectable per request
+from the picker, Opus 4.5 included as the previous default; `/guidance` ->
+Claude Opus 5.5 too (`BEDROCK_GUIDANCE_MODEL_ID`; Amazon Nova Lite until
+3.382). Both send effort `low`. The user moved both on 2026-12-15, when AWS
+listed Opus 4.5 as legacy; Opus 4.5 had been chosen for `/navigate` by
+replaying one walk through every invokable model (`CLAUDE.md` section 5).
 
 ### 6.1 History: the ECS layout (deleted 2026-09-05)
 
