@@ -3,7 +3,7 @@
  "set": "D",
  "form": "box",
  "runtime": "edge",
- "device": "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)",
+ "device": "jetson-orin-nano-super-15w (picar-local-vlm, TensorRT Edge-LLM; asked from the desktop over ssh)",
  "dtype": "fp16",
  "model": "picar-jetson:/home/picar/bench-378/ws91/q25VE/engines",
  "coords": "qwen25_pixels",
@@ -16,5 +16,6 @@
  "max_tokens": 64,
  "top_logprobs": 20,
  "git": "99ff1e2834b3491d5b69cdb59f1c5b3ed76d1d8f",
- "started": "2026-12-15T16:21:21-0600"
+ "started": "2026-12-15T16:21:21-0600",
+ "device_corrected": "2026-12-15: the run's device string said llama-server (a label bug in board_d.sh, fixed after review); the run asked picar-local-vlm through the edge runtime"
 }

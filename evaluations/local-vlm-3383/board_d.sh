@@ -8,7 +8,10 @@
 #   python tools/jetson/board_lock.py run --why "3.383: NAME on D" -- \
 #     bash evaluations/local-vlm-3383/board_d.sh NAME MODEL MMPROJ -- <run.py args>
 #
-# MODEL and MMPROJ are paths on the board. LLBIN (board) picks the
+# MODEL and MMPROJ are paths on the board. VE=1 asks the board's production
+# local VLM instead (board_serve.sh's VE mode: it stays up; MODEL names its
+# engines directory, MMPROJ is ignored), through run.py's edge runtime, with
+# the service's secret read from the board into this process's environment. LLBIN (board) picks the
 # llama-server build. The board side (board_serve.sh) stops the twin's units
 # and the local VLM and puts them back; this side asks through an ssh tunnel
 # under the exclusive desktop lock (the user, 2026-12-15).
@@ -42,15 +45,20 @@ grep -qxF "READY $NAME" "$LOG/$NAME.board.log" || { echo "STOP: the board never 
 ssh -N "${SSHO[@]}" -o ExitOnForwardFailure=yes -L "$LPORT:127.0.0.1:$BPORT" "$B" &
 TUN=$!
 sleep 3
-kill -0 "$TUN" 2>/dev/null && curl -sf -m 10 "http://127.0.0.1:$LPORT/health" | grep -qE '"status": *"ok"|"ready": *true' \
+if [ "$RUNTIME" = edge ]; then HP='"service": *"local_vlm".*"ready": *true'; else HP='"status": *"ok"'; fi
+kill -0 "$TUN" 2>/dev/null && curl -sf -m 10 "http://127.0.0.1:$LPORT/health" | grep -qE "$HP" \
   || { echo "STOP: the tunnel on :$LPORT is not this board's server"; exit 3; }
 if [ "$RUNTIME" = edge ]; then
   # The service's own secret, read from the board into this process only.
-  APP_SHARED_SECRET=$(ssh "$B" 'sed -n "s/^APP_SHARED_SECRET=//p" ~/.vision-picar-local-vlm.env')
+  APP_SHARED_SECRET=$(ssh "$B" "sed -n 's/^APP_SHARED_SECRET=//p' /home/picar/.vision-picar-local-vlm.env" | tr -d "\"'")
+  [ -n "$APP_SHARED_SECRET" ] || { echo "STOP: no APP_SHARED_SECRET for the board's VLM"; exit 3; }
   export APP_SHARED_SECRET
+  DEVICE="jetson-orin-nano-super-15w (picar-local-vlm, TensorRT Edge-LLM; asked from the desktop over ssh)"
+else
+  DEVICE="jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)"
 fi
 PICAR_RECORDINGS="${PICAR_RECORDINGS:-$HOME/vision-picar-data/recordings}" \
   $PY tools/desktop_lock.py exclusive --why "3.383: $NAME (served on the board)" -- \
   $PY evaluations/local-vlm-3383/run.py --runtime "$RUNTIME" --url "http://127.0.0.1:$LPORT" \
-  --name "$NAME" --model "$B:$MODEL" --device "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)" \
+  --name "$NAME" --model "$B:$MODEL" --device "$DEVICE" \
   --no-hash "$@"

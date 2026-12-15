@@ -21,7 +21,7 @@
 # started them is gone, so a hung job or a dropped link cannot keep the
 # board's services down.
 #
-# VE mode: with VE=1, the production local VLM (picar-local-vlm, :8005) is
+# VE mode (the user, 2026-12-15: VE asked through the same harness): with VE=1, the production local VLM (picar-local-vlm, :8005) is
 # the server. It is not held or stopped; the twin's units are, as for every
 # candidate. MODEL and MMPROJ are only logged.
 set -uo pipefail
@@ -68,7 +68,12 @@ teardown() {
 sudo -n true || { echo "STOP: no passwordless sudo on the board"; exit 2; }
 trap teardown EXIT
 if [ "${VE:-0}" = 1 ]; then
-  [ "$(systemctl is-active picar-local-vlm)" = active ] || { echo "STOP: picar-local-vlm is not active as found"; trap - EXIT; exit 2; }
+  # Active and enabled (the isolate keeps an enabled unit), with no hold flag
+  # an earlier bench left (it would make every restart a no-op).
+  [ "$(systemctl is-active picar-local-vlm)" = active ] && [ "$(systemctl is-enabled picar-local-vlm)" = enabled ] \
+    || { echo "STOP: picar-local-vlm is not active and enabled as found"; trap - EXIT; exit 2; }
+  [ -e /run/picar-vlm-hold ] && { echo "STOP: /run/picar-vlm-hold exists: an earlier bench did not put the VLM back"; trap - EXIT; exit 2; }
+  VE_ENGINES=$(sed -n 's/^LOCAL_VLM_ENGINES=//p' "$HOME/.vision-picar-local-vlm.env" | tr -d "\"'")
   vlm_hold() { :; }; vlm_restore() { echo "vlm_restore: VE mode, never held"; }
 fi
 vlm_hold "$OUT/vlm_hold.log" || { vlm_restore; trap - EXIT; exit 2; }
@@ -81,7 +86,7 @@ fi
 { echo "== 3.383 $NAME $(date +%T) $(sudo -n nvpmodel -q | head -1)"
   if [ "${VE:-0}" = 1 ]; then
     echo "== VE: picar-local-vlm $(curl -s localhost:8005/health)"
-    echo "== VE engines: $(cd ~/bench-378/ws91/q25VE/engines && sha256sum llm/llm.engine "$(readlink -f visual/visual.engine)")"
+    echo "== VE engines $VE_ENGINES: $(cd "$VE_ENGINES" && sha256sum llm/llm.engine "$(readlink -f visual/visual.engine)")"
   elif [ -z "${JOB:-}" ]; then
     echo "== llama-server $LLBIN ($(git -C "$(dirname "$LLBIN")/../.." log -1 --format=%h 2>/dev/null))"
     echo "== mmproj $(sha256sum "$MMPROJ")"
@@ -107,16 +112,23 @@ if [ -n "${JOB:-}" ]; then
   exit "$jrc"
 fi
 if [ "${VE:-0}" = 1 ]; then
-  ok=; for _ in $(seq 120); do curl -s localhost:8005/health | grep -q '"ready":true' && ok=1 && break; sleep 2; done
+  ok=; for _ in $(seq 120); do curl -s localhost:8005/health | grep -q '"ready":true' && ok=1 && break
+    case "$(systemctl is-active picar-local-vlm)" in active|activating) ;; *) break;; esac; sleep 2; done
   [ -n "$ok" ] || { echo "STOP: VE never ready" | tee -a "$OUT/run.log"; exit 3; }
-  # The unit's own process: watched, never killed here (teardown stops only SRV and JOBPID).
+  # The unit's own process: watched through systemd, never killed here
+  # (teardown stops only SRV and JOBPID). A restart (a new MainPID) or a
+  # unit that is no longer active ends the run: the answers would span two
+  # processes.
   VEPID=$(systemctl show -p MainPID --value picar-local-vlm)
+  [ "${VEPID:-0}" -gt 0 ] || { echo "STOP: no MainPID for picar-local-vlm" | tee -a "$OUT/run.log"; exit 3; }
   echo "== MemAvailable with VE loaded: $(mem) MB" | tee -a "$OUT/run.log"
   echo "READY $NAME" | tee -a "$OUT/run.log"
   ( low=999999; while :; do m=$(mem); [ "$m" -lt "$low" ] && { low=$m; echo "$low" > "$OUT/mem_low"; }; sleep 1; done ) &
   SAMPLER=$!
-  while kill -0 "$VEPID" 2>/dev/null && alive; do sleep 2; done
-  kill -0 "$VEPID" 2>/dev/null || { echo "== VE died $(date +%T)" | tee -a "$OUT/run.log"; exit 3; }
+  ve_same() { [ "$(systemctl is-active picar-local-vlm)" = active ] && [ "$(systemctl show -p MainPID --value picar-local-vlm)" = "$VEPID" ]; }
+  while ve_same && alive; do sleep 2; done
+  ve_same || { echo "== VE stopped or restarted $(date +%T)" | tee -a "$OUT/run.log"; exit 3; }
+  [ -e "$STOP" ] || echo "== stopped serving $(date +%T): ssh gone or MAX_S ${MAX_S}s" | tee -a "$OUT/run.log"
   echo "== MemAvailable lowest while serving: $(cat "$OUT/mem_low" 2>/dev/null) MB" | tee -a "$OUT/run.log"
   exit 0
 fi
