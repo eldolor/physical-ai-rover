@@ -229,10 +229,15 @@ measure reaching the target. Which model won, and the replay's numbers,
 are in the engineering spec. A model enters the allow-list only
 after a real call with a real walk frame, from the deployed region, has
 succeeded. It stays labelled "unmeasured" until a replay has ranked it.
-The person-steering question runs on a cheaper model. The service's own
-notes claim a measurement for that choice, matching accuracy at about 3x
-Sonnet's latency (the note does not say which way), but it is recorded
-nowhere (UNCONFIRMED); the choice has not been through a replay.
+One exception (3.382, 2026-12-15): when the provider marks the default
+legacy, the user may name its successor. The successor must then match the
+outgoing default on a pinned set of labeled walk frames before it ships:
+no reply cut, valid JSON every time, inside the arrival deadline, and no
+more wrong or false "visible" answers. That is a check against the outgoing
+default, not a ranking; the successor stays unranked against the other
+models until a replay ranks it. The person-steering question moved with it,
+on the user's word, from a cheaper model whose claimed measurement was
+never recorded (UNCONFIRMED).
 
 **Rejected.** Promoting a model because it is newer or appears in the
 provider's catalogue. Several catalogue entries returned access-denied on

@@ -18,6 +18,7 @@ Run with: pytest service/vision_analyze/tests/ -q
 """
 
 import base64
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -791,8 +792,11 @@ def test_the_new_models_are_offered_by_the_picker(monkeypatch):
 
     # The default is deliberately NOT one of them -- nothing has replayed a
     # walk through them, and promoting on a guess is the NavigateModelId
-    # mistake this repo already paid for once.
-    assert vision_core.NAVIGATE_MODEL_ID == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    # mistake this repo already paid for once. Since 3.382 it is Opus 5.5,
+    # measured on 20 labeled frames first, and Opus 4.5 stays offered.
+    assert vision_core.NAVIGATE_MODEL_ID == "us.anthropic.claude-opus-5-5"
+    assert "us.anthropic.claude-opus-4-5-20251101-v1:0" in vision_core.NAVIGATE_MODEL_CHOICES
+    assert next(iter(vision_core.NAVIGATE_MODEL_CHOICES)) == vision_core.NAVIGATE_MODEL_ID
 
 
 def test_bearing_only_omits_obstacle_ahead_from_the_reply(monkeypatch):
@@ -1087,7 +1091,7 @@ def test_a_room_model_off_the_effort_list_is_said_at_start_up(monkeypatch, resto
     monkeypatch.setenv("BEDROCK_ROOM_MODEL_ID", "eu.anthropic.claude-opus-5-5")
     with caplog.at_level("WARNING"):
         importlib.reload(vision_core)
-    assert "eu.anthropic.claude-opus-5-5" in caplog.text and "ROOM_EFFORT_MODELS" in caplog.text
+    assert "eu.anthropic.claude-opus-5-5" in caplog.text and "EFFORT_MODELS" in caplog.text
 
 
 def _template_parameter_default(template: str, name: str):
@@ -1221,3 +1225,96 @@ def test_room_prior_requires_the_shared_secret_when_configured(client, monkeypat
     r = client.post("/room-prior", json={"target_object": "cup"},
                     headers={"x-app-secret": "s3cret"})
     assert r.status_code == 200
+
+
+# ---------- 3.382: /navigate and /guidance on Opus 5.5 ----------
+
+_OPUS_55 = "us.anthropic.claude-opus-5-5"
+_GUIDANCE_JSON = ('{"target_visible": true, "position": "center", "proximity": "near", '
+                  '"guidance": "Walk forward", "bounding_box": null}')
+
+
+def test_navigate_on_opus_55_sends_low_effort_and_room_for_thinking(monkeypatch):
+    """3.382: without effort, 4 of 10 real /navigate calls on Opus 5.5 stopped
+    on max_tokens mid-JSON and read as STOP; at effort low, 0 of 20, at most
+    291 tokens out. The cap is 600 so 291 is not 9 tokens from a cut."""
+    import vision_core
+
+    fake = _stub_room_converse(monkeypatch, [_REASONING, {"text": json.dumps(navigate_reply())}],
+                               "end_turn")
+    out = vision_core.describe_image_bytes_navigate(b"x", "red backpack", model_id=_OPUS_55)
+    assert out["action"] == "FORWARD" and "_stop" not in out and "_raw" not in out
+    assert fake.kwargs["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert fake.kwargs["inferenceConfig"] == {"maxTokens": 600}
+
+
+def test_navigate_default_is_on_the_effort_list():
+    """Both defaults that think must be ids a real call confirmed for effort,
+    or every call runs at the default effort and some are cut."""
+    import vision_core
+
+    assert vision_core.NAVIGATE_MODEL_ID in vision_core.EFFORT_MODELS
+    assert vision_core.GUIDANCE_MODEL_ID in vision_core.EFFORT_MODELS
+
+
+@pytest.mark.parametrize("model_id", [
+    "us.anthropic.claude-opus-4-5-20251101-v1:0", "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "us.anthropic.claude-opus-5", "us.anthropic.claude-fable-5-1", "us.openai.gpt-6-astra",
+    "qwen.qwen3-vl-235b-a22b", "amazon.nova-lite-v1:0",
+])
+def test_a_picked_model_off_the_effort_list_gets_no_effort(monkeypatch, model_id):
+    """The picker still offers Opus 4.5 and the rest. They refuse or were
+    never confirmed with the field, so it must not reach them (a 502)."""
+    import vision_core
+
+    fake = _stub_room_converse(monkeypatch, [{"text": json.dumps(navigate_reply())}], "end_turn")
+    vision_core.describe_image_bytes_navigate(b"x", "red backpack", model_id=model_id)
+    assert "additionalModelRequestFields" not in fake.kwargs
+
+
+def test_a_cut_navigate_reply_says_so_and_stops(monkeypatch, caplog):
+    """What 3.382's pass A saw: JSON broken off at the cap. The parser's
+    safe default (STOP) stands, and _stop says why, once in the log."""
+    import vision_core
+
+    cut = '```json\n{\n  "target_visible": true,\n  "target_direction": "'
+    _stub_room_converse(monkeypatch, [_REASONING, {"text": cut}], "max_tokens")
+    with caplog.at_level("WARNING"):
+        out = vision_core.describe_image_bytes_navigate(b"x", "red backpack", model_id=_OPUS_55)
+    assert out["action"] == "STOP" and out["target_visible"] is False
+    assert out["_stop"] == "max_tokens"
+    assert "navigate reply did not end cleanly (max_tokens)" in caplog.text
+
+
+def test_guidance_on_opus_55_sends_low_effort(monkeypatch):
+    import vision_core
+
+    monkeypatch.setattr(vision_core, "GUIDANCE_MODEL_ID", _OPUS_55)
+    fake = _stub_room_converse(monkeypatch, [_REASONING, {"text": _GUIDANCE_JSON}], "end_turn")
+    out = vision_core.describe_image_bytes_guidance(b"x", "red backpack")
+    assert out["target_visible"] is True and "_stop" not in out
+    assert fake.kwargs["modelId"] == _OPUS_55
+    assert fake.kwargs["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert fake.kwargs["inferenceConfig"] == {"maxTokens": 600}
+
+
+def test_guidance_on_nova_gets_no_effort_and_a_cut_reply_says_so(monkeypatch):
+    import vision_core
+
+    monkeypatch.setattr(vision_core, "GUIDANCE_MODEL_ID", "amazon.nova-lite-v1:0")
+    fake = _stub_room_converse(monkeypatch, [{"text": '{"target_visible": tr'}], "max_tokens")
+    out = vision_core.describe_image_bytes_guidance(b"x", "red backpack")
+    assert "additionalModelRequestFields" not in fake.kwargs
+    assert out["target_visible"] is False and out["_stop"] == "max_tokens"
+
+
+def test_a_default_off_the_effort_list_is_said_at_start_up(monkeypatch, restore_vision_core, caplog):
+    import importlib
+    import vision_core
+
+    monkeypatch.setenv("BEDROCK_NAVIGATE_MODEL_ID", "eu.anthropic.claude-opus-5-5")
+    monkeypatch.setenv("BEDROCK_GUIDANCE_MODEL_ID", "amazon.nova-lite-v1:0")
+    with caplog.at_level("WARNING"):
+        importlib.reload(vision_core)
+    assert "/navigate's model 'eu.anthropic.claude-opus-5-5'" in caplog.text
+    assert "/guidance's model 'amazon.nova-lite-v1:0'" in caplog.text

@@ -31,11 +31,13 @@ REPO_MODELS = SERVICE_DIR.parents[1] / "config" / "models.json"
 # model change: a phase of its own, confirmed with a real call (CLAUDE.md 6).
 TODAY = {
     "MODEL_ID": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
-    "NAVIGATE_MODEL_ID": "us.anthropic.claude-opus-4-5-20251101-v1:0",
-    "GUIDANCE_MODEL_ID": "amazon.nova-lite-v1:0",
+    # 3.382 (2026-12-15): both on Opus 5.5, confirmed by 20 real calls each.
+    "NAVIGATE_MODEL_ID": "us.anthropic.claude-opus-5-5",
+    "GUIDANCE_MODEL_ID": "us.anthropic.claude-opus-5-5",
     "ROOM_MODEL_ID": "us.anthropic.claude-opus-5-5",
     "NAVIGATE_MODEL_CHOICES": [
-        ["us.anthropic.claude-opus-4-5-20251101-v1:0", "Claude Opus 4.5 (best judgement)"],
+        ["us.anthropic.claude-opus-5-5", "Claude Opus 5.5 (default)"],
+        ["us.anthropic.claude-opus-4-5-20251101-v1:0", "Claude Opus 4.5 (previous default)"],
         ["us.anthropic.claude-fable-5-1", "Claude Fable 5.1 (newest, unmeasured)"],
         ["us.anthropic.claude-opus-5", "Claude Opus 5 (newest Opus, unmeasured)"],
         ["us.openai.gpt-6-astra", "GPT-6 Astra (OpenAI, unmeasured)"],

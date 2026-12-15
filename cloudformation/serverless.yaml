@@ -54,7 +54,7 @@ Parameters:
     Description: Stack owning the recordings bucket and its access policy.
   NavigateModelId:
     Type: String
-    Default: us.anthropic.claude-opus-4-5-20251101-v1:0
+    Default: us.anthropic.claude-opus-5-5
     Description: >
       Must equal config/models.json's bedrock.routes.navigate, the code
       default (tests/test_models_parity.py, Y17). These have drifted before: the env var wins, so a template default that
