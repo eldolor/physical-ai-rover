@@ -1,0 +1,1011 @@
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaed3d1e90, name=GPU WebGPU
+INFO: [gpu_registry.cc:113] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaed3d2240, name=YNNPackAccelerator
+INFO: [cpu_registry.cc:56] YNNPACK CPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaed3d22a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1797370083.338236  548237 litert_lm_loader.cc:391] Section not found: SP_Tokenizer
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaedbb7d80, name=GPU WebGPU
+INFO: [gpu_registry.cc:113] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaeeb9daa0, name=YNNPackAccelerator
+INFO: [cpu_registry.cc:56] YNNPACK CPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaeeb9db00, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1797370083.475936  548234 litert_lm_loader.cc:391] Section not found: ExecutorMetadataProto
+W0000 00:00:1797370083.476099  548234 litert_lm_loader.cc:391] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=976, num_signatures=4
+INFO: [magic_number_utils.cc:109]   signature=decode, subgraph_index=0, num_tensors=2703, num_inputs=35, num_outputs=32, num_ops=2068
+INFO: [magic_number_utils.cc:109]   signature=prefill_1024, subgraph_index=1, num_tensors=1454, num_inputs=35, num_outputs=30, num_ops=1107
+INFO: [magic_number_utils.cc:109]   signature=prefill_128, subgraph_index=2, num_tensors=1454, num_inputs=35, num_outputs=30, num_ops=1107
+INFO: [magic_number_utils.cc:109]   signature=verify, subgraph_index=3, num_tensors=2887, num_inputs=35, num_outputs=32, num_ops=2243
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:536] 439 tensors of signature decode have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:536] 271 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:536] 270 tensors of signature prefill_128 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:536] 444 tensors of signature verify have been updated for magic number  32003 to target number 4096
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+INFO: [delegate_webgpu.cc:342] Create WebGPU environment (use_low_power=0, enable_host_mapped_pointer=1)
+I0000 00:00:1797370083.683889  548234 environment.cc:532] Selected adapter: NVIDIA Tegra Orin (nvgpu), arch=ampere, vendor=nvidia, backend=Vulkan, adapterType=Integrated GPU
+INFO: [delegate_webgpu.cc:363] Created a WebGPU environment.
+INFO: [environment.cc:47] Adding options to the existing LiteRT environment
+INFO: Failed to load OpenCL library with dlopen: libOpenCL.so: cannot open shared object file: No such file or directory. Trying ICD loader.
+INFO: [gpu_environment.h:155] Created LiteRT GpuEnvironment.
+INFO: [environment.cc:47] Adding options to the existing LiteRT environment
+I0000 00:00:1797370083.784737  548234 delegate_webgpu.cc:751] # of threads to upload weights = 2
+I0000 00:00:1797370083.785304  548234 delegate_webgpu.cc:759] # of threads to compile kernels = 1
+I0000 00:00:1797370085.439438  548234 delegate_kernel.cc:329] Total 32 external tensors are used for delegate inputs and outputs
+I0000 00:00:1797370085.439649  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370085.569463  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+I0000 00:00:1797370085.599317  548234 delegate_kernel.cc:329] Total 31 external tensors are used for delegate inputs and outputs
+I0000 00:00:1797370085.599405  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370085.797638  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+I0000 00:00:1797370085.825553  548234 delegate_kernel.cc:329] Total 31 external tensors are used for delegate inputs and outputs
+I0000 00:00:1797370085.825642  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370085.901075  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+I0000 00:00:1797370085.954896  548234 delegate_kernel.cc:329] Total 32 external tensors are used for delegate inputs and outputs
+I0000 00:00:1797370085.955001  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370086.062545  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaab007b6590, name=GPU WebGPU
+INFO: [gpu_registry.cc:113] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaaf9386560, name=YNNPackAccelerator
+INFO: [cpu_registry.cc:56] YNNPACK CPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0xaaaafa5a3850, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:109]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:109]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:1856] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:109]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:1856] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:109]   signature=per_layer_embedder, subgraph_index=0, num_tensors=83, num_inputs=1, num_outputs=1, num_ops=42
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+loaded in 3.1 s
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=339, num_signatures=3
+INFO: [magic_number_utils.cc:109]   signature=vision_140, subgraph_index=0, num_tensors=1729, num_inputs=2, num_outputs=2, num_ops=1477
+INFO: [magic_number_utils.cc:109]   signature=vision_280, subgraph_index=1, num_tensors=1729, num_inputs=2, num_outputs=2, num_ops=1477
+INFO: [magic_number_utils.cc:109]   signature=vision_70, subgraph_index=2, num_tensors=1729, num_inputs=2, num_outputs=2, num_ops=1477
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+I0000 00:00:1797370086.338877  548234 delegate_webgpu.cc:751] # of threads to upload weights = 0
+I0000 00:00:1797370086.339000  548234 delegate_webgpu.cc:759] # of threads to compile kernels = 0
+I0000 00:00:1797370087.096121  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370087.200650  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+I0000 00:00:1797370087.232971  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370087.440000  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+I0000 00:00:1797370087.473578  548234 delegate_kernel.cc:979] Initializing WebGPU-based API from serialized data.
+I0000 00:00:1797370087.543746  548234 delegate_kernel.cc:866] Initialized InferenceContext from serialized data.
+INFO: [magic_number_utils.cc:101] Loaded: num_subgraphs=3, num_signatures=3
+INFO: [magic_number_utils.cc:109]   signature=vision_adapter_140, subgraph_index=0, num_tensors=21, num_inputs=1, num_outputs=1, num_ops=15
+INFO: [magic_number_utils.cc:109]   signature=vision_adapter_280, subgraph_index=1, num_tensors=21, num_inputs=1, num_outputs=1, num_ops=15
+INFO: [magic_number_utils.cc:109]   signature=vision_adapter_70, subgraph_index=2, num_tensors=21, num_inputs=1, num_outputs=1, num_ops=15
+INFO: [magic_number_utils.cc:113] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:120]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:829] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1797370087.550076  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370087.560266  548234 stb_image_preprocessor.cc:79] Resize image from 480x640 to 672x912 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+W0000 00:00:1797370090.505511  548258 sampler_factory.cc:492] WebGPU sampler not available, falling back to statically linked C API.
+blue-bottle-20260907-142454/frame-0000.jpg vis=False p=0 parsed=True 4431ms
+W0000 00:00:1797370090.682890  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370090.691288  548234 stb_image_preprocessor.cc:79] Resize image from 480x640 to 672x912 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0001.jpg vis=False p=0 parsed=True 2593ms
+W0000 00:00:1797370093.277404  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370093.285202  548234 stb_image_preprocessor.cc:79] Resize image from 480x640 to 672x912 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0002.jpg vis=False p=1 parsed=True 5220ms
+W0000 00:00:1797370098.496517  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370098.504924  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0003.jpg vis=False p=0 parsed=True 2602ms
+W0000 00:00:1797370101.100362  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370101.108929  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0004.jpg vis=True p=1 parsed=True 5717ms
+W0000 00:00:1797370106.816712  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370106.825818  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0005.jpg vis=False p=1 parsed=True 5294ms
+W0000 00:00:1797370112.111068  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370112.121014  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0006.jpg vis=False p=0 parsed=True 2605ms
+W0000 00:00:1797370114.717537  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370114.726564  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0007.jpg vis=False p=0 parsed=True 2605ms
+W0000 00:00:1797370117.322631  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370117.333608  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0008.jpg vis=False p=0 parsed=True 2612ms
+W0000 00:00:1797370119.934882  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370119.945647  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0009.jpg vis=False p=0 parsed=True 2612ms
+W0000 00:00:1797370122.547114  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370122.557693  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0010.jpg vis=False p=0 parsed=True 2613ms
+W0000 00:00:1797370125.161065  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370125.172070  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0011.jpg vis=False p=0 parsed=True 2614ms
+W0000 00:00:1797370127.774943  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370127.785773  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0012.jpg vis=True p=1 parsed=True 5728ms
+W0000 00:00:1797370133.503342  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370133.514475  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0013.jpg vis=True p=1 parsed=True 5737ms
+W0000 00:00:1797370139.240919  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370139.251584  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0014.jpg vis=False p=0 parsed=True 2612ms
+W0000 00:00:1797370141.852670  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370141.863925  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0015.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370144.475841  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370144.486761  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0016.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370147.101805  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370147.112823  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0017.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370149.725050  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370149.735801  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0018.jpg vis=True p=1 parsed=True 5772ms
+W0000 00:00:1797370155.497896  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370155.508701  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0019.jpg vis=True p=1 parsed=True 5757ms
+W0000 00:00:1797370161.255641  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370161.266188  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0020.jpg vis=True p=1 parsed=True 5756ms
+W0000 00:00:1797370167.012583  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370167.023220  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0021.jpg vis=True p=1 parsed=True 5751ms
+W0000 00:00:1797370172.763832  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370172.773691  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0022.jpg vis=True p=1 parsed=True 5744ms
+W0000 00:00:1797370178.508036  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370178.517626  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0023.jpg vis=True p=1 parsed=True 5751ms
+W0000 00:00:1797370184.260338  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370184.273719  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0024.jpg vis=True p=1 parsed=True 5749ms
+W0000 00:00:1797370190.009235  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370190.019578  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0025.jpg vis=True p=1 parsed=True 5747ms
+W0000 00:00:1797370195.756295  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370195.767207  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0026.jpg vis=True p=1 parsed=True 5732ms
+W0000 00:00:1797370201.488928  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370201.498777  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0027.jpg vis=True p=1 parsed=True 5774ms
+W0000 00:00:1797370207.263623  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370207.273926  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0028.jpg vis=True p=1 parsed=True 5783ms
+W0000 00:00:1797370213.047337  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370213.056633  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0029.jpg vis=True p=1 parsed=True 5604ms
+W0000 00:00:1797370218.652469  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370218.661761  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0030.jpg vis=True p=1 parsed=True 5236ms
+W0000 00:00:1797370223.889039  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370223.897789  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0031.jpg vis=True p=1 parsed=True 5672ms
+W0000 00:00:1797370229.561602  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370229.570323  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-142454/frame-0032.jpg vis=True p=1 parsed=True 5308ms
+W0000 00:00:1797370234.869932  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370234.880412  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0002.jpg vis=False p=1 parsed=True 5322ms
+W0000 00:00:1797370240.192418  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370240.203120  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0003.jpg vis=False p=1 parsed=True 5401ms
+W0000 00:00:1797370245.593991  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370245.603740  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0004.jpg vis=False p=1 parsed=True 5329ms
+W0000 00:00:1797370250.923801  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370250.933644  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0005.jpg vis=False p=0 parsed=True 2768ms
+W0000 00:00:1797370253.692514  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370253.702906  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0006.jpg vis=False p=0 parsed=True 2776ms
+W0000 00:00:1797370256.469496  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370256.479476  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0007.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370259.095937  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370259.105998  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0008.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370261.723376  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370261.733721  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0009.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370264.351489  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370264.362117  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0010.jpg vis=False p=0 parsed=True 2629ms
+W0000 00:00:1797370266.981333  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370266.992199  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0011.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370269.608239  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370269.619217  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0012.jpg vis=False p=1 parsed=True 5194ms
+W0000 00:00:1797370274.802807  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370274.813248  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0013.jpg vis=False p=1 parsed=True 5183ms
+W0000 00:00:1797370279.986807  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370279.996948  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0014.jpg vis=False p=1 parsed=True 5398ms
+W0000 00:00:1797370285.385931  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370285.396706  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0015.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370288.008399  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370288.019054  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0016.jpg vis=False p=0 parsed=True 2773ms
+W0000 00:00:1797370290.782097  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370290.792494  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0017.jpg vis=False p=0 parsed=True 2769ms
+W0000 00:00:1797370293.550875  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370293.560746  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0018.jpg vis=False p=1 parsed=True 5111ms
+W0000 00:00:1797370298.662372  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370298.673241  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0019.jpg vis=False p=1 parsed=True 5405ms
+W0000 00:00:1797370304.068057  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370304.078820  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0020.jpg vis=False p=1 parsed=True 5175ms
+W0000 00:00:1797370309.243497  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370309.252639  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0021.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797370311.865755  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370311.875536  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0022.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370314.488173  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370314.497798  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0023.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370317.114857  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370317.124292  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0024.jpg vis=False p=0 parsed=True 2620ms
+W0000 00:00:1797370319.735216  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370319.745174  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0025.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370322.359417  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370322.369141  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0026.jpg vis=False p=0 parsed=True 2622ms
+W0000 00:00:1797370324.982091  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370324.992310  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0027.jpg vis=False p=0 parsed=True 2772ms
+W0000 00:00:1797370327.754351  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370327.765096  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0028.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370330.381851  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370330.391831  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0029.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797370333.003275  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370333.013106  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0030.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370335.631362  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370335.641800  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0031.jpg vis=False p=0 parsed=True 2622ms
+W0000 00:00:1797370338.254535  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370338.265374  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0032.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370340.878743  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370340.890102  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0033.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370343.503685  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370343.514619  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0034.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370346.127832  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370346.138202  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0035.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370348.751043  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370348.761235  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0036.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370351.376952  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370351.387687  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0037.jpg vis=False p=0 parsed=True 2614ms
+W0000 00:00:1797370353.991526  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370354.002541  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0038.jpg vis=False p=0 parsed=True 2620ms
+W0000 00:00:1797370356.612160  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370356.622417  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0039.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370359.235926  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370359.245992  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0040.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370361.859269  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370361.869109  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0041.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370364.485897  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370364.495033  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0042.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370367.109718  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370367.119682  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0043.jpg vis=False p=1 parsed=True 5394ms
+W0000 00:00:1797370372.504312  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370372.514334  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0044.jpg vis=False p=1 parsed=True 5394ms
+W0000 00:00:1797370377.899527  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370377.910938  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0045.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370380.524472  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370380.535759  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0046.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370383.150762  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370383.162602  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0047.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370385.777860  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370385.790157  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0048.jpg vis=False p=0 parsed=True 2629ms
+W0000 00:00:1797370388.407715  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370388.419829  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0049.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370391.033798  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370391.045106  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0050.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370393.658705  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370393.670120  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0051.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370396.285970  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370396.296861  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0052.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370398.911337  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370398.921718  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0053.jpg vis=False p=0 parsed=True 2769ms
+W0000 00:00:1797370401.680395  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370401.691592  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0054.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370404.308307  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370404.319292  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0055.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370406.936830  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370406.947068  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0056.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370409.560033  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370409.569661  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0057.jpg vis=False p=1 parsed=True 4959ms
+W0000 00:00:1797370414.519197  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370414.529094  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0058.jpg vis=False p=0 parsed=True 2769ms
+W0000 00:00:1797370417.288209  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370417.298278  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0059.jpg vis=False p=1 parsed=True 5732ms
+W0000 00:00:1797370423.020894  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370423.031515  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0060.jpg vis=False p=1 parsed=True 5378ms
+W0000 00:00:1797370428.399331  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370428.408923  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0061.jpg vis=False p=1 parsed=True 5379ms
+W0000 00:00:1797370433.778998  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370433.788729  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0062.jpg vis=False p=1 parsed=True 5383ms
+W0000 00:00:1797370439.162351  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370439.172387  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0063.jpg vis=False p=1 parsed=True 5396ms
+W0000 00:00:1797370444.558777  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370444.568581  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0064.jpg vis=False p=1 parsed=True 5383ms
+W0000 00:00:1797370449.943077  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370449.957182  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0065.jpg vis=False p=1 parsed=True 4949ms
+W0000 00:00:1797370454.892559  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370454.903714  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0066.jpg vis=False p=1 parsed=True 4946ms
+W0000 00:00:1797370459.838683  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370459.848858  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0067.jpg vis=False p=1 parsed=True 5745ms
+W0000 00:00:1797370465.584433  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370465.594563  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0068.jpg vis=False p=1 parsed=True 5745ms
+W0000 00:00:1797370471.329659  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370471.339529  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0069.jpg vis=False p=1 parsed=True 5381ms
+W0000 00:00:1797370476.711541  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370476.721336  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0070.jpg vis=False p=1 parsed=True 5385ms
+W0000 00:00:1797370482.096758  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370482.106437  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0071.jpg vis=False p=1 parsed=True 5315ms
+W0000 00:00:1797370487.411964  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370487.421879  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0072.jpg vis=False p=1 parsed=True 5030ms
+W0000 00:00:1797370492.442012  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370492.451432  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0073.jpg vis=False p=1 parsed=True 5750ms
+W0000 00:00:1797370498.192405  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370498.201967  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0074.jpg vis=False p=1 parsed=True 5743ms
+W0000 00:00:1797370503.935998  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370503.945521  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0075.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797370506.558245  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370506.567935  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0076.jpg vis=False p=1 parsed=True 5755ms
+W0000 00:00:1797370512.313613  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370512.322720  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0077.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370514.937836  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370514.947495  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0078.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370517.561893  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370517.571282  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0079.jpg vis=False p=0 parsed=True 2620ms
+W0000 00:00:1797370520.182471  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370520.192131  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0080.jpg vis=False p=1 parsed=True 5151ms
+W0000 00:00:1797370525.333911  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370525.344291  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0081.jpg vis=False p=1 parsed=True 5387ms
+W0000 00:00:1797370530.721162  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370530.732726  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0082.jpg vis=False p=1 parsed=True 5232ms
+W0000 00:00:1797370535.953766  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370535.965548  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0083.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370538.577425  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370538.589067  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0084.jpg vis=False p=1 parsed=True 4386ms
+W0000 00:00:1797370542.962706  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370542.973173  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0085.jpg vis=False p=0 parsed=True 2770ms
+W0000 00:00:1797370545.733852  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370545.744164  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0086.jpg vis=False p=1 parsed=True 5315ms
+W0000 00:00:1797370551.049183  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370551.059793  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0087.jpg vis=False p=1 parsed=True 4592ms
+W0000 00:00:1797370555.642056  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370555.651936  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0088.jpg vis=False p=1 parsed=True 5387ms
+W0000 00:00:1797370561.029198  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370561.038988  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0089.jpg vis=False p=1 parsed=True 5379ms
+W0000 00:00:1797370566.409676  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370566.419607  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0090.jpg vis=False p=1 parsed=True 5740ms
+W0000 00:00:1797370572.149752  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370572.159340  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0091.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370574.776388  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370574.786323  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0092.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370577.403029  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370577.413191  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0093.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370580.030931  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370580.040926  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0095.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370582.658000  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370582.667311  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0096.jpg vis=False p=0 parsed=True 2775ms
+W0000 00:00:1797370585.432688  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370585.442558  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0097.jpg vis=False p=1 parsed=True 5314ms
+W0000 00:00:1797370590.747215  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370590.757815  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0098.jpg vis=False p=1 parsed=True 5731ms
+W0000 00:00:1797370596.478946  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370596.489833  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0099.jpg vis=False p=1 parsed=True 5235ms
+W0000 00:00:1797370601.714149  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370601.725672  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0100.jpg vis=False p=0 parsed=True 2768ms
+W0000 00:00:1797370604.483123  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370604.492731  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0101.jpg vis=False p=1 parsed=True 5351ms
+W0000 00:00:1797370609.835150  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370609.845193  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0102.jpg vis=False p=1 parsed=True 5778ms
+W0000 00:00:1797370615.613316  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370615.623359  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0103.jpg vis=False p=1 parsed=True 5323ms
+W0000 00:00:1797370620.937908  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370620.948143  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0104.jpg vis=False p=1 parsed=True 5769ms
+W0000 00:00:1797370626.706895  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370626.716575  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0105.jpg vis=False p=1 parsed=True 5409ms
+W0000 00:00:1797370632.116640  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370632.126111  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0106.jpg vis=False p=1 parsed=True 5034ms
+W0000 00:00:1797370637.151513  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370637.161898  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0107.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370639.780150  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370639.789248  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0108.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370642.404453  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370642.414597  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0109.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370645.033610  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370645.043010  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0110.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370647.660230  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370647.669495  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0111.jpg vis=False p=0 parsed=True 2620ms
+W0000 00:00:1797370650.280520  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370650.290649  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0112.jpg vis=False p=1 parsed=True 5383ms
+W0000 00:00:1797370655.663091  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370655.675907  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0113.jpg vis=False p=1 parsed=True 5766ms
+W0000 00:00:1797370661.430131  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370661.441511  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0114.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370664.057878  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370664.069358  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0115.jpg vis=False p=0 parsed=True 2631ms
+W0000 00:00:1797370666.689419  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370666.699589  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0116.jpg vis=False p=0 parsed=True 2623ms
+W0000 00:00:1797370669.312739  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370669.322802  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0117.jpg vis=False p=0 parsed=True 2767ms
+W0000 00:00:1797370672.079510  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370672.089214  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0118.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370674.706723  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370674.717280  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0119.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797370677.334300  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370677.344813  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0120.jpg vis=False p=1 parsed=True 4948ms
+W0000 00:00:1797370682.282247  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370682.292718  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0121.jpg vis=False p=1 parsed=True 5090ms
+W0000 00:00:1797370687.372425  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370687.382464  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0122.jpg vis=False p=1 parsed=True 5167ms
+W0000 00:00:1797370692.539527  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370692.549369  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0123.jpg vis=False p=0 parsed=True 2622ms
+W0000 00:00:1797370695.162020  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370695.172046  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0124.jpg vis=False p=1 parsed=True 5385ms
+W0000 00:00:1797370700.547529  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370700.557235  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0125.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370703.173650  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370703.183242  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0126.jpg vis=False p=1 parsed=True 5387ms
+W0000 00:00:1797370708.561596  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370708.571738  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0127.jpg vis=False p=1 parsed=True 5237ms
+W0000 00:00:1797370713.798815  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370713.808606  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0128.jpg vis=False p=1 parsed=True 5031ms
+W0000 00:00:1797370718.830439  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370718.840308  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0129.jpg vis=False p=1 parsed=True 5251ms
+W0000 00:00:1797370724.082057  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370724.091607  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0130.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797370726.708513  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370726.718813  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0131.jpg vis=False p=1 parsed=True 5322ms
+W0000 00:00:1797370732.030229  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370732.040134  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0132.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370734.655984  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370734.665786  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0133.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370737.284164  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370737.294456  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0134.jpg vis=False p=1 parsed=True 5318ms
+W0000 00:00:1797370742.601731  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370742.612372  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0135.jpg vis=False p=1 parsed=True 5395ms
+W0000 00:00:1797370747.996893  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370748.006750  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0136.jpg vis=False p=1 parsed=True 5106ms
+W0000 00:00:1797370753.103789  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370753.113598  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0137.jpg vis=False p=1 parsed=True 5037ms
+W0000 00:00:1797370758.140625  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370758.150376  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0138.jpg vis=False p=1 parsed=True 5693ms
+W0000 00:00:1797370763.834296  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370763.843856  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0139.jpg vis=False p=1 parsed=True 5255ms
+W0000 00:00:1797370769.090176  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370769.100214  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0140.jpg vis=False p=1 parsed=True 5261ms
+W0000 00:00:1797370774.351501  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370774.361384  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0141.jpg vis=False p=1 parsed=True 5627ms
+W0000 00:00:1797370779.979271  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370779.989196  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0142.jpg vis=False p=1 parsed=True 5327ms
+W0000 00:00:1797370785.306848  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370785.316961  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0143.jpg vis=False p=1 parsed=True 5258ms
+W0000 00:00:1797370790.565837  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370790.576130  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0144.jpg vis=False p=1 parsed=True 5110ms
+W0000 00:00:1797370795.675575  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370795.685245  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0145.jpg vis=False p=1 parsed=True 5256ms
+W0000 00:00:1797370800.931869  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370800.941635  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0146.jpg vis=False p=1 parsed=True 5256ms
+W0000 00:00:1797370806.188350  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370806.198329  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0147.jpg vis=False p=1 parsed=True 5255ms
+W0000 00:00:1797370811.443534  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370811.453298  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0148.jpg vis=False p=1 parsed=True 4962ms
+W0000 00:00:1797370816.405764  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370816.415242  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0149.jpg vis=False p=1 parsed=True 5032ms
+W0000 00:00:1797370821.438570  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370821.448439  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0150.jpg vis=False p=1 parsed=True 5180ms
+W0000 00:00:1797370826.619203  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370826.629544  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0151.jpg vis=False p=1 parsed=True 5117ms
+W0000 00:00:1797370831.736138  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370831.746776  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0152.jpg vis=False p=0 parsed=True 2631ms
+W0000 00:00:1797370834.367815  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370834.378439  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0153.jpg vis=False p=1 parsed=True 5330ms
+W0000 00:00:1797370839.698587  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370839.709406  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0154.jpg vis=False p=1 parsed=True 5257ms
+W0000 00:00:1797370844.955411  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370844.964916  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0155.jpg vis=False p=1 parsed=True 5250ms
+W0000 00:00:1797370850.206138  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370850.215826  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0156.jpg vis=False p=1 parsed=True 4963ms
+W0000 00:00:1797370855.169945  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370855.179640  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0157.jpg vis=False p=0 parsed=True 2622ms
+W0000 00:00:1797370857.793540  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370857.803373  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0158.jpg vis=False p=1 parsed=True 5172ms
+W0000 00:00:1797370862.965566  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370862.975523  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0159.jpg vis=False p=1 parsed=True 5053ms
+W0000 00:00:1797370868.018886  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370868.028685  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0160.jpg vis=False p=0 parsed=True 2620ms
+W0000 00:00:1797370870.639655  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370870.649341  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0161.jpg vis=False p=1 parsed=True 5247ms
+W0000 00:00:1797370875.887307  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370875.897195  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0162.jpg vis=False p=1 parsed=True 5185ms
+W0000 00:00:1797370881.073165  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370881.083566  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0163.jpg vis=False p=1 parsed=True 5042ms
+W0000 00:00:1797370886.115471  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370886.125506  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0164.jpg vis=False p=1 parsed=True 5267ms
+W0000 00:00:1797370891.382710  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370891.392372  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0165.jpg vis=False p=1 parsed=True 5239ms
+W0000 00:00:1797370896.622293  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370896.632352  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0166.jpg vis=False p=1 parsed=True 5312ms
+W0000 00:00:1797370901.934356  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370901.944137  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0167.jpg vis=False p=1 parsed=True 5241ms
+W0000 00:00:1797370907.176231  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370907.186559  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0168.jpg vis=False p=1 parsed=True 5245ms
+W0000 00:00:1797370912.421797  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370912.431475  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0169.jpg vis=False p=1 parsed=True 5018ms
+W0000 00:00:1797370917.440740  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370917.451345  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0170.jpg vis=False p=1 parsed=True 5624ms
+W0000 00:00:1797370923.065938  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370923.075219  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0171.jpg vis=False p=0 parsed=True 2774ms
+W0000 00:00:1797370925.839818  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370925.849498  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0172.jpg vis=False p=1 parsed=True 5041ms
+W0000 00:00:1797370930.880665  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370930.890850  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0173.jpg vis=False p=1 parsed=True 5260ms
+W0000 00:00:1797370936.140599  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370936.149368  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0174.jpg vis=False p=1 parsed=True 5302ms
+W0000 00:00:1797370941.443192  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370941.453164  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0175.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797370944.068594  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370944.078693  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0176.jpg vis=False p=1 parsed=True 5014ms
+W0000 00:00:1797370949.082125  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370949.092627  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0177.jpg vis=False p=1 parsed=True 5102ms
+W0000 00:00:1797370954.184818  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370954.194461  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0178.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797370956.806810  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370956.815880  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0179.jpg vis=False p=1 parsed=True 5027ms
+W0000 00:00:1797370961.833879  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370961.843710  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0180.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370964.462314  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370964.472606  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0181.jpg vis=False p=1 parsed=True 4952ms
+W0000 00:00:1797370969.414727  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370969.424488  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0182.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797370972.036828  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370972.047179  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0183.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797370974.662925  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370974.673557  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0184.jpg vis=False p=1 parsed=True 5025ms
+W0000 00:00:1797370979.687623  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370979.698423  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0185.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797370982.316826  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370982.327495  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0186.jpg vis=False p=0 parsed=True 2768ms
+W0000 00:00:1797370985.084050  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370985.094378  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0187.jpg vis=False p=1 parsed=True 5330ms
+W0000 00:00:1797370990.413849  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370990.422608  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0188.jpg vis=False p=0 parsed=True 2618ms
+W0000 00:00:1797370993.033494  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370993.043969  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0189.jpg vis=False p=1 parsed=True 5165ms
+W0000 00:00:1797370998.197788  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797370998.208441  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0190.jpg vis=False p=1 parsed=True 5096ms
+W0000 00:00:1797371003.293956  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371003.304744  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0191.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797371005.920074  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371005.930338  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0192.jpg vis=False p=0 parsed=True 2627ms
+W0000 00:00:1797371008.548532  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371008.563017  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0193.jpg vis=False p=1 parsed=True 5119ms
+W0000 00:00:1797371013.667613  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371013.682707  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0194.jpg vis=False p=0 parsed=True 2641ms
+W0000 00:00:1797371016.309349  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371016.320322  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0195.jpg vis=False p=0 parsed=True 2628ms
+W0000 00:00:1797371018.938564  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371018.952480  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0196.jpg vis=False p=0 parsed=True 2642ms
+W0000 00:00:1797371021.580452  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371021.590345  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0197.jpg vis=False p=0 parsed=True 2777ms
+W0000 00:00:1797371024.357742  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371024.367613  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0198.jpg vis=False p=1 parsed=True 5043ms
+W0000 00:00:1797371029.401373  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371029.412640  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0199.jpg vis=False p=0 parsed=True 2629ms
+W0000 00:00:1797371032.030597  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371032.040027  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0200.jpg vis=False p=0 parsed=True 2629ms
+W0000 00:00:1797371034.659688  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371034.669537  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0201.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797371037.286061  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371037.296429  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0202.jpg vis=True p=1 parsed=True 5776ms
+W0000 00:00:1797371043.062159  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371043.073159  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0203.jpg vis=True p=1 parsed=True 5768ms
+W0000 00:00:1797371048.830342  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371048.841690  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0204.jpg vis=True p=1 parsed=True 5774ms
+W0000 00:00:1797371054.604518  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371054.615120  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0205.jpg vis=True p=1 parsed=True 5768ms
+W0000 00:00:1797371060.372828  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371060.383541  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0206.jpg vis=True p=1 parsed=True 5764ms
+W0000 00:00:1797371066.137696  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371066.148661  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0207.jpg vis=True p=1 parsed=True 5766ms
+W0000 00:00:1797371071.903931  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371071.914798  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0208.jpg vis=True p=1 parsed=True 5773ms
+W0000 00:00:1797371077.677969  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371077.688870  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0209.jpg vis=True p=1 parsed=True 5767ms
+W0000 00:00:1797371083.444995  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371083.455037  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0211.jpg vis=True p=1 parsed=True 5621ms
+W0000 00:00:1797371089.066357  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371089.075501  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-bottle-20260907-185007/frame-0212.jpg vis=True p=1 parsed=True 5690ms
+W0000 00:00:1797371094.757295  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371094.768555  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0000.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797371097.382838  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371097.394128  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0001.jpg vis=False p=0 parsed=True 2621ms
+W0000 00:00:1797371100.004453  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371100.016157  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0002.jpg vis=False p=0 parsed=True 2630ms
+W0000 00:00:1797371102.634534  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371102.645988  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0003.jpg vis=False p=0 parsed=True 2769ms
+W0000 00:00:1797371105.404293  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371105.415693  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0004.jpg vis=True p=1 parsed=True 5986ms
+W0000 00:00:1797371111.391254  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371111.402936  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0005.jpg vis=True p=1 parsed=True 5988ms
+W0000 00:00:1797371117.379871  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371117.391685  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0006.jpg vis=False p=0 parsed=True 2626ms
+W0000 00:00:1797371120.006055  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371120.017339  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0007.jpg vis=True p=1 parsed=True 6062ms
+W0000 00:00:1797371126.068811  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371126.079436  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0008.jpg vis=True p=1 parsed=True 5989ms
+W0000 00:00:1797371132.058975  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371132.070330  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0009.jpg vis=True p=1 parsed=True 5987ms
+W0000 00:00:1797371138.045846  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371138.056591  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0010.jpg vis=True p=1 parsed=True 5982ms
+W0000 00:00:1797371144.028611  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371144.039468  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0011.jpg vis=True p=1 parsed=True 5989ms
+W0000 00:00:1797371150.018642  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371150.029151  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0012.jpg vis=True p=1 parsed=True 5987ms
+W0000 00:00:1797371156.006427  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371156.017239  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0013.jpg vis=True p=1 parsed=True 5984ms
+W0000 00:00:1797371161.991130  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371162.001838  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0014.jpg vis=True p=1 parsed=True 5988ms
+W0000 00:00:1797371167.979726  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371167.990643  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0015.jpg vis=True p=1 parsed=True 5992ms
+W0000 00:00:1797371173.972232  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371173.983103  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0016.jpg vis=True p=1 parsed=True 5984ms
+W0000 00:00:1797371179.957074  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371179.968297  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0017.jpg vis=False p=1 parsed=True 5978ms
+W0000 00:00:1797371185.935856  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371185.946773  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+blue-shoes-20260907-152528/frame-0018.jpg vis=True p=1 parsed=True 7154ms
+W0000 00:00:1797371193.092066  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371193.103939  548234 stb_image_preprocessor.cc:79] Resize image from 480x640 to 672x912 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0000.jpg vis=False p=1 parsed=True 5254ms
+W0000 00:00:1797371198.346575  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371198.358615  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0001.jpg vis=False p=1 parsed=True 5191ms
+W0000 00:00:1797371203.537634  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371203.549432  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0002.jpg vis=False p=0 parsed=True 2625ms
+W0000 00:00:1797371206.163414  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371206.173840  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0003.jpg vis=True p=1 parsed=True 5472ms
+W0000 00:00:1797371211.635669  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371211.646699  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0004.jpg vis=True p=1 parsed=True 5397ms
+W0000 00:00:1797371217.032982  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371217.044587  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0005.jpg vis=False p=1 parsed=True 4819ms
+W0000 00:00:1797371221.852523  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371221.863435  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0006.jpg vis=False p=0 parsed=True 2624ms
+W0000 00:00:1797371224.477934  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371224.489391  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0007.jpg vis=True p=1 parsed=True 5388ms
+W0000 00:00:1797371229.866053  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371229.877742  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0008.jpg vis=True p=1 parsed=True 5756ms
+W0000 00:00:1797371235.622729  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371235.633648  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0009.jpg vis=True p=1 parsed=True 5399ms
+W0000 00:00:1797371241.021404  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371241.032155  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0010.jpg vis=True p=1 parsed=True 5398ms
+W0000 00:00:1797371246.419982  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371246.430465  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0011.jpg vis=True p=1 parsed=True 5405ms
+W0000 00:00:1797371251.825157  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371251.835040  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0012.jpg vis=True p=1 parsed=True 5187ms
+W0000 00:00:1797371257.012484  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371257.022347  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0013.jpg vis=True p=1 parsed=True 5404ms
+W0000 00:00:1797371262.417438  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371262.427515  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0014.jpg vis=True p=1 parsed=True 5406ms
+W0000 00:00:1797371267.823598  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371267.834006  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0015.jpg vis=True p=1 parsed=True 5757ms
+W0000 00:00:1797371273.580810  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371273.591775  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0016.jpg vis=True p=1 parsed=True 5836ms
+W0000 00:00:1797371279.417599  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371279.428397  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0017.jpg vis=True p=1 parsed=True 5473ms
+W0000 00:00:1797371284.890761  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371284.901585  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0018.jpg vis=True p=1 parsed=True 5467ms
+W0000 00:00:1797371290.358438  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371290.368855  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0019.jpg vis=True p=1 parsed=True 5473ms
+W0000 00:00:1797371295.832080  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371295.842287  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0020.jpg vis=True p=1 parsed=True 5402ms
+W0000 00:00:1797371301.234880  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371301.245033  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0021.jpg vis=True p=1 parsed=True 5402ms
+W0000 00:00:1797371306.637460  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371306.648150  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0022.jpg vis=True p=1 parsed=True 5687ms
+W0000 00:00:1797371312.324733  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371312.335100  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0023.jpg vis=True p=1 parsed=True 5762ms
+W0000 00:00:1797371318.087766  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371318.097909  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0024.jpg vis=True p=1 parsed=True 5767ms
+W0000 00:00:1797371323.855737  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371323.865578  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0025.jpg vis=True p=1 parsed=True 5688ms
+W0000 00:00:1797371329.544325  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371329.554202  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0026.jpg vis=True p=1 parsed=True 5769ms
+W0000 00:00:1797371335.314382  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371335.324477  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0027.jpg vis=True p=1 parsed=True 5760ms
+W0000 00:00:1797371341.074576  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371341.085336  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0028.jpg vis=True p=1 parsed=True 5770ms
+W0000 00:00:1797371346.844733  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371346.854650  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0029.jpg vis=True p=1 parsed=True 5407ms
+W0000 00:00:1797371352.252508  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371352.261934  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0030.jpg vis=True p=1 parsed=True 5762ms
+W0000 00:00:1797371358.014855  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371358.024444  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0031.jpg vis=True p=1 parsed=True 5759ms
+W0000 00:00:1797371363.774640  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371363.785233  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0032.jpg vis=True p=1 parsed=True 5766ms
+W0000 00:00:1797371369.541197  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371369.551276  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0033.jpg vis=True p=1 parsed=True 5614ms
+W0000 00:00:1797371375.155520  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371375.166663  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0034.jpg vis=True p=1 parsed=True 5540ms
+W0000 00:00:1797371380.696221  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371380.707944  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0035.jpg vis=True p=1 parsed=True 5621ms
+W0000 00:00:1797371386.318000  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371386.329038  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0036.jpg vis=True p=1 parsed=True 5619ms
+W0000 00:00:1797371391.937241  548234 mel_filterbank.cc:137] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1797371391.948556  548234 stb_image_preprocessor.cc:79] Resize image from 640x480 to 912x672 which will result in 2394 patches to fit the max_num_patches: 2520 limit.
+red-backpack-20260907-144856/frame-0037.jpg vis=True p=1 parsed=True 5614ms
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaaaeeb9db00, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaaaeeb9daa0, name=YNNPackAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaaaedbb7d80, name=GPU WebGPU
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaaafa5a3850, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaaaf9386560, name=YNNPackAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0xaaab007b6590, name=GPU WebGPU

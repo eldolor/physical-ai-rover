@@ -16,13 +16,13 @@ set -uo pipefail
 NAME="${1:?name}"; MODEL="${2:?model}"; MMPROJ="${3:?mmproj}"; shift 3
 [ "${1:-}" = "--" ] && shift
 : "${PICAR_BOARD_TOKEN:?run me under tools/jetson/board_lock.py run}"
-B=picar-jetson; LPORT="${LPORT:-18383}"; BPORT="${PORT:-8383}"
+B=picar-jetson; SSHO=(-o ServerAliveInterval=15 -o ServerAliveCountMax=4); LPORT="${LPORT:-18383}"; BPORT="${PORT:-8383}"
 PY=/home/anshu/vision-picar/.venv/bin/python
 LOG=evaluations/local-vlm-3383/logs; mkdir -p "$LOG"
 ssh "$B" 'mkdir -p ~/bench-3383/tools/jetson'
 scp -q evaluations/local-vlm-3383/board_serve.sh "$B:bench-3383/"
 scp -q tools/jetson/board_lock_check.sh tools/jetson/vlm_hold.sh "$B:bench-3383/tools/jetson/"
-ssh "$B" "PICAR_BOARD_TOKEN=$PICAR_BOARD_TOKEN LLBIN=${LLBIN:-} PORT=$BPORT bash ~/bench-3383/board_serve.sh $NAME $MODEL $MMPROJ ${SERVER_ARGS:-}" \
+ssh "${SSHO[@]}" "$B" "PICAR_BOARD_TOKEN=$PICAR_BOARD_TOKEN LLBIN=${LLBIN:-} PORT=$BPORT MAX_S=${MAX_S:-14400} bash ~/bench-3383/board_serve.sh $NAME $MODEL $MMPROJ ${SERVER_ARGS:-}" \
   > "$LOG/$NAME.board.log" 2>&1 &
 SERVE=$!
 TUN=
@@ -33,12 +33,15 @@ finish() {
   echo "== board log:"; tail -6 "$LOG/$NAME.board.log"
 }
 trap finish EXIT
-for _ in $(seq 300); do grep -q "^READY $NAME" "$LOG/$NAME.board.log" && break
+# Longer than the board's own health loop (600 s) plus its preamble.
+for _ in $(seq 450); do grep -qxF "READY $NAME" "$LOG/$NAME.board.log" && break
   kill -0 "$SERVE" 2>/dev/null || { echo "STOP: the board side ended"; tail -20 "$LOG/$NAME.board.log"; exit 3; }; sleep 2; done
-grep -q "^READY $NAME" "$LOG/$NAME.board.log" || { echo "STOP: the board never served"; exit 3; }
-ssh -N -o ExitOnForwardFailure=yes -L "$LPORT:127.0.0.1:$BPORT" "$B" &
+grep -qxF "READY $NAME" "$LOG/$NAME.board.log" || { echo "STOP: the board never served"; exit 3; }
+ssh -N "${SSHO[@]}" -o ExitOnForwardFailure=yes -L "$LPORT:127.0.0.1:$BPORT" "$B" &
 TUN=$!
 sleep 3
+kill -0 "$TUN" 2>/dev/null && curl -sf -m 10 "http://127.0.0.1:$LPORT/health" | grep -q ok \
+  || { echo "STOP: the tunnel on :$LPORT is not this board's server"; exit 3; }
 PICAR_RECORDINGS="${PICAR_RECORDINGS:-$HOME/vision-picar-data/recordings}" \
   $PY tools/desktop_lock.py exclusive --why "3.383: $NAME (served on the board)" -- \
   $PY evaluations/local-vlm-3383/run.py --runtime llamacpp --url "http://127.0.0.1:$LPORT" \

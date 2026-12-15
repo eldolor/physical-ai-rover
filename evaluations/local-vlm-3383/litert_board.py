@@ -50,7 +50,7 @@ def main(argv=None) -> int:
     ap.add_argument("--recordings", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--set", default="D")
-    ap.add_argument("--coords", default="gemma_yx1000")
+    ap.add_argument("--coords", required=True, help="the reply's box convention, forms3383.COORDS")
     ap.add_argument("--device", default="gpu", choices=("gpu", "cpu"))
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args(argv)
@@ -67,7 +67,19 @@ def main(argv=None) -> int:
     out = Path(a.out)
     done = set()
     if out.exists():
-        done = {json.loads(l)["key"] for l in out.read_text().splitlines() if l.strip()}
+        # A run killed mid-write leaves a partial last line: drop it, so the
+        # frame is asked again rather than the resume failing for good.
+        lines = [l for l in out.read_text().splitlines() if l.strip()]
+        good = []
+        for i, l in enumerate(lines):
+            try:
+                good.append(json.loads(l))
+            except json.JSONDecodeError:
+                if i != len(lines) - 1:
+                    sys.exit(f"STOP: {out} line {i + 1} is not JSON")
+                print(f"dropping a partial last line of {out}", flush=True)
+        out.write_text("".join(json.dumps(r) + "\n" for r in good))
+        done = {r["key"] for r in good}
 
     import litert_lm as lm
     backend = lm.Backend.GPU() if a.device == "gpu" else lm.Backend.CPU()
@@ -89,6 +101,7 @@ def main(argv=None) -> int:
         text = "".join(getattr(c, "text", "") or "" for c in msg.contents)
         return text, (time.perf_counter() - t) * 1000
 
+    errors = 0
     with out.open("a") as fh:
         for key, target, visible, _ in frames:
             if key in done:
@@ -97,6 +110,7 @@ def main(argv=None) -> int:
                 reply, ms = ask(rec / key, target)
             except Exception as exc:  # noqa: BLE001 -- not written, so a rerun asks it
                 print(f"{key} ERROR {exc}", flush=True)
+                errors += 1
                 continue
             score, parsed, box = F.score_text(form, reply)
             row = {"key": key, "set": a.set, "target": target, "visible": visible,
@@ -107,6 +121,9 @@ def main(argv=None) -> int:
             fh.write(json.dumps(row) + "\n")
             fh.flush()
             print(f"{key} vis={visible} p={score:.0f} parsed={parsed} {ms:.0f}ms", flush=True)
+    if errors:
+        print(f"{errors} frames failed and were not written: rerun with RESUME=1", flush=True)
+        return 1
     return 0
 
 

@@ -1,0 +1,11 @@
+board lock held: plan/3.383-local-vlm-candidates pid 46422 (anshu-Legion-T5-28IMB05): 3.383.B: Gemma 4 E2B LiteRT-LM on D (box), since 2026-12-15T15:27:30-06:00, until 2026-12-15T19:27:30-06:00, token f0bd087bc5edf1cb
+== mmproj 
+== MemAvailable before: 6006 MB
+READY gemma4-e2b.litert.board (job)
+sha256sum: none: No such file or directory
+== job exit 0 15:49:58
+== MemAvailable lowest during the job: 4276 MB
+vlm_restore 15:50:03: active (was active)
+== torn down 15:50:03; stack active (was active), ngrok active (was active), vlm active
+rc=0; 299 rows
+board lock released

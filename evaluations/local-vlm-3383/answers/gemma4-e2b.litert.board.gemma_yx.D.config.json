@@ -1,0 +1,17 @@
+{
+ "name": "gemma4-e2b.litert.board",
+ "set": "D",
+ "form": "gemma_yx",
+ "prompt": "Detect the {target}. Output its bounding box as JSON: [{{\"box_2d\": [y1, x1, y2, x2]}}] with coordinates from 0 to 1000. If it is not visible, output []. Output JSON only.",
+ "runtime": "litert-lm (litert_lm Python API, GPU backend)",
+ "device": "jetson-orin-nano-super-15w",
+ "dtype": "LiteRT-LM build",
+ "model": "/home/picar/litert-346/models/gemma-4-E2B-it.litertlm",
+ "build_sha256": {
+  "/home/picar/litert-346/models/gemma-4-E2B-it.litertlm": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
+ },
+ "scored": false,
+ "max_tokens": 64,
+ "git": "2a84b7bf7d905746b76ec7e9d210b8c89b314dac",
+ "started": "2026-12-15T15:27:29-0600"
+}
