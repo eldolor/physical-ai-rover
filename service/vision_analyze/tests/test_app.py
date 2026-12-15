@@ -1263,7 +1263,9 @@ def test_navigate_default_is_on_the_effort_list():
     "qwen.qwen3-vl-235b-a22b", "amazon.nova-lite-v1:0",
 ])
 def test_a_picked_model_off_the_effort_list_gets_no_effort(monkeypatch, model_id):
-    """The picker still offers Opus 4.5 and the rest. They refuse or were
+    """The picker still offers Opus 4.5 and the rest, and an env override or
+    a hand-set BEDROCK_*_MODEL_ID can name any id (Sonnet 4.5 left the picker
+    in 3.382). They refuse or were
     never confirmed with the field, so it must not reach them (a 502)."""
     import vision_core
 

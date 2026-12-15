@@ -168,8 +168,6 @@ API Gateway answer 403).
 
 **The `/navigate` allow-list** (`_DEFAULT_NAVIGATE_MODEL_CHOICES`, in picker order):
 
-Claude Sonnet 4.5 ("cautious, the control": FORWARD rate 0.000 under `default` in the full 5x3 of 2026-09-02) left the list in 3.382: Bedrock refuses it to this account as legacy and unused since 2026-12-15, so picking it made every step a 502 (the user, 2026-12-15).
-
 | Id | Label | Evidence |
 |---|---|---|
 | `us.anthropic.claude-opus-5-5` | default (since 3.382) | 20 labeled frames against Opus 4.5 (3.382); not ranked by a replay |
@@ -179,6 +177,8 @@ Claude Sonnet 4.5 ("cautious, the control": FORWARD rate 0.000 under `default` i
 | `us.openai.gpt-6-astra` | unmeasured | confirmed the same day; 5.9 s on the same frame UNCONFIRMED |
 | `qwen.qwen3-vl-235b-a22b` | non-Anthropic axis | replay: FORWARD rate 0.773 under `default`, `obstacle_rate` 0.000 |
 | `amazon.nova-lite-v1:0` | cheap baseline | replay: wandered without arriving; drives into a wall-only frame. UNCONFIRMED: no record of "22/22 FORWARD into a couch", which this row said until 2026-12-02 |
+
+Claude Sonnet 4.5 ("cautious, the control": FORWARD rate 0.000 under `default` in the full 5x3 of 2026-09-02) left the list in 3.382: Bedrock refuses it to this account as legacy and unused since 2026-12-15, so picking it made every step a 502 (the user, 2026-12-15).
 
 **Prompt variants** (`NAVIGATE_PROMPT_VARIANTS`):
 

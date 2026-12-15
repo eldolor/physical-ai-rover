@@ -64,12 +64,12 @@ sync_api = pytest.importorskip(
 PHONE = {"width": 390, "height": 844}
 
 MODELS_REPLY = {
-    "default": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+    "default": "us.anthropic.claude-opus-5-5",
     "default_prompt": "default",
     "prompts": ["default", "next-step-obstacle"],
     "models": [
-        {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (best judgement)"},
-        {"id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "label": "Claude Sonnet 4.5 (cautious)"},
+        {"id": "us.anthropic.claude-opus-5-5", "label": "Claude Opus 5.5 (default)"},
+        {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (previous default)"},
         {"id": "qwen.qwen3-vl-235b-a22b", "label": "Qwen3-VL (non-Anthropic)"},
         {"id": "amazon.nova-lite-v1:0", "label": "Nova Lite (cheap baseline)"},
     ],
@@ -268,7 +268,7 @@ def test_the_model_picker_populates_on_a_normal_page_load(browser, twin_server):
     sync_api.expect(select).to_be_visible()
     # 1 page-owned "Service default" + the service's 4
     sync_api.expect(select.locator("option")).to_have_count(len(MODELS_REPLY["models"]) + 1)
-    assert "Claude Opus 4.5" in select.locator("option").nth(1).inner_text()
+    assert "Claude Opus 5.5" in select.locator("option").nth(1).inner_text()
     page.close()
 
 
@@ -465,7 +465,7 @@ def test_service_default_says_what_it_resolves_to(browser, twin_server):
 
     model_placeholder = page.locator("#cfg-navigate-model option").first.inner_text()
     assert "Service default" in model_placeholder
-    assert "opus-4-5" in model_placeholder, model_placeholder
+    assert "opus-5-5" in model_placeholder, model_placeholder
 
     prompt_placeholder = page.locator("#cfg-navigate-prompt option").first.inner_text()
     assert "Service default" in prompt_placeholder
@@ -940,7 +940,7 @@ def test_choosing_the_vision_policy_says_what_it_would_ask_and_what_it_costs(bro
     # and the hint has to name those rather than going quiet. They arrive
     # with GET /navigate/models, so the readout has to be redrawn when it
     # lands; expect() polls, which is what makes that assertable.
-    sync_api.expect(hint).to_contain_text("Claude Opus 4.5")
+    sync_api.expect(hint).to_contain_text("Claude Opus 5.5")
     sync_api.expect(hint).to_contain_text("service default")
     sync_api.expect(hint).to_contain_text(MODELS_REPLY["default_prompt"])
     page.close()
