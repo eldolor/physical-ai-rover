@@ -229,7 +229,7 @@ class FakeClient:
         self.raise_on = raise_on or set()
         self.calls = []
 
-    def converse(self, modelId, messages, inferenceConfig):
+    def converse(self, modelId, messages, inferenceConfig, **_effort):
         self.calls.append(modelId)
         if len(self.calls) in self.raise_on:
             raise RuntimeError("bedrock: throttled")
@@ -311,7 +311,7 @@ def test_the_history_given_to_a_frame_comes_from_the_whole_walk():
     seen = []
 
     class Recorder:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             seen.append(messages[0]["content"][1]["text"])
             return {"output": {"message": {"content": [
                 {"text": '{"sensible": true, "better_action": null, "why": "ok"}'}]}}}
@@ -474,7 +474,7 @@ def test_the_target_name_reaches_the_collision_prompt():
     seen = []
 
     class Recorder:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             seen.append(messages[0]["content"][1]["text"])
             return {"output": {"message": {"content": [
                 {"text": '{"would_collide": false, "why": "clear"}'}]}}}
@@ -594,3 +594,45 @@ def test_a_degenerate_spin_maximises_the_run_length_which_is_why_it_is_not_a_fla
     # And this is the field that tells them apart.
     assert spin["dominant_action_share"] == 1.0
     assert steering["dominant_action_share"] < 0.7
+
+
+# --- 3.382: the judge on Opus 5.5 ---------------------------------------------
+
+class _Recorder:
+    def __init__(self, text):
+        self.text, self.kwargs = text, []
+
+    def converse(self, **kwargs):
+        self.kwargs.append(kwargs)
+        return {"output": {"message": {"content": [
+            {"reasoningContent": {"reasoningText": {"text": "", "signature": "x"}}},
+            {"text": self.text}]}}, "stopReason": "end_turn"}
+
+
+@pytest.mark.parametrize("model_id, effort", [
+    ("us.anthropic.claude-opus-5-5", True),
+    ("us.anthropic.claude-opus-4-5-20251101-v1:0", False),
+    ("anthropic.claude-opus-5-5", False),          # a spelling no real call confirmed
+])
+def test_the_judge_sends_effort_only_to_a_confirmed_model(model_id, effort):
+    """3.382: at 200 tokens and no effort, Opus 5.5's thinking cut 5 of 10
+    judge replies; at effort low and 600, none of 20. A model off the list
+    gets no field (older models refuse it)."""
+    from control.walk_eval import judge_frame, JUDGE_MAX_TOKENS
+    client = _Recorder('{"sensible": true, "better_action": null, "why": "ok"}')
+    out = judge_frame(client, model_id, b"img", {"action": "FORWARD"}, "red backpack")
+    assert out["sensible"] is True
+    sent = client.kwargs[0]
+    assert sent["inferenceConfig"] == {"maxTokens": JUDGE_MAX_TOKENS} and JUDGE_MAX_TOKENS == 600
+    assert (sent.get("additionalModelRequestFields")
+            == ({"output_config": {"effort": "low"}} if effort else None))
+
+
+def test_the_collision_check_sends_effort_to_a_confirmed_model():
+    from control.walk_eval import check_collisions
+    client = _Recorder('{"would_collide": false, "why": "clear floor"}')
+    entries = [{"seq": 0, "file": "frame-0000.jpg", "navigate": {"action": "FORWARD"}}]
+    out = check_collisions(client, "us.anthropic.claude-opus-5-5", entries, lambda e: b"img")
+    assert out["checked"] == 1 and out["failed"] == 0
+    assert client.kwargs[0]["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert client.kwargs[0]["inferenceConfig"] == {"maxTokens": 150}

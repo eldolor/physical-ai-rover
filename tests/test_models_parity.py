@@ -142,9 +142,38 @@ def test_admin_values_unchanged():
     }
     assert all(isinstance(p, tuple) for p in admin_prices.PRICES_PER_MTOK.values())
     # The module constant reads the env var at import; the suite runs without it.
-    assert _models()["bedrock"]["routes"]["judge"] == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+    # 3.382 (2026-12-15): the judge moved to Opus 5.5 after 20 real calls.
+    assert _models()["bedrock"]["routes"]["judge"] == "us.anthropic.claude-opus-5-5"
     if not os.environ.get("BEDROCK_JUDGE_MODEL_ID"):   # an override wins, as it should
-        assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-4-5-20251101-v1:0"
+        assert admin_server.JUDGE_MODEL_ID == "us.anthropic.claude-opus-5-5"
+
+
+def test_the_opus_routes_moved_in_3382_and_the_default_did_not():
+    """3.382: navigate, guidance and judge on Opus 5.5, each confirmed by 20
+    real calls at effort low. The default route waits on Sonnet 5.5 access."""
+    routes = _models()["bedrock"]["routes"]
+    for route in ("navigate", "guidance", "judge", "room", "board_summary"):
+        assert routes[route] == "us.anthropic.claude-opus-5-5", route
+    assert routes["default"] == "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+    choices = [c["id"] for c in _models()["bedrock"]["navigate_choices"]]
+    assert choices[0] == routes["navigate"]
+    assert "us.anthropic.claude-opus-4-5-20251101-v1:0" in choices
+
+
+def test_every_thinking_route_is_on_the_effort_list():
+    """A route on Opus 5.5 without the effort field cuts replies (3.70 S2b,
+    3.382 pass A). The judge's caller is walk_eval, the others vision_core."""
+    from control import walk_eval
+    effort = set(_models()["bedrock"]["effort_models"])
+    for route in ("navigate", "guidance", "judge", "room"):
+        assert _models()["bedrock"]["routes"][route] in effort, route
+    assert walk_eval.EFFORT_MODELS == frozenset(effort)
+
+
+def test_the_judge_is_priced_at_the_caps_it_sends():
+    from control import admin_prices, walk_eval
+    assert admin_prices.JUDGE_OUT_TOKENS == walk_eval.JUDGE_MAX_TOKENS == 600
+    assert admin_prices.COLLISION_OUT_TOKENS == walk_eval.COLLISION_MAX_TOKENS
 
 
 def test_inventory_label_values_unchanged():

@@ -50,7 +50,29 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from control import admin_prices
+
 logger = logging.getLogger(__name__)
+
+# 3.382: a model that always thinks (Opus 5.5) spends its thinking from the
+# same maxTokens as its verdict. The ids a real call confirmed for the effort
+# field are config/models.json's bedrock.effort_models, the vision service's
+# rule; any other id gets no field (older models refuse it).
+EFFORT = "low"
+EFFORT_MODELS = frozenset(admin_prices.MODELS["bedrock"]["effort_models"])
+# The caps bound a call's cost; the model does not see them. admin_prices
+# prices a judge call and a collision check at these (tests pin them equal).
+# 3.382, Opus 5.5 at effort low on 20 real frames: at 200 the judge cut 8 of
+# 20 (the thinking filled the cap before the JSON ended); at 600 none, at
+# most 460 tokens out. The collision check wrote at most 59 under 150.
+JUDGE_MAX_TOKENS = 600
+COLLISION_MAX_TOKENS = 150
+
+
+def _effort_fields(model_id: str) -> dict:
+    if model_id in EFFORT_MODELS:
+        return {"additionalModelRequestFields": {"output_config": {"effort": EFFORT}}}
+    return {}
 
 # 3: the judge was penalising arrival. It never saw target_reached, and the
 # /navigate prompt tells a model that "action" means movement only and that
@@ -323,7 +345,8 @@ def judge_frame(client, model_id: str, image_bytes: bytes, nav: dict,
             {"image": {"format": media_format, "source": {"bytes": image_bytes}}},
             {"text": prompt},
         ]}],
-        inferenceConfig={"maxTokens": 200},
+        inferenceConfig={"maxTokens": JUDGE_MAX_TOKENS},
+        **_effort_fields(model_id),
     )
     text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
     verdict = _parse_json_reply(text)
@@ -421,7 +444,8 @@ def check_collisions(client, model_id: str, entries: list, frame_bytes_for,
                 messages=[{"role": "user", "content": [
                     {"image": {"format": "jpeg", "source": {"bytes": image}}},
                     {"text": COLLISION_PROMPT.format(target_object=target_object)}]}],
-                inferenceConfig={"maxTokens": 150},
+                inferenceConfig={"maxTokens": COLLISION_MAX_TOKENS},
+                **_effort_fields(model_id),
             )
             text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
             verdict = _parse_json_reply(text)

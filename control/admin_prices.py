@@ -51,9 +51,11 @@ DEFAULT_TOKENS_IN = 1700
 DEFAULT_TOKENS_OUT = 100
 
 # What a judge call and a collision check can reply with at most: the caps
-# control/walk_eval.py sends (judge_frame's maxTokens 200, check_collisions'
-# 150). Priced at the cap, since a judge reply is not a /navigate reply.
-JUDGE_OUT_TOKENS = 200
+# control/walk_eval.py sends (JUDGE_MAX_TOKENS 600 since 3.382, it was 200;
+# COLLISION_MAX_TOKENS 150). Priced at the cap, since a judge reply is not a
+# /navigate reply. Not imported from walk_eval, which imports this module;
+# tests/test_models_parity.py holds the two equal.
+JUDGE_OUT_TOKENS = 600
 COLLISION_OUT_TOKENS = 150
 
 

@@ -108,12 +108,11 @@ from control.walk_store import METRICS_PREFIX, WalkStoreError, walk_store_from_c
 
 logger = logging.getLogger("admin_server")
 
-# The judge tier's model. Opus 4.5 by default: on the 2026-08-29 frames it
-# was the only candidate that both made forward progress and stayed
-# obstacle-aware, and the only one that refused to call a red blanket a red
-# backpack -- i.e. the best available judgement, which is the one thing a
-# judge needs. Overridable without a code change, like every other model ID
-# in this project. The default is config/models.json's bedrock.routes.judge
+# The judge tier's model. Opus 5.5 since 3.382 (the user, 2026-12-15; Opus
+# 4.5, the judge from 2026-08-29, is legacy on Bedrock since 2026-11-23). It
+# thinks, so walk_eval sends it effort low and a 600 cap: on 20 real frames,
+# none cut. Overridable without a code change, like every other model ID in
+# this project. The default is config/models.json's bedrock.routes.judge
 # (Y17), read by admin_prices.
 # "" is unset for each of these (3.273): it once crashed this module at import.
 JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")

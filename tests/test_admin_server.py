@@ -203,7 +203,7 @@ class FakeBedrock:
     def __init__(self):
         self.calls = 0
 
-    def converse(self, modelId, messages, inferenceConfig):
+    def converse(self, modelId, messages, inferenceConfig, **_effort):
         self.calls += 1
         return {"output": {"message": {"content": [
             {"text": '{"sensible": false, "better_action": "FORWARD", "why": "open floor"}'}]}}}
@@ -389,7 +389,8 @@ def test_a_text_only_usage_count_is_not_believed(client):
 def test_a_score_counts_only_checks_the_judge_can_make(client, monkeypatch):
     """Review of Stage 4: check_collisions asks nothing for a FORWARD with no
     image, so the estimate must not count one; judge calls are priced at
-    walk_eval's reply caps (200 out a judged frame, 150 a check)."""
+    walk_eval's reply caps (600 out a judged frame since 3.382, 150 a check),
+    at the judge model's price."""
     monkeypatch.setattr(admin_server, "JUDGE_ENABLED", True)
     monkeypatch.setattr(admin_server, "JUDGE_SAMPLE_FRAMES", 8)
     c, root = client
@@ -399,8 +400,10 @@ def test_a_score_counts_only_checks_the_judge_can_make(client, monkeypatch):
     (walk_dir / "walk.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
     est = _estimate(c, "walk-est7", "score")
     assert est["judge_calls"] == 2 + 1        # two judged frames, one check
-    per_judge = (1700 * 5.5 + 200 * 27.5) / 1e6
-    per_check = (1700 * 5.5 + 150 * 27.5) / 1e6
+    from control import admin_prices, walk_eval
+    p_in, p_out = admin_prices.price_of(admin_server.JUDGE_MODEL_ID)
+    per_judge = (1700 * p_in + walk_eval.JUDGE_MAX_TOKENS * p_out) / 1e6
+    per_check = (1700 * p_in + walk_eval.COLLISION_MAX_TOKENS * p_out) / 1e6
     assert est["usd"] == pytest.approx(2 * per_judge + per_check)
 
 
@@ -878,7 +881,7 @@ def test_a_replay_is_checked_for_collisions_like_a_recording(vision, monkeypatch
     make_walk(root, "walk-x", ["FORWARD"] * 4)
 
     class Hitter:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             return {"output": {"message": {"content": [
                 {"text": '{"would_collide": true, "why": "wall fills the frame"}'}]}}}
 
@@ -1511,7 +1514,7 @@ def test_a_log_entry_naming_a_non_frame_file_yields_no_bytes(client, monkeypatch
     judged = []
 
     class Recorder:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             judged.append(1)
             return {"output": {"message": {"content": [
                 {"text": '{"sensible": true, "better_action": null, "why": "ok"}'}]}}}

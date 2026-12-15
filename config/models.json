@@ -9,7 +9,7 @@
       "navigate": "us.anthropic.claude-opus-5-5",
       "guidance": "us.anthropic.claude-opus-5-5",
       "room": "us.anthropic.claude-opus-5-5",
-      "judge": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+      "judge": "us.anthropic.claude-opus-5-5",
       "board_summary": "us.anthropic.claude-opus-5-5"
     },
     "navigate_choices": [
