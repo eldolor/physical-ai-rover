@@ -216,6 +216,8 @@ class Root:
             elif opt.startswith("only=") and len(opt) > 5:
                 self.only = opt[5:]
             elif opt.startswith("skip=") and len(opt) > 5:
+                if opt[5:].strip("*") == "":
+                    raise ValueError(f"--root {label}: skip={opt[5:]} would leave out the whole root")
                 self.skip_globs.append(opt[5:])
             elif opt == "free":
                 self.free = True

@@ -537,8 +537,10 @@ def test_a_skipped_name_is_never_sent_and_a_sent_one_drops_out(tmp_path, cloud):
     _, files = cloud.manifest()
     assert sorted(files) == ["hw-metrics/hw-20261214.jsonl.gz", "hw-metrics/rollups/day.jsonl"]
     assert _sha(b'{"t": 2}\n' * 200) not in cloud.presigned_shas()
-    with pytest.raises(ValueError):
-        bk.Root(f"hw-metrics={hw}:skip=")
+    assert _ledger(tmp_path)["hw-metrics/hw-20261215.jsonl"][0] == bk.GONE   # the old copy left the ledger's sent set
+    for bad in ("skip=", "skip=*", "skip=**"):
+        with pytest.raises(ValueError):
+            bk.Root(f"hw-metrics={hw}:{bad}")
 
 
 def test_the_secret_text_rule_sees_a_line_split_across_reads(tmp_path, monkeypatch):
