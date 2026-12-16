@@ -124,9 +124,18 @@ def cmd_d(a) -> int:
 
 
 def cmd_t(a) -> int:
-    choice = H.load_choice(a.choice or a.name)
+    base = a.choice or a.name
+    choice = H.load_choice(base)
     if choice is None:
-        print(f"no frozen D choice for {a.choice or a.name}")
+        print(f"no frozen D choice for {base}")
+        return 2
+    if H.file_sha256(ANSWERS / f"{base}.{choice['form']}.D.jsonl") != choice.get("d_sha256"):
+        print(f"{base}: D's answers changed since the choice was frozen")
+        return 2
+    tcfg = ANSWERS / f"{a.name}.{choice['form']}.T.config.json"
+    asked_at = json.loads(tcfg.read_text()).get("choice") if tcfg.exists() else None
+    if (asked_at or a.name) != base:
+        print(f"{a.name}'s T answers were asked at {asked_at or a.name}'s gate, not {base}'s")
         return 2
     frames = H.checked_sets()["T"]
     overrides = H.load_overrides()

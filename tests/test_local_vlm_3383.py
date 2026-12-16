@@ -516,7 +516,10 @@ def test_ve_gate_is_used_when_ve_is_a_harness_row():
 
 def test_scaled_jpeg_keeps_aspect_and_leaves_small_frames(tmp_path):
     from PIL import Image
-    R = importlib.import_module("run")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("run3383", Path(H.__file__).with_name("run.py"))
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
     big, small = tmp_path / "big.jpg", tmp_path / "small.jpg"
     Image.new("RGB", (1280, 720), (90, 120, 30)).save(big)
     Image.new("RGB", (640, 480), (90, 120, 30)).save(small)

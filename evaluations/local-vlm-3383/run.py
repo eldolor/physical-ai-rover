@@ -320,6 +320,18 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
         d_now = H.file_sha256(out_path(base, a.form, "D"))
         if d_now != frozen.get("d_sha256"):
             raise SystemExit(f"{base}: D's answers changed since the choice was frozen")
+        if a.choice:
+            # A borrowed gate is asked on the base run's own T setup: same
+            # weights, runtime, board and flags (amendment 5).
+            bcfg = out_path(base, a.form, "T").with_suffix(".config.json")
+            if not bcfg.exists():
+                raise SystemExit(f"--choice {base}: no T run of {base} to match ({bcfg.name})")
+            bt = json.loads(bcfg.read_text())
+            mine = {"runtime": a.runtime, "model": a.model, "coords": a.coords,
+                    "no_thinking": a.no_thinking, "device": a.device, "dtype": a.dtype}
+            off = {k: (bt.get(k), v) for k, v in mine.items() if bt.get(k) != v}
+            if off:
+                raise SystemExit(f"--choice {base}: this run differs from {base}'s T run: {off}")
     sets = H.checked_sets()
     frames = sets[a.set][: a.limit] if a.limit else sets[a.set]
     out = out_path(a.name, a.form, a.set)
