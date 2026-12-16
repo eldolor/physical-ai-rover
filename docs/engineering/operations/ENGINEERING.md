@@ -983,6 +983,14 @@ Checklist for an operations change:
 
 ## Known gaps
 
+- **hw_metrics' open day is in no backup until it closes (3.380.E).** The
+  `hw-metrics` root skips `*.jsonl`, so today's rows reach S3 only once
+  `hw_metrics.py` gzips the day at UTC midnight or at its next start; a board
+  whose disk dies mid-day loses up to a day of rows. A day file whose gzip
+  keeps failing (a full disk) stays `.jsonl` and is never sent; the only
+  sign is `hw_metrics`' own stderr line. The trade: without the skip, every
+  30 s pause sent the whole open file again (9.2 GB on 12-15).
+
 The open design questions (B5, CORS on the serverless stack, replay as a
 job, map backup, M11 rollback) are in the
 [architecture spec's open questions](../../operations/ARCHITECTURE.md#open-questions)
