@@ -512,3 +512,14 @@ def test_ve_gate_is_used_when_ve_is_a_harness_row():
     assert H.disagreements(frames, ve, [(cand, 0.5)], 0.95) == []
     assert H.unchecked(frames, ve, cand, 0.5, {}, 0.95) == []
     assert H.compare(frames, ve, cand, 0.5, 0.95)["recall_ve"] == 0.0
+
+
+def test_scaled_jpeg_keeps_aspect_and_leaves_small_frames(tmp_path):
+    from PIL import Image
+    R = importlib.import_module("run")
+    big, small = tmp_path / "big.jpg", tmp_path / "small.jpg"
+    Image.new("RGB", (1280, 720), (90, 120, 30)).save(big)
+    Image.new("RGB", (640, 480), (90, 120, 30)).save(small)
+    import io
+    assert Image.open(io.BytesIO(R.scaled_jpeg(big, 640))).size == (640, 360)
+    assert R.scaled_jpeg(small, 640) == small.read_bytes()

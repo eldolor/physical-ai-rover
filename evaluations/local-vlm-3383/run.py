@@ -170,6 +170,22 @@ def torch_runtime(a, form):  # pragma: no cover - needs a GPU and weights
     return ask
 
 
+def scaled_jpeg(path, longest: int) -> bytes:
+    """The frame scaled down so its longest side is `longest` px, aspect kept,
+    re-encoded at JPEG quality 95 (amendment 5). A frame already that small
+    is sent as recorded."""
+    import io
+    from PIL import Image
+    im = Image.open(path)
+    if max(im.size) <= longest:
+        return Path(path).read_bytes()
+    k = longest / max(im.size)
+    im = im.convert("RGB").resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=95)
+    return buf.getvalue()
+
+
 def llamacpp_runtime(a, form):  # pragma: no cover - needs a running server
     import urllib.request
     if not form.chat:
@@ -177,7 +193,7 @@ def llamacpp_runtime(a, form):  # pragma: no cover - needs a running server
 
     def ask(frame):
         t0 = time.perf_counter()
-        jpeg = frame.path.read_bytes()
+        jpeg = scaled_jpeg(frame.path, a.longest) if a.longest else frame.path.read_bytes()
         body = {"stream": True, "temperature": 0, "top_k": 1, "max_tokens": MAX_TOKENS,
                 "logprobs": True, "top_logprobs": TOP_LOGPROBS,
                 "messages": [{"role": "user", "content": [
@@ -278,6 +294,10 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
     ap.add_argument("--full-reply", action="store_true", help="also parse a full reply's box")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-hash", action="store_true", help="skip the build files' sha256")
+    ap.add_argument("--longest", type=int, default=0,
+                    help="llamacpp: scale each frame so its longest side is this (amendment 5)")
+    ap.add_argument("--choice", default="", help="T: the frozen D choice to ask at, when the row's "
+                    "name differs from the run it was frozen on (amendment 5's reported runs)")
     a = ap.parse_args(argv)
 
     form = F.FORMS[a.form]
@@ -285,16 +305,21 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
         raise SystemExit("S1 is scored on the box's position: --coords none would answer nothing")
     if a.coords == "qwen25_pixels" and a.runtime in ("llamacpp", "litert"):
         raise SystemExit("qwen25_pixels needs the width the model saw; this runtime does not report it")
+    if a.longest and a.runtime != "llamacpp":
+        raise SystemExit("--longest is wired for the llamacpp runtime only")
+    if a.choice and a.set != "T":
+        raise SystemExit("--choice is for T only")
     if a.set == "T":
         # T is asked only in the form frozen on D (`score.py d`), never before,
         # and only while D's answers are the ones the choice was made on.
-        frozen = H.load_choice(a.name)
+        base = a.choice or a.name
+        frozen = H.load_choice(base)
         if frozen is None or frozen["form"] != a.form:
-            raise SystemExit(f"T waits on D: no frozen choice for {a.name} in form {a.form} "
-                             f"(choices/{a.name}.json: {frozen and frozen['form']})")
-        d_now = H.file_sha256(out_path(a.name, a.form, "D"))
+            raise SystemExit(f"T waits on D: no frozen choice for {base} in form {a.form} "
+                             f"(choices/{base}.json: {frozen and frozen['form']})")
+        d_now = H.file_sha256(out_path(base, a.form, "D"))
         if d_now != frozen.get("d_sha256"):
-            raise SystemExit(f"{a.name}: D's answers changed since the choice was frozen")
+            raise SystemExit(f"{base}: D's answers changed since the choice was frozen")
     sets = H.checked_sets()
     frames = sets[a.set][: a.limit] if a.limit else sets[a.set]
     out = out_path(a.name, a.form, a.set)
@@ -303,7 +328,8 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
     same = {"name": a.name, "set": a.set, "form": a.form, "runtime": a.runtime,
             "device": a.device, "dtype": a.dtype, "model": a.model, "coords": a.coords,
             "nf4": a.nf4, "offload": a.offload, "no_thinking": a.no_thinking,
-            "unofficial": a.unofficial or None}
+            "unofficial": a.unofficial or None, "longest": a.longest or None,
+            "choice": a.choice or None}
     if cfg.exists():
         old = json.loads(cfg.read_text())
         diff = {k: (old.get(k), v) for k, v in same.items() if old.get(k) != v}

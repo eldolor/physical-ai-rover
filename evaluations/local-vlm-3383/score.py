@@ -124,9 +124,9 @@ def cmd_d(a) -> int:
 
 
 def cmd_t(a) -> int:
-    choice = H.load_choice(a.name)
+    choice = H.load_choice(a.choice or a.name)
     if choice is None:
-        print(f"no frozen D choice for {a.name}")
+        print(f"no frozen D choice for {a.choice or a.name}")
         return 2
     frames = H.checked_sets()["T"]
     overrides = H.load_overrides()
@@ -168,7 +168,7 @@ def cmd_t(a) -> int:
         split[part] = H.compare(sub, ve, cand, choice["gate"], ve_gate) if sub else None
     fired = {r["key"] for r in H.iter_jsonl(H.PERCEPTION_T) if r["status"] == "detected"}
     sub = [f for f in frames if f.key in fired]
-    doc = {"name": a.name, "form": choice["form"], "gate": choice["gate"],
+    doc = {"name": a.name, "choice": a.choice or a.name, "form": choice["form"], "gate": choice["gate"],
            "provisional": bool(todo), "unchecked": len(todo),
            "label_check": {"answered": len(overrides), "flips": len(flips), "flipped": flips},
            "c2": verdict, "compare": cmp, "reported": {
@@ -227,6 +227,7 @@ def main(argv=None) -> int:
     p.add_argument("name")
     p.add_argument("--provisional", action="store_true",
                    help="score before the label check is complete; marked, never a verdict")
+    p.add_argument("--choice", default="", help="score at this run's frozen D choice (amendment 5)")
     p.add_argument("--ve", default="", help="VE's answers from this harness run (a frozen choice's name) "
                    "in place of VE's earlier T record (amendment 4)")
     sub.add_parser("s1").add_argument("name")
