@@ -6,3 +6,6 @@ vlm_hold 07:32:33: was active; now inactive
 == MemAvailable before: 6560 MB
 == MemAvailable with the model loaded: 3441 MB
 READY minicpm-v4.q4km.board.t640
+== MemAvailable lowest while serving: 3172 MB
+vlm_restore 09:21:23: active (was active)
+== torn down 09:21:23; stack active (was active), ngrok active (was active), vlm active

@@ -37,3 +37,7 @@ C1 MET  (ve.q4km.llamacpp.board.json)
 07:32:30 minicpm-v4.q4km.board.t640 on T at 640 px
 07:32:52 lfm3-t: complete, skipped
 07:32:52 queue done
+09:21:25 minicpm-v4.q4km.board.t640: rc=0, 1962 of 1962 rows
+09:21:25 internvl35-4b.q4km.board.t640 on T at 640 px
+11:18:44 internvl35-4b.q4km.board.t640: rc=0, 1962 of 1962 rows
+11:18:44 amendment 5 runs done
