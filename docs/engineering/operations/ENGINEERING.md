@@ -442,9 +442,13 @@ row a file: remote path, local path, size, `mtime_ns`, mode, SHA-256, state
 reason, tries and `sent_at`, and a `meta` table (the last snapshot). A
 ledger from before 3.380.H gains the `mode` column on open, and one from
 before 3.380.F `named_sha`, `named_first` and `archived_at`. A scan every 60 s walks the
-roots (`--root LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free,free=GLOB]`,
+roots (`--root LABEL=PATH[:dotfiles,only=GLOB,skip=GLOB,nosecrets,free,free=GLOB]`,
 more from `BACKUP_ROOTS`; an unknown option is refused): `recordings` (the repo's `recordings/`),
-`hw-metrics`, `logs` (`~/log-archive/`, the rotated service logs, dot-files
+`hw-metrics` (3.380.E: `skip=*.jsonl,skip=latest.json`, top-level names
+only, so hw_metrics' open day file and its every-second snapshot stay out and
+the gzipped closed days go; appended all day, the open file was sent whole
+again after every 30 s pause, 9,186,611,847 bytes on 12-15 for a 724 MB
+snapshot), `logs` (`~/log-archive/`, the rotated service logs, dot-files
 sent as `_<name>`), `maps` (the `picar-maps` volume, bound read-only at
 `/srv/picar-maps` by the unit, since `/var/lib/docker` is root's), `config`
 (3.380.H: `/etc/systemd/system`, top-level names matching `picar-*` only, so
@@ -737,8 +741,10 @@ written); then the plan: each entry maps to `<root path>/<rest>` (or
 `DIR/<label>/<rest>` with `--to`), and in a `dotfiles` root a last segment
 `_rest` maps back to `.rest`, since the uploader sent `.rest` that way; a
 name it could not have sent from that root (`_.`, `_`), or a top-level
-name outside the root's `only=` glob, is skipped and reported, so a manifest
-can never put a non-picar unit under `/etc/systemd/system`; so is a file a
+name outside the root's `only=` glob or matching a `skip=` glob, is skipped
+and reported, so a manifest can never put a non-picar unit under
+`/etc/systemd/system`, and a snapshot from before 3.380.E never writes over
+hw_metrics' live day file; so is a file a
 `nosecrets` root refuses (below). These rule skips stay `archived` in the
 rebuilt ledger with an empty local path, as entries with no root do, so
 later snapshots still name them and a restore never loses a cloud copy (the
