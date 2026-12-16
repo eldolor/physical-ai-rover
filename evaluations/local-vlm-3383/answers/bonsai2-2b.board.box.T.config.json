@@ -1,0 +1,20 @@
+{
+ "name": "bonsai2-2b.board",
+ "set": "T",
+ "form": "box",
+ "runtime": "llamacpp",
+ "device": "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)",
+ "dtype": "fp16",
+ "model": "picar-jetson:/home/picar/models-380R/Ternary-Bonsai-2-2B-gguf/Ternary-Bonsai-2-2B-PQ2_0.gguf",
+ "coords": "norm1000",
+ "nf4": false,
+ "offload": false,
+ "no_thinking": true,
+ "unofficial": null,
+ "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+ "build_sha256": {},
+ "max_tokens": 64,
+ "top_logprobs": 20,
+ "git": "b2d1831c91bfa62c906ef38226c51ff3697068a0",
+ "started": "2026-12-16T04:02:58-0600"
+}

@@ -1,0 +1,20 @@
+{
+ "name": "internvl35-4b.q4km.board",
+ "set": "S1",
+ "form": "box",
+ "runtime": "llamacpp",
+ "device": "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)",
+ "dtype": "fp16",
+ "model": "picar-jetson:/home/picar/models-380M/OpenGVLab_InternVL3_5-4B-Q4_K_M.gguf",
+ "coords": "norm1000",
+ "nf4": false,
+ "offload": false,
+ "no_thinking": false,
+ "unofficial": null,
+ "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+ "build_sha256": {},
+ "max_tokens": 64,
+ "top_logprobs": 20,
+ "git": "b2d1831c91bfa62c906ef38226c51ff3697068a0",
+ "started": "2026-12-16T03:51:24-0600"
+}

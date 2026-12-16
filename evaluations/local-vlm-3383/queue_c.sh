@@ -44,7 +44,11 @@ frames_in() { $PY -c "import sys; sys.path.insert(0,'$S'); import harness3383 as
 # distinct answered frames of the set, by the scorer's own reader (a key twice raises)
 done_rows() { [ -e "$1" ] || { echo 0; return; }
   $PY -c "import sys; sys.path.insert(0,'$S'); import harness3383 as H
-keys={f.key for f in H.checked_sets()[sys.argv[2]]}; print(len(keys & set(H.load_answers(sys.argv[1]))))" "$1" "$2"; }
+keys={f.key for f in H.checked_sets()[sys.argv[2]]}; print(len(keys & set(H.load_answers(sys.argv[1]))))" "$1" "$2" \
+    || echo "unreadable"; }
+# a count that is not a number stops the queue before the board is taken
+# (called as `x=$(cnt ...) || exit 3`: an exit inside $(...) leaves only the subshell)
+cnt() { local c; c=$(done_rows "$1" "$2"); [[ "$c" =~ ^[0-9]+$ ]] || { echo "$(date +%T) STOP: $1 unreadable" | tee -a "$LOG" >&2; return 3; }; echo "$c"; }
 want_ok() { [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "$(date +%T) STOP: frame count unreadable ('$1')" | tee -a "$LOG"; exit 3; }; }
 
 run() {  # step model-key set name-suffix
@@ -54,12 +58,13 @@ run() {  # step model-key set name-suffix
   [ "$extra" = - ] && extra=
   local nm="$name$suf" ans="$S/answers/$name$suf.box.$set.jsonl"
   local want; want=$(frames_in "$set"); want_ok "$want"
-  if [ "$(done_rows "$ans" "$set")" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
+  local have; have=$(cnt "$ans" "$set") || exit 3
+  if [ "$have" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
   echo "$(date +%T) $step: $nm on $set ($want frames)" | tee -a "$LOG"
   LLBIN=$llbin $PY tools/jetson/board_lock.py run --why "3.383.C: $nm on $set" -- \
     bash "$S/board_d.sh" "$nm" "$model" "$mmproj" -- --set "$set" --form box --coords "$coords" $extra \
     > "$S/logs/$nm.$set.log" 2>&1
-  local rc=$? got; got=$(done_rows "$ans" "$set")
+  local rc=$? got; got=$(cnt "$ans" "$set") || exit 3
   echo "$(date +%T) $step: rc=$rc, $got of $want rows" | tee -a "$LOG"
   [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $step" | tee -a "$LOG"; exit 3; }
 }
@@ -74,12 +79,13 @@ step() {
     ve-llama-t) run "$1" ve-llama T "";;
     ve-edge-t)
       local ans="$S/answers/ve.edge.board.box.T.jsonl" want; want=$(frames_in T); want_ok "$want"
-      if [ "$(done_rows "$ans" T)" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
+      local have; have=$(cnt "$ans" T) || exit 3
+      if [ "$have" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
       echo "$(date +%T) $1: ve.edge.board on T ($want frames)" | tee -a "$LOG"
       VE=1 $PY tools/jetson/board_lock.py run --why "3.383.C: VE (Edge-LLM) on T" -- \
         bash "$S/board_d.sh" ve.edge.board /home/picar/bench-378/ws91/q25VE/engines none -- \
         --set T --form box --coords qwen25_pixels > "$S/logs/ve.edge.board.T.log" 2>&1
-      local rc=$? got; got=$(done_rows "$ans" T)
+      local rc=$? got; got=$(cnt "$ans" T) || exit 3
       echo "$(date +%T) $1: rc=$rc, $got of $want rows" | tee -a "$LOG"
       [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $1" | tee -a "$LOG"; exit 3; };;
     *-u0) run "$1" "${1%-u0}" D .u0;;

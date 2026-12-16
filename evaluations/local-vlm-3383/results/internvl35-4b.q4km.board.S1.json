@@ -1,0 +1,19 @@
+{
+ "name": "internvl35-4b.q4km.board",
+ "c3": {
+  "n": 60,
+  "right": 53,
+  "answered": 57,
+  "box_right": 48,
+  "box_answered": 55,
+  "met": true
+ },
+ "ve": {
+  "n": 60,
+  "right": 51,
+  "answered": 55,
+  "box_right": 42,
+  "box_answered": 46,
+  "met": true
+ }
+}

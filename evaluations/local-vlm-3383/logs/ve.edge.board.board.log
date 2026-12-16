@@ -1,10 +1,10 @@
-== 3.383 ve.edge.board 16:20:57 NV Power Mode: 15W
-== VE: picar-local-vlm {"service":"local_vlm","ready":true,"alive":true,"load_s":8.855802079022396,"served":9,"engines":"/home/picar/bench-378/ws91/q25VE/engines","pid":568598}
-== VE engines: 4452b93b98bec2d080679e36d50232e19d720bdc9a8b2c2b1b1cd2f044137058  llm/llm.engine
+== 3.383 ve.edge.board 17:06:42 NV Power Mode: 15W
+== VE: picar-local-vlm {"service":"local_vlm","ready":true,"alive":true,"load_s":8.709795402013697,"served":0,"engines":"/home/picar/bench-378/ws91/q25VE/engines","pid":588734}
+== VE engines /home/picar/bench-378/ws91/q25VE/engines: 4452b93b98bec2d080679e36d50232e19d720bdc9a8b2c2b1b1cd2f044137058  llm/llm.engine
 983f656aaf7d9a6f39058216c8e7a6bfdee1dce68fb159aca9a6648bed81041e  /home/picar/bench-378/ws91/Qwen2.5-VL-3B-Instruct/engines/visual/visual.engine
-== MemAvailable before: 3100 MB
-== MemAvailable with VE loaded: 3098 MB
+== MemAvailable before: 3043 MB
+== MemAvailable with VE loaded: 3051 MB
 READY ve.edge.board
-== MemAvailable lowest while serving: 3078 MB
+== MemAvailable lowest while serving: 2923 MB
 vlm_restore: VE mode, never held
-== torn down 16:28:00; stack active (was active), ngrok active (was active), vlm active
+== torn down 17:56:16; stack active (was active), ngrok active (was active), vlm active

@@ -1,0 +1,19 @@
+{
+ "name": "minicpm-v4.q4km.board",
+ "c3": {
+  "n": 60,
+  "right": 47,
+  "answered": 51,
+  "box_right": 10,
+  "box_answered": 28,
+  "met": false
+ },
+ "ve": {
+  "n": 60,
+  "right": 51,
+  "answered": 55,
+  "box_right": 42,
+  "box_answered": 46,
+  "met": true
+ }
+}

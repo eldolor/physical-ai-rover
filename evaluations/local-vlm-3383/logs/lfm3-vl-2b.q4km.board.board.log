@@ -1,11 +1,11 @@
-vlm_hold 14:58:15: was active; now inactive
-== 3.383 lfm3-vl-2b.q4km.board 14:58:27 NV Power Mode: 15W
+vlm_hold 18:32:50: was active; now inactive
+== 3.383 lfm3-vl-2b.q4km.board 18:33:02 NV Power Mode: 15W
 == llama-server /home/picar/bench-3383/llama.cpp/build/bin/llama-server (08c00f2)
-== model 56dac2e192ff0d9ab8507f4f1aeb4aed0463449bbbefaac79497f041c95f21eb  /home/picar/models-3383/LFM3-VL-2B/LFM3-VL-2B-Q4_K_M.gguf
 == mmproj 1d8e6e58eefc093e09d6332f081516e1ddbd5b35cfca7f35463fb270db230b1e  /home/picar/models-3383/LFM3-VL-2B/mmproj-LFM3-VL-2B-F16.gguf
-== MemAvailable before: 5997 MB
-== MemAvailable with the model loaded: 4347 MB
+== model 56dac2e192ff0d9ab8507f4f1aeb4aed0463449bbbefaac79497f041c95f21eb  /home/picar/models-3383/LFM3-VL-2B/LFM3-VL-2B-Q4_K_M.gguf
+== MemAvailable before: 5996 MB
+== MemAvailable with the model loaded: 4547 MB
 READY lfm3-vl-2b.q4km.board
-== MemAvailable lowest while serving: 4085 MB
-vlm_restore 15:03:03: active (was active)
-== torn down 15:03:03; stack active (was active), ngrok active (was active), vlm active
+== MemAvailable lowest while serving: 4286 MB
+vlm_restore 18:35:42: active (was active)
+== torn down 18:35:42; stack active (was active), ngrok active (was active), vlm active
