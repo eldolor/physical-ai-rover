@@ -13,7 +13,7 @@
 #                choice frozen by the candidates' rule (reported, no bar)
 #   ve-llama-t   the same on T
 #   ve-edge-t    VE as deployed (Edge-LLM) on T through this harness
-#   <cand>-u0    the candidate's D again on the build its T runs on (C4's
+#   <cand>-u0    (minicpm, internvl: their D build is gone) the candidate's D again on the build its T runs on (C4's
 #                agreement check; 3.80.U's U0), under NAME.u0
 #   <cand>-t     T, at its frozen gate
 #   <cand>-s1    S1 (C3)
@@ -37,23 +37,29 @@ spec() {
     minicpm)  echo "minicpm-v4.q4km.board $M8/ggml-model-Q4_K_M.gguf $M8/mmproj-model-f16.gguf $B378 norm1000 -";;
     internvl) echo "internvl35-4b.q4km.board $M8/OpenGVLab_InternVL3_5-4B-Q4_K_M.gguf $M8/mmproj-OpenGVLab_InternVL3_5-4B-f16.gguf $B378 norm1000 -";;
     bonsai)   echo "bonsai2-2b.board $BO/Ternary-Bonsai-2-2B-PQ2_0.gguf $BO/Ternary-Bonsai-2-2B-mmproj-Q8_0.gguf $PRISM norm1000 --no-thinking";;
+    *) echo "unknown model key $1" >&2; exit 2;;
   esac
 }
 frames_in() { $PY -c "import sys; sys.path.insert(0,'$S'); import harness3383 as H; print(len(H.checked_sets()['$1']))"; }
-done_rows() { [ -e "$1" ] && $PY -c "import json,sys; print(sum(1 for l in open(sys.argv[1]) if l.strip() and 'error' not in json.loads(l)))" "$1" || echo 0; }
+# distinct answered frames of the set, by the scorer's own reader (a key twice raises)
+done_rows() { [ -e "$1" ] || { echo 0; return; }
+  $PY -c "import sys; sys.path.insert(0,'$S'); import harness3383 as H
+keys={f.key for f in H.checked_sets()[sys.argv[2]]}; print(len(keys & set(H.load_answers(sys.argv[1]))))" "$1" "$2"; }
+want_ok() { [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "$(date +%T) STOP: frame count unreadable ('$1')" | tee -a "$LOG"; exit 3; }; }
 
 run() {  # step model-key set name-suffix
   local step=$1 key=$2 set=$3 suf=$4
-  read -r name model mmproj llbin coords extra <<<"$(spec "$key")"
+  local sp; sp=$(spec "$key") || exit 2
+  read -r name model mmproj llbin coords extra <<<"$sp"
   [ "$extra" = - ] && extra=
   local nm="$name$suf" ans="$S/answers/$name$suf.box.$set.jsonl"
-  local want; want=$(frames_in "$set")
-  if [ "$(done_rows "$ans")" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
+  local want; want=$(frames_in "$set"); want_ok "$want"
+  if [ "$(done_rows "$ans" "$set")" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
   echo "$(date +%T) $step: $nm on $set ($want frames)" | tee -a "$LOG"
   LLBIN=$llbin $PY tools/jetson/board_lock.py run --why "3.383.C: $nm on $set" -- \
     bash "$S/board_d.sh" "$nm" "$model" "$mmproj" -- --set "$set" --form box --coords "$coords" $extra \
     > "$S/logs/$nm.$set.log" 2>&1
-  local rc=$? got; got=$(done_rows "$ans")
+  local rc=$? got; got=$(done_rows "$ans" "$set")
   echo "$(date +%T) $step: rc=$rc, $got of $want rows" | tee -a "$LOG"
   [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $step" | tee -a "$LOG"; exit 3; }
 }
@@ -61,16 +67,19 @@ run() {  # step model-key set name-suffix
 step() {
   case "$1" in
     ve-llama-d) run "$1" ve-llama D ""
-                [ -e "$S/choices/ve.q4km.llamacpp.board.json" ] || $PY "$S/score.py" d ve.q4km.llamacpp.board box | tee -a "$LOG";;
+                if [ ! -e "$S/choices/ve.q4km.llamacpp.board.json" ]; then
+                  $PY "$S/score.py" d ve.q4km.llamacpp.board box | tee -a "$LOG"
+                  [ "${PIPESTATUS[0]}" = 0 ] && [ -e "$S/choices/ve.q4km.llamacpp.board.json" ] || { echo "$(date +%T) STOP: D not frozen" | tee -a "$LOG"; exit 3; }
+                fi;;
     ve-llama-t) run "$1" ve-llama T "";;
     ve-edge-t)
-      local ans="$S/answers/ve.edge.board.box.T.jsonl" want; want=$(frames_in T)
-      if [ "$(done_rows "$ans")" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
+      local ans="$S/answers/ve.edge.board.box.T.jsonl" want; want=$(frames_in T); want_ok "$want"
+      if [ "$(done_rows "$ans" T)" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
       echo "$(date +%T) $1: ve.edge.board on T ($want frames)" | tee -a "$LOG"
       VE=1 $PY tools/jetson/board_lock.py run --why "3.383.C: VE (Edge-LLM) on T" -- \
         bash "$S/board_d.sh" ve.edge.board /home/picar/bench-378/ws91/q25VE/engines none -- \
         --set T --form box --coords qwen25_pixels > "$S/logs/ve.edge.board.T.log" 2>&1
-      local rc=$? got; got=$(done_rows "$ans")
+      local rc=$? got; got=$(done_rows "$ans" T)
       echo "$(date +%T) $1: rc=$rc, $got of $want rows" | tee -a "$LOG"
       [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $1" | tee -a "$LOG"; exit 3; };;
     *-u0) run "$1" "${1%-u0}" D .u0;;
@@ -82,6 +91,6 @@ step() {
 
 STEPS=("$@")
 [ ${#STEPS[@]} -gt 0 ] || STEPS=(ve-llama-d ve-edge-t lfm3-t lfm3-s1 minicpm-u0 minicpm-t minicpm-s1
-  internvl-u0 internvl-t internvl-s1 bonsai-u0 bonsai-t bonsai-s1 ve-llama-t)
+  internvl-u0 internvl-t internvl-s1 bonsai-t bonsai-s1 ve-llama-t)
 for s in "${STEPS[@]}"; do step "$s"; done
 echo "$(date +%T) queue done" | tee -a "$LOG"
