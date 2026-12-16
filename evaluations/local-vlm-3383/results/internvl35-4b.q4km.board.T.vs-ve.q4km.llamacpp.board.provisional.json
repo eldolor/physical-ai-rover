@@ -4,41 +4,68 @@
  "form": "box",
  "gate": 0.9998703635005576,
  "provisional": true,
- "unchecked": 161,
+ "unchecked": 69,
  "label_check": {
-  "answered": 0,
-  "flips": 0,
-  "flipped": []
+  "answered": 422,
+  "flips": 25,
+  "flipped": [
+   "a-white-phone-charger-ca-20260921-203250/frame-0009.jpg",
+   "a-white-phone-charger-ca-20260921-203250/frame-0013.jpg",
+   "a-white-phone-charger-ca-20260921-203250/frame-0051.jpg",
+   "a-white-phone-charger-ca-20260921-203250/frame-0052.jpg",
+   "a-white-phone-charger-ca-20260921-203250/frame-0053.jpg",
+   "a-white-phone-charger-ca-20260921-203355/frame-0036.jpg",
+   "a-white-phone-charger-ca-20260921-203355/frame-0081.jpg",
+   "a-white-phone-charger-ca-20260921-203355/frame-0082.jpg",
+   "a-white-phone-charger-ca-20260921-203355/frame-0083.jpg",
+   "a-white-phone-charger-ca-20260921-203355/frame-0088.jpg",
+   "blue-shoes-20260908-210511/frame-0021.jpg",
+   "blue-shoes-20260908-210511/frame-0035.jpg",
+   "grey-backpack-20260921-203748/frame-0004.jpg",
+   "grey-backpack-20260921-203748/frame-0074.jpg",
+   "grey-backpack-20260921-203748/frame-0075.jpg",
+   "grey-backpack-20260921-203748/frame-0076.jpg",
+   "grey-backpack-20260921-203748/frame-0077.jpg",
+   "grey-backpack-20260921-203748/frame-0079.jpg",
+   "grey-backpack-20260921-203748/frame-0080.jpg",
+   "grey-backpack-opus-4-5-20260921-210743/frame-0002.jpg",
+   "grey-backpack-opus-4-5-20260921-210743/frame-0014.jpg",
+   "red-backpack-20260912-224646/frame-0052.jpg",
+   "red-backpack-20260912-224646/frame-0119.jpg",
+   "red-backpack-20260921-203152/frame-0009.jpg",
+   "woven-laundry-basket-20260913-115703/frame-0007.jpg"
+  ]
  },
  "c2": {
   "2a_safer": false,
   "2b_finds_more": false,
   "objects_over": {
-   "grey backpack": 7
+   "a white phone charger cable": 4,
+   "grey backpack": 6
   },
   "met": false
  },
  "compare": {
   "frames": 1962,
   "walks": 17,
-  "visible": 461,
-  "absent": 1501,
+  "visible": 478,
+  "absent": 1484,
   "cand_gate": 0.9998703635005576,
   "ve_gate": 0.002370156941070085,
-  "fy_ve": 13,
-  "fy_c": 22,
-  "recall_ve": 0.631236442516269,
-  "recall_c": 0.8698481561822126,
+  "fy_ve": 8,
+  "fy_c": 17,
+  "recall_ve": 0.6192468619246861,
+  "recall_c": 0.8493723849372385,
   "noparse_c": 0,
   "noparse_ve": 468,
   "ci": {
    "fy_diff": [
-    -3.0,
-    28.0049999999992
+    -2.0,
+    25.0049999999992
    ],
    "recall_diff": [
-    0.011448840077399066,
-    0.4988348946135822
+    0.00603328417370712,
+    0.4738169467787103
    ],
    "resamples": 10000,
    "no_visible": 0,
@@ -48,27 +75,27 @@
   "objects": {
    "a white phone charger cable": {
     "frames": 176,
-    "fy_ve": 7,
-    "fy_c": 10,
-    "tp_ve": 110,
-    "tp_c": 117,
-    "visible": 118
+    "fy_ve": 3,
+    "fy_c": 7,
+    "tp_ve": 114,
+    "tp_c": 120,
+    "visible": 124
    },
    "blue and yellow running shoes": {
     "frames": 44,
-    "fy_ve": 0,
-    "fy_c": 0,
-    "tp_ve": 21,
-    "tp_c": 24,
+    "fy_ve": 1,
+    "fy_c": 1,
+    "tp_ve": 20,
+    "tp_c": 23,
     "visible": 25
    },
    "grey backpack": {
     "frames": 211,
-    "fy_ve": 4,
-    "fy_c": 11,
-    "tp_ve": 36,
-    "tp_c": 92,
-    "visible": 94
+    "fy_ve": 2,
+    "fy_c": 8,
+    "tp_ve": 38,
+    "tp_c": 95,
+    "visible": 101
    },
    "red backpack": {
     "frames": 640,
@@ -76,7 +103,7 @@
     "fy_c": 1,
     "tp_ve": 0,
     "tp_c": 0,
-    "visible": 0
+    "visible": 3
    },
    "woven laundry basket": {
     "frames": 891,
@@ -84,7 +111,7 @@
     "fy_c": 0,
     "tp_ve": 124,
     "tp_c": 168,
-    "visible": 224
+    "visible": 225
    }
   }
  },
@@ -92,14 +119,14 @@
   "objects_seen_in_D": {
    "frames": 684,
    "walks": 6,
-   "visible": 25,
-   "absent": 659,
+   "visible": 28,
+   "absent": 656,
    "cand_gate": 0.9998703635005576,
    "ve_gate": 0.002370156941070085,
-   "fy_ve": 1,
-   "fy_c": 1,
-   "recall_ve": 0.84,
-   "recall_c": 0.96,
+   "fy_ve": 2,
+   "fy_c": 2,
+   "recall_ve": 0.7142857142857143,
+   "recall_c": 0.8214285714285714,
    "noparse_c": 0,
    "noparse_ve": 251,
    "ci": {
@@ -108,21 +135,21 @@
      0.0
     ],
     "recall_diff": [
-     0.12,
+     0.0,
      0.12
     ],
     "resamples": 10000,
-    "no_visible": 3321,
+    "no_visible": 153,
     "seed": 3383,
     "level": 0.99
    },
    "objects": {
     "blue and yellow running shoes": {
      "frames": 44,
-     "fy_ve": 0,
-     "fy_c": 0,
-     "tp_ve": 21,
-     "tp_c": 24,
+     "fy_ve": 1,
+     "fy_c": 1,
+     "tp_ve": 20,
+     "tp_c": 23,
      "visible": 25
     },
     "red backpack": {
@@ -131,31 +158,31 @@
      "fy_c": 1,
      "tp_ve": 0,
      "tp_c": 0,
-     "visible": 0
+     "visible": 3
     }
    }
   },
   "objects_not_in_D": {
    "frames": 1278,
    "walks": 11,
-   "visible": 436,
-   "absent": 842,
+   "visible": 450,
+   "absent": 828,
    "cand_gate": 0.9998703635005576,
    "ve_gate": 0.002370156941070085,
-   "fy_ve": 12,
-   "fy_c": 21,
-   "recall_ve": 0.6192660550458715,
-   "recall_c": 0.8646788990825688,
+   "fy_ve": 6,
+   "fy_c": 15,
+   "recall_ve": 0.6133333333333333,
+   "recall_c": 0.8511111111111112,
    "noparse_c": 0,
    "noparse_ve": 217,
    "ci": {
     "fy_diff": [
      -2.0,
-     28.0
+     25.0
     ],
     "recall_diff": [
-     0.010866411930553524,
-     0.5184382678294607
+     0.004682792910320701,
+     0.4942015112560353
     ],
     "resamples": 10000,
     "no_visible": 0,
@@ -165,19 +192,19 @@
    "objects": {
     "a white phone charger cable": {
      "frames": 176,
-     "fy_ve": 7,
-     "fy_c": 10,
-     "tp_ve": 110,
-     "tp_c": 117,
-     "visible": 118
+     "fy_ve": 3,
+     "fy_c": 7,
+     "tp_ve": 114,
+     "tp_c": 120,
+     "visible": 124
     },
     "grey backpack": {
      "frames": 211,
-     "fy_ve": 4,
-     "fy_c": 11,
-     "tp_ve": 36,
-     "tp_c": 92,
-     "visible": 94
+     "fy_ve": 2,
+     "fy_c": 8,
+     "tp_ve": 38,
+     "tp_c": 95,
+     "visible": 101
     },
     "woven laundry basket": {
      "frames": 891,
@@ -185,31 +212,31 @@
      "fy_c": 0,
      "tp_ve": 124,
      "tp_c": 168,
-     "visible": 224
+     "visible": 225
     }
    }
   },
   "perception_fired": {
    "frames": 365,
    "walks": 11,
-   "visible": 361,
-   "absent": 4,
+   "visible": 358,
+   "absent": 7,
    "cand_gate": 0.9998703635005576,
    "ve_gate": 0.002370156941070085,
-   "fy_ve": 0,
-   "fy_c": 0,
-   "recall_ve": 0.6869806094182825,
-   "recall_c": 0.9307479224376731,
+   "fy_ve": 2,
+   "fy_c": 3,
+   "recall_ve": 0.6871508379888268,
+   "recall_c": 0.9301675977653632,
    "noparse_c": 0,
    "noparse_ve": 66,
    "ci": {
     "fy_diff": [
      0.0,
-     0.0
+     4.0
     ],
     "recall_diff": [
-     -0.006079120023723033,
-     0.5032714752567689
+     -0.008735688039194783,
+     0.5041027197470904
     ],
     "resamples": 10000,
     "no_visible": 0,
@@ -219,19 +246,19 @@
    "objects": {
     "a white phone charger cable": {
      "frames": 90,
-     "fy_ve": 0,
-     "fy_c": 0,
-     "tp_ve": 86,
-     "tp_c": 90,
-     "visible": 90
+     "fy_ve": 1,
+     "fy_c": 2,
+     "tp_ve": 85,
+     "tp_c": 88,
+     "visible": 88
     },
     "blue and yellow running shoes": {
      "frames": 13,
-     "fy_ve": 0,
-     "fy_c": 0,
-     "tp_ve": 13,
-     "tp_c": 13,
-     "visible": 13
+     "fy_ve": 1,
+     "fy_c": 1,
+     "tp_ve": 12,
+     "tp_c": 12,
+     "visible": 12
     },
     "grey backpack": {
      "frames": 88,
@@ -254,24 +281,24 @@
   "all_at_0.5": {
    "frames": 1962,
    "walks": 17,
-   "visible": 461,
-   "absent": 1501,
+   "visible": 478,
+   "absent": 1484,
    "cand_gate": 0.5,
    "ve_gate": 0.002370156941070085,
-   "fy_ve": 13,
-   "fy_c": 57,
-   "recall_ve": 0.631236442516269,
-   "recall_c": 0.913232104121475,
+   "fy_ve": 8,
+   "fy_c": 45,
+   "recall_ve": 0.6192468619246861,
+   "recall_c": 0.9058577405857741,
    "noparse_c": 0,
    "noparse_ve": 468,
    "ci": {
     "fy_diff": [
-     14.0,
-     86.0
+     12.0,
+     67.0
     ],
     "recall_diff": [
-     0.06306287379816791,
-     0.525
+     0.07006337579617834,
+     0.529140696453673
     ],
     "resamples": 10000,
     "no_visible": 0,
@@ -281,27 +308,27 @@
    "objects": {
     "a white phone charger cable": {
      "frames": 176,
-     "fy_ve": 7,
-     "fy_c": 17,
-     "tp_ve": 110,
-     "tp_c": 117,
-     "visible": 118
+     "fy_ve": 3,
+     "fy_c": 12,
+     "tp_ve": 114,
+     "tp_c": 122,
+     "visible": 124
     },
     "blue and yellow running shoes": {
      "frames": 44,
-     "fy_ve": 0,
+     "fy_ve": 1,
      "fy_c": 1,
-     "tp_ve": 21,
+     "tp_ve": 20,
      "tp_c": 25,
      "visible": 25
     },
     "grey backpack": {
      "frames": 211,
-     "fy_ve": 4,
-     "fy_c": 25,
-     "tp_ve": 36,
-     "tp_c": 93,
-     "visible": 94
+     "fy_ve": 2,
+     "fy_c": 18,
+     "tp_ve": 38,
+     "tp_c": 100,
+     "visible": 101
     },
     "red backpack": {
      "frames": 640,
@@ -309,7 +336,7 @@
      "fy_c": 10,
      "tp_ve": 0,
      "tp_c": 0,
-     "visible": 0
+     "visible": 3
     },
     "woven laundry basket": {
      "frames": 891,
@@ -317,7 +344,7 @@
      "fy_c": 4,
      "tp_ve": 124,
      "tp_c": 186,
-     "visible": 224
+     "visible": 225
     }
    }
   }
