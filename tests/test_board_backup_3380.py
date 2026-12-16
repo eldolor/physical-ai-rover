@@ -514,6 +514,33 @@ def test_the_config_root_takes_only_picar_units_and_never_one_holding_a_secret(t
     assert _sha(b"[Service]\nEnvironment=NGROK_AUTHTOKEN=abc\n") not in cloud.presigned_shas()
 
 
+def test_a_skipped_name_is_never_sent_and_a_sent_one_drops_out(tmp_path, cloud):
+    """3.380.E: hw_metrics appends its open day all day, and each 30 s pause
+    sent the whole file again (9.2 GB in a day for a 724 MB snapshot). The
+    root's `skip=` leaves it out; the closed, gzipped day still goes, and
+    `skip=` acts on top-level names only."""
+    hw = tmp_path / "hw-metrics"
+    _write(str(hw / "hw-20261215.jsonl"), b'{"t": 1}\n' * 100)
+    _write(str(hw / "latest.json"), b'{"t": 1}')
+    _write(str(hw / "hw-20261214.jsonl.gz"), gzip.compress(b'{"t": 0}\n'))
+    _write(str(hw / "rollups" / "day.jsonl"), b"{}")
+    b = _backup(tmp_path, cloud.url, cloud.token, roots=[bk.Root(f"hw-metrics={hw}")])
+    b.run(once=True)
+    _, files = cloud.manifest()
+    assert "hw-metrics/hw-20261215.jsonl" in files               # before the option: sent
+    b.ledger.db.close()
+    b = _backup(tmp_path, cloud.url, cloud.token,
+                roots=[bk.Root(f"hw-metrics={hw}:skip=*.jsonl,skip=latest.json")])
+    _write(str(hw / "hw-20261215.jsonl"), b'{"t": 2}\n' * 200)  # grown since
+    b.run(once=True)
+    b.snapshot()
+    _, files = cloud.manifest()
+    assert sorted(files) == ["hw-metrics/hw-20261214.jsonl.gz", "hw-metrics/rollups/day.jsonl"]
+    assert _sha(b'{"t": 2}\n' * 200) not in cloud.presigned_shas()
+    with pytest.raises(ValueError):
+        bk.Root(f"hw-metrics={hw}:skip=")
+
+
 def test_the_secret_text_rule_sees_a_line_split_across_reads(tmp_path, monkeypatch):
     monkeypatch.setattr(bk, "CHUNK", 16)
     p = tmp_path / "x.conf"

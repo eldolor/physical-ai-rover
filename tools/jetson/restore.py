@@ -422,7 +422,7 @@ class Restore:
         # destination), which the rebuilt ledger records (review of I).
         self.scan = {r.label: os.path.abspath((scan or {}).get(r.label) or r.path) for r in roots}
         self.lock = threading.Lock()
-        self.ruled: set = set()                        # remotes the roots' rules refuse (RulesSkip, only=)
+        self.ruled: set = set()                        # remotes the roots' rules refuse (RulesSkip, only=, skip=)
         self.by_label = {r.label: r for r in roots}
         self.to = os.path.abspath(to) if to else None
         self.state_dir = os.path.abspath(os.path.expanduser(state_dir)) if state_dir else None
@@ -507,6 +507,10 @@ class Restore:
         if root is not None and root.only and not fnmatch.fnmatchcase(
                 name if len(parts) == 1 else parts[0], root.only):
             raise ValueError(f"{e.remote}: outside the root's only={root.only}")
+        if root is not None and root.skips(name if len(parts) == 1 else parts[0]):
+            # 3.380.E: an older snapshot may name a file the uploader now
+            # leaves out (the open hw-metrics day); never written over.
+            raise ValueError(f"{e.remote}: a name the root skips")
         if self.to is not None:
             base = os.path.join(self.to, label)
         elif root is None:
@@ -957,7 +961,7 @@ class Restore:
             + f", {r['archived_skipped']} archived and not fetched (--archived fetches them)"
             + (f", {len(r['refused'])} refused, {len(r['failed'])} failed" if r["refused"] or r["failed"] else ""))
         if self.ruled:
-            say(f"{len(self.ruled)} files skipped by their root's rules (only=, nosecrets, a name it cannot hold)"
+            say(f"{len(self.ruled)} files skipped by their root's rules (only=, skip=, nosecrets, a name it cannot hold)"
                 + ("; kept archived in the ledger, so the next snapshot still names them" if self.to is None else ""))
         if r["no_root"]:
             say(f"{r['no_root']} files have no root on this board; "
