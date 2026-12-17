@@ -2,7 +2,7 @@
 scope: data-retention
 kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
-handoff: HANDOFF-2026-12-14c-data-retention-orchestrator.md
+handoff: HANDOFF-2026-12-17-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-17: the Backups tab usage section)
 running: session_01JbXvZpD8afDo8toq9vRYJf (Opus, est 5 h, started 2026-12-17 00:54 UTC): new section backups-tab-usage. Also 3.380.E on the desktop (claim held): deployed and installed 2026-12-14; criterion 6 latency met, retention schedule met (5 runs, no errors); open: the hw-metrics re-send fix on plan/3.380-e (not on dev), clean daily volume (7), 24 h CPU/RSS (6), full-size restore (16), IfMatch, restore onto a new board via 3.385. Checklist queued in DESKTOP-QUEUE.md 2026-12-17
 paused: no (started by the user, 2026-12-13)
