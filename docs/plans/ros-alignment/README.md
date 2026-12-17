@@ -605,6 +605,7 @@ board --category <name>` lists one category's open steps.
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 | [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
+| [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
@@ -839,10 +840,4 @@ board --category <name>` lists one category's open steps.
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
-
-### `uncategorised`
-
-| Section | Title |
-|---|---|
-| [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 <!-- /categories -->
