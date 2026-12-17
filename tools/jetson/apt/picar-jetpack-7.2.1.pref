@@ -1,0 +1,43 @@
+Explanation: 3.385.C. Keeps the board on JetPack 7.2.1 (L4T 39.2.1, TensorRT 10.16.2).
+Explanation: NVIDIA serves 7.2, 7.2.1 and 7.2.2 from ONE apt suite (r39.2), so without this
+Explanation: file a plain apt upgrade or apt install nvidia-jetpack moves the board to 7.2.2
+Explanation: and TensorRT 11.4.1, which Edge-LLM v0.12.1 does not support on Orin.
+Explanation: The versions are nvidia-jetpack 7.2.1-b49's own exact dependencies, read from the
+Explanation: suite's index on 2026-12-17. setup.sh copies this to /etc/apt/preferences.d/.
+Explanation: To move to another release, remove that copy first.
+Package: nvidia-l4t-*
+Pin: version 39.2.1-*
+Pin-Priority: 1001
+
+Explanation: the L4T kernel packages carry the kernel version in front.
+Package: nvidia-l4t-*
+Pin: version 6.8.12-tegra-39.2.1-*
+Pin-Priority: 1001
+
+Package: nvidia-jetpack nvidia-jetpack-dev nvidia-jetpack-runtime nvidia-container nvidia-cuda nvidia-cuda-dev nvidia-cudnn nvidia-cudnn-dev nvidia-cupva nvidia-nsight-systems nvidia-opencv nvidia-opencv-dev nvidia-tensorrt nvidia-tensorrt-dev nvidia-vpi nvidia-vpi-dev
+Pin: version 7.2.1-*
+Pin-Priority: 1001
+
+Package: tensorrt tensorrt-dev tensorrt-libs libnvinfer* libnvonnxparsers* python3-libnvinfer*
+Pin: version 10.16.2.10-*
+Pin-Priority: 1001
+
+Package: cuda-toolkit-13-2
+Pin: version 13.2.2-*
+Pin-Priority: 1001
+
+Package: cuda-cudart-dev-13-2 cuda-driver-dev-13-2
+Pin: version 13.2.86-*
+Pin-Priority: 1001
+
+Package: libnvvpi4 python3.12-vpi4 vpi4-*
+Pin: version 4.1.4*
+Pin-Priority: 1001
+
+Package: pva-sdk-2.9-l4t
+Pin: version 2.9.4*
+Pin-Priority: 1001
+
+Package: libopencv libopencv-dev libopencv-python libopencv-samples opencv-licenses opencv-samples-data
+Pin: version 4.8.0-4-*
+Pin-Priority: 1001
