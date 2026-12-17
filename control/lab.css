@@ -473,3 +473,19 @@ ul.bk-days, ul.bk-files { list-style: none; margin: 0; padding: 0; }
 .bk-warn-item { display: flex; gap: var(--space-2); align-items: flex-start; }
 .bk-warn-item + .bk-warn-item { margin-top: var(--space-2); }
 .bk-warn-item p { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+/* 3.386: the Backups tab's volume, storage and totals by root */
+ul.bk-vols, ul.bk-roots { list-style: none; margin: 0; padding: 0; }
+.bk-vol { display: grid; grid-template-columns: 82px minmax(0, 1fr) 64px; align-items: center;
+          gap: var(--space-2); padding: 3px 0; font-size: var(--fs-small); min-width: 0; }
+.bk-vol-date { color: var(--text-dim); font-family: var(--mono); }
+.bk-vol-track { height: 8px; min-width: 0; }
+.bk-vol-bar { display: block; height: 100%; background: var(--accent-primary); border-radius: 0 4px 4px 0; min-width: 0; }
+.bk-vol-bytes { text-align: right; font-variant-numeric: tabular-nums; }
+.bk-vol-max .bk-vol-bytes, .bk-vol-max .bk-vol-date { color: var(--text); font-weight: 600; }
+.bk-usage-kv { display: grid; gap: 2px; font-size: var(--fs-body); margin-bottom: var(--space-3); }
+.bk-root { border-top: 1px solid var(--border); padding: 6px 0; font-size: var(--fs-body); min-width: 0; }
+.bk-root:first-child { border-top: none; }
+.bk-root-name { font-weight: 600; margin-right: var(--space-2); }
+.bk-root-meta, .bk-root-change { color: var(--text-dim); overflow-wrap: anywhere; }
+.bk-root-change { display: block; font-size: var(--fs-small); }
+.bk-root-total .bk-root-name { color: var(--text-dim); }

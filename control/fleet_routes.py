@@ -801,6 +801,129 @@ def snapshot_files(registry, rover: str, date: str, prefix: str = "", archived: 
             "offset": offset, "entries": entries, "next": nxt}
 
 
+# ---------- 3.386: a rover's volume and storage, a day's totals by root ----------
+
+SUMMARY_BASE = ("files", "bytes", "archived", "archived_bytes")
+SUMMARY_CHANGE = ("bytes_before", "added", "added_bytes", "changed", "changed_bytes",
+                  "removed", "removed_bytes")
+
+
+def usage_of(registry, rover: str) -> dict:
+    """The rover's `usage.json` as the retention pass wrote it
+    (control/fleet_retention.write_usage), or `usage: None` before one."""
+    from control import fleet_retention as fret
+    client, bucket = _s3_of(registry)
+    try:
+        obj = fret._json(client, bucket, fret.usage_key(rover))
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not read the usage: {str(e)[:120] or type(e).__name__}")
+    return {"rover": rover, "usage": obj}
+
+
+def _read_day(client, bucket: str, rover: str, key: str, date: str, until: float) -> tuple:
+    """(manifest sha, its rows as _manifest_rows gives them) of a day's
+    snapshot, or HTTPException."""
+    from control import backup_routes as br
+    from control import fleet_retention as fret
+    try:
+        ptr = fret._json(client, bucket, key, POINTER_LIMIT)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not read the snapshot {date}: {type(e).__name__}")
+    if ptr is None:
+        raise HTTPException(404, f"no snapshot {date}")
+    try:
+        sha = br.check_sha(ptr.get("manifest_sha256"))
+    except HTTPException:
+        raise HTTPException(503, f"the snapshot {date} names no manifest")
+    if ptr.get("date") != date:
+        raise HTTPException(503, f"the snapshot {date}'s pointer names another day")
+    try:
+        gz = fret.read_manifest(client, bucket, rover, sha)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not read the manifest of {date}: {str(e)[:120] or type(e).__name__}")
+    return sha, _manifest_rows(gz, until)
+
+
+def _root(path: str) -> str:
+    return path.split("/", 1)[0]
+
+
+def snapshot_summary(registry, rover: str, date: str) -> dict:
+    """A day's totals by root (a path's first component, as the board names
+    its roots), and its change from the kept day before it: files added,
+    changed (same path, other bytes) and removed, and their bytes. The
+    first kept day has no day before it: `previous` is None and the change
+    fields are None. A day before that cannot be read is named in
+    `previous_error` and the change fields are None."""
+    from control import backup_routes as br
+    from control import fleet_retention as fret
+    client, bucket = _s3_of(registry)
+    until = time.monotonic() + FILES_BUDGET_S
+    try:
+        keys = fret.pointers(client, bucket, rover)
+    except Exception as e:                             # noqa: BLE001 -- named in the answer
+        raise HTTPException(503, f"could not list the snapshots: {type(e).__name__}")
+    if date not in keys:
+        raise HTTPException(404, "no such snapshot")
+    before = [d for d in keys if d < date]
+    prev_date = max(before) if before else None
+    sha, rows = _read_day(client, bucket, rover, keys[date], date, until)
+    prev, prev_sha, prev_error = None, None, None
+    try:
+        if prev_date is not None:
+            try:
+                prev_sha, prev_rows = _read_day(client, bucket, rover, keys[prev_date], prev_date, until)
+                prev = {}
+                for path, psha, size, _m, _mode, _a in prev_rows:
+                    prev[path] = (psha, size)
+            except HTTPException as e:
+                prev, prev_error = None, str(e.detail)
+        diff = prev is not None
+        roots: dict = {}
+
+        def root_of(name):
+            r = roots.get(name)
+            if r is None:
+                r = roots[name] = dict({k: 0 for k in SUMMARY_BASE},
+                                       **{k: 0 if diff else None for k in SUMMARY_CHANGE})
+            return r
+
+        for path, fsha, size, _m, _mode, arch in rows:
+            r = root_of(_root(path))
+            r["files"] += 1
+            r["bytes"] += size
+            if arch:
+                r["archived"] += 1
+                r["archived_bytes"] += size
+            if diff:
+                old = prev.pop(path, None)
+                if old is None:
+                    r["added"] += 1
+                    r["added_bytes"] += size
+                elif old[0] != fsha:
+                    r["changed"] += 1
+                    r["changed_bytes"] += size
+                    r["bytes_before"] += old[1]
+                else:
+                    r["bytes_before"] += old[1]
+        if diff:
+            for path, (_s, size) in prev.items():      # what is left was removed
+                r = root_of(_root(path))
+                r["removed"] += 1
+                r["removed_bytes"] += size
+                r["bytes_before"] += size
+    except FleetError as e:
+        raise HTTPException(503, str(e))
+    except (OSError, EOFError, zlib.error):
+        raise HTTPException(503, "a manifest is not gzip, or is cut short")
+    total = {k: sum(roots[n][k] for n in roots) for k in SUMMARY_BASE}
+    total.update({k: sum(roots[n][k] for n in roots) if diff else None for k in SUMMARY_CHANGE})
+    return {"rover": rover, "date": date, "manifest_sha256": sha,
+            "previous": None if prev_date is None else {"date": prev_date, "manifest_sha256": prev_sha},
+            "previous_error": prev_error,
+            "roots": [dict(root=n, **roots[n]) for n in sorted(roots)], "total": total}
+
+
 def register_fleet_routes(app, get_registry) -> APIRouter:
     """Mount the admin routes. `get_registry()` answers the registry (or None
     when the service has no store for one)."""
@@ -937,6 +1060,19 @@ def register_fleet_routes(app, get_registry) -> APIRouter:
             raise HTTPException(422, f"limit must be 1 to {FILES_PAGE_MAX}")
         return JSONResponse(snapshot_files(_reg(), rover, date, prefix, archived, offset, limit),
                             headers={"Cache-Control": "no-store"})
+
+    @router.get("/metrics/fleet/usage", dependencies=[Depends(require_admin)])
+    def get_usage(rover: str = ""):
+        """3.386: the rover's daily volume and storage, as the retention pass wrote them."""
+        return JSONResponse(usage_of(_reg(), check_rover(rover)), headers={"Cache-Control": "no-store"})
+
+    @router.get("/metrics/fleet/snapshot-summary", dependencies=[Depends(require_admin)])
+    def get_snapshot_summary(rover: str = "", date: str = ""):
+        """3.386: a day's totals by root and its change from the kept day before."""
+        rover = check_rover(rover)
+        if not DATE_RE.fullmatch(date):
+            raise HTTPException(422, "date must be YYYY-MM-DD")
+        return JSONResponse(snapshot_summary(_reg(), rover, date), headers={"Cache-Control": "no-store"})
 
     app.include_router(router)
     return router

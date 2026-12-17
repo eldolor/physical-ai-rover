@@ -526,12 +526,16 @@ def test_bar_3_no_get_route_under_the_fleet_takes_a_rover_token(svc):
     # admin secret only); its isolation test is tests/test_admin_console_3380.py's
     # bar 3 (a rover token, a neighbour's id by a rover token, the walks secret
     # and no credential 401).
+    # 3.386 added the admin's usage and day summary (GET /metrics/fleet/usage,
+    # GET /metrics/fleet/snapshot-summary, admin secret only; amendment 1 of
+    # docs/plans/ros-alignment/3.386-backups-tab-usage.md); their isolation
+    # test is tests/test_backups_usage_3386.py's bar 5.
     assert gets == ["/metrics/board-backup/snapshots", "/metrics/fleet/rovers", "/metrics/fleet/snapshot-files",
-                    "/metrics/fleet/snapshots"]
+                    "/metrics/fleet/snapshot-summary", "/metrics/fleet/snapshots", "/metrics/fleet/usage"]
     assert sum(p.startswith(("/metrics/fleet", "/metrics/board-backup"))
-               for _, p in app_routes(client.app)) == 12  # enrol, revoke, forget, rovers, presign, snapshot,
+               for _, p in app_routes(client.app)) == 14  # enrol, revoke, forget, rovers, presign, snapshot,
     #                                                       status; 3.380.I: two snapshot lists, two fetches;
-    #                                                       3.380.L: the day contents
+    #                                                       3.380.L: the day contents; 3.386: usage, summary
 
 
 def test_bar_3_revoked_and_reenrolled_rovers(svc):
