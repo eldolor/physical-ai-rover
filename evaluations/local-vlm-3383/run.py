@@ -186,6 +186,26 @@ def scaled_jpeg(path, longest: int) -> bytes:
     return buf.getvalue()
 
 
+def read_stream(lines, form, stop_early: bool) -> tuple:
+    """`(content, whole)` from llama-server's event stream. `whole` is False
+    when the stream ended with neither `[DONE]` nor a decision: the server
+    went away mid-reply, so what came is not an answer (3.383 review)."""
+    ended = []
+
+    def watched():
+        for line in lines:
+            text = line.decode("utf-8", "replace") if isinstance(line, bytes) else line
+            if text.strip() == "data: [DONE]":
+                ended.append(True)
+            yield line
+    content = []
+    for entry in stream_chunks(watched()):
+        content.append(entry)
+        if stop_early and F.decided(form, content):
+            return content, True
+    return content, bool(ended)
+
+
 def llamacpp_runtime(a, form):  # pragma: no cover - needs a running server
     import urllib.request
     if not form.chat:
@@ -205,14 +225,12 @@ def llamacpp_runtime(a, form):  # pragma: no cover - needs a running server
         req = urllib.request.Request(a.url.rstrip("/") + "/v1/chat/completions",
                                      data=json.dumps(body).encode(),
                                      headers={"content-type": "application/json"})
-        content = []
         stop_early = not (a.full_reply or a.set == "S1")
         with urllib.request.urlopen(req, timeout=120.0) as r:
-            for entry in stream_chunks(r):
-                content.append(entry)
-                if stop_early and F.decided(form, content):
-                    break
+            content, whole = read_stream(r, form, stop_early)
         ms = (time.perf_counter() - t0) * 1000
+        if not whole:
+            return dict(error="the stream ended before a decision or [DONE]", ms=ms)
         score, parsed, at = F.score_content(form, content)
         reply = "".join(e["token"] for e in content)
         box = F.parse_reply(form, reply)[1] if not stop_early else None
@@ -320,6 +338,12 @@ def main(argv=None) -> int:  # pragma: no cover - drives a model
         d_now = H.file_sha256(out_path(base, a.form, "D"))
         if d_now != frozen.get("d_sha256"):
             raise SystemExit(f"{base}: D's answers changed since the choice was frozen")
+        dcfg = out_path(base, a.form, "D").with_suffix(".config.json")
+        d_longest = json.loads(dcfg.read_text()).get("longest") if dcfg.exists() else None
+        if not a.choice and (a.longest or None) != d_longest:
+            raise SystemExit(f"{base}: its gate was frozen on D at longest={d_longest}, this run is "
+                             f"at {a.longest or None}. Another size is a reported run: --name NAME.tN "
+                             f"--choice {base}")
         if a.choice:
             # A borrowed gate is asked on the base run's own T setup: same
             # weights, runtime, board and flags (amendment 5).

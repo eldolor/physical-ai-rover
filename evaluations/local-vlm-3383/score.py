@@ -123,19 +123,26 @@ def cmd_d(a) -> int:
     return 0
 
 
-def cmd_t(a) -> int:
-    base = a.choice or a.name
+def frozen_for_t(name: str, base: str):
+    """`(choice, problem)`: the frozen choice `name`'s T answers are scored
+    at, or why not. The candidate and a `--ve` row pass the same checks."""
     choice = H.load_choice(base)
     if choice is None:
-        print(f"no frozen D choice for {base}")
-        return 2
+        return None, f"no frozen D choice for {base}"
     if H.file_sha256(ANSWERS / f"{base}.{choice['form']}.D.jsonl") != choice.get("d_sha256"):
-        print(f"{base}: D's answers changed since the choice was frozen")
-        return 2
-    tcfg = ANSWERS / f"{a.name}.{choice['form']}.T.config.json"
+        return None, f"{base}: D's answers changed since the choice was frozen"
+    tcfg = ANSWERS / f"{name}.{choice['form']}.T.config.json"
     asked_at = json.loads(tcfg.read_text()).get("choice") if tcfg.exists() else None
-    if (asked_at or a.name) != base:
-        print(f"{a.name}'s T answers were asked at {asked_at or a.name}'s gate, not {base}'s")
+    if (asked_at or name) != base:
+        return None, f"{name}'s T answers were asked at {asked_at or name}'s gate, not {base}'s"
+    return choice, None
+
+
+def cmd_t(a) -> int:
+    base = a.choice or a.name
+    choice, problem = frozen_for_t(a.name, base)
+    if problem:
+        print(problem)
         return 2
     frames = H.checked_sets()["T"]
     overrides = H.load_overrides()
@@ -145,9 +152,9 @@ def cmd_t(a) -> int:
     # (`--ve ve.q4km.llamacpp.board`, a reference), each at its frozen gate.
     ve_gate, ve_tag = H.VE_GATE, ""
     if a.ve:
-        vch = H.load_choice(a.ve)
-        if vch is None:
-            print(f"no frozen D choice for {a.ve}")
+        vch, problem = frozen_for_t(a.ve, a.ve)
+        if problem:
+            print(problem)
             return 2
         ve, ve_gate, ve_tag = answers(a.ve, vch["form"], "T"), vch["gate"], f".vs-{a.ve}"
         vgaps = H.coverage(frames, ve)
@@ -164,8 +171,11 @@ def cmd_t(a) -> int:
     from label_check import answered
     todo = H.unchecked(frames, ve, cand, choice["gate"], answered(), ve_gate)
     if todo and not a.provisional:
+        how = ("label_check.py build cannot queue them: it compares with VE's deployed record at "
+               "the row's own choice" if a.ve or a.choice
+               else f"label_check.py build {a.name}; serve")
         print(f"{len(todo)} of {a.name}'s disagreements with VE wait on the label check "
-              f"(label_check.py build {a.name}; serve). --provisional to score anyway.")
+              f"({how}). --provisional to score anyway.")
         return 2
     cmp = H.compare(frames, ve, cand, choice["gate"], ve_gate)
     verdict = H.c2(cmp)
@@ -183,10 +193,14 @@ def cmd_t(a) -> int:
            "c2": verdict, "compare": cmp, "reported": {
                **split,
                "perception_fired": H.compare(sub, ve, cand, choice["gate"], ve_gate) if sub else None,
-               "all_at_0.5": H.compare(frames, ve, cand, 0.5, ve_gate)},
+               "all_at_0.5": H.compare(frames, ve, cand, 0.5, 0.5)},
            "ve": a.ve or "record (3.92's live /identity rows)", "ve_gate": ve_gate}
     p = _write(f"{a.name}.T{ve_tag}{'.provisional' if todo else ''}.json", doc)
     ci = cmp["ci"]
+    for who, n in ((a.name, cmp["noparse_c"]), (a.ve or "VE", cmp["noparse_ve"])):
+        if n:
+            print(f"WARNING: {n} of {cmp['frames']} of {who}'s replies did not parse; each counts "
+                  f"as a NO. Read them before using these numbers.")
     print(f"{a.name} on T ({cmp['frames']} frames, {cmp['walks']} walks; {len(flips)} labels flipped "
           f"by the check): false yeses {cmp['fy_c']} vs VE {cmp['fy_ve']} "
           f"(99% CI of the difference {ci['fy_diff'][0]:+.0f} to {ci['fy_diff'][1]:+.0f}); "

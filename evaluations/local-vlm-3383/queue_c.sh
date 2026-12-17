@@ -51,6 +51,10 @@ keys={f.key for f in H.checked_sets()[sys.argv[2]]}; print(len(keys & set(H.load
 cnt() { local c; c=$(done_rows "$1" "$2"); [[ "$c" =~ ^[0-9]+$ ]] || { echo "$(date +%T) STOP: $1 unreadable" | tee -a "$LOG" >&2; return 3; }; echo "$c"; }
 want_ok() { [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "$(date +%T) STOP: frame count unreadable ('$1')" | tee -a "$LOG"; exit 3; }; }
 
+# Seconds the board may serve: 10 s a frame, at least board_d.sh's 4 hours.
+# InternVL's 1,962 frames at 7.8 s did not fit in 4 (logs/queue_c.log, 03:31).
+serve_s() { local s=$(( $1 * 10 )); [ "$s" -ge 14400 ] || s=14400; echo "$s"; }
+
 run() {  # step model-key set name-suffix
   local step=$1 key=$2 set=$3 suf=$4
   local sp; sp=$(spec "$key") || exit 2
@@ -60,10 +64,12 @@ run() {  # step model-key set name-suffix
   local want; want=$(frames_in "$set"); want_ok "$want"
   local have; have=$(cnt "$ans" "$set") || exit 3
   if [ "$have" -ge "$want" ]; then echo "$(date +%T) $step: complete, skipped" | tee -a "$LOG"; return 0; fi
+  local max_s; max_s=$(serve_s "$want")
   echo "$(date +%T) $step: $nm on $set ($want frames)" | tee -a "$LOG"
-  LLBIN=$llbin $PY tools/jetson/board_lock.py run --why "3.383.C: $nm on $set" -- \
+  echo "== $(date '+%F %T') $step" >> "$S/logs/$nm.$set.log"
+  LLBIN=$llbin MAX_S=$max_s $PY tools/jetson/board_lock.py run --max $((max_s + 1800)) --why "3.383.C: $nm on $set" -- \
     bash "$S/board_d.sh" "$nm" "$model" "$mmproj" -- --set "$set" --form box --coords "$coords" $extra \
-    > "$S/logs/$nm.$set.log" 2>&1
+    >> "$S/logs/$nm.$set.log" 2>&1
   local rc=$? got; got=$(cnt "$ans" "$set") || exit 3
   echo "$(date +%T) $step: rc=$rc, $got of $want rows" | tee -a "$LOG"
   [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $step" | tee -a "$LOG"; exit 3; }
@@ -82,9 +88,11 @@ step() {
       local have; have=$(cnt "$ans" T) || exit 3
       if [ "$have" -ge "$want" ]; then echo "$(date +%T) $1: complete, skipped" | tee -a "$LOG"; return 0; fi
       echo "$(date +%T) $1: ve.edge.board on T ($want frames)" | tee -a "$LOG"
-      VE=1 $PY tools/jetson/board_lock.py run --why "3.383.C: VE (Edge-LLM) on T" -- \
+      local max_s; max_s=$(serve_s "$want")
+      echo "== $(date '+%F %T') $1" >> "$S/logs/ve.edge.board.T.log"
+      VE=1 MAX_S=$max_s $PY tools/jetson/board_lock.py run --max $((max_s + 1800)) --why "3.383.C: VE (Edge-LLM) on T" -- \
         bash "$S/board_d.sh" ve.edge.board /home/picar/bench-378/ws91/q25VE/engines none -- \
-        --set T --form box --coords qwen25_pixels > "$S/logs/ve.edge.board.T.log" 2>&1
+        --set T --form box --coords qwen25_pixels >> "$S/logs/ve.edge.board.T.log" 2>&1
       local rc=$? got; got=$(cnt "$ans" T) || exit 3
       echo "$(date +%T) $1: rc=$rc, $got of $want rows" | tee -a "$LOG"
       [ "$rc" = 0 ] && [ "$got" -ge "$want" ] || { echo "$(date +%T) STOP at $1" | tee -a "$LOG"; exit 3; };;

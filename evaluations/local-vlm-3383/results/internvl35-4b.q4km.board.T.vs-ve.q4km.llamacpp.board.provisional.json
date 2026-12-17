@@ -284,21 +284,21 @@
    "visible": 478,
    "absent": 1484,
    "cand_gate": 0.5,
-   "ve_gate": 0.002370156941070085,
-   "fy_ve": 8,
+   "ve_gate": 0.5,
+   "fy_ve": 3,
    "fy_c": 45,
-   "recall_ve": 0.6192468619246861,
+   "recall_ve": 0.5,
    "recall_c": 0.9058577405857741,
    "noparse_c": 0,
    "noparse_ve": 468,
    "ci": {
     "fy_diff": [
-     12.0,
-     67.0
+     15.995000000000047,
+     76.0
     ],
     "recall_diff": [
-     0.07006337579617834,
-     0.529140696453673
+     0.14207534007673528,
+     0.7033497772644778
     ],
     "resamples": 10000,
     "no_visible": 0,
@@ -308,9 +308,9 @@
    "objects": {
     "a white phone charger cable": {
      "frames": 176,
-     "fy_ve": 3,
+     "fy_ve": 2,
      "fy_c": 12,
-     "tp_ve": 114,
+     "tp_ve": 106,
      "tp_c": 122,
      "visible": 124
     },
@@ -318,21 +318,21 @@
      "frames": 44,
      "fy_ve": 1,
      "fy_c": 1,
-     "tp_ve": 20,
+     "tp_ve": 17,
      "tp_c": 25,
      "visible": 25
     },
     "grey backpack": {
      "frames": 211,
-     "fy_ve": 2,
+     "fy_ve": 0,
      "fy_c": 18,
-     "tp_ve": 38,
+     "tp_ve": 6,
      "tp_c": 100,
      "visible": 101
     },
     "red backpack": {
      "frames": 640,
-     "fy_ve": 1,
+     "fy_ve": 0,
      "fy_c": 10,
      "tp_ve": 0,
      "tp_c": 0,
@@ -340,9 +340,9 @@
     },
     "woven laundry basket": {
      "frames": 891,
-     "fy_ve": 1,
+     "fy_ve": 0,
      "fy_c": 4,
-     "tp_ve": 124,
+     "tp_ve": 110,
      "tp_c": 186,
      "visible": 225
     }

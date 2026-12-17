@@ -526,3 +526,39 @@ def test_scaled_jpeg_keeps_aspect_and_leaves_small_frames(tmp_path):
     import io
     assert Image.open(io.BytesIO(R.scaled_jpeg(big, 640))).size == (640, 360)
     assert R.scaled_jpeg(small, 640) == small.read_bytes()
+
+
+def _runner():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("run3383b", Path(H.__file__).with_name("run.py"))
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    return R
+
+
+def test_a_stream_cut_before_its_decision_is_not_an_answer():
+    # llama-server stopped mid-reply: an early end read as score 0, a NO that
+    # a resume never asked again.
+    R, form = _runner(), F.FORMS["box"]
+    tok = {"token": "```", "logprob": 0.0, "top_logprobs": [{"token": "```", "logprob": 0.0}]}
+    line = b"data: " + json.dumps({"choices": [{"logprobs": {"content": [tok]}}]}).encode()
+    assert R.read_stream([line], form, True) == ([tok], False)
+    assert R.read_stream([], form, True) == ([], False)
+    assert R.read_stream([line, b"data: [DONE]\n"], form, True) == ([tok], True)
+
+
+def test_the_scorer_checks_ve_as_it_checks_the_candidate(tmp_path, monkeypatch):
+    S = importlib.import_module("score")
+    monkeypatch.setattr(S, "ANSWERS", tmp_path)
+    d = tmp_path / "ref.box.D.jsonl"
+    d.write_text("{}\n")
+    ch = {"form": "box", "gate": 0.1, "d_sha256": H.file_sha256(d)}
+    monkeypatch.setattr(H, "load_choice", lambda name: ch if name == "ref" else None)
+    assert S.frozen_for_t("ref", "ref") == (ch, None)
+    (tmp_path / "ref.t640.box.T.config.json").write_text(json.dumps({"choice": "ref"}))
+    assert S.frozen_for_t("ref.t640", "ref") == (ch, None)
+    (tmp_path / "ref.box.T.config.json").write_text(json.dumps({"choice": "other"}))
+    assert "asked at other's gate" in S.frozen_for_t("ref", "ref")[1]
+    d.write_text("changed\n")
+    assert "D's answers changed" in S.frozen_for_t("ref", "ref")[1]
+    assert "no frozen D choice" in S.frozen_for_t("gone", "gone")[1]
