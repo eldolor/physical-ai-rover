@@ -873,7 +873,7 @@ def run_scheduled(bucket: str) -> dict:
     if not bucket:
         raise RuntimeError("no walks bucket to keep")
     out = run(make_s3_client(), bucket)       # bounded: a hung read never outlasts the run (3.380.M)
-    (log.warning if out["errors"] or out["usage_errors"] else log.info)(
+    (log.warning if out.get("errors") or out.get("usage_errors") else log.info)(
         json.dumps({"fleet_retention": out}, sort_keys=True))
     return out
 
