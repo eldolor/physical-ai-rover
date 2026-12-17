@@ -50,6 +50,10 @@ Objects, beside the snapshots (`control/backup_routes.py`):
                                       it rewrites a pointer, and by a forget
                                       before its parts
     fleet/<rover>/retention.json      the last pass: date, counts, error
+    fleet/<rover>/usage.json          3.386: bytes stored a UTC day (60 days, each
+                                      day the most any listing showed), storage
+                                      now, current and noncurrent, by class, and
+                                      the last pass's named/unnamed split
 
 The schedule (an EventBridge Scheduler schedule against the walks Lambda,
 `cloudformation/serverless.yaml`) calls `run_scheduled()` every 6 hours; a
@@ -81,6 +85,8 @@ GRACE_DAYS = 7
 FORGET = "forget"
 ERASE = "erase"
 STATE = "retention.json"
+USAGE = "usage.json"           # 3.386: a rover's daily volume and storage, written by the pass
+USAGE_DAYS = 60                # days of volume kept in it; the console shows 30
 PAIRS_PER_OBJECT = 4000         # about 560 KB of JSON a forget object (review of J)
 FORGET_READ_LIMIT = 4 << 20     # a forget object read whole, with room to spare
 RUN_BUDGET_S = 600.0            # of the walks Lambda's 900 s
@@ -373,10 +379,13 @@ def _delete(client, bucket: str, objects: list) -> int:
     return n
 
 
-def _blob_versions(client, bucket: str, rover: str) -> dict:
+def _blob_versions(client, bucket: str, rover: str, rows: Optional[list] = None) -> dict:
     """sha -> {"latest": (is_marker, last_modified) or None, "ids": [version
     ids], "stored": the newest stored version's time or None} for every blob
-    key under the rover, every version and delete marker."""
+    key under the rover, every version and delete marker. When `rows` is a
+    list, every stored version (markers left out) is appended to it as
+    (sha, size, storage class, last_modified, is_latest): 3.386's usage
+    reads the same listing."""
     prefix = f"{rover_prefix(rover)}{br.BLOBS}/"
     out, km, vm = {}, None, None
     while True:
@@ -398,6 +407,9 @@ def _blob_versions(client, bucket: str, rover: str) -> dict:
                 if not marker and v.get("LastModified") is not None:
                     t = _ts(v["LastModified"])
                     e["stored"] = t if e["stored"] is None else max(e["stored"], t)
+                if not marker and rows is not None:
+                    rows.append((name, v.get("Size"), v.get("StorageClass"), v.get("LastModified"),
+                                 bool(v.get("IsLatest"))))
         if not page.get("IsTruncated"):
             return out
         km, vm = page.get("NextKeyMarker"), page.get("NextVersionIdMarker")
@@ -496,10 +508,14 @@ def _repoint(client, bucket, key, ptr, sha, gz, dropped, now, etag) -> dict:
 
 
 def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
-               deadline: Optional[float] = None) -> dict:
+               deadline: Optional[float] = None, usage: Optional[dict] = None) -> dict:
     """One rover's retention pass (the module docstring). Answers a report;
     `done` is False when `deadline` (time.monotonic) cut it short or a
-    manifest could not be read, and `error` says why."""
+    manifest could not be read, and `error` says why. When `usage` is a
+    dict, the pass leaves in it what 3.386's usage reads: `rows`, its blob
+    listing, once it has one; the blobs it `erased` and `marked` once each
+    delete is done; and, only when the pass is done, `referenced` (every
+    blob a kept snapshot names) and `newest_at`."""
     now = br.utc_now() if now is None else now
     today = today_of(now)
     rep = {"rover": rover, "date": today, "snapshots": 0, "kept": 0, "deleted": 0,
@@ -574,7 +590,11 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     forgot_at = {}
     for (_, sha), at in pairs.items():
         forgot_at[sha] = max(at, forgot_at.get(sha, at))
-    versions = _blob_versions(client, bucket, rover)   # 3: collect
+    if usage is None:                                  # 3: collect
+        versions = _blob_versions(client, bucket, rover)
+    else:
+        usage["rows"] = []                             # the listing, read again for 3.386's usage
+        versions = _blob_versions(client, bucket, rover, usage["rows"])
     kill, mark = [], []
     for sha, v in versions.items():
         if sha in referenced:
@@ -620,13 +640,19 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         rep["erased"] = rep["freed"] = 0
         return rep
     _delete(client, bucket, kill)
+    if usage is not None:                              # what is gone, whatever stops the pass later
+        usage["erased"] = erased
     _delete(client, bucket, mark)
+    if usage is not None:
+        usage["marked"] = {m["Key"].rsplit("/", 1)[-1] for m in mark}
     # A mark goes once a fresh read finds no version of its manifest: one
     # stored again mid-pass (the snapshot route) keeps its mark.
     done = [] if late() else [   # marks are harmless: out of time, the next pass clears them
         {"Key": k} for k in marks if (k.rsplit("/", 1)[-1] in erased or k.rsplit("/", 1)[-1] not in versions)
         and not _versions_of(client, bucket, br.blob_key(rover, k.rsplit("/", 1)[-1]))]
     _delete(client, bucket, done)
+    if usage is not None:
+        usage.update(referenced=referenced, newest_at=newest_at)
     rep["done"] = True
     return rep
 
@@ -639,6 +665,129 @@ def _save_state(client, bucket: str, rover: str, rep: dict, now: float) -> None:
                           ContentType="application/json")
     except Exception:                                  # noqa: BLE001 -- the next run passes it again
         pass
+
+
+# ---------- 3.386: what a rover stores, a day and in all ----------
+
+def _size(v) -> int:
+    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+
+
+def _tally(d: dict, key: str, size: int) -> None:
+    e = d.setdefault(key, {"bytes": 0, "blobs": 0})
+    e["bytes"] += size
+    e["blobs"] += 1
+
+
+def usage_from(rows: list, referenced: Optional[set] = None, newest_at: Optional[float] = None,
+               erased: Iterable = (), marked: Iterable = ()) -> tuple:
+    """(days, storage, split) from a blob listing's `rows` (`_blob_versions`).
+
+    days: UTC date of each stored version's LastModified -> {"bytes",
+    "blobs"}: what reached S3 that day. A blob is immutable and named by its
+    hash, so a stored version is one upload.
+
+    storage: {"current", "noncurrent"} -> {"bytes", "blobs"} and "classes":
+    storage class -> bytes, over every version the pass did not erase.
+    `marked` blobs are under a delete marker now, so noncurrent.
+
+    split: None without `referenced`; else {"named", "unnamed",
+    "unnamed_new"} of the current blobs, where unnamed_new is the unnamed
+    stored after the newest snapshot (the next one may name it)."""
+    erased, marked = set(erased), set(marked)
+    days, kinds, classes = {}, {}, {}
+    split = None if referenced is None else {"named": {"bytes": 0, "blobs": 0},
+                                             "unnamed": {"bytes": 0, "blobs": 0},
+                                             "unnamed_new": {"bytes": 0, "blobs": 0}}
+    for sha, size, cls, last_modified, latest in rows:
+        size = _size(size)
+        if last_modified is not None:
+            _tally(days, today_of(_ts(last_modified)), size)
+        if sha in erased:
+            continue                                   # gone, every version: no longer stored
+        cls = cls if isinstance(cls, str) and cls else "STANDARD"
+        classes[cls] = classes.get(cls, 0) + size
+        current = latest and sha not in marked
+        _tally(kinds, "current" if current else "noncurrent", size)
+        if current and split is not None:
+            if sha in referenced:
+                _tally(split, "named", size)
+            else:
+                _tally(split, "unnamed", size)
+                if newest_at is None or last_modified is None or _ts(last_modified) >= newest_at:
+                    _tally(split, "unnamed_new", size)
+    storage = {k: kinds.get(k, {"bytes": 0, "blobs": 0}) for k in ("current", "noncurrent")}
+    storage["classes"] = dict(sorted(classes.items()))
+    return days, storage, split
+
+
+def _day_row(v) -> Optional[dict]:
+    if not isinstance(v, dict):
+        return None
+    return {"bytes": _size(v.get("bytes")), "blobs": _size(v.get("blobs"))}
+
+
+def merge_usage(prev: Optional[dict], days: dict, storage: dict, split: Optional[dict],
+                now: float) -> dict:
+    """The usage object to store: each day the larger of what was stored
+    and what the listing shows, so a day outlives the blobs freed, erased
+    or expired since; the last `USAGE_DAYS` days kept; storage as listed;
+    the split new when given, else the stored one with its time."""
+    prev = prev if isinstance(prev, dict) else {}
+    old = prev.get("days") if isinstance(prev.get("days"), dict) else {}
+    today = dt.date.fromisoformat(today_of(now))
+    out_days = {}
+    for d in set(old) | set(days):
+        try:
+            age = (today - dt.date.fromisoformat(d)).days
+        except (TypeError, ValueError):
+            continue
+        if not DATE_RE.fullmatch(d) or age >= USAGE_DAYS:
+            continue
+        a, b = _day_row(old.get(d)), days.get(d)
+        rows = [r for r in (a, b) if r is not None]
+        out_days[d] = {"bytes": max(r["bytes"] for r in rows), "blobs": max(r["blobs"] for r in rows)}
+    if split is not None:
+        split_obj = dict(split, at=now)
+    else:
+        split_obj = prev.get("split") if isinstance(prev.get("split"), dict) else None
+    return {"at": now, "date": today_of(now), "days": dict(sorted(out_days.items())),
+            "storage": storage, "split": split_obj, "grace_days": GRACE_DAYS}
+
+
+def usage_key(rover: str) -> str:
+    return f"{rover_prefix(rover)}{USAGE}"
+
+
+def write_usage(client, bucket: str, rover: str, now: float, rows: list,
+                referenced: Optional[set] = None, newest_at: Optional[float] = None,
+                erased: Iterable = (), marked: Iterable = ()) -> dict:
+    """Merge a listing into the rover's `usage.json` and store it. A stored
+    usage that cannot be read is never written over (its days would be
+    lost): Unreadable."""
+    prev = _json(client, bucket, usage_key(rover))
+    days, storage, split = usage_from(rows, referenced, newest_at, erased, marked)
+    obj = merge_usage(prev, days, storage, split, now)
+    client.put_object(Bucket=bucket, Key=usage_key(rover),
+                      Body=json.dumps(obj, sort_keys=True).encode("utf-8"),
+                      ContentType="application/json")
+    return obj
+
+
+def refresh_usage(client, bucket: str, rover: str, now: float) -> dict:
+    """A listing of its own, for a rover the run did not pass: the days and
+    storage new, the split kept from the last pass."""
+    rows: list = []
+    _blob_versions(client, bucket, rover, rows)
+    return write_usage(client, bucket, rover, now, rows)
+
+
+def _usage_at(client, bucket: str, rover: str) -> float:
+    try:
+        at = (_json(client, bucket, usage_key(rover)) or {}).get("at")
+    except Unreadable:
+        return 0.0
+    return float(at) if isinstance(at, (int, float)) and not isinstance(at, bool) else 0.0
 
 
 # ---------- the fleet: the scheduled run ----------
@@ -657,12 +806,17 @@ def rovers(client, bucket: str) -> list:
 def run(client, bucket: str, now: Optional[float] = None,
         budget_s: float = RUN_BUDGET_S) -> dict:
     """Pass every rover not yet passed this service date, the longest
-    unpassed first, until `budget_s` runs out."""
+    unpassed first, until `budget_s` runs out. Each pass's blob listing
+    writes the rover's usage (3.386); with time left, every rover the run
+    did not pass gets its usage refreshed from a listing of its own, the
+    longest unrefreshed first. A usage that fails never touches retention:
+    it is named in `usage_errors`."""
     now = br.utc_now() if now is None else now
     today = today_of(now)
     deadline = time.monotonic() + budget_s
+    every = rovers(client, bucket)
     todo = []
-    for r in rovers(client, bucket):
+    for r in every:
         try:
             st = _json(client, bucket, f"{rover_prefix(r)}{STATE}") or {}
         except Unreadable:
@@ -671,13 +825,23 @@ def run(client, bucket: str, now: Optional[float] = None,
             at = st.get("at")
             todo.append((at if isinstance(at, (int, float)) else 0.0, r))
     todo.sort()
-    out = {"date": today, "passed": [], "errors": {}, "left": 0}
+    out = {"date": today, "passed": [], "errors": {}, "left": 0,
+           "usage": [], "usage_errors": {}, "usage_left": 0}
+
+    def _usage(r, fn):
+        try:
+            fn()
+            out["usage"].append(r)
+        except Exception as e:                         # noqa: BLE001 -- usage never stops retention
+            out["usage_errors"][r] = f"{type(e).__name__}: {e}"[:300]
+
     for i, (_, r) in enumerate(todo):
         if time.monotonic() > deadline:
             out["left"] = len(todo) - i
             break
+        usage: dict = {}
         try:
-            rep = pass_rover(client, bucket, r, now=now, deadline=deadline)
+            rep = pass_rover(client, bucket, r, now=now, deadline=deadline, usage=usage)
         except Exception as e:                         # noqa: BLE001 -- one rover never stops the rest
             rep = {"rover": r, "date": today, "done": False,
                    "error": f"{type(e).__name__}: {e}"[:300]}
@@ -686,6 +850,19 @@ def run(client, bucket: str, now: Optional[float] = None,
             out["passed"].append(r)
         else:
             out["errors"][r] = rep.get("error")
+        if usage.get("rows") is not None:
+            _usage(r, lambda: write_usage(client, bucket, r, now, usage["rows"], usage.get("referenced"),
+                                          usage.get("newest_at"), usage.get("erased", ()),
+                                          usage.get("marked", ())))
+    done = set(out["usage"]) | set(out["usage_errors"])
+    rest = [r for r in every if r not in done]
+    if rest and time.monotonic() <= deadline:
+        rest = sorted(rest, key=lambda r: (_usage_at(client, bucket, r), r))
+    for i, r in enumerate(rest):
+        if time.monotonic() > deadline:
+            out["usage_left"] = len(rest) - i
+            break
+        _usage(r, lambda: refresh_usage(client, bucket, r, now))
     return out
 
 
@@ -696,7 +873,8 @@ def run_scheduled(bucket: str) -> dict:
     if not bucket:
         raise RuntimeError("no walks bucket to keep")
     out = run(make_s3_client(), bucket)       # bounded: a hung read never outlasts the run (3.380.M)
-    (log.warning if out["errors"] else log.info)(json.dumps({"fleet_retention": out}, sort_keys=True))
+    (log.warning if out.get("errors") or out.get("usage_errors") else log.info)(
+        json.dumps({"fleet_retention": out}, sort_keys=True))
     return out
 
 

@@ -1161,6 +1161,15 @@ rules. Enrol makes a rover's token and shows it once; enrolling an active
 rover again, or revoking one, needs its id typed. Forget erases a file or a
 directory from every snapshot of the rover: it shows a dry run's count
 first and needs the rover and the path typed, and it cannot be undone.
+Under a rover's days, "Uploads and storage" shows what reached S3 each UTC
+day for the last 30 days, newest first, one bar a day scaled to the
+largest, so a day that sent far more than usual stands out; then what the
+rover holds in S3 now: the bytes its kept days name, the bytes none names
+(freed once 7 days old), the freed bytes S3 keeps 90 more days, and the
+bytes by storage class. The retention pass measures it every 6 hours. A
+picked day opens with "By root": each root's files and size that day and
+its change from the kept day before (files added, changed and removed, and
+the bytes).
 "Over time" draws one strip per metric chosen under Metrics (several at
 once, remembered in the browser), every strip over the same days, weeks
 or missions so a rise in one lines up with the others: a measurement as a

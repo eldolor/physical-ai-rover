@@ -3,8 +3,8 @@ scope: data-retention
 kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
 handoff: HANDOFF-2026-12-17-data-retention-orchestrator.md
-slots: 1 (the user, 2026-12-17: the Backups tab usage section)
-running: session_01JbXvZpD8afDo8toq9vRYJf (Opus, est 5 h, started 2026-12-17 00:54 UTC): new section backups-tab-usage. Also 3.380.E on the desktop (claim held): deployed and installed 2026-12-14; criterion 6 latency met, retention schedule met (5 runs, no errors); open: the hw-metrics re-send fix on plan/3.380-e (not on dev), clean daily volume (7), 24 h CPU/RSS (6), full-size restore (16), IfMatch, restore onto a new board via 3.385. Checklist queued in DESKTOP-QUEUE.md 2026-12-17
+slots: 0 (3.386 landed 2026-12-17; nothing else queued)
+running: none in the cloud (3.386's walks deploy queued for the desktop; the twin's sync after it). Also 3.380.E on the desktop (claim held): deployed and installed 2026-12-14; criterion 6 latency met, retention schedule met (5 runs, no errors); open: the hw-metrics re-send fix on plan/3.380-e (not on dev), clean daily volume (7), 24 h CPU/RSS (6), full-size restore (16), IfMatch, restore onto a new board via 3.385. Checklist queued in DESKTOP-QUEUE.md 2026-12-17
 paused: no (started by the user, 2026-12-13)
 updated: 2026-12-17
 ---
@@ -47,7 +47,7 @@ desktop scope; the deploys in it are asked of the user one by one.
 
 The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied into the section Log by I's worker): (a) close the pointer race before E: yes; (b) S3 client timeouts before E: yes; (c) the walks Lambda code-only deploy at E, once I, L and M are on dev with gates passed: yes, stop and ask if the change set holds anything but code; (d) both template changes at E (schedule and role, FleetAdminSecret, version erase on fleet/, Glacier IR rule): yes, change set's resource list in the report, the user sets the secret value; (e) the board install at E (enrol as `jetson`, uploader and unit, criteria 6, 7, 16; freeing stays off): yes, by a desktop session under the board lock.
 
-7. Running from 2026-12-17 (the user, 2026-12-17): a new section, "Backups tab: daily volume, S3 storage and per-root totals" (slug backups-tab-usage, category twin), worker session_01JbXvZpD8afDo8toq9vRYJf. Computed in the walks service (the retention pass's per-rover summary), not on the board: tools/jetson/backup.py stays untouched while the desktop holds claim/3.380.E. Its walks deploy and the twin's sync follow. The user's yes for the walks Lambda deploy came 2026-12-17 ~01:35 UTC (code only; the desktop runs it once 3.386 is on dev; the cloud IAM deploys the twin only). Section 3.386, branch `plan/3.386-backups-tab-usage`.
+7. Done 2026-12-17 (dev `04b3907df`; bars 1-9 met in the simulator; the walks deploy queued for the desktop ~03:00 UTC, the twin's sync after it): (the user, 2026-12-17) a new section, "Backups tab: daily volume, S3 storage and per-root totals" (slug backups-tab-usage, category twin), worker session_01JbXvZpD8afDo8toq9vRYJf. Computed in the walks service (the retention pass's per-rover summary), not on the board: tools/jetson/backup.py stays untouched while the desktop holds claim/3.380.E. Its walks deploy and the twin's sync follow. The user's yes for the walks Lambda deploy came 2026-12-17 ~01:35 UTC (code only; the desktop runs it once 3.386 is on dev; the cloud IAM deploys the twin only). Section 3.386, branch `plan/3.386-backups-tab-usage`.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and

@@ -8,6 +8,8 @@
  *   GET  /metrics/fleet/rovers               every rover and its backup status
  *   GET  /metrics/fleet/snapshots?rover=     a rover's kept days, oldest first
  *   GET  /metrics/fleet/snapshot-files?...   a day's files, paged
+ *   GET  /metrics/fleet/usage?rover=         its daily volume and storage (3.386)
+ *   GET  /metrics/fleet/snapshot-summary?... a day's totals by root, and the change (3.386)
  *   POST /metrics/fleet/enrol                a new token, shown once
  *   POST /metrics/fleet/revoke               after the rover id is typed
  *   POST /metrics/fleet/forget               a dry run, then the typed `<rover> <path>`
@@ -40,7 +42,8 @@
   var days = null;                   // its snapshot list
   var day = null;                    // the picked day's snapshot entry
   var files = { offset: 0, next: null, sha: null, prefix: "", archived: false };
-  var seq = { days: 0, files: 0 };   // a newer read makes an older answer stale
+  var seq = { days: 0, files: 0, usage: 0, roots: 0 };   // a newer read makes an older answer stale
+  var VOLUME_DAYS = 30;              // days of upload volume shown (the pass keeps 60)
 
   // ---------- small helpers ----------
 
@@ -374,6 +377,7 @@
     box.textContent = "";
     box.appendChild(el("p", "empty", "Loading…"));
     var mine = ++seq.days;
+    loadUsage(id);
     try {
       var data = await api("GET", "/metrics/fleet/snapshots?" + q({ rover: id }));
       if (mine !== seq.days) return;
@@ -418,6 +422,147 @@
     box.appendChild(list);
   }
 
+  // ---------- 3.386: a rover's upload volume and storage ----------
+
+  async function loadUsage(id) {
+    var box = $("bk-usage");
+    box.textContent = "";
+    box.appendChild(el("p", "empty", "Loading…"));
+    var mine = ++seq.usage;
+    try {
+      var data = await api("GET", "/metrics/fleet/usage?" + q({ rover: id }));
+      if (mine !== seq.usage) return;
+      renderUsage(data.usage);
+    } catch (e) {
+      if (mine !== seq.usage) return;
+      box.textContent = "";
+      box.appendChild(el("p", "empty", "Could not read the usage: " + e.message));
+    }
+  }
+
+  function num(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : 0; }
+  function part(o) { return o && typeof o === "object" ? o : {}; }
+
+  var CLASS_NAMES = { STANDARD: "S3 Standard", STANDARD_IA: "S3 Standard-IA",
+                      GLACIER_IR: "Glacier Instant Retrieval" };
+
+  // The last VOLUME_DAYS UTC dates ending with `last` (YYYY-MM-DD), newest first.
+  function lastDates(last) {
+    var t = Date.parse(last + "T00:00:00Z");
+    if (!isFinite(t)) return [];
+    var out = [];
+    for (var i = 0; i < VOLUME_DAYS; i++) out.push(new Date(t - i * 86400000).toISOString().slice(0, 10));
+    return out;
+  }
+
+  function renderUsage(u) {
+    var box = $("bk-usage");
+    box.textContent = "";
+    if (!u || typeof u !== "object") {
+      box.appendChild(el("p", "empty", "Not measured yet: the retention pass writes it every 6 hours."));
+      return;
+    }
+    var st = part(u.storage), sp = u.split && typeof u.split === "object" ? u.split : null;
+    var kv = el("div", "bk-usage-kv");
+    var cur = part(st.current), old = part(st.noncurrent);
+    line(kv, "In S3 now", bytes(num(cur.bytes)) + " in " + count(num(cur.blobs), "blob", "blobs"));
+    if (sp) {
+      var named = part(sp.named), un = part(sp.unnamed), fresh = part(sp.unnamed_new);
+      line(kv, "Named by kept days", bytes(num(named.bytes)) + " (" + count(num(named.blobs), "blob", "blobs") + ")");
+      line(kv, "Not named", bytes(num(un.bytes)) + " (" + count(num(un.blobs), "blob", "blobs") + "), "
+        + bytes(num(fresh.bytes)) + " of it sent since the newest day; the rest is freed once "
+        + num(u.grace_days) + " days old");
+    }
+    line(kv, "Freed, kept 90 days", bytes(num(old.bytes)) + " (" + count(num(old.blobs), "version", "versions") + ")");
+    var classes = part(st.classes);
+    Object.keys(classes).sort().forEach(function (c) {
+      line(kv, CLASS_NAMES[c] || c, bytes(num(classes[c])));
+    });
+    line(kv, "Measured", when(u.at) + (sp ? "; named and not named as of " + when(sp.at) : ""));
+    box.appendChild(kv);
+
+    var daysObj = part(u.days);
+    var dates = lastDates(u.date);
+    var max = 0;
+    dates.forEach(function (d) { max = Math.max(max, num(part(daysObj[d]).bytes)); });
+    var total = 0;
+    var list = el("ul", "bk-vols");
+    list.setAttribute("aria-label", "Bytes stored in S3 a day, newest first");
+    dates.forEach(function (d) {
+      var row = part(daysObj[d]), b = num(row.bytes);
+      total += b;
+      var li = el("li", "bk-vol" + (max > 0 && b === max ? " bk-vol-max" : ""));
+      li.dataset.date = d;
+      li.title = d + (d === u.date ? " (so far)" : "") + ": " + bytes(b) + " in "
+        + count(num(row.blobs), "blob", "blobs");
+      li.appendChild(el("span", "bk-vol-date", d.slice(5) + (d === u.date ? " now" : "")));
+      var track = el("span", "bk-vol-track");
+      var bar = el("span", "bk-vol-bar");
+      bar.style.width = (max > 0 ? Math.max(b > 0 ? 1 : 0, Math.round(1000 * b / max) / 10) : 0) + "%";
+      track.appendChild(bar);
+      li.appendChild(track);
+      li.appendChild(el("span", "bk-vol-bytes", bytes(b)));
+      list.appendChild(li);
+    });
+    box.appendChild(el("p", "stats", "Stored the last " + VOLUME_DAYS + " days: " + bytes(total)
+      + (max > 0 ? "; the most in a day " + bytes(max) : "") + "."));
+    box.appendChild(list);
+  }
+
+  // ---------- 3.386: a day's totals by root ----------
+
+  async function loadRoots(date) {
+    var box = $("bk-roots");
+    box.textContent = "";
+    $("bk-roots-stats").textContent = "";
+    box.appendChild(el("p", "empty", "Loading…"));
+    var mine = ++seq.roots;
+    try {
+      var data = await api("GET", "/metrics/fleet/snapshot-summary?" + q({ rover: rover, date: date }));
+      if (mine !== seq.roots) return;
+      renderRoots(data);
+    } catch (e) {
+      if (mine !== seq.roots) return;
+      box.textContent = "";
+      box.appendChild(el("p", "empty", "Could not read the totals: " + e.message));
+    }
+  }
+
+  function signed(n) { return (n < 0 ? "-" : "+") + bytes(Math.abs(n)); }
+
+  function change(r) {
+    if (r.added == null) return null;
+    return r.added + " added, " + r.changed + " changed, " + r.removed + " removed, "
+      + signed(num(r.bytes) - num(r.bytes_before));
+  }
+
+  function rootRow(r, name, cls) {
+    var li = el("li", "bk-root" + (cls ? " " + cls : ""));
+    li.dataset.root = name;
+    li.appendChild(el("span", "bk-root-name", name));
+    li.appendChild(el("span", "bk-root-meta", count(r.files, "file", "files") + ", " + bytes(r.bytes)
+      + (r.archived ? ", " + r.archived + " archived" : "")));
+    var c = change(r);
+    if (c) li.appendChild(el("span", "bk-root-change", c));
+    return li;
+  }
+
+  function renderRoots(data) {
+    var box = $("bk-roots");
+    box.textContent = "";
+    var prev = data.previous;
+    $("bk-roots-stats").textContent = prev
+      ? (data.previous_error ? "The day before (" + prev.date + ") could not be read: " + data.previous_error
+                             : "Change against " + prev.date + ", the kept day before.")
+      : "The first kept day: nothing to compare.";
+    var roots = Array.isArray(data.roots) ? data.roots : [];
+    if (!roots.length) { box.appendChild(el("p", "empty", "No files that day.")); return; }
+    var list = el("ul", "bk-roots");
+    roots.forEach(function (r) { list.appendChild(rootRow(r, String(r.root))); });
+    if (roots.length > 1) list.appendChild(rootRow(part(data.total), "all", "bk-root-total"));
+    box.appendChild(list);
+  }
+
   // ---------- a day: its restore command and its files ----------
 
   function pickDay(s) {
@@ -427,6 +572,7 @@
     $("bk-day-title").textContent = rover + ", " + s.date;
     $("bk-forget-status").textContent = "";
     renderCommand();
+    loadRoots(s.date);
     loadFiles(true);
   }
 

@@ -32,7 +32,7 @@ excludes and is excluded.
     python tools/desktop_lock.py shared --why "3.125 sweep" -- <command...>
     python tools/desktop_lock.py exclusive --why "3.126 live run" -- <command...>
 
-3.326: the fast tier also takes one of two suite slots (`suite_slot()`)
+3.326: the fast tier also takes the one suite slot (`suite_slot()`)
 and waits for 6 GB of free memory; every command this tool runs, and every
 pytest `plan_section.py` starts, runs in a systemd user scope of its own
 (`own_scope()`) with `oom_score_adj` 1000, so when memory runs out the
@@ -432,11 +432,13 @@ def step_aside(out=None) -> bool:
 #
 # On 2026-12-02 four fast tiers ran together (shared holds have no count),
 # filled 15 GB of RAM and 4 GB of swap, and the kernel killed the Claude
-# app the sessions run in. A fast tier now takes one of SUITE_SLOTS slots
+# app the sessions run in. On 2026-12-16 two fast tiers beside several open
+# sessions filled swap again, and systemd-oomd killed the GNOME session.
+# A fast tier now takes one of SUITE_SLOTS slots
 # and waits for SUITE_MIN_FREE_MB of free memory, and test runs start
 # with the highest OOM score, so the kernel kills them first.
 
-SUITE_SLOTS = 2                 # two fast tiers fill 12 cores (6 workers each)
+SUITE_SLOTS = 1                 # was 2 until 2026-12-17 (the user)
 # A fast tier took 2.3-3.5 GB on 2026-12-02: room for one more, and margin.
 SUITE_MIN_FREE_MB = 6144
 SUITE_FLOOR_SHARE = 0.4         # of total RAM: 6.1 GB on the desktop, 3.1 GB on the Jetson
@@ -564,7 +566,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                 break
             if fd is None:
                 if not told:
-                    print(f"{SLOT_WAIT_LINE} ({n} fast tiers at most, 3.326)", file=out, flush=True)
+                    print(f"{SLOT_WAIT_LINE} (at most {n} at once, 3.326)", file=out, flush=True)
                     told = True
                 time.sleep(poll_s)
         floor = mem_floor_mb()

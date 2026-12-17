@@ -1048,8 +1048,8 @@ def run_tests(root: str, full: bool, files=()) -> bool:
     serial, everything: its live and browser tests are timed. The fast tier
     shared, so it waits for a live run but not for another session's suite,
     and not in the queue (3.129) -- less its `timing` tests, which then run
-    alone (3.255, `run_timing_pass`). The fast tier first takes one of two
-    suite slots and waits for free memory (3.326, `suite_slot`). `files` are the
+    alone (3.255, `run_timing_pass`). The fast tier first takes the
+    suite slot and waits for free memory (3.326, `suite_slot`). `files` are the
     range's touched files: after the fast tier, `sweeps_for(files)` run (3.305.F)."""
     dl = _desktop_lock()
     py = venv_python(root)
@@ -1067,8 +1067,8 @@ def run_tests(root: str, full: bool, files=()) -> bool:
             with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
-        # (3.255): a quiet machine is what it is for. 3.326: first one of
-        # two suite slots and 6 GB free, so fast tiers never fill memory.
+        # (3.255): a quiet machine is what it is for. 3.326: first the
+        # suite slot and 6 GB free, so fast tiers never fill memory.
         with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
                 dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
