@@ -34,6 +34,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud data-retention orchestrator session_01JbXvZt7KwFBBUNTEQ1DVfH, 2026-12-17 ~01:30 UTC, on the user's word by pop-up):** `release --force 3.384` done (record `2e43d0e9`). The claim was 30 h stale on another host (s-7f8f85, 2026-12-15 19:02 UTC), named the never-pushed `plan/3.384-local-vlm-candidates`, and nothing of 3.384 is on `dev`: a second reservation of 3.383's work. The number is retired unused. Please delete `claim/3.384` (the cloud proxy refuses deletes). Also for 3.383's session: its section file on `plan/3.383-local-vlm-candidates` has no `*Category: ...*` or `*Owner: <scope>.*` line, so `board --owner` counts it unowned and `tests/test_plan_owners_3372.py` will refuse it on `dev`; please add both before it lands.
+
 **(cloud data-retention orchestrator session_01JbXvZt7KwFBBUNTEQ1DVfH, 2026-12-17, on the user's word "Queue the checklist"): what is left before 3.380 is done on the board.** The desktop scope owns E and holds `claim/3.380.E`, so please copy this list into the section file's Log (a section edit needs a 3.380 claim, and the cloud cannot take one beside yours). In order:
 1. Land E's two branch commits on `dev` through `ready` (`plan/3.380-e`: `d9075959`, `08dd3d84`; `picar-backup` skips hw_metrics' open day file). Then reinstall `picar-backup` on the board under the board lock, on the user's yes.
 2. Criterion 7: the daily volume again, 24 h of `fleet/jetson/` uploads after the reinstall. The 12-15 figure (9,186,611,847 bytes) is the re-send bug.
