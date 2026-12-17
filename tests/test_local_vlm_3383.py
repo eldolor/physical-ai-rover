@@ -528,18 +528,20 @@ def test_scaled_jpeg_keeps_aspect_and_leaves_small_frames(tmp_path):
     assert R.scaled_jpeg(small, 640) == small.read_bytes()
 
 
-def _runner():
+def _script(name):
+    """This folder's `name`.py under its own module name: other evaluations
+    have a `run` and a `score` too, and the suite may have loaded one."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("run3383b", Path(H.__file__).with_name("run.py"))
-    R = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(R)
-    return R
+    spec = importlib.util.spec_from_file_location(f"{name}_3383", HERE / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def test_a_stream_cut_before_its_decision_is_not_an_answer():
     # llama-server stopped mid-reply: an early end read as score 0, a NO that
     # a resume never asked again.
-    R, form = _runner(), F.FORMS["box"]
+    R, form = _script("run"), F.FORMS["box"]
     tok = {"token": "```", "logprob": 0.0, "top_logprobs": [{"token": "```", "logprob": 0.0}]}
     line = b"data: " + json.dumps({"choices": [{"logprobs": {"content": [tok]}}]}).encode()
     assert R.read_stream([line], form, True) == ([tok], False)
@@ -548,7 +550,7 @@ def test_a_stream_cut_before_its_decision_is_not_an_answer():
 
 
 def test_the_scorer_checks_ve_as_it_checks_the_candidate(tmp_path, monkeypatch):
-    S = importlib.import_module("score")
+    S = _script("score")
     monkeypatch.setattr(S, "ANSWERS", tmp_path)
     d = tmp_path / "ref.box.D.jsonl"
     d.write_text("{}\n")
