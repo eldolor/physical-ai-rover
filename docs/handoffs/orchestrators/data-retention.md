@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (lineage 4 of 8)
 handoff: HANDOFF-2026-12-14c-data-retention-orchestrator.md
 slots: 0 (queue done; E is the desktop's)
-running: none; 3.380.E on the desktop: steps 1-4 (E's 1-7) deployed and the board installed 2026-12-14; criterion 6 latency and 16 (12-14 snapshot) met; 24 h CPU/RSS, criterion 7's daily volume and the full restore owed 2026-12-15 after ~22:10 UTC (desktop.md). Twin synced from a03935803 2026-12-14 ~21:50 UTC
+running: none; 3.380.E on the desktop (claim held): deployed and installed 2026-12-14; criterion 6 latency met, retention schedule met (5 runs, no errors); open: the hw-metrics re-send fix on plan/3.380-e (not on dev), clean daily volume (7), 24 h CPU/RSS (6), full-size restore (16), IfMatch, restore onto a new board via 3.385. Checklist queued in DESKTOP-QUEUE.md 2026-12-17
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 # data-retention
