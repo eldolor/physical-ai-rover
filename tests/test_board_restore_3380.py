@@ -891,7 +891,7 @@ def test_the_installed_unit_gives_the_roots_with_the_map_volume_translated(tmp_p
         "[Service]\nEnvironment=BACKUP_ROOTS=frame-log=/home/picar/frames%%x\n")
     u = rs.unit_settings(str(unit))
     assert u["roots"] == ["recordings=/home/picar/vision-picar-service/recordings",
-                          "hw-metrics=/home/picar/hw-metrics", "logs=/home/picar/log-archive:dotfiles",
+                          "hw-metrics=/home/picar/hw-metrics:skip=*.jsonl,skip=latest.json", "logs=/home/picar/log-archive:dotfiles",
                           "maps=/var/lib/docker/volumes/picar-maps/_data",
                           "config=/etc/systemd/system:only=picar-*,nosecrets",
                           "frame-log=/home/picar/frames%x"]
@@ -1095,6 +1095,31 @@ def test_a_file_the_uploader_refuses_is_no_extra_and_stays(tmp_path, cloud):
     assert rs.main(args) == rs.OK
     with open(os.path.join(base, "systemd", "picar-ngrok.service.d", "token.conf"), "rb") as f:
         assert b"NGROK_AUTHTOKEN" in f.read()
+    assert not aside_files(base)
+
+
+def test_a_snapshot_naming_a_skipped_file_never_writes_over_the_live_one(tmp_path, cloud, capsys):
+    """3.380.E: snapshots before `skip=` name hw_metrics' open day file. A
+    restore in place leaves the board's live copy alone, and never moves it
+    aside as an extra."""
+    base = str(tmp_path / "board")
+    t = int((time.time() - 3600) * 1e9)
+    put(os.path.join(base, "hw", "hw-1.jsonl"), b"old day\n", t)
+    put(os.path.join(base, "hw", "hw-0.jsonl.gz"), b"closed", t)
+    backup(base, cloud, rs_=[bk.Root(f"hw-metrics={base}/hw")]).ledger.db.close()
+    _, man = cloud.manifest()
+    assert "hw-metrics/hw-1.jsonl" in man
+    put(os.path.join(base, "hw", "hw-1.jsonl"), b"old day\nlive rows since\n", int(time.time() * 1e9))
+    os.remove(os.path.join(base, "hw", "hw-0.jsonl.gz"))
+    args = ["--api", cloud.api, "--state", os.path.join(base, "state"), "--no-service-check", "--unit", "/x",
+            "--rover-token", token_file(tmp_path, cloud.token),
+            "--root", f"hw-metrics={base}/hw:skip=*.jsonl,skip=latest.json"]
+    assert rs.main(args) == rs.PARTIAL                       # done, the open file skipped by the rule
+    assert "a name the root skips" in capsys.readouterr().out
+    with open(os.path.join(base, "hw", "hw-1.jsonl"), "rb") as f:
+        assert f.read() == b"old day\nlive rows since\n"
+    with open(os.path.join(base, "hw", "hw-0.jsonl.gz"), "rb") as f:
+        assert f.read() == b"closed"
     assert not aside_files(base)
 
 

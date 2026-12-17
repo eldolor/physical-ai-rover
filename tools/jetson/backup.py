@@ -188,7 +188,10 @@ class PutRefused(Transport):
 class Root:
     """A directory to back up, its label (the first segment of every remote
     path) and its options: `dotfiles` keeps dot-files (`_` replaces the dot),
-    `only=GLOB` keeps only top-level names matching GLOB, `nosecrets` refuses
+    `only=GLOB` keeps only top-level names matching GLOB, `skip=GLOB`
+    (repeatable) leaves out top-level names matching GLOB (3.380.E: a file
+    appended all day, such as hw_metrics' open `hw-<date>.jsonl`, would be
+    sent whole again after every 30 s pause), `nosecrets` refuses
     a file whose text assigns a secret-looking variable, and `free` (the
     whole root) or `free=GLOB` (top-level names matching GLOB, repeatable)
     lets the board delete a stored file after FREE_AFTER_S (3.380.F). A
@@ -198,12 +201,13 @@ class Root:
         label, _, rest = spec.partition("=")
         path, _, opts = rest.partition(":")
         if not SEGMENT_RE.fullmatch(label) or not path or ".." in label or SECRET_RE.search(label):
-            raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free[=GLOB]], got {spec!r}")
+            raise ValueError(f"--root wants LABEL=PATH[:dotfiles,only=GLOB,skip=GLOB,nosecrets,free[=GLOB]], got {spec!r}")
         self.label = label
         self.path = os.path.abspath(os.path.expanduser(path))
         self.dotfiles = self.nosecrets = self.free = False
         self.only: Optional[str] = None
         self.free_globs: list = []
+        self.skip_globs: list = []
         for opt in filter(None, opts.split(",")):
             if opt == "dotfiles":
                 self.dotfiles = True
@@ -211,6 +215,10 @@ class Root:
                 self.nosecrets = True
             elif opt.startswith("only=") and len(opt) > 5:
                 self.only = opt[5:]
+            elif opt.startswith("skip=") and len(opt) > 5:
+                if opt[5:].strip("*") == "":
+                    raise ValueError(f"--root {label}: skip={opt[5:]} would leave out the whole root")
+                self.skip_globs.append(opt[5:])
             elif opt == "free":
                 self.free = True
             elif opt.startswith("free=") and len(opt) > 5:
@@ -234,6 +242,10 @@ class Root:
         if self.free:
             return True
         return any(fnmatch.fnmatchcase(top, g) for g in self.free_globs)
+
+    def skips(self, top: str) -> bool:
+        """Is this top-level name left out (`skip=GLOB`)?"""
+        return any(fnmatch.fnmatchcase(top, g) for g in self.skip_globs)
 
     def never_frees(self, top: str) -> bool:
         """A top-level name holding state the board reads back (NEVER_FREE)."""
@@ -270,6 +282,8 @@ def walk(root: Root, unreadable: Optional[set] = None) -> Iterator[tuple[str, st
         top = local == root.path
         for e in entries:
             if top and root.only and not fnmatch.fnmatchcase(e.name, root.only):
+                continue
+            if top and root.skips(e.name):
                 continue
             try:
                 st = e.stat(follow_symlinks=False)
@@ -1212,7 +1226,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--board", default="jetson", help="a label for status.json; the rover is the token's")
     ap.add_argument("--root", action="append", default=[],
-                    help="LABEL=PATH[:dotfiles,only=GLOB,nosecrets,free,free=GLOB], repeatable")
+                    help="LABEL=PATH[:dotfiles,only=GLOB,skip=GLOB,nosecrets,free,free=GLOB], repeatable")
     ap.add_argument("--state", default="~/board-backup")
     ap.add_argument("--api", help="the walks API's board-backup base URL")
     # A unit installed before 3.380.H still passes these: accepted, so a

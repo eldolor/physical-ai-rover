@@ -20,7 +20,7 @@ BindReadOnlyPaths=-/var/lib/docker/volumes/picar-maps/_data:/srv/picar-maps
 # install_services.sh adds `--root frame-log=<dir>` here when picar-stack sets
 # ROBOT_FRAME_LOG (a drop-in, frame-log.conf).
 Environment=BACKUP_ROOTS=
-ExecStart=/usr/bin/python3 -m tools.jetson.backup --board jetson --state /home/picar/board-backup --root recordings=/home/picar/vision-picar-service/recordings --root hw-metrics=/home/picar/hw-metrics --root logs=/home/picar/log-archive:dotfiles --root maps=/srv/picar-maps --root config=/etc/systemd/system:only=picar-*,nosecrets --api https://d114x92g7i4syl.cloudfront.net/metrics/board-backup --rover-token /home/picar/.vision-picar-rover-token --worktree /home/picar/vision-picar-service
+ExecStart=/usr/bin/python3 -m tools.jetson.backup --board jetson --state /home/picar/board-backup --root recordings=/home/picar/vision-picar-service/recordings --root hw-metrics=/home/picar/hw-metrics:skip=*.jsonl,skip=latest.json --root logs=/home/picar/log-archive:dotfiles --root maps=/srv/picar-maps --root config=/etc/systemd/system:only=picar-*,nosecrets --api https://d114x92g7i4syl.cloudfront.net/metrics/board-backup --rover-token /home/picar/.vision-picar-rover-token --worktree /home/picar/vision-picar-service
 Restart=always
 RestartSec=10
 Nice=15
