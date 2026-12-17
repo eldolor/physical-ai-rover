@@ -38,12 +38,15 @@
 #   NVIDIA ran on JetPack 7.2 there. It warns that compute capability 8.7 is
 #   not in its list and runs on its sm_80 kernels. The wheels bring their own
 #   CUDA libraries, so no libcusolver package.
-# * numpy<2 stays, so opencv and ultralytics resolve as they do on JetPack 6.
+# * numpy<2 stays, so opencv resolves to 4.11 as it does on JetPack 6, and
+#   ultralytics, open_clip and transformers are held at the versions the 6.2.1
+#   board ran (read 2026-12-17): criterion 6 compares JetPacks, not libraries.
 # Override with JP7_TORCH / JP7_VISION to try another pair.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 NUMPY="numpy<2"
+CONSTRAINTS="${SETUP_CONSTRAINTS:-/tmp/jetson-constraints.txt}"   # the suite points it at a stand-in
 
 say() { printf '\n== %s\n' "$*"; }
 die() { printf '\nSTOP: %s\n' "$*" >&2; exit 1; }
@@ -61,12 +64,14 @@ case "$L4T" in
     JETPACK=6; PYTHON=python3.10
     INDEX="https://pypi.jetson-ai-lab.io/jp6/cu126"
     TORCH="torch==2.8.0"; VISION="torchvision==0.23.0"
-    APT="python3.10-venv python3-pip git curl libopenblas-dev libcusolver-12-6 libcusolver-dev-12-6" ;;
+    APT="python3.10-venv python3-pip git curl libopenblas-dev libcusolver-12-6 libcusolver-dev-12-6"
+    HELD="" ;;
   39.2.1)
     JETPACK=7; PYTHON=python3.12
     INDEX="https://download.pytorch.org/whl/cu132"
     TORCH="${JP7_TORCH:-torch==2.12.0+cu132}"; VISION="${JP7_VISION:-torchvision==0.27.0+cu132}"
-    APT="python3.12-venv python3-pip git curl libopenblas-dev" ;;
+    APT="python3.12-venv python3-pip git curl libopenblas-dev"
+    HELD="ultralytics==8.4.173 open_clip_torch==3.3.0 transformers==5.18.0" ;;
   39.2.*)
     die "L4T $L4T: 3.385 runs on 39.2.1 (JetPack 7.2.1) only; 39.2.2 ships TensorRT 11, which Edge-LLM does not support on Orin" ;;
   *)
@@ -105,10 +110,11 @@ print("torch", torch.__version__, "on", torch.cuda.get_device_name(0), "-- OK")
 EOF
 
 say "project requirements (torch pinned so pip cannot replace it with a CPU build)"
-printf '%s\n%s\n%s\n' "$TORCH" "$VISION" "$NUMPY" > /tmp/jetson-constraints.txt
-pip install -q -r requirements.txt numpy pytest -c /tmp/jetson-constraints.txt \
+# shellcheck disable=SC2086
+printf '%s\n' "$TORCH" "$VISION" "$NUMPY" $HELD > "$CONSTRAINTS"
+pip install -q -r requirements.txt numpy pytest -c "$CONSTRAINTS" \
     --extra-index-url "$INDEX"
-pip install -q -r requirements-perception.txt -c /tmp/jetson-constraints.txt \
+pip install -q -r requirements-perception.txt -c "$CONSTRAINTS" \
     --extra-index-url "$INDEX"
 python -c "import torch; assert torch.cuda.is_available(), 'a requirement replaced torch with a CPU build'"
 python -c "import numpy; assert numpy.__version__.startswith('1.'), f'numpy {numpy.__version__}: torch here needs numpy<2'"

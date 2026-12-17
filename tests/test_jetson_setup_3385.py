@@ -54,7 +54,8 @@ def _run(tmp_path, release, venv_python=None, env=None):
         (repo / ".venv" / "version").write_text(venv_python + "\n")
     r = subprocess.run([shutil.which("bash"), str(SCRIPT)], cwd=repo, capture_output=True, text=True,
                        timeout=60, env={"PATH": f"{bin_}:/usr/bin:/bin", "HOME": str(tmp_path),
-                                        "NV_TEGRA_RELEASE": str(tmp_path / "release"), **(env or {})})
+                                        "NV_TEGRA_RELEASE": str(tmp_path / "release"),
+                                        "SETUP_CONSTRAINTS": str(tmp_path / "constraints.txt"), **(env or {})})
     return r, log.read_text().splitlines()
 
 
@@ -72,6 +73,8 @@ def test_jetpack_6_installs_what_it_always_did(tmp_path):
     assert ("pip install -q torch==2.8.0 torchvision==0.23.0 numpy<2 "
             "--index-url https://pypi.jetson-ai-lab.io/jp6/cu126") in log
     assert not [line for line in log if "preferences.d" in line]
+    assert (tmp_path / "constraints.txt").read_text().split() == [
+        "torch==2.8.0", "torchvision==0.23.0", "numpy<2"]
 
 
 def test_jetpack_7_2_1_pins_apt_before_anything_is_installed(tmp_path):
@@ -84,7 +87,10 @@ def test_jetpack_7_2_1_pins_apt_before_anything_is_installed(tmp_path):
     assert ("pip install -q torch==2.12.0+cu132 torchvision==0.27.0+cu132 numpy<2 "
             "--index-url https://download.pytorch.org/whl/cu132") in log
     later = [line for line in log if line.startswith("pip install -q -r")]
-    assert len(later) == 2 and all("-c /tmp/jetson-constraints.txt" in line and "cu132" in line for line in later)
+    assert len(later) == 2 and all(f"-c {tmp_path}/constraints.txt" in line and "cu132" in line for line in later)
+    assert (tmp_path / "constraints.txt").read_text().split() == [
+        "torch==2.12.0+cu132", "torchvision==0.27.0+cu132", "numpy<2",
+        "ultralytics==8.4.173", "open_clip_torch==3.3.0", "transformers==5.18.0"]
     assert not [line for line in log if "jp6" in line or "cusolver-12" in line or "python3.10" in line]
 
 
@@ -134,9 +140,14 @@ def test_the_pin_holds_every_release_that_must_not_move():
 
 @pytest.mark.skipif(not os.access("/usr/bin/apt-cache", os.X_OK), reason="no apt here")
 def test_apt_itself_reads_the_pin(tmp_path):
-    parts = tmp_path / "prefs"
+    """With no sources and no other preferences: this machine's own apt setup
+    may warn about itself, and that is not the pin's fault."""
+    parts, empty = tmp_path / "prefs", tmp_path / "empty"
     parts.mkdir()
+    empty.mkdir()
     shutil.copy(PREF, parts / PREF.name)
-    r = subprocess.run(["apt-cache", "-o", f"Dir::Etc::PreferencesParts={parts}", "policy"],
+    r = subprocess.run(["apt-cache", "-o", f"Dir::Etc::PreferencesParts={parts}",
+                        "-o", "Dir::Etc::Preferences=/dev/null", "-o", "Dir::Etc::SourceList=/dev/null",
+                        "-o", f"Dir::Etc::SourceParts={empty}", "policy"],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and not re.search(r"^[EW]:", r.stderr, re.M), r.stderr

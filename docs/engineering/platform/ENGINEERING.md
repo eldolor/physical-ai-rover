@@ -57,7 +57,7 @@ specified by the motor-board domain (docs/engineering/motor-board/ENGINEERING.md
 | File | What it does |
 |---|---|
 | `tools/jetson/README.md` | The bring-up procedure for 3.33, with every command. **Canonical**: Procedures below links to it and adds only expected outputs and pass rules |
-| `tools/jetson/setup.sh` | Run on the Jetson: checks L4T R36, prints the power mode, installs the Python 3.10 venv, the CUDA torch and the project requirements pinned against torch, pins `numpy<2` (the Jetson AI Lab torch wheel is built against NumPy 1.x), then runs the shipped pipeline once and ASSERTS that it ran (not `unavailable`) with both the detector and CLIP on `cuda` [built, run on the board 2026-10-04] |
+| `tools/jetson/setup.sh` | Run on the Jetson: reads the L4T release and takes one of two paths, or stops. On R36 (JetPack 6.x): the Python 3.10 venv, the Jetson AI Lab CUDA torch, `numpy<2` (that torch wheel is built against NumPy 1.x) [built, run on the board 2026-10-04]. On 39.2.1 (JetPack 7.2.1, 3.385.C): first pins apt with `tools/jetson/apt/picar-jetpack-7.2.1.pref`, because NVIDIA serves 7.2.2 and its TensorRT 11 from the same suite; then a Python 3.12 venv, upstream `cu132` torch, and ultralytics, open_clip and transformers at the versions the 6.2.1 board ran [built, tested with stubs, not yet run on the board]. Both print the power mode, install the project requirements pinned against torch, run the shipped pipeline once and ASSERT that it ran (not `unavailable`) with both the detector and CLIP on `cuda` |
 | `tools/jetson/bench_perception.py` | Times the shipped perception pipeline per frame, split into GPU and CPU work [built] |
 | `tools/jetson/bench_frames.json` | The 60 pinned frames (+3 warm-up) from 20 walks and 7 targets, so laptop and board time the same frames |
 | `service/slam/src/picar_description/urdf/picar.urdf.xacro` | The robot description. Every dimension sits in one block, tagged `[BOM]`, `[CAD]` or `[PLACEHOLDER]` |
@@ -159,10 +159,10 @@ unless tagged):
 | Perception budget | 250 ms a frame (4 Hz) at 15 W | 3.33 criterion 3 | Confirmed by the user 2026-10-02. Measured on the board 2026-10-04: median 60.6 ms, p90 109.9 ms (GPU 44.4, CPU handling 18.6) |
 | Safety-loop headroom | 0 late ticks at 20 Hz over a 10-minute nav2 run | 3.33 criterion 6, `/health` `wheel_loop` | Safety must not depend on load. Met (3.33): 0 late in 14,289 moving ticks |
 | Free memory under full load | at least 1 GB (3.33 criterion 6); the standing floor is 0.5 GB with the local VLM killed first (the user, 2026-10-14, 3.78) | 3.33 criterion 6 | Met with 3.37: MemAvailable min 4253 MB; max 52 C, no throttling |
-| JetPack | 6.2.1 (L4T R36, Ubuntu 22.04); 6.2.2 optional via `apt upgrade` | `tools/jetson/setup.sh` checks `R36` | Matches the Humble container |
+| JetPack | 6.2.1 (L4T R36, Ubuntu 22.04); 6.2.2 optional via `apt upgrade`. 7.2.1 (L4T 39.2.1) under 3.385, never 7.2.2 | `tools/jetson/setup.sh` checks `R36` or `39.2.1` | Matches the Humble container; 7.2.2 ships TensorRT 11, which Edge-LLM does not support on Orin |
 | Devkit firmware | UEFI 36.0 or newer | `HARDWARE-BOM.md` 5.1 | Older cannot boot JetPack 6 |
-| Python on the board | 3.10 | `tools/jetson/setup.sh` | NVIDIA's CUDA torch exists only for cp310 |
-| torch / torchvision | 2.8.0 / 0.23.0 from `pypi.jetson-ai-lab.io/jp6/cu126`, plus `libcusolver-12-6` | `tools/jetson/setup.sh` | A plain `pip install torch` gets a CPU build on aarch64; PyPI's cu126 wheels fail with "no kernel image is available" |
+| Python on the board | 3.10 (JetPack 6); 3.12 (JetPack 7.2.1) | `tools/jetson/setup.sh` | NVIDIA's JetPack 6 CUDA torch exists only for cp310; 3.12 is Ubuntu 24.04's |
+| torch / torchvision | 2.8.0 / 0.23.0 from `pypi.jetson-ai-lab.io/jp6/cu126`, plus `libcusolver-12-6`. On JetPack 7.2.1: 2.12.0 / 0.27.0 from `download.pytorch.org/whl/cu132` | `tools/jetson/setup.sh` | A plain `pip install torch` gets a CPU build on aarch64; PyPI's cu126 wheels fail with "no kernel image is available" |
 | First-run weights | `yoloe-11s-seg.pt` 28 MB, `mobileclip_blt.ts` 572 MB, plus CLIP | downloaded into the working directory | Gitignored |
 
 ## Procedures
@@ -186,10 +186,10 @@ must show:
    one-time setup the push has nowhere to go. Then `recordings/` by rsync
    (about 450 MB).
 4. **Setup** (section 3, `tools/jetson/setup.sh`). Expected: `torch 2.8.0
-   on <GPU name> -- OK`, then `detector crops:yoloe-11s-seg.pt on cuda |
+   on <GPU name> -- OK` (2.12.0+cu132 on JetPack 7.2.1), then `detector crops:yoloe-11s-seg.pt on cuda |
    CLIP on cuda` (it runs the pipeline once on a blank frame, because the
    detector picks its device on its first run). Failure signatures:
-   `STOP: expected L4T R36 (JetPack 6.x)`,
+   `STOP: expected L4T R36 (JetPack 6.x) or 39.2.1 (JetPack 7.2.1)`,
    `torch.cuda.is_available() is False`, `a requirement replaced torch with
    a CPU build`, `CLIP is not on cuda`, `the detector ran on <device>, not
    cuda`.

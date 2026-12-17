@@ -1,7 +1,8 @@
 # Bringing up the Jetson
 
 `PLAN-ros-alignment.md` 3.33 is the plan and its criteria; this is the
-procedure. Every step is a stop point: a failure is recorded and decided
+procedure for JetPack 6. The move to JetPack 7.2.1 is
+[JETPACK-7-FLASH.md](JETPACK-7-FLASH.md) (3.385.C). Every step is a stop point: a failure is recorded and decided
 on, not worked around.
 
 ## 0. Before the first boot (on the Mac)
@@ -56,7 +57,8 @@ python -m tools.jetson.bench_perception --recordings recordings --out bench-15w.
 B1, B2) against torch (arm A). Run `build` first. Engines live in
 `~/.cache/vision-picar/trt`, and a warm timing cache makes a new target
 about 33 s. The venv needs the system TensorRT bindings linked in, plus
-`onnx`/`onnxslim`:
+`onnx`/`onnxslim` (the paths below are JetPack 6's; on JetPack 7.2.1 they
+are worked out in 3.385.D):
 
 ```bash
 SP=.venv/lib/python3.10/site-packages
