@@ -202,9 +202,14 @@ reports.
     recommended option "I started it". A session the user starts is depth
     0, so the chain starts again. Keep working until it confirms; the
     rest of this handoff is the same.
-  * A scheduled task is never a successor path: on 2026-12-06 its session
-    had no repository, no skills and no `create_session` or
-    `send_message`, and that day ended with three successors.
+  * Nothing else resets the depth; the user starting a session is the
+    only way. A scheduled task is not a successor path: with the
+    repositories selected, its session gets the repo and this skill, but
+    its claude-code-remote tools are only the PR-subscribe pair (no
+    `create_session`, `send_message`, `get_session`), and nothing adds
+    them (tests 2026-12-06 and 2026-12-16). `claude --cloud` from a shell
+    refuses without a terminal and the container's CLI is not logged in
+    (2026-12-17).
 * `create_session` your successor: your `configured_model`, `effort`
   "high", source `dev`, title "Orchestrator (<scope>)". `create_session`
   refuses a prompt that opens with "/", so the prompt opens with words

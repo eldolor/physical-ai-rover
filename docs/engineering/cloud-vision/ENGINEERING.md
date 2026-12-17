@@ -213,7 +213,7 @@ tell them apart.
 cd service/vision_analyze && APP_SHARED_SECRET=test ALLOWED_ORIGINS='*' \
   uvicorn app:app --port 8080
 curl -s localhost:8080/navigate/models | python -m json.tool
-# expect: {"default": "us.anthropic.claude-opus-4-5-20251101-v1:0", "models": [...7...], "default_prompt": "default", "prompts": [...6...]}
+# expect: {"default": "us.anthropic.claude-opus-5-5", "models": [...7...], "default_prompt": "default", "prompts": [...6...]}
 ```
 
 The twin's Settings default the vision URL to port 8080 on localhost.
