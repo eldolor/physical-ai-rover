@@ -395,6 +395,27 @@ def _until(cond, timeout=20.0):
     return False
 
 
+def test_one_suite_at_a_time_by_default(slots, monkeypatch):
+    """3.326, amended 2026-12-17: with no override, a second suite waits for
+    the first."""
+    monkeypatch.delenv("PICAR_SUITE_SLOTS")
+    a = _slot_proc(slots, "a")
+    b = None
+    try:
+        assert _until(lambda: _log(slots) == ["a start"])
+        (slots / "go-b").touch()
+        b = _slot_proc(slots, "b")
+        assert not _until(lambda: len(_log(slots)) > 1, timeout=3.0)
+        (slots / "go-a").touch()
+        assert _until(lambda: _log(slots) == ["a start", "a end", "b start", "b end"])
+        assert dl.SLOT_WAIT_LINE in b.communicate(timeout=20)[1]
+    finally:
+        for p in (a, b):
+            if p is not None:
+                p.kill()
+                p.communicate()
+
+
 def test_a_third_suite_waits_for_one_of_two_slots(slots):
     """3.326 criterion 1: two suite slots; a third request waits until one
     of the first two lets go, then runs."""
