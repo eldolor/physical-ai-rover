@@ -878,6 +878,10 @@ def snapshot_summary(registry, rover: str, date: str) -> dict:
                     prev[path] = (psha, size)
             except HTTPException as e:
                 prev, prev_error = None, str(e.detail)
+            except FleetError as e:                    # the rows are read lazily: a bad one fails here
+                prev, prev_error = None, str(e)
+            except (OSError, EOFError, zlib.error):
+                prev, prev_error = None, f"the manifest of {prev_date} is not gzip, or is cut short"
         diff = prev is not None
         roots: dict = {}
 

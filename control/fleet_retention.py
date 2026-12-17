@@ -513,9 +513,9 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
     `done` is False when `deadline` (time.monotonic) cut it short or a
     manifest could not be read, and `error` says why. When `usage` is a
     dict, the pass leaves in it what 3.386's usage reads: `rows`, its blob
-    listing, once it has one, and, only when the pass is done, `referenced`
-    (every blob a kept snapshot names), `newest_at`, and the blobs it
-    `erased` and `marked`."""
+    listing, once it has one; the blobs it `erased` and `marked` once each
+    delete is done; and, only when the pass is done, `referenced` (every
+    blob a kept snapshot names) and `newest_at`."""
     now = br.utc_now() if now is None else now
     today = today_of(now)
     rep = {"rover": rover, "date": today, "snapshots": 0, "kept": 0, "deleted": 0,
@@ -640,7 +640,11 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         rep["erased"] = rep["freed"] = 0
         return rep
     _delete(client, bucket, kill)
+    if usage is not None:                              # what is gone, whatever stops the pass later
+        usage["erased"] = erased
     _delete(client, bucket, mark)
+    if usage is not None:
+        usage["marked"] = {m["Key"].rsplit("/", 1)[-1] for m in mark}
     # A mark goes once a fresh read finds no version of its manifest: one
     # stored again mid-pass (the snapshot route) keeps its mark.
     done = [] if late() else [   # marks are harmless: out of time, the next pass clears them
@@ -648,8 +652,7 @@ def pass_rover(client, bucket: str, rover: str, now: Optional[float] = None,
         and not _versions_of(client, bucket, br.blob_key(rover, k.rsplit("/", 1)[-1]))]
     _delete(client, bucket, done)
     if usage is not None:
-        usage.update(referenced=referenced, newest_at=newest_at, erased=erased,
-                     marked={m["Key"].rsplit("/", 1)[-1] for m in mark})
+        usage.update(referenced=referenced, newest_at=newest_at)
     rep["done"] = True
     return rep
 

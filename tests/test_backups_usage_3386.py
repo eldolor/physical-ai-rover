@@ -528,3 +528,46 @@ def test_bar_8_the_tab_shows_the_resend_day_and_each_roots_change_on_a_phone(
     assert p.errors == []
     tac.no_fetch_and_only_confirmed_writes(p)
     p.close()
+
+
+# ---------- review of 3.386 ----------
+
+def test_review_a_cut_short_day_before_is_named_and_the_day_still_answers(monkeypatch, tmp_path, cloud):
+    d, dates = tac.three_days(monkeypatch, tmp_path, cloud)
+    ptr = json.loads(cloud.s3.objects[f"fleet/jetson/snapshots/{dates[1]}.json"]["data"])
+    key = br.blob_key("jetson", ptr["manifest_sha256"])
+    gz = cloud.s3.objects[key]["data"]
+    real = fret.read_manifest
+    # The day before's manifest passes its hash check but its gzip ends
+    # early: the rows fail only once they are read.
+    monkeypatch.setattr(fret, "read_manifest", lambda c, b, r, s: gz[:len(gz) // 2]
+                        if s == ptr["manifest_sha256"] else real(c, b, r, s))
+    r = summary(cloud.app, dates[2])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["previous"]["date"] == dates[1] and "cut short" in body["previous_error"]
+    assert body["total"]["files"] == 40 and body["total"]["added"] is None
+
+
+def test_review_a_pass_that_fails_after_its_deletes_counts_them_as_gone(fleet, monkeypatch):
+    fleet.enrol("jetson")
+    fleet.snapshot("jetson", {"recordings/a.bin": b"A" * 1000})
+    old = fleet.blob("jetson", b"O" * 40_000)
+    for _ in range(8):
+        fleet.step()
+        fleet.snapshot("jetson", {"recordings/a.bin": b"A" * 1000})
+    real, calls = fret._delete, []
+
+    def fourth_fails(client, bucket, objects):
+        calls.append(len(objects))
+        if len(calls) == 4:                            # pointers, erasures, marks, then the marks' cleanup
+            raise fret.Unreadable("refused")
+        return real(client, bucket, objects)
+
+    monkeypatch.setattr(fret, "_delete", fourth_fails)
+    out = fret.run(fleet.s3, tfr.BUCKET, now=fleet.svc[0])
+    assert out["errors"] and out["usage"] == ["jetson"], out
+    assert not fleet.s3.held(br.blob_key("jetson", old))
+    st = usage(fleet.app).json()["usage"]["storage"]
+    assert st["noncurrent"]["bytes"] == 40_000
+    assert st["current"]["bytes"] == reference_storage(fleet.s3, "jetson", fleet.named("jetson"))["named"]

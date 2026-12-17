@@ -1147,6 +1147,12 @@ and are not repeated here. These are the implementation gaps:
   are left out. Volume before a rover's first run with 3.386 is read back
   only as far as the bucket still holds its versions (90 days after a
   freeing; an erased blob is gone). No board posts anything new for it.
+  A refresh checks the run's budget only between rovers, so one rover with
+  millions of blob versions can carry a run past 600 s (the Lambda allows
+  900 s). A `usage.json` that cannot be read is never written over, so
+  that rover's usage stays stale until the object is removed; the run
+  names it in `usage_errors`. The write has no ETag condition: two runs at
+  once could lose one merge, which the next run's larger-of-two restores.
 
 - **A day's files page by rescanning (3.380.L).** `GET
   /metrics/fleet/snapshot-files` reads the day's manifest from S3 and
