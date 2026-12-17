@@ -62,6 +62,10 @@ section's own file has the numbers, failed criteria and review rounds.
   band moving the robot (`fc5c2122`), one seed's variance (four seeds pooled
   96.5% -> 96.9%). 3.60's precision bar is judged on seeds 346, 3461,
   3462, 3463 pooled (the user, 2026-11-07); `dev` `b45c949d` 96.85%, met.
+* 3.383 (merged 2026-12-16): nine board-deployable local VLMs against VE (Qwen2.5-VL-3B INT4 AWQ, Edge-LLM v0.9.1);
+  four met C1 on D, none met C2 on T's 1,962 frames after the 464-frame label check (25 flips; VE 14 false
+  yeses, 88.3% recall). VE stays; D and E not needed. LFM3-VL-2B was closest (16, 90.8%) and runs only on
+  llama.cpp, no Edge-LLM support. Harness and records: `evaluations/local-vlm-3383/`.
 * 3.382 (`dev` `f94df432a`, 2026-12-15): every Bedrock route is on Opus 5.5
   (`default`, `navigate`, `guidance`, `judge`, with `room` and
   `board_summary` already there); AWS lists Opus 4.5 and Sonnet 4.5 LEGACY and
