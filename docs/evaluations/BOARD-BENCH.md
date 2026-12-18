@@ -152,6 +152,9 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | 2026-12-17 | `45a5223e7`, JetPack 7.2.1 (3.385.C criterion 6), torch 2.12.0+cu132 | 55.5 / 100.9 | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
 | 2026-12-18 | `5dc263141`, JetPack 7.2.1, Humble image `dev-5dc263141dda` (3.385.E G2: the safety sweeps, 32 passed and 1 skipped by 3.370's list; 5,760 sweep runs, 0 under 18.0 cm, 0 touched) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
 | 2026-12-18 | `5dc263141`, JetPack 7.2.1, Humble image `dev-5dc263141dda` (3.385.E G1 run 1 of 20: **3 failed**, 30 passed; series stopped) | -- | -- | 0 / 827 (one G1 run) | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `43195644e` (branch, the fixed G1 tests), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G1: 20/20 runs 33 passed) | -- | -- | 0 / 14,698 | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G4 and R5/R6: R5 3/3 laps, R6 6/6 twice) | -- | -- | 0 / 39,913 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
+| 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G3: **G3.1 FAILED**, the mission still running 26.7 s after the kill, bar 3.0 s; series stopped) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
@@ -306,6 +309,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
 
 ## Runs
+
+### 2026-12-18, 3.385.E second series: G1, G4, R5/R6 and G3 on JetPack 7.2.1, `43195644e` (VALID; G1, G4, R5, R6 met; G3 FAILED)
+
+A checkout of `43195644e` at `~/bench-385E/repo` (the board's `.venv` linked in; `~/vision-picar` untouched), image `vision-picar-ros:dev-5dc263141dda`, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back after each series, fork firmware, a fresh stack and container per run, 14:11 to 15:47 CST. G1 (`test_urdf.py` + `test_ros_chain_live.py`, `scaled_house`): 20/20 runs 33 passed; wheel loop 0 late of 14,698, worst 0.061 s. G4 (chain + nav): 5/5 runs 18 passed, 525 to 618 s; 0 late of 25,840, worst 0.061 s. R5 (`test_slam_live.py`, `starter_house`): 3/3 laps passed; 0 late of 3,101. R6 (`demo_nav_goals`, `scaled_house`): 6/6 twice, worst end error 0.097 m, closest 0.359 m, reversals 0.58 and 0.38 per meter, unreachable aborted in 17.8 and 18.0 s, tap cancel 0.057 and 0.059 s; 0 late of 10,972. G3 (`g3_live.py`): G3.1 FAILED, the `explore` mission waited through 30 failed goal calls and was still running 26.7 s after the kill (bar 3.0 s); the script crashed on a 409 before G3.2 and G3.3. Headroom and the suite not run. Records: `evaluations/jetpack-385/E/series2/`, the plan's "3.385.E second series".
 
 ### 2026-12-18, VE on Edge-LLM v0.12.1, memory diagnosis, one walk, desktop off (3.385.D diagnosis; VALID as diagnostics; not a criterion 8 run)
 

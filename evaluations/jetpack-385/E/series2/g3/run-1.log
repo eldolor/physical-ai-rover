@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/picar/bench-385E/repo/evaluations/jetpack-385/E/g3_live.py", line 194, in <module>
+    out["g34"] = g34()
+                 ^^^^^
+  File "/home/picar/bench-385E/repo/evaluations/jetpack-385/E/g3_live.py", line 144, in g34
+    m = start_mission()
+        ^^^^^^^^^^^^^^^
+  File "/home/picar/bench-385E/repo/evaluations/jetpack-385/E/g3_live.py", line 68, in start_mission
+    r.raise_for_status()
+  File "/home/picar/vision-picar/.venv/lib/python3.12/site-packages/httpx/_models.py", line 829, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx.HTTPStatusError: Client error '409 Conflict' for url 'http://127.0.0.1:8001/brain/mission/start'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409
