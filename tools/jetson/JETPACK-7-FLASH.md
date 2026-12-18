@@ -121,16 +121,22 @@ any `apt upgrade` before it moves the board to 7.2.2 and TensorRT 11.
    cuDNN, TensorRT 10.16.2, VPI and the container toolkit, at most 9.8 GB
    (the resolver's count from an empty system). Criterion 6 does not need it;
    step D does.
-9. Docker CE from Docker's `noble` repository, `python3-serial`, `rsync`,
-   `efibootmgr`, `gdisk`; `picar` in groups `docker` and `dialout`.
+9. Docker, `python3-serial`, `rsync`, `efibootmgr` and `gdisk` came with the
+   installer and `nvidia-jetpack` (2026-12-18). `logrotate` did not: install it,
+   or `/etc/logrotate.d/picar` never runs. `picar` in groups `docker` and
+   `dialout`; `ngrok` from equinox into `/usr/local/bin`.
 10. Settings back: the secrets (mode 600), `ngrok` and its config, the udev
     rule, the `picar-*` drop-ins, the maps volume and the data roots. Compare
-    each root by SHA-256 with section 2's list.
+    each root by SHA-256 with section 2's list. With `rsync --files-from`,
+    pass `-r` as well as `-a`, or the folders come back empty.
 11. `.venv` of the service worktree linked, then
     `bash tools/jetson/install_services.sh`. `picar-local-vlm` stays disabled
     until step D rebuilds its engines. `picar-backup` from a `dev` at or after
     `000249e28`; tell 3.380's session the time, its 24 h window starts there.
-12. Not carried: the ten old venvs, the old benches, Edge-LLM v0.6.0 and
+12. Before any mission: encode each target once, with no time limit, so the
+    text cache under `~/.cache/vision-picar/text-features` is warm (results,
+    criterion 6 run 1). The cache was not carried.
+13. Not carried: the ten old venvs, the old benches, Edge-LLM v0.6.0 and
     v0.9.1, 6.2.1's TensorRT engines. They are in the image.
 
 ## 4. Going back to 6.2.1
