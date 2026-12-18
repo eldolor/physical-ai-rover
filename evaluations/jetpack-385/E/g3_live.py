@@ -209,7 +209,8 @@ def g32_g33():
     brain_act = act("FORWARD", "brain", speed=30, duration=0.2)
     m = brain.post("/mission/start", json={"target_object": "purple elephant", "policy": "explore",
                                            "mission_time_limit_s": 120})
-    end = time.monotonic() + 15
+    end = time.monotonic() + (15 if m.is_success else 0)   # a refused start ran nothing
+    s2 = {}
     while time.monotonic() < end:
         s2 = status()
         if not s2.get("running") and s2.get("outcome") not in (None, "idle", "running"):
@@ -223,6 +224,7 @@ def g32_g33():
                                            "ended_by_stop_before_g33": ended_first}},
             "g33": {"brain_action": {"executed": brain_act.get("executed"), "reason": brain_act.get("reason")},
                     "mission_start_status": m.status_code,
+                    "mission_start_detail": m.text[:300] if not m.is_success else None,
                     "mission_outcome": s2.get("outcome"), "mission_end_reason": s2.get("end_reason"),
                     "mission_step": s2.get("step"),
                     "moved_m": round(math.hypot(t1[0] - t0[0], t1[1] - t0[1]), 4)}}
