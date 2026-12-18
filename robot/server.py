@@ -1101,6 +1101,18 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         bridge_up = getattr(robot, "bridge_up", None)
         return bridge_up() if bridge_up is not None else True
 
+    def ros_silent_s(now: float) -> Optional[float]:
+        """3.385.E G3: seconds ROS's actuator has been silent, once that is
+        past ROS_SILENCE_S under `drive: ros` -- the container is dead, as
+        ros_up() counts it -- else None. The pulse alone: the bridge's half
+        of ros_up() is left out, because one failed send marks it and a lone
+        failed goal call is a blip to ride out (3.76). Never before the
+        first post: a ROS still starting is a wait, not an outage."""
+        last = state["last_ros_post_at"]
+        if not by_velocity or last is None or now - last < ROS_SILENCE_S:
+            return None
+        return round(now - last, 2)
+
     def ros_silent_stop(now: float) -> bool:
         """3.254: under `drive: ros`, the wheels turning on a command ROS's
         actuator left standing, and that actuator silent for `ROS_SILENCE_S`
@@ -3363,10 +3375,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # ready) by that name -- a start-up wait, not ROS down.
                         # 3.105.B: and a nav2 the bridge calls stuck as
                         # `nav2_stuck`, which ends an explore mission.
+                        # 3.385.E G3: and whether ROS is down by this
+                        # server's own pulse -- the end of a mission, not a
+                        # wait.
+                        silent = ros_silent_s(time.monotonic())
                         return {"accepted": False,
                                 "reason": refusal_reason(e),
                                 "detail": f"the ROS bridge did not take the goal: {e}",
-                                **bridge_fault(e)}
+                                **bridge_fault(e),
+                                **({"ros_silent_s": silent} if silent is not None else {})}
                     taken = isinstance(reply, dict) and reply.get("accepted") is True
                     if taken:
                         with goal_gen_lock:
@@ -3426,9 +3443,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         except httpx.HTTPError as e:
             # 3.82: whether waiting can help, as headers (the body stays the
             # detail the twin shows): a 401 from the bridge is no outage.
+            # 3.385.E G3: and, while ROS's actuator is silent, for how long:
+            # a dead container, which ends an explore mission.
             raise HTTPException(status_code=503,
                                 detail=f"ros_unavailable: {e}",
-                                headers=headers_for(bridge_fault(e)))
+                                headers=headers_for({**bridge_fault(e),
+                                                     "ros_silent_s": ros_silent_s(time.monotonic())}))
 
     @app.get(prefix + "/world/goal", dependencies=[Depends(require_secret)])
     def world_goal_get():

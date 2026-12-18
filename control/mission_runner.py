@@ -58,7 +58,7 @@ from typing import Callable, Optional, Sequence, Tuple
 from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
-from brain.explore import Nav2Stuck
+from brain.explore import Nav2Stuck, RosDown
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
@@ -2044,9 +2044,11 @@ class MissionRunner:
             # server refuses nobody's stop.
             self._finish_preempted(e)
             return False
-        except Nav2Stuck as e:
+        except (Nav2Stuck, RosDown) as e:
             # 3.105.B: nav2 never came up (or never came back); the bridge
-            # said so after NAV2_STUCK_S. Not a link failure, not a blip.
+            # said so after NAV2_STUCK_S. 3.385.E G3: or ROS is down by the
+            # robot server's own pulse (3.24 G3), as a refused `/action`
+            # ends it. Not a link failure, not a blip.
             self._finish(FAILED, f"{e.code}: {e}", code=e.code)
             return False
         except Exception as e:  # noqa: BLE001

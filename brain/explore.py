@@ -74,7 +74,7 @@ from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, Autonom
                              driver_priority)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
-                                 setup_fault_message)
+                                 ros_silent_from_headers, setup_fault_message)
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
 
@@ -383,6 +383,21 @@ class Nav2Stuck(RuntimeError):
     `nav2_stuck`; before this explore waited on it to its time limit."""
 
     code = NAV2_STUCK
+
+
+class RosDown(RuntimeError):
+    """3.385.E G3: a goal call failed while the robot server says ROS's
+    actuator has been silent past ROS_SILENCE_S (`x-ros-silent-s`, or a
+    refused goal's `ros_silent_s`) -- the container is dead, as 3.24 G3
+    counts it. MissionRunner ends the mission `failed` with `end_code`
+    `ros_unavailable`, as a refused `/action` ends it; before this the goal
+    route's 503 was a blip (3.76) and explore waited BRIDGE_BLIPS_MAX ticks."""
+
+    code = "ros_unavailable"
+
+    def __init__(self, silent_s: float, what: str, detail):
+        super().__init__(f"ROS is down: the robot server has heard nothing from its actuator "
+                         f"for {silent_s} s, and {what} failed ({detail})")
 
 
 # 3.180.A: a view goal's spot may be used again only to face more than this
@@ -1107,6 +1122,12 @@ class ExploreAgent(MissionAgent):
             # Named as the setup fault it is, not as the robot server's 503.
             raise _setup_fault("a goal call",
                                {**fault, "detail": response_detail(response)}) from exc
+        # 3.385.E G3: the robot server's own word that ROS is dead (its
+        # actuator silent past ROS_SILENCE_S) ends the search, as a refused
+        # `/action` does; only a failure with ROS alive is a blip to wait on.
+        silent = ros_silent_from_headers(getattr(response, "headers", None))
+        if silent is not None:
+            raise RosDown(silent, "a goal call", response_detail(response) or exc) from exc
         transient = (isinstance(exc, (httpx.TransportError, ConnectionError, TimeoutError))
                      or (status is not None and status >= 500))
         self._blips += 1
@@ -1218,6 +1239,10 @@ class ExploreAgent(MissionAgent):
                 # mismatched secret). Waited on, the robot sat still for the
                 # whole time limit.
                 raise _setup_fault("the goal", reply)
+            if reply.get("reason") == "ros_unavailable" and reply.get("ros_silent_s") is not None:
+                # 3.385.E G3: refused while ROS is down by the robot server's
+                # own pulse: the end of the mission, as on a goal read.
+                raise RosDown(reply["ros_silent_s"], "the goal", reply.get("detail"))
             return "WAIT", False, self.last_event
         pose = self._pose()
         self._blips = 0
