@@ -1,0 +1,55 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13124}
+1797623368.363 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=5dc263141 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797623369.626 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797623371.440 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797623379.555 INFO ros_drive mission=- verb target=0.7854 final=0.7785 in 2.51s
+1797623382.834 INFO ros_drive mission=- verb target=-1.5708 final=-1.5680 in 3.25s
+1797623385.405 INFO ros_drive mission=- verb target=0.7854 final=0.7826 in 2.55s
+1797623387.568 INFO ros_drive mission=- verb target=0.3000 final=0.2982 in 2.13s
+1797623389.724 INFO ros_drive mission=- verb target=-0.3000 final=-0.2982 in 2.14s
+1797623389.739 WARNING server mission=- refused (not_the_actuator) for twin-dpad: drive: ros -- only 'ros' writes the wheels; twin-dpad drives through /action
+1797623394.010 INFO ros_drive mission=- verb target=-0.9774 final=-0.9767 in 2.73s
+1797623395.218 INFO server mission=20261218T194955.212204Z-red_backpack robot mission 1 opened by brain is brain mission 20261218T194955.212204Z-red_backpack
+1797623395.279 WARNING server mission=20261218T194955.212204Z-red_backpack nogo: 0 zone(s) for map-855b88bf
+1797623396.062 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623396.824 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623397.582 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623397.599 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.2618 final=0.2535 in 1.78s
+1797623398.337 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623403.244 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.2985 in 2.07s
+1797623407.154 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.2985 in 2.15s
+1797623411.037 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.2992 in 2.12s
+1797623412.871 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623413.625 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623414.386 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623415.142 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623415.794 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=1.3090 final=1.3064 in 3.01s
+1797623415.897 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623416.652 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623423.673 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.3736 in 6.21s
+1797623425.686 WARNING server mission=20261218T194955.212204Z-red_backpack refused (safety_distance) for ros: forward clamped: 5.8cm <= 6cm (depth_grid, aged 47 ms)
+1797623426.068 WARNING server mission=20261218T194955.212204Z-red_backpack refused (safety_distance) for brain: forward clamped: 4.4cm <= 5cm (depth_grid, aged 25 ms)
+1797623426.083 WARNING server mission=20261218T194955.212204Z-red_backpack refused (safety_distance) for ros: forward clamped: 4.5cm <= 5.7cm (depth_grid)
+1797623426.138 WARNING server mission=20261218T194955.212204Z-red_backpack refused (safety_distance) for ros: forward clamped: 4.5cm <= 5.6cm (depth_grid)
+1797623426.164 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.1673 in 2.07s (superseded)
+1797623426.164 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad took over -- brain's FORWARD was cut off
+1797623426.187 WARNING server mission=20261218T194955.212204Z-red_backpack refused (safety_distance) for ros: forward clamped: 4.5cm <= 5.6cm (depth_grid)
+1797623426.918 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623427.672 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623428.430 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623429.185 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623429.939 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623430.694 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623431.457 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623431.685 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=-3.1416 final=-3.1355 in 5.53s
+1797623432.213 WARNING server mission=20261218T194955.212204Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797623435.511 INFO ros_drive mission=20261218T194955.212204Z-red_backpack verb target=0.3000 final=0.2984 in 2.40s
+1797623436.546 WARNING server mission=20261218T194955.212204Z-red_backpack refused (ros_unavailable) for brain: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
+1797623436.546 WARNING ros_drive mission=20261218T194955.212204Z-red_backpack a send to the bridge failed -- ROS marked down until it answers
+1797623436.550 INFO server mission=20261218T194955.212204Z-red_backpack robot mission 1 closed by brain (brain mission 20261218T194955.212204Z-red_backpack)
+1797623437.581 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797623441.988 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797623441.989 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797623441.989 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797623442.118 INFO server mission=- shutdown: the wheels commanded to stop
+1797623443.127 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

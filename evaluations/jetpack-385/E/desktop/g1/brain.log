@@ -1,0 +1,53 @@
+1797623368.604 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=5dc263141 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797623395.212 INFO brain_server mission=20261218T194955.212204Z-red_backpack mission '20261218T194955.212204Z-red backpack' starting as 20261218T194955.212204Z-red_backpack: policy=frontier
+1797623395.280 INFO mission_runner mission=20261218T194955.212204Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 40, battery floor 10.5 V)
+1797623395.352 INFO mission_runner mission=20261218T194955.212204Z-red_backpack map: a new map map-855b88bf (not a matched reload)
+1797623395.398 INFO agent mission=20261218T194955.212204Z-red_backpack First visit to living room -- starting look-around scan
+1797623395.753 INFO agent mission=20261218T194955.212204Z-red_backpack step=0 room=living room action=LOOK_LEFT executed=True
+1797623395.773 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623396.063 INFO mission_runner mission=20261218T194955.212204Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad is driving -- brain is lower priority and was refused)
+1797623399.439 INFO mission_runner mission=20261218T194955.212204Z-red_backpack resumed: twin-dpad let go after 3.4 s -- deciding again from here
+1797623399.474 INFO agent mission=20261218T194955.212204Z-red_backpack step=1 room=living room action=LOOK_CENTER executed=True
+1797623399.477 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 1: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623403.245 INFO agent mission=20261218T194955.212204Z-red_backpack step=2 room=living room action=FORWARD executed=True
+1797623403.250 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 2: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623407.155 INFO agent mission=20261218T194955.212204Z-red_backpack step=3 room=living room action=FORWARD executed=True
+1797623407.160 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623411.038 INFO agent mission=20261218T194955.212204Z-red_backpack step=4 room=living room action=FORWARD executed=True
+1797623411.041 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 4: FORWARD (ok) -- living room, facing ?, free space some, sees nothing of note
+1797623412.871 INFO mission_runner mission=20261218T194955.212204Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad is driving -- brain is lower priority and was refused)
+1797623417.407 INFO mission_runner mission=20261218T194955.212204Z-red_backpack resumed: twin-dpad let go after 4.5 s -- deciding again from here
+1797623423.676 INFO agent mission=20261218T194955.212204Z-red_backpack step=5 room=living room action=FORWARD executed=True
+1797623423.698 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 5: FORWARD (ok) -- living room, facing ?, free space some, sees nothing of note
+1797623426.165 INFO mission_runner mission=20261218T194955.212204Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad took over -- brain's FORWARD was cut off)
+1797623432.980 INFO mission_runner mission=20261218T194955.212204Z-red_backpack resumed: twin-dpad let go after 6.8 s -- deciding again from here
+1797623435.514 INFO agent mission=20261218T194955.212204Z-red_backpack step=6 room=living room action=FORWARD executed=True
+1797623435.530 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 6: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623435.893 WARNING safety mission=20261218T194955.212204Z-red_backpack Blocked FORWARD: distance=12.5cm < min=19.5cm (scan_footprint)
+1797623435.893 INFO agent mission=20261218T194955.212204Z-red_backpack step=7 room=living room action=FORWARD executed=False
+1797623435.898 INFO mission_runner mission=20261218T194955.212204Z-red_backpack step 7: FORWARD (blocked) -- living room, facing ?, free space some, sees nothing of note
+1797623436.547 ERROR mission_runner mission=20261218T194955.212204Z-red_backpack mission step failed
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/control/mission_runner.py", line 2022, in _step_tick
+    result = self.agent.step()
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/brain/agent.py", line 699, in step
+    result = super().step()
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/brain/agent.py", line 226, in step
+    action = self.decide(scene, frame)
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/brain/agent.py", line 793, in decide
+    return super().decide(scene, frame)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/brain/agent.py", line 569, in decide
+    self.robot.look_left()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/control/mission_runner.py", line 858, in look_left
+    return self._robot.look_left()
+           ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/control/remote_robot.py", line 359, in look_left
+    return self._action("LOOK_LEFT")
+           ~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2/control/remote_robot.py", line 501, in _action
+    raise RobotTransportError(f"ros_unavailable: {detail}")
+control.remote_robot.RobotTransportError: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
+1797623436.548 INFO mission_runner mission=20261218T194955.212204Z-red_backpack inventory: 0 reported, 0 candidates from 11 frames
+1797623436.548 INFO mission_runner mission=20261218T194955.212204Z-red_backpack mission ended (failed): step failed: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
