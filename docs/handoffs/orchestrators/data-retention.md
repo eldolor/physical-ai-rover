@@ -1,10 +1,10 @@
 ---
 scope: data-retention
 kind: cloud
-session: none (session_01JbXvZt7KwFBBUNTEQ1DVfH archived by the user 2026-12-18; the user starts the next)
+session: session_01JbXvZt7KwFBBUNTEQ1DVfH (restarted with a clear context 2026-12-18, the user)
 handoff: HANDOFF-2026-12-18-data-retention-orchestrator.md
 slots: 0 (3.386 landed 2026-12-17; nothing else queued)
-running: none in the cloud (3.386 deployed and synced 2026-12-18). Also 3.380.E on the desktop (claim held): deployed and installed 2026-12-14; criterion 6 latency met, retention schedule met (5 runs, no errors); open: the hw-metrics re-send fix on plan/3.380-e (not on dev), clean daily volume (7), 24 h CPU/RSS (6), full-size restore (16), IfMatch, restore onto a new board via 3.385. Checklist queued in DESKTOP-QUEUE.md 2026-12-17
+running: none in the cloud. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
 updated: 2026-12-18
 ---
