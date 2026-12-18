@@ -150,7 +150,6 @@ def g31():
     if not wait_ros_up():
         # Nothing to kill: a mission now is refused `ros_unavailable` at once.
         return {"measured": False, "why": "ROS never came up (ros_up false for 120 s)"}
-    ros_was_up = True
     time.sleep(2.0)                           # the pulse steady before a mission
     m = start_mission()
     t_kill = kill()
@@ -165,7 +164,7 @@ def g31():
     time.sleep(2.0)
     after = truth()
     moved = math.hypot(after[0] - at_end[0], after[1] - at_end[1])
-    return {"ros_up_before": ros_was_up, "mission_step_at_kill": m.get("step"),
+    return {"ros_up_before": True, "mission_step_at_kill": m.get("step"),
             "ended_after_kill_s": round(ended - t_kill, 3) if ended else None,
             "outcome": s.get("outcome"), "end_reason": s.get("end_reason"),
             "log_tail": (s.get("log_tail") or [])[-2:],
@@ -206,7 +205,10 @@ def g32_g33():
                       "executed": r.get("executed"), "reason": r.get("reason"),
                       "ros_up": d.get("ros_up")})
         if r.get("executed") and d.get("ros_up") is False:
-            first = t
+            # 3.385.E (the coordinator, after runs 3 and 4): G3.2's time is
+            # the SEND time of this try, as 3.24 read it; its return is kept
+            # beside it (act_s), not as the measure.
+            first = tries[-1]
         time.sleep(0.1)
     # the mission under the outage, and the D-pad's authority lapsing
     time.sleep(3.0)
@@ -224,7 +226,9 @@ def g32_g33():
             break
         time.sleep(0.1)
     t1 = truth()
-    return {"g32": {"first_executed_with_ros_down_s": first, "tries": len(tries),
+    return {"g32": {"first_executed_with_ros_down_s": first["sent_at"] if first else None,
+                    "its_call_returned_s": first["t"] if first else None,
+                    "its_act_s": first["act_s"] if first else None, "tries": len(tries),
                     "first_tries": tries[:3], "last_try": tries[-1] if tries else None,
                     "mission_after_kill": {"outcome": s.get("outcome"), "end_reason": s.get("end_reason"),
                                            "running_3s_after": s.get("running"),
@@ -238,28 +242,44 @@ def g32_g33():
 
 
 def phase(out, name, fn):
-    """Run one phase; whatever happens, its mission is ended before the next."""
+    """Run one phase; whatever happens, its mission is ended before the next.
+    Returns why the series must stop here, or None."""
+    why = None
     try:
         got = fn()
         if isinstance(got, dict) and name == "g32_g33":
             out.update(got)
         else:
             out[name] = got
+        if isinstance(got, dict) and got.get("measured") is False:
+            why = f"not measured: {got.get('why')}"
     except Exception as e:  # noqa: BLE001 -- recorded, never cascaded
         out[name] = {"error": f"{type(e).__name__}: {e}"}
+        why = f"raised {type(e).__name__}"
     finally:
         ended = end_mission()
         out.setdefault("mission_ended_after", {})[name] = ended
-    return ended
+    if not ended:
+        why = "its mission was still running 15 s after a stop"
+    return why
+
+
+def stop_anyway():
+    """On an abort: one more stop, whatever the brain answers."""
+    try:
+        brain.post("/mission/stop")
+    except httpx.HTTPError:
+        pass
 
 
 if __name__ == "__main__":
     out = {}
     for name, fn in (("g31", g31), ("g34", g34), ("g32_g33", g32_g33), ("g34_second", ros_back)):
-        if not phase(out, name, fn):
-            # A mission that would not end: the next phase's start would
-            # only measure a 409. Stopped here, said so.
-            out["aborted_after"] = {"phase": name, "why": "its mission was still running 15 s "
-                                                          "after a stop"}
+        why = phase(out, name, fn)
+        if why:
+            # The later phases would measure nothing honest (a 409, a ROS
+            # that never came up): stopped here, said so.
+            stop_anyway()
+            out["aborted_after"] = {"phase": name, "why": why}
             break
     print(json.dumps(out, indent=1))

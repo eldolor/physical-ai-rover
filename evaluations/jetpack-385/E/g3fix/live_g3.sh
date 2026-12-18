@@ -4,7 +4,7 @@
 # The caller takes the EXCLUSIVE desktop lock (its numbers are timed; taking it here would
 # deadlock under a caller that holds it):
 #   python tools/desktop_lock.py exclusive --why '...' -- bash live_g3.sh WT OUT IMAGE
-# Exit 3 if anything is left listening on our ports at the teardown.
+# Exits with the run's own code, or 3 if a listener or the shared memory is left after the teardown.
 set -u
 WT="$1"; OUT="$2"; IMAGE_ARG="$3"
 PY=/home/anshu/vision-picar/.venv/bin/python
@@ -19,20 +19,33 @@ export VISION_URL="${VISION_URL:-}" VISION_SHARED_SECRET= METRICS_URL= METRICS_S
 export SIM_BOARD_FIRMWARE=fork SIM_MAP=scaled_house ROBOT_DRIVE=ros WORLD_MODE=ros ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake
 export SIM_BODY_URL=http://127.0.0.1:12852 SIM_SENSORS_URL=http://127.0.0.1:12853,http://127.0.0.1:12854 SIM_BODY_SHM=picar_sim_body_3385
 export ROS_BRIDGE_URL=http://127.0.0.1:12855 ROBOT_URL=http://127.0.0.1:12850
+command -v lsof >/dev/null || { echo "live_g3.sh: lsof is missing; the teardown cannot check our ports" >&2; exit 2; }
 pids=()
+body_pid=
 teardown() {
+  local code=$?                       # the run's own exit code, kept when the teardown is clean
   docker rm -f "$PICAR_ROS_CONTAINER" >/dev/null 2>&1
-  for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null; done; sleep 3
-  for p in "${pids[@]:-}"; do kill -9 "$p" 2>/dev/null; done
-  rm -f "/dev/shm/$SIM_BODY_SHM"
+  local all=()
+  for p in "${pids[@]:-}"; do [ -n "$p" ] && all+=("$p" $(pgrep -P "$p")); done   # locked_serve's children too
+  for p in "${all[@]:-}"; do kill "$p" 2>/dev/null; done; sleep 3
+  for p in "${all[@]:-}"; do kill -9 "$p" 2>/dev/null; done
+  # The shared memory goes only once its owner, the body server, is dead.
+  if [ -n "$body_pid" ] && kill -0 "$body_pid" 2>/dev/null; then
+    echo "== the body server ($body_pid) is still alive: shm left in place" | tee -a "$OUT/series.log"
+  else
+    rm -f "/dev/shm/$SIM_BODY_SHM"
+  fi
+  local left shm
   left=$(for p in 12850 12851 12852 12853 12854 12855; do lsof -nP -tiTCP:$p -sTCP:LISTEN; done)
-  echo "== torn down $(date '+%T %Z'); listeners left on our ports: [${left}]; shm left: [$(ls /dev/shm | grep -x "$SIM_BODY_SHM")]" | tee -a "$OUT/series.log"
-  [ -z "$left" ] || exit 3
+  shm=$(ls /dev/shm | grep -x "$SIM_BODY_SHM")
+  echo "== torn down $(date '+%T %Z'); listeners left on our ports: [${left}]; shm left: [${shm}]" | tee -a "$OUT/series.log"
+  if [ -n "$left" ] || [ -n "$shm" ]; then exit 3; fi
+  exit "$code"
 }
 trap teardown EXIT
 echo "== series $(date -Is) rev $(git rev-parse --short HEAD) image $IMAGE house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py" | tee "$OUT/series.log"
 { free -m; uptime; } > "$OUT/host-before.log"
-$PY -m uvicorn sim.body_server:app --port 12852 --host 127.0.0.1 --log-level warning > "$OUT/body.log" 2>&1 & pids+=($!)
+$PY -m uvicorn sim.body_server:app --port 12852 --host 127.0.0.1 --log-level warning > "$OUT/body.log" 2>&1 & pids+=($!); body_pid=$!
 for p in 12853 12854; do $PY -m uvicorn sim.sensor_server:app --port $p --host 127.0.0.1 --log-level warning > "$OUT/sensor-$p.log" 2>&1 & pids+=($!); done
 $PY -m robot.locked_serve uvicorn robot.server:app --port 12850 --host 127.0.0.1 --log-level warning > "$OUT/robot.log" 2>&1 & pids+=($!)
 ROUTE_PREFIX=/brain $PY -m uvicorn control.brain_server:app --port 12851 --host 127.0.0.1 --log-level warning > "$OUT/brain.log" 2>&1 & pids+=($!)
