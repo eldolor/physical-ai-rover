@@ -35,6 +35,7 @@ import json
 import math
 import os
 import subprocess
+import threading
 import time
 
 import httpx
@@ -190,8 +191,70 @@ def g34():
             "new_mission_outcome": s.get("outcome")}
 
 
+# 3.385.E third review: G3.2 is timed by the first WHEEL MOTION of the
+# person's FORWARD through the fallback, read off the board's measured
+# odometry (`/wheels` `position_rad`) at 50 Hz in a thread of its own.
+WHEEL_POLL_S = 0.02
+MOTION_MM = 2.0                     # both wheels forward this far past the send: moving
+
+
+class WheelWatch(threading.Thread):
+    """`/wheels` sampled as (t, left_rad, right_rad, left_cmd, right_cmd)."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.samples, self.done = [], threading.Event()
+        self.ros_up = []                 # (t, drive.ros_up), every fifth sample
+        self.http = client(ROBOT)
+
+    def ros_up_at(self, t):
+        before = [u for at, u in self.ros_up if at <= t]
+        return before[-1] if before else None
+
+    def run(self):
+        n = 0
+        while not self.done.is_set():
+            n += 1
+            if n % 5 == 1:
+                try:
+                    self.ros_up.append((time.monotonic(),
+                                        (self.http.get("/health").json().get("drive") or {}).get("ros_up")))
+                except (httpx.HTTPError, ValueError):
+                    pass
+            try:
+                w = self.http.get("/wheels").json()
+                if w.get("usable"):
+                    self.samples.append((time.monotonic(), w["left"]["position_rad"],
+                                         w["right"]["position_rad"], w["left"]["velocity_rad_s"],
+                                         w["right"]["velocity_rad_s"], w.get("wheel_radius_m")))
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                pass
+            time.sleep(WHEEL_POLL_S)
+
+
+def first_motion(samples, after):
+    """Seconds (absolute) of the first sample at or after `after` with both
+    wheels MOTION_MM forward of the last sample before it, the command onset
+    the same way (both commands forward), and the travel in the 0.2 s before
+    `after` (a robot still moving from nav2's goal makes the reading ambiguous)."""
+    before = [x for x in samples if x[0] <= after]
+    if not before:
+        return None, None, None
+    base = before[-1]
+    r = base[5] or 0.0
+    mm = lambda a, b: (b - a) * r * 1000.0          # noqa: E731
+    pre = [x for x in before if x[0] >= after - 0.2]
+    pre_mm = max(abs(mm(pre[0][1], base[1])), abs(mm(pre[0][2], base[2]))) if pre else None
+    moved = next((x[0] for x in samples if x[0] > after
+                  and mm(base[1], x[1]) >= MOTION_MM and mm(base[2], x[2]) >= MOTION_MM), None)
+    cmd = next((x[0] for x in samples if x[0] > after and x[3] > 0 and x[4] > 0), None)
+    return moved, cmd, pre_mm
+
+
 def g32_g33():
     start_mission()
+    watch = WheelWatch()
+    watch.start()
     t_kill = kill()
     tries, first = [], None
     while time.monotonic() - t_kill < 5 and first is None:
@@ -205,11 +268,15 @@ def g32_g33():
                       "executed": r.get("executed"), "reason": r.get("reason"),
                       "ros_up": d.get("ros_up")})
         if r.get("executed") and d.get("ros_up") is False:
-            # 3.385.E (the coordinator, after runs 3 and 4): G3.2's time is
-            # the SEND time of this try, as 3.24 read it; its return is kept
-            # beside it (act_s), not as the measure.
             first = tries[-1]
+            first["_sent_abs"] = t_try
         time.sleep(0.1)
+    time.sleep(0.2)
+    watch.done.set()
+    watch.join(timeout=2.0)
+    moved = cmd = pre_mm = None
+    if first is not None:
+        moved, cmd, pre_mm = first_motion(watch.samples, first.pop("_sent_abs"))
     # the mission under the outage, and the D-pad's authority lapsing
     time.sleep(3.0)
     s = status()
@@ -226,7 +293,12 @@ def g32_g33():
             break
         time.sleep(0.1)
     t1 = truth()
-    return {"g32": {"first_executed_with_ros_down_s": first["sent_at"] if first else None,
+    return {"g32": {"first_wheel_motion_s": round(moved - t_kill, 3) if moved else None,
+                    "ros_up_at_motion": watch.ros_up_at(moved) if moved else None,
+                    "its_command_onset_s": round(cmd - t_kill, 3) if cmd else None,
+                    "moved_in_0_2s_before_send_mm": round(pre_mm, 2) if pre_mm is not None else None,
+                    "wheel_samples": len(watch.samples),
+                    "its_send_s": first["sent_at"] if first else None,
                     "its_call_returned_s": first["t"] if first else None,
                     "its_act_s": first["act_s"] if first else None, "tries": len(tries),
                     "first_tries": tries[:3], "last_try": tries[-1] if tries else None,

@@ -25,11 +25,12 @@ body_pid=
 teardown() {
   local code=$?                       # the run's own exit code, kept when the teardown is clean
   docker rm -f "$PICAR_ROS_CONTAINER" >/dev/null 2>&1
-  local all=()
-  for p in "${pids[@]:-}"; do [ -n "$p" ] && all+=("$p" $(pgrep -P "$p")); done   # locked_serve's children too
-  for p in "${all[@]:-}"; do kill "$p" 2>/dev/null; done; sleep 3
-  for p in "${all[@]:-}"; do kill -9 "$p" 2>/dev/null; done
-  # The shared memory goes only once its owner, the body server, is dead.
+  # Each server leads its own process group (setsid): the group goes, children included.
+  for p in "${pids[@]:-}"; do [ -n "$p" ] && kill -- "-$p" 2>/dev/null; done; sleep 3
+  for p in "${pids[@]:-}"; do [ -n "$p" ] && kill -9 -- "-$p" 2>/dev/null; done
+  # Reaped first: a zombie still answers kill -0. The shared memory goes only
+  # once its owner, the body server, is dead.
+  [ -n "$body_pid" ] && wait "$body_pid" 2>/dev/null
   if [ -n "$body_pid" ] && kill -0 "$body_pid" 2>/dev/null; then
     echo "== the body server ($body_pid) is still alive: shm left in place" | tee -a "$OUT/series.log"
   else
@@ -45,10 +46,10 @@ teardown() {
 trap teardown EXIT
 echo "== series $(date -Is) rev $(git rev-parse --short HEAD) image $IMAGE house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py" | tee "$OUT/series.log"
 { free -m; uptime; } > "$OUT/host-before.log"
-$PY -m uvicorn sim.body_server:app --port 12852 --host 127.0.0.1 --log-level warning > "$OUT/body.log" 2>&1 & pids+=($!); body_pid=$!
-for p in 12853 12854; do $PY -m uvicorn sim.sensor_server:app --port $p --host 127.0.0.1 --log-level warning > "$OUT/sensor-$p.log" 2>&1 & pids+=($!); done
-$PY -m robot.locked_serve uvicorn robot.server:app --port 12850 --host 127.0.0.1 --log-level warning > "$OUT/robot.log" 2>&1 & pids+=($!)
-ROUTE_PREFIX=/brain $PY -m uvicorn control.brain_server:app --port 12851 --host 127.0.0.1 --log-level warning > "$OUT/brain.log" 2>&1 & pids+=($!)
+setsid $PY -m uvicorn sim.body_server:app --port 12852 --host 127.0.0.1 --log-level warning > "$OUT/body.log" 2>&1 & pids+=($!); body_pid=$!
+for p in 12853 12854; do setsid $PY -m uvicorn sim.sensor_server:app --port $p --host 127.0.0.1 --log-level warning > "$OUT/sensor-$p.log" 2>&1 & pids+=($!); done
+setsid $PY -m robot.locked_serve uvicorn robot.server:app --port 12850 --host 127.0.0.1 --log-level warning > "$OUT/robot.log" 2>&1 & pids+=($!)
+ROUTE_PREFIX=/brain setsid $PY -m uvicorn control.brain_server:app --port 12851 --host 127.0.0.1 --log-level warning > "$OUT/brain.log" 2>&1 & pids+=($!)
 end=$(( $(date +%s) + 90 ))
 until curl -s -H "x-app-secret: $LOCAL_SECRET" localhost:12850/wheels | grep -q '"usable": *true'; do
   [ "$(date +%s)" -ge "$end" ] && { echo "run 1: wheels never usable" | tee -a "$OUT/series.log"; exit 2; }; sleep 0.5; done
