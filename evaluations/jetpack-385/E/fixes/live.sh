@@ -48,3 +48,4 @@ docker logs "$PICAR_ROS_CONTAINER" > "$OUT/container-1.log" 2>&1
 { free -m; uptime; } > "$OUT/host-after.log"
 echo "run 1 $(date '+%T') $(( $(date +%s) - t0 )) s rc=$rc: $(tail -1 "$OUT/run-1.log")" | tee -a "$OUT/series.log"
 echo "== series end $(date -Is)" | tee -a "$OUT/series.log"
+exit $rc
