@@ -1,0 +1,4 @@
+== series 2026-12-18T16:35:59-06:00 rev 9583d3231 image vision-picar-ros:plan-3.385 house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py
+run 1 16:36:33 31 s rc=0: 
+== series end 2026-12-18T16:36:33-06:00
+== torn down 16:36:36 CST; listeners left on our ports: []; shm left: []
