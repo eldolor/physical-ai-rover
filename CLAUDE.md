@@ -188,7 +188,8 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `a03935803` (2026-12-14, 3.380.L's Backups tab; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda from `04b3907df` (2026-12-17 12:17 UTC, 3.386 and 3.382's judge) and the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, E step 2); the vision Lambda from `04b3907df` (2026-12-17 17:37 UTC, 3.382, with `NavigateModelId` set to Opus 5.5, which had overridden the default). Cloud sessions deploy the
+* **Deploys:** the twin is live from `dev` `5ff85f77` (2026-12-18, 3.386's Backups tab usage; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda and the vision Lambda from `04b3907df` (2026-12-17 12:17 and 17:37 UTC; 3.386, 3.382 with `NavigateModelId` on Opus 5.5); the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, 3.380.E step 2).
+  Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `5dc263141`** (2026-12-18, 3.385.C, JetPack 7.2.1; `~/vision-picar-service`): update it only when asked (`tools/jetson/README.md`).
