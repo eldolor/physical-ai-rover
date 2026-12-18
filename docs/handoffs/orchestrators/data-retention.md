@@ -20,6 +20,8 @@ desktop scope; the deploys in it are asked of the user one by one.
 
 The user, 2026-12-18 ~16:55 UTC, by pop-up: freeing may cover `recordings`, `logs` and `frame-log`, 30 days after a file reaches S3; never `maps`, `config` or `hw-metrics`. It stays off until turned on under E with a second opinion. Copy into 3.380's Log asked of the desktop (DESKTOP-QUEUE.md).
 
+The user, 2026-12-18 ~17:00 UTC, by pop-up: criterion 10 on real AWS is checked with a test rover enrolled from the desktop, then revoked (E item 9 in DESKTOP-QUEUE.md).
+
 1. Done 2026-12-13 (dev `1c7807c96`): 3.380.G: fleet identity. Tokens by hash, the admin secret (never on a
    board), enrol and revoke, the 3.366 rollups on the rover token.
 2. Done 2026-12-13 (dev `fdd310f28`): 3.380.H, after G: blobs by content, batched presign, daily snapshots,
