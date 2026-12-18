@@ -377,8 +377,9 @@ ROS_DOWN_END_S = 1.0
 ROS_DOWN_CALLS = 2
 # Second review: a later call counts toward the same outage only if its
 # silence covers the earlier one's plus the wall time between them, less
-# this much (the server rounds to 0.01 s; the two replies' latencies differ).
-ROS_DOWN_TOLERANCE_S = 0.3
+# this much. Third review: 1.0 s, because the two replies' latencies differ
+# on a loaded server by more than 0.3 s; outages far apart are minutes apart.
+ROS_DOWN_TOLERANCE_S = 1.0
 
 
 def _setup_fault(what: str, reply: dict) -> RuntimeError:
@@ -1150,10 +1151,11 @@ class ExploreAgent(MissionAgent):
                                {**fault, "detail": response_detail(response)}) from exc
         # 3.385.E G3: the robot server's own word that ROS is dead ends the
         # search on the second such failure of one outage (_ros_silent). A
-        # failure with no response (the brain's own client timed out, or
-        # never reached the server) says nothing either way: the count is
-        # left as it is (second review).
-        if response is not None:
+        # failure the robot server did not answer -- no response (the
+        # brain's client timed out), or one without its fault headers (a 502
+        # or 504 from ngrok or a proxy) -- says nothing about ROS: the count
+        # is left as it is (second and third reviews).
+        if fault is not None:
             self._ros_silent(ros_silent_from_headers(getattr(response, "headers", None)),
                              "a goal call", response_detail(response) or exc)
         transient = (isinstance(exc, (httpx.TransportError, ConnectionError, TimeoutError))
@@ -1168,12 +1170,13 @@ class ExploreAgent(MissionAgent):
         `silent` is the robot server's seconds of actuator silence, which it
         sends only beside an outage of its bridge (never a hold, a stuck
         nav2 or a setup fault). At least ROS_DOWN_END_S on ROS_DOWN_CALLS
-        failed calls in a row raises RosDown, as a refused `/action` ends a
-        mission (3.24 G3); anything less is counted and waited on (3.76).
-        A ROS that comes back after it died still ended the mission: G3.
-        Second review: the calls must be one unbroken outage -- a later
-        silence covers the earlier one plus the wall time between them
-        (less ROS_DOWN_TOLERANCE_S) -- or the count starts again at 1."""
+        failed calls of one unbroken outage raises RosDown, as a refused
+        `/action` ends a mission (3.24 G3); calls with no answer from the
+        robot server are skipped (never passed here); anything less is
+        counted and waited on (3.76). One unbroken outage: a later silence
+        covers the earlier one plus the wall time between them, less
+        ROS_DOWN_TOLERANCE_S, or the count starts again at 1. A ROS that
+        comes back after it died still ended the mission: G3."""
         try:
             silent = float(silent) if silent is not None else None
         except (TypeError, ValueError):

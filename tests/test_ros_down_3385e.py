@@ -375,3 +375,75 @@ def test_ros_down_keeps_no_live_exception_and_no_none_in_its_words():
     assert isinstance(e.detail, str) and "gone" in e.detail
     assert pickle.loads(pickle.dumps(e)).detail == e.detail
     assert "None" not in str(RosDown(1.2, "the goal"))
+
+
+# ---------- third review: a 1.0 s tolerance, and only the server's own replies count ----------
+
+
+def test_reply_latency_asymmetry_inside_the_tolerance_is_one_outage():
+    """Review 3, finding 1: 0.3 s restarted the count when the second reply
+    came back 0.5 s slower than the first."""
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    wall.t += 0.65
+    nav.blip = _ros_dead_503(silent_s="1.35")    # 1.2 + 0.65 - 0.5
+    with pytest.raises(RosDown):
+        agent.step()
+
+
+def test_a_flap_past_the_tolerance_restarts_at_one():
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    wall.t += 5.0
+    nav.blip = _ros_dead_503(silent_s="1.5")     # < 1.2 + 5.0 - 1.0: a new outage
+    assert agent.step().action == "WAIT"
+    assert agent._ros_silent_calls == 1
+
+
+def test_a_good_read_between_stalls_forgets_the_first():
+    agent, nav = _with_goal()
+    agent._wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    agent.step()
+    nav.blip = False
+    agent.step()
+    assert agent._ros_silent_calls == 0 and agent._ros_silent_last is None
+
+
+class _GrowingRefusals(_RefusingNav):
+    silences = None
+
+    def set_goal(self, x_m, y_m):
+        self.ros_silent_s = self.silences.pop(0) if self.silences else None
+        self.wall.t += 0.65
+        return super().set_goal(x_m, y_m)
+
+
+def test_refused_goals_under_the_tolerance_end_it():
+    agent, nav = _explore(_GrowingRefusals)
+    agent._wall = nav.wall = _Wall()
+    nav.silences = [1.2, 1.35]                   # the second 0.5 s short of 1.2 + 0.65
+    with pytest.raises(RosDown):
+        for _ in range(30):
+            agent.step()
+
+
+def test_a_proxy_error_without_the_servers_headers_leaves_the_count():
+    """Review 3, finding 2: a 502 from ngrok says nothing about ROS."""
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    wall.t += 0.65
+    req = httpx.Request("GET", "http://r/world/goal")
+    nav.blip = httpx.HTTPStatusError("502", request=req, response=httpx.Response(502, request=req))
+    assert agent.step().action == "WAIT"
+    assert agent._ros_silent_calls == 1
+    wall.t += 0.65
+    nav.blip = _ros_dead_503(silent_s="2.5")
+    with pytest.raises(RosDown):
+        agent.step()
