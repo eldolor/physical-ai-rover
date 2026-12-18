@@ -305,6 +305,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-18, VE rebuilt on Edge-LLM v0.12.1, JetPack 7.2.1, idle (3.385.D; VALID; criterion 8 FAILED on memory)
+
+`bench_identity_trt.py` from `~/vision-picar` at `dev` `5dc263141`, the Jetson at 15 W, D's 299 frames, `picar-stack`, `picar-ngrok` and `picar-local-vlm` stopped (the first two put back), the GNOME desktop up, the Claude desktop app not running, about 10:08-10:13 CST. Engines: VE's recipe exported by Edge-LLM 0.12.1 (sha256 in `evaluations/jetpack-385/D/board/engines.sha256`). Decision p50 805.3 ms, p90 846.5 ms (6.2.1: 914.5 / 1,074.7 ms, October 13); `MemAvailable` 4,617.1 MB before, 751.4 MB lowest, a drop of 3,865.7 MB (6.2.1: 2,977.7 MB; bar 3,000 MB, FAILED). At gate 0.5: 63 yes, precision 90.5% (57/63), recall 77.0% (57/74), the same yes or no as the 6.2.1 harness record on 282 of 299 (information; the harness run was not made after the memory bar failed). Records: `evaluations/jetpack-385/D/board/`.
+
 ### 2026-12-09 (rebuilt 2026-12-10), the evening's nine hardware-mode finds and the stack after them, as metrics rollups (3.367.E; reconstructed, information)
 
 Nine `running shoes` finds on the Rover, 20:06-20:51 CST, all `cancelled`; no hardware sample in any of them but one reading by hand at 20:51:26 (tj 52.6 C, the entry below). From the robot server's frame logs, each mission 100% covered: 33,296 wheel commands queued and 23,806 answered by the board, 315 stops queued in place of a wheel command because the command route was stale (0 in the first three missions, then 18-198 a mission), 405 send attempts that ended in an error, the answered commands' round trip mean 23-28 ms in the first three missions and 44-47 ms in the six after, its max 108-220 ms; the longest gap between lines read off the board 69-91 ms. The stack after them, 21:07-22:57 CST (`tegrastats`, 1 s): tj 48.3-51.6 C, `VDD_IN` 4,443-7,599 mW (mean 4,896), RAM used up to 6,673 MB, swap up to 1,371 MB. Per mission and the method: `board-bench/2026-12-09-backfill/README.md`; the rollups are in S3 beside the logger's, each `source: "reconstructed"`.
