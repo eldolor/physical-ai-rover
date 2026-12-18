@@ -2,11 +2,11 @@
 scope: desktop
 kind: desktop
 session: local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586
-handoff: HANDOFF-2026-12-14-desktop-orchestrator.md
+handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 0: no workers until the user asks, then one at a time
 running: none
 paused: no
-updated: 2026-12-14 22:25
+updated: 2026-12-18 19:45
 ---
 
 # desktop
@@ -15,7 +15,7 @@ updated: 2026-12-14 22:25
 
 The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 2026-12-14); 3.230.D-live, 3.377.A, 3.379.A and 3.378.A are parked until the replacement Rover arrives.
 
-3.380.E (the user, 2026-12-14): steps 1-4 deployed and the board installed (docs `56897d770`); criterion 6 latency and 16 (12-14 snapshot) met. Owed on 12-15, after ~22:10 UTC, in one session: the board's sampler log `~/3380e/backup-rss-cpu.log` (24 h mean CPU, peak RSS), the 12-15 sent counts (criterion 7's daily volume), `restore --to` on the 12-15 snapshot (~21:07 UTC, criterion 16 full size), the first `fleet_retention` CloudWatch line (~02:53 UTC; IfMatch accepted?). Then mark E done and archive local_56af014d.
+3.380.E (the user, 2026-12-17): the skip fix is on dev (`000249e28`); `picar-backup` runs on JetPack 7.2.1 since 2026-12-18 11:52:29 UTC. Items 2-6 (criteria 6, 7, 16, the unsent files) are measured from that start; detail in HANDOFF-2026-12-18. Worker local_56af014d has the context.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
