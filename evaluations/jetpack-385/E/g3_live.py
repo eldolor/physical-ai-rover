@@ -22,6 +22,13 @@ Two outages, so no measurement is taken while another holds the robot:
   `ros_unavailable`; a mission started then ends `failed`, unmoved).
 
 Prints one JSON object; the plan judges it against 3.385.E's bars.
+
+3.385.E G3 fix: every phase ends its mission (stop, then wait until it is
+no longer running) whatever happened in it, and a phase that raises is
+recorded as its error, so one failure cannot cascade into the next phase's
+`/mission/start` (the 409 of 2026-12-18 15:46). The first mission waits for
+ROS to be up (a mission started before the actuator's first post is refused
+`ros_unavailable` at once and measures nothing).
 """
 
 import json
@@ -62,7 +69,35 @@ def status():
     return brain.get("/mission/status").json()
 
 
+def end_mission(timeout=15.0):
+    """Stop any mission and wait until it is no longer running; returns
+    whether it ended."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            if not status().get("running"):
+                return True
+            brain.post("/mission/stop")
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.25)
+    return False
+
+
+def wait_ros_up(timeout=120.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            if drive().get("ros_up"):
+                return True
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.2)
+    return False
+
+
 def start_mission():
+    end_mission()
     r = brain.post("/mission/start", json={"target_object": "purple elephant", "policy": "explore",
                                            "mission_time_limit_s": 300})
     r.raise_for_status()
@@ -112,6 +147,8 @@ def wait_bridge():
 
 
 def g31():
+    ros_was_up = wait_ros_up()
+    time.sleep(2.0)                           # the pulse steady before a mission
     m = start_mission()
     t_kill = kill()
     ended = None
@@ -125,7 +162,7 @@ def g31():
     time.sleep(2.0)
     after = truth()
     moved = math.hypot(after[0] - at_end[0], after[1] - at_end[1])
-    return {"mission_step_at_kill": m.get("step"),
+    return {"ros_up_before": ros_was_up, "mission_step_at_kill": m.get("step"),
             "ended_after_kill_s": round(ended - t_kill, 3) if ended else None,
             "outcome": s.get("outcome"), "end_reason": s.get("end_reason"),
             "log_tail": (s.get("log_tail") or [])[-2:],
@@ -144,8 +181,7 @@ def g34():
     m = start_mission()
     time.sleep(5.0)
     s = status()
-    brain.post("/mission/stop")
-    time.sleep(1.0)
+    end_mission()
     return {**back, "dpad_turn": {"executed": turn.get("executed"), "reason": turn.get("reason")},
             "verbs_through_ros_before_after": [before, after],
             "new_mission_running_after_5s": s.get("running"), "new_mission_step": s.get("step"),
@@ -168,6 +204,7 @@ def g32_g33():
     # the mission under the outage, and the D-pad's authority lapsing
     time.sleep(3.0)
     s = status()
+    ended_first = end_mission()               # G3.3 measures a mission of its own
     t0 = truth()
     brain_act = act("FORWARD", "brain", speed=30, duration=0.2)
     m = brain.post("/mission/start", json={"target_object": "purple elephant", "policy": "explore",
@@ -181,7 +218,9 @@ def g32_g33():
     t1 = truth()
     return {"g32": {"first_executed_with_ros_down_s": first, "tries": len(tries),
                     "first_tries": tries[:3], "last_try": tries[-1] if tries else None,
-                    "mission_after_kill": {"outcome": s.get("outcome"), "end_reason": s.get("end_reason")}},
+                    "mission_after_kill": {"outcome": s.get("outcome"), "end_reason": s.get("end_reason"),
+                                           "running_3s_after": s.get("running"),
+                                           "ended_by_stop_before_g33": ended_first}},
             "g33": {"brain_action": {"executed": brain_act.get("executed"), "reason": brain_act.get("reason")},
                     "mission_start_status": m.status_code,
                     "mission_outcome": s2.get("outcome"), "mission_end_reason": s2.get("end_reason"),
@@ -189,9 +228,24 @@ def g32_g33():
                     "moved_m": round(math.hypot(t1[0] - t0[0], t1[1] - t0[1]), 4)}}
 
 
+def phase(out, name, fn):
+    """Run one phase; whatever happens, its mission is ended before the next."""
+    try:
+        got = fn()
+        if isinstance(got, dict) and name == "g32_g33":
+            out.update(got)
+        else:
+            out[name] = got
+    except Exception as e:  # noqa: BLE001 -- recorded, never cascaded
+        out[name] = {"error": f"{type(e).__name__}: {e}"}
+    finally:
+        out.setdefault("mission_ended_after", {})[name] = end_mission()
+
+
 if __name__ == "__main__":
-    out = {"g31": g31()}
-    out["g34"] = g34()
-    out.update(g32_g33())
-    out["g34_second"] = ros_back()
+    out = {}
+    phase(out, "g31", g31)
+    phase(out, "g34", g34)
+    phase(out, "g32_g33", g32_g33)
+    phase(out, "g34_second", ros_back)
     print(json.dumps(out, indent=1))
