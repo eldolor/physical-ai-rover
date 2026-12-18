@@ -45,11 +45,16 @@ class _GoalWorld:
     def __init__(self, inner):
         self.inner = inner
         self.bridge_up = True
+        self.hold = False                        # the bridge answering a start-up hold
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
 
     def _call(self, reply):
+        if self.hold:
+            req = httpx.Request("POST", "http://bridge/goal")
+            raise httpx.HTTPStatusError("503", request=req, response=httpx.Response(
+                503, request=req, json={"error": "nav2 starting", "hold": "nav2_starting"}))
         if not self.bridge_up:
             raise httpx.ConnectError("container is gone",
                                      request=httpx.Request("GET", "http://bridge/goal"))
@@ -136,8 +141,8 @@ def test_a_mangled_silence_header_reads_as_none():
 # ---------- explore: ends on it, and still rides out a blip ----------
 
 
-def _ros_dead_503(silent=True):
-    headers = {RETRYABLE_HEADER: "true", **({ROS_SILENT_HEADER: "0.73"} if silent else {})}
+def _ros_dead_503(silent=True, silent_s="1.2"):
+    headers = {RETRYABLE_HEADER: "true", **({ROS_SILENT_HEADER: silent_s} if silent else {})}
     return httpx.HTTPStatusError(
         "503", request=httpx.Request("GET", "http://r/world/goal"),
         response=httpx.Response(503, headers=headers,
@@ -157,6 +162,7 @@ def _with_goal(nav_cls=_BlipNav):
 def test_a_goal_read_with_ros_down_ends_the_search():
     agent, nav = _with_goal()
     nav.blip = _ros_dead_503()
+    agent.step()                                 # the first: a wait (review 1)
     with pytest.raises(RosDown, match="ROS is down"):
         agent.step()
 
@@ -172,7 +178,7 @@ def test_a_goal_read_503_with_ros_alive_is_still_a_wait():
 class _RefusingNav(FakeNav):
     """A goal route refusing every goal as the robot server does with ROS dead."""
 
-    ros_silent_s = 0.73
+    ros_silent_s = 1.2
 
     def set_goal(self, x_m, y_m):
         self.calls.append(("set", round(x_m, 2), round(y_m, 2)))
@@ -186,7 +192,8 @@ def test_a_goal_refused_with_ros_down_ends_the_search():
     with pytest.raises(RosDown):
         for _ in range(30):
             agent.step()
-    assert any(c[0] == "set" for c in nav.calls)
+    sets = [c for c in nav.calls if c[0] == "set"]
+    assert len(sets) == 2, sets                  # the second refusal in a row ends it
 
 
 def test_a_goal_refused_with_ros_alive_is_still_a_wait():
@@ -236,3 +243,73 @@ def test_the_runner_ends_failed_naming_ros_within_two_reads():
     assert "ROS is down" in str(status.get("end_reason") or status.get("error")), status
     assert ticks_after <= 2, f"ran {ticks_after} ticks after ROS died"
     assert threading.active_count() < 50
+
+
+# ---------- review 1 (both reviewers): a debounce ----------
+# One failed goal call during a stall that silenced the pulse (a robot
+# server stalled on the Jetson at 15 W can give both at once) ended the
+# mission. Since the review: the silence must be at least ROS_DOWN_END_S
+# (1.0 s) on ROS_DOWN_CALLS (2) failed goal calls in a row.
+
+
+def test_one_stall_is_a_wait():
+    agent, nav = _with_goal()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"         # one silent failure: a wait
+    nav.blip = False
+    agent.step()                                 # answered: the count starts again
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+
+
+def test_two_consecutive_silent_failures_end_it():
+    agent, nav = _with_goal()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    with pytest.raises(RosDown, match="ROS is down"):
+        agent.step()
+
+
+def test_a_silence_under_the_end_bar_is_never_an_end():
+    agent, nav = _with_goal()
+    nav.blip = _ros_dead_503(silent_s="0.73")
+    for _ in range(5):
+        assert agent.step().action == "WAIT"
+
+
+# ---------- review 3-5: one rule, the record, a copyable error ----------
+
+
+def test_a_hold_while_ros_is_silent_carries_no_silence(goal_stack):
+    """A ROS booting again: the bridge answers (a hold) before the actuator
+    posts. Its stale pulse must not read as ROS down (review 2)."""
+    goal_stack.ros_up()
+    time.sleep(0.3)
+    goal_stack.ros_down()
+    time.sleep(ROS_SILENCE + 0.1)
+    goal_stack.world.hold = True
+    r = goal_stack.client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0},
+                               headers={"x-driver": "brain"}).json()
+    assert r["accepted"] is False and r["reason"] == "nav2_starting", r
+    assert "ros_silent_s" not in r, r
+    g = goal_stack.client.get("/world/goal")
+    assert g.status_code == 503 and ROS_SILENT_HEADER not in g.headers, g.headers
+
+
+def test_a_refused_goal_that_ends_the_mission_is_recorded_first():
+    agent, nav = _explore(_RefusingNav)
+    events = []
+    real = agent._event
+    agent._event = lambda name, **kw: (events.append(name), real(name, **kw))
+    with pytest.raises(RosDown):
+        for _ in range(30):
+            agent.step()
+    assert events.count("goal_refused") == 2, events
+
+
+def test_ros_down_survives_pickle_and_copy():
+    import copy
+    import pickle
+    e = RosDown(1.2, "a goal call", "gone")
+    for back in (pickle.loads(pickle.dumps(e)), copy.copy(e)):
+        assert str(back) == str(e) and back.code == "ros_unavailable"

@@ -1113,6 +1113,18 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return None
         return round(now - last, 2)
 
+    def outage_silence(e: Exception) -> Optional[float]:
+        """3.385.E G3 review: ros_silent_s() beside a failed bridge call only
+        when the call failed as an outage (`refusal_reason()` is
+        `ros_unavailable`) and waiting could mend it, so a goal read and a
+        refused goal carry it by one rule. A bridge answering a hold (a ROS
+        booting again: nav2 starting, SLAM not ready) or `nav2_stuck`, or a
+        setup fault, carries none: the stale pulse of a ROS that is coming
+        back never reads as one that is down."""
+        if refusal_reason(e) != "ros_unavailable" or not bridge_fault(e)["retryable"]:
+            return None
+        return ros_silent_s(time.monotonic())
+
     def ros_silent_stop(now: float) -> bool:
         """3.254: under `drive: ros`, the wheels turning on a command ROS's
         actuator left standing, and that actuator silent for `ROS_SILENCE_S`
@@ -3375,10 +3387,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # ready) by that name -- a start-up wait, not ROS down.
                         # 3.105.B: and a nav2 the bridge calls stuck as
                         # `nav2_stuck`, which ends an explore mission.
-                        # 3.385.E G3: and whether ROS is down by this
-                        # server's own pulse -- the end of a mission, not a
-                        # wait.
-                        silent = ros_silent_s(time.monotonic())
+                        # 3.385.E G3: and, beside an outage (never a hold,
+                        # a stuck nav2 or a setup fault), whether ROS is down
+                        # by this server's own pulse.
+                        silent = outage_silence(e)
                         return {"accepted": False,
                                 "reason": refusal_reason(e),
                                 "detail": f"the ROS bridge did not take the goal: {e}",
@@ -3448,7 +3460,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             raise HTTPException(status_code=503,
                                 detail=f"ros_unavailable: {e}",
                                 headers=headers_for({**bridge_fault(e),
-                                                     "ros_silent_s": ros_silent_s(time.monotonic())}))
+                                                     "ros_silent_s": outage_silence(e)}))
 
     @app.get(prefix + "/world/goal", dependencies=[Depends(require_secret)])
     def world_goal_get():

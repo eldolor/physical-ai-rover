@@ -1334,7 +1334,7 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 null), `end_reason`, `end_code` (3.105.B: a fault ending's name as a field,
 `nav2_stuck` when explore raised `Nav2Stuck` -- the robot server refused a
 goal `nav2_stuck` -- and the mission ended `failed` with `end_reason`
-`nav2_stuck: <detail>`; since 3.385.E G3, `ros_unavailable` when explore raised `RosDown` -- a goal call failed while the robot server said ROS's actuator was silent -- with `end_reason` `ros_unavailable: ROS is down: ...`; else null), `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
+`nav2_stuck: <detail>`; since 3.385.E G3, `ros_unavailable` when explore raised `RosDown` -- two goal calls in a row failed while the robot server said ROS's actuator had been silent at least 1.0 s -- with `end_reason` `ros_unavailable: ROS is down: ...`; else null), `cancelled_by` (`stop`, `dpad` or null; since 3.288.B
 `dpad` is only read from an older record, and since 3.288.E not from the
 dock return either), `paused`
 (3.288.B: `{by, reason: "you are driving", for_s, detail}` while a person
