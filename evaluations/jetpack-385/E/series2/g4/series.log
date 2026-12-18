@@ -1,0 +1,8 @@
+== series 2026-12-18T14:40:25-06:00 rev 43195644e image vision-picar-ros:dev-5dc263141dda NV Power Mode: 15W house scaled_house firmware fork runs 5: tests/test_ros_chain_live.py tests/test_nav_live.py
+run 1 14:50:56 619 s rc=0: ======================== 18 passed in 617.64s (0:10:17) ========================
+run 2 15:00:05 535 s rc=0: ======================== 18 passed in 533.99s (0:08:53) ========================
+run 3 15:09:22 544 s rc=0: ======================== 18 passed in 542.08s (0:09:02) ========================
+run 4 15:18:22 527 s rc=0: ======================== 18 passed in 525.36s (0:08:45) ========================
+run 5 15:27:44 549 s rc=0: ======================== 18 passed in 547.03s (0:09:07) ========================
+== series end 2026-12-18T15:27:44-06:00
+== torn down 15:27:49; desktop active; stack active ngrok active vlm inactive
