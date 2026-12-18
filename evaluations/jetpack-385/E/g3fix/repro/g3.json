@@ -1,0 +1,72 @@
+{
+ "g31": {
+  "mission_step_at_kill": 0,
+  "ended_after_kill_s": 0.002,
+  "outcome": "failed",
+  "end_reason": "step failed: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback",
+  "log_tail": [
+   "inventory: 0 reported, 0 candidates from 0 frames",
+   "mission ended (failed): step failed: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback"
+  ],
+  "moved_over_2s_after_end_m": 0.0,
+  "turned_over_2s_after_end_deg": 0.0
+ },
+ "g34": {
+  "container_start_to_first_post_s": 1.04,
+  "first_post_to_ros_up_s": 0.693,
+  "dpad_turn": {
+   "executed": true,
+   "reason": null
+  },
+  "verbs_through_ros_before_after": [
+   0,
+   1
+  ],
+  "new_mission_running_after_5s": true,
+  "new_mission_step": 1,
+  "new_mission_outcome": "running"
+ },
+ "g32": {
+  "first_executed_with_ros_down_s": 1.934,
+  "tries": 2,
+  "first_tries": [
+   {
+    "t": 0.012,
+    "executed": false,
+    "reason": "ros_unavailable",
+    "ros_up": false
+   },
+   {
+    "t": 1.934,
+    "executed": true,
+    "reason": null,
+    "ros_up": false
+   }
+  ],
+  "last_try": {
+   "t": 1.934,
+   "executed": true,
+   "reason": null,
+   "ros_up": false
+  },
+  "mission_after_kill": {
+   "outcome": "running",
+   "end_reason": null
+  }
+ },
+ "g33": {
+  "brain_action": {
+   "executed": false,
+   "reason": "ros_unavailable"
+  },
+  "mission_start_status": 409,
+  "mission_outcome": "running",
+  "mission_end_reason": null,
+  "mission_step": 1,
+  "moved_m": 0.0
+ },
+ "g34_second": {
+  "container_start_to_first_post_s": 1.02,
+  "first_post_to_ros_up_s": 0.664
+ }
+}
