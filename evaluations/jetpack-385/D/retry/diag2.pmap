@@ -1,0 +1,48 @@
+100000000-fffffaf05000 ---p 00000000 00:00 0                             [rollup]
+Rss:             1000124 kB
+Pss:              983719 kB
+Pss_Dirty:        839942 kB
+Pss_Anon:         828188 kB
+Pss_File:         155531 kB
+Pss_Shmem:             0 kB
+Shared_Clean:       7868 kB
+Shared_Dirty:      23508 kB
+Private_Clean:    140560 kB
+Private_Dirty:    828188 kB
+Referenced:       991132 kB
+Anonymous:        828188 kB
+KSM:                   0 kB
+LazyFree:              0 kB
+AnonHugePages:    120832 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:                  0 kB
+SwapPss:               0 kB
+Locked:                0 kB
+total kB         11246428 1000124  851696
+0000aaab00a34000  453900  404032  404032 rw---   [ anon ]
+0000ffff2fc23000  200332  169688  169688 rw---   [ anon ]
+0000ffff24045000  130716  120320  120320 rw---   [ anon ]
+0000ffff1bfd9000   86272   82032   82032 rw---   [ anon ]
+0000ffff84d96000  392232   77696       0 r-x-- libnvinfer.so.10.16.2
+0000aaaaeaa90000   37148   15424       0 r-x-- edgellm_identity
+0000ffff9f477000   17448   15224   15224 rw---   [ anon ]
+0000ffff482bf000   11524   11524   11524 rw---   [ anon ]
+0000ffff63e50000   32936    9916       0 r-x-- libNvInfer_edgellm_plugin.so.1.0
+0000ffff5d6e0000   96692    9864       0 r-x-- libnvrtc.so.13.2.86
+0000ffff6bf40000  407836    9168       0 r---- libnvinfer.so.10.16.2
+0000ffff9d40e000   33188    7524    5584 rw--- libnvinfer.so.10.16.2
+0000ffff9ccb0000    7484    7480    7480 r---- libnvinfer.so.10.16.2
+0000ffff49610000   75808    7108       0 r-x-- libnvidia-gpucomp.so.595.78
+0000ffff66150000   85512    6196       0 r-x-- libcuda.so.1.1
+0000ffff4ec30000   17808    5008       0 r-x-- libnvidia-nvvm70.so.595.78
+0000ffff6355d000    2348    2344    2344 r---- libnvrtc.so.13.2.86
+0000ffff4e028000   10388    2224    2224 r---- libnvidia-gpucomp.so.595.78
+00000001031e4000    2048    2048    2048 rw-s- dmabuf:
+0000000102fe4000    2048    2048    2048 rw-s- dmabuf:
+00000001029e4000    2048    2048    2048 rw-s- dmabuf:
+00000001021d4000    2048    2048    2048 rw-s- dmabuf:
+0000000101a81000    2048    2048    2048 rw-s- dmabuf:
+0000000102de4000    2048    2044    2044 rw-s- dmabuf:

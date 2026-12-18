@@ -305,6 +305,19 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-18, VE on Edge-LLM v0.12.1, memory diagnosis, one walk, desktop off (3.385.D diagnosis; VALID as diagnostics; not a criterion 8 run)
+
+`evaluations/jetpack-385/D/retry/diag_mem.sh`, the Jetson at 15 W, JetPack 7.2.1, 10:23-10:33 CST: `multi-user.target`, `picar-stack` and `picar-ngrok` stopped, all put back; the Claude desktop app not running; no swap. `bench_identity_trt.py` on `blue-bottle-20260907-142454` (33 frames), `MemAvailable` and the driver's nvmap total sampled every 0.2 s. Decision p90 835.8-838.5 ms in all four. Answers identical to the first record's on those frames in all four.
+
+| Run | Driver / setting | `MemAvailable` before | Lowest | Drop |
+|---|---|---|---|---|
+| diag | `a95604cb`, encoder cache 256 MiB (default) | 5,566.9 MB | 2,357.3 MB | 3,209.6 MB, rising 2 MiB a frame |
+| diag2 | `b869eb82`, cache off | 5,634.1 MB | 2,527.5 MB | 3,106.6 MB, flat |
+| diag3 | cache off, glibc trim/mmap thresholds 128 KB | 5,629.6 MB | 2,529.1 MB | 3,100.5 MB |
+| diag4 | cache off, `CUDA_MODULE_LOADING=LAZY` | 5,640.5 MB | 2,531.9 MB | 3,108.6 MB |
+
+Bar (criterion 8, D2): at most 3,000 MB. Records: `evaluations/jetpack-385/D/retry/`.
+
 ### 2026-12-18, VE rebuilt on Edge-LLM v0.12.1, JetPack 7.2.1, idle (3.385.D; VALID; criterion 8 FAILED on memory)
 
 `bench_identity_trt.py` from `~/vision-picar` at `dev` `5dc263141`, the Jetson at 15 W, D's 299 frames, `picar-stack`, `picar-ngrok` and `picar-local-vlm` stopped (the first two put back), the GNOME desktop up, the Claude desktop app not running, about 10:08-10:13 CST. Engines: VE's recipe exported by Edge-LLM 0.12.1 (sha256 in `evaluations/jetpack-385/D/board/engines.sha256`). Decision p50 805.3 ms, p90 846.5 ms (6.2.1: 914.5 / 1,074.7 ms, October 13); `MemAvailable` 4,617.1 MB before, 751.4 MB lowest, a drop of 3,865.7 MB (6.2.1: 2,977.7 MB; bar 3,000 MB, FAILED). At gate 0.5: 63 yes, precision 90.5% (57/63), recall 77.0% (57/74), the same yes or no as the 6.2.1 harness record on 282 of 299 (information; the harness run was not made after the memory bar failed). Records: `evaluations/jetpack-385/D/board/`.

@@ -28,6 +28,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -75,7 +76,11 @@ int main(int argc, char** argv)
     // from the worker thread it could split a T line (bug pass, 2026-10-14).
 #ifdef EDGELLM_OWN_SEVERITY
     // v0.12.1 (3.385.D): the logger has its own Severity enum.
-    gLogger.setLevel(trt_edgellm::logger::Severity::kWARNING);
+    // EDGELLM_IDENTITY_INFO=1 lets INFO through, for a diagnosis by hand
+    // only: those lines land on the protocol stream.
+    char const* info = std::getenv("EDGELLM_IDENTITY_INFO");
+    gLogger.setLevel(info != nullptr && std::string(info) == "1" ? trt_edgellm::logger::Severity::kINFO
+                                                                 : trt_edgellm::logger::Severity::kWARNING);
 #else
     gLogger.setLevel(nvinfer1::ILogger::Severity::kWARNING);
 #endif
@@ -87,11 +92,38 @@ int main(int argc, char** argv)
         std::cerr << "cudaStreamCreate failed\n";
         return 3;
     }
+#ifdef EDGELLM_OWN_SEVERITY
+    // v0.12.1 keeps every image's encoder output on the GPU in a
+    // content-addressed cache, 256 MiB by default, 2 MiB a frame here
+    // (3.385.D retry). A robot never asks about the same frame twice, so
+    // the cache only fills: off unless EDGELLM_ENCODER_CACHE_MB says.
+    // Parsed here, so a bad value is named rather than read as a failed load.
+    long long cacheBytes = 0;
+    if (char const* cacheMb = std::getenv("EDGELLM_ENCODER_CACHE_MB"))
+    {
+        char* end = nullptr;
+        long long mb = std::strtoll(cacheMb, &end, 10);
+        if (*cacheMb == '\0' || *end != '\0' || mb < 0)
+        {
+            std::cerr << "EDGELLM_ENCODER_CACHE_MB must be a whole number of MiB, 0 or more: '" << cacheMb << "'"
+                      << std::endl;
+            return 2;
+        }
+        cacheBytes = mb * 1024LL * 1024LL;
+    }
+#endif
     std::unique_ptr<rt::LLMInferenceRuntime> runtime;
     try
     {
+#ifdef EDGELLM_OWN_SEVERITY
+        rt::ContextCacheConfig cacheConfig{};
+        cacheConfig.encoderEmbeddingCacheBudgetBytes = cacheBytes;
+        runtime = std::make_unique<rt::LLMInferenceRuntime>(
+            engineDir, visualDir, std::unordered_map<std::string, std::string>{}, stream, cacheConfig);
+#else
         runtime = std::make_unique<rt::LLMInferenceRuntime>(
             engineDir, visualDir, std::unordered_map<std::string, std::string>{}, stream);
+#endif
     }
     catch (std::exception const& e)
     {
