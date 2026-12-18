@@ -1,0 +1,4 @@
+stopping: 126414 126437 126438 126439 126440 126441 126442
+still holding the ports after 5s (graceful shutdown waiting on open connections) -- forcing: 126414
+OK: robot and brain both running 43195644e (log: /home/picar/.vision-picar-tunnel.log)
+WARNING: ngrok is not running -- the deployed twin cannot reach this machine. Start it with: ngrok start picar

@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/picar/bench-385E/repo
+configfile: pytest.ini
+plugins: cov-7.1.0, xdist-3.8.0, huggingface_hub-2.8.0, anyio-4.16.0, playwright-0.10.0
+collected 33 items
+
+tests/test_urdf.py ....................                                  [ 60%]
+tests/test_ros_chain_live.py .............                               [100%]
+
+======================== 33 passed in 65.77s (0:01:05) =========================
