@@ -61,7 +61,7 @@ if [ -d ../examples/cpp ]; then
     f="$(find . -path ./examples/llm -prune -o -type f -name "$b" -perm -u+x -print | head -1)"
     [ -n "$f" ] && ln -sfn "$(readlink -f "$f")" "examples/llm/$b"
   done
-  f="$(find ./lib -name "libNvInfer_edgellm_plugin.so*" -type f | head -1)"
+  f="$(find . -path ./examples/llm -prune -o -type f -name "libNvInfer_edgellm_plugin.so*" -print | head -1)"
   [ -n "$f" ] && [ "$f" != ./libNvInfer_edgellm_plugin.so ] && ln -sfn "$(readlink -f "$f")" libNvInfer_edgellm_plugin.so
 fi
 find . -name libNvInfer_edgellm_plugin.so -o -type f \( -name llm_build -o -name visual_build -o -name edgellm_identity \) | xargs ls -la
