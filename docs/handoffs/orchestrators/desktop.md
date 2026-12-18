@@ -1,12 +1,12 @@
 ---
 scope: desktop
 kind: desktop
-session: local_b05461a3-3bbb-45f1-b9b8-2c2bf462e586
+session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 0: no workers until the user asks, then one at a time
 running: none
 paused: no
-updated: 2026-12-18 19:45
+updated: 2026-12-18 19:55
 ---
 
 # desktop
