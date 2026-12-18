@@ -3455,8 +3455,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         except httpx.HTTPError as e:
             # 3.82: whether waiting can help, as headers (the body stays the
             # detail the twin shows): a 401 from the bridge is no outage.
-            # 3.385.E G3: and, while ROS's actuator is silent, for how long:
-            # a dead container, which ends an explore mission.
+            # 3.385.E G3: and, beside an outage only (outage_silence()), how
+            # long ROS's actuator has been silent; explore ends its mission on
+            # two such failures of one unbroken outage of at least 1.0 s.
             raise HTTPException(status_code=503,
                                 detail=f"ros_unavailable: {e}",
                                 headers=headers_for({**bridge_fault(e),

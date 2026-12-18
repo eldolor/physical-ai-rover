@@ -313,3 +313,65 @@ def test_ros_down_survives_pickle_and_copy():
     e = RosDown(1.2, "a goal call", "gone")
     for back in (pickle.loads(pickle.dumps(e)), copy.copy(e)):
         assert str(back) == str(e) and back.code == "ros_unavailable"
+
+
+# ---------- second review: one unbroken outage, no reset on no answer ----------
+
+
+class _Wall:
+    """The wall clock `_ros_silent()` reads (the server's silence is wall time)."""
+
+    def __init__(self, t=1000.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+def test_two_stalls_far_apart_do_not_end_it():
+    """Review 2, finding 1: a silent failure, minutes with no goal call, then
+    another brief stall ended a healthy mission."""
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"         # stall 1
+    wall.t += 300.0                              # minutes later, no goal call between
+    nav.blip = _ros_dead_503(silent_s="1.1")     # stall 2: a new outage, not the first's
+    assert agent.step().action == "WAIT"
+
+
+def test_one_unbroken_outage_still_ends_it():
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    wall.t += 0.65
+    nav.blip = _ros_dead_503(silent_s="1.85")
+    with pytest.raises(RosDown):
+        agent.step()
+
+
+def test_a_call_with_no_answer_neither_adds_nor_resets():
+    """Review 2, finding 2: a ReadTimeout in the brain's own client (no
+    response) reset the count, so a dead ROS fell back to the 40 blips."""
+    agent, nav = _with_goal()
+    agent._wall = wall = _Wall()
+    nav.blip = _ros_dead_503(silent_s="1.2")
+    assert agent.step().action == "WAIT"
+    wall.t += 0.65
+    nav.blip = httpx.ReadTimeout("no answer", request=httpx.Request("GET", "http://r"))
+    assert agent.step().action == "WAIT"
+    wall.t += 0.65
+    nav.blip = _ros_dead_503(silent_s="2.5")
+    with pytest.raises(RosDown):
+        agent.step()
+
+
+def test_ros_down_keeps_no_live_exception_and_no_none_in_its_words():
+    """Review 2, finding 3."""
+    import pickle
+    exc = httpx.ConnectError("gone", request=httpx.Request("GET", "http://r"))
+    e = RosDown(1.2, "a goal call", exc)
+    assert isinstance(e.detail, str) and "gone" in e.detail
+    assert pickle.loads(pickle.dumps(e)).detail == e.detail
+    assert "None" not in str(RosDown(1.2, "the goal"))

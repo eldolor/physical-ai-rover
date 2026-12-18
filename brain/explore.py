@@ -375,6 +375,10 @@ BRIDGE_BLIPS_MAX = 40
 # (a robot server stalled on the Jetson can give both at once) is a wait.
 ROS_DOWN_END_S = 1.0
 ROS_DOWN_CALLS = 2
+# Second review: a later call counts toward the same outage only if its
+# silence covers the earlier one's plus the wall time between them, less
+# this much (the server rounds to 0.01 s; the two replies' latencies differ).
+ROS_DOWN_TOLERANCE_S = 0.3
 
 
 def _setup_fault(what: str, reply: dict) -> RuntimeError:
@@ -403,9 +407,13 @@ class RosDown(RuntimeError):
     code = "ros_unavailable"
 
     def __init__(self, silent_s: float, what: str, detail=None):
+        # A string, never the live httpx error (second review): it is what
+        # __reduce__ pickles.
+        detail = str(detail) if detail is not None else None
         self.silent_s, self.what, self.detail = silent_s, what, detail
         super().__init__(f"ROS is down: the robot server has heard nothing from its actuator "
-                         f"for {silent_s} s, and {what} failed ({detail})")
+                         f"for {silent_s} s, and {what} failed"
+                         + (f" ({detail})" if detail else ""))
 
     def __reduce__(self):
         # Review: pickling (and copy) rebuild from the constructor's own
@@ -778,6 +786,8 @@ class ExploreAgent(MissionAgent):
         self._attempts = collections.deque(maxlen=4)   # goals it tried to send, answered or not
         self._blips = 0
         self._ros_silent_calls = 0          # 3.385.E G3: failed goal calls in a row with ROS silent
+        self._ros_silent_last: Optional[tuple] = None    # (wall time, silence) of the last
+        self._wall = time.monotonic         # the clock the server's silence is measured on
         self._pending: list = []
         self._approach: Optional[tuple] = None
         # Where the target was last seen, kept after it leaves view: the den
@@ -1097,6 +1107,7 @@ class ExploreAgent(MissionAgent):
             return "unreadable"
         self._blips = 0
         self._ros_silent_calls = 0
+        self._ros_silent_last = None
         # 3.245: the robot server's word that its safety is refusing nav2's
         # twists right now (absent when it is not, or from an older server).
         vetoed = reply.get("vetoed")
@@ -1138,10 +1149,13 @@ class ExploreAgent(MissionAgent):
             raise _setup_fault("a goal call",
                                {**fault, "detail": response_detail(response)}) from exc
         # 3.385.E G3: the robot server's own word that ROS is dead ends the
-        # search on the second such failure in a row (_ros_silent).
-        self._ros_silent(ros_silent_from_headers(getattr(response, "headers", None)),
-                         "a goal call",
-                         (response_detail(response) if response is not None else None) or exc)
+        # search on the second such failure of one outage (_ros_silent). A
+        # failure with no response (the brain's own client timed out, or
+        # never reached the server) says nothing either way: the count is
+        # left as it is (second review).
+        if response is not None:
+            self._ros_silent(ros_silent_from_headers(getattr(response, "headers", None)),
+                             "a goal call", response_detail(response) or exc)
         transient = (isinstance(exc, (httpx.TransportError, ConnectionError, TimeoutError))
                      or (status is not None and status >= 500))
         self._blips += 1
@@ -1156,15 +1170,24 @@ class ExploreAgent(MissionAgent):
         nav2 or a setup fault). At least ROS_DOWN_END_S on ROS_DOWN_CALLS
         failed calls in a row raises RosDown, as a refused `/action` ends a
         mission (3.24 G3); anything less is counted and waited on (3.76).
-        A ROS that comes back after it died still ended the mission: G3."""
+        A ROS that comes back after it died still ended the mission: G3.
+        Second review: the calls must be one unbroken outage -- a later
+        silence covers the earlier one plus the wall time between them
+        (less ROS_DOWN_TOLERANCE_S) -- or the count starts again at 1."""
         try:
             silent = float(silent) if silent is not None else None
         except (TypeError, ValueError):
             silent = None
         if silent is None or silent < ROS_DOWN_END_S:
             self._ros_silent_calls = 0
+            self._ros_silent_last = None
             return
-        self._ros_silent_calls += 1
+        now = self._wall()
+        last = self._ros_silent_last
+        same = (last is not None
+                and silent >= last[1] + (now - last[0]) - ROS_DOWN_TOLERANCE_S)
+        self._ros_silent_calls = self._ros_silent_calls + 1 if same else 1
+        self._ros_silent_last = (now, silent)
         if self._ros_silent_calls >= ROS_DOWN_CALLS:
             raise RosDown(silent, what, detail)
         logger.warning("goal call failed with ROS silent for %.2f s (%d of %d), waiting",
@@ -1283,6 +1306,7 @@ class ExploreAgent(MissionAgent):
         pose = self._pose()
         self._blips = 0
         self._ros_silent_calls = 0
+        self._ros_silent_last = None
         self._last_sent = (x_m, y_m)
         self._goal = {"x_m": x_m, "y_m": y_m, "kind": kind, "sent_at": now,
                       "from": (pose["x_m"], pose["y_m"]) if pose.get("usable") else None}
