@@ -1,0 +1,39 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13012}
+1797633855.559 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=21f7ceab8 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797633856.790 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797633858.316 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797633860.438 INFO server mission=20261218T224420.430673Z-purple_elephant robot mission 1 opened by brain is brain mission 20261218T224420.430673Z-purple_elephant
+1797633860.492 WARNING server mission=20261218T224420.430673Z-purple_elephant nogo: 0 zone(s) for map-34963f20
+1797633860.583 WARNING server mission=20261218T224420.430673Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633861.194 WARNING server mission=20261218T224420.430673Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633862.456 WARNING server mission=20261218T224420.430673Z-purple_elephant refused (ros_unavailable) for ros: the ROS actuator has been silent for over 0.5 s -- the command it left standing was stopped
+1797633862.456 WARNING ros_drive mission=20261218T224420.430673Z-purple_elephant a send to the bridge failed -- ROS marked down until it answers
+1797633863.870 INFO server mission=20261218T224420.430673Z-purple_elephant robot mission 1 closed by brain (brain mission 20261218T224420.430673Z-purple_elephant)
+1797633863.954 INFO server mission=- goal lease released by brain: its goal, if still driving, is ended
+1797633863.954 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797633867.577 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797633871.884 INFO ros_drive mission=- verb target=-0.5236 final=-0.5174 in 2.21s
+1797633873.401 INFO server mission=20261218T224433.394571Z-purple_elephant robot mission 2 opened by brain is brain mission 20261218T224433.394571Z-purple_elephant
+1797633873.483 WARNING server mission=20261218T224433.394571Z-purple_elephant nogo: 0 zone(s) for map-420132fc
+1797633873.555 WARNING server mission=20261218T224433.394571Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633874.121 WARNING server mission=20261218T224433.394571Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633879.916 INFO server mission=20261218T224433.394571Z-purple_elephant robot mission 2 closed by brain (brain mission 20261218T224433.394571Z-purple_elephant)
+1797633879.987 INFO server mission=- goal lease released by brain: its goal, if still driving, is ended
+1797633880.190 INFO server mission=20261218T224440.187901Z-purple_elephant robot mission 3 opened by brain is brain mission 20261218T224440.187901Z-purple_elephant
+1797633880.239 WARNING stairs_guard mission=20261218T224440.187901Z-purple_elephant stairs guard: the wheels jumped (0.23 m, 177 deg); estimate dropped until the next pose: translation refused near stairs
+1797633880.249 WARNING server mission=20261218T224440.187901Z-purple_elephant nogo: 0 zone(s) for map-420132fc
+1797633880.344 WARNING server mission=20261218T224440.187901Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633880.914 WARNING server mission=20261218T224440.187901Z-purple_elephant refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
+1797633881.758 WARNING ros_drive mission=20261218T224440.187901Z-purple_elephant a send to the bridge failed -- ROS marked down until it answers
+1797633881.758 WARNING server mission=20261218T224440.187901Z-purple_elephant refused (ros_unavailable) for twin-dpad: drive: ros, and the bridge failed: [Errno 111] Connection refused
+1797633883.500 INFO server mission=20261218T224440.187901Z-purple_elephant robot mission 3 closed by brain (brain mission 20261218T224440.187901Z-purple_elephant)
+1797633883.515 INFO server mission=- goal lease released by brain: its goal, if still driving, is ended
+1797633883.516 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797633886.863 WARNING server mission=- refused (ros_unavailable) for brain: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
+1797633886.879 INFO server mission=20261218T224446.868902Z-purple_elephant robot mission 4 opened by brain is brain mission 20261218T224446.868902Z-purple_elephant
+1797633888.599 INFO ros_drive mission=20261218T224446.868902Z-purple_elephant the bridge answers again -- ROS no longer marked down by it
+1797633888.857 WARNING server mission=20261218T224446.868902Z-purple_elephant shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797633888.857 WARNING ros_drive mission=20261218T224446.868902Z-purple_elephant a send to the bridge failed -- ROS marked down until it answers
+1797633888.858 WARNING server mission=20261218T224446.868902Z-purple_elephant stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797633888.993 INFO server mission=20261218T224446.868902Z-purple_elephant shutdown: the wheels commanded to stop
+1797633890.007 WARNING server mission=20261218T224446.868902Z-purple_elephant shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart
