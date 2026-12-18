@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+evaluations/jetpack-385/E/g3_live.py
+
+3.385.E criterion 3: 3.24's G3 live, on the Jetson, against the stack
+`tools/jetson/README.md` section 4 brings up (robot :8000, brain
+:8001/brain, the container `picar-ros`, `drive: ros`, `SIM_MAP=scaled_house`).
+Run from the repo root with the secret in APP_SHARED_SECRET:
+
+    python evaluations/jetpack-385/E/g3_live.py > g3.json
+
+Two outages, so no measurement is taken while another holds the robot:
+
+* Kill 1, during an `explore` mission: G3.1 (the mission ends `failed`
+  naming ROS; seconds from the kill; truth unmoved over the next 2 s).
+  Then `docker start`: G3.4 (seconds from the first fresh /wheels post to
+  `ros_up`; a D-pad turn through ROS; a new mission runs a step).
+* Kill 2, during a second mission: G3.2 (a D-pad FORWARD tried every 0.1 s
+  from the kill; seconds to the first `executed` with ROS down). Then,
+  after the D-pad's authority lapses, G3.3 (a brain `/action` is refused
+  `ros_unavailable`; a mission started then ends `failed`, unmoved).
+
+Prints one JSON object; the plan judges it against 3.385.E's bars.
+"""
+
+import json
+import math
+import os
+import subprocess
+import time
+
+import httpx
+
+ROBOT = os.environ.get("PICAR_ROBOT_URL", "http://127.0.0.1:8000")
+BRAIN = os.environ.get("PICAR_BRAIN_URL", "http://127.0.0.1:8001/brain")
+CONTAINER = os.environ.get("PICAR_ROS_CONTAINER", "picar-ros")
+SECRET = os.environ.get("APP_SHARED_SECRET", "")
+
+
+def client(url):
+    return httpx.Client(base_url=url, headers={"x-app-secret": SECRET}, timeout=30)
+
+
+robot, brain = client(ROBOT), client(BRAIN)
+
+
+def truth():
+    t = robot.get("/world/truth").json()
+    return t["x_m"], t["y_m"], t["heading_deg"]
+
+
+def drive():
+    return robot.get("/health").json().get("drive") or {}
+
+
+def act(action, driver, **kw):
+    return robot.post("/action", json={"action": action, **kw}, headers={"x-driver": driver}).json()
+
+
+def status():
+    return brain.get("/mission/status").json()
+
+
+def start_mission():
+    r = brain.post("/mission/start", json={"target_object": "purple elephant", "policy": "explore",
+                                           "mission_time_limit_s": 300})
+    r.raise_for_status()
+    end = time.monotonic() + 30
+    while time.monotonic() < end:           # running and past its first step
+        s = status()
+        if s.get("running") and (s.get("step") or 0) >= 1:
+            return s
+        time.sleep(0.2)
+    return status()
+
+
+def kill():
+    subprocess.run(["docker", "kill", "-s", "KILL", CONTAINER], check=True, capture_output=True)
+    return time.monotonic()
+
+
+def ros_back():
+    """docker start; seconds from the first fresh /wheels post to ros_up."""
+    t_start = time.monotonic()
+    subprocess.run(["docker", "start", CONTAINER], check=True, capture_output=True)
+    first_post = up_at = None
+    while time.monotonic() - t_start < 240 and up_at is None:
+        d = drive()
+        age = d.get("ros_post_age_s")
+        now = time.monotonic()
+        if first_post is None and age is not None and now - age > t_start:
+            first_post = now - age
+        if first_post is not None and d.get("ros_up"):
+            up_at = now
+        time.sleep(0.05)
+    return {"container_start_to_first_post_s": round(first_post - t_start, 2) if first_post else None,
+            "first_post_to_ros_up_s": round(up_at - first_post, 3) if up_at and first_post else None}
+
+
+def wait_bridge():
+    end = time.monotonic() + 120
+    br = client(os.environ.get("PICAR_BRIDGE_URL", "http://127.0.0.1:8090"))
+    while time.monotonic() < end:
+        try:
+            if br.get("/health").status_code == 200:
+                return True
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.5)
+    return False
+
+
+def g31():
+    m = start_mission()
+    t_kill = kill()
+    ended = None
+    while time.monotonic() - t_kill < 15:
+        s = status()
+        if not s.get("running") and s.get("outcome") not in (None, "idle", "running"):
+            ended = time.monotonic()
+            break
+        time.sleep(0.05)
+    at_end = truth()
+    time.sleep(2.0)
+    after = truth()
+    moved = math.hypot(after[0] - at_end[0], after[1] - at_end[1])
+    return {"mission_step_at_kill": m.get("step"),
+            "ended_after_kill_s": round(ended - t_kill, 3) if ended else None,
+            "outcome": s.get("outcome"), "end_reason": s.get("end_reason"),
+            "log_tail": (s.get("log_tail") or [])[-2:],
+            "moved_over_2s_after_end_m": round(moved, 4),
+            "turned_over_2s_after_end_deg": round(abs((after[2] - at_end[2] + 180) % 360 - 180), 2)}
+
+
+def g34():
+    back = ros_back()
+    wait_bridge()
+    time.sleep(2.0)
+    before = drive().get("verbs_through_ros")
+    turn = act("RIGHT", "twin-dpad", angle=30)
+    after = drive().get("verbs_through_ros")
+    time.sleep(1.5)                          # the D-pad's authority lapses
+    m = start_mission()
+    time.sleep(5.0)
+    s = status()
+    brain.post("/mission/stop")
+    time.sleep(1.0)
+    return {**back, "dpad_turn": {"executed": turn.get("executed"), "reason": turn.get("reason")},
+            "verbs_through_ros_before_after": [before, after],
+            "new_mission_running_after_5s": s.get("running"), "new_mission_step": s.get("step"),
+            "new_mission_outcome": s.get("outcome")}
+
+
+def g32_g33():
+    start_mission()
+    t_kill = kill()
+    tries, first = [], None
+    while time.monotonic() - t_kill < 5 and first is None:
+        r = act("FORWARD", "twin-dpad", speed=30, duration=0.2)
+        d = drive()
+        t = round(time.monotonic() - t_kill, 3)
+        tries.append({"t": t, "executed": r.get("executed"), "reason": r.get("reason"),
+                      "ros_up": d.get("ros_up")})
+        if r.get("executed") and d.get("ros_up") is False:
+            first = t
+        time.sleep(0.1)
+    # the mission under the outage, and the D-pad's authority lapsing
+    time.sleep(3.0)
+    s = status()
+    t0 = truth()
+    brain_act = act("FORWARD", "brain", speed=30, duration=0.2)
+    m = brain.post("/mission/start", json={"target_object": "purple elephant", "policy": "explore",
+                                           "mission_time_limit_s": 120})
+    end = time.monotonic() + 15
+    while time.monotonic() < end:
+        s2 = status()
+        if not s2.get("running") and s2.get("outcome") not in (None, "idle", "running"):
+            break
+        time.sleep(0.1)
+    t1 = truth()
+    return {"g32": {"first_executed_with_ros_down_s": first, "tries": len(tries),
+                    "first_tries": tries[:3], "last_try": tries[-1] if tries else None,
+                    "mission_after_kill": {"outcome": s.get("outcome"), "end_reason": s.get("end_reason")}},
+            "g33": {"brain_action": {"executed": brain_act.get("executed"), "reason": brain_act.get("reason")},
+                    "mission_start_status": m.status_code,
+                    "mission_outcome": s2.get("outcome"), "mission_end_reason": s2.get("end_reason"),
+                    "mission_step": s2.get("step"),
+                    "moved_m": round(math.hypot(t1[0] - t0[0], t1[1] - t0[1]), 4)}}
+
+
+if __name__ == "__main__":
+    out = {"g31": g31()}
+    out["g34"] = g34()
+    out.update(g32_g33())
+    out["g34_second"] = ros_back()
+    print(json.dumps(out, indent=1))

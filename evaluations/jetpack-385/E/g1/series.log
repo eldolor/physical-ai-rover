@@ -1,0 +1,4 @@
+== series 2026-12-18T11:38:16-06:00 rev 5dc263141 image vision-picar-ros:dev-5dc263141dda NV Power Mode: 15W house scaled_house firmware fork runs 20: tests/test_urdf.py tests/test_ros_chain_live.py
+run 1 11:39:46 78 s rc=1: =================== 3 failed, 30 passed in 76.70s (0:01:16) ====================
+run 1 NOT CLEAN
+== torn down 11:39:52; desktop active; stack active ngrok active vlm inactive
