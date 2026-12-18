@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/claude-1000/s/461058454603/scratchpad/wt-bis
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 2 items
+
+tests/test_ros_chain_live.py::test_a_dpad_tap_still_preempts_a_mission_under_drive_ros FAILED [ 50%]
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_a_dpad_tap_still_preempts_a_mission_under_drive_ros ___________
+
+stack = (<httpx.Client object at 0x7c4258342510>, <httpx.Client object at 0x7c425813f250>)
+
+    def test_a_dpad_tap_still_preempts_a_mission_under_drive_ros(stack):
+        robot, _ = stack
+        brain = _client(BRAIN)
+        try:
+            brain.get("/health").raise_for_status()
+        except Exception:  # noqa: BLE001
+            pytest.skip("no brain server")
+        _face(robot, 90)                    # east, toward the doorway: open floor
+        started = brain.post("/mission/start", json={"policy": "frontier", "target_object": "red backpack",
+                                                      "max_steps": 40})
+        assert started.status_code == 200, started.text
+        deadline = time.time() + 15         # the first move, through ROS, then grab it
+        while time.time() < deadline and brain.get("/mission/status").json()["step"] < 1:
+            time.sleep(0.1)
+        _act(robot, "LEFT", angle=15)
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            status = brain.get("/mission/status").json()
+            if status["outcome"] != "running":
+                break
+            time.sleep(0.3)
+>       assert status["outcome"] == "cancelled", status["outcome"]
+E       AssertionError: running
+E       assert 'running' == 'cancelled'
+E         
+E         - cancelled
+E         + running
+
+tests/test_ros_chain_live.py:209: AssertionError
+________ test_silence_inside_ros_stops_the_wheels_within_half_a_second _________
+
+stack = (<httpx.Client object at 0x7c4258342510>, <httpx.Client object at 0x7c425813f250>)
+
+    def test_silence_inside_ros_stops_the_wheels_within_half_a_second(stack):
+        robot, bridge = stack
+        _face(robot, 180)                   # south, room to roll
+        for _ in range(10):
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.0, "angular_rad_s": 0.8})
+            time.sleep(0.05)
+        waited = _time_to_stop(robot, time.time)
+>       assert waited <= 0.5, waited
+E       AssertionError: 2.017139196395874
+E       assert 2.017139196395874 <= 0.5
+
+tests/test_ros_chain_live.py:294: AssertionError
+============================== 2 failed in 26.17s ==============================

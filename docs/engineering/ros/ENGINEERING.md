@@ -583,7 +583,7 @@ Live tests (skip without the stack):
 
 | Test file | Tests | Recorded |
 |---|---|---|
-| `tests/test_ros_chain_live.py` | 13 | R4: verbs within 4.4 mm / 0.64 deg; stopped at least 19.4 cm from a wall; silence stops within 0.5 s; scan about 10 Hz. G1: 20/20 consecutive runs (2026-09-29). Since 3.36 it waits for the bridge's `start_truth` before moving, and its first test fails if the bridge's `odom_age_s` is not under 0.5 s (the starved-subscription defect). |
+| `tests/test_ros_chain_live.py` | 13 | R4: verbs within 4.4 mm / 0.64 deg; stopped from a wall with the veto reading at least the stop distance less 0.6 cm and truth at least the stop distance less 2.0 cm (19.4 and 18.0 at 20 cm; 4.4 and 3.0 at 3.370's 5 cm; read from `/health` `min_distance_cm`); a D-pad tap pauses a mission, it resumes on the let-go and STOP ends it `cancelled`/`stop` (3.288.B; until 3.385.E's fixes the test wanted the tap to end it, and the resumed mission drove through the silence test); silence stops within 0.5 s; scan about 10 Hz. G1: 20/20 consecutive runs (2026-09-29). Since 3.36 it waits for the bridge's `start_truth` before moving, and its first test fails if the bridge's `odom_age_s` is not under 0.5 s (the starved-subscription defect). |
 | `tests/test_nav_live.py` | 5 | R6, two runs: 6/6 goals, end error 0.090-0.133 m, never nearer than 0.165 m to a surface, 0.76-0.81 reversals per metre, unreachable goal aborted in 19-24 s, tap cancels in 0.04-0.05 s, `safety.py` clamps 0. |
 | `tests/test_slam_live.py` | 3 | R5's lap; numbers in the [world engineering spec](../world/ENGINEERING.md). |
 | `tests/test_brain_view_live.py` | 5 | The bridge's brain topics. |

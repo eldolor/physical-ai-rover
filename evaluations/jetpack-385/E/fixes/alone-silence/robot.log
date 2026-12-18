@@ -1,0 +1,10 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13132}
+1797623666.652 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=ef7f1720e executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797623667.883 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797623668.881 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797623673.074 INFO ros_drive mission=- verb target=-1.5708 final=-1.5674 in 3.18s
+1797623675.322 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797623675.322 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797623675.322 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797623675.444 INFO server mission=- shutdown: the wheels commanded to stop
+1797623676.445 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

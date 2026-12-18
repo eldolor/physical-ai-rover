@@ -185,7 +185,28 @@ def test_teleop_outranks_brain_inside_ros(stack):
     assert abs((t1["heading_deg"] - t0["heading_deg"] + 180) % 360 - 180) > 20, "teleop's turn lost"
 
 
-def test_a_dpad_tap_still_preempts_a_mission_under_drive_ros(stack):
+def _await_status(brain, done, timeout_s, why):
+    """Poll the brain's status until `done(status)`; a mission that ENDS
+    first, or a D-pad press that ended it `cancelled`, fails at once."""
+    end = time.time() + timeout_s
+    while time.time() < end:
+        status = brain.get("/mission/status").json()
+        if done(status):
+            return status
+        assert status["outcome"] == "running", (why, status["outcome"], status["log_tail"][-3:])
+        time.sleep(0.1)
+    pytest.fail(f"{why}: not within {timeout_s} s -- {status['log_tail'][-3:]}")
+
+
+def test_a_dpad_tap_pauses_a_mission_under_drive_ros_and_stop_ends_it(stack):
+    """M4's acceptance under drive: ros, as 3.288.B decided it (the user,
+    2026-12-02): a person's D-pad press PAUSES the mission -- it sends
+    nothing while the person holds authority, `status.paused` names them --
+    and it resumes when the person lets go; only STOP ends it, `cancelled`
+    by `stop`. Until 3.288.B this test wanted the tap to END the mission,
+    and once the pause landed the resumed mission was left driving through
+    the tests after it: the silence test read the brain's own twists as
+    1.8-2.0 s of 'silence' (3.385.E fixes)."""
     robot, _ = stack
     brain = _client(BRAIN)
     try:
@@ -196,24 +217,40 @@ def test_a_dpad_tap_still_preempts_a_mission_under_drive_ros(stack):
     started = brain.post("/mission/start", json={"policy": "frontier", "target_object": "red backpack",
                                                   "max_steps": 40})
     assert started.status_code == 200, started.text
-    deadline = time.time() + 15         # the first move, through ROS, then grab it
-    while time.time() < deadline and brain.get("/mission/status").json()["step"] < 1:
-        time.sleep(0.1)
-    _act(robot, "LEFT", angle=15)
+    try:
+        _await_status(brain, lambda s: s["step"] >= 1, 15, "the mission's first move")
+        _act(robot, "LEFT", angle=15)   # the person's tap, mid-mission
+        # The pause: the brain hears the refusal on its next command.
+        status = _await_status(brain, lambda s: s.get("paused"), 15, "paused after the tap")
+        assert status["paused"]["by"] == "twin-dpad", status["paused"]
+        assert any("paused: twin-dpad" in line for line in status["log_tail"]), status["log_tail"][-3:]
+        health = robot.get("/health").json()
+        if brain.get("/mission/status").json().get("paused"):
+            # While paused the brain sends no wheel command: the person
+            # is still the robot's last driver.
+            assert health["driver"] == "twin-dpad", health["driver"]
+        # The resume: authority lapses on the person's silence (the
+        # watchdog period), then the next decision within 2 s (3.288
+        # criterion 2's latency bar).
+        status = _await_status(brain, lambda s: not s.get("paused"),
+                               health["watchdog_timeout_s"] + 2.0 + 15, "resumed after the let-go")
+        assert any("resumed: twin-dpad let go" in line for line in status["log_tail"]), \
+            status["log_tail"][-3:]
+        assert status["holds"]["count"] >= 1, status["holds"]
+    finally:
+        # Only STOP ends it, and it must end here: a mission left running
+        # drives through every test after this one.
+        _act(robot, "STOP")
     deadline = time.time() + 15
     while time.time() < deadline:
         status = brain.get("/mission/status").json()
         if status["outcome"] != "running":
             break
-        time.sleep(0.3)
-    assert status["outcome"] == "cancelled", status["outcome"]
-    assert any("twin-dpad" in line for line in status["log_tail"]), status["log_tail"][-3:]
-    health = robot.get("/health").json()
-    assert health["driver"] == "twin-dpad"
-    time.sleep(health["watchdog_timeout_s"] + 0.3)
-    health = robot.get("/health").json()
-    assert health["driver"] == "twin-dpad" and health["authority_holder"] is None, \
-        "authority must lapse on silence"
+        time.sleep(0.2)
+    assert status["outcome"] == "cancelled" and status["cancelled_by"] == "stop", \
+        (status["outcome"], status["cancelled_by"], status["log_tail"][-3:])
+    time.sleep(robot.get("/health").json()["watchdog_timeout_s"] + 0.3)
+    assert robot.get("/health").json()["authority_holder"] is None, "authority must lapse on silence"
 
 
 # ---------- 5: the safety vet still stands in the path ----------
@@ -267,8 +304,16 @@ def test_a_standing_twist_into_a_wall_stops_short(stack):
     contact = _travel_to_contact_cm(robot)
     assert contact < start - 5.0, f"it must actually have driven ({start:.1f} -> {contact:.1f} cm)"
     assert clamped, "the veto never stopped it -- the wall was never reached"
-    assert final >= 19.4, f"the veto reads {final} cm through ROS"
-    assert contact >= 18.0, f"truth: {contact:.1f} cm of travel left"
+    # The bars follow the stop distance the server runs (`min_distance_cm`,
+    # 5 cm since 3.370, 20 before), derived as they were at 20 cm:
+    # the veto's reading, R2b's 19.4 = 20 - 0.5 (one 0.05 s period at
+    # 0.1 m/s) - 0.1 (`tests/test_wheels_command.py` criterion 1); truth,
+    # 3.18's 18.0 = 20 - 0.5 - 1.5 (the ray march's quantum, T_BAR_CM).
+    stop_cm = robot.get("/health").json()["min_distance_cm"]
+    print(f"wall stop: min_distance_cm {stop_cm}, veto {final} cm, truth {contact:.2f} cm "
+          f"(start {start:.1f} cm)")
+    assert final >= stop_cm - 0.6, f"the veto reads {final} cm through ROS (stop distance {stop_cm})"
+    assert contact >= stop_cm - 2.0, f"truth: {contact:.1f} cm of travel left (stop distance {stop_cm})"
     _act(robot, "REVERSE")              # leave room for the next test
 
 

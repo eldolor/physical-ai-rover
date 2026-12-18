@@ -1,0 +1,4 @@
+== series 2026-12-18T13:56:13-06:00 rev ccff75fea image vision-picar-ros:plan-3.385-ccff75fe house scaled_house firmware fork runs 1: tests/test_ros_chain_live.py::test_a_dpad_tap_still_preempts_a_mission_under_drive_ros tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second
+run 1 13:56:43 27 s rc=1: ============================== 2 failed in 26.17s ==============================
+== series end 2026-12-18T13:56:43-06:00
+== torn down 13:56:46 CST; listeners left on our ports: []

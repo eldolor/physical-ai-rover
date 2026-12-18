@@ -219,7 +219,7 @@ omission below forces a skip or a failure, which is why none is optional:
 
 | Requirement | Without it |
 |---|---|
-| A brain on :8001 under `ROUTE_PREFIX=/brain` (`service/tunnel/run.sh` starts one) | `test_a_dpad_tap_still_preempts_a_mission_under_drive_ros` skips "no brain server" (`tests/test_ros_chain_live.py` reads `PICAR_BRAIN_URL`, default `:8001/brain`) |
+| A brain on :8001 under `ROUTE_PREFIX=/brain` (`service/tunnel/run.sh` starts one) | `test_a_dpad_tap_pauses_a_mission_under_drive_ros_and_stop_ends_it` skips "no brain server" (`tests/test_ros_chain_live.py` reads `PICAR_BRAIN_URL`, default `:8001/brain`) |
 | `SIM_BOARD_FIRMWARE=fork` for the robot server | The fake board speaks the stock firmware, whose odometers are whole centimetres: a ROS turn closes on encoders up to ~4-6 deg from the truth and `test_a_verb_through_ros_means_what_it_meant` fails about one run in three (3.33; a 2026-11-01 re-measurement: 11 of 48 turns off by more than 2 deg on stock, 0 of 48 on the fork, median 0.17 deg, `docs/evaluations/BOARD-BENCH.md` (`firmware-turns/`); the "max 0.55 deg" once quoted here is in no record and is dropped). G4 is judged on the fork, the firmware the Rover will be flashed with |
 | `SIM_MAP=scaled_house` for the robot server **and** in pytest's own environment | The server's `/health` `sim_map` gates both suites; `tests/test_nav_live.py` also checks `tests/demo_nav_goals.py`'s `HOUSE`, which that module reads from pytest's `SIM_MAP` |
 | The container started after the robot server (waiting for `GET /wheels` to report `usable: true` is optional since handoff 2a) | Before 2a, a container that activated before the fake board's first frame lost its wheel plugin for good; now the plugin waits (`service/slam/README.md` section 3) |

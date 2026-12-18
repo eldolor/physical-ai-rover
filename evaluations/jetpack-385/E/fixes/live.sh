@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# 3.385.E fixes: live.sh (desktop/) with the worktree, the output dir, the image and the tests as arguments.
+# usage: live.sh WORKTREE OUTDIR IMAGE TEST [TEST...]   (VISION_URL from the caller's environment)
+set -u
+WT="$1"; OUT="$2"; IMAGE_ARG="$3"; shift 3; TESTS=("$@")
+PY=/home/anshu/vision-picar/.venv/bin/python
+mkdir -p "$OUT"; cd "$WT"
+export PICAR_ROBOT_PORT=12850 PICAR_BRAIN_PORT=12851 PICAR_BODY_PORT=12852 PICAR_SENSOR_PORT=12853 PICAR_SENSOR2_PORT=12854 PICAR_BRIDGE_PORT=12855
+export ROS_DOMAIN_ID=85 PICAR_ROS_CONTAINER=picar-ros-3385 IMAGE="$IMAGE_ARG" PICAR_ROS_IMAGE="$IMAGE_ARG"
+export PICAR_ROBOT_URL=http://127.0.0.1:12850 PICAR_BRAIN_URL=http://127.0.0.1:12851/brain PICAR_BRIDGE_URL=http://127.0.0.1:12855
+# The desktop secrets file holds no LOCAL_SECRET: a throwaway one for this run, never written down.
+LOCAL_SECRET="$(openssl rand -hex 24)"; export LOCAL_SECRET
+export APP_SHARED_SECRET="$LOCAL_SECRET" ROBOT_SHARED_SECRET="$LOCAL_SECRET"
+export VISION_URL="${VISION_URL:-}" VISION_SHARED_SECRET= METRICS_URL= METRICS_SECRET= INVENTORY_BUCKET=
+export SIM_BOARD_FIRMWARE=fork SIM_MAP=scaled_house ROBOT_DRIVE=ros WORLD_MODE=ros ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake
+export SIM_BODY_URL=http://127.0.0.1:12852 SIM_SENSORS_URL=http://127.0.0.1:12853,http://127.0.0.1:12854 SIM_BODY_SHM=picar_sim_body_3385
+export ROS_BRIDGE_URL=http://127.0.0.1:12855 ROBOT_URL=http://127.0.0.1:12850
+pids=()
+teardown() {
+  docker rm -f "$PICAR_ROS_CONTAINER" >/dev/null 2>&1
+  for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null; done; sleep 3
+  for p in "${pids[@]:-}"; do kill -9 "$p" 2>/dev/null; done
+  left=$(for p in 12850 12851 12852 12853 12854 12855; do lsof -nP -tiTCP:$p -sTCP:LISTEN; done)
+  echo "== torn down $(date '+%T %Z'); listeners left on our ports: [${left}]" | tee -a "$OUT/series.log"
+}
+trap teardown EXIT
+echo "== series $(date -Is) rev $(git rev-parse --short HEAD) image $IMAGE house scaled_house firmware fork runs 1: ${TESTS[*]}" | tee "$OUT/series.log"
+{ free -m; uptime; } > "$OUT/host-before.log"
+$PY -m uvicorn sim.body_server:app --port 12852 --host 127.0.0.1 --log-level warning > "$OUT/body.log" 2>&1 & pids+=($!)
+for p in 12853 12854; do $PY -m uvicorn sim.sensor_server:app --port $p --host 127.0.0.1 --log-level warning > "$OUT/sensor-$p.log" 2>&1 & pids+=($!); done
+$PY -m robot.locked_serve uvicorn robot.server:app --port 12850 --host 127.0.0.1 --log-level warning > "$OUT/robot.log" 2>&1 & pids+=($!)
+ROUTE_PREFIX=/brain $PY -m uvicorn control.brain_server:app --port 12851 --host 127.0.0.1 --log-level warning > "$OUT/brain.log" 2>&1 & pids+=($!)
+end=$(( $(date +%s) + 90 ))
+until curl -s -H "x-app-secret: $LOCAL_SECRET" localhost:12850/wheels | grep -q '"usable": *true'; do
+  [ "$(date +%s)" -ge "$end" ] && { echo "run 1: wheels never usable" | tee -a "$OUT/series.log"; exit 2; }; sleep 0.5; done
+{ curl -s localhost:12850/health | grep -o '"sim_map": *"[a-z_]*"'; curl -s localhost:12850/health | grep -o '"fork_firmware": *[a-z]*'; curl -s localhost:12850/health | grep -o '"mode": *"[a-z]*"' ; } > "$OUT/health-1.log"
+docker run -d --name "$PICAR_ROS_CONTAINER" --restart unless-stopped --network host \
+  -e APP_SHARED_SECRET -e ROS_DOMAIN_ID -e BRIDGE_PORT=12855 -e ROBOT_URL=http://127.0.0.1:12850 -e BRAIN_URL=http://127.0.0.1:12851/brain \
+  "$IMAGE" ros2 launch picar_bringup picar.launch.py > /dev/null
+end=$(( $(date +%s) + 180 ))
+until curl -s localhost:12855/health > /dev/null; do
+  [ "$(date +%s)" -ge "$end" ] && { echo "run 1: bridge never up" | tee -a "$OUT/series.log"; exit 2; }; sleep 1; done
+t0=$(date +%s)
+SIM_MAP=scaled_house $PY -m pytest "${TESTS[@]}" -rs -v > "$OUT/run-1.log" 2>&1
+rc=$?
+curl -s localhost:12850/health | $PY -c 'import sys,json; h=json.load(sys.stdin); print("wheel_loop", json.dumps(h.get("wheel_loop")))' >> "$OUT/health-1.log"
+docker logs "$PICAR_ROS_CONTAINER" > "$OUT/container-1.log" 2>&1
+{ free -m; uptime; } > "$OUT/host-after.log"
+echo "run 1 $(date '+%T') $(( $(date +%s) - t0 )) s rc=$rc: $(tail -1 "$OUT/run-1.log")" | tee -a "$OUT/series.log"
+echo "== series end $(date -Is)" | tee -a "$OUT/series.log"

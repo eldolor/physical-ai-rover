@@ -1,0 +1,22 @@
+1797623774.016 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=ccff75fea executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797623778.176 INFO brain_server mission=20261218T195618.175593Z-red_backpack mission '20261218T195618.175593Z-red backpack' starting as 20261218T195618.175593Z-red_backpack: policy=frontier
+1797623778.210 INFO mission_runner mission=20261218T195618.175593Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 40, battery floor 10.5 V)
+1797623778.256 INFO mission_runner mission=20261218T195618.175593Z-red_backpack map: a new map map-0ba06cf3 (not a matched reload)
+1797623778.303 INFO agent mission=20261218T195618.175593Z-red_backpack First visit to living room -- starting look-around scan
+1797623778.686 INFO agent mission=20261218T195618.175593Z-red_backpack step=0 room=living room action=LOOK_LEFT executed=True
+1797623778.693 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623778.986 INFO mission_runner mission=20261218T195618.175593Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad is driving -- brain is lower priority and was refused)
+1797623782.374 INFO mission_runner mission=20261218T195618.175593Z-red_backpack resumed: twin-dpad let go after 3.4 s -- deciding again from here
+1797623782.421 INFO agent mission=20261218T195618.175593Z-red_backpack step=1 room=living room action=LOOK_CENTER executed=True
+1797623782.424 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 1: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623786.262 INFO agent mission=20261218T195618.175593Z-red_backpack step=2 room=living room action=FORWARD executed=True
+1797623786.268 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 2: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623790.209 INFO agent mission=20261218T195618.175593Z-red_backpack step=3 room=living room action=FORWARD executed=True
+1797623790.213 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623794.046 INFO agent mission=20261218T195618.175593Z-red_backpack step=4 room=living room action=FORWARD executed=True
+1797623794.051 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 4: FORWARD (ok) -- living room, facing ?, free space some, sees nothing of note
+1797623795.806 INFO mission_runner mission=20261218T195618.175593Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad is driving -- brain is lower priority and was refused)
+1797623800.346 INFO mission_runner mission=20261218T195618.175593Z-red_backpack resumed: twin-dpad let go after 4.5 s -- deciding again from here
+1797623803.082 INFO agent mission=20261218T195618.175593Z-red_backpack step=5 room=living room action=FORWARD executed=True
+1797623803.086 INFO mission_runner mission=20261218T195618.175593Z-red_backpack step 5: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623803.344 INFO mission_runner mission=20261218T195618.175593Z-red_backpack camera unavailable 1/3: GET /frame -> HTTP 503: {"detail":"[Errno 111] Connection refused"}

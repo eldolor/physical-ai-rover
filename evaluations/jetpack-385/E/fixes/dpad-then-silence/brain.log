@@ -1,0 +1,27 @@
+1797623684.343 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=ef7f1720e executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797623688.480 INFO brain_server mission=20261218T195448.479532Z-red_backpack mission '20261218T195448.479532Z-red backpack' starting as 20261218T195448.479532Z-red_backpack: policy=frontier
+1797623688.553 INFO mission_runner mission=20261218T195448.479532Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 40, battery floor 10.5 V)
+1797623688.635 INFO mission_runner mission=20261218T195448.479532Z-red_backpack map: a new map map-7c1af5c5 (not a matched reload)
+1797623688.655 INFO agent mission=20261218T195448.479532Z-red_backpack First visit to living room -- starting look-around scan
+1797623688.984 INFO agent mission=20261218T195448.479532Z-red_backpack step=0 room=living room action=LOOK_LEFT executed=True
+1797623688.998 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623689.281 INFO mission_runner mission=20261218T195448.479532Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad is driving -- brain is lower priority and was refused)
+1797623692.659 INFO mission_runner mission=20261218T195448.479532Z-red_backpack resumed: twin-dpad let go after 3.4 s -- deciding again from here
+1797623692.694 INFO agent mission=20261218T195448.479532Z-red_backpack step=1 room=living room action=LOOK_CENTER executed=True
+1797623692.698 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 1: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623696.576 INFO agent mission=20261218T195448.479532Z-red_backpack step=2 room=living room action=FORWARD executed=True
+1797623696.596 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 2: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623700.385 INFO agent mission=20261218T195448.479532Z-red_backpack step=3 room=living room action=FORWARD executed=True
+1797623700.390 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623704.205 INFO agent mission=20261218T195448.479532Z-red_backpack step=4 room=living room action=FORWARD executed=True
+1797623704.230 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 4: FORWARD (ok) -- living room, facing ?, free space some, sees nothing of note
+1797623706.166 INFO mission_runner mission=20261218T195448.479532Z-red_backpack paused: twin-dpad is driving -- the mission resumes when they let go (twin-dpad took over -- brain's RIGHT was cut off)
+1797623710.732 INFO mission_runner mission=20261218T195448.479532Z-red_backpack resumed: twin-dpad let go after 4.6 s -- deciding again from here
+1797623713.550 INFO agent mission=20261218T195448.479532Z-red_backpack step=5 room=living room action=FORWARD executed=True
+1797623713.557 INFO mission_runner mission=20261218T195448.479532Z-red_backpack step 5: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1797623713.847 INFO mission_runner mission=20261218T195448.479532Z-red_backpack inventory: 0 reported, 0 candidates from 8 frames
+1797623713.847 INFO mission_runner mission=20261218T195448.479532Z-red_backpack mission ended (cancelled): stopped by a person: server-shutdown pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1797623713.848 ERROR mission_runner mission=20261218T195448.479532Z-red_backpack could not stop the robot: POST /stop failed: [Errno 104] Connection reset by peer
+1797623713.848 INFO mission_runner mission=20261218T195448.479532Z-red_backpack WARNING: stop command failed: POST /stop failed: [Errno 104] Connection reset by peer
+1797623713.849 WARNING mission_runner mission=20261218T195448.479532Z-red_backpack intervention pose unreadable: GET /world/pose failed: [Errno 111] Connection refused
+1797623713.850 WARNING mission_runner mission=20261218T195448.479532Z-red_backpack report: map unreadable: GET /world/map failed: [Errno 111] Connection refused
