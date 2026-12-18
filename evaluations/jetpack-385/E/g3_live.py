@@ -196,10 +196,14 @@ def g32_g33():
     t_kill = kill()
     tries, first = [], None
     while time.monotonic() - t_kill < 5 and first is None:
+        t_try = time.monotonic()
         r = act("FORWARD", "twin-dpad", speed=30, duration=0.2)
+        t_acted = time.monotonic()
         d = drive()
         t = round(time.monotonic() - t_kill, 3)
-        tries.append({"t": t, "executed": r.get("executed"), "reason": r.get("reason"),
+        tries.append({"t": t, "sent_at": round(t_try - t_kill, 3),
+                      "act_s": round(t_acted - t_try, 3), "health_s": round(time.monotonic() - t_acted, 3),
+                      "executed": r.get("executed"), "reason": r.get("reason"),
                       "ros_up": d.get("ros_up")})
         if r.get("executed") and d.get("ros_up") is False:
             first = t
