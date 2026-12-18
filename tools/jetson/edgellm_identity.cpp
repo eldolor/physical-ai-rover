@@ -73,7 +73,12 @@ int main(int argc, char** argv)
     // The runtime logs INFO to stdout, which is this driver's protocol
     // stream: a log line there is noise to the client at best, and written
     // from the worker thread it could split a T line (bug pass, 2026-10-14).
+#ifdef EDGELLM_OWN_SEVERITY
+    // v0.12.1 (3.385.D): the logger has its own Severity enum.
+    gLogger.setLevel(trt_edgellm::logger::Severity::kWARNING);
+#else
     gLogger.setLevel(nvinfer1::ILogger::Severity::kWARNING);
+#endif
 
     auto pluginHandles = loadEdgellmPluginLib();
     cudaStream_t stream{};
