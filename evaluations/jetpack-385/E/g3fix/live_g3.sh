@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # 3.385.E G3 fix: fixes/live.sh's desktop stack, running g3_live.py (3.24's G3.1-G3.4) instead of pytest.
 # usage: live_g3.sh WORKTREE OUTDIR IMAGE   (VISION_URL from the caller's environment)
+# The caller takes the EXCLUSIVE desktop lock (its numbers are timed; taking it here would
+# deadlock under a caller that holds it):
+#   python tools/desktop_lock.py exclusive --why '...' -- bash live_g3.sh WT OUT IMAGE
+# Exit 3 if anything is left listening on our ports at the teardown.
 set -u
 WT="$1"; OUT="$2"; IMAGE_ARG="$3"
 PY=/home/anshu/vision-picar/.venv/bin/python
-mkdir -p "$OUT"; cd "$WT"
+mkdir -p "$OUT" || exit 2; cd "$WT" || exit 2
 export PICAR_ROBOT_PORT=12850 PICAR_BRAIN_PORT=12851 PICAR_BODY_PORT=12852 PICAR_SENSOR_PORT=12853 PICAR_SENSOR2_PORT=12854 PICAR_BRIDGE_PORT=12855
 export ROS_DOMAIN_ID=85 PICAR_ROS_CONTAINER=picar-ros-3385 IMAGE="$IMAGE_ARG" PICAR_ROS_IMAGE="$IMAGE_ARG"
 export PICAR_ROBOT_URL=http://127.0.0.1:12850 PICAR_BRAIN_URL=http://127.0.0.1:12851/brain PICAR_BRIDGE_URL=http://127.0.0.1:12855
@@ -20,8 +24,10 @@ teardown() {
   docker rm -f "$PICAR_ROS_CONTAINER" >/dev/null 2>&1
   for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null; done; sleep 3
   for p in "${pids[@]:-}"; do kill -9 "$p" 2>/dev/null; done
+  rm -f "/dev/shm/$SIM_BODY_SHM"
   left=$(for p in 12850 12851 12852 12853 12854 12855; do lsof -nP -tiTCP:$p -sTCP:LISTEN; done)
-  echo "== torn down $(date '+%T %Z'); listeners left on our ports: [${left}]" | tee -a "$OUT/series.log"
+  echo "== torn down $(date '+%T %Z'); listeners left on our ports: [${left}]; shm left: [$(ls /dev/shm | grep -x "$SIM_BODY_SHM")]" | tee -a "$OUT/series.log"
+  [ -z "$left" ] || exit 3
 }
 trap teardown EXIT
 echo "== series $(date -Is) rev $(git rev-parse --short HEAD) image $IMAGE house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py" | tee "$OUT/series.log"

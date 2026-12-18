@@ -78,7 +78,7 @@ def end_mission(timeout=15.0):
             if not status().get("running"):
                 return True
             brain.post("/mission/stop")
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):    # ValueError: a body that is not JSON
             pass
         time.sleep(0.25)
     return False
@@ -90,7 +90,7 @@ def wait_ros_up(timeout=120.0):
         try:
             if drive().get("ros_up"):
                 return True
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):
             pass
         time.sleep(0.2)
     return False
@@ -147,7 +147,10 @@ def wait_bridge():
 
 
 def g31():
-    ros_was_up = wait_ros_up()
+    if not wait_ros_up():
+        # Nothing to kill: a mission now is refused `ros_unavailable` at once.
+        return {"measured": False, "why": "ROS never came up (ros_up false for 120 s)"}
+    ros_was_up = True
     time.sleep(2.0)                           # the pulse steady before a mission
     m = start_mission()
     t_kill = kill()
@@ -241,13 +244,18 @@ def phase(out, name, fn):
     except Exception as e:  # noqa: BLE001 -- recorded, never cascaded
         out[name] = {"error": f"{type(e).__name__}: {e}"}
     finally:
-        out.setdefault("mission_ended_after", {})[name] = end_mission()
+        ended = end_mission()
+        out.setdefault("mission_ended_after", {})[name] = ended
+    return ended
 
 
 if __name__ == "__main__":
     out = {}
-    phase(out, "g31", g31)
-    phase(out, "g34", g34)
-    phase(out, "g32_g33", g32_g33)
-    phase(out, "g34_second", ros_back)
+    for name, fn in (("g31", g31), ("g34", g34), ("g32_g33", g32_g33), ("g34_second", ros_back)):
+        if not phase(out, name, fn):
+            # A mission that would not end: the next phase's start would
+            # only measure a 409. Stopped here, said so.
+            out["aborted_after"] = {"phase": name, "why": "its mission was still running 15 s "
+                                                          "after a stop"}
+            break
     print(json.dumps(out, indent=1))
