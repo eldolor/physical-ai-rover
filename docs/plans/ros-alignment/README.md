@@ -389,6 +389,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 | [3.385](3.385-jetpack-72.md) | JetPack 6.2.1 to 7.2 on the Jetson, while the Rover is away |
 | [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
+| [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 <!-- /sections -->
 
 ## By category
@@ -743,6 +744,7 @@ board --category <name>` lists one category's open steps.
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
 | [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
+| [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 
