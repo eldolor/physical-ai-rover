@@ -65,13 +65,17 @@ case "$L4T" in
     INDEX="https://pypi.jetson-ai-lab.io/jp6/cu126"
     TORCH="torch==2.8.0"; VISION="torchvision==0.23.0"
     APT="python3.10-venv python3-pip git curl libopenblas-dev libcusolver-12-6 libcusolver-dev-12-6"
-    HELD="" ;;
+    HELD=""; EXTRA="" ;;
   39.2.1)
     JETPACK=7; PYTHON=python3.12
     INDEX="https://download.pytorch.org/whl/cu132"
     TORCH="${JP7_TORCH:-torch==2.12.0+cu132}"; VISION="${JP7_VISION:-torchvision==0.27.0+cu132}"
     APT="python3.12-venv python3-pip git curl libopenblas-dev"
-    HELD="ultralytics==8.4.173 open_clip_torch==3.3.0 transformers==5.18.0" ;;
+    HELD="ultralytics==8.4.173 open_clip_torch==3.3.0 transformers==5.18.0"
+    # YOLOE's text prompt needs ultralytics' own CLIP tokenizer. JetPack 6's
+    # board had it from ultralytics' runtime install; 7.2.1's first run had
+    # not (3.385.C, 2026-12-17), so it is named here, at the 6.2.1 commit.
+    EXTRA="clip @ git+https://github.com/ultralytics/CLIP.git@a13192f8cb767260d7dfd98c843b0716593169e7" ;;
   39.2.*)
     die "L4T $L4T: 3.385 runs on 39.2.1 (JetPack 7.2.1) only; 39.2.2 ships TensorRT 11, which Edge-LLM does not support on Orin" ;;
   *)
@@ -116,6 +120,7 @@ pip install -q -r requirements.txt numpy pytest -c "$CONSTRAINTS" \
     --extra-index-url "$INDEX"
 pip install -q -r requirements-perception.txt -c "$CONSTRAINTS" \
     --extra-index-url "$INDEX"
+[ -z "$EXTRA" ] || pip install -q "$EXTRA" -c "$CONSTRAINTS"
 python -c "import torch; assert torch.cuda.is_available(), 'a requirement replaced torch with a CPU build'"
 python -c "import numpy; assert numpy.__version__.startswith('1.'), f'numpy {numpy.__version__}: torch here needs numpy<2'"
 

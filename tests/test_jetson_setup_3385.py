@@ -73,6 +73,7 @@ def test_jetpack_6_installs_what_it_always_did(tmp_path):
     assert ("pip install -q torch==2.8.0 torchvision==0.23.0 numpy<2 "
             "--index-url https://pypi.jetson-ai-lab.io/jp6/cu126") in log
     assert not [line for line in log if "preferences.d" in line]
+    assert not [line for line in log if "CLIP.git" in line]
     assert (tmp_path / "constraints.txt").read_text().split() == [
         "torch==2.8.0", "torchvision==0.23.0", "numpy<2"]
 
@@ -92,6 +93,8 @@ def test_jetpack_7_2_1_pins_apt_before_anything_is_installed(tmp_path):
         "torch==2.12.0+cu132", "torchvision==0.27.0+cu132", "numpy<2",
         "ultralytics==8.4.173", "open_clip_torch==3.3.0", "transformers==5.18.0"]
     assert not [line for line in log if "jp6" in line or "cusolver-12" in line or "python3.10" in line]
+    clip = [line for line in log if "ultralytics/CLIP.git@a13192f8cb767260d7dfd98c843b0716593169e7" in line]
+    assert len(clip) == 1 and f"-c {tmp_path}/constraints.txt" in clip[0], log
 
 
 def test_another_torch_can_be_tried_without_editing_the_script(tmp_path):

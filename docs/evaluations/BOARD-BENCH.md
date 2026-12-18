@@ -149,6 +149,7 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | Date | `dev` | Perception p50 / p90 (ms) | Perception p90 under the stack | Late wheel ticks | nav2 | `MemAvailable` min (MB) | OOM | Max temp | VE p90 | F-large choice p90, full / quiet (ms) | G4 | Suite |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-01 | `d1c5bc92` | 62 / 115 | 182 | 0 / 6,865 | 18/18 | 1,130 | 0 | 63 °C | 1.32 s (299/299) | 97.7 / 82.2 | 5/5 (fork) | 4,260 passed, 2 failed |
+| 2026-12-17 | `45a5223e7`, JetPack 7.2.1 (3.385.C criterion 6), torch 2.12.0+cu132 | 55.5 / 100.9 | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
