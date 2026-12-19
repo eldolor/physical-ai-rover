@@ -120,8 +120,9 @@ def test_stale_past_90_s_and_not_before(browser, admin_server):
 
 
 def test_no_snapshot_and_errors_say_so(browser, admin_server):
-    page, gets, errors = _open(browser, admin_server, [(404, {"detail": "none"}), (503, {"detail": "x"}),
-                                                       (200, _snap())])
+    page, gets, errors = _open(browser, admin_server, [(404, {"detail": "no snapshot from that rover"}),
+                                                       (503, {"detail": "x"}), (200, _snap()),
+                                                       (404, {"detail": "Not Found"})])
     _click(page)
     sync_api.expect(page.locator("#bh-now-age")).to_have_text("No snapshot: the board has not posted one.")
     assert page.locator("#bh-now .card").count() == 0
@@ -130,7 +131,9 @@ def test_no_snapshot_and_errors_say_so(browser, admin_server):
     _click(page)                                        # a good read clears the error
     sync_api.expect(page.locator("#bh-now-error")).to_be_hidden()
     sync_api.expect(page.locator('#bh-now .card[data-metric="temp.tj"]')).to_be_visible()
-    assert gets == ["GET", "GET", "GET"] and errors == []
+    _click(page)                                        # a 404 that is not the service's "none stored"
+    sync_api.expect(page.locator("#bh-now-error")).to_contain_text("has no snapshot route")
+    assert gets == ["GET"] * 4 and errors == []
 
 
 def test_the_payload_is_small_and_the_families_agree():
@@ -141,3 +144,39 @@ def test_the_payload_is_small_and_the_families_agree():
             "mission_id": "20261219t160000.000000z-running-shoes", "metrics": METRICS}
     assert len(json.dumps(body, separators=(",", ":"))) <= 2048
     assert all(k.startswith(hrr.NOW_FAMILIES) for k in METRICS)
+
+
+def test_stale_words_and_color_agree_at_90_point_4(browser, admin_server):
+    """Review of C: 90.4 s reads "90 s ago" and is not red."""
+    page, gets, errors = _open(browser, admin_server, [(200, _snap(age=90.4))])
+    _click(page)
+    sync_api.expect(page.locator("#bh-now-age")).to_have_text("90 s ago")
+    sync_api.expect(page.locator("#bh-now-age")).not_to_have_class("foot bh-now-stale")
+
+
+def test_a_reconnect_mid_read_leaves_the_button_usable(browser, admin_server):
+    """Review of C: a Connect while a read is in flight dropped the answer
+    and kept the button disabled until a reload."""
+    page, gets, errors = _open(browser, admin_server, [(200, _snap())])
+    page.unroute("**/metrics/hw-now*")
+    held = []
+    page.route("**/metrics/hw-now*", lambda r: held.append(r))
+    page.click("#bh-now-btn")
+    page.wait_for_function("document.getElementById('bh-now-btn').disabled")
+    page.click("#btn-connect")                          # Lab.onConnect fires: nowSeq moves on
+    sync_api.expect(page.locator("#conn-status")).to_contain_text("Connected")
+    assert held, "the read never went out"
+    _json(held[0], _snap())
+    page.wait_for_function("!document.getElementById('bh-now-btn').disabled", timeout=5000)
+    assert errors == []
+
+
+def test_stored_strings_are_escaped(browser, admin_server):
+    evil = "<img src=x onerror=window.__pwned=1>"
+    snap = _snap(**{"temp." + "x<b>y": [1.0, "C"]})
+    snap["mission_id"] = evil
+    page, gets, errors = _open(browser, admin_server, [(200, snap)])
+    _click(page)
+    sync_api.expect(page.locator("#bh-now-more")).to_contain_text(evil)
+    assert page.evaluate("window.__pwned === undefined")
+    assert page.locator("#bh-now-more img, #bh-now-more b").count() == 0

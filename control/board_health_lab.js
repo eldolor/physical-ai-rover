@@ -488,6 +488,7 @@
     ["proc.robot.rss", "Robot RSS"], ["proc.brain.rss", "Brain RSS"], ["proc.ros.rss", "ROS RSS"],
   ];
   var nowSeq = 0;
+  function nowStale(s) { return typeof s === "number" && Math.round(s) > NOW_STALE_S; }
   function nowAge(s) {
     if (typeof s !== "number") return "";
     var a = Math.max(0, Math.round(s));
@@ -539,7 +540,7 @@
       + (d.mission_id ? "; mission " + esc(d.mission_id) : "; no mission running") + ".</p>";
     var age = $("bh-now-age");
     age.textContent = nowAge(d.age_s);
-    age.classList.toggle("bh-now-stale", d.age_s > NOW_STALE_S);
+    age.classList.toggle("bh-now-stale", nowStale(d.age_s));    // the same test as the words
   }
   function loadNow() {
     var seq = ++nowSeq;
@@ -551,7 +552,14 @@
     btn.setAttribute("aria-busy", "true");
     fetch("metrics/hw-now", { headers: Lab.headers() })
       .then(function (r) {
-        if (r.status === 404) return null;
+        // The service's own "none stored" 404 names it; any other 404 (no
+        // such route on an older walks Lambda) is an error (review of C).
+        if (r.status === 404) {
+          return r.json().catch(function () { return {}; }).then(function (b) {
+            if (b && /no snapshot/.test(String(b.detail || ""))) return null;
+            throw new Error("HTTP 404 -- this walks service has no snapshot route.");
+          });
+        }
         if (!r.ok) {
           throw new Error("HTTP " + r.status
             + (r.status === 401 || r.status === 403 ? " -- the secret was refused." : ""));
@@ -571,7 +579,9 @@
         $("bh-now-error").textContent = "Could not read the board's snapshot: " + e.message;
       })
       .finally(function () {
-        if (seq === nowSeq) { btn.disabled = false; btn.setAttribute("aria-busy", "false"); }
+        // Always: a reconnect mid-read drops the answer, never the button (review of C).
+        btn.disabled = false;
+        btn.setAttribute("aria-busy", "false");
       });
   }
   $("bh-now-btn").onclick = loadNow;
