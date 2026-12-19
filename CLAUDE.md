@@ -188,7 +188,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `5ff85f77` (2026-12-18, 3.386's Backups tab usage; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda and the vision Lambda from `04b3907df` (2026-12-17 12:17 and 17:37 UTC; 3.386, 3.382 with `NavigateModelId` on Opus 5.5); the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, 3.380.E step 2).
+* **Deploys:** the twin is live from `dev` `243e0ec9e` (2026-12-18, 3.385.H's 44 px theme toggle; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda and the vision Lambda from `04b3907df` (2026-12-17 12:17 and 17:37 UTC; 3.386, 3.382 with `NavigateModelId` on Opus 5.5); the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, 3.380.E step 2).
   Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
