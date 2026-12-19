@@ -1,0 +1,815 @@
+[18:19:28.809] [INFO] [llmBuilder.cpp:379:build] Using TRT_VERSION=10.16.2
+[18:19:28.809] [INFO] [trtUtils.cpp:120:loadEdgellmPluginLib] TensorRT Edge-LLM plugin: /home/picar/bench-385D/ell121/build/libNvInfer_edgellm_plugin.so
+[18:19:28.886] [INFO] [llmBuilder.cpp:397:build] Using __LUNOWUD=-mlir:autotune:num_threads=1 -mlir:collective:fp4=off -cask_fusion:async_policy=1 -peep:fc_h_fusion=off
+[18:19:29.018] [INFO] [TensorRT] [MemUsageChange] Init CUDA: CPU +16, GPU +0, now: CPU 23, GPU 1343 (MiB)
+[18:19:29.455] [INFO] [llmBuilder.cpp:445:build] Parsing ONNX model: /home/picar/bench-385D2/VE/onnx/llm/model.onnx
+[18:19:29.469] [INFO] [TensorRT] ----------------------------------------------------------------
+[18:19:29.469] [INFO] [TensorRT] Input filename:   /home/picar/bench-385D2/VE/onnx/llm/model.onnx
+[18:19:29.469] [INFO] [TensorRT] ONNX IR version:  0.0.10
+[18:19:29.469] [INFO] [TensorRT] Opset version:    24
+[18:19:29.469] [INFO] [TensorRT] Producer name:    pytorch
+[18:19:29.469] [INFO] [TensorRT] Producer version: 2.14.0+cu130
+[18:19:29.469] [INFO] [TensorRT] Domain:           
+[18:19:29.469] [INFO] [TensorRT] Model version:    0
+[18:19:29.469] [INFO] [TensorRT] Doc string:       
+[18:19:29.469] [INFO] [TensorRT] ----------------------------------------------------------------
+[18:19:29.471] [WARNING] [TensorRT] ModelImporter.cpp:739: Make sure input logits_indices has Int64 binding.
+[18:19:29.486] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:29.487] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:29.487] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:29.487] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:29.487] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:29.487] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:29.487] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:29.487] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:29.488] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:29.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:29.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:29.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.400] [INFO] [pluginJitCompiler.cpp:143:compilePluginJitKernel] Compiled XQA kernel for SM87, dtype=1, kv_dtype=1, head_dim=128, q_heads_per_kv=8, tokens_per_page=128, sliding_window=0, spec_decode=0, contiguous_query_swa=0 with NVRTC (102048 bytes, 2875 ms)
+[18:19:32.403] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.405] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.405] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.406] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.406] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.406] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.406] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.407] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.407] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.407] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.407] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.408] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.408] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.408] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.408] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.408] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.408] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.409] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.409] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.409] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.409] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.409] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.409] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.409] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.410] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.410] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.410] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.411] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.411] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.411] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.411] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.412] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.412] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.412] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.412] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.412] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.412] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.412] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.413] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.413] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.413] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.413] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.413] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.413] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.413] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.414] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.414] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.414] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.414] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.415] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.415] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.415] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.415] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.416] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.416] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.416] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.416] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.416] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.416] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.416] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.416] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.416] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.416] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.417] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.417] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.417] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.418] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.418] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.418] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.418] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.418] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.418] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.419] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.419] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.419] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.420] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.420] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.420] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.420] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.420] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.420] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.420] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.420] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.420] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.421] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.421] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.421] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.422] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.422] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.422] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.422] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.422] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.422] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.423] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.423] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.423] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.423] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.424] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.424] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.424] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.424] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.424] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.424] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.424] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.424] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.424] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.425] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.425] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.426] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.426] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.426] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.426] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.426] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.426] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.427] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.427] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.427] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.427] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.428] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.428] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.428] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.428] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.428] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.428] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.428] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.428] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.428] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.429] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.429] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.429] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.430] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.430] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.430] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.430] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.430] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.431] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.431] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.431] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.431] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.432] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.432] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.432] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.432] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.432] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.432] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.432] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.432] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.432] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.433] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.433] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.433] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.433] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.434] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.434] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.434] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.434] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.435] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.435] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.435] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.435] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.435] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.436] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.436] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.436] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.436] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.436] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.436] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.436] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.436] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.437] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.437] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.437] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.437] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.438] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.438] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.438] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.438] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.439] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.439] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.439] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.439] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.439] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.439] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.440] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.440] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.440] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.440] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.440] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.440] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.440] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.441] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.441] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.441] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.441] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.442] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.442] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.442] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.442] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.443] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.443] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.443] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.443] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.443] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.443] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.444] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.444] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.444] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.444] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.444] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.444] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.444] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.445] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.445] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.445] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.445] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.446] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.446] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.446] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.446] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.447] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.447] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.447] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.447] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.447] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.447] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.448] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.448] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.448] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.448] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.448] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.448] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.448] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.449] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.449] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.449] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.449] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.450] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.450] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.450] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.450] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.451] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.451] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.451] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.451] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.452] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.452] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.452] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.452] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.452] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.452] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.452] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.452] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.452] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.453] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.453] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.453] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.454] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.454] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.454] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.454] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.454] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.455] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.455] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.455] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.455] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.456] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.456] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.456] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.456] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.456] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.456] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.456] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.456] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.457] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.457] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.457] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.458] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.458] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.458] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.458] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.458] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.458] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.459] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.459] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.459] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.459] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.460] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.460] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.460] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.460] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.460] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.460] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.460] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.460] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.460] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.461] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.461] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.462] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.462] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.462] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.462] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.462] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.462] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.463] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.463] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.463] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.463] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.464] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.464] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.464] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.464] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.464] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.464] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.464] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.464] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.464] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.465] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.465] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.465] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.465] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.466] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.466] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.466] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.466] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.467] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.467] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.467] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.467] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.468] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.468] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.468] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.468] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.468] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.468] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.468] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.468] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.468] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.469] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.469] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.469] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.469] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.470] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.470] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.470] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.470] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.471] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.471] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.471] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.471] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.471] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.472] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.472] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.472] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.472] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.472] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.472] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.472] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.472] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.473] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.473] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.473] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.473] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.474] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.474] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.474] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.474] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.475] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.475] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.475] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.475] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.475] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.475] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.476] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.476] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.476] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.476] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.476] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.476] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.476] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.477] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.477] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.477] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.477] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.478] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.478] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.478] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.478] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.479] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.479] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.479] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.479] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.479] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.479] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.480] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.480] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.480] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.480] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.480] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.480] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.480] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.480] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.481] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.481] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.481] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.482] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.482] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.482] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.482] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.483] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.483] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.483] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.483] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.483] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.483] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.484] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.484] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.484] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.484] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.484] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.484] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.484] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.485] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.485] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.485] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.485] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.486] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.486] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.486] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.486] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.487] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.487] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.487] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.487] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.488] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.488] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.488] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.488] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.488] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.488] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.488] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.489] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.489] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.490] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.490] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.490] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.490] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.490] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.490] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.491] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.491] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.491] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.491] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.492] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.492] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.492] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.492] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.492] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.492] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.492] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.492] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.492] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.493] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.493] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.494] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.494] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.494] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.494] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.494] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.494] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.495] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.495] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.495] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.495] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.496] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.496] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.496] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.496] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.496] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.496] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.496] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.496] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.496] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.497] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.497] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.498] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.498] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.498] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.498] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.498] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.498] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.499] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.499] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.499] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.499] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.500] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.500] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.500] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.500] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.500] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.500] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.500] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.500] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.501] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.501] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.501] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.502] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.502] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.502] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.502] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.502] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.502] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.503] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.503] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.504] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.504] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.504] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.504] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.504] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.504] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.504] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.504] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.504] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.504] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.505] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.505] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.505] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.506] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.506] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.506] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.506] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.507] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.507] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.507] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.507] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.508] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.508] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.508] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.508] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.509] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.509] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.509] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.509] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.509] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.509] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.509] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.510] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.510] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.510] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.511] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.511] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.511] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.511] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.511] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.512] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.512] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.512] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.513] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.513] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.513] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.514] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.514] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.514] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.514] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.514] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.514] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.514] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.515] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.515] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.515] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.515] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.516] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.516] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.516] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.516] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.517] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.517] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.517] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.517] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.517] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.517] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.518] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.518] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.518] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.518] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.518] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.518] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.518] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.519] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.519] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.519] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.519] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.520] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.520] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.520] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.520] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.521] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.521] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.521] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.521] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.521] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.521] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.522] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.522] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.522] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.522] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.522] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.522] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.522] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.523] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.523] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.523] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.523] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.524] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.524] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.524] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.524] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.525] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.525] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.525] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.525] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.526] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.526] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.526] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.526] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.526] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.526] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.526] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.526] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.527] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.527] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.527] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.528] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.528] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.528] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.528] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.528] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.528] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.529] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.529] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.529] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.530] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.530] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.530] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.530] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.530] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.530] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.530] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.530] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.530] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.531] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.531] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.531] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.532] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.532] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.532] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.532] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.532] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.533] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.533] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.533] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.534] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.534] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.534] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.534] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.534] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.534] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.534] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.534] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.534] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.534] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.535] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.535] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.535] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.536] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.536] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.536] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.536] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.536] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.537] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.537] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.537] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.538] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.538] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.538] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.538] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.538] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.538] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.538] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.538] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.538] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.538] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.539] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.539] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.539] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.540] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.540] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.540] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.540] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.541] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.541] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.541] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.541] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.542] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.542] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.542] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.542] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.542] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.542] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.542] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.542] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.543] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.543] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.543] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.543] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.543] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.544] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.544] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.544] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.544] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.545] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.545] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.545] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.545] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.546] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.546] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.546] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.546] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.546] [INFO] [TensorRT] Searching for plugin: QkvConcatPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.546] [INFO] [TensorRT] Successfully created plugin: QkvConcatPlugin
+[18:19:32.546] [INFO] [TensorRT] Searching for plugin: AttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:19:32.547] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute supports_bounded_kv_cache not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.547] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute ctm_semaphore_capacity not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.547] [WARNING] [TensorRT] onnxOpImporters.cpp:7639: Attribute xqa_jit_kernels not found in plugin node! Ensure that the plugin creator has a default value defined or the engine may fail to build.
+[18:19:32.547] [INFO] [TensorRT] Successfully created plugin: AttentionPlugin
+[18:19:32.547] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.547] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.548] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.548] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.548] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.548] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.549] [INFO] [TensorRT] Searching for plugin: Int4GroupwiseGemmPluginV2, plugin_version: 1, plugin_namespace: 
+[18:19:32.549] [INFO] [TensorRT] Successfully created plugin: Int4GroupwiseGemmPluginV2
+[18:19:32.571] [INFO] [llmBuilder.cpp:497:build] Created directory /home/picar/bench-385D2/VE/engines/llm for saving LLM engine.
+[18:19:33.401] [INFO] [TensorRT] [MemUsageChange] Init builder kernel library: CPU +152, GPU +172, now: CPU 449, GPU 1731 (MiB)
+[18:19:33.430] [WARNING] [TensorRT] Unused Input: positions
+[18:19:33.430] [WARNING] [TensorRT] Unused Input: state_indices
+[18:19:33.903] [WARNING] [TensorRT] [RemoveDeadLayers] Input Tensor positions is unused or used only at compile-time, but is not being removed.
+[18:19:33.903] [WARNING] [TensorRT] [RemoveDeadLayers] Input Tensor state_indices is unused or used only at compile-time, but is not being removed.
+[18:19:33.920] [INFO] [TensorRT] Local timing cache in use. Profiling results in this builder pass will not be stored.
+[18:19:34.099] [INFO] [TensorRT] Compiler backend is used during engine build.
+[18:20:13.564] [INFO] [TensorRT] [GraphReduction] The approximate region cut reduction algorithm is called.
+[18:20:13.593] [INFO] [TensorRT] Detected 48 inputs and 37 output network tensors.
+[18:20:31.109] [INFO] [TensorRT] Total Host Persistent Memory: 286352 bytes
+[18:20:31.110] [INFO] [TensorRT] Total Device Persistent Memory: 0 bytes
+[18:20:31.110] [INFO] [TensorRT] Max Scratch Memory: 8396800 bytes
+[18:20:31.111] [INFO] [TensorRT] [BlockAssignment] Started assigning block shifts. This will take 873 steps to complete.
+[18:20:31.188] [INFO] [TensorRT] [BlockAssignment] Algorithm ShiftNTopDown took 77.4142ms to assign 15 blocks to 873 nodes requiring 80744448 bytes.
+[18:20:31.189] [INFO] [TensorRT] Total Activation Memory: 80744448 bytes
+[18:20:44.817] [INFO] [TensorRT] [GraphReduction] The approximate region cut reduction algorithm is called.
+[18:20:44.860] [INFO] [TensorRT] Detected 48 inputs and 37 output network tensors.
+[18:20:53.510] [INFO] [TensorRT] Total Host Persistent Memory: 286352 bytes
+[18:20:53.510] [INFO] [TensorRT] Total Device Persistent Memory: 0 bytes
+[18:20:53.510] [INFO] [TensorRT] Max Scratch Memory: 1203711 bytes
+[18:20:53.511] [INFO] [TensorRT] [BlockAssignment] Started assigning block shifts. This will take 873 steps to complete.
+[18:20:53.591] [INFO] [TensorRT] [BlockAssignment] Algorithm ShiftNTopDown took 80.3082ms to assign 15 blocks to 873 nodes requiring 1264640 bytes.
+[18:20:53.592] [INFO] [TensorRT] Total Activation Memory: 1264640 bytes
+[18:20:54.085] [INFO] [TensorRT] Total Weights Memory: 1506336640 bytes
+[18:20:54.125] [INFO] [TensorRT] Compiler backend is used during engine execution.
+[18:20:54.127] [INFO] [TensorRT] Engine generation completed in 80.2077 seconds.
+[18:20:54.141] [INFO] [TensorRT] [MemUsageStats] Peak memory usage of TRT CPU/GPU memory allocators: CPU 0 MiB, GPU 3072 MiB
+[18:20:55.702] [INFO] [TensorRT] [MemUsageStats] Peak memory usage during Engine building and serialization: CPU: 5657 MiB
+[18:20:57.795] [INFO] [builderUtils.cpp:450:buildAndSerializeEngine] Engine saved to /home/picar/bench-385D2/VE/engines/llm/llm.engine
+[18:20:58.026] [INFO] [pluginUtils.cpp:102:builtForCompact] Compact build report: all 36 attention and recurrent plugin layers reserved the compact workspace.
+[18:20:58.028] [INFO] [llmBuilder.cpp:2261:copyConfig] Copied config.json with builder config to /home/picar/bench-385D2/VE/engines/llm/config.json
+[18:20:58.029] [INFO] [fileUtils.cpp:48:copyFile] Successfully copied /home/picar/bench-385D2/VE/onnx/llm/tokenizer_config.json to /home/picar/bench-385D2/VE/engines/llm/tokenizer_config.json
+[18:20:58.029] [INFO] [llmBuilder.cpp:2291:copyTokenizerFiles] Copied tokenizer file: tokenizer_config.json
+[18:20:58.042] [INFO] [fileUtils.cpp:48:copyFile] Successfully copied /home/picar/bench-385D2/VE/onnx/llm/tokenizer.json to /home/picar/bench-385D2/VE/engines/llm/tokenizer.json
+[18:20:58.043] [INFO] [llmBuilder.cpp:2291:copyTokenizerFiles] Copied tokenizer file: tokenizer.json
+[18:20:58.043] [INFO] [fileUtils.cpp:48:copyFile] Successfully copied /home/picar/bench-385D2/VE/onnx/llm/chat_template.jinja to /home/picar/bench-385D2/VE/engines/llm/chat_template.jinja
+[18:20:58.043] [INFO] [fileUtils.cpp:48:copyFile] Successfully copied /home/picar/bench-385D2/VE/onnx/llm/vocab_map.safetensors to /home/picar/bench-385D2/VE/engines/llm/vocab_map.safetensors
+[18:20:58.043] [INFO] [llmBuilder.cpp:2537:copyVocabMappingFiles] Copied vocab_map.safetensors to /home/picar/bench-385D2/VE/engines/llm/vocab_map.safetensors
+[18:20:58.477] [INFO] [fileUtils.cpp:48:copyFile] Successfully copied /home/picar/bench-385D2/VE/onnx/llm/embedding.safetensors to /home/picar/bench-385D2/VE/engines/llm/embedding.safetensors
+[18:20:58.477] [INFO] [llmBuilder.cpp:2639:copyEmbeddingFile] Copied embedding.safetensors to /home/picar/bench-385D2/VE/engines/llm/embedding.safetensors
+[18:20:59.275] [INFO] [llm_build.cpp:609:main] [TP rank 0/1] LLM engine built successfully.

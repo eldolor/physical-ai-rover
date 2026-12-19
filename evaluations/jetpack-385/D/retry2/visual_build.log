@@ -1,0 +1,101 @@
+[18:21:09.417] [INFO] [trtUtils.cpp:120:loadEdgellmPluginLib] TensorRT Edge-LLM plugin: /home/picar/bench-385D/ell121/build/libNvInfer_edgellm_plugin.so
+[18:21:09.455] [WARNING] [version.cpp:79:checkVersion] Model does not have edgellm_version. Current runtime version: 0.12.1
+[18:21:09.455] [INFO] [visualBuilder.cpp:61:build] Using __LUNOWUD=-mlir:autotune:num_threads=1 -mlir:collective:fp4=off -cask_fusion:async_policy=1 -peep:fc_h_fusion=off
+[18:21:09.542] [INFO] [TensorRT] [MemUsageChange] Init CUDA: CPU +16, GPU +0, now: CPU 23, GPU 2189 (MiB)
+[18:21:09.988] [INFO] [TensorRT] ----------------------------------------------------------------
+[18:21:09.988] [INFO] [TensorRT] Input filename:   /home/picar/bench-385D2/VE/onnx/visual/model.onnx
+[18:21:09.988] [INFO] [TensorRT] ONNX IR version:  0.0.10
+[18:21:09.988] [INFO] [TensorRT] Opset version:    24
+[18:21:09.988] [INFO] [TensorRT] Producer name:    pytorch
+[18:21:09.988] [INFO] [TensorRT] Producer version: 2.14.0+cu130
+[18:21:09.988] [INFO] [TensorRT] Domain:           
+[18:21:09.988] [INFO] [TensorRT] Model version:    0
+[18:21:09.988] [INFO] [TensorRT] Doc string:       
+[18:21:09.988] [INFO] [TensorRT] ----------------------------------------------------------------
+[18:21:09.989] [WARNING] [TensorRT] ModelImporter.cpp:739: Make sure input window_index has Int64 binding.
+[18:21:09.989] [WARNING] [TensorRT] ModelImporter.cpp:739: Make sure input reverse_window_index has Int64 binding.
+[18:21:09.999] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.027] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.032] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.032] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.038] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.038] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.042] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.042] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.047] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.047] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.053] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.053] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.058] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.058] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.063] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.063] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.068] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.068] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.073] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.073] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.079] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.079] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.084] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.084] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.091] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.091] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.096] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.096] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.101] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.102] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.107] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.107] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.112] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.112] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.118] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.118] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.123] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.123] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.129] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.129] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.134] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.135] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.140] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.140] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.146] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.146] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.152] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.152] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.158] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.158] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.164] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.164] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.169] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.169] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.180] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.180] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.185] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.185] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.191] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.191] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.196] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.197] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.202] [INFO] [TensorRT] Searching for plugin: ViTAttentionPlugin, plugin_version: 1, plugin_namespace: 
+[18:21:10.202] [INFO] [TensorRT] Successfully created plugin: ViTAttentionPlugin
+[18:21:10.207] [INFO] [visualBuilder.cpp:109:build] Created directory /home/picar/bench-385D2/VE/engines/visual for saving Visual engine.
+[18:21:11.042] [INFO] [TensorRT] [MemUsageChange] Init builder kernel library: CPU +198, GPU +177, now: CPU 446, GPU 2607 (MiB)
+[18:21:11.581] [INFO] [TensorRT] Local timing cache in use. Profiling results in this builder pass will not be stored.
+[18:21:15.146] [INFO] [TensorRT] Compiler backend is used during engine build.
+[18:23:13.153] [INFO] [TensorRT] [GraphReduction] The approximate region cut reduction algorithm is called.
+[18:23:13.164] [INFO] [TensorRT] Detected 7 inputs and 1 output network tensors.
+[18:23:17.459] [INFO] [TensorRT] Total Host Persistent Memory: 40432 bytes
+[18:23:17.459] [INFO] [TensorRT] Total Device Persistent Memory: 0 bytes
+[18:23:17.459] [INFO] [TensorRT] Max Scratch Memory: 33432064 bytes
+[18:23:17.460] [INFO] [TensorRT] [BlockAssignment] Started assigning block shifts. This will take 202 steps to complete.
+[18:23:17.470] [INFO] [TensorRT] [BlockAssignment] Algorithm ShiftNTopDown took 10.0091ms to assign 12 blocks to 202 nodes requiring 58458112 bytes.
+[18:23:17.470] [INFO] [TensorRT] Total Activation Memory: 58456576 bytes
+[18:23:18.498] [INFO] [TensorRT] Total Weights Memory: 1343372544 bytes
+[18:23:18.508] [INFO] [TensorRT] Compiler backend is used during engine execution.
+[18:23:18.509] [INFO] [TensorRT] Engine generation completed in 126.93 seconds.
+[18:23:18.510] [INFO] [TensorRT] [MemUsageStats] Peak memory usage of TRT CPU/GPU memory allocators: CPU 7 MiB, GPU 1281 MiB
+[18:23:19.687] [INFO] [TensorRT] [MemUsageStats] Peak memory usage during Engine building and serialization: CPU: 6152 MiB
+[18:23:21.411] [INFO] [builderUtils.cpp:450:buildAndSerializeEngine] Engine saved to /home/picar/bench-385D2/VE/engines/visual/visual.engine
+[18:23:21.629] [INFO] [builderUtils.cpp:502:saveConfigWithBuilderInfo] Saved config with builder info to /home/picar/bench-385D2/VE/engines/visual/config.json
+[18:23:21.629] [INFO] [visualBuilder.cpp:744:copyConfig] Copied preprocessor config to /home/picar/bench-385D2/VE/engines/visual/preprocessor_config.json
+[18:23:22.396] [INFO] [visual_build.cpp:386:main] Visual engine built successfully.
