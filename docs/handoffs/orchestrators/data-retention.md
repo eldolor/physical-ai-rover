@@ -3,10 +3,10 @@ scope: data-retention
 kind: cloud
 session: session_01JbXvZt7KwFBBUNTEQ1DVfH (restarted with a clear context 2026-12-18, the user)
 handoff: HANDOFF-2026-12-18-data-retention-orchestrator.md
-slots: 0 (3.386 landed 2026-12-17; nothing else queued)
-running: none in the cloud. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
+slots: 1 (no seven_day reading 2026-12-19 13:20 UTC: half the standing count of 1, at least 1)
+running: session_01JbXvZrjksaVcp9pR58526t (Sonnet, est 2 h, started 2026-12-19 13:22 UTC): a new section, S3 client timeouts in control/evaluation_shelf.py and control/inventory_store.py (3.380.M review follow-up). none in the cloud. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # data-retention
@@ -52,6 +52,8 @@ The user, 2026-12-18 ~17:00 UTC, by pop-up: criterion 10 on real AWS is checked 
 The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied into the section Log by I's worker): (a) close the pointer race before E: yes; (b) S3 client timeouts before E: yes; (c) the walks Lambda code-only deploy at E, once I, L and M are on dev with gates passed: yes, stop and ask if the change set holds anything but code; (d) both template changes at E (schedule and role, FleetAdminSecret, version erase on fleet/, Glacier IR rule): yes, change set's resource list in the report, the user sets the secret value; (e) the board install at E (enrol as `jetson`, uploader and unit, criteria 6, 7, 16; freeing stays off): yes, by a desktop session under the board lock.
 
 7. Done 2026-12-17 (dev `04b3907df`; bars 1-9 met in the simulator; walks Lambda live 2026-12-17 12:17 UTC by the desktop; twin synced from `5ff85f77` 2026-12-18, parity checked): (the user, 2026-12-17) a new section, "Backups tab: daily volume, S3 storage and per-root totals" (slug backups-tab-usage, category twin), worker session_01JbXvZpD8afDo8toq9vRYJf. Computed in the walks service (the retention pass's per-rover summary), not on the board: tools/jetson/backup.py stays untouched while the desktop holds claim/3.380.E. Its walks deploy and the twin's sync follow. The user's yes for the walks Lambda deploy came 2026-12-17 ~01:35 UTC (code only; the desktop runs it once 3.386 is on dev; the cloud IAM deploys the twin only). Section 3.386, branch `plan/3.386-backups-tab-usage`.
+
+8. Running 2026-12-19 (the orchestrator, under the user's approval of 2026-12-03): a new section for explicit connect and read timeouts on the S3 clients in `control/evaluation_shelf.py` and `control/inventory_store.py`, the follow-up step M named. Worker session_01JbXvZrjksaVcp9pR58526t, Sonnet, est 2 h.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
