@@ -141,9 +141,9 @@ class S3EvaluationShelf(EvaluationShelf):
     @property
     def client(self):
         if self._client is None:  # pragma: no cover - needs real creds
-            import boto3
+            from control.walk_store import make_s3_client
 
-            self._client = boto3.client("s3")
+            self._client = make_s3_client()   # bounded: 3 s connect, 10 s read, 3 tries (3.389)
         return self._client
 
     def list(self) -> dict:
