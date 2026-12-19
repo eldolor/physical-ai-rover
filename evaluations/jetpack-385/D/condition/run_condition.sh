@@ -41,10 +41,11 @@ putback() {
   [ "$(sha256sum $ENVF | cut -d' ' -f1)" = "$ENV_SHA" ] && log "env file sha256 matches" || log "ENV FILE SHA256 CHANGED"
   state "put back"
 }
-trap putback EXIT
-state "found"
+# The preconditions run before the trap, so a board found otherwise is left as found (review, 2026-12-19).
 [ "$(systemctl is-enabled picar-local-vlm)" = disabled ] || { log "STOP: VLM not disabled as expected"; exit 2; }
 [ -e /run/picar-vlm-hold ] && { log "STOP: the VLM hold flag is set"; exit 2; }
+trap putback EXIT
+state "found"
 # The drop-in: a second EnvironmentFile; the env file itself is not touched.
 printf 'LOCAL_VLM_ENGINES=/home/picar/bench-385D2/VE/engines\nLOCAL_VLM_EDGELLM=/home/picar/bench-385D/ell121\nLOCAL_VLM_DRIVER_LOG=%s/vlm_driver.log\n' "$OUT" > "$COND"; chmod 600 "$COND"
 sudo mkdir -p "$DROP"
