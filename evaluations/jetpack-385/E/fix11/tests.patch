@@ -1,0 +1,258 @@
+diff --git a/tests/test_covered_floor.py b/tests/test_covered_floor.py
+index 1f435aae..40b21a27 100644
+--- a/tests/test_covered_floor.py
++++ b/tests/test_covered_floor.py
+@@ -12,6 +12,7 @@ test.
+ """
+ import math
+ import pathlib
++import platform
+ import statistics
+ import time
+ 
+@@ -272,9 +273,10 @@ def test_one_back_out_never_passes_the_cap():
+         t += 0.05
+         track.update(t, s, 0.0)
+     assert track.covered_room_cm(t) <= RETRACE_MAX_CM - 30.0 + 0.5
+-@pytest.mark.timing     # 3.255's inventory missed it: 1.88 ms at load 10 in a push gate
+-
+ @pytest.mark.timing     # a wall-clock median; 3.255's inventory missed it (1.88 ms at load 10 in a push gate)
++@pytest.mark.skipif(platform.machine() == "aarch64",
++                    reason="3.248 criterion 6 is a desktop bar (1 ms median); the Jetson's "
++                           "number is the Rover step's (3.385.E fix11)")
+ def test_criterion_6_the_update_is_cheap():
+     # CPU time of this thread, not wall clock: a loaded desktop (3.79) stretches
+     # wall time with other processes' work and measures the load, not the code.
+diff --git a/tests/test_engine_reeval_protocol.py b/tests/test_engine_reeval_protocol.py
+index 74c1a648..8fed9c1e 100644
+--- a/tests/test_engine_reeval_protocol.py
++++ b/tests/test_engine_reeval_protocol.py
+@@ -1760,9 +1760,14 @@ def test_j4_zeta_comes_from_the_engines_pivot_record(H, tmp_path, monkeypatch):
+             {"point_id": "p", "metrics": {"drop": {"implied_zeta": z + 0.1}}}]}))
+     write(0.25)
+     assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.25)      # the lower of two
+-    os.utime(f, ns=(1, 1))
+-    write(0.3)
+-    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.3)       # re-read when rewritten
++    # Rewritten inside one coarse timestamp tick (the board's kernel): the
++    # same size, mtime and inode; only the content tells (3.385.E fix11).
++    st = f.stat()
++    write(0.75)
++    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
++    again = f.stat()
++    assert (again.st_size, again.st_mtime_ns, again.st_ino) == (st.st_size, st.st_mtime_ns, st.st_ino)
++    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.75)      # re-read when rewritten
+     assert pr.implied_zeta_for(sim, dict(pt, mass=99.0)) is None
+ 
+ 
+diff --git a/tests/test_goal_policy_rooms.py b/tests/test_goal_policy_rooms.py
+index c9a68e7a..d3e603e5 100644
+--- a/tests/test_goal_policy_rooms.py
++++ b/tests/test_goal_policy_rooms.py
+@@ -5,6 +5,7 @@
+ import importlib.util
+ import json
+ import os
++import types
+ 
+ import numpy as np
+ import pytest
+@@ -215,14 +216,20 @@ def test_a_mission_frees_its_house_before_the_next(monkeypatch):
+         return world
+ 
+     monkeypatch.setattr(T, "build_world", keep_a_weak_ref)
+-    frozen, enabled = gc.get_freeze_count(), gc.isenabled()
++    # train's own freezes, counted where it calls them: the process-wide
++    # count also moves when another live thread freezes (robot/server.py's
++    # lifespan does), as late in the board's serial run (3.385.E fix11).
++    froze = []
++    monkeypatch.setattr(T, "gc", types.SimpleNamespace(collect=gc.collect,
++                                                       freeze=lambda: froze.append(1)))
++    enabled = gc.isenabled()
+     gc.collect()
+     gc.disable()
+     try:
+         row = T.mission("val", T.usable("val")[0], "R", ("greedy", best["kind"], best["params"]))
+         assert row["reward"] is not None
+         assert built and built[0]() is None
+-        assert gc.get_freeze_count() == frozen
++        assert froze == []
+     finally:
+         if enabled:
+             gc.enable()
+diff --git a/tests/test_pipeline_release.py b/tests/test_pipeline_release.py
+index 27ee7d4e..77d30282 100644
+--- a/tests/test_pipeline_release.py
++++ b/tests/test_pipeline_release.py
+@@ -18,6 +18,8 @@ import pytest
+ @pytest.fixture(autouse=True)
+ def _no_abandoned_frames(monkeypatch):
+     monkeypatch.setattr(perceive, "_abandoned", set())
++    # and no frame left in perception by an earlier test's thread
++    monkeypatch.setattr(perceive, "_perceiving", set())
+ 
+ 
+ class Pipe:
+@@ -130,7 +132,11 @@ def test_pipeline_for_waits_for_a_frame_still_in_perception(monkeypatch):
+     b.start()
+     assert not built.wait(0.3), "built beside a pipeline still perceiving"
+     det.go.set()
+-    assert built.wait(5)
++    # The order is the subject, not the speed: the build's full gc.collect()
++    # over a 5 h serial run's heap, beside 92 live threads, outran 5 s on the
++    # board (3.385.E fix11). Bounded under PERCEIVE_WAIT_S, so a build that
++    # only came after the wait gave up still fails.
++    assert built.wait(perceive.PERCEIVE_WAIT_S - 5)
+     t.join(5)
+     b.join(5)
+ 
+diff --git a/tests/test_plan_gate_3320.py b/tests/test_plan_gate_3320.py
+index 0d84f3f0..0d2cade1 100644
+--- a/tests/test_plan_gate_3320.py
++++ b/tests/test_plan_gate_3320.py
+@@ -29,6 +29,11 @@ def plan(tmp_path, monkeypatch):
+     gives another checkout of it. The gate's records live in tmp_path."""
+     for k in set(os.environ) - set(ps.scrubbed_env()):
+         monkeypatch.delenv(k)                 # repo-local GIT_* only (2026-10-09)
++    # The tests' own bare `git rebase` commits too: an identity of their own,
++    # never the host's (the board's bench checkout has none; 3.385.E fix11).
++    for who in ("AUTHOR", "COMMITTER"):
++        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
++        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@t")
+     records = tmp_path / "gate"
+     records.mkdir()
+     monkeypatch.setattr(ps, "gate_dir", lambda: str(records))
+diff --git a/tests/test_room_prior.py b/tests/test_room_prior.py
+index 72ed8672..0b5909c0 100644
+--- a/tests/test_room_prior.py
++++ b/tests/test_room_prior.py
+@@ -392,3 +392,34 @@ def test_a_cooled_target_says_what_failed(tmp_path, monkeypatch):
+     rp.prior_at_start("spatula", "http://v", path=tmp_path / "c.json", ask_fn=gw)
+     st = rp.prior_at_start("spatula", "http://v", path=tmp_path / "c.json", ask_fn=gw)
+     assert st["why"] == "failed recently (http 503): not asked again yet"
++
++
++def test_a_late_reply_lands_in_the_cache_its_call_was_made_for(tmp_path, monkeypatch):
++    """3.385.E fix11: a reply that comes after the start gave up is cached in
++    the cache the call started under, never in whichever ROOM_PRIOR_CACHE is
++    set when it lands. Late in the board's serial run a `late` call's reply
++    reached the next test's cache (and, after its teardown, the checkout's
++    own recordings/room-prior.json)."""
++    a, b = tmp_path / "a.json", tmp_path / "b.json"
++    monkeypatch.setenv("ROOM_PRIOR_CACHE", str(a))
++    go, done = threading.Event(), threading.Event()
++
++    def ask(target, url, secret=None, timeout_s=None, client=None):
++        go.wait(10)
++        return {"reply": GOOD, "stop": "end_turn", "model_id": rp.MODEL_ID}
++
++    real_remember = rp.remember
++
++    def remember(*args, **kw):
++        try:
++            return real_remember(*args, **kw)
++        finally:
++            done.set()
++    monkeypatch.setattr(rp, "remember", remember)
++    st = rp.prior_at_start("late mitt", "https://vision.example", deadline_s=0.05, ask_fn=ask)
++    assert (st["source"], st["why"]) == ("none", "timeout")
++    monkeypatch.setenv("ROOM_PRIOR_CACHE", str(b))     # the next start's cache
++    go.set()
++    assert done.wait(10)
++    assert not b.exists(), json.loads(b.read_text())
++    assert "late mitt" in json.loads(a.read_text())[rp.MODEL_ID]
+diff --git a/tests/test_ros_down_3385e.py b/tests/test_ros_down_3385e.py
+index 657b5c7b..7330cafb 100644
+--- a/tests/test_ros_down_3385e.py
++++ b/tests/test_ros_down_3385e.py
+@@ -220,6 +220,7 @@ class _DyingNav(_BlipNav):
+ 
+ 
+ def test_the_runner_ends_failed_naming_ros_within_two_reads():
++    before = set(threading.enumerate())     # earlier tests' threads are not this one's
+     grid = build_world("scaled_house")
+     robot = MockRobot(grid, render=False)
+     nav = _DyingNav(robot)
+@@ -242,7 +243,10 @@ def test_the_runner_ends_failed_naming_ros_within_two_reads():
+     assert status.get("end_code") == "ros_unavailable", status
+     assert "ROS is down" in str(status.get("end_reason") or status.get("error")), status
+     assert ticks_after <= 2, f"ran {ticks_after} ticks after ROS died"
+-    assert threading.active_count() < 50
++    # The threads this test left, not the process's: 92 were alive late in the
++    # board's serial run, from earlier tests (3.385.E fix11).
++    mine = [t.name for t in threading.enumerate() if t not in before]
++    assert len(mine) < 50, mine
+ 
+ 
+ # ---------- review 1 (both reviewers): a debounce ----------
+diff --git a/tests/test_rover_test_day.py b/tests/test_rover_test_day.py
+index b72c6161..ddbed158 100644
+--- a/tests/test_rover_test_day.py
++++ b/tests/test_rover_test_day.py
+@@ -444,7 +444,10 @@ def test_tilt_record_adds_a_fresh_one_shot_token(can_record):
+     assert td.tilt_record_keys("x", {}, False, False, KIT_KEYS) == {}
+ 
+ 
+-def test_tilt_record_never_goes_through_key(can_record):
++def test_tilt_record_never_goes_through_key(can_record, monkeypatch):
++    # The refusal is the subject, not this checkout's refs: a bundle checkout
++    # has no origin/dev (3.385.E fix11).
++    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
+     for cmd in (["board", "--check"], ["rehearse"]):
+         with pytest.raises(SystemExit, match="only by --tilt-record"):
+             td.main(cmd + ["--key", "ROBOT_TILT_RECORD=abc"])
+diff --git a/tests/test_stairs_guard.py b/tests/test_stairs_guard.py
+index 87f4d83e..12521309 100644
+--- a/tests/test_stairs_guard.py
++++ b/tests/test_stairs_guard.py
+@@ -512,15 +512,21 @@ def test_a_put_is_never_undone_by_a_refresh_that_read_the_file_before(tmp_path):
+     body = Body()
+     g = _guard(tmp_path, body)
+     real_load = g._load
++    put = []
+ 
+     def slow_load(frame):
+         got = real_load(frame)               # the old (empty) file...
+         g2 = threading.Thread(target=g.set_zones, args=("map-a", [Z]))
++        put.append(g2)
+         g2.start()                           # ...then a PUT saves the new set
+-        g2.join(0.2)
++        g2.join(0.2)                         # (it waits on the refresh lock)
+         return got
+     g._load = slow_load
+     g.refresh()
+     g._load = real_load
++    # The PUT runs once the refresh lets go: wait for it, never for a fixed
++    # 0.2 s (the board lost that race; 3.385.E fix11).
++    put[0].join(10)
++    assert not put[0].is_alive()
+     g.refresh()
+     assert g.status()["zones"] == 1 and g.status()["state"] == "armed"
+diff --git a/tests/test_video_track_3331.py b/tests/test_video_track_3331.py
+index 75dfb57d..d3b98898 100644
+--- a/tests/test_video_track_3331.py
++++ b/tests/test_video_track_3331.py
+@@ -98,6 +98,23 @@ def wheel_rows(t, s, dt, rng, stop_t_mono, zero_dl=None):
+ 
+ # -------------------------------------------- numpy half: always runs
+ 
++def test_a_rest_survives_the_readers_own_noise():
++    """3.385.E fix11: the end-to-end clip's 0.35 s rests, read with V5's
++    noise (2.5 mm, heading sigma 0.5 degree), are found in every seed. The
++    two-point speed and yaw rate lost one in 14 of these 100 seeds; the
++    board's end-to-end run (OpenCV) failed on it."""
++    t, s, _, _ = stop_run_truth(v=0.5, decel=0.8, cruise=0.5, rest=0.35)
++    xy = np.c_[-0.4 + s, np.zeros_like(s)]
++    lost = []
++    for seed in range(100):
++        tr = synth_track(t, xy, np.zeros_like(t), noise_m=0.0025, noise_deg=0.5, seed=seed)
++        try:
++            vt.rest_stretches(tr)
++        except ValueError:
++            lost.append(seed)
++    assert lost == [], f"{len(lost)} of 100 seeds lost a rest"
++
++
+ def test_wheel_track_reads_fork_and_stock_odometers():
+     rows = [{"dir": "rx", "frame": True, "mono": 1.0, "raw": json.dumps({"T": 1001, "odlt": 10000, "odrt": 10000})},
+             {"dir": "rx", "frame": True, "mono": 2.0, "raw": json.dumps({"T": 1001, "odl": 150, "odr": 150})},

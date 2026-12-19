@@ -1515,7 +1515,9 @@ service's own default is `ROOM_MODEL_ID`, in [cloud-vision](../cloud-vision/ENGI
 hits its own replies. The call (`prior_at_start`) runs on a daemon thread and
 the start waits at most `find_prior_timeout_s` (4 s, the section's
 proposal): a reply after the deadline is cached for the next find and never
-reaches this mission; a start that finds a call for its target still running
+reaches this mission, in the cache the call was made for (`prior_at_start`
+names the path once at its start; 3.385.E fix11: a late reply once landed in
+whichever cache `ROOM_PRIOR_CACHE` named when it came back); a start that finds a call for its target still running
 waits on it rather than paying again (the cache is read again under the
 lock before a call is claimed); a call paid for and not kept -- past its own
 HTTP deadline (3 x the start's), a 5xx, a reply cut short or filtered, a
