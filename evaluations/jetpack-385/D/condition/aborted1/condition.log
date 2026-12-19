@@ -1,0 +1,10 @@
+== 06:31:02 found: default graphical.target; graphical active; stack active ngrok active metrics active backup active; vlm inactive disabled; drop-in [end]; NV Power Mode: 15W; claude-desktop 0; env sha256 ff3bc8ec763c3d33; MemAvailable 6106 MB
+Created symlink /run/systemd/system/multi-user.target.wants/picar-local-vlm.service → /etc/systemd/system/picar-local-vlm.service.
+== 06:31:04 MemAvailable before the VLM: 6094 MB
+== 06:31:14 VLM ready: {"service":"local_vlm","ready":true,"alive":true,"load_s":8.372642852002173,"served":0,"engines":"~/bench-385D2/VE/engines","pid":692326}; MemAvailable 1958 MB; Environment: ~/.vision-picar-local-vlm.env (ignore_errors=no)
+~/bench-385D2/condition.env (ignore_errors=no)
+== 06:31:29 STOP: the check request did not answer
+== 06:31:29 VLM before stop: NRestarts 0 MainPID 692326 health {"service":"local_vlm","ready":true,"alive":true,"load_s":8.372642852002173,"served":0,"engines":"/home/picar/bench-385D2/VE/engines","pid":692326}
+Removed "/run/systemd/system/multi-user.target.wants/picar-local-vlm.service".
+== 06:31:41 env file sha256 matches
+== 06:31:41 put back: default graphical.target; graphical active; stack active ngrok active metrics active backup active; vlm inactive disabled; drop-in [end]; NV Power Mode: 15W; claude-desktop 0; env sha256 ff3bc8ec763c3d33; MemAvailable 5156 MB

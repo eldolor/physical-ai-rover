@@ -1,0 +1,15 @@
+== 06:33:01 found: default graphical.target; graphical active; stack active ngrok active metrics active backup active; vlm inactive disabled; drop-in [end]; NV Power Mode: 15W; claude-desktop 0; env sha256 ff3bc8ec763c3d33; MemAvailable 5213 MB
+Created symlink /run/systemd/system/multi-user.target.wants/picar-local-vlm.service → /etc/systemd/system/picar-local-vlm.service.
+== 06:33:03 MemAvailable before the VLM: 5195 MB
+== 06:33:15 VLM ready: {"service":"local_vlm","ready":true,"alive":true,"load_s":8.979070817993488,"served":0,"engines":"~/bench-385D2/VE/engines","pid":693643}; MemAvailable 1930 MB; Environment: ~/.vision-picar-local-vlm.env (ignore_errors=no)
+~/bench-385D2/condition.env (ignore_errors=no)
+== 06:33:31 check: 17 answered of 17
+== 06:33:31 VLM NRestarts 0 pid 693643; OOM in dmesg 0
+== 06:47:31 headroom.sh exit 0
+== 06:47:32 VLM NRestarts 0 pid 693643 (was 0 693643); health {"service":"local_vlm","ready":true,"alive":true,"load_s":8.979070817993488,"served":845,"engines":"~/bench-385D2/VE/engines","pid":693643}
+== 06:47:32 kernel journal OOM lines since 2026-12-19 06:33:31: 0
+CONDITION {"window_s": 613.0, "headroom": {"window_s": 600, "mem_available_min_mb": 119, "mem_samples": 596, "oom_events": 0, "wheel_moving_ticks": 10880, "wheel_late_ticks": 0, "wheel_late_ticks_since_start": 0, "wheel_moving_ticks_since_start": 13744, "wheel_max_dt_since_start_s": 0.068, "perception_frames": 2397, "perception_median_ms": 97, "perception_p90_ms": 168, "nav": "goals 28/28 succeeded", "max_temp_c": 63.812}, "vlm_window": {"n": 565, "failed": 0, "statuses": {"200/answered": 565}, "ms_p50": 1046.6, "ms_p90": 1193.2, "ms_max": 1431.4}, "vlm_rate_per_min_window": 55.3, "vlm_whole_run": {"n": 828, "failed": 0, "statuses": {"200/answered": 828}, "ms_p50": 1028.1, "ms_p90": 1169.1, "ms_max": 1431.4}, "mem_0p5s_window_min_mb": 118, "mem_0p5s_window_samples": 1203, "mem_0p5s_run_min_mb": 118, "mem_0p5s_run_samples": 1707}
+== 06:47:32 VLM before stop: NRestarts 0 MainPID 693643 health {"service":"local_vlm","ready":true,"alive":true,"load_s":8.979070817993488,"served":845,"engines":"/home/picar/bench-385D2/VE/engines","pid":693643}
+Removed "/run/systemd/system/multi-user.target.wants/picar-local-vlm.service".
+== 06:47:43 env file sha256 matches
+== 06:47:43 put back: default graphical.target; graphical active; stack active ngrok active metrics active backup active; vlm inactive disabled; drop-in [end]; NV Power Mode: 15W; claude-desktop 0; env sha256 ff3bc8ec763c3d33; MemAvailable 4987 MB

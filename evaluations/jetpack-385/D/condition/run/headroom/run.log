@@ -1,0 +1,11 @@
+== desktop: inactive; twin units: inactive inactive; vlm active
+== headroom 06:33:43 rev 243e0ec9e image vision-picar-ros:dev-5dc263141dda NV Power Mode: 15W
+== MemAvailable before anything: 2346 MB
+OK: robot and brain both running 243e0ec9e (log: /home/picar/.vision-picar-tunnel.log)
+WARNING: ngrok is not running -- the deployed twin cannot reach this machine. Start it with: ngrok start picar
+== stack up 06:33:57
+== mapped 06:36:45; MemAvailable with the stack: 1921 MB
+== window start 06:37:12; wheel (moving late max_dt): 2864 0 0.0571
+== window end 06:47:25; wheel: 13744 0 0.068
+SUMMARY {"window_s": 600, "mem_available_min_mb": 119, "mem_samples": 596, "oom_events": 0, "wheel_moving_ticks": 10880, "wheel_late_ticks": 0, "wheel_late_ticks_since_start": 0, "wheel_moving_ticks_since_start": 13744, "wheel_max_dt_since_start_s": 0.068, "perception_frames": 2397, "perception_median_ms": 97, "perception_p90_ms": 168, "nav": "goals 28/28 succeeded", "max_temp_c": 63.812}
+== torn down; desktop: active; stack active ngrok active vlm active
