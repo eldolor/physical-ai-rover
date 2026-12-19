@@ -34,7 +34,11 @@ STATE_JS = r"""() => {
   document.querySelectorAll('.eng-only, .op-only').forEach(el => {
     const parentShown = !el.parentElement || el.parentElement.checkVisibility();
     out.push({cls: el.classList.contains('eng-only') ? 'eng' : 'op',
-              id: el.id || el.className, inlineHidden: el.style.display === 'none',
+              id: el.id || el.className,
+              // Hidden by the code for its state, not by the mode: an inline
+              // display:none, or the `hidden` attribute (3.366.D's Board
+              // health card stays hidden until the brain has readings).
+              inlineHidden: el.style.display === 'none' || el.hidden,
               display: getComputedStyle(el).display, parentShown});
   });
   return out;
