@@ -252,7 +252,7 @@ def prior_at_start(target: str, vision_url: Optional[str], secret: Optional[str]
     # The cache is named once, here: a reply that lands after the start gave
     # up is kept in the cache its call was made for, never in whichever one
     # ROOM_PRIOR_CACHE names when it lands (3.385.E fix11).
-    path = Path(path or cache_path())
+    path = Path(path or cache_path()).resolve()
     model = read_model(path)
     hit = cached(target, model, path)
     if hit is not None:

@@ -475,9 +475,14 @@ def _slope(t, y, half_s):
     lo = np.searchsorted(t, t - half_s, side="left")
     hi = np.searchsorted(t, t + half_s, side="right")
     for i in range(len(t)):
-        tt, yy = t[lo[i]:hi[i]], y[lo[i]:hi[i]]
-        if len(tt) < 2:
-            continue
+        a, b = lo[i], hi[i]
+        if b - a < 2:
+            # No neighbor inside the window (a sparse track): the secant
+            # through the nearest neighbors, never 0, which would read as rest.
+            a, b = max(i - 1, 0), min(i + 2, len(t))
+            if b - a < 2:
+                continue
+        tt, yy = t[a:b], y[a:b]
         dt = tt - tt.mean()
         den = float(dt @ dt)
         if den > 0:

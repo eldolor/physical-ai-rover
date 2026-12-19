@@ -1760,9 +1760,14 @@ def test_j4_zeta_comes_from_the_engines_pivot_record(H, tmp_path, monkeypatch):
             {"point_id": "p", "metrics": {"drop": {"implied_zeta": z + 0.1}}}]}))
     write(0.25)
     assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.25)      # the lower of two
-    os.utime(f, ns=(1, 1))
-    write(0.3)
-    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.3)       # re-read when rewritten
+    # Rewritten inside one coarse timestamp tick (the board's kernel): the
+    # same size, mtime and inode; only the content tells (3.385.E fix11).
+    st = f.stat()
+    write(0.75)
+    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+    again = f.stat()
+    assert (again.st_size, again.st_mtime_ns, again.st_ino) == (st.st_size, st.st_mtime_ns, st.st_ino)
+    assert pr.implied_zeta_for(sim, pt) == pytest.approx(0.75)      # re-read when rewritten
     assert pr.implied_zeta_for(sim, dict(pt, mass=99.0)) is None
 
 

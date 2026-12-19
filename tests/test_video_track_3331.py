@@ -98,6 +98,23 @@ def wheel_rows(t, s, dt, rng, stop_t_mono, zero_dl=None):
 
 # -------------------------------------------- numpy half: always runs
 
+def test_a_rest_survives_the_readers_own_noise():
+    """3.385.E fix11: the end-to-end clip's 0.35 s rests, read with V5's
+    noise (2.5 mm, heading sigma 0.5 degree), are found in every seed. The
+    two-point speed and yaw rate lost one in 14 of these 100 seeds; the
+    board's end-to-end run (OpenCV) failed on it."""
+    t, s, _, _ = stop_run_truth(v=0.5, decel=0.8, cruise=0.5, rest=0.35)
+    xy = np.c_[-0.4 + s, np.zeros_like(s)]
+    lost = []
+    for seed in range(100):
+        tr = synth_track(t, xy, np.zeros_like(t), noise_m=0.0025, noise_deg=0.5, seed=seed)
+        try:
+            vt.rest_stretches(tr)
+        except ValueError:
+            lost.append(seed)
+    assert lost == [], f"{len(lost)} of 100 seeds lost a rest"
+
+
 def test_wheel_track_reads_fork_and_stock_odometers():
     rows = [{"dir": "rx", "frame": True, "mono": 1.0, "raw": json.dumps({"T": 1001, "odlt": 10000, "odrt": 10000})},
             {"dir": "rx", "frame": True, "mono": 2.0, "raw": json.dumps({"T": 1001, "odl": 150, "odr": 150})},
@@ -486,3 +503,14 @@ def test_markers_pdf_is_well_formed_and_prints_the_right_sizes(tmp_path):
     for i in (0, 3, 10, 11):
         img = cv2.resize(vt.marker_image(i, 240, border=1), None, fx=2, fy=2)
         assert i in vt.detect(img)
+
+
+def test_a_sparse_track_is_not_read_as_rest():
+    """Review 2026-12-19: a sample with no neighbor inside the +-0.15 s window
+    (a track under ~7 fps, or detections after a tracking loss) took slope 0,
+    so a moving robot read as at rest. It falls back to the secant through
+    its nearest neighbors."""
+    t = np.arange(0.0, 4.0, 0.4)
+    y = 0.5 * t
+    w = vt._slope(t, y, 0.15)
+    assert np.allclose(w, 0.5), w

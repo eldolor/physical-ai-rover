@@ -220,6 +220,7 @@ class _DyingNav(_BlipNav):
 
 
 def test_the_runner_ends_failed_naming_ros_within_two_reads():
+    before = set(threading.enumerate())     # earlier tests' threads are not this one's
     grid = build_world("scaled_house")
     robot = MockRobot(grid, render=False)
     nav = _DyingNav(robot)
@@ -242,7 +243,10 @@ def test_the_runner_ends_failed_naming_ros_within_two_reads():
     assert status.get("end_code") == "ros_unavailable", status
     assert "ROS is down" in str(status.get("end_reason") or status.get("error")), status
     assert ticks_after <= 2, f"ran {ticks_after} ticks after ROS died"
-    assert threading.active_count() < 50
+    # The threads this test left, not the process's: 92 were alive late in the
+    # board's serial run, from earlier tests (3.385.E fix11).
+    mine = [t.name for t in threading.enumerate() if t not in before]
+    assert len(mine) < 50, mine
 
 
 # ---------- review 1 (both reviewers): a debounce ----------

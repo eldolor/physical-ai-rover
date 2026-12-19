@@ -444,7 +444,10 @@ def test_tilt_record_adds_a_fresh_one_shot_token(can_record):
     assert td.tilt_record_keys("x", {}, False, False, KIT_KEYS) == {}
 
 
-def test_tilt_record_never_goes_through_key(can_record):
+def test_tilt_record_never_goes_through_key(can_record, monkeypatch):
+    # The refusal is the subject, not this checkout's refs: a bundle checkout
+    # has no origin/dev (3.385.E fix11).
+    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
     for cmd in (["board", "--check"], ["rehearse"]):
         with pytest.raises(SystemExit, match="only by --tilt-record"):
             td.main(cmd + ["--key", "ROBOT_TILT_RECORD=abc"])

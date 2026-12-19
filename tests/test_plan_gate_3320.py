@@ -29,6 +29,11 @@ def plan(tmp_path, monkeypatch):
     gives another checkout of it. The gate's records live in tmp_path."""
     for k in set(os.environ) - set(ps.scrubbed_env()):
         monkeypatch.delenv(k)                 # repo-local GIT_* only (2026-10-09)
+    # The tests' own bare `git rebase` commits too: an identity of their own,
+    # never the host's (the board's bench checkout has none; 3.385.E fix11).
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@t")
     records = tmp_path / "gate"
     records.mkdir()
     monkeypatch.setattr(ps, "gate_dir", lambda: str(records))
