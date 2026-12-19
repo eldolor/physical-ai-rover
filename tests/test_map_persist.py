@@ -1850,7 +1850,10 @@ def _lifecycle(bridge_mod, monkeypatch, answers):
         if cli == "change":
             sent.append(req.transition.id)
         a = left.pop(0)
-        assert a is None or a[0] == cli, (a, cli)
+        assert a is None or a == "unsent" or a[0] == cli, (a, cli)
+        if a == "unsent":                      # the service not discovered: nothing sent
+            sent.pop() if cli == "change" else None
+            return bridge_mod.NOT_SENT
         if a is None:
             return None
         if cli == "state":
@@ -1931,9 +1934,88 @@ def test_slam_mode_is_published_only_once_active():
     assert seen == [None] and sp.mode == "localisation"
 
 
-def test_the_bridge_refuses_an_unknown_ros_distro(monkeypatch):
-    """Review of d1db0f8df: only humble and jazzy; empty is not Humble."""
-    text = open(os.path.join(ROOT, "service/slam/src/picar_bridge/picar_bridge/bridge.py")).read()
-    assert 'if ROS_DISTRO not in ("humble", "jazzy"):' in text and 'STAMPED = ROS_DISTRO == "jazzy"' in text
-    launch = open(os.path.join(ROOT, "service/slam/src/picar_bringup/launch/picar.launch.py")).read()
-    assert 'if ROS_DISTRO not in ("humble", "jazzy"):' in launch and 'JAZZY = ROS_DISTRO == "jazzy"' in launch
+# ---------- 3.385.G re-review of e333ab38a ----------
+
+def test_a_change_state_discovered_late_is_sent_once_it_is_there(bridge_mod, monkeypatch):
+    """Not sent (no service yet) is not "sent, no reply": the step is tried
+    again, and sent once it can be."""
+    obj, sent = _lifecycle(bridge_mod, monkeypatch, [
+        ("state", 1), "unsent",                # change_state not discovered yet
+        ("state", 1), ("change", True), ("state", 2), ("change", True), ("state", 3)])
+    bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    assert sent == [1, 3]
+
+
+def test_a_long_configure_is_waited_for_while_the_node_is_busy(bridge_mod, monkeypatch):
+    """Configure of a big graph: no get_state answer for a long while, then
+    a transition state, then inactive. Waited for; the cap is a hang guard."""
+    clock = {"t": 0.0}
+    monkeypatch.setattr(bridge_mod.time, "monotonic", lambda: clock["t"])
+    answers = [("state", 1), None] + [None] * 12 + [("state", 10), ("state", 2), ("change", True), ("state", 3)]
+    obj, sent = _lifecycle(bridge_mod, monkeypatch, answers)
+    inner = obj._call
+
+    def call(cli, req, timeout_s):
+        clock["t"] += 3.0                      # every unanswered call costs its timeout
+        return inner(cli, req, timeout_s)
+    obj._call = call
+    bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    assert sent == [1, 3] and clock["t"] > 15.0      # past the old 15 s budget
+    assert bridge_mod.SLAM_LIFECYCLE_TIMEOUT_S == 60.0
+
+
+def test_a_configure_that_failed_after_its_call_timed_out_fails_fast(bridge_mod, monkeypatch):
+    """Back in the start state after the node was busy: the transition
+    failed. Said at once, not after the whole budget."""
+    obj, sent = _lifecycle(bridge_mod, monkeypatch, [
+        ("state", 1), None,                    # configure sent, no reply in time
+        ("state", 10),                         # configuring
+        ("state", 1)])                         # back to unconfigured: it failed
+    with pytest.raises(RuntimeError, match="transition 1 failed"):
+        bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    assert sent == [1]
+
+
+def test_call_tells_not_sent_from_no_reply(bridge_mod):
+    cli = types.SimpleNamespace(wait_for_service=lambda timeout_sec: False)
+    assert bridge_mod.Bridge._call(None, cli, object(), 0.01) is bridge_mod.NOT_SENT
+
+
+def test_a_start_superseded_while_activating_raises():
+    """Review of e333ab38a: a start replaced by another during its bring-up
+    is not a success."""
+    procs = []
+    holder = {}
+
+    def hook(alive):
+        if len(procs) == 1:                    # a second start lands meanwhile
+            holder["sp"].start("mapping")
+    sp = slam_process.SlamProcess("/x/lib", "/p/slam.yaml",
+                                  spawn=lambda argv, **kw: procs.append(_Proc(argv)) or procs[-1],
+                                  on_started=hook)
+    holder["sp"] = sp
+    with pytest.raises(slam_process.Superseded):
+        sp.start("localisation", "/maps/m/v1/graph", (0, 0, 0))
+    assert sp.mode == "mapping" and len(procs) == 2
+
+
+@pytest.mark.parametrize("distro", ["", "rolling"])
+def test_the_bridge_and_launch_refuse_an_unknown_ros_distro(monkeypatch, distro, bridge_mod):
+    """Review of e333ab38a: executed, not grepped."""
+    import importlib.util
+    monkeypatch.setenv("ROS_DISTRO", distro)
+    sys.modules.pop("picar_bridge.bridge", None)
+    with pytest.raises(RuntimeError, match="ROS_DISTRO"):
+        importlib.import_module("picar_bridge.bridge")
+    for name in ("launch", "launch.actions", "launch.substitutions", "launch_ros",
+                 "launch_ros.actions", "launch_ros.parameter_descriptions",
+                 "launch_ros.substitutions", "ament_index_python", "ament_index_python.packages"):
+        m = types.ModuleType(name)
+        for attr in ("LaunchDescription", "Shutdown", "Command", "PathJoinSubstitution", "Node",
+                     "ParameterValue", "FindPackageShare", "get_package_share_directory"):
+            setattr(m, attr, object)
+        monkeypatch.setitem(sys.modules, name, m)
+    path = os.path.join(ROOT, "service/slam/src/picar_bringup/launch/picar.launch.py")
+    spec = importlib.util.spec_from_file_location("picar_launch_under_test", path)
+    with pytest.raises(RuntimeError, match="ROS_DISTRO"):
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))

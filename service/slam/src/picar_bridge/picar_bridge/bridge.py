@@ -124,8 +124,16 @@ APPLIED_TOPIC = ("/diff_drive_controller/cmd_vel" if STAMPED
                  else "/diff_drive_controller/cmd_vel_unstamped")
 # 3.385.G: the budget for slam_toolbox's configure plus activate on Jazzy,
 # and for one service call within it.
-SLAM_LIFECYCLE_TIMEOUT_S = 15.0
+# 60 s is a hang guard, not a budget (re-review of e333ab38a): configure
+# loads a saved graph, and the board's bring-up time on a full-size graph is
+# unmeasured. Running out throws a valid map away, so the loop waits while
+# the node is busy and fails fast only on a transition that came back.
+SLAM_LIFECYCLE_TIMEOUT_S = 60.0
 SLAM_LIFECYCLE_CALL_S = 3.0
+
+
+# _call's answer when the service was never reached: nothing was sent.
+NOT_SENT = object()
 
 
 def _twist(msg):
@@ -1632,10 +1640,11 @@ class Bridge(Node):
             self.slam_state = "ready"
 
     def _call(self, cli, request, timeout_s: float):
-        """One service call from a thread outside the executor; None if no
-        answer in `timeout_s`."""
+        """One service call from a thread outside the executor: its result,
+        NOT_SENT if the service was not there to call, or None if it was
+        sent and no answer came in `timeout_s`."""
         if not cli.wait_for_service(timeout_sec=timeout_s):
-            return None
+            return NOT_SENT
         future = cli.call_async(request)
         done = threading.Event()
         future.add_done_callback(lambda _f: done.set())
@@ -1649,17 +1658,19 @@ class Bridge(Node):
 
     def _activate_slam(self, alive) -> None:
         """3.385.G: configure, then activate, the slam_toolbox just started
-        (Jazzy). Each transition is sent at most once: configure loads a
-        saved graph and can outlast a call's timeout, and while it runs the
-        node answers nothing, get_state included. So a call that timed out,
-        or a transition state (ids 10 and up), means ask the state again,
-        never send it again; a second configure would be refused and throw
-        a good reload away (review of d1db0f8df). Raises if the node exits,
-        refuses, reaches FINALIZED, or is not active in
-        SLAM_LIFECYCLE_TIMEOUT_S; the caller treats that as a failed start."""
+        (Jazzy). Each transition is sent at most once, and counts as sent
+        only once its request went out: configure loads a saved graph and can
+        outlast a call while the node answers nothing, so a timed-out call,
+        no answer to get_state, or a transition state (ids 10 and up) means
+        ask again; a second configure would be refused and throw a good
+        reload away (review of d1db0f8df). Back in the start state after a
+        transition state was seen means the transition failed, raised at once
+        (re-review of e333ab38a). Raises too if the node exits, refuses,
+        reaches FINALIZED, or is not active in SLAM_LIFECYCLE_TIMEOUT_S, a
+        hang guard; the caller treats any of it as a failed start."""
         steps = {LifecycleState.PRIMARY_STATE_UNCONFIGURED: Transition.TRANSITION_CONFIGURE,
                  LifecycleState.PRIMARY_STATE_INACTIVE: Transition.TRANSITION_ACTIVATE}
-        sent = set()
+        sent = {}                           # step -> a transition state seen since
         deadline = time.monotonic() + SLAM_LIFECYCLE_TIMEOUT_S
         while True:
             if not alive():
@@ -1669,7 +1680,7 @@ class Bridge(Node):
                 raise RuntimeError(f"slam_toolbox not active in {SLAM_LIFECYCLE_TIMEOUT_S:.0f} s")
             got = self._call(self.slam_state_cli, GetState.Request(),
                              min(SLAM_LIFECYCLE_CALL_S, left))
-            if got is None:                 # busy in a transition, or not up yet
+            if got is None or got is NOT_SENT:  # busy in a transition, or not up yet
                 continue
             state = got.current_state.id
             if state == LifecycleState.PRIMARY_STATE_ACTIVE:
@@ -1678,14 +1689,23 @@ class Bridge(Node):
             if state == LifecycleState.PRIMARY_STATE_FINALIZED:
                 raise RuntimeError("slam_toolbox finalized before it was active")
             step = steps.get(state)
-            if step is None or step in sent:    # in a transition, or asked already
+            if step is None:                # a transition state: it is working
+                for k in sent:
+                    sent[k] = True
                 time.sleep(0.1)
+                continue
+            if step in sent:
+                if sent[step]:
+                    raise RuntimeError(f"slam_toolbox lifecycle transition {step} failed")
+                time.sleep(0.1)             # asked; the transition has not shown yet
                 continue
             req = ChangeState.Request()
             req.transition.id = step
-            sent.add(step)
             done = self._call(self.slam_change_cli, req,
                               min(SLAM_LIFECYCLE_CALL_S, max(deadline - time.monotonic(), 0.1)))
+            if done is NOT_SENT:            # not discovered yet: try again
+                continue
+            sent[step] = False
             if done is not None and not done.success:
                 raise RuntimeError(f"slam_toolbox refused lifecycle transition {step}")
 

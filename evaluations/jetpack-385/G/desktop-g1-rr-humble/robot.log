@@ -1,0 +1,33 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13136}
+1797687654.401 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=e333ab38a executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797687655.632 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687657.174 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797687666.008 INFO ros_drive mission=- verb target=0.7854 final=0.7843 in 2.63s
+1797687669.369 INFO ros_drive mission=- verb target=-1.5708 final=-1.5674 in 3.35s
+1797687671.905 INFO ros_drive mission=- verb target=0.7854 final=0.7826 in 2.52s
+1797687674.036 INFO ros_drive mission=- verb target=0.3000 final=0.2985 in 2.12s
+1797687676.114 INFO ros_drive mission=- verb target=-0.3000 final=-0.2975 in 2.06s
+1797687676.121 WARNING server mission=- refused (not_the_actuator) for twin-dpad: drive: ros -- only 'ros' writes the wheels; twin-dpad drives through /action
+1797687680.386 INFO ros_drive mission=- verb target=-1.0472 final=-1.0436 in 2.69s
+1797687681.592 INFO server mission=20261219T134121.588385Z-red_backpack robot mission 1 opened by brain is brain mission 20261219T134121.588385Z-red_backpack
+1797687681.628 WARNING server mission=20261219T134121.588385Z-red_backpack nogo: 0 zone(s) for map-e6ef6d00
+1797687682.370 WARNING server mission=20261219T134121.588385Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687683.124 WARNING server mission=20261219T134121.588385Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687683.882 WARNING server mission=20261219T134121.588385Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687684.051 INFO ros_drive mission=20261219T134121.588385Z-red_backpack verb target=0.2618 final=0.2581 in 1.91s
+1797687684.637 WARNING server mission=20261219T134121.588385Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687686.063 WARNING server mission=20261219T134121.588385Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1797687686.065 INFO server mission=20261219T134121.588385Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261219T134121.588385Z-red_backpack)
+1797687690.240 INFO ros_drive mission=- verb target=1.3265 final=1.3198 in 2.89s
+1797687701.121 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.3cm <= 5cm (depth_grid, aged 46 ms)
+1797687701.171 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid)
+1797687704.108 INFO ros_drive mission=- verb target=-0.3000 final=-0.2973 in 2.53s
+1797687708.710 INFO ros_drive mission=- verb target=3.1416 final=3.1401 in 4.60s
+1797687711.795 WARNING server mission=- refused (ros_unavailable) for ros: the ROS actuator has been silent for over 0.5 s -- the command it left standing was stopped
+1797687711.795 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687713.464 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797687718.257 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797687718.258 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687718.261 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797687718.391 INFO server mission=- shutdown: the wheels commanded to stop
+1797687719.401 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

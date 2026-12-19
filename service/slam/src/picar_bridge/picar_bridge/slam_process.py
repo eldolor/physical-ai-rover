@@ -48,6 +48,10 @@ def command(exe_dir: str, params_file: str, mode: str, map_prefix: Optional[str]
     return argv
 
 
+class Superseded(RuntimeError):
+    """A start replaced by another start while it was being brought up."""
+
+
 class SlamProcess:
     """One slam_toolbox at a time. `start` stops any running one first."""
 
@@ -92,8 +96,11 @@ class SlamProcess:
                     self._stop_locked()
             raise
         with self._lock:
-            if self.proc is proc:
-                self.mode = mode
+            if self.proc is not proc:
+                # Another start replaced this one during its bring-up (re-
+                # review of e333ab38a): not a success for this caller.
+                raise Superseded(f"slam_toolbox {mode} start superseded by another start")
+            self.mode = mode
 
     def stop(self) -> None:
         with self._lock:

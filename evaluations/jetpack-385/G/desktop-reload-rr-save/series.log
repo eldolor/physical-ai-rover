@@ -1,0 +1,4 @@
+== series 2026-12-19T07:39:50-06:00 rev e333ab38a image vision-picar-ros:plan-3.385-jazzy house scaled_house firmware fork runs 1: /home/anshu/vision-picar/.venv/bin/python evaluations/jetpack-385/G/reload_live.py save
+run 1 07:40:41 47 s rc=0: {"phase": "save", "map": {"map_id": "map-6c67f327", "saving": false, "store": true, "saved": 1, "failed": 0, "skipped": 0, "last_version": 1, "last_at": 1797687641.418367, "last_error": null}, "t_s": 46.6}
+== series end 2026-12-19T07:40:41-06:00
+== torn down 07:40:45 CST; listeners left on our ports: []

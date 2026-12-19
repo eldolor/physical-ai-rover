@@ -1,0 +1,33 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13128}
+1797687523.825 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=e333ab38a executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797687525.124 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687526.691 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797687534.988 INFO ros_drive mission=- verb target=0.7854 final=0.7785 in 2.45s
+1797687538.141 INFO ros_drive mission=- verb target=-1.5708 final=-1.5645 in 3.13s
+1797687540.700 INFO ros_drive mission=- verb target=0.7854 final=0.7831 in 2.54s
+1797687542.784 INFO ros_drive mission=- verb target=0.3000 final=0.2970 in 2.07s
+1797687544.925 INFO ros_drive mission=- verb target=-0.3000 final=-0.2976 in 2.13s
+1797687544.943 WARNING server mission=- refused (not_the_actuator) for twin-dpad: drive: ros -- only 'ros' writes the wheels; twin-dpad drives through /action
+1797687549.331 INFO ros_drive mission=- verb target=-0.9948 final=-0.9919 in 2.85s
+1797687550.537 INFO server mission=20261219T133910.533748Z-red_backpack robot mission 1 opened by brain is brain mission 20261219T133910.533748Z-red_backpack
+1797687550.575 WARNING server mission=20261219T133910.533748Z-red_backpack nogo: 0 zone(s) for map-6b7fa053
+1797687551.297 WARNING server mission=20261219T133910.533748Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687552.052 WARNING server mission=20261219T133910.533748Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687552.806 WARNING server mission=20261219T133910.533748Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687552.915 INFO ros_drive mission=20261219T133910.533748Z-red_backpack verb target=0.2618 final=0.2552 in 1.92s
+1797687553.560 WARNING server mission=20261219T133910.533748Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797687554.687 WARNING server mission=20261219T133910.533748Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1797687554.691 INFO server mission=20261219T133910.533748Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261219T133910.533748Z-red_backpack)
+1797687558.942 INFO ros_drive mission=- verb target=1.3090 final=1.3023 in 2.86s
+1797687569.740 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.3cm <= 5cm (depth_grid, aged 39 ms)
+1797687569.789 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid)
+1797687572.774 INFO ros_drive mission=- verb target=-0.3000 final=-0.2979 in 2.58s
+1797687577.274 INFO ros_drive mission=- verb target=-3.1416 final=-3.1384 in 4.49s
+1797687580.254 WARNING server mission=- refused (ros_unavailable) for ros: the ROS actuator has been silent for over 0.5 s -- the command it left standing was stopped
+1797687580.254 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687581.895 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797687587.205 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797687587.206 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797687587.206 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797687587.371 INFO server mission=- shutdown: the wheels commanded to stop
+1797687588.380 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

@@ -1,0 +1,2 @@
+{"phase": "save", "slam": "ready", "mode": "mapping", "reload": {"result": "none"}, "t_s": 1.0}
+{"phase": "save", "map": {"map_id": "map-6c67f327", "saving": false, "store": true, "saved": 1, "failed": 0, "skipped": 0, "last_version": 1, "last_at": 1797687641.418367, "last_error": null}, "t_s": 46.6}
