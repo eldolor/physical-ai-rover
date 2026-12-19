@@ -489,3 +489,14 @@ ul.bk-vols, ul.bk-roots { list-style: none; margin: 0; padding: 0; }
 .bk-root-meta, .bk-root-change { color: var(--text-dim); overflow-wrap: anywhere; }
 .bk-root-change { display: block; font-size: var(--fs-small); }
 .bk-root-total .bk-root-name { color: var(--text-dim); }
+
+/* 3.387.C: the Now card */
+#bh-now-panel .card.bh-now-bad { border-color: var(--accent-alert); }
+#bh-now-panel .card.bh-now-bad .value,
+#bh-now-panel .card.bh-now-bad .foot,
+#bh-now-panel tr.bh-now-bad td { color: var(--accent-alert); }
+#bh-now-age.bh-now-stale { color: var(--accent-alert); }
+.bh-now-rest { width: auto; margin-top: var(--space-2); font-size: var(--fs-small); border-collapse: collapse; }
+.bh-now-rest td { padding: 0 var(--space-4) 0 0; }
+.bh-now-rest td + td { text-align: right; padding-right: 0; }
+.bh-now-checks { margin: var(--space-2) 0 0; padding-left: var(--space-3); font-size: var(--fs-small); }

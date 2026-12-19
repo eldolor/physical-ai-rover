@@ -1114,6 +1114,8 @@ numbers come from `picar-metrics` on the robot (`tools/jetson/hw_metrics.py`),
 which keeps every row on the robot and the high and low water marks per
 mission, per survey and per day. Operator mode does not show it.
 
+**The board now** (3.387, the Board health tab's Now button). One click reads the board's newest reading: `picar-metrics` posts it every 30 seconds through the walks API, with the rover's own token, so it needs no tunnel and is at most about 30 seconds old. Tiles show tj, VDD_IN power, memory available, swap, CPU busy and clock, GPU load, the fan, the throttle state, the 1-minute load and the robot's, brain's and ROS's memory; every other temperature, rail and process is listed below them. A value that breaks one of the rules below (tj at 80 C or above, memory under 500 MB, any throttling) is marked, and each rule says whether the reading passes. Beside the button, the reading's age; past 90 seconds it reads "stale", and with none stored, "No snapshot". Nothing refreshes on its own.
+
 **The board over time** (3.367, the Lab console's Board health tab). The
 same metrics after the robot has backed them up: for a window of 7 to 90
 days, tiles for the hottest temperature, the peak and mean power, the

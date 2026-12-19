@@ -362,7 +362,9 @@ def register_hw_rollup_routes(app, store, require_secret,
             raise HTTPException(503, f"snapshot store unreadable: {type(e).__name__}")
         if not isinstance(row, dict) or not isinstance(row.get("stored_at"), (int, float)):
             raise HTTPException(404, "no snapshot from that rover")
-        return JSONResponse({**row, "age_s": round(time.time() - row["stored_at"], 1)})
+        metrics = row.get("metrics") if isinstance(row.get("metrics"), dict) else {}
+        return JSONResponse({**row, "age_s": round(time.time() - row["stored_at"], 1),
+                             "checks": hw_trends.now_checks(metrics)})
 
     @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
     def get_trends(days: int = Query(14, ge=1, le=90),

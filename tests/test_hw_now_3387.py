@@ -156,3 +156,25 @@ def test_3_the_bucket_expires_the_snapshots_old_versions_after_a_day():
     assert r["Prefix"] == env["RECORDING_PREFIX"] + "/" + hrr.NOW_CONTAINER
     # The bucket-wide 90 days is unchanged for everything else.
     assert rules["expire-noncurrent-versions"]["NoncurrentVersionExpirationInDays"] == 90
+
+
+def test_c_get_carries_each_rule_on_the_snapshot(admin):
+    """3.387.C: the Now card's marks come from hw_trends.FLAGS, not a copy."""
+    client, _, tok = admin
+    _post(client, tok["jetson"], _snap(metrics={"temp.tj": [80.0, "C"], "mem.available": [500.0, "MB"]}))
+    checks = {c["key"]: c for c in _get(client).json()["checks"]}
+    assert set(checks) == {"mem_low", "throttled", "tj_hot"}          # late ticks is a rise: not here
+    assert checks["tj_hot"]["status"] == "fail" and checks["tj_hot"]["value"] == 80.0   # >= 80 fails
+    assert checks["mem_low"]["status"] == "pass"                     # < 500 fails; 500 passes
+    assert checks["throttled"]["status"] == "no_data"
+    assert checks["tj_hot"]["label"] == "tj stays under 80 C"
+
+
+def test_c_now_checks_at_each_threshold():
+    from control import hw_trends as ht
+    def status(metric, v):
+        return {c["metric"]: c["status"] for c in ht.now_checks({metric: [v, ""]})}[metric]
+    assert status("mem.available", 499.9) == "fail" and status("mem.available", 500.0) == "pass"
+    assert status("temp.tj", 79.9) == "pass" and status("temp.tj", 80.0) == "fail"
+    assert status("throttle.max", 0.0) == "pass" and status("throttle.max", 1.0) == "fail"
+    assert all(c["status"] == "no_data" for c in ht.now_checks({}))

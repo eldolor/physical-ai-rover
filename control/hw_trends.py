@@ -208,6 +208,23 @@ def flags(days: list, missions: list) -> list:
     return out
 
 
+def now_checks(metrics: dict) -> list:
+    """3.387.C: the FLAGS rules on one live snapshot (`metrics` name ->
+    [value, unit]). A rule on a low or a high tests the value now; a rise
+    (late ticks) needs a period, so it is not tested here. Each rule is
+    `pass`, `fail` or `no_data`, with the same label the Checks panel shows."""
+    out = []
+    for key, metric, mark, op, threshold, source in FLAGS:
+        if mark not in ("lo", "hi"):
+            continue
+        v = metrics.get(metric)
+        v = _num(v[0]) if isinstance(v, (list, tuple)) and v else None
+        out.append({"key": key, "label": _check_label(key, threshold), "metric": metric,
+                    "test": op, "threshold": threshold, "source": source, "value": v,
+                    "status": "no_data" if v is None else ("fail" if _test(v, op, threshold) else "pass")})
+    return out
+
+
 BASELINE_DAYS = 7               # rss_growth's look-back, read before the window
 
 def _check_label(key: str, threshold: Optional[float]) -> str:

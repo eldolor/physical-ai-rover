@@ -228,6 +228,21 @@
       <div id="bh-error" class="err" role="alert" hidden></div>
     </section>
 
+    <!-- 3.387.C: the board's newest row, posted every 30 s -->
+    <section class="panel" id="bh-now-panel">
+      <div class="row toolbar">
+        <h2 class="section-label">Now</h2>
+        <button type="button" id="bh-now-btn">Now</button>
+        <span class="foot" id="bh-now-age" aria-live="polite"></span>
+      </div>
+      <p class="hint">The board's newest reading: <code>picar-metrics</code>
+        posts one every 30 seconds, so it is at most about 30 seconds old.
+        Marked values break the same rules as Checks below.</p>
+      <div id="bh-now-error" class="err" role="alert" hidden></div>
+      <div class="kpis" id="bh-now"></div>
+      <div id="bh-now-more"></div>
+    </section>
+
     <div class="kpis" id="bh-kpis"></div>
 
     <section class="panel">

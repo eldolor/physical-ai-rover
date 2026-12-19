@@ -475,6 +475,108 @@
       .finally(function () { if (seq === loadSeq) busy(false); });
   }
 
+  // ---------- Now (3.387.C) ----------
+  // GET /metrics/hw-now: the board's newest row, posted every 30 s, with
+  // its age (the server's clock against when it stored it) and each FLAGS
+  // rule on it. One read per click; nothing refreshes on its own.
+  var NOW_STALE_S = 90;
+  var NOW_TILES = [
+    ["temp.tj", "tj"], ["power.VDD_IN", "VDD_IN"], ["mem.available", "Memory available"],
+    ["mem.swap_used", "Swap used"], ["cpu.busy_avg", "CPU busy (mean)"], ["cpu.busy_max", "CPU busy (top core)"],
+    ["cpu.mhz_max", "CPU clock (top)"], ["gpu.load", "GPU load"], ["fan.rpm", "Fan"],
+    ["throttle.max", "Throttle state"], ["load.1m", "Load (1 min)"],
+    ["proc.robot.rss", "Robot RSS"], ["proc.brain.rss", "Brain RSS"], ["proc.ros.rss", "ROS RSS"],
+  ];
+  var nowSeq = 0;
+  function nowAge(s) {
+    if (typeof s !== "number") return "";
+    var a = Math.max(0, Math.round(s));
+    var txt = a < 120 ? a + " s ago" : Math.round(a / 60) + " min ago";
+    return a > NOW_STALE_S ? "stale: " + txt : txt;
+  }
+  function nowName(k) {
+    var n = metricName(k);
+    if (n !== k) return n;
+    var p = k.split(".");
+    if (p[0] === "temp") return p.slice(1).join(".") + " temperature";
+    if (p[0] === "power") return p.slice(1).join(".") + " power";
+    if (p[0] === "proc" && p.length === 3) return p[1] + (p[2] === "rss" ? " RSS" : " CPU");
+    return k;
+  }
+  function clearNow() {
+    $("bh-now").innerHTML = "";
+    $("bh-now-more").innerHTML = "";
+    $("bh-now-age").textContent = "";
+  }
+  function renderNow(d) {
+    var m = d.metrics || {};
+    var failing = {};
+    (d.checks || []).forEach(function (c) { if (c.status === "fail") failing[c.metric] = c; });
+    var tile = function (metric, name) {
+      var v = m[metric];
+      if (!v) return "";
+      var c = failing[metric];
+      return '<div class="card' + (c ? " bh-now-bad" : "") + '" data-metric="' + esc(metric) + '">'
+        + '<div class="label">' + esc(name) + '</div><div class="value">' + esc(fmt(v[0], v[1]))
+        + '</div><div class="foot">' + (c ? esc("fails: " + c.label) : "") + '</div></div>';
+    };
+    $("bh-now").innerHTML = NOW_TILES.map(function (t) { return tile(t[0], t[1]); }).join("");
+    var shown = {};
+    NOW_TILES.forEach(function (t) { shown[t[0]] = true; });
+    var rest = Object.keys(m).filter(function (k) { return !shown[k]; }).sort();
+    var rows = rest.map(function (k) {
+      var c = failing[k];
+      return "<tr" + (c ? ' class="bh-now-bad"' : "") + "><td>" + esc(nowName(k)) + "</td><td>"
+        + esc(fmt(m[k][0], m[k][1])) + "</td></tr>";
+    }).join("");
+    var checks = (d.checks || []).map(function (c) {
+      return "<li>" + esc(c.label) + ": " + esc(c.status === "fail" ? "fails" : c.status === "pass" ? "passes" : "no data")
+        + (c.value != null ? " (" + esc(fmt(c.value, unitOf(c.metric) || (m[c.metric] || [])[1])) + ")" : "") + "</li>";
+    }).join("");
+    $("bh-now-more").innerHTML = (rows ? '<table class="bh-now-rest"><tbody>' + rows + "</tbody></table>" : "")
+      + (checks ? '<ul class="bh-now-checks">' + checks + "</ul>" : "")
+      + '<p class="foot">Read at ' + esc(when(d.wall))
+      + (d.mission_id ? "; mission " + esc(d.mission_id) : "; no mission running") + ".</p>";
+    var age = $("bh-now-age");
+    age.textContent = nowAge(d.age_s);
+    age.classList.toggle("bh-now-stale", d.age_s > NOW_STALE_S);
+  }
+  function loadNow() {
+    var seq = ++nowSeq;
+    var btn = $("bh-now-btn");
+    $("bh-now-error").hidden = true;
+    if (!Lab.connected) { clearNow(); $("bh-now-error").hidden = false;
+      $("bh-now-error").textContent = "Connect above first."; return; }
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    fetch("metrics/hw-now", { headers: Lab.headers() })
+      .then(function (r) {
+        if (r.status === 404) return null;
+        if (!r.ok) {
+          throw new Error("HTTP " + r.status
+            + (r.status === 401 || r.status === 403 ? " -- the secret was refused." : ""));
+        }
+        return r.json();
+      })
+      .then(function (d) {
+        if (seq !== nowSeq) return;
+        clearNow();
+        if (!d) { $("bh-now-age").textContent = "No snapshot: the board has not posted one."; return; }
+        renderNow(d);
+      })
+      .catch(function (e) {
+        if (seq !== nowSeq) return;
+        clearNow();
+        $("bh-now-error").hidden = false;
+        $("bh-now-error").textContent = "Could not read the board's snapshot: " + e.message;
+      })
+      .finally(function () {
+        if (seq === nowSeq) { btn.disabled = false; btn.setAttribute("aria-busy", "false"); }
+      });
+  }
+  $("bh-now-btn").onclick = loadNow;
+  Lab.onConnect(function () { nowSeq++; clearNow(); $("bh-now-error").hidden = true; });
+
   renderPicker();
   $("bh-pick").onchange = function () {
     picked = Array.prototype.filter.call($("bh-pick").querySelectorAll("input"), function (i) { return i.checked; })
