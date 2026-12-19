@@ -82,6 +82,9 @@ def test_over_4_kb_is_413_and_bad_bodies_are_refused(admin):
     client, store, tok = admin
     big = _snap(metrics={f"temp.z{i}": [1.0, "C"] for i in range(110)}, pad="x" * 4000)
     assert _post(client, tok["jetson"], big).status_code == 413
+    r = client.post("/metrics/hw-now", content=b"{}", headers={
+        "x-rover-token": tok["jetson"], "content-type": "application/json", "content-length": "999999"})
+    assert r.status_code == 413
     assert _post(client, tok["jetson"], raw=b"{not json").status_code == 400
     assert _post(client, tok["jetson"], [1, 2]).status_code == 400
     assert _post(client, tok["jetson"], _snap(wall="soon")).status_code == 422
@@ -94,7 +97,7 @@ def test_unlisted_fields_and_families_are_dropped(admin):
     client, store, tok = admin
     body = _snap(robot={"whole": "health"}, secret="x")
     body["metrics"].update({"robot.battery": [12.1, "V"], "mission.cloud_calls": [3.0, "count"],
-                            "temp.bad name": [1.0, "C"]})
+                            "temp.bad name": [1.0, "C"], "temp.tj\n": [1.0, "C"]})
     assert _post(client, tok["jetson"], body).status_code == 200
     kept = store.read_json("metrics-hw-now.jetson", "latest.json")
     assert "robot" not in kept and "secret" not in kept
@@ -111,8 +114,9 @@ def test_get_needs_the_walks_secret_and_a_rover_token_does_not_read(admin):
 def test_get_is_404_with_none_and_says_the_age(admin, monkeypatch):
     client, _, tok = admin
     assert _get(client).status_code == 404
-    _post(client, tok["jetson"], _snap())
-    monkeypatch.setattr(hrr.time, "time", lambda: WALL + 12.34)
+    monkeypatch.setattr(hrr.time, "time", lambda: WALL + 100.0)
+    _post(client, tok["jetson"], _snap(wall=WALL + 5000.0))    # a board clock 80 min ahead
+    monkeypatch.setattr(hrr.time, "time", lambda: WALL + 112.34)
     r = _get(client)
     assert r.status_code == 200
     out = r.json()

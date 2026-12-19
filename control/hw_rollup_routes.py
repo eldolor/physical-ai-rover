@@ -212,7 +212,7 @@ NOW_MAX_BYTES = 4 * 1024
 # The metric families a snapshot may carry (`tools/jetson/hw_rollup.py`'s
 # `metrics_of` names); any other is dropped, as is any unlisted top-level key.
 NOW_FAMILIES = ("temp.", "power.", "cpu.", "gpu.", "mem.", "fan.", "throttle.", "load.", "proc.")
-NOW_METRIC_RE = re.compile(r"^[a-z]+\.[A-Za-z0-9_.-]{1,48}$")
+NOW_METRIC_RE = re.compile(r"[a-z]+\.[A-Za-z0-9_.-]{1,48}")     # fullmatch: no trailing newline
 
 
 class HwNow(BaseModel):
@@ -319,6 +319,9 @@ def register_hw_rollup_routes(app, store, require_secret,
         """3.387: the board's newest row, trimmed (`tools/jetson/hw_metrics.py`
         `snapshot`). Written over the rover's one object; a rover writes only
         its own, because the container comes from its token."""
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > NOW_MAX_BYTES:
+            raise HTTPException(413, f"a snapshot is at most {NOW_MAX_BYTES} bytes")
         raw = await request.body()
         if len(raw) > NOW_MAX_BYTES:
             raise HTTPException(413, f"a snapshot is at most {NOW_MAX_BYTES} bytes")
@@ -334,7 +337,7 @@ def register_hw_rollup_routes(app, store, require_secret,
             raise HTTPException(422, f"not a snapshot: {e.error_count()} error(s)")
         row = snap.model_dump(by_alias=True)
         row["metrics"] = {k: list(v) for k, v in snap.metrics.items()
-                          if k.startswith(NOW_FAMILIES) and NOW_METRIC_RE.match(k)}
+                          if k.startswith(NOW_FAMILIES) and NOW_METRIC_RE.fullmatch(k)}
         row["stored_at"] = time.time()
         row["rover"] = rover
         try:
@@ -345,8 +348,10 @@ def register_hw_rollup_routes(app, store, require_secret,
 
     @router.get("/metrics/hw-now", dependencies=[Depends(require_secret)])
     def get_now(rover: Optional[str] = Query(None, max_length=32)):
-        """3.387: the rover's latest snapshot with `age_s` (the server's
-        clock minus the row's); 404 when none was ever stored. No rover is
+        """3.387: the rover's latest snapshot with `age_s`, the server's clock
+        minus the time the server stored it (never the board's own clock,
+        which a skewed or wrong board could set ahead: review of A); 404
+        when none was ever stored. No rover is
         LEGACY_ROVER, as in the trends read."""
         container = now_container(rover)
         try:
@@ -355,9 +360,9 @@ def register_hw_rollup_routes(app, store, require_secret,
             row = None
         except Exception as e:                    # noqa: BLE001
             raise HTTPException(503, f"snapshot store unreadable: {type(e).__name__}")
-        if not isinstance(row, dict) or not isinstance(row.get("wall"), (int, float)):
+        if not isinstance(row, dict) or not isinstance(row.get("stored_at"), (int, float)):
             raise HTTPException(404, "no snapshot from that rover")
-        return JSONResponse({**row, "age_s": round(time.time() - row["wall"], 1)})
+        return JSONResponse({**row, "age_s": round(time.time() - row["stored_at"], 1)})
 
     @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
     def get_trends(days: int = Query(14, ge=1, le=90),
