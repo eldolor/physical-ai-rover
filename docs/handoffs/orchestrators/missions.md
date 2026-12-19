@@ -3,9 +3,9 @@ scope: missions
 kind: desktop
 session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
 handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 1 (the user, 2026-12-15: the tilt record step only; nothing more without their yes)
-running: local_946959e2-f9a6-4643-b0e8-8b54a69ee725 (tilt record restart, queue item 2; started 2026-12-19, weekly quota 5% at start)
-paused: no (restarted by the user for one step, 2026-12-19)
+slots: 0 (the user, 2026-12-15: nothing more without their yes after 3.390)
+running: none (3.390 on dev 97b90006d, twin deployed 2026-12-19, weekly quota 5% -> 6%)
+paused: no (idle: waits on the user's yes for the next step)
 updated: 2026-12-19
 ---
 
@@ -32,7 +32,7 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
 
 1. 3.374.B (carries 3.365's five Thermos findings); then 3.373.B (both
    touch `config/robot.yaml` and `brain_config.py`: one after the other).
-2. Tilt record, one small step (the user, 2026-12-14): one command that
+2. Done 2026-12-19: 3.390 (dev `97b90006d`, twin deployed and parity checked). Was: tilt record, one small step (the user, 2026-12-14): one command that
    restarts the robot server and re-applies `--tilt-record` only when
    asked (the one-shot token stays), and the twin shows the tilt guard's
    state: record on, suspended with its reason, or off. Not automatic
