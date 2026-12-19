@@ -221,5 +221,12 @@ def test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing(browser, twi
     sync_api.expect(page.locator("#toast-stack")).not_to_contain_text("Edge test ended")
     holder["now"] = None
     sync_api.expect(line).to_be_hidden(timeout=5000)
+    sync_api.expect(page.locator("#toast-stack")).not_to_contain_text("Edge test ended")
+    # Bug pass: recording, then /health without `tilt`: the line goes and the toast says so.
+    holder["now"] = {**RECORDING, "record_active": True, "record_suspended": None}
+    sync_api.expect(line).to_have_attribute("data-record", "on", timeout=5000)
+    holder["now"] = None
+    sync_api.expect(line).to_be_hidden(timeout=5000)
+    sync_api.expect(page.locator("#toast-stack")).to_contain_text("Edge test ended")
     assert errors == []
     page.close()

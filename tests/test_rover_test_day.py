@@ -432,6 +432,7 @@ RECORDING = {"state": "watching", "unusable": False, "record": True, "would_trip
 
 @pytest.fixture
 def can_record(monkeypatch):
+    monkeypatch.setattr(td, "have_commit", lambda sha: True)          # 3.390's restart
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
     monkeypatch.setattr(td, "axes_measured", lambda rev: True)
 
@@ -740,6 +741,7 @@ def test_restart_refuses_tilt_record_as_board_does(locks, can_record, tmp_path, 
 def test_restart_refuses_at_a_revision_that_cannot_record(locks, tmp_path, monkeypatch,
                                                           has, axes, match):
     seen = []
+    monkeypatch.setattr(td, "have_commit", lambda sha: True)
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: seen.append(rev) or has)
     monkeypatch.setattr(td, "axes_measured", lambda rev: seen.append(rev) or axes)
     b = StartingBoard(tmp_path, KIT_KEYS)
@@ -770,7 +772,9 @@ def test_restart_on_a_busy_board_changes_nothing(monkeypatch, can_record, tmp_pa
     monkeypatch.setattr(td, "lock", lambda cmd, *e: Busy())
     b = StartingBoard(tmp_path, KIT_KEYS)
     assert td.restart(b, True) == 75
-    assert b.changes() == [] and "nothing changed" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert b.changes() == [] and "nothing changed" in out
+    assert "RECORDING" not in out                          # review: no banner unless it runs
 
 
 def test_restart_whose_server_does_not_record_puts_the_board_back(locks, can_record, tmp_path,
@@ -805,3 +809,24 @@ def test_dropin_keys_reads_what_dropin_text_writes():
     keys = {**KIT_KEYS, "ROBOT_TILT_RECORD": "ab" * 16}
     assert td.dropin_keys(td.dropin_text(keys)) == keys
     assert td.dropin_keys("") == {}
+
+
+def test_restart_refuses_a_revision_this_checkout_lacks(locks, can_record, tmp_path, monkeypatch):
+    """Review: refused for the right reason, not as a revision without the key."""
+    monkeypatch.setattr(td, "have_commit", lambda sha: False)
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    with pytest.raises(SystemExit, match="does not have"):
+        td.restart(b, True)
+    assert b.changes() == [] and locks == []
+
+
+def test_restart_under_ros_drive_waits_for_the_bridge(locks, can_record, tmp_path):
+    b = StartingBoard(tmp_path, {**KIT_KEYS, "ROBOT_DRIVE": "ros"})
+    assert td.restart(b, True) == 0
+    assert any("localhost:8090/health" in s for _, s in b.log)
+    assert not any("docker" in s for s in b.changes())     # the container is left running
+
+
+def test_have_commit_reads_this_checkout():
+    assert td.have_commit("HEAD") is True
+    assert td.have_commit("0" * 40) is False

@@ -435,7 +435,11 @@ motor board's IMU on the car, the sprung chassis in the sim).
   `ROBOT_DEPTH=oakd` too), all before the board lock and any change; then
   `start_stack()` (the drop-in rewritten, the token written or removed
   before the start) and `check_servers()`, both shared with `board`, and a
-  failure puts the board back. No `--key`, `--with-kit` or `--attended`. The
+  failure puts the board back. A revision missing from the desktop's
+  checkout (`have_commit()`) is refused as such. Under `ROBOT_DRIVE=ros`
+  the ROS container is left running and the bridge's `/health` must answer
+  after the start. The banner prints only once the board lock is held; a
+  hold this worktree already has keeps its deadline. No `--key`, `--with-kit` or `--attended`. The
   token stays one-shot: the start spends it, so any later restart comes up
   not recording. 3.331.C's driver reads `would_trips` and aborts a run
   at its third. **What it costs** (`evaluations/tilt-record-3331G/`): in

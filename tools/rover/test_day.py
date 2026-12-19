@@ -656,6 +656,13 @@ def dropin_keys(text: str) -> dict:
     return keys
 
 
+def have_commit(sha: str) -> bool:
+    """Is `sha` a commit in this checkout? (3.390: `restart` reads the key and
+    the axes at the board's revision, here.)"""
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT,
+                          capture_output=True).returncode == 0
+
+
 def restart(b: Board, tilt_record: bool) -> int:
     """3.390: picar-stack restarted on a board `board` set up, with the
     drop-in's keys as they are, and record mode's key and a fresh one-shot
@@ -664,7 +671,11 @@ def restart(b: Board, tilt_record: bool) -> int:
     the key leaves the drop-in and any token goes, so the server comes up
     with record mode off. Every refusal reads only, before the lock; a
     failure after the first change puts the board back, as `board` does.
-    The lock stays held on success (the test day goes on; putback frees it)."""
+    The lock stays held on success (the test day goes on; putback frees it).
+    A hold this worktree already has keeps its own deadline: `restart` does
+    not extend it (re-hold as the run-book says on a long day). Under
+    `ROBOT_DRIVE=ros` the ROS container is left running and its bridge must
+    answer after the start."""
     raw = b.sh(f"cat {STATE} 2>/dev/null || true", change=False)
     try:
         state = json.loads(raw) if raw else {}
@@ -675,19 +686,26 @@ def restart(b: Board, tilt_record: bool) -> int:
     if not sha or not keys:
         raise SystemExit(f"restart: no test day is set up on the board ({STATE} / {DROPIN}): "
                          "run `test_day board` first")
+    if tilt_record and not have_commit(sha):
+        raise SystemExit(f"restart --tilt-record: the board runs {sha[:8]}, which this checkout "
+                         "does not have (git fetch origin first?); its key and axes cannot be read")
     keys.pop(TILT_RECORD, None)
     keys.update(tilt_record_keys(sha, {}, tilt_record, keys.get(ATTENDED) == "off", keys))
-    print(banners(keys), end="")
     held = lock("hold", "--why", "3.390 test day restart", "--max", str(8 * 3600))
     if held.returncode != 0:
         print((held.stdout + held.stderr).strip())
         print("REFUSED: another session holds the board; nothing changed" if held.returncode == 75
               else "could not take the board lock; nothing changed")
         return held.returncode or 1
+    print(banners(keys), end="")                 # review: only once the board is ours
     print(f"== picar-stack restarted at {sha[:8]} with the test day's keys"
           + (" and a fresh record token" if keys.get(TILT_RECORD) else "; record mode off"))
     try:
         start_stack(b, keys)
+        if keys.get("ROBOT_DRIVE") == "ros":
+            # Review: the container is left running (it reaches the robot
+            # server over HTTP); its bridge must still answer.
+            wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
         check_servers(b, sha, keys)
     except BaseException as e:     # noqa: BLE001 -- includes Ctrl-C: the board goes back
         print(f"FAILED: {e}\nputting the board back as found")

@@ -98,7 +98,10 @@ carries `tilt` it shows `tilt.line.on`, `tilt.line.suspended` (with
 `record_refused`, the engineer voice naming it), `data-record` `on`,
 `suspended` or `off`, the first two with the warn edge. Hidden when not
 connected or with no `tilt` (an older server). When `record` goes from true
-to false a `warn` toast says `tilt.line.ended`. An unanswered poll keeps
+to false, or `tilt` leaves a connected server's `/health` after recording,
+a `warn` toast says `tilt.line.ended`. `connect()` clears `tiltStatus` and
+the last record state, so switching servers raises no toast. The text is
+rewritten only when it changes (a live region). An unanswered poll keeps
 the line. `tests/test_ui_tilt.py` `test_a_restart_that_drops_record_mode_shows_off`
 (red first, 3.390) and `test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing`;
 `evaluations/tilt-record-390/twin-3.390-record-{on,suspended,off}.png`.

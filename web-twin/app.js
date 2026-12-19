@@ -543,22 +543,27 @@ import { createReading, readingView } from "./js/reading.js";
     var el = document.getElementById("tilt-record-line");
     if (!el) return;
     var s = state.connected ? state.tiltStatus : null;
-    if (!s) {
+    if (!s || typeof s !== "object") {
       el.hidden = true;
       el.textContent = "";
       el.dataset.record = "";
-      if (!state.connected) state.tiltRecordWas = null;
+      // Bug pass: a connected server whose /health stops carrying `tilt`
+      // after recording has no record mode we can see: say it ended.
+      if (state.connected && state.tiltRecordWas === true) showToast(t("tilt.line.ended"), "warn");
+      state.tiltRecordWas = null;
       return;
     }
     var on = s.record === true;
     var mode = !on ? "off" : s.record_active === false ? "suspended" : "on";
     var key = mode === "off" && s.record_refused ? "tilt.line.offRefused" : "tilt.line." + mode;
-    el.textContent = t(key, {
+    var text = t(key, {
       n: s.would_trips != null ? s.would_trips : "-",
       hard: s.hard_drop_cm != null ? s.hard_drop_cm : "-",
       trip: s.trip_drop_cm != null ? s.trip_drop_cm : "-",
       why: s.record_suspended || "-",
       refused: s.record_refused || "-"});
+    // A live region: rewritten only when the words change (review).
+    if (el.textContent !== text) el.textContent = text;
     el.dataset.record = mode;
     el.hidden = false;
     if (state.tiltRecordWas === true && !on) showToast(t("tilt.line.ended"), "warn");
@@ -2524,6 +2529,11 @@ import { createReading, readingView } from "./js/reading.js";
     // /health answers -- the header must not name the last one's.
     state.robotMode = null;
     state.watchdogTimeoutS = null;     // F2: the new server's lapse, once read
+    // 3.390 (review): another server's record mode is its own; no "ended"
+    // toast for the switch.
+    state.tiltStatus = null;
+    state.tiltRecordWas = null;
+    renderTiltRecord();
     renderHeaderMode();
     // Connecting somewhere else clears the "this server has no /depth"
     // latch -- otherwise one pre-M2 server would silence the strip for
