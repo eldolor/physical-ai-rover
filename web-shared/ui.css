@@ -481,9 +481,10 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .switch:focus-visible { box-shadow: none; }
 .switch:focus-visible::before { box-shadow: var(--focus-ring); }
 
-/* 3.371: the System / Light / Dark control in each page's header. */
+/* 3.371: the System / Light / Dark control in each page's header. A
+   3.132 target (3.385.H: it was 32 px tall, under the 44 px bar). */
 .theme-toggle {
-  min-height: 32px; padding: 0 10px; border-radius: 999px;
+  min-height: var(--target); padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--border-strong); background: var(--surface);
   color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer;
   white-space: nowrap;
