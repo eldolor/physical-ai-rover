@@ -392,6 +392,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 | [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
+| [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
 <!-- /sections -->
 
 ## By category
@@ -449,6 +450,7 @@ board --category <name>` lists one category's open steps.
 | [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
+| [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
