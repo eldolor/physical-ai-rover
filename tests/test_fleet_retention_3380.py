@@ -460,7 +460,8 @@ def test_12_6_the_bucket_gains_the_glacier_rule_and_keeps_everything_else():
     assert all(pr["PublicAccessBlockConfiguration"].values()) and len(pr["PublicAccessBlockConfiguration"]) == 4
     rules = {r["Id"]: r for r in pr["LifecycleConfiguration"]["Rules"]}
     assert set(rules) == {"current-to-infrequent-access", "expire-noncurrent-versions",
-                          "abort-incomplete-uploads", "expire-exports", "fleet-blobs-to-glacier-ir"}
+                          "abort-incomplete-uploads", "expire-exports", "fleet-blobs-to-glacier-ir",
+                          "expire-hw-now-old-versions"}     # 3.387
     assert rules["current-to-infrequent-access"]["Transitions"] == [{"StorageClass": "STANDARD_IA",
                                                                     "TransitionInDays": 30}]
     assert rules["expire-noncurrent-versions"]["NoncurrentVersionExpirationInDays"] == 90

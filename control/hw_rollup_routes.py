@@ -202,6 +202,36 @@ def read_window(store, now: float, days: int, rover: Optional[str] = None,
         return [r for r in pool.map(read, wanted) if isinstance(r, dict)]
 
 
+# 3.387: the board's newest row, trimmed, posted every 30 s and written over
+# one object per rover. Its old versions expire after a day under the
+# recordings bucket's `recordings/metrics-hw-now` rule
+# (cloudformation/recordings-s3.yaml), so nothing builds up.
+NOW_CONTAINER = METRICS_PREFIX + "hw-now"
+NOW_NAME = "latest.json"
+NOW_MAX_BYTES = 4 * 1024
+# The metric families a snapshot may carry (`tools/jetson/hw_rollup.py`'s
+# `metrics_of` names); any other is dropped, as is any unlisted top-level key.
+NOW_FAMILIES = ("temp.", "power.", "cpu.", "gpu.", "mem.", "fan.", "throttle.", "load.", "proc.")
+NOW_METRIC_RE = re.compile(r"^[a-z]+\.[A-Za-z0-9_.-]{1,48}$")
+
+
+class HwNow(BaseModel):
+    """One snapshot. Unlisted keys are dropped, not refused: the board's
+    logger may grow a field before the walks Lambda is deployed."""
+    model_config = {"extra": "ignore"}
+    schema_version: Literal[1] = Field(alias="schema")
+    wall: float = FINITE
+    uptime_s: Optional[float] = Field(default=None, allow_inf_nan=False)
+    boot_id: Optional[str] = Field(default=None, max_length=64)
+    mission_id: Optional[str] = Field(default=None, max_length=160)
+    metrics: dict[str, tuple[Annotated[float, FINITE], Annotated[str, Field(max_length=8)]]] = \
+        Field(max_length=120)
+
+
+def now_container(rover: Optional[str]) -> str:
+    return NOW_CONTAINER + "." + check_rover(rover or LEGACY_ROVER)
+
+
 SUMMARY_CONTAINER = METRICS_PREFIX + "hw-summary"
 SUMMARY_DAYS = 90
 
@@ -230,7 +260,7 @@ def register_hw_rollup_routes(app, store, require_secret,
                               summary_client: Optional[Callable] = None,
                               model_id: Optional[str] = None,
                               require_rover: Optional[Callable] = None) -> APIRouter:
-    """Mount POST /metrics/hw-rollups, GET /metrics/hw-trends and
+    """Mount POST /metrics/hw-rollups, POST/GET /metrics/hw-now (3.387), GET /metrics/hw-trends and
     POST/GET /metrics/hw-summary on `app`. `summary_client()` makes the
     Bedrock client for a summary (a test passes a fake); `model_id` is the
     walks service's judge model. `store` is the walks'
@@ -283,6 +313,51 @@ def register_hw_rollup_routes(app, store, require_secret,
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store
             raise HTTPException(503, f"rollup store unwritable: {type(e).__name__}")
         return {"stored": f"{container}/{name}"}
+
+    @router.post("/metrics/hw-now")
+    async def put_now(request: Request, rover: str = Depends(require_rover)):
+        """3.387: the board's newest row, trimmed (`tools/jetson/hw_metrics.py`
+        `snapshot`). Written over the rover's one object; a rover writes only
+        its own, because the container comes from its token."""
+        raw = await request.body()
+        if len(raw) > NOW_MAX_BYTES:
+            raise HTTPException(413, f"a snapshot is at most {NOW_MAX_BYTES} bytes")
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise HTTPException(400, "not JSON")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "not a snapshot")
+        try:
+            snap = HwNow.model_validate(body)
+        except ValidationError as e:
+            raise HTTPException(422, f"not a snapshot: {e.error_count()} error(s)")
+        row = snap.model_dump(by_alias=True)
+        row["metrics"] = {k: list(v) for k, v in snap.metrics.items()
+                          if k.startswith(NOW_FAMILIES) and NOW_METRIC_RE.match(k)}
+        row["stored_at"] = time.time()
+        row["rover"] = rover
+        try:
+            store.write_json(now_container(rover), NOW_NAME, row)
+        except Exception as e:                    # noqa: BLE001 -- the store's, never a bare 500
+            raise HTTPException(503, f"snapshot store unwritable: {type(e).__name__}")
+        return {"stored": f"{now_container(rover)}/{NOW_NAME}"}
+
+    @router.get("/metrics/hw-now", dependencies=[Depends(require_secret)])
+    def get_now(rover: Optional[str] = Query(None, max_length=32)):
+        """3.387: the rover's latest snapshot with `age_s` (the server's
+        clock minus the row's); 404 when none was ever stored. No rover is
+        LEGACY_ROVER, as in the trends read."""
+        container = now_container(rover)
+        try:
+            row = store.read_json(container, NOW_NAME)
+        except FileNotFoundError:
+            row = None
+        except Exception as e:                    # noqa: BLE001
+            raise HTTPException(503, f"snapshot store unreadable: {type(e).__name__}")
+        if not isinstance(row, dict) or not isinstance(row.get("wall"), (int, float)):
+            raise HTTPException(404, "no snapshot from that rover")
+        return JSONResponse({**row, "age_s": round(time.time() - row["wall"], 1)})
 
     @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
     def get_trends(days: int = Query(14, ge=1, le=90),
