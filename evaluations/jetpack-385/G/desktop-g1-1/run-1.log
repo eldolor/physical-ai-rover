@@ -1,0 +1,250 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 33 items
+
+tests/test_urdf.py::test_wheel_radius_is_one_number PASSED               [  3%]
+tests/test_urdf.py::test_wheel_separation_is_one_number PASSED           [  6%]
+tests/test_urdf.py::test_the_xacro_is_well_formed_xml PASSED             [  9%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--90] PASSED [ 12%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--45] PASSED [ 15%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-0] PASSED   [ 18%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-45] PASSED  [ 21%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-90] PASSED  [ 24%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--90] PASSED [ 27%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--45] PASSED [ 30%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-0] PASSED [ 33%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-45] PASSED [ 36%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-90] PASSED [ 39%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--90] PASSED [ 42%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--45] PASSED [ 45%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-0] PASSED [ 48%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-45] PASSED [ 51%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-90] PASSED [ 54%]
+tests/test_urdf.py::test_the_hand_shortcut_is_inside_the_steering_band_beyond_a_metre SKIPPED [ 57%]
+tests/test_urdf.py::test_a_centred_target_is_safe_to_read_with_the_shortcut SKIPPED [ 60%]
+tests/test_ros_chain_live.py::test_a_twist_reaches_the_wheels_intact_and_odom_agrees_with_truth FAILED [ 63%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw0-0.0--45.0] FAILED [ 66%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[RIGHT-kw1-0.0-90.0] FAILED [ 69%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw2-0.0--45.0] FAILED [ 72%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[FORWARD-kw3-0.3-0.0] FAILED [ 75%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[REVERSE-kw4-0.3-0.0] FAILED [ 78%]
+tests/test_ros_chain_live.py::test_only_ros_may_write_the_wheels PASSED  [ 81%]
+tests/test_ros_chain_live.py::test_teleop_outranks_brain_inside_ros FAILED [ 84%]
+tests/test_ros_chain_live.py::test_a_dpad_tap_pauses_a_mission_under_drive_ros_and_stop_ends_it PASSED [ 87%]
+tests/test_ros_chain_live.py::test_a_standing_twist_into_a_wall_stops_short FAILED [ 90%]
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second PASSED [ 93%]
+tests/test_ros_chain_live.py::test_killing_the_container_stops_the_wheels_on_the_robots_own_watchdog PASSED [ 96%]
+tests/test_ros_chain_live.py::test_the_scan_crosses_beam_for_beam_at_five_hertz PASSED [100%]
+
+=================================== FAILURES ===================================
+______ test_a_twist_reaches_the_wheels_intact_and_odom_agrees_with_truth _______
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+
+    def test_a_twist_reaches_the_wheels_intact_and_odom_agrees_with_truth(stack):
+        robot, bridge = stack
+        # 3.36: the bridge's blocking scan poll once starved its /odom
+        # subscription on the Jetson -- odometry published at 20 Hz in ROS and
+        # read by nobody for minutes. The bridge must be HEARING odometry.
+        age = bridge.get("/health").json().get("odom_age_s")
+        assert age is not None and age < 0.5, f"the bridge has not heard /odom for {age} s"
+        _face(robot, 90)                    # east: a clear run from the start room
+        t0, o0 = _truth(robot), bridge.get("/odom").json()
+        seen = []
+        end = time.time() + 1.0
+        while time.time() < end:
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.1, "angular_rad_s": 0})
+            seen.append(robot.get("/wheels").json()["left"]["velocity_rad_s"])
+            time.sleep(0.05)
+        bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0, "angular_rad_s": 0})
+        time.sleep(0.5)
+        t1, o1 = _truth(robot), bridge.get("/odom").json()
+        moving = [v for v in seen if v]
+        from sim.mock_robot import WHEEL_RADIUS_M
+>       assert moving and all(abs(v - 0.1 / WHEEL_RADIUS_M) < 0.01 * 0.1 / WHEEL_RADIUS_M for v in moving), moving
+E       AssertionError: []
+E       assert ([])
+
+tests/test_ros_chain_live.py:126: AssertionError
+_______ test_a_verb_through_ros_means_what_it_meant[LEFT-kw0-0.0--45.0] ________
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+action = 'LEFT', kw = {'angle': 45}, metres = 0.0, degrees = -45.0
+
+    @pytest.mark.parametrize("action,kw,metres,degrees", [
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("RIGHT", {"angle": 90}, 0.0, 90.0),
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("FORWARD", {}, 0.30, 0.0),
+        ("REVERSE", {}, 0.30, 0.0),
+    ])
+    def test_a_verb_through_ros_means_what_it_meant(stack, action, kw, metres, degrees):
+        robot, _ = stack
+        before = robot.get("/health").json()["drive"]["verbs_through_ros"]
+        t0 = _truth(robot)
+        reply = _act(robot, action, **kw)
+        t1 = _truth(robot)
+>       assert reply["executed"] is True, reply
+E       AssertionError: {'executed': False, 'reason': 'safety_distance', 'detail': 'Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)'}
+E       assert False is True
+
+tests/test_ros_chain_live.py:154: AssertionError
+_______ test_a_verb_through_ros_means_what_it_meant[RIGHT-kw1-0.0-90.0] ________
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+action = 'RIGHT', kw = {'angle': 90}, metres = 0.0, degrees = 90.0
+
+    @pytest.mark.parametrize("action,kw,metres,degrees", [
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("RIGHT", {"angle": 90}, 0.0, 90.0),
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("FORWARD", {}, 0.30, 0.0),
+        ("REVERSE", {}, 0.30, 0.0),
+    ])
+    def test_a_verb_through_ros_means_what_it_meant(stack, action, kw, metres, degrees):
+        robot, _ = stack
+        before = robot.get("/health").json()["drive"]["verbs_through_ros"]
+        t0 = _truth(robot)
+        reply = _act(robot, action, **kw)
+        t1 = _truth(robot)
+>       assert reply["executed"] is True, reply
+E       AssertionError: {'executed': False, 'reason': 'safety_distance', 'detail': 'Blocked RIGHT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)'}
+E       assert False is True
+
+tests/test_ros_chain_live.py:154: AssertionError
+_______ test_a_verb_through_ros_means_what_it_meant[LEFT-kw2-0.0--45.0] ________
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+action = 'LEFT', kw = {'angle': 45}, metres = 0.0, degrees = -45.0
+
+    @pytest.mark.parametrize("action,kw,metres,degrees", [
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("RIGHT", {"angle": 90}, 0.0, 90.0),
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("FORWARD", {}, 0.30, 0.0),
+        ("REVERSE", {}, 0.30, 0.0),
+    ])
+    def test_a_verb_through_ros_means_what_it_meant(stack, action, kw, metres, degrees):
+        robot, _ = stack
+        before = robot.get("/health").json()["drive"]["verbs_through_ros"]
+        t0 = _truth(robot)
+        reply = _act(robot, action, **kw)
+        t1 = _truth(robot)
+>       assert reply["executed"] is True, reply
+E       AssertionError: {'executed': False, 'reason': 'safety_distance', 'detail': 'Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)'}
+E       assert False is True
+
+tests/test_ros_chain_live.py:154: AssertionError
+_______ test_a_verb_through_ros_means_what_it_meant[FORWARD-kw3-0.3-0.0] _______
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+action = 'FORWARD', kw = {}, metres = 0.3, degrees = 0.0
+
+    @pytest.mark.parametrize("action,kw,metres,degrees", [
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("RIGHT", {"angle": 90}, 0.0, 90.0),
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("FORWARD", {}, 0.30, 0.0),
+        ("REVERSE", {}, 0.30, 0.0),
+    ])
+    def test_a_verb_through_ros_means_what_it_meant(stack, action, kw, metres, degrees):
+        robot, _ = stack
+        before = robot.get("/health").json()["drive"]["verbs_through_ros"]
+        t0 = _truth(robot)
+        reply = _act(robot, action, **kw)
+        t1 = _truth(robot)
+>       assert reply["executed"] is True, reply
+E       AssertionError: {'executed': False, 'reason': 'safety_distance', 'detail': 'Blocked FORWARD: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)'}
+E       assert False is True
+
+tests/test_ros_chain_live.py:154: AssertionError
+_______ test_a_verb_through_ros_means_what_it_meant[REVERSE-kw4-0.3-0.0] _______
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+action = 'REVERSE', kw = {}, metres = 0.3, degrees = 0.0
+
+    @pytest.mark.parametrize("action,kw,metres,degrees", [
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("RIGHT", {"angle": 90}, 0.0, 90.0),
+        ("LEFT", {"angle": 45}, 0.0, -45.0),
+        ("FORWARD", {}, 0.30, 0.0),
+        ("REVERSE", {}, 0.30, 0.0),
+    ])
+    def test_a_verb_through_ros_means_what_it_meant(stack, action, kw, metres, degrees):
+        robot, _ = stack
+        before = robot.get("/health").json()["drive"]["verbs_through_ros"]
+        t0 = _truth(robot)
+        reply = _act(robot, action, **kw)
+        t1 = _truth(robot)
+>       assert reply["executed"] is True, reply
+E       AssertionError: {'executed': False, 'reason': 'safety_distance', 'detail': 'Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)'}
+E       assert False is True
+
+tests/test_ros_chain_live.py:154: AssertionError
+____________________ test_teleop_outranks_brain_inside_ros _____________________
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+
+    def test_teleop_outranks_brain_inside_ros(stack):
+        robot, bridge = stack
+        t0 = _truth(robot)
+        end = time.time() + 1.0
+        while time.time() < end:
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.1, "angular_rad_s": 0})
+            bridge.post("/cmd_vel", json={"driver": "twin-dpad", "linear_m_s": 0, "angular_rad_s": 1.0})
+            time.sleep(0.05)
+        for d in ("brain", "twin-dpad"):
+            bridge.post("/cmd_vel", json={"driver": d, "linear_m_s": 0, "angular_rad_s": 0})
+        time.sleep(0.5)
+        t1 = _truth(robot)
+        assert math.dist((t0["x_m"], t0["y_m"]), (t1["x_m"], t1["y_m"])) < 0.01, "brain's forward leaked"
+>       assert abs((t1["heading_deg"] - t0["heading_deg"] + 180) % 360 - 180) > 20, "teleop's turn lost"
+E       AssertionError: teleop's turn lost
+E       assert 0.0 > 20
+E        +  where 0.0 = abs(((((90.0 - 90.0) + 180) % 360) - 180))
+
+tests/test_ros_chain_live.py:185: AssertionError
+________________ test_a_standing_twist_into_a_wall_stops_short _________________
+
+stack = (<httpx.Client object at 0x7e1b87508d70>, <httpx.Client object at 0x7e1b873647d0>)
+
+    def test_a_standing_twist_into_a_wall_stops_short(stack):
+        """3.18 part 2. Run in the suite's own order, so whatever the tests
+        before it leave behind -- a panned camera, a robot off its start -- is
+        part of what it tests. That is where 3.17's 18.0 cm came from."""
+        robot, bridge = stack
+        _face(robot, 0)                     # north: the start room's wall
+        # Truth, not the veto's reading: with the wall ~1 m off, beyond the
+        # safety scan's 0.6 m look-ahead (and the cone silent if an earlier test
+        # left the camera panned), the veto reads None at the start.
+        start = _travel_to_contact_cm(robot)
+        # Drive until the VETO stops it, not until a timer does: the scaled
+        # house's north wall is ~1 m away, beyond 6 s at 0.1 m/s, and a test that
+        # ran out of time before the wall would pass without testing anything.
+        began = time.time()
+        clamped, clamp_detail = False, None
+        while time.time() - began < 15.0 and not clamped:
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.1, "angular_rad_s": 0})
+            time.sleep(0.05)
+            refusal = robot.get("/health").json().get("last_refusal") or {}
+            clamped = (refusal.get("reason") == "safety_distance"
+                       and "forward clamped" in (refusal.get("detail") or "")
+                       and refusal.get("seconds_ago", 99) < time.time() - began)
+            clamp_detail = refusal.get("detail") if clamped else None
+        bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0, "angular_rad_s": 0})
+        time.sleep(0.4)
+        final = _veto(robot)
+        contact = _travel_to_contact_cm(robot)
+>       assert contact < start - 5.0, f"it must actually have driven ({start:.1f} -> {contact:.1f} cm)"
+E       AssertionError: it must actually have driven (75.0 -> 75.0 cm)
+E       assert 75.0 < (75.0 - 5.0)
+
+tests/test_ros_chain_live.py:377: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_urdf.py:226: could not expand the xacro in vision-picar-ros:plan-3.385-jazzy: bash: line 1: /opt/ros/humble/setup.bash: No such file or directory
+SKIPPED [1] tests/test_urdf.py:241: could not expand the xacro in vision-picar-ros:plan-3.385-jazzy: bash: line 1: /opt/ros/humble/setup.bash: No such file or directory
+=================== 8 failed, 23 passed, 2 skipped in 50.73s ===================

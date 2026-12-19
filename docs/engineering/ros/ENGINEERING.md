@@ -23,9 +23,23 @@ rather than copying them.
 
 The container is one image, `FROM ros:humble-ros-base`, built by
 `service/slam/Dockerfile`. `service/slam/entrypoint.sh` sources three
-environments in order: `/opt/ros/humble`, then `/underlay/install` (tf2,
-tf2_ros and slam_toolbox, built from source), then `/ws/install`. It then
+environments in order: `/opt/ros/$ROS_DISTRO`, then `/underlay/install` (tf2,
+tf2_ros and slam_toolbox, built from source; Humble only), then `/ws/install`. It then
 `exec`s the command.
+
+**The Jazzy image** (3.385.G, on trial until its criteria pass on the
+board): `service/slam/Dockerfile.jazzy`, `FROM ros:jazzy-ros-base` pinned by
+digest, the same packages from Jazzy's apt and no underlay. The same `src/`
+builds in both; the base image's `ROS_DISTRO` picks the differences at run
+time:
+
+| Where | Humble | Jazzy |
+|---|---|---|
+| `picar.launch.py` `_for_jazzy()` | the yaml files as written | `use_stamped_vel` dropped (`controllers.yaml`); `twist_mux` `use_stamped: true`; nav2: `progress_checker_plugins` (plural), `enable_stamped_cmd_vel: true` on the controller, behaviours and collision monitor, plugin names with `::`, the behaviour server's `local_costmap_topic`/`global_costmap_topic`/footprint topics and `local_frame: odom` (Humble's `global_frame: odom`) with `global_frame: map`, the collision monitor's polygon `points` as a string of pairs and its output on `/diff_drive_controller/cmd_vel` |
+| `ros2_control_node` | `robot_description` as a parameter | from `/robot_description` (robot_state_publisher's, latched) |
+| The command path | `geometry_msgs/Twist` throughout | `TwistStamped` from the bridge to `diff_drive_controller`, which takes nothing else and drops a command older than its `cmd_vel_timeout`; the bridge stamps each `POST /cmd_vel` with its clock and frame `base_footprint` |
+| slam_toolbox | starts active | a lifecycle node: the bridge's `_activate_slam()`, `SlamProcess`'s `on_started` hook, asks `get_state` and sends configure, then activate, within `SLAM_LIFECYCLE_TIMEOUT_S` (15 s), each call `SLAM_LIFECYCLE_CALL_S` (3 s); a node that exits, refuses or is not active in time is a failed start, and is stopped |
+| `picar_sim_hardware` | `on_init(HardwareInfo)` | `on_init(HardwareComponentInterfaceParams)` (`hardware_interface` 4.50 or later; the old one is deprecated) |
 
 | Package | Language | What it does |
 |---|---|---|
@@ -68,6 +82,12 @@ at all; these are today's):
 | `tf2`, `tf2_ros` | 0.25.24, `GEOMETRY2_SHA` in `service/slam/Dockerfile` | An ABBA deadlock in Humble's packaged tf2 (0.25.23) froze nav2's costmap TF listeners, and the controller then "reached" every goal instantly. A debugger on the frozen process established the lock cycle, after an earlier explanation (scan stamps) was withdrawn (3.15). | apt ships 0.25.24 or later |
 | `slam_toolbox` | `SLAM_TOOLBOX_SHA` in `service/slam/Dockerfile` | The apt release lacks `restamp_tf`, so a robot at rest publishes an ever-older `map -> odom` until nav2 refuses it (3.15). | apt ships a release with `restamp_tf` |
 
+Both conditions hold on Jazzy (3.385.G record): apt ships tf2 0.36.23,
+which carries the deadlock fix's backport (ros2/geometry2 #989), and
+slam_toolbox 2.8.5, which carries `restamp_tf` (#797). `Dockerfile.jazzy`
+builds neither and fails its build if apt's tf2 is older than 0.36.23 or the
+installed slam_toolbox library lacks `restamp_tf`.
+
 The nodes `picar.launch.py` starts:
 
 | Node | Notes |
@@ -77,7 +97,7 @@ The nodes `picar.launch.py` starts:
 | `twist_mux` | `cmd_vel_out` is remapped to `/cmd_vel_mux`. |
 | `picar_bridge/bridge` | The HTTP side of the wall. It also starts slam_toolbox (below the table). |
 | nav2 `controller_server`, `planner_server`, `behavior_server`, `bt_navigator` | `cmd_vel` is remapped to `cmd_vel/nav`. They run under `lifecycle_manager_navigation` with autostart on. |
-| `nav2_collision_monitor/collision_monitor` | Reads `/cmd_vel_mux` and writes `/diff_drive_controller/cmd_vel_unstamped`. It has its own lifecycle manager. |
+| `nav2_collision_monitor/collision_monitor` | Reads `/cmd_vel_mux` and writes `/diff_drive_controller/cmd_vel_unstamped` (Jazzy: `/diff_drive_controller/cmd_vel`, stamped). It has its own lifecycle manager. |
 | `foxglove_bridge` | Off unless the container has `PICAR_FOXGLOVE=1` (3.81: the Rover does not need it). Port 8765, address `0.0.0.0`, capabilities `["connectionGraph"]` only. |
 | `service/slam/probe/navfn_probe.py` | Not launched and not in the image: a measuring tool (3.211.A). `evaluations/navfn-3211/probe.py` copies it into a running container (`docker cp`) and runs it (`docker exec`). It asks `planner_server`'s `compute_path_to_pose` with `use_start` for fixed pairs and moves nothing. It lives here because it imports rclpy (rule 3). |
 
@@ -153,7 +173,8 @@ arbitration has already chosen between people and autonomy by then.
 nav2's controller and behaviours also publish on `cmd_vel/nav`.
 
 **Command path.** `twist_mux` publishes `/cmd_vel_mux`. `collision_monitor`
-passes it on to `/diff_drive_controller/cmd_vel_unstamped`.
+passes it on to `/diff_drive_controller/cmd_vel_unstamped` (Jazzy:
+`/diff_drive_controller/cmd_vel`, every message on the path stamped).
 `diff_drive_controller` then commands the wheel joints.
 
 **What the bridge publishes:**
@@ -170,7 +191,7 @@ passes it on to `/diff_drive_controller/cmd_vel_unstamped`.
 **What the bridge subscribes to:** `/diff_drive_controller/odom`, `/map`
 (transient local), `/plan`, `/cmd_vel_mux`, `cmd_vel/nav` (its last
 non-zero twist, for the cancel give-up, 3.76 R6) and
-`/diff_drive_controller/cmd_vel_unstamped`.
+`/diff_drive_controller/cmd_vel_unstamped` (Jazzy: `/diff_drive_controller/cmd_vel`).
 
 **Scan stamps.** Each scan is stamped with its capture time, the robot
 server's `stamp_unix`, so slam_toolbox pairs it with the odometry of that
@@ -478,6 +499,8 @@ person's request still re-maps.
 | `BASE_IMAGE` (build arg) | `ros:humble-ros-base` | image | `service/slam/Dockerfile` | 3.189: the `FROM`. The default is the desktop's and the Jetson's build, unchanged (`tests/test_slam_dockerfile.py`). `service/slam/build-cloud.sh` overrides it with a local base that trusts the cloud session's HTTPS-only, TLS-intercepting proxy and takes ROS apt packages from the OSUOSL mirror (`packages.ros.org` is HTTP-only); the source-built tf2 and `slam_toolbox` are unchanged. |
 | `HTTPS_PROXY` (required), `PROXY_CA`, `ROS_APT_MIRROR` | none; `/root/.ccr/agent-proxy-ca.crt`; `https://ftp.osuosl.org/pub/ros/packages.ros.org/ros2/ubuntu` | URL / path / URL | `service/slam/build-cloud.sh` | 3.189, a cloud session's image build only (the desktop and the Jetson run `docker build` and never read these). `HTTPS_PROXY` unset stops the script ("is this a cloud session?"); it is also passed as the `HTTPS_PROXY` build argument and written into the local base's apt config. `PROXY_CA` is the proxy CA copied into the base (a missing file stops the script); `ROS_APT_MIRROR` replaces `http://packages.ros.org/ros2/ubuntu` in the base's apt sources. The tag is the script's argument (default `vision-picar-ros:cloud`; a `:latest` tag is refused) |
 | `GEOMETRY2_SHA`, `SLAM_TOOLBOX_SHA` | `404b722...`, `1729c0f...` | git SHA | `service/slam/Dockerfile` | The tf2 0.25.24 ABBA deadlock fix; slam_toolbox with `restamp_tf`. |
+| `BASE_IMAGE` (build arg, Jazzy) | `ros:jazzy-ros-base@sha256:72ddfbf...` | image | `service/slam/Dockerfile.jazzy` | 3.385.G: the stock multi-arch index, pinned (created 2026-12-16); `tests/test_slam_dockerfile.py` checks the pin and that nothing is built from source. |
+| `SLAM_LIFECYCLE_TIMEOUT_S`, `SLAM_LIFECYCLE_CALL_S` | 15.0, 3.0 | s | `bridge.py` | 3.385.G, Jazzy only: the budget for slam_toolbox's configure and activate, and for one service call in it. |
 | `ROS_SILENCE_S` | 0.5 | s | `robot/server.py` | Ten missed 20 Hz posts: well past jitter, and inside the 1 s watchdog (G3). Also when a command ROS left standing is stopped (3.254). |
 | `WHEEL_LOOP_INTERVAL_S` | 0.05 | s | `robot/server.py` | 20 Hz, the rate nav2 emits at. Wall duplicate "control rate". |
 | `CONTROL_HZ` | 20.0 | Hz | `robot/ros_drive.py` | The same 20 Hz. Wall duplicate. |

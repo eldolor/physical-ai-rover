@@ -122,7 +122,8 @@ def urdf():
     src = XACRO.parent.parent
     run = subprocess.run(
         ["docker", "run", "--rm", "-v", f"{src}:/pd:ro", IMAGE, "bash", "-c",
-         "source /opt/ros/humble/setup.bash && xacro /pd/urdf/picar.urdf.xacro"],
+         # 3.385.G: the image's own distro (humble or jazzy)
+         "source /opt/ros/$ROS_DISTRO/setup.bash && xacro /pd/urdf/picar.urdf.xacro"],
         capture_output=True, text=True)
     if run.returncode != 0:
         pytest.skip(f"could not expand the xacro in {IMAGE}: {run.stderr[-300:]}")

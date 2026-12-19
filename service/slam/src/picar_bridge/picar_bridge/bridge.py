@@ -103,6 +103,32 @@ from picar_bridge import (brain_view, convert, keepout, mapstore, mapversion, re
                           slam_process)
 from picar_bridge.keepalive import KeepAliveClient
 
+# 3.385.G: the container runs Humble (service/slam/Dockerfile) or Jazzy
+# (Dockerfile.jazzy); ROS_DISTRO comes from the base image. On Jazzy,
+# diff_drive_controller takes only TwistStamped, so twist_mux, nav2 and
+# collision_monitor run stamped end to end (picar.launch.py), and
+# slam_toolbox is a lifecycle node the bridge configures and activates.
+# Unset (the suite, outside a container) reads as Humble.
+ROS_DISTRO = os.environ.get("ROS_DISTRO", "humble")
+STAMPED = ROS_DISTRO != "humble"
+if STAMPED:
+    from geometry_msgs.msg import TwistStamped
+    from lifecycle_msgs.msg import State as LifecycleState, Transition
+    from lifecycle_msgs.srv import ChangeState, GetState
+TWIST_MSG = TwistStamped if STAMPED else Twist
+# What collision_monitor hands diff_drive_controller.
+APPLIED_TOPIC = ("/diff_drive_controller/cmd_vel" if STAMPED
+                 else "/diff_drive_controller/cmd_vel_unstamped")
+# 3.385.G: the budget for slam_toolbox's configure plus activate on Jazzy,
+# and for one service call within it.
+SLAM_LIFECYCLE_TIMEOUT_S = 15.0
+SLAM_LIFECYCLE_CALL_S = 3.0
+
+
+def _twist(msg):
+    """The Twist inside a cmd_vel message, stamped or not."""
+    return msg.twist if STAMPED else msg
+
 # Driver (robot/interface.py DRIVER_PRIORITY names) -> twist_mux input.
 # Priorities live in picar_bringup/config/twist_mux.yaml.
 DRIVER_TOPICS = {
@@ -271,7 +297,7 @@ class Bridge(Node):
         auth = {"x-app-secret": auth_rules.header_value(self.secret)} if self.secret else {}
         self.robot_http = KeepAliveClient(self.robot_url, auth, timeout=0.5)
         self.lock = threading.Lock()
-        self.pubs = {d: self.create_publisher(Twist, t, 10) for d, t in DRIVER_TOPICS.items()}
+        self.pubs = {d: self.create_publisher(TWIST_MSG, t, 10) for d, t in DRIVER_TOPICS.items()}
         self.scan_pub = self.create_publisher(LaserScan, "scan", 10)
         self.joint_pub = self.create_publisher(JointState, "joint_states", 10)
         self.create_subscription(Odometry, "/diff_drive_controller/odom", self._on_odom, 10)
@@ -338,13 +364,12 @@ class Bridge(Node):
         self.goal = None               # {"x_m","y_m","yaw_rad","state","since","goal_id"}
         self.plan = []
         self.create_subscription(Path, "/plan", self._on_plan, 10)
-        self.create_subscription(Twist, "/cmd_vel_mux", self._on_mux, 10)
+        self.create_subscription(TWIST_MSG, "/cmd_vel_mux", self._on_mux, 10)
         # What nav2's controller and behaviours command (R6 R6's remap):
         # the last non-zero one, for R6's "nothing is driving" check.
         self.last_nav_twist_at = None
-        self.create_subscription(Twist, "cmd_vel/nav", self._on_nav_twist, 10)
-        self.create_subscription(Twist, "/diff_drive_controller/cmd_vel_unstamped",
-                                 self._on_applied, 10)
+        self.create_subscription(TWIST_MSG, "cmd_vel/nav", self._on_nav_twist, 10)
+        self.create_subscription(TWIST_MSG, APPLIED_TOPIC, self._on_applied, 10)
         self._reset_stats()
         # ---- 3.68: keepout spots, for nav2's KeepoutFilter ----
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -412,6 +437,15 @@ class Bridge(Node):
         self.serialize_cli = self.create_client(
             SerializePoseGraph, "slam_toolbox/serialize_map",
             callback_group=ReentrantCallbackGroup())
+        # 3.385.G: on Jazzy slam_toolbox is a lifecycle node that waits,
+        # unconfigured, until told; the bridge that starts it brings it up.
+        if STAMPED:
+            self.slam_change_cli = self.create_client(
+                ChangeState, f"/{slam_process.NODE_NAME}/change_state",
+                callback_group=ReentrantCallbackGroup())
+            self.slam_state_cli = self.create_client(
+                GetState, f"/{slam_process.NODE_NAME}/get_state",
+                callback_group=ReentrantCallbackGroup())
         # ---- 3.50.D3: slam_toolbox, started by start_slam() ----
         # `starting` until slam_toolbox runs; `checking` while a reloaded map
         # is judged; `ready` after. Until `ready` no map pose is published and
@@ -1208,15 +1242,18 @@ class Bridge(Node):
         self._last_odom_xy = None
 
     def _on_nav_twist(self, msg):
+        msg = _twist(msg)
         if msg.linear.x or msg.angular.z:
             with self.lock:
                 self.last_nav_twist_at = time.monotonic()
 
     def _on_mux(self, msg):
+        msg = _twist(msg)
         with self.lock:
             self._last_mux = (msg.linear.x, msg.angular.z, time.time())
 
     def _on_applied(self, msg):
+        msg = _twist(msg)
         v, w = msg.linear.x, msg.angular.z
         with self.lock:
             st = self.stats
@@ -1446,7 +1483,17 @@ class Bridge(Node):
         t = Twist()
         t.linear.x = float(body.get("linear_m_s", 0.0))
         t.angular.z = float(body.get("angular_rad_s", 0.0))
-        self.pubs[driver].publish(t)
+        if STAMPED:
+            # Stamped now: diff_drive_controller drops a command older than
+            # its cmd_vel_timeout, and twist_mux and collision_monitor pass
+            # the header through.
+            msg = TwistStamped()
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.header.frame_id = "base_footprint"
+            msg.twist = t
+            self.pubs[driver].publish(msg)
+        else:
+            self.pubs[driver].publish(t)
         with self.lock:
             self.twists[driver] += 1
         # A person outranks the plan (3.15): M4's preemption, inside ROS.
@@ -1493,7 +1540,8 @@ class Bridge(Node):
         from ament_index_python.packages import get_package_prefix, get_package_share_directory
         self.slam = slam_process.SlamProcess(
             os.path.join(get_package_prefix("slam_toolbox"), "lib", "slam_toolbox"),
-            os.path.join(get_package_share_directory("picar_bringup"), "config", "slam.yaml"))
+            os.path.join(get_package_share_directory("picar_bringup"), "config", "slam.yaml"),
+            on_started=self._activate_slam if STAMPED else None)
         saved = self.map_store.current() if (self.map_store is not None and MAP_RELOAD) else None
         if saved is None:
             self._start_fresh({"result": "none" if MAP_RELOAD else "off"})
@@ -1576,6 +1624,53 @@ class Bridge(Node):
         self._wait_first_pose("mapping")
         with self.lock:
             self.slam_state = "ready"
+
+    def _call(self, cli, request, timeout_s: float):
+        """One service call from a thread outside the executor; None if no
+        answer in `timeout_s`."""
+        if not cli.wait_for_service(timeout_sec=timeout_s):
+            return None
+        future = cli.call_async(request)
+        done = threading.Event()
+        future.add_done_callback(lambda _f: done.set())
+        if not done.wait(timeout_s):
+            future.cancel()
+            return None
+        return future.result()
+
+    def _activate_slam(self, alive) -> None:
+        """3.385.G: configure, then activate, the slam_toolbox just started
+        (Jazzy). Each step asks the node's state first, so a retry after a
+        lost reply never asks for a transition already made. Raises if the
+        node exits, refuses, or is not active in SLAM_LIFECYCLE_TIMEOUT_S;
+        the caller treats that as a start that failed."""
+        steps = ((LifecycleState.PRIMARY_STATE_UNCONFIGURED, Transition.TRANSITION_CONFIGURE),
+                 (LifecycleState.PRIMARY_STATE_INACTIVE, Transition.TRANSITION_ACTIVATE))
+        deadline = time.monotonic() + SLAM_LIFECYCLE_TIMEOUT_S
+        while True:
+            if not alive():
+                raise RuntimeError("slam_toolbox exited before it was active")
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise RuntimeError(f"slam_toolbox not active in {SLAM_LIFECYCLE_TIMEOUT_S:.0f} s")
+            got = self._call(self.slam_state_cli, GetState.Request(),
+                             min(SLAM_LIFECYCLE_CALL_S, left))
+            if got is None:
+                continue
+            state = got.current_state.id
+            if state == LifecycleState.PRIMARY_STATE_ACTIVE:
+                self.get_logger().info(mission_trace.tag("slam_toolbox active"))
+                return
+            step = next((t for s, t in steps if s == state), None)
+            if step is None:            # a transition in progress: ask again
+                time.sleep(0.1)
+                continue
+            req = ChangeState.Request()
+            req.transition.id = step
+            done = self._call(self.slam_change_cli, req,
+                              min(SLAM_LIFECYCLE_CALL_S, max(deadline - time.monotonic(), 0.1)))
+            if done is not None and not done.success:
+                raise RuntimeError(f"slam_toolbox refused lifecycle transition {step}")
 
     def _wait_first_pose(self, mode: str, timeout_s=None) -> None:
         """Until the node started last places the robot: a stopped node's

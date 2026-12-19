@@ -1,0 +1,52 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13124}
+1797683594.340 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=0ac38b769 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797683595.520 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797683597.111 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797683604.036 INFO ros_drive mission=- verb stalled at 0.000 of 0.785 -- ended
+1797683604.187 INFO ros_drive mission=- verb target=0.7854 final=0.0000 in 1.70s
+1797683604.188 WARNING safety mission=- Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683604.188 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683605.751 INFO ros_drive mission=- verb stalled at 0.000 of -1.571 -- ended
+1797683605.902 INFO ros_drive mission=- verb target=-1.5708 final=0.0000 in 1.70s
+1797683605.902 WARNING safety mission=- Blocked RIGHT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683605.902 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked RIGHT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683607.464 INFO ros_drive mission=- verb stalled at 0.000 of 0.785 -- ended
+1797683607.616 INFO ros_drive mission=- verb target=0.7854 final=0.0000 in 1.70s
+1797683607.617 WARNING safety mission=- Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683607.617 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683609.187 INFO ros_drive mission=- verb stalled at 0.000 of 0.300 -- ended
+1797683609.339 INFO ros_drive mission=- verb target=0.3000 final=0.0000 in 1.69s
+1797683609.339 WARNING safety mission=- Blocked FORWARD: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683609.339 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked FORWARD: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683610.903 INFO ros_drive mission=- verb stalled at 0.000 of -0.300 -- ended
+1797683611.054 INFO ros_drive mission=- verb target=-0.3000 final=0.0000 in 1.69s
+1797683611.054 WARNING safety mission=- Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683611.055 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked REVERSE: stopped after 0.0cm through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683611.068 WARNING server mission=- refused (not_the_actuator) for twin-dpad: drive: ros -- only 'ros' writes the wheels; twin-dpad drives through /action
+1797683613.845 INFO server mission=20261219T123333.841982Z-red_backpack robot mission 1 opened by brain is brain mission 20261219T123333.841982Z-red_backpack
+1797683613.874 WARNING server mission=20261219T123333.841982Z-red_backpack nogo: 0 zone(s) for map-66a490af
+1797683614.602 WARNING server mission=20261219T123333.841982Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797683615.355 WARNING server mission=20261219T123333.841982Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797683615.930 INFO ros_drive mission=20261219T123333.841982Z-red_backpack verb stalled at 0.000 of 0.262 -- ended
+1797683616.081 INFO ros_drive mission=20261219T123333.841982Z-red_backpack verb target=0.2618 final=0.0000 in 1.69s
+1797683616.082 WARNING safety mission=20261219T123333.841982Z-red_backpack Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683616.082 WARNING server mission=20261219T123333.841982Z-red_backpack refused (safety_distance) for twin-dpad: Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683616.110 WARNING server mission=20261219T123333.841982Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797683616.864 WARNING server mission=20261219T123333.841982Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797683618.295 WARNING server mission=20261219T123333.841982Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1797683618.298 INFO server mission=20261219T123333.841982Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261219T123333.841982Z-red_backpack)
+1797683621.140 INFO ros_drive mission=- verb stalled at 0.000 of 1.571 -- ended
+1797683621.291 INFO ros_drive mission=- verb target=1.5708 final=0.0000 in 1.69s
+1797683621.292 WARNING safety mission=- Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683621.292 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked LEFT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683639.494 INFO ros_drive mission=- verb stalled at 0.000 of -1.571 -- ended
+1797683639.645 INFO ros_drive mission=- verb target=-1.5708 final=0.0000 in 1.70s
+1797683639.646 WARNING safety mission=- Blocked RIGHT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683639.646 WARNING server mission=- refused (safety_distance) for twin-dpad: Blocked RIGHT: stopped after 0.0deg through ROS -- the wheels did not carry it out (the safety vet, or the chain, held them)
+1797683642.953 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797683643.499 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797683648.337 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797683648.337 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797683648.337 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797683648.502 INFO server mission=- shutdown: the wheels commanded to stop
+1797683649.510 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

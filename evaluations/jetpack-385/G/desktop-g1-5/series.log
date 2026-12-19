@@ -1,0 +1,4 @@
+== series 2026-12-19T06:38:23-06:00 rev 0ac38b769 image vision-picar-ros:plan-3.385-jazzy house scaled_house firmware fork runs 1: tests/test_urdf.py tests/test_ros_chain_live.py
+run 1 06:39:28 61 s rc=0: ======================== 33 passed in 60.38s (0:01:00) =========================
+== series end 2026-12-19T06:39:28-06:00
+== torn down 06:39:31 CST; listeners left on our ports: []

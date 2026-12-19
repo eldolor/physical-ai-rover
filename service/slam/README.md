@@ -6,6 +6,11 @@ ROS 2 **Humble** on Ubuntu 22.04 (the car is a Jetson Orin Nano Super on
 JetPack 6, which is 22.04), running slam_toolbox, nav2, ros2_control and
 twist_mux behind an HTTP bridge.
 
+ROS 2 Jazzy on Ubuntu 24.04 is on trial (3.385.G): `Dockerfile.jazzy`
+builds the same `src/` with no source underlay, under a tag of its own:
+`docker build -t vision-picar-ros:<tag> -f service/slam/Dockerfile.jazzy service/slam`.
+The Humble `Dockerfile` stays the default until Jazzy passes on the board.
+
 **Read this when** you want to run the robot through ROS (`drive: ros`,
 `WORLD_MODE=ros`), run the ROS live tests, or change anything in `src/`.
 **It is off by default**: `config/robot.yaml` ships `drive: direct`, so the

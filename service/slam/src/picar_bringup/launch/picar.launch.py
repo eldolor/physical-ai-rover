@@ -27,6 +27,74 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
+# 3.385.G: Humble (service/slam/Dockerfile) or Jazzy (Dockerfile.jazzy); the
+# base image sets ROS_DISTRO. The yaml files are written for Humble and
+# _for_jazzy() rewrites the keys Jazzy renamed, so the two share one set of
+# numbers and cannot drift apart.
+JAZZY = os.environ.get("ROS_DISTRO", "humble") != "humble"
+# Jazzy's diff_drive_controller takes only TwistStamped, on ~/cmd_vel.
+JAZZY_BASE_CMD = "/diff_drive_controller/cmd_vel"
+
+
+def _for_jazzy(name, params):
+    """The Humble parameters in `name` (a picar_bringup/config file), with
+    Jazzy's renames applied. Every change is listed here and in
+    docs/engineering/ros/ENGINEERING.md."""
+    if name == "controllers.yaml":
+        # Gone on Jazzy: the controller is stamped only.
+        params["diff_drive_controller"]["ros__parameters"].pop("use_stamped_vel", None)
+    elif name == "twist_mux.yaml":
+        # Inputs and output stamped, so the stamp reaches diff_drive_controller.
+        params["twist_mux"]["ros__parameters"]["use_stamped"] = True
+    elif name == "nav2.yaml":
+        cs = params["controller_server"]["ros__parameters"]
+        cs["progress_checker_plugins"] = [cs.pop("progress_checker_plugin")]
+        cs["enable_stamped_cmd_vel"] = True
+        grid = params["planner_server"]["ros__parameters"]["GridBased"]
+        grid["plugin"] = grid["plugin"].replace("/", "::")
+        bs = params["behavior_server"]["ros__parameters"]
+        bs["local_costmap_topic"] = bs.pop("costmap_topic")
+        bs["local_footprint_topic"] = bs.pop("footprint_topic")
+        bs["global_costmap_topic"] = "global_costmap/costmap_raw"
+        bs["global_footprint_topic"] = "global_costmap/published_footprint"
+        # Humble's behaviours ran in `global_frame`, which we set to odom;
+        # Jazzy's run in `local_frame`, with `global_frame` the map's.
+        bs["local_frame"] = bs.pop("global_frame")
+        bs["global_frame"] = "map"
+        for b in bs["behavior_plugins"]:
+            bs[b]["plugin"] = bs[b]["plugin"].replace("/", "::")
+        bs["enable_stamped_cmd_vel"] = True
+        cm = params["collision_monitor"]["ros__parameters"]
+        cm["cmd_vel_out_topic"] = JAZZY_BASE_CMD
+        cm["enable_stamped_cmd_vel"] = True
+        # Jazzy reads a polygon's points as a string of [x, y] pairs, the
+        # costmaps' footprint format; Humble read a flat list of numbers.
+        for name in cm["polygons"]:
+            pts = cm[name].get("points")
+            if isinstance(pts, list):
+                pairs = [f"[{pts[i]}, {pts[i + 1]}]" for i in range(0, len(pts), 2)]
+                cm[name]["points"] = "[" + ", ".join(pairs) + "]"
+    return params
+
+
+def _config(name, edit=None):
+    """picar_bringup/config/<name>, or a temporary copy with `edit` and, on
+    Jazzy, _for_jazzy() applied."""
+    path = os.path.join(get_package_share_directory("picar_bringup"), "config", name)
+    if edit is None and not JAZZY:
+        return path
+    with open(path) as f:
+        params = yaml.safe_load(f)
+    if edit is not None:
+        edit(params)
+    if JAZZY:
+        params = _for_jazzy(name, params)
+    out = tempfile.NamedTemporaryFile("w", suffix=f"-{name}", delete=False)
+    yaml.safe_dump(params, out)
+    out.close()
+    return out.name
+
+
 # 3.35: the real chassis' skid-steer correction, from the same env var the
 # robot server reads. Unset is 1.0 -- right for the simulator, whose body
 # does not scrub -- and leaves controllers.yaml exactly as shipped.
@@ -34,20 +102,15 @@ TRACK_SCRUB_DEFAULT = "1.0"
 
 
 def _controllers_with_scrub():
-    path = os.path.join(get_package_share_directory("picar_bringup"),
-                        "config", "controllers.yaml")
     scrub = float(os.environ.get("TRACK_SCRUB", TRACK_SCRUB_DEFAULT))
     if not scrub > 0:
         raise ValueError(f"TRACK_SCRUB must be positive, got {scrub!r}")
     if scrub == 1.0:
-        return path
-    with open(path) as f:
-        params = yaml.safe_load(f)
-    params["diff_drive_controller"]["ros__parameters"]["wheel_separation_multiplier"] = scrub
-    out = tempfile.NamedTemporaryFile("w", suffix="-controllers.yaml", delete=False)
-    yaml.safe_dump(params, out)
-    out.close()
-    return out.name
+        return _config("controllers.yaml")
+
+    def edit(params):
+        params["diff_drive_controller"]["ros__parameters"]["wheel_separation_multiplier"] = scrub
+    return _config("controllers.yaml", edit)
 
 
 def generate_launch_description():
@@ -57,10 +120,8 @@ def generate_launch_description():
     description = ParameterValue(
         Command(["xacro ", xacro_file, " robot_url:=", robot_url]), value_type=str)
     controllers = _controllers_with_scrub()
-    mux = PathJoinSubstitution(
-        [FindPackageShare("picar_bringup"), "config", "twist_mux.yaml"])
-    nav2 = PathJoinSubstitution(
-        [FindPackageShare("picar_bringup"), "config", "nav2.yaml"])
+    mux = _config("twist_mux.yaml")
+    nav2 = _config("nav2.yaml")
     # nav2's controller and behaviours publish cmd_vel; theirs is the `nav`
     # input of twist_mux, below a person's.
     to_nav = [("cmd_vel", "cmd_vel/nav")]
@@ -71,8 +132,11 @@ def generate_launch_description():
     return LaunchDescription([
         Node(package="robot_state_publisher", executable="robot_state_publisher",
              parameters=[{"robot_description": description}]),
+        # On Jazzy the controller manager reads the URDF from
+        # /robot_description (robot_state_publisher's, latched), not a parameter.
         Node(package="controller_manager", executable="ros2_control_node",
-             parameters=[{"robot_description": description}, controllers],
+             parameters=([controllers] if JAZZY
+                         else [{"robot_description": description}, controllers]),
              output="both"),
         Node(package="controller_manager", executable="spawner",
              arguments=["joint_state_broadcaster"]),

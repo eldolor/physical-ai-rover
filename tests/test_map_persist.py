@@ -422,6 +422,24 @@ def test_one_slam_toolbox_at_a_time():
     assert not sp.alive() and sp.mode is None
 
 
+def test_the_started_hook_sees_the_new_process_and_a_failure_stops_it():
+    """3.385.G: on Jazzy the bridge activates slam_toolbox in `on_started`;
+    a hook that raises leaves no half-started node running."""
+    procs, seen = [], []
+    spawn = lambda argv, **kw: procs.append(_Proc(argv)) or procs[-1]  # noqa: E731
+    sp = slam_process.SlamProcess("/x/lib", "/p/slam.yaml", spawn=spawn,
+                                  on_started=lambda alive: seen.append(alive()))
+    sp.start("mapping")
+    assert seen == [True] and sp.alive()
+
+    def refuse(alive):
+        raise RuntimeError("slam_toolbox refused lifecycle transition 1")
+    sp = slam_process.SlamProcess("/x/lib", "/p/slam.yaml", spawn=spawn, on_started=refuse)
+    with pytest.raises(RuntimeError, match="refused"):
+        sp.start("mapping")
+    assert procs[-1].signals and not sp.alive() and sp.mode is None
+
+
 class _FakeSlam:
     def __init__(self):
         self.calls, self.mode, self.starts = [], None, 0

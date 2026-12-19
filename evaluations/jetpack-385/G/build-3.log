@@ -1,0 +1,59 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.jazzy
+#1 transferring dockerfile: 3.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 12.05kB done
+#4 DONE 0.0s
+
+#5 [1/7] FROM docker.io/library/ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
+#5 resolve docker.io/library/ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb done
+#5 DONE 0.0s
+
+#6 [2/7] RUN apt-get update && apt-get install -y --no-install-recommends         python3-numpy         ros-jazzy-xacro         ros-jazzy-robot-state-publisher         ros-jazzy-joint-state-publisher         ros-jazzy-ros2-control         ros-jazzy-ros2-controllers         ros-jazzy-twist-mux         ros-jazzy-slam-toolbox         ros-jazzy-rmw-cyclonedds-cpp         ros-jazzy-navigation2         ros-jazzy-nav2-collision-monitor         ros-jazzy-nav2-regulated-pure-pursuit-controller         ros-jazzy-tf2-ros         ros-jazzy-tf2-tools         ros-jazzy-foxglove-bridge         liburdfdom-tools         libcurl4-openssl-dev         nlohmann-json3-dev         python3-requests     && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/7] RUN set -e;     v=$(dpkg-query -W -f='${Version}' ros-jazzy-tf2 | cut -d- -f1);     echo "tf2 $v";     dpkg --compare-versions "$v" ge 0.36.23 || { echo "tf2 $v predates the deadlock fix (0.36.23)"; exit 1; };     echo "slam_toolbox $(dpkg-query -W -f='${Version}' ros-jazzy-slam-toolbox)";     grep -l restamp_tf /opt/ros/jazzy/lib/lib*toolbox*.so         || { echo "slam_toolbox has no restamp_tf"; exit 1; }
+#7 CACHED
+
+#8 [4/7] WORKDIR /ws
+#8 CACHED
+
+#9 [5/7] COPY src /ws/src
+#9 DONE 0.0s
+
+#10 [6/7] RUN . /opt/ros/jazzy/setup.sh && colcon build --symlink-install         --cmake-args -DCMAKE_BUILD_TYPE=Release
+#10 0.588 Starting >>> picar_bridge
+#10 0.615 Starting >>> picar_description
+#10 0.625 Starting >>> picar_sim_hardware
+#10 1.583 Finished <<< picar_description [0.97s]
+#10 2.088 Finished <<< picar_bridge [1.50s]
+#10 9.739 Finished <<< picar_sim_hardware [9.11s]
+#10 9.739 Starting >>> picar_bringup
+#10 10.47 Finished <<< picar_bringup [0.73s]
+#10 10.48 
+#10 10.48 Summary: 4 packages finished [10.0s]
+#10 DONE 10.5s
+
+#11 [7/7] COPY entrypoint.sh /entrypoint.sh
+#11 DONE 0.0s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 0.2s done
+#12 exporting manifest sha256:fd39586b51b3a53d2f0e8f22a296903fc8dc90b012b9f932853c7655a284e724 done
+#12 exporting config sha256:5f7089546cb4637fba5248ba82501c16da1972cd3f48848db818e2dde8c23e3e done
+#12 exporting attestation manifest sha256:f673f3f4d887cbde03928eab250f7d27d3590adbb4fdee2dd97e59b274e8476f done
+#12 exporting manifest list sha256:624297f10e0f9e3bc0ce8d7d99720eb45da8ba800641cd608b705f6b47635541 done
+#12 naming to docker.io/library/vision-picar-ros:plan-3.385-jazzy done
+#12 unpacking to docker.io/library/vision-picar-ros:plan-3.385-jazzy 0.1s done
+#12 DONE 0.3s
