@@ -283,8 +283,13 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
   exactly as above. The twin and `/health` say "recording". The driver
   aborts a run at its third would-be trip (3.331.C10; until C's driver
   exists, record mode is used only in by-hand runs with the user holding
-  STOP). A server restart, reboot or putback ends record mode: the next
-  `board` must ask for it again. **Why the drop guard must be armed**
+  STOP). A server restart, reboot or putback ends record mode, and the
+  twin's header line then reads "Edge test off" (3.390; it shows on,
+  paused or off on every tab, and a toast says when it ended). To record
+  again after a restart, without a putback: `python -m tools.rover.test_day
+  restart --tilt-record` (3.390) restarts picar-stack with the day's keys
+  and a fresh token, refused as `board --tilt-record` is; `restart` alone
+  comes up not recording. **Why the drop guard must be armed**
   (3.331.G's sim rows, an idealized depth model): on 14 drop edges and
   stairs, with the drop guard off, no tilt guard lets 14 fall, dev's tilt
   guard 9, record mode 14 (a 2.0 cm dip at a real drop comes after the

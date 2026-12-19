@@ -531,6 +531,38 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
     document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");
+    renderTiltRecord();
+  }
+
+  // 3.390: the record state as a line in the header, on every tab while
+  // connected and /health carries `tilt`: on, suspended with its reason, or
+  // off -- off too, so a record mode a restart dropped (2026-12-10) is seen,
+  // and a toast says so the moment it goes. An unanswered poll keeps the
+  // last line; an older server with no `tilt` shows none.
+  function renderTiltRecord() {
+    var el = document.getElementById("tilt-record-line");
+    if (!el) return;
+    var s = state.connected ? state.tiltStatus : null;
+    if (!s) {
+      el.hidden = true;
+      el.textContent = "";
+      el.dataset.record = "";
+      if (!state.connected) state.tiltRecordWas = null;
+      return;
+    }
+    var on = s.record === true;
+    var mode = !on ? "off" : s.record_active === false ? "suspended" : "on";
+    var key = mode === "off" && s.record_refused ? "tilt.line.offRefused" : "tilt.line." + mode;
+    el.textContent = t(key, {
+      n: s.would_trips != null ? s.would_trips : "-",
+      hard: s.hard_drop_cm != null ? s.hard_drop_cm : "-",
+      trip: s.trip_drop_cm != null ? s.trip_drop_cm : "-",
+      why: s.record_suspended || "-",
+      refused: s.record_refused || "-"});
+    el.dataset.record = mode;
+    el.hidden = false;
+    if (state.tiltRecordWas === true && !on) showToast(t("tilt.line.ended"), "warn");
+    state.tiltRecordWas = on;
   }
 
   async function clearTilt() {
@@ -5078,6 +5110,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!state.connected) {
       setBrainText("brain-tel-watchdog", null);
       state.lastAuthorityHealth = null;
+      renderTiltRecord();                          // 3.390: no line without a robot
       updateStopBar();
       return;
     }

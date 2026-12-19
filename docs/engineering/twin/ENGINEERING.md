@@ -87,6 +87,22 @@ keeps the last state shown. `tests/test_ui_tilt.py` (red first);
 `docs/evaluations/twin-3.247-tilt.png`, `docs/evaluations/twin-3.331G-recording.png`,
 `docs/evaluations/twin-3.331G-recording-suspended.png`.
 
+**The tilt guard's record line** (3.390): the banner says record mode only
+while it is on, so on 2026-12-10 a restart that dropped it showed nothing.
+`#tilt-record-line` (`role="status"`, in the header under the mission
+summary, so on every tab; `twin.css` `.tilt-record-line`) is filled by
+`renderTiltRecord()`, called at the end of `renderTiltState()` and from
+`renderWatchdog()`'s disconnected branch: while connected and `/health`
+carries `tilt` it shows `tilt.line.on`, `tilt.line.suspended` (with
+`record_suspended`) or `tilt.line.off` (`tilt.line.offRefused` with
+`record_refused`, the engineer voice naming it), `data-record` `on`,
+`suspended` or `off`, the first two with the warn edge. Hidden when not
+connected or with no `tilt` (an older server). When `record` goes from true
+to false a `warn` toast says `tilt.line.ended`. An unanswered poll keeps
+the line. `tests/test_ui_tilt.py` `test_a_restart_that_drops_record_mode_shows_off`
+(red first, 3.390) and `test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing`;
+`evaluations/tilt-record-390/twin-3.390-record-{on,suspended,off}.png`.
+
 ## Interfaces
 
 **Calls to the robot server** (`state.serverUrl`; `x-app-secret` from the

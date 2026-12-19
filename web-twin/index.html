@@ -68,6 +68,10 @@
       <div class="eyebrow" id="header-mode">Digital twin &middot; Not connected</div>
       <h1>vision-picar</h1>
       <div class="mission-summary" id="mission-summary">No rooms searched yet.</div>
+      <!-- 3.390: the tilt guard's record mode, on every tab while connected:
+           on, suspended (why) or off, so a record mode a restart dropped is
+           seen. Filled by renderTiltRecord(). -->
+      <div class="tilt-record-line" id="tilt-record-line" role="status" hidden></div>
     </div>
     <div class="header-actions">
       <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>

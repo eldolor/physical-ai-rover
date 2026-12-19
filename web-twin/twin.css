@@ -111,6 +111,17 @@ header .mission-summary {
    first paint is the correct state. The eyebrow names the robot's real
    mode (3.132 Stage 3), so every tab shows it. */
 body:not([data-tab="home"]):not([data-tab="drive"]) header .mission-summary { display: none; }
+/* 3.390: the tilt guard's record state, every tab while connected. Off is
+   quiet; on and suspended carry the warn edge. */
+header .tilt-record-line {
+  font-family: var(--sans); font-size: var(--fs-small); color: var(--text-dim);
+  line-height: 1.4; margin-top: 2px;
+}
+header .tilt-record-line[hidden] { display: none; }
+header .tilt-record-line[data-record="on"],
+header .tilt-record-line[data-record="suspended"] {
+  color: var(--text); border-left: 3px solid var(--accent-warn); padding-left: var(--space-2);
+}
 
 canvas { border-radius: 6px; display: block; max-width: 100%; }
 
