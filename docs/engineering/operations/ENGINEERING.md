@@ -1094,8 +1094,7 @@ and are not repeated here. These are the implementation gaps:
   put, so a lost race leaves it; it erases nothing while a pointer names
   that manifest. The evaluation shelf's and the inventory store's
   clients are bounded the same way (3.389): both build through `make_s3_client()`,
-  so no S3 client in the walks service or the brain keeps botocore's defaults
-  (60 s, 60 s, legacy retries).
+  so these two no longer keep botocore's defaults (60 s, 60 s, legacy retries).
   The 10 s read timeout is also a send timeout on a put: from the walks
   Lambda that never stalls; a walk store used over a slow uplink would see
   a stalled put fail and retry. The pass reads the pointers and forgets again before
