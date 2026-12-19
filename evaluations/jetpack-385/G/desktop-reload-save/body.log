@@ -1,0 +1,3 @@
+vision-picar sim body server starting -- version=2026.12.0 git=d1db0f8df executable=/home/anshu/vision-picar/.venv/bin/python config=/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/config/robot.yaml
+/usr/lib/python3.14/multiprocessing/resource_tracker.py:396: UserWarning: resource_tracker: There appear to be 1 leaked shared_memory objects to clean up at shutdown: {'/picar_sim_body_3385'}
+  warnings.warn(

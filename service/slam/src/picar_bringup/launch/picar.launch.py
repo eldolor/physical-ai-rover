@@ -31,7 +31,14 @@ from launch_ros.substitutions import FindPackageShare
 # base image sets ROS_DISTRO. The yaml files are written for Humble and
 # _for_jazzy() rewrites the keys Jazzy renamed, so the two share one set of
 # numbers and cannot drift apart.
-JAZZY = os.environ.get("ROS_DISTRO", "humble") != "humble"
+ROS_DISTRO = os.environ.get("ROS_DISTRO", "humble")
+if ROS_DISTRO not in ("humble", "jazzy"):
+    # Refused, not guessed: an empty or unknown value is a broken image.
+    raise RuntimeError(f"ROS_DISTRO {ROS_DISTRO!r}: picar.launch.py knows humble and jazzy")
+JAZZY = ROS_DISTRO == "jazzy"
+# Where the rewritten yaml goes: one file per config name, overwritten at
+# each launch, so restarts leave nothing behind.
+GENERATED_DIR = os.path.join(tempfile.gettempdir(), "picar_bringup")
 # Jazzy's diff_drive_controller takes only TwistStamped, on ~/cmd_vel.
 JAZZY_BASE_CMD = "/diff_drive_controller/cmd_vel"
 
@@ -69,11 +76,17 @@ def _for_jazzy(name, params):
         cm["enable_stamped_cmd_vel"] = True
         # Jazzy reads a polygon's points as a string of [x, y] pairs, the
         # costmaps' footprint format; Humble read a flat list of numbers.
-        for name in cm["polygons"]:
-            pts = cm[name].get("points")
+        for poly in cm["polygons"]:
+            pts = cm[poly].get("points")
             if isinstance(pts, list):
                 pairs = [f"[{pts[i]}, {pts[i + 1]}]" for i in range(0, len(pts), 2)]
-                cm[name]["points"] = "[" + ", ".join(pairs) + "]"
+                cm[poly]["points"] = "[" + ", ".join(pairs) + "]"
+            # Humble acts on more than `max_points` returns; Jazzy deprecates
+            # it for `min_points`, at least that many, and reads an old
+            # max_points as min = max + 1 (nav2 1.3.14 polygon.cpp). Stated
+            # outright, the same trigger count.
+            if "max_points" in cm[poly]:
+                cm[poly]["min_points"] = cm[poly].pop("max_points") + 1
     return params
 
 
@@ -89,10 +102,13 @@ def _config(name, edit=None):
         edit(params)
     if JAZZY:
         params = _for_jazzy(name, params)
-    out = tempfile.NamedTemporaryFile("w", suffix=f"-{name}", delete=False)
-    yaml.safe_dump(params, out)
-    out.close()
-    return out.name
+    os.makedirs(GENERATED_DIR, exist_ok=True)
+    out = os.path.join(GENERATED_DIR, name)
+    tmp = out + ".tmp"
+    with open(tmp, "w") as f:
+        yaml.safe_dump(params, f)
+    os.replace(tmp, out)
+    return out
 
 
 # 3.35: the real chassis' skid-steer correction, from the same env var the

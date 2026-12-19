@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 3.385.G: E/fixes/live.sh, with a command to run in place of pytest and its tests (desktop porting checks).
+# EXTRA_DOCKER_ARGS (e.g. "-v DIR:/maps") goes on the container's docker run.
 # usage: live.sh WORKTREE OUTDIR IMAGE CMD [ARG...]  e.g. python -m tests.demo_nav_goals   (VISION_URL from the caller's environment)
 set -u
 WT="$1"; OUT="$2"; IMAGE_ARG="$3"; shift 3; CMD=("$@")
@@ -35,7 +36,7 @@ until curl -s -H "x-app-secret: $LOCAL_SECRET" localhost:12850/wheels | grep -q 
   [ "$(date +%s)" -ge "$end" ] && { echo "run 1: wheels never usable" | tee -a "$OUT/series.log"; exit 2; }; sleep 0.5; done
 { curl -s localhost:12850/health | grep -o '"sim_map": *"[a-z_]*"'; curl -s localhost:12850/health | grep -o '"fork_firmware": *[a-z]*'; curl -s localhost:12850/health | grep -o '"mode": *"[a-z]*"' ; } > "$OUT/health-1.log"
 docker run -d --name "$PICAR_ROS_CONTAINER" --restart unless-stopped --network host \
-  -e APP_SHARED_SECRET -e ROS_DOMAIN_ID -e BRIDGE_PORT=12855 -e ROBOT_URL=http://127.0.0.1:12850 -e BRAIN_URL=http://127.0.0.1:12851/brain \
+  ${EXTRA_DOCKER_ARGS:-} -e APP_SHARED_SECRET -e ROS_DOMAIN_ID -e BRIDGE_PORT=12855 -e ROBOT_URL=http://127.0.0.1:12850 -e BRAIN_URL=http://127.0.0.1:12851/brain \
   "$IMAGE" ros2 launch picar_bringup picar.launch.py > /dev/null
 end=$(( $(date +%s) + 180 ))
 until curl -s localhost:12855/health > /dev/null; do

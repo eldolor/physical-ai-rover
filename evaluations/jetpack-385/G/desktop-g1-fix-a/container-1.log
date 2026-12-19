@@ -1,0 +1,439 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-19-13-24-58-460633-<desktop>-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [27]
+[INFO] [ros2_control_node-2]: process started with pid [28]
+[INFO] [spawner-3]: process started with pid [29]
+[INFO] [spawner-4]: process started with pid [30]
+[INFO] [twist_mux-5]: process started with pid [31]
+[INFO] [bridge-6]: process started with pid [32]
+[INFO] [controller_server-7]: process started with pid [33]
+[INFO] [planner_server-8]: process started with pid [34]
+[INFO] [behavior_server-9]: process started with pid [35]
+[INFO] [bt_navigator-10]: process started with pid [36]
+[INFO] [lifecycle_manager-11]: process started with pid [37]
+[INFO] [collision_monitor-12]: process started with pid [38]
+[INFO] [lifecycle_manager-13]: process started with pid [39]
+[twist_mux-5] [INFO] [1797686698.677452559] [twist_mux]: Topic handler 'topics.brain' subscribed to topic 'cmd_vel/brain': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686698.678647655] [twist_mux]: Topic handler 'topics.nav' subscribed to topic 'cmd_vel/nav': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686698.678796500] [twist_mux]: Topic handler 'topics.teleop' subscribed to topic 'cmd_vel/teleop': timeout = 0.250000s , priority = 100.
+[lifecycle_manager-11] [INFO] [1797686698.691650337] [lifecycle_manager_navigation]: Creating
+[robot_state_publisher-1] [INFO] [1797686698.692982376] [robot_state_publisher]: Robot initialized
+[ros2_control_node-2] [INFO] [1797686698.697211059] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[lifecycle_manager-11] [INFO] [1797686698.698582137] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[ros2_control_node-2] [INFO] [1797686698.707638503] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1797686698.708208475] [controller_manager]: update rate is 20 Hz
+[ros2_control_node-2] [INFO] [1797686698.708565977] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1797686698.708859342] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1797686698.709239039] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[lifecycle_manager-13] [INFO] [1797686698.709760199] [lifecycle_manager_collision]: Creating
+[ros2_control_node-2] [INFO] [1797686698.712366478] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1797686698.712399996] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[ros2_control_node-2] [INFO] [1797686698.714714931] [controller_manager]: Loading hardware 'picar' 
+[collision_monitor-12] [INFO] [1797686698.715982642] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-10] [INFO] [1797686698.716352513] [bt_navigator]: 
+[bt_navigator-10] 	bt_navigator lifecycle node launched. 
+[bt_navigator-10] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1797686698.722286205] [controller_manager]: Loaded hardware 'picar' from plugin 'picar_sim_hardware/PicarSimHardware'
+[planner_server-8] [INFO] [1797686698.722342176] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1797686698.722370364] [controller_manager]: Initialize hardware 'picar' 
+[bt_navigator-10] [INFO] [1797686698.723201149] [bt_navigator]: Creating
+[lifecycle_manager-13] [INFO] [1797686698.725819038] [lifecycle_manager_collision]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[planner_server-8] [INFO] [1797686698.726042776] [planner_server]: Creating
+[behavior_server-9] [INFO] [1797686698.728621208] [behavior_server]: 
+[behavior_server-9] 	behavior_server lifecycle node launched. 
+[behavior_server-9] 	Waiting on external lifecycle transitions to activate
+[behavior_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-13] [INFO] [1797686698.729576580] [lifecycle_manager_collision]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-13] [INFO] [1797686698.729814466] [lifecycle_manager_collision]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686698.730348309] [collision_monitor]: Configuring
+[lifecycle_manager-11] [INFO] [1797686698.732306199] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-11] [INFO] [1797686698.732344995] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-7] [INFO] [1797686698.732882316] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686698.736328414] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686698.737888038] [global_costmap.global_costmap]: Creating Costmap
+[ros2_control_node-2] [INFO] [1797686698.738758599] [PicarSimHardware]: robot server at http://127.0.0.1:12850
+[ros2_control_node-2] [INFO] [1797686698.738781105] [controller_manager]: Successful initialization of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686698.738891995] [controller_manager]: Activating component 'picar'.
+[ros2_control_node-2] [INFO] [1797686698.738904151] [resource_manager]: 'configure' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1797686698.738907769] [resource_manager]: Successful 'configure' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686698.738911494] [resource_manager]: 'activate' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1797686698.741301331] [resource_manager]: Successful 'activate' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686698.741367771] [controller_manager]: Registering statistics for : picar
+[ros2_control_node-2] [INFO] [1797686698.741483886] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[controller_server-7] [INFO] [1797686698.741782402] [controller_server]: Creating controller server
+[collision_monitor-12] [INFO] [1797686698.744234117] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-12] [INFO] [1797686698.746068752] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-12] [INFO] [1797686698.747240625] [collision_monitor]: [PolygonSlow]: Creating Polygon
+[lifecycle_manager-13] [INFO] [1797686698.755237051] [lifecycle_manager_collision]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686698.755354356] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1797686698.755383605] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[controller_server-7] [INFO] [1797686698.759116380] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1797686698.759851964] [local_costmap.local_costmap]: Creating Costmap
+[controller_server-7] [INFO] [1797686698.764335843] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1797686698.764361233] [controller_server]: getting progress checker plugins..
+[controller_server-7] [INFO] [1797686698.764462283] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1797686698.764551656] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1797686698.764583727] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1797686698.769576944] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686698.776115120] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1797686698.780705084] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686698.780738115] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1797686698.781301795] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-7] [INFO] [1797686698.792987571] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1797686698.793274959] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-7] [INFO] [1797686698.793891694] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1797686698.794247324] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1797686698.795817161] [controller_server]: Created controller : FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686698.799979125] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-11] [INFO] [1797686698.805738252] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-8] [INFO] [1797686698.805907416] [planner_server]: Configuring
+[planner_server-8] [INFO] [1797686698.805934349] [global_costmap.global_costmap]: Configuring
+[planner_server-8] [INFO] [1797686698.810328652] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-8] [INFO] [1797686698.814415610] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-8] [INFO] [1797686698.815450663] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-8] [INFO] [1797686698.815469843] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686698.816702455] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-8] [INFO] [1797686698.819589619] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686698.819613006] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686698.820108916] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686698.820123327] [global_costmap.global_costmap]: Using costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686698.822823093] [global_costmap.global_costmap]: Initialized costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686698.834447003] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-8] [INFO] [1797686698.834476378] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686698.835239762] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-11] [INFO] [1797686698.840273819] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686698.840447321] [behavior_server]: Configuring
+[behavior_server-9] [INFO] [1797686698.843732832] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-9] [INFO] [1797686698.844817727] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-9] [INFO] [1797686698.845899536] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-9] [INFO] [1797686698.851285369] [behavior_server]: Configuring spin
+[behavior_server-9] [INFO] [1797686698.855210198] [behavior_server]: Configuring backup
+[behavior_server-9] [INFO] [1797686698.857988581] [behavior_server]: Configuring wait
+[lifecycle_manager-11] [INFO] [1797686698.860565174] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686698.860749800] [bt_navigator]: Configuring
+[lifecycle_manager-13] [INFO] [1797686698.862164052] [lifecycle_manager_collision]: Server collision_monitor connected with bond.
+[lifecycle_manager-13] [INFO] [1797686698.862196858] [lifecycle_manager_collision]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-13] [INFO] [1797686698.862210561] [lifecycle_manager_collision]: [34m[1mCreating bond timer...[0m[0m
+[bt_navigator-10] [INFO] [1797686698.865438554] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-10] [WARN] [1797686698.870668353] [bt_navigator]: Error_code parameters were not set. Using default values of: follow_path_error_code compute_path_error_code
+[bt_navigator-10] Make sure these match your BT and there are not other sources of error codes youreported to your application
+[bt_navigator-10] [INFO] [1797686698.924114950] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-11] [INFO] [1797686698.939320915] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-7] [INFO] [1797686698.939468414] [controller_server]: Activating
+[controller_server-7] [INFO] [1797686698.939502363] [local_costmap.local_costmap]: Activating
+[controller_server-7] [INFO] [1797686698.939513732] [local_costmap.local_costmap]: Checking transform
+[controller_server-7] [INFO] [1797686698.939552254] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [INFO] [1797686699.134070485] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1797686699.134117363] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1797686699.138684903] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[spawner-3] [INFO] [1797686699.179545005] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[ros2_control_node-2] [INFO] [1797686699.180577952] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1797686699.180687041] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[ros2_control_node-2] [INFO] [1797686699.212761237] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[ros2_control_node-2] [INFO] [1797686699.261521107] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1797686699.312624356] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[controller_server-7] [INFO] [1797686699.439656837] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [spawner-3]: process has finished cleanly [pid 29]
+[ros2_control_node-2] [INFO] [1797686699.555505072] [controller_manager]: Loading controller : 'diff_drive_controller' of type 'diff_drive_controller/DiffDriveController'
+[ros2_control_node-2] [INFO] [1797686699.555533588] [controller_manager]: Loading controller 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686699.558157904] [controller_manager]: Controller 'diff_drive_controller' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[spawner-4] [INFO] [1797686699.641491948] [spawner_diff_drive_controller]: Loaded diff_drive_controller
+[ros2_control_node-2] [INFO] [1797686699.642540620] [controller_manager]: Configuring controller: 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686699.663458710] [controller_manager]: Activating controllers: [ diff_drive_controller ]
+[ros2_control_node-2] [INFO] [1797686699.711711051] [controller_manager]: Successfully switched controllers!
+[bridge-6] [WARN] [1797686699.757118323] [picar_bridge]: mission=- no /maps: maps are not saved this session
+[bridge-6] [INFO] [1797686699.760101354] [picar_bridge]: mission=- bridge on :12855, robot at http://127.0.0.1:12850
+[spawner-4] [INFO] [1797686699.763637739] [spawner_diff_drive_controller]: Configured and activated diff_drive_controller
+[bridge-6] [INFO] [1797686699.805748857] [slam_toolbox]: Node using stack size 40000000
+[ros2_control_node-2] [WARN] [1797686699.911428191] [diff_drive_controller]: Velocity command timed out. Braking.
+[controller_server-7] [INFO] [1797686699.939702766] [local_costmap.local_costmap]: start
+[INFO] [spawner-4]: process has finished cleanly [pid 30]
+[bridge-6] [INFO] [1797686700.017347195] [slam_toolbox]: Configuring
+[bridge-6] [INFO] [1797686700.026306100] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[bridge-6] [INFO] [1797686700.027338576] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[controller_server-7] [INFO] [1797686700.040290135] [controller_server]: Activating controller: FollowPath of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686700.040333523] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[bridge-6] [INFO] [1797686700.045002881] [slam_toolbox]: Activating
+[bridge-6] [INFO] [1797686700.053729719] [picar_bridge]: mission=- slam_toolbox active
+[bridge-6] [INFO] [1797686700.141656191] [slam_toolbox]: Message Filter dropping message: frame 'laser' at time 1797686700.028 for reason 'discarding message because the queue is full'
+[lifecycle_manager-11] [INFO] [1797686700.143553575] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686700.143579599] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-8] [INFO] [1797686700.143775839] [planner_server]: Activating
+[planner_server-8] [INFO] [1797686700.143807580] [global_costmap.global_costmap]: Activating
+[planner_server-8] [INFO] [1797686700.143819602] [global_costmap.global_costmap]: Checking transform
+[planner_server-8] [INFO] [1797686700.143855430] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[bridge-6] Registering sensor: [Custom Described Lidar]
+[planner_server-8] [INFO] [1797686700.643974320] [global_costmap.global_costmap]: start
+[planner_server-8] [INFO] [1797686700.644408471] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1797686700.646079317] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1797686700.646109619] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [INFO] [1797686700.647642572] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[planner_server-8] [INFO] [1797686701.049379750] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686701.145095234] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686701.145584803] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686701.247606835] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686701.247636992] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686701.247833407] [behavior_server]: Activating
+[behavior_server-9] [INFO] [1797686701.247850322] [behavior_server]: Activating spin
+[behavior_server-9] [INFO] [1797686701.247859023] [behavior_server]: Activating backup
+[behavior_server-9] [INFO] [1797686701.247865509] [behavior_server]: Activating wait
+[behavior_server-9] [INFO] [1797686701.247874998] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686701.349937446] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686701.349967592] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686701.350584396] [bt_navigator]: Activating
+[bt_navigator-10] [INFO] [1797686701.409974561] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686701.514952378] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-11] [INFO] [1797686701.514991370] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-11] [INFO] [1797686701.515003222] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[bridge-6] [INFO] [1797686701.517208252] [picar_bridge]: mission=- nav2 active: goals taken
+[ros2_control_node-2] [WARN] [1797686705.761209147] [diff_drive_controller]: Velocity command timed out. Braking.
+[planner_server-8] [INFO] [1797686706.144060410] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686715.144056048] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686717.144062056] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686718.144062820] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1797686719.961187592] [diff_drive_controller]: Velocity command timed out. Braking.
+[ros2_control_node-2] [WARN] [1797686723.011237196] [diff_drive_controller]: Velocity command timed out. Braking.
+[bridge-6] [INFO] [1797686724.110174871] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /goal
+[bridge-6] [INFO] [1797686724.119796650] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /slam/pose
+[bridge-6] [INFO] [1797686724.132942407] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack POST /nav/zones
+[planner_server-8] [WARN] [1797686724.133348924] [global_costmap.global_costmap]: KeepoutFilter: New filter mask arrived from /keepout_mask topic. Updating old filter mask.
+[bridge-6] [INFO] [1797686724.142285506] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /slam/map
+[bridge-6] [INFO] [1797686724.651886996] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack POST /cmd_vel
+[bridge-6] [INFO] [1797686725.636843039] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /health
+[ros2_control_node-2] [WARN] [1797686726.561232069] [diff_drive_controller]: Velocity command timed out. Braking.
+[ros2_control_node-2] [WARN] [1797686733.111505027] [diff_drive_controller]: Velocity command timed out. Braking.
+[planner_server-8] [INFO] [1797686735.144068343] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686738.144054632] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686739.144058970] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 44 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686740.144055097] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 46 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686741.144058099] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 46 at 0.050000 m/pix
+[collision_monitor-12] [INFO] [1797686741.566685418] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[planner_server-8] [INFO] [1797686742.144060112] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 47 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686743.144060876] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 72 at 0.050000 m/pix
+[collision_monitor-12] [INFO] [1797686743.961677381] [collision_monitor]: Robot to continue normal operation
+[ros2_control_node-2] [WARN] [1797686744.161115859] [diff_drive_controller]: Velocity command timed out. Braking.
+[collision_monitor-12] [INFO] [1797686744.363966060] [collision_monitor]: Robot to slowdown for 50.000000 percents due to PolygonSlow polygon
+[collision_monitor-12] [INFO] [1797686745.265722689] [collision_monitor]: Robot to continue normal operation
+[ros2_control_node-2] [WARN] [1797686751.561319543] [diff_drive_controller]: Velocity command timed out. Braking.
+[ros2_control_node-2] [WARN] [1797686753.361856247] [diff_drive_controller]: Velocity command timed out. Braking.
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-19-13-25-55-198015-<desktop>-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [27]
+[INFO] [ros2_control_node-2]: process started with pid [28]
+[INFO] [spawner-3]: process started with pid [29]
+[INFO] [spawner-4]: process started with pid [30]
+[INFO] [twist_mux-5]: process started with pid [31]
+[INFO] [bridge-6]: process started with pid [32]
+[INFO] [controller_server-7]: process started with pid [33]
+[INFO] [planner_server-8]: process started with pid [34]
+[INFO] [behavior_server-9]: process started with pid [35]
+[INFO] [bt_navigator-10]: process started with pid [36]
+[INFO] [lifecycle_manager-11]: process started with pid [37]
+[INFO] [collision_monitor-12]: process started with pid [38]
+[INFO] [lifecycle_manager-13]: process started with pid [39]
+[robot_state_publisher-1] [INFO] [1797686755.460742286] [robot_state_publisher]: Robot initialized
+[planner_server-8] [INFO] [1797686755.461449691] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[twist_mux-5] [INFO] [1797686755.461582785] [twist_mux]: Topic handler 'topics.brain' subscribed to topic 'cmd_vel/brain': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686755.462379280] [twist_mux]: Topic handler 'topics.nav' subscribed to topic 'cmd_vel/nav': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686755.462512940] [twist_mux]: Topic handler 'topics.teleop' subscribed to topic 'cmd_vel/teleop': timeout = 0.250000s , priority = 100.
+[controller_server-7] [INFO] [1797686755.463510054] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686755.463945006] [planner_server]: Creating
+[controller_server-7] [INFO] [1797686755.468941565] [controller_server]: Creating controller server
+[planner_server-8] [INFO] [1797686755.472866894] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686755.473440587] [global_costmap.global_costmap]: Creating Costmap
+[controller_server-7] [INFO] [1797686755.480051185] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1797686755.481326919] [local_costmap.local_costmap]: Creating Costmap
+[lifecycle_manager-13] [INFO] [1797686755.481215098] [lifecycle_manager_collision]: Creating
+[ros2_control_node-2] [INFO] [1797686755.481210488] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[ros2_control_node-2] [INFO] [1797686755.488154938] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1797686755.488801599] [controller_manager]: update rate is 20 Hz
+[ros2_control_node-2] [INFO] [1797686755.488824341] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1797686755.488833128] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1797686755.488935101] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[lifecycle_manager-13] [INFO] [1797686755.491944311] [lifecycle_manager_collision]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[ros2_control_node-2] [INFO] [1797686755.492442386] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1797686755.492476184] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[behavior_server-9] [INFO] [1797686755.495180478] [behavior_server]: 
+[behavior_server-9] 	behavior_server lifecycle node launched. 
+[behavior_server-9] 	Waiting on external lifecycle transitions to activate
+[behavior_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[lifecycle_manager-11] [INFO] [1797686755.495824382] [lifecycle_manager_navigation]: Creating
+[ros2_control_node-2] [INFO] [1797686755.497925585] [controller_manager]: Loading hardware 'picar' 
+[lifecycle_manager-11] [INFO] [1797686755.502066885] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[ros2_control_node-2] [INFO] [1797686755.507265321] [controller_manager]: Loaded hardware 'picar' from plugin 'picar_sim_hardware/PicarSimHardware'
+[ros2_control_node-2] [INFO] [1797686755.507348229] [controller_manager]: Initialize hardware 'picar' 
+[lifecycle_manager-13] [INFO] [1797686755.511141919] [lifecycle_manager_collision]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-13] [INFO] [1797686755.511188542] [lifecycle_manager_collision]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686755.511719574] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1797686755.515787191] [PicarSimHardware]: robot server at http://127.0.0.1:12850
+[ros2_control_node-2] [INFO] [1797686755.515820715] [controller_manager]: Successful initialization of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686755.515983274] [controller_manager]: Activating component 'picar'.
+[ros2_control_node-2] [INFO] [1797686755.516003476] [resource_manager]: 'configure' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1797686755.516063301] [resource_manager]: Successful 'configure' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686755.516071500] [resource_manager]: 'activate' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1797686755.519350640] [resource_manager]: Successful 'activate' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686755.519400505] [controller_manager]: Registering statistics for : picar
+[ros2_control_node-2] [INFO] [1797686755.519521528] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[bt_navigator-10] [INFO] [1797686755.521134173] [bt_navigator]: 
+[bt_navigator-10] 	bt_navigator lifecycle node launched. 
+[bt_navigator-10] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-10] [INFO] [1797686755.525174008] [bt_navigator]: Creating
+[collision_monitor-12] [INFO] [1797686755.527433069] [collision_monitor]: Configuring
+[collision_monitor-12] [INFO] [1797686755.534453171] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-12] [INFO] [1797686755.537665567] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-12] [INFO] [1797686755.540538336] [collision_monitor]: [PolygonSlow]: Creating Polygon
+[lifecycle_manager-13] [INFO] [1797686755.552319015] [lifecycle_manager_collision]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686755.552430674] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1797686755.552460314] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686755.614397701] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-11] [INFO] [1797686755.614438826] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-7] [INFO] [1797686755.614644908] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1797686755.614668114] [controller_server]: getting progress checker plugins..
+[controller_server-7] [INFO] [1797686755.614827361] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1797686755.614952702] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1797686755.614993316] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1797686755.620318429] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686755.626515498] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1797686755.629693355] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686755.629731602] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1797686755.630360764] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-7] [INFO] [1797686755.645717250] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1797686755.646284895] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-7] [INFO] [1797686755.647122182] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1797686755.647561305] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1797686755.649114905] [controller_server]: Created controller : FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686755.654297340] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-13] [INFO] [1797686755.654860649] [lifecycle_manager_collision]: Server collision_monitor connected with bond.
+[lifecycle_manager-13] [INFO] [1797686755.654893866] [lifecycle_manager_collision]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-13] [INFO] [1797686755.654907367] [lifecycle_manager_collision]: [34m[1mCreating bond timer...[0m[0m
+[lifecycle_manager-11] [INFO] [1797686755.659342168] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-8] [INFO] [1797686755.659507043] [planner_server]: Configuring
+[planner_server-8] [INFO] [1797686755.659541434] [global_costmap.global_costmap]: Configuring
+[planner_server-8] [INFO] [1797686755.665074785] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-8] [INFO] [1797686755.671910800] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-8] [INFO] [1797686755.673876608] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-8] [INFO] [1797686755.673905758] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686755.674539329] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-8] [INFO] [1797686755.678289910] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686755.678321435] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686755.679324551] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686755.679352342] [global_costmap.global_costmap]: Using costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686755.683330425] [global_costmap.global_costmap]: Initialized costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686755.699017486] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-8] [INFO] [1797686755.699062841] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686755.699961942] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-11] [INFO] [1797686755.706809014] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686755.707045153] [behavior_server]: Configuring
+[behavior_server-9] [INFO] [1797686755.710290170] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-9] [INFO] [1797686755.711564518] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-9] [INFO] [1797686755.712748814] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[ros2_control_node-2] [INFO] [1797686755.716823707] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1797686755.716859326] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[behavior_server-9] [INFO] [1797686755.718797336] [behavior_server]: Configuring spin
+[ros2_control_node-2] [INFO] [1797686755.721005866] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[behavior_server-9] [INFO] [1797686755.722156479] [behavior_server]: Configuring backup
+[behavior_server-9] [INFO] [1797686755.725179076] [behavior_server]: Configuring wait
+[lifecycle_manager-11] [INFO] [1797686755.728525736] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686755.728733592] [bt_navigator]: Configuring
+[bt_navigator-10] [INFO] [1797686755.733761389] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-10] [WARN] [1797686755.739327188] [bt_navigator]: Error_code parameters were not set. Using default values of: follow_path_error_code compute_path_error_code
+[bt_navigator-10] Make sure these match your BT and there are not other sources of error codes youreported to your application
+[spawner-3] [INFO] [1797686755.763173447] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[ros2_control_node-2] [INFO] [1797686755.764246162] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1797686755.764364793] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[ros2_control_node-2] [INFO] [1797686755.792321002] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[bt_navigator-10] [INFO] [1797686755.796651660] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-11] [INFO] [1797686755.810708738] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-7] [INFO] [1797686755.810884081] [controller_server]: Activating
+[controller_server-7] [INFO] [1797686755.810920744] [local_costmap.local_costmap]: Activating
+[controller_server-7] [INFO] [1797686755.810933541] [local_costmap.local_costmap]: Checking transform
+[controller_server-7] [INFO] [1797686755.810979076] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [INFO] [1797686755.840455390] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1797686755.892807034] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[bridge-6] [WARN] [1797686755.918376931] [picar_bridge]: mission=- no /maps: maps are not saved this session
+[bridge-6] [INFO] [1797686755.921605319] [picar_bridge]: mission=- bridge on :12855, robot at http://127.0.0.1:12850
+[bridge-6] [INFO] [1797686755.961523981] [slam_toolbox]: Node using stack size 40000000
+[INFO] [spawner-3]: process has finished cleanly [pid 29]
+[ros2_control_node-2] [INFO] [1797686756.149277028] [controller_manager]: Loading controller : 'diff_drive_controller' of type 'diff_drive_controller/DiffDriveController'
+[ros2_control_node-2] [INFO] [1797686756.149308272] [controller_manager]: Loading controller 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686756.151509062] [controller_manager]: Controller 'diff_drive_controller' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[bridge-6] [INFO] [1797686756.178417053] [slam_toolbox]: Configuring
+[bridge-6] [INFO] [1797686756.187397222] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[bridge-6] [INFO] [1797686756.188252350] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[bridge-6] [INFO] [1797686756.204551212] [slam_toolbox]: Activating
+[bridge-6] [INFO] [1797686756.211848016] [picar_bridge]: mission=- slam_toolbox active
+[spawner-4] [INFO] [1797686756.213011515] [spawner_diff_drive_controller]: Loaded diff_drive_controller
+[ros2_control_node-2] [INFO] [1797686756.213833753] [controller_manager]: Configuring controller: 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686756.241642347] [controller_manager]: Activating controllers: [ diff_drive_controller ]
+[ros2_control_node-2] [INFO] [1797686756.290610212] [controller_manager]: Successfully switched controllers!
+[controller_server-7] [INFO] [1797686756.311370746] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[spawner-4] [INFO] [1797686756.344586209] [spawner_diff_drive_controller]: Configured and activated diff_drive_controller
+[ros2_control_node-2] [WARN] [1797686756.490224889] [diff_drive_controller]: Velocity command timed out. Braking.
+[INFO] [spawner-4]: process has finished cleanly [pid 30]
+[bridge-6] [INFO] [1797686756.595318618] [slam_toolbox]: Message Filter dropping message: frame 'laser' at time 1797686756.483 for reason 'discarding message because the queue is full'
+[bridge-6] Registering sensor: [Custom Described Lidar]
+[controller_server-7] [INFO] [1797686756.811110990] [local_costmap.local_costmap]: start
+[controller_server-7] [INFO] [1797686756.911523764] [controller_server]: Activating controller: FollowPath of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686756.911556307] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686757.014246331] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686757.014275017] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-8] [INFO] [1797686757.014443525] [planner_server]: Activating
+[planner_server-8] [INFO] [1797686757.014466055] [global_costmap.global_costmap]: Activating
+[planner_server-8] [INFO] [1797686757.014472446] [global_costmap.global_costmap]: Checking transform
+[planner_server-8] [INFO] [1797686757.014570129] [global_costmap.global_costmap]: start
+[planner_server-8] [INFO] [1797686757.014889622] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1797686757.016328884] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1797686757.016351687] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [INFO] [1797686757.017755282] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[planner_server-8] [INFO] [1797686757.208724393] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 46 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686757.515576566] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686757.516007417] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686757.617603555] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686757.617629575] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686757.617804578] [behavior_server]: Activating
+[behavior_server-9] [INFO] [1797686757.617822149] [behavior_server]: Activating spin
+[behavior_server-9] [INFO] [1797686757.617833292] [behavior_server]: Activating backup
+[behavior_server-9] [INFO] [1797686757.617841575] [behavior_server]: Activating wait
+[behavior_server-9] [INFO] [1797686757.617853525] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686757.719544002] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686757.719574024] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686757.719727178] [bt_navigator]: Activating
+[bt_navigator-10] [INFO] [1797686757.741243219] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[bridge-6] [INFO] [1797686757.818611929] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /slam/pose
+[bridge-6] [INFO] [1797686757.827853851] [picar_bridge]: mission=20261219T132524.098439Z-red_backpack GET /health
+[lifecycle_manager-11] [INFO] [1797686757.843345557] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-11] [INFO] [1797686757.843377531] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-11] [INFO] [1797686757.843388961] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[bridge-6] [INFO] [1797686757.845039345] [picar_bridge]: mission=- nav2 active: goals taken

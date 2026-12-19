@@ -1,0 +1,11 @@
+refusals during the mapping lap {}
+{"goal": "hallway, north", "state": "succeeded", "seconds": 13.8, "end_error_m": 0.094, "min_clearance_m": 0.406, "min_clearance_static_m": 0.406, "min_clearance_mover_m": null, "plan_points": 105, "wheels_stopped": true}
+{"goal": "kitchen, through its door", "state": "succeeded", "seconds": 15.2, "end_error_m": 0.097, "min_clearance_m": 0.389, "min_clearance_static_m": 0.389, "min_clearance_mover_m": null, "plan_points": 99, "wheels_stopped": true}
+{"goal": "hallway, south", "state": "succeeded", "seconds": 23.5, "end_error_m": 0.092, "min_clearance_m": 0.398, "min_clearance_static_m": 0.398, "min_clearance_mover_m": null, "plan_points": 154, "wheels_stopped": true}
+{"goal": "bedroom, through its door", "state": "succeeded", "seconds": 15.0, "end_error_m": 0.093, "min_clearance_m": 0.368, "min_clearance_static_m": 0.368, "min_clearance_mover_m": null, "plan_points": 98, "wheels_stopped": true}
+{"goal": "study, across the hallway", "state": "succeeded", "seconds": 26.3, "end_error_m": 0.098, "min_clearance_m": 0.426, "min_clearance_static_m": 0.426, "min_clearance_mover_m": null, "plan_points": 176, "wheels_stopped": true}
+{"goal": "back to the start", "state": "succeeded", "seconds": 31.5, "end_error_m": 0.092, "min_clearance_m": 0.362, "min_clearance_static_m": 0.362, "min_clearance_mover_m": null, "plan_points": 220, "wheels_stopped": true}
+nav stats {"applied": 2555, "reversals": 9, "metres": 20.844867221354452, "monitor_stops": 0, "monitor_slows": 5, "since": 1797686539.4470558}
+unreachable {"state": "aborted", "seconds": 17.9, "end_error_m": 2.096, "min_clearance_m": 0.749, "min_clearance_static_m": 0.749, "min_clearance_mover_m": null, "plan_points": 0, "wheels_stopped": true}
+preempt {"tap_executed": true, "seconds_from_tap_sent_to_canceled": 0.04, "states_seen": {"active": 0.005, "canceled": 0.04}}
+robot/safety.py refusals by reason {}

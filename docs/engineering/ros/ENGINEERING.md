@@ -24,21 +24,23 @@ rather than copying them.
 The container is one image, `FROM ros:humble-ros-base`, built by
 `service/slam/Dockerfile`. `service/slam/entrypoint.sh` sources three
 environments in order: `/opt/ros/$ROS_DISTRO`, then `/underlay/install` (tf2,
-tf2_ros and slam_toolbox, built from source; Humble only), then `/ws/install`. It then
-`exec`s the command.
+tf2_ros and slam_toolbox, built from source; Humble only, and a Humble image
+without it refuses to start rather than run apt's deadlocking tf2), then
+`/ws/install`. It then `exec`s the command.
 
 **The Jazzy image** (3.385.G, on trial until its criteria pass on the
 board): `service/slam/Dockerfile.jazzy`, `FROM ros:jazzy-ros-base` pinned by
 digest, the same packages from Jazzy's apt and no underlay. The same `src/`
 builds in both; the base image's `ROS_DISTRO` picks the differences at run
-time:
+time. `bridge.py` and `picar.launch.py` know `humble` and `jazzy` and refuse
+any other value, empty included; unset reads as Humble (the suite):
 
 | Where | Humble | Jazzy |
 |---|---|---|
-| `picar.launch.py` `_for_jazzy()` | the yaml files as written | `use_stamped_vel` dropped (`controllers.yaml`); `twist_mux` `use_stamped: true`; nav2: `progress_checker_plugins` (plural), `enable_stamped_cmd_vel: true` on the controller, behaviours and collision monitor, plugin names with `::`, the behaviour server's `local_costmap_topic`/`global_costmap_topic`/footprint topics and `local_frame: odom` (Humble's `global_frame: odom`) with `global_frame: map`, the collision monitor's polygon `points` as a string of pairs and its output on `/diff_drive_controller/cmd_vel` |
+| `picar.launch.py` `_for_jazzy()` | the yaml files as written | `use_stamped_vel` dropped (`controllers.yaml`); `twist_mux` `use_stamped: true`; nav2: `progress_checker_plugins` (plural), `enable_stamped_cmd_vel: true` on the controller, behaviours and collision monitor, plugin names with `::`, the behaviour server's `local_costmap_topic`/`global_costmap_topic`/footprint topics and `local_frame: odom` (Humble's `global_frame: odom`) with `global_frame: map`, the collision monitor's polygon `points` as a string of pairs, `min_points` = Humble's `max_points` + 1 (Jazzy's own translation of the deprecated key, so the same trigger count), and its output on `/diff_drive_controller/cmd_vel`; the rewritten files go to one fixed path per name under `$TMPDIR/picar_bringup/` |
 | `ros2_control_node` | `robot_description` as a parameter | from `/robot_description` (robot_state_publisher's, latched) |
 | The command path | `geometry_msgs/Twist` throughout | `TwistStamped` from the bridge to `diff_drive_controller`, which takes nothing else and drops a command older than its `cmd_vel_timeout`; the bridge stamps each `POST /cmd_vel` with its clock and frame `base_footprint` |
-| slam_toolbox | starts active | a lifecycle node: the bridge's `_activate_slam()`, `SlamProcess`'s `on_started` hook, asks `get_state` and sends configure, then activate, within `SLAM_LIFECYCLE_TIMEOUT_S` (15 s), each call `SLAM_LIFECYCLE_CALL_S` (3 s); a node that exits, refuses or is not active in time is a failed start, and is stopped |
+| slam_toolbox | starts active | a lifecycle node: the bridge's `_activate_slam()`, `SlamProcess`'s `on_started` hook, asks `get_state` and sends configure, then activate, within `SLAM_LIFECYCLE_TIMEOUT_S` (15 s), each call `SLAM_LIFECYCLE_CALL_S` (3 s). Each transition is sent at most once: configure loads a saved graph and can outlast a call while the node answers nothing, so a timed-out call or a transition state means ask again (a second configure would be refused and throw a good reload away). A node that exits, refuses, reaches FINALIZED or is not active in time is a failed start, and is stopped. `slam.mode` stays null until it is active. A reload's 8 s verdict starts after the node is active; `reload.took_s` still counts the bring-up |
 | `picar_sim_hardware` | `on_init(HardwareInfo)` | `on_init(HardwareComponentInterfaceParams)` (`hardware_interface` 4.50 or later; the old one is deprecated) |
 
 | Package | Language | What it does |

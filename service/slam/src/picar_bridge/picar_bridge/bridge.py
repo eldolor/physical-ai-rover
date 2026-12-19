@@ -108,9 +108,12 @@ from picar_bridge.keepalive import KeepAliveClient
 # diff_drive_controller takes only TwistStamped, so twist_mux, nav2 and
 # collision_monitor run stamped end to end (picar.launch.py), and
 # slam_toolbox is a lifecycle node the bridge configures and activates.
-# Unset (the suite, outside a container) reads as Humble.
+# Unset (the suite, outside a container) reads as Humble; any other value,
+# empty included, is refused rather than guessed (review of d1db0f8df).
 ROS_DISTRO = os.environ.get("ROS_DISTRO", "humble")
-STAMPED = ROS_DISTRO != "humble"
+if ROS_DISTRO not in ("humble", "jazzy"):
+    raise RuntimeError(f"ROS_DISTRO {ROS_DISTRO!r}: the bridge knows humble and jazzy")
+STAMPED = ROS_DISTRO == "jazzy"
 if STAMPED:
     from geometry_msgs.msg import TwistStamped
     from lifecycle_msgs.msg import State as LifecycleState, Transition
@@ -1568,7 +1571,10 @@ class Bridge(Node):
             self.reload = {"result": "checking", "map_id": saved.map_id, "version": saved.version}
         try:
             self.slam.start("localisation", saved.prefix, dock)
-            verdict = self.check_reload(t0 + relocalise.VERDICT_TIMEOUT_S, dock)
+            # The verdict's time starts once the node runs: on Jazzy start()
+            # includes the lifecycle bring-up, which loads the graph
+            # (review of d1db0f8df). `took_s` still counts from t0.
+            verdict = self.check_reload(time.monotonic() + relocalise.VERDICT_TIMEOUT_S, dock)
         except Exception as e:  # noqa: BLE001 -- review round 3: a reload that cannot
             # be judged is a reload that does not fit: a fresh map, not no SLAM.
             verdict = {**relocalise.judge([], None), "ok": False,
@@ -1634,18 +1640,26 @@ class Bridge(Node):
         done = threading.Event()
         future.add_done_callback(lambda _f: done.set())
         if not done.wait(timeout_s):
+            # Forget it, or the client keeps the request (and a late reply)
+            # for good (review of d1db0f8df).
+            cli.remove_pending_request(future)
             future.cancel()
             return None
         return future.result()
 
     def _activate_slam(self, alive) -> None:
         """3.385.G: configure, then activate, the slam_toolbox just started
-        (Jazzy). Each step asks the node's state first, so a retry after a
-        lost reply never asks for a transition already made. Raises if the
-        node exits, refuses, or is not active in SLAM_LIFECYCLE_TIMEOUT_S;
-        the caller treats that as a start that failed."""
-        steps = ((LifecycleState.PRIMARY_STATE_UNCONFIGURED, Transition.TRANSITION_CONFIGURE),
-                 (LifecycleState.PRIMARY_STATE_INACTIVE, Transition.TRANSITION_ACTIVATE))
+        (Jazzy). Each transition is sent at most once: configure loads a
+        saved graph and can outlast a call's timeout, and while it runs the
+        node answers nothing, get_state included. So a call that timed out,
+        or a transition state (ids 10 and up), means ask the state again,
+        never send it again; a second configure would be refused and throw
+        a good reload away (review of d1db0f8df). Raises if the node exits,
+        refuses, reaches FINALIZED, or is not active in
+        SLAM_LIFECYCLE_TIMEOUT_S; the caller treats that as a failed start."""
+        steps = {LifecycleState.PRIMARY_STATE_UNCONFIGURED: Transition.TRANSITION_CONFIGURE,
+                 LifecycleState.PRIMARY_STATE_INACTIVE: Transition.TRANSITION_ACTIVATE}
+        sent = set()
         deadline = time.monotonic() + SLAM_LIFECYCLE_TIMEOUT_S
         while True:
             if not alive():
@@ -1655,18 +1669,21 @@ class Bridge(Node):
                 raise RuntimeError(f"slam_toolbox not active in {SLAM_LIFECYCLE_TIMEOUT_S:.0f} s")
             got = self._call(self.slam_state_cli, GetState.Request(),
                              min(SLAM_LIFECYCLE_CALL_S, left))
-            if got is None:
+            if got is None:                 # busy in a transition, or not up yet
                 continue
             state = got.current_state.id
             if state == LifecycleState.PRIMARY_STATE_ACTIVE:
                 self.get_logger().info(mission_trace.tag("slam_toolbox active"))
                 return
-            step = next((t for s, t in steps if s == state), None)
-            if step is None:            # a transition in progress: ask again
+            if state == LifecycleState.PRIMARY_STATE_FINALIZED:
+                raise RuntimeError("slam_toolbox finalized before it was active")
+            step = steps.get(state)
+            if step is None or step in sent:    # in a transition, or asked already
                 time.sleep(0.1)
                 continue
             req = ChangeState.Request()
             req.transition.id = step
+            sent.add(step)
             done = self._call(self.slam_change_cli, req,
                               min(SLAM_LIFECYCLE_CALL_S, max(deadline - time.monotonic(), 0.1)))
             if done is not None and not done.success:

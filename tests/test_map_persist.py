@@ -1801,3 +1801,139 @@ def test_a_re_map_keeps_the_saved_map_s_id(bridge_mod, monkeypatch, tmp_path):
     assert b.remap("request", "twin")[0] == 200
     _settle(b)
     assert b.slam_state == "ready" and b.slam_pose()[1]["map_id"] == "map-0a1b2c3d"
+
+
+# ---------- 3.385.G review of d1db0f8df: slam_toolbox's lifecycle on Jazzy ----------
+
+def test_the_reload_verdict_gets_its_full_time_after_a_slow_start(bridge_mod, monkeypatch, tmp_path):
+    """The verdict's deadline is taken once start() returns: on Jazzy start()
+    includes configure, which loads the graph."""
+    b, fake, store = _reload_bridge(bridge_mod, monkeypatch, tmp_path,
+                                    relocalise.judge([0.9] * 5, (0.0, 0.0, 0.0)))
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(bridge_mod.time, "monotonic", lambda: clock["t"])
+    slow_start = fake.start
+
+    def start(*a, **kw):
+        clock["t"] += 12.0                     # a 12 s lifecycle bring-up
+        slow_start(*a, **kw)
+    fake.start = start
+    seen = []
+    monkeypatch.setattr(b, "check_reload", lambda deadline, dock=None:
+                        seen.append(deadline - clock["t"]) or relocalise.judge([0.9] * 5, (0.0, 0.0, 0.0)))
+    b.start_slam()
+    assert seen == [relocalise.VERDICT_TIMEOUT_S] and b.reload["result"] == "matched"
+    assert b.reload["took_s"] >= 12.0          # took_s still counts the bring-up
+
+
+_LC = types.SimpleNamespace(PRIMARY_STATE_UNCONFIGURED=1, PRIMARY_STATE_INACTIVE=2,
+                            PRIMARY_STATE_ACTIVE=3, PRIMARY_STATE_FINALIZED=4)
+_TR = types.SimpleNamespace(TRANSITION_CONFIGURE=1, TRANSITION_ACTIVATE=3)
+
+
+class _Req:
+    def __init__(self):
+        self.transition = types.SimpleNamespace(id=None)
+
+
+def _lifecycle(bridge_mod, monkeypatch, answers):
+    """A bridge-like object whose _call answers from `answers`: a list of
+    ("state", id) / ("change", success) / None (a timed-out call)."""
+    monkeypatch.setattr(bridge_mod, "LifecycleState", _LC, raising=False)
+    monkeypatch.setattr(bridge_mod, "Transition", _TR, raising=False)
+    monkeypatch.setattr(bridge_mod, "GetState", types.SimpleNamespace(Request=_Req), raising=False)
+    monkeypatch.setattr(bridge_mod, "ChangeState", types.SimpleNamespace(Request=_Req), raising=False)
+    monkeypatch.setattr(bridge_mod.time, "sleep", lambda s: None)
+    sent, left = [], list(answers)
+
+    def call(cli, req, timeout_s):
+        if cli == "change":
+            sent.append(req.transition.id)
+        a = left.pop(0)
+        assert a is None or a[0] == cli, (a, cli)
+        if a is None:
+            return None
+        if cli == "state":
+            return types.SimpleNamespace(current_state=types.SimpleNamespace(id=a[1]))
+        return types.SimpleNamespace(success=a[1])
+    obj = types.SimpleNamespace(slam_state_cli="state", slam_change_cli="change", _call=call,
+                                get_logger=lambda: types.SimpleNamespace(info=lambda m: None))
+    return obj, sent
+
+
+def test_activation_configures_then_activates(bridge_mod, monkeypatch):
+    obj, sent = _lifecycle(bridge_mod, monkeypatch, [
+        ("state", 1), ("change", True), ("state", 2), ("change", True), ("state", 3)])
+    bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    assert sent == [1, 3]
+
+
+def test_a_configure_that_outlasts_its_call_is_never_sent_twice(bridge_mod, monkeypatch):
+    """Configure loads the graph past the call's timeout and the node answers
+    nothing meanwhile; then it still reads unconfigured once. Ask again,
+    never send it again: a second configure is refused and throws the
+    reload away."""
+    obj, sent = _lifecycle(bridge_mod, monkeypatch, [
+        ("state", 1), None,                    # configure sent, its reply lost to the timeout
+        None, None,                            # get_state unanswered while it loads
+        ("state", 1),                          # read before the transition shows
+        ("state", 10),                         # TRANSITION_STATE_CONFIGURING
+        ("state", 2), ("change", True), ("state", 3)])
+    bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    assert sent == [1, 3]
+
+
+def test_finalized_or_refused_or_exited_is_a_failed_start(bridge_mod, monkeypatch):
+    obj, _ = _lifecycle(bridge_mod, monkeypatch, [("state", 4)])
+    with pytest.raises(RuntimeError, match="finalized"):
+        bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    obj, _ = _lifecycle(bridge_mod, monkeypatch, [("state", 1), ("change", False)])
+    with pytest.raises(RuntimeError, match="refused"):
+        bridge_mod.Bridge._activate_slam(obj, lambda: True)
+    obj, _ = _lifecycle(bridge_mod, monkeypatch, [])
+    with pytest.raises(RuntimeError, match="exited"):
+        bridge_mod.Bridge._activate_slam(obj, lambda: False)
+
+
+def test_a_timed_out_call_is_removed_from_the_client(bridge_mod):
+    """Review of d1db0f8df: a timed-out request is dropped from the client."""
+    removed = []
+
+    class _Future:
+        def add_done_callback(self, cb):
+            pass
+
+        def cancel(self):
+            removed.append("cancel")
+
+    fut = _Future()
+    cli = types.SimpleNamespace(wait_for_service=lambda timeout_sec: True,
+                                call_async=lambda req: fut,
+                                remove_pending_request=lambda f: removed.append(f))
+    assert bridge_mod.Bridge._call(None, cli, object(), 0.01) is None
+    assert removed == [fut, "cancel"]
+
+
+def test_slam_mode_is_published_only_once_active():
+    """Review of d1db0f8df: /health's slam.mode stays None while `on_started`
+    is still bringing the node up."""
+    seen = []
+    procs = []
+    holder = {}
+
+    def hook(alive):
+        seen.append(holder["sp"].mode)
+    sp = slam_process.SlamProcess("/x/lib", "/p/slam.yaml",
+                                  spawn=lambda argv, **kw: procs.append(_Proc(argv)) or procs[-1],
+                                  on_started=hook)
+    holder["sp"] = sp
+    sp.start("localisation", "/maps/m/v1/graph", (0, 0, 0))
+    assert seen == [None] and sp.mode == "localisation"
+
+
+def test_the_bridge_refuses_an_unknown_ros_distro(monkeypatch):
+    """Review of d1db0f8df: only humble and jazzy; empty is not Humble."""
+    text = open(os.path.join(ROOT, "service/slam/src/picar_bridge/picar_bridge/bridge.py")).read()
+    assert 'if ROS_DISTRO not in ("humble", "jazzy"):' in text and 'STAMPED = ROS_DISTRO == "jazzy"' in text
+    launch = open(os.path.join(ROOT, "service/slam/src/picar_bringup/launch/picar.launch.py")).read()
+    assert 'if ROS_DISTRO not in ("humble", "jazzy"):' in launch and 'JAZZY = ROS_DISTRO == "jazzy"' in launch

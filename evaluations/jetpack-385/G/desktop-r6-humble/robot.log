@@ -1,0 +1,81 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13008}
+1797686371.294 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=d1db0f8df executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797686372.465 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797686374.353 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797686377.465 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.07s
+1797686379.581 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.11s
+1797686381.647 INFO ros_drive mission=- verb target=0.3000 final=0.2971 in 2.06s
+1797686383.768 INFO ros_drive mission=- verb target=0.3000 final=0.2977 in 2.12s
+1797686385.892 INFO ros_drive mission=- verb target=0.3000 final=0.2982 in 2.12s
+1797686387.965 INFO ros_drive mission=- verb target=0.3000 final=0.2973 in 2.07s
+1797686390.031 INFO ros_drive mission=- verb target=0.3000 final=0.2971 in 2.06s
+1797686392.152 INFO ros_drive mission=- verb target=0.3000 final=0.2989 in 2.12s
+1797686394.323 INFO ros_drive mission=- verb target=0.3000 final=0.2986 in 2.17s
+1797686396.340 INFO ros_drive mission=- verb target=0.3000 final=0.2962 in 2.01s
+1797686398.417 INFO ros_drive mission=- verb target=0.3000 final=0.2979 in 2.07s
+1797686400.534 INFO ros_drive mission=- verb target=0.3000 final=0.2980 in 2.11s
+1797686402.660 INFO ros_drive mission=- verb target=0.3000 final=0.2983 in 2.12s
+1797686405.760 INFO ros_drive mission=- verb target=-1.5708 final=-1.5622 in 3.10s
+1797686409.113 INFO ros_drive mission=- verb target=-1.5708 final=-1.5674 in 3.35s
+1797686411.231 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.11s
+1797686413.299 INFO ros_drive mission=- verb target=0.3000 final=0.2972 in 2.06s
+1797686415.421 INFO ros_drive mission=- verb target=0.3000 final=0.2979 in 2.12s
+1797686417.539 INFO ros_drive mission=- verb target=0.3000 final=0.2979 in 2.11s
+1797686419.663 INFO ros_drive mission=- verb target=0.3000 final=0.2985 in 2.12s
+1797686421.779 INFO ros_drive mission=- verb target=0.3000 final=0.2985 in 2.11s
+1797686424.929 INFO ros_drive mission=- verb target=1.5708 final=1.5686 in 3.15s
+1797686427.001 INFO ros_drive mission=- verb target=0.3000 final=0.2977 in 2.07s
+1797686429.171 INFO ros_drive mission=- verb target=0.3000 final=0.2986 in 2.17s
+1797686431.239 INFO ros_drive mission=- verb target=0.3000 final=0.2975 in 2.06s
+1797686433.368 INFO ros_drive mission=- verb target=0.3000 final=0.2985 in 2.13s
+1797686435.437 INFO ros_drive mission=- verb target=0.3000 final=0.2972 in 2.07s
+1797686437.563 INFO ros_drive mission=- verb target=0.3000 final=0.2986 in 2.12s
+1797686440.727 INFO ros_drive mission=- verb target=-1.5708 final=-1.5663 in 3.16s
+1797686442.794 INFO ros_drive mission=- verb target=0.3000 final=0.2974 in 2.06s
+1797686444.914 INFO ros_drive mission=- verb target=0.3000 final=0.2981 in 2.12s
+1797686447.035 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.12s
+1797686449.152 INFO ros_drive mission=- verb target=0.3000 final=0.2990 in 2.11s
+1797686451.276 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.12s
+1797686453.347 INFO ros_drive mission=- verb target=0.3000 final=0.2970 in 2.07s
+1797686456.551 INFO ros_drive mission=- verb target=-1.5708 final=-1.5669 in 3.20s
+1797686460.011 INFO ros_drive mission=- verb target=-1.5708 final=-1.5674 in 3.46s
+1797686462.132 INFO ros_drive mission=- verb target=0.3000 final=0.2981 in 2.12s
+1797686464.195 INFO ros_drive mission=- verb target=0.3000 final=0.2972 in 2.06s
+1797686466.369 INFO ros_drive mission=- verb target=0.3000 final=0.2987 in 2.17s
+1797686468.547 INFO ros_drive mission=- verb target=0.3000 final=0.2990 in 2.17s
+1797686470.675 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.12s
+1797686472.795 INFO ros_drive mission=- verb target=0.3000 final=0.2982 in 2.12s
+1797686474.867 INFO ros_drive mission=- verb target=0.3000 final=0.2970 in 2.07s
+1797686476.983 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.11s
+1797686479.054 INFO ros_drive mission=- verb target=0.3000 final=0.2979 in 2.07s
+1797686481.221 INFO ros_drive mission=- verb target=0.3000 final=0.2984 in 2.16s
+1797686484.373 INFO ros_drive mission=- verb target=-1.5708 final=-1.5669 in 3.15s
+1797686487.526 INFO ros_drive mission=- verb target=-1.5708 final=-1.5674 in 3.15s
+1797686489.647 INFO ros_drive mission=- verb target=0.3000 final=0.2981 in 2.12s
+1797686491.772 INFO ros_drive mission=- verb target=0.3000 final=0.2978 in 2.12s
+1797686493.895 INFO ros_drive mission=- verb target=0.3000 final=0.2981 in 2.12s
+1797686496.023 INFO ros_drive mission=- verb target=0.3000 final=0.2976 in 2.12s
+1797686499.176 INFO ros_drive mission=- verb target=-1.5708 final=-1.5640 in 3.15s
+1797686501.242 INFO ros_drive mission=- verb target=0.3000 final=0.2974 in 2.06s
+1797686503.313 INFO ros_drive mission=- verb target=0.3000 final=0.2976 in 2.07s
+1797686505.385 INFO ros_drive mission=- verb target=0.3000 final=0.2969 in 2.07s
+1797686507.503 INFO ros_drive mission=- verb target=0.3000 final=0.2983 in 2.11s
+1797686509.619 INFO ros_drive mission=- verb target=0.3000 final=0.2976 in 2.11s
+1797686511.684 INFO ros_drive mission=- verb target=0.3000 final=0.2971 in 2.06s
+1797686514.786 INFO ros_drive mission=- verb target=1.5708 final=1.5645 in 3.10s
+1797686516.908 INFO ros_drive mission=- verb target=0.3000 final=0.2981 in 2.12s
+1797686519.026 INFO ros_drive mission=- verb target=0.3000 final=0.2979 in 2.11s
+1797686521.093 INFO ros_drive mission=- verb target=0.3000 final=0.2973 in 2.06s
+1797686523.160 INFO ros_drive mission=- verb target=0.3000 final=0.2975 in 2.06s
+1797686525.278 INFO ros_drive mission=- verb target=0.3000 final=0.2980 in 2.12s
+1797686527.348 INFO ros_drive mission=- verb target=0.3000 final=0.2970 in 2.07s
+1797686529.523 INFO ros_drive mission=- verb target=0.3000 final=0.2986 in 2.17s
+1797686531.587 INFO ros_drive mission=- verb target=0.3000 final=0.2975 in 2.06s
+1797686534.742 INFO ros_drive mission=- verb target=-1.5708 final=-1.5669 in 3.15s
+1797686537.944 INFO ros_drive mission=- verb target=-1.5708 final=-1.5703 in 3.20s
+1797686693.002 INFO ros_drive mission=- verb target=0.2618 final=0.2561 in 1.81s
+1797686693.179 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797686693.179 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797686693.179 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797686693.281 INFO server mission=- shutdown: the wheels commanded to stop
+1797686694.319 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

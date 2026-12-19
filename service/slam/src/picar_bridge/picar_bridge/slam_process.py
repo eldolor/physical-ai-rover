@@ -58,7 +58,8 @@ class SlamProcess:
         # 3.385.G: called after each spawn, outside the lock, with a callable
         # that says whether that process still runs. On Jazzy the bridge
         # configures and activates the lifecycle node here; if it raises,
-        # the process is stopped and the error passed on.
+        # the process is stopped and the error passed on. `mode` stays None
+        # until it returns, so /health never shows a node not yet active.
         self._on_started = on_started
         self.params_file = params_file
         self._spawn = spawn
@@ -78,17 +79,21 @@ class SlamProcess:
             # dies otherwise ends the launch (on_exit=Shutdown), so the
             # container and this child with it.
             self.proc = self._spawn(argv)
-            self.mode = mode
             self.starts += 1
             proc = self.proc
-        if self._on_started is not None:
-            try:
-                self._on_started(lambda: proc.poll() is None)
-            except BaseException:
-                with self._lock:
-                    if self.proc is proc:
-                        self._stop_locked()
-                raise
+            if self._on_started is None:
+                self.mode = mode
+                return
+        try:
+            self._on_started(lambda: proc.poll() is None)
+        except BaseException:
+            with self._lock:
+                if self.proc is proc:
+                    self._stop_locked()
+            raise
+        with self._lock:
+            if self.proc is proc:
+                self.mode = mode
 
     def stop(self) -> None:
         with self._lock:
