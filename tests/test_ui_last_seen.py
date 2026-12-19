@@ -15,6 +15,7 @@ import io
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -130,11 +131,15 @@ def _open(browser, twin_server, brain, *, ask="real", engineer=False, parse="rea
 
     page.route("**/brain-stub/**", stub)
     robot = []
-    # A move reaching the robot. 3.364 E6's read-only probe (GET /world/goal,
-    # which picks the policy a Find starts under) is not one.
+    # A move reaching the robot. 3.364 E6's read-only probe, exactly
+    # GET /world/goal on the robot server (it picks the policy a Find starts
+    # under), is not one. The method stays in the match: a POST to the same
+    # path is a nav2 goal, a move.
+    def probe(r):
+        return r.method == "GET" and urlparse(r.url).path == "/world/goal"
     page.on("request", lambda r: robot.append(r.url) if "/brain-stub" not in r.url
             and any(p in r.url for p in ("/action", "/stop", "/wheels", "/world/goal"))
-            and not (r.method == "GET" and "/world/goal" in r.url) else None)
+            and not probe(r) else None)
     calls["robot"] = robot
     page.click("#btn-settings")
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")

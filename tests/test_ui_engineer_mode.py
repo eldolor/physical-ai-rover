@@ -7,7 +7,9 @@ applies live.
   `.op-only` wording beside it.
 * Settings' switch reads "Engineer mode"; flipped, with no reload, every
   `.eng-only` element is shown again unless the page's own script hides it
-  (its inline display, which still decides inside Engineer mode), with the
+  (its inline display, which still decides inside Engineer mode, or the
+  `hidden` attribute on `#board-health`, 3.366.D's card that waits for the
+  brain's readings), with the
   wording the page had before Stage 2A; the voiced texts the script writes
   switch too. Flipped back, the plain view returns. The choice is saved
   under the old key, so nobody's setting changed.
@@ -27,8 +29,8 @@ from tests.test_ui import (TIERED_BRAIN_HEALTH, _json, browser, open_twin,  # no
                            tiered_status, twin_server)
 
 # Elements the operator view hides, and whether the page's script may also
-# hide them (an inline display:none it toggles) -- those are judged by their
-# script, not by Engineer mode.
+# hide them (an inline display:none it toggles, or the `hidden` attribute on
+# #board-health) -- those are judged by their script, not by Engineer mode.
 STATE_JS = r"""() => {
   const out = [];
   document.querySelectorAll('.eng-only, .op-only').forEach(el => {
@@ -36,9 +38,11 @@ STATE_JS = r"""() => {
     out.push({cls: el.classList.contains('eng-only') ? 'eng' : 'op',
               id: el.id || el.className,
               // Hidden by the code for its state, not by the mode: an inline
-              // display:none, or the `hidden` attribute (3.366.D's Board
-              // health card stays hidden until the brain has readings).
-              inlineHidden: el.style.display === 'none' || el.hidden,
+              // display:none, or the `hidden` attribute on #board-health only
+              // (3.366.D: the card stays hidden until the brain answers
+              // GET /brain/metrics with readings, and this rig has none).
+              inlineHidden: el.style.display === 'none'
+                            || (el.id === 'board-health' && el.hidden),
               display: getComputedStyle(el).display, parentShown});
   });
   return out;

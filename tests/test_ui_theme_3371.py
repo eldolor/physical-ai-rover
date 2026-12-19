@@ -49,6 +49,8 @@ def test_the_twin_s_theme_control_overrides_the_system_and_is_kept(browser, twin
     colours = page.evaluate("[...document.querySelectorAll('meta[name=theme-color]')].map(m => m.content.toUpperCase())")
     assert colours and set(colours) == {LIGHT_BG}             # the browser's bar too
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    # 3.132's 44 px target (3.385.H: it was 32 px tall).
+    assert page.locator("#theme-toggle").bounding_box()["height"] >= 44
     if SHOTS:
         page.wait_for_timeout(800)                         # transitions and the tab's fade
         page.screenshot(path=os.path.join(SHOTS, "twin-3.371-light-390.png"))
