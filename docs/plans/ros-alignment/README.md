@@ -391,6 +391,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
 | [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 | [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
+| [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 <!-- /sections -->
 
 ## By category
@@ -581,6 +582,7 @@ board --category <name>` lists one category's open steps.
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
+| [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
