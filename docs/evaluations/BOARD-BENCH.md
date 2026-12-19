@@ -155,6 +155,9 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | 2026-12-18 | `43195644e` (branch, the fixed G1 tests), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G1: 20/20 runs 33 passed) | -- | -- | 0 / 14,698 | -- | -- | -- | -- | -- | -- | -- | -- |
 | 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G4 and R5/R6: R5 3/3 laps, R6 6/6 twice) | -- | -- | 0 / 39,913 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
 | 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G3: **G3.1 FAILED**, the mission still running 26.7 s after the kill, bar 3.0 s; series stopped) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image `plan-3.385-jazzy` (3.385.G G2: 32 passed, 1 skipped by 3.370's list; 5,760 sweep runs, 0 under 18.0 cm, 0 touched) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G G1 20/20 runs 33 passed; G4; R5 3/3; R6 6/6 twice; G3 MET twice) | -- | -- | 0 / 55,636 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G headroom, VLM off) | -- | 120 | 0 / 10,892 | 28/28 | 4,300 | 0 | 52.7 °C | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
@@ -309,6 +312,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
 
 ## Runs
+
+### 2026-12-19, 3.385.G: E's criteria on the Jazzy image, JetPack 7.2.1, `0cda50523` (VALID; every criterion met)
+
+A checkout of `0cda50523` at `~/bench-385G/repo`, image `vision-picar-ros:plan-3.385-jazzy` (`1a8fd4c62c9f`, built on the board), the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back after each series, the VLM off, fork firmware, a fresh stack and container per run, 08:15 to 10:34 CST. G2: 32 passed, 1 skipped; sweep 0 of 5,760 under 18.0 cm, 0 touched. G1: 20/20 runs 33 passed; 0 late of 14,679. G4: 5/5 runs 18 passed, 421 to 600 s; 0 late of 26,880. R5: 3/3 laps; 0 late of 3,121. R6: 6/6 twice, worst 0.098 m, closest 0.360 m, 0.38 and 0.43 reversals per m, unreachable rejected by the planner at 0.6 s, tap 0.061 and 0.070 s, collision-monitor slows 8 and 8 (Humble: 4 and 4). G3: G3.1 2.193 and 1.587 s, G3.2 wheel motion 0.174 and 0.180 s, G3.3 and G3.4 met. Headroom: 0 late of 10,892 in 600 s, MemAvailable minimum 4,300 MB, 0 OOM, 52.7 °C, nav2 28/28, perception p90 120 ms. A saved-map reload matched (agreement 0.881); slam_toolbox configure to active 0.104 s on that small graph. Plan: 3.385.G record. Logs: `evaluations/jetpack-385/G/board-*`.
 
 ### 2026-12-19, headroom with the local VLM on the retry's engines, under the full load (3.385.D's condition; VALID; condition NOT MET on memory)
 

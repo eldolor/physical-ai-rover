@@ -1,0 +1,29 @@
+10:22:14 hallway, north: succeeded 0.09 m
+10:22:30 kitchen, through its door: succeeded 0.10 m
+10:22:55 hallway, south: succeeded 0.09 m
+10:23:11 bedroom, through its door: succeeded 0.09 m
+10:23:38 study, across the hallway: succeeded 0.10 m
+10:24:11 back to the start: succeeded 0.09 m
+10:24:29 hallway, north: succeeded 0.10 m
+10:24:45 kitchen, through its door: succeeded 0.10 m
+10:25:10 hallway, south: succeeded 0.09 m
+10:25:26 bedroom, through its door: succeeded 0.09 m
+10:25:53 study, across the hallway: succeeded 0.09 m
+10:26:26 back to the start: succeeded 0.09 m
+10:26:44 hallway, north: succeeded 0.09 m
+10:27:01 kitchen, through its door: succeeded 0.10 m
+10:27:25 hallway, south: succeeded 0.09 m
+10:27:41 bedroom, through its door: succeeded 0.09 m
+10:28:09 study, across the hallway: succeeded 0.10 m
+10:28:41 back to the start: succeeded 0.10 m
+10:28:59 hallway, north: succeeded 0.09 m
+10:29:15 kitchen, through its door: succeeded 0.10 m
+10:29:40 hallway, south: succeeded 0.09 m
+10:29:56 bedroom, through its door: succeeded 0.09 m
+10:30:24 study, across the hallway: succeeded 0.10 m
+10:30:56 back to the start: succeeded 0.09 m
+10:31:14 hallway, north: succeeded 0.09 m
+10:31:31 kitchen, through its door: succeeded 0.10 m
+10:31:55 hallway, south: succeeded 0.10 m
+10:32:11 bedroom, through its door: succeeded 0.09 m
+goals 28/28 succeeded

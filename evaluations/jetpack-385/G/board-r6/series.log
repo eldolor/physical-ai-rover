@@ -1,0 +1,5 @@
+== series 2026-12-19T10:05:20-06:00 rev 0cda50523 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house scaled_house firmware fork runs 2: -m tests.demo_nav_goals
+run 1 10:10:38 304 s rc=0: robot/safety.py refusals by reason {}
+run 2 10:15:56 304 s rc=0: robot/safety.py refusals by reason {}
+== series end 2026-12-19T10:15:56-06:00
+== torn down 10:16:02; desktop active; stack active ngrok active vlm inactive
