@@ -288,8 +288,9 @@ def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
     if refused[1] == "advance":
         assert "web route" in refused[2]
     assert robot._cmd == (0.0, 0.0)
-    # A NEW speed asked of the dead route is refused, whichever path came first.
-    with pytest.raises(WheelFeedbackLost):
+    # A NEW speed asked of the dead route is refused, whichever path came first,
+    # and the refusal names the route (review: the reader's path says nothing).
+    with pytest.raises(WheelFeedbackLost, match="web route"):
         robot.set_wheel_velocity(SPEED, SPEED)
     assert robot.feedback_status()["command"]["refused"] >= 1
     assert robot.stop() == {"action": "stop"}
@@ -299,12 +300,17 @@ def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
     assert _wait(lambda: board.heartbeat_stopped, timeout=0.5, step=0.002)
     assert board.setpoint == [0.0, 0.0]
     last_delivered = face.wheel_commands()[-1][0]
-    assert last_delivered - cut < COMMAND_TIMEOUT_S, "a command was delivered after the cut"
+    # Only the request already in flight at the cut may land after it.
+    assert last_delivered - cut < COMMAND_TIMEOUT_S, \
+        f"a command landed {last_delivered - cut:.3f} s after the cut"
+    # After the last delivery, not after `cut`: `refuse()` may return late on a
+    # loaded host, after the heartbeat already fired (review).
     beat = [t for _, t, sp, why in board.setpoint_history()
-            if why == "heartbeat" and t > cut]
+            if why == "heartbeat" and t >= last_delivered]
     assert beat, "the board's heartbeat never stopped the wheels"
     assert beat[0] - last_delivered < (HEARTBEAT_MS + 2 * BOARD_LOOP_S * 1000) / 1000, \
         f"the heartbeat was late: {beat[0] - last_delivered:.3f} s"
+
 
 def test_a_route_that_comes_back_drives_again(car):
     robot, board, face, _ = car
