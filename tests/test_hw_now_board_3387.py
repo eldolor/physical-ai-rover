@@ -158,3 +158,37 @@ def test_main_runs_the_poster_beside_the_rows(tmp_path, monkeypatch):
     time.sleep(0.2)
     assert posted and posted[0][0] == "https://x.example/metrics/hw-now"
     assert posted[0][1]["schema"] == 1
+
+
+def test_a_mission_id_too_long_for_the_route_is_left_out():
+    row = {**_row(), "mission": {"mission_id": "m" * 161}}
+    assert hm.snapshot(row)["mission_id"] is None
+    row["mission"]["mission_id"] = "m" * 160
+    assert hm.snapshot(row)["mission_id"] == "m" * 160
+    hrr.HwNow.model_validate(hm.snapshot(row))
+
+
+def test_now_every_refuses_nan_and_negatives(tmp_path):
+    for bad in ("nan", "-1"):
+        with pytest.raises(SystemExit):
+            hm.main(["--dir", str(tmp_path), "--now-every", bad, "--count", "1"])
+
+
+def test_each_outage_is_logged_once_at_its_start():
+    clock, logs, fail = Clock(), [], {"on": True}
+
+    def send(body):
+        if fail["on"]:
+            raise OSError("down")
+    p = hm.NowPoster(send, 30.0, clock, log=logs.append)
+    p.offer(_row())
+    for k in range(5):                            # an outage of 5
+        clock.t += 30
+        p.tick()
+    fail["on"] = False
+    clock.t += 30
+    p.tick()                                      # back
+    fail["on"] = True
+    clock.t += 30
+    p.tick()                                      # a second outage
+    assert len(logs) == 2 and "(1 in a row)" in logs[1]

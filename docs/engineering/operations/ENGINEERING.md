@@ -444,7 +444,7 @@ reference to the newest row and never blocks. Its own thread
 (`hw-metrics-now`, apart from the outbox's) calls `tick` every 0.1-1 s: the
 first post goes a full period after the first row, then a period after each
 attempt, sent or not. One try, a 10 s timeout, no outbox: a failed snapshot
-is dropped and logged on the first failure and every 120th. A real row with
+is dropped and logged at the first failure of an outage and every 120th in a row. A real row with
 the full stack added makes 998 bytes (2026-12-20, the fixture; bar 2 KB).
 `tests/test_hw_now_board_3387.py`.
 

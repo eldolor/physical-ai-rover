@@ -102,7 +102,8 @@ def snapshot(row: dict) -> dict:
     mid = mission.get("mission_id")
     return {"schema": 1, "wall": row.get("wall"), "uptime_s": row.get("uptime_s"),
             "boot_id": row.get("boot_id") if isinstance(row.get("boot_id"), str) else None,
-            "mission_id": mid if isinstance(mid, str) else None,
+            # The route takes 160 characters; a longer id would cost the whole snapshot.
+            "mission_id": mid if isinstance(mid, str) and len(mid) <= 160 else None,
             "metrics": {k: [v, u] for k, (v, u) in sorted(metrics_of(row).items())
                         if k.startswith(NOW_FAMILIES)}}
 
@@ -134,6 +135,7 @@ class NowPoster:
         self._row: Optional[dict] = None
         self._due: Optional[float] = None
         self.sent = self.failed = 0
+        self._in_a_row = 0                        # failures since the last post that went
 
     def offer(self, row: dict) -> None:
         self._row = row                           # one reference: atomic under the GIL
@@ -149,10 +151,14 @@ class NowPoster:
         try:
             self.send(snapshot(row))
             self.sent += 1
+            self._in_a_row = 0
         except Exception as e:                    # noqa: BLE001 -- dropped; said now and then
             self.failed += 1
-            if self.failed == 1 or self.failed % 120 == 0:
-                self.log(f"hw_metrics: snapshot not sent ({self.failed} so far): "
+            self._in_a_row += 1
+            # The first of each outage, then every 120th (an hour at 30 s):
+            # counted in a row, so a second outage is said too (review of B).
+            if self._in_a_row == 1 or self._in_a_row % 120 == 0:
+                self.log(f"hw_metrics: snapshot not sent ({self._in_a_row} in a row): "
                          f"{type(e).__name__}: {e}"[:300])
         return True
 
@@ -744,7 +750,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if not a.interval > 0 or not a.cap_mb > 0:
         ap.error("--interval and --cap-mb must be positive")
-    if a.now_every < 0:
+    if not a.now_every >= 0:                      # NaN too
         ap.error("--now-every must be 0 or more")
 
     board = Board(a.root)
@@ -858,6 +864,7 @@ def main(argv=None) -> int:
             if a.count and n >= a.count:
                 break
     finally:
+        stop["now"] = True                        # the snapshot thread too (review of 3.387.B)
         writer.close()
         writer.wait(3)
         if rollups is not None:
