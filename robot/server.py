@@ -1204,15 +1204,21 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         be sent or followed through it, and refusing every autonomous
         command on a read error would turn an outage into a lockout.
         """
+        return read_goal()[1]
+
+    def read_goal():
+        """`goal_in_progress()` with whether the bridge answered:
+        (readable, goal or None). 3.335.C: a person's `/wheels` stream asks
+        again after a read that failed, never after one that said "none"."""
         if not hasattr(world_model, "get_goal"):
-            return None
+            return True, None
         try:
             goal = (world_model.get_goal() or {}).get("goal")
-        except Exception:  # noqa: BLE001 -- an unreadable bridge, see above
-            return None
+        except Exception:  # noqa: BLE001 -- an unreadable bridge, see goal_in_progress
+            return False, None
         if goal and goal.get("state") in ("pending", "active"):
-            return goal
-        return None
+            return True, goal
+        return True, None
 
     # Serialises everything that moves the robot: /action and /wheels run on
     # the threadpool, the wheel loop on the event loop, and MockRobot is not
@@ -2901,65 +2907,51 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return gen
 
     # 3.335.C: a person's `/wheels` streams (3.219's held press, the
-    # joystick), keyed by driver: when the goal was last checked for it, and
-    # the goal-ending stops and goal generation then. `busy`: a check is out.
+    # joystick), keyed by driver: when the goal was last checked for it, the
+    # goal-ending stops and goal generation then, and whether that read failed.
     person_wheels: dict = {}
-    person_check = {"busy": False}
     PERSON_WHEELS_FORGET_S = 60.0
 
     def person_wheels_take_over(driver: str, now: float) -> None:
         """3.335.C: 3.97 for `/wheels`. A person's non-zero wheel command
         ends a nav2 goal, as their verb does, so nav2 never drives on once
-        they let go. Called before arbitration, as `/action` calls
-        `begin_goal_end()`, so a press the safety layer then refuses still
-        counts.
+        they let go. Called in the request, before arbitration, as `/action`
+        calls `begin_goal_end()`: a press the safety layer then refuses still
+        counts, and its count lands before the person's next command reads
+        `stops` (3.97's ordering; review 2 found that a count made later, off
+        the request, could refuse their own next verb as overtaken).
 
-        Not on every post: `begin_goal_end()` reads the bridge, and a held
-        press re-posts every 250 ms (the joystick up to 10 a second). A check
-        is due on the person's first non-zero post, after a zero from them,
-        once a `watchdog_timeout_s` has passed since the last check (a bridge
-        read that failed answers "no goal", so a long stream checks again),
-        and after a goal-ending stop or an accepted goal (`stops`, `gen`): a
-        goal sent mid-stream is ended by the person's next non-zero post, as a
-        verb after a tap ends the tap's goal.
-
-        The check runs on its own thread, at most one at a time: under
-        `drive: direct` the bridge is read with no `ros_up` skip, and a hung
-        bridge would hold the drive post (and the release's zero queued
-        behind it in the twin) for the client's timeout. Nothing in the post
-        waits on it: `begin_goal_end()` neither stops the robot nor moves
-        `robot.stop_count`, and while the person holds the robot nav2's posts
-        are refused by arbitration."""
+        Not on every post: the goal read is a bridge request, and a held
+        press re-posts every 250 ms (the joystick up to 10 a second). A read
+        is due on a driver's first non-zero post, after a zero from them,
+        after a goal-ending stop or an accepted goal (`stops`, `gen`: a goal
+        the person sends mid-stream is ended by their next non-zero post, as
+        a verb after a tap ends the tap's goal), and, once a
+        `watchdog_timeout_s` has passed, after a read that FAILED (an
+        unreadable bridge answers "no goal"; review 1). A world with no
+        goals is never read. Like `/action`'s, the read is in the request:
+        under `drive: direct` a hung bridge holds the stream's first post for
+        the client's timeout (the watchdog stops the wheels meanwhile), and
+        a failed read's retry one post a second."""
+        if not hasattr(world_model, "cancel_goal"):
+            return
         with goal_gen_lock:
             mark = (goal_stop["stops"], goal_stop["gen"])
             last = person_wheels.get(driver)
-            due = (last is None or now - last["checked_at"] > watchdog_timeout
-                   or last["mark"] != mark)
-            if not due or person_check["busy"]:
-                return          # busy: a check is out (a slow bridge); the next post asks again
-            person_check["busy"] = True
+        due = (last is None or last["mark"] != mark
+               or (last["unread"] and now - last["checked_at"] > watchdog_timeout))
+        if not due:
+            return
+        readable, goal = read_goal()
+        if goal is not None:
+            begin_goal_end(now)
+        with goal_gen_lock:
             for d in [d for d, e in person_wheels.items()
                       if now - e["checked_at"] > PERSON_WHEELS_FORGET_S]:
                 del person_wheels[d]
-            person_wheels[driver] = {"checked_at": now, "mark": mark}
-
-        def check():
-            counted = None
-            try:
-                counted = begin_goal_end(time.monotonic())
-            except Exception:  # noqa: BLE001 -- an unreadable bridge: checked again in a second
-                logger.exception("a person's wheels: could not read the nav2 goal")
-            finally:
-                with goal_gen_lock:
-                    person_check["busy"] = False
-                    entry = person_wheels.get(driver)
-                    own = (mark[0] + 1, mark[1] + 1)
-                    if (counted is not None and entry is not None and entry["mark"] == mark
-                            and (goal_stop["stops"], goal_stop["gen"]) == own):
-                        # Its own count is no new goal. Anything else since
-                        # (a goal accepted, a Stop) is left to the next post.
-                        entry["mark"] = own
-        threading.Thread(target=check, daemon=True, name="person-wheels-goal").start()
+            # Read after its own count, if it started a goal end.
+            person_wheels[driver] = {"checked_at": now, "unread": not readable,
+                                     "mark": (goal_stop["stops"], goal_stop["gen"])}
 
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):

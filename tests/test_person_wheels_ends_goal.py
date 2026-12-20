@@ -132,24 +132,24 @@ def test_a_refused_press_still_ends_the_goal(served, monkeypatch):
     assert _wait(lambda: bridge.goal is None), "a refused press left the goal running"
 
 
-def test_a_stream_reads_the_goal_about_once_a_second(served):
+def test_a_stream_reads_the_goal_once(served):
     """The goal read is a bridge request: a held press re-posts every
-    250 ms (the joystick up to 10 a second), so a stream reads it at its
-    start and then at most once a `watchdog_timeout_s` (1.0 s), not on each
-    post. No goal is running, so no ending loop reads it either."""
+    250 ms (the joystick up to 10 a second), so a stream on a bridge that
+    answers reads it at its start and never again, however long it lasts.
+    No goal is running, so no ending loop reads it either."""
     client, bridge, nav2_tick, wheel_speeds = served
     before = bridge.goal_reads
     t0 = time.monotonic()
-    for i in range(20):
+    for i in range(8):
         speed = 2.0 + 0.05 * i                                     # a joystick's changing command
         r = client.post("/wheels", json={"left_rad_s": speed, "right_rad_s": speed},
                         headers={"x-driver": "twin-dpad"}).json()
         assert r.get("executed"), r
+        time.sleep(0.25)
     elapsed = time.monotonic() - t0
-    time.sleep(0.2)                                                # the last check's thread
     reads = bridge.goal_reads - before
-    print(f"\n[3.335.C bar 5] 20 posts in {elapsed:.2f} s: {reads} goal reads")
-    assert reads <= 1 + int(elapsed / 1.0), f"{reads} goal reads for one stream"
+    print(f"\n[3.335.C bar 5] 8 posts over {elapsed:.2f} s: {reads} goal read(s)")
+    assert reads == 1, f"{reads} goal reads for one stream"
 
 
 def test_a_failed_first_read_is_tried_again_within_the_stream(served):
@@ -180,22 +180,21 @@ def test_a_goal_accepted_mid_stream_is_ended_by_the_next_post(served):
     assert _wait(lambda: bridge.goal is None), "a goal sent mid-stream outlived the next post"
 
 
-def test_a_hung_bridge_never_holds_a_drive_post(served):
-    """Review (Thermos): under `drive: direct` the goal read has no
-    `ros_up` skip, so it runs off the post: a slow bridge must not hold the
-    person's drive post (and the twin's release zero queued behind it)."""
+def test_a_slow_bridge_holds_only_the_streams_first_post(served):
+    """Review 2: the read stays in the request, as `/action`'s does (a count
+    made off the request could refuse the person's own next verb). On a slow
+    bridge the stream's first post waits for it; the rest do not."""
     client, bridge, nav2_tick, wheel_speeds = served
-    bridge.read_delay_s = 1.5
-    t0 = time.monotonic()
-    r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
-    took = time.monotonic() - t0
-    print(f"\n[3.335.C review] drive post with a 1.5 s bridge: {took * 1000:.0f} ms")
-    assert r.get("executed"), r
-    assert took < 0.5, took
-    t0 = time.monotonic()
-    client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})
-    assert time.monotonic() - t0 < 0.5
-    time.sleep(1.6)                                                # let the check's thread finish
+    bridge.read_delay_s = 0.4
+    took = []
+    for _ in range(5):
+        t0 = time.monotonic()
+        r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
+        took.append(time.monotonic() - t0)
+        assert r.get("executed"), r
+    print(f"\n[3.335.C review] posts on a 0.4 s bridge: {[round(t * 1000) for t in took]} ms")
+    assert took[0] >= 0.35, took                                   # the read is in the request
+    assert max(took[1:]) < 0.2, took
 
 
 def test_a_new_stream_after_a_release_reads_again(served):

@@ -692,27 +692,24 @@ since 3.219's held press). `set_wheels` (not under `drive: ros`, where a
 person's `/wheels` is refused `not_the_actuator`) calls
 `person_wheels_take_over()` for a person's non-zero command, after the
 battery ladder's refusal and before arbitration, as `do_action` calls
-`begin_goal_end()`: a command the safety layer then refuses still counts.
-Not on every post, because the goal read is a bridge request and a held
-press re-posts every 250 ms (the joystick up to 10 a second).
-`person_wheels[driver]` keeps when the goal was last checked and
-`(goal_stop["stops"], goal_stop["gen"])` then. A check is due on a
-driver's first non-zero post, after a zero from them (which drops the
-entry), once `watchdog_timeout_s` has passed since the last check (a
-failed bridge read answers "no goal", so a long stream checks again), and
-after a goal-ending stop or an accepted goal (both move `gen`): a goal the
-person sends mid-stream is ended by their next non-zero post, as a verb
-after a tap ends the tap's goal. The check runs `begin_goal_end()` on its
-own daemon thread (`person-wheels-goal`), at most one at a time
-(`person_check["busy"]`; a post that finds one out skips, and the next asks
-again): under `drive: direct` the read has no `ros_up` skip, and a hung
-bridge (a 2 s client timeout) would otherwise hold the drive post and the
-twin's release zero behind it. Nothing in the post needs it to finish:
-`begin_goal_end()` neither stops the robot nor moves `robot.stop_count`,
-and while a person holds the robot nav2's posts lose arbitration. The
-thread folds back only its own count (stops and gen each one up, nothing
-else since); entries unchecked for 60 s are pruned.
-`tests/test_person_wheels_ends_goal.py`.
+`begin_goal_end()`: in the request, so a command the safety layer then
+refuses still counts and the count lands before the person's next command
+reads `stops`. Not on every post, because the goal read is a bridge request
+and a held press re-posts every 250 ms (the joystick up to 10 a second).
+`person_wheels[driver]` keeps when the goal was last read,
+`(goal_stop["stops"], goal_stop["gen"])` after it, and whether the read
+failed (`read_goal()`, which `goal_in_progress()` now wraps, tells a failed
+read from "no goal"). A read is due on a driver's first non-zero post,
+after a zero from them (which drops the entry), after a goal-ending stop or
+an accepted goal (both move `gen`: a goal the person sends mid-stream is
+ended by their next non-zero post, as a verb after a tap ends the tap's
+goal), and, once `watchdog_timeout_s` has passed, after a read that failed.
+A world without `cancel_goal` is never read. A goal found starts
+`begin_goal_end()`; the mark is read after it, so its own count is not a new
+goal. As with `/action`, under `drive: direct` a hung bridge holds the
+stream's first post for the client's timeout (2 s; the watchdog stops the
+wheels meanwhile), and after a failed read one post a second. Entries
+unread for 60 s are pruned. `tests/test_person_wheels_ends_goal.py`.
 
 **Stop ends a nav2 goal** (handoff 2026-10-02 1b; completed after
 `docs-review/SPEC-REVIEW-3.md` V1-V2). `POST /stop` -- unless its
