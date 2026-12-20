@@ -31,6 +31,18 @@ PROGRESS_BACK_CM = 15.0
 
 # ---- criterion 3: the track ends where it should ---------------------------
 
+@pytest.fixture(scope="module", autouse=True)
+def _seen_floor_off():
+    """3.376.B: this file pins 3.224's retrace track on a body that casts no mast (its
+    scan sees through to the floor behind), so the seen floor is held off
+    here. It is judged on a body with the mast in its scan in
+    `tests/test_astern_lidar_376b.py`."""
+    from robot.retrace import RetraceTrack
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(RetraceTrack, "seen_on", False)
+        yield
+
+
 def _straight(track, cm, t0=0.0, heading=0.0, step_cm=1.0):
     s = 0.0
     t = t0

@@ -34,6 +34,23 @@ wall-clock gap over `GAP_S` between two samples would drop the track, which
 would be the harness's doing: every run counts its drops by reason
 (`track_drops`), and a result is read only with none (review).
 
+3.376.B (`python ... sweep.py <out.json> [runs] [workers] [arm]`, arm
+`today`, `C` or `B2`) adds two honesty fixes and its arms:
+* The mast's shadow: every beam from 134 to 180 degrees either side returns
+  the mast at its recorded median range (3.218's 40 scans; the partly hit
+  bins count as mast). Step A's body reported the box but its scan saw
+  everything astern.
+* The retrace track and the legs' budget run on simulated time
+  (`SafetyController.track_clock`, `legs_clock`), so the track's windows
+  mean simulated seconds; step A ran them on the wall clock.
+* `today`: 3.248.C held off in process (`RetraceTrack.seen_on` False; a
+  refusal with no room reads `astern_occluded`, as on dev). `C`: as built. `B2`: `today`
+  with nav2's round robin reordered so BackUp comes before Spin.
+* Each step that moves the body backwards keeps its own true gap, and a
+  contact is counted by kind (a lidar-plane solid, or a small thing below
+  the plane). In `C`, every 10th reverse probe maps the seen cells to the
+  world and counts any centre inside a cell the lidar's plane holds solid.
+
 Every reverse is logged: nav2's BackUp twists one by one and as episodes,
 explore's REVERSE verbs, each with the room the server read, the ground
 truth free travel straight back (`tests/footprint_sweep.py`'s `truth`,
@@ -71,6 +88,111 @@ TURN_WINDOW_S = 10.0
 TURN_BAR_DEG = 10.0
 FREE_BAR_CM = 20.0
 STALL_CLOSED_M = 0.05
+ARMS = ("today", "C", "B2")
+ROUND_ROBIN_B2 = ("clear", "backup", "spin", "wait")
+SEEN_CHECK_EVERY = 10     # C: every 10th reverse probe checks the seen cells
+FREE_C1_CM = 30.0         # B's criterion 1: the 10 cm travel plus the 20 cm bar
+SELFHITS = ROOT / "evaluations" / "lidar-self-box-3218" / "selfhits-20261126.json"
+
+
+def mast_bins() -> dict:
+    """3.218's recorded mast returns, bearing (whole degrees, -180..179) ->
+    median range in m: every bin from 134 to 180 degrees either side, the
+    partly hit ones included (they count as mast)."""
+    rec = json.loads(SELFHITS.read_text())["under_30cm"]
+    out = {}
+    for k, v in rec.items():
+        b = int(k)
+        if abs(b) >= 134 and abs(b) <= 180:
+            out[b] = v["median_cm"] / 100.0
+    # Any bin in the arc with no record (none today) is mast at the nearest's range.
+    for b in list(range(134, 180)) + list(range(-180, -133)):
+        if b not in out:
+            near = min(out, key=lambda k: min(abs(k - b), 360 - abs(k - b)))
+            out[b] = out[near]
+    return out
+
+
+def shadowed_rover_class():
+    """`tests/tight_home_sweep.py`'s Rover body with the mast in its scan."""
+    from tests.tight_home_sweep import rover_mock_class
+    base = rover_mock_class()
+    bins = mast_bins()
+
+    class ShadowedRover(base):
+        def get_scan(self, max_range_m=None):
+            scan = super().get_scan(max_range_m)
+            if not scan.get("usable"):
+                return scan
+            a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
+            ranges = list(scan["ranges_m"])
+            for i in range(len(ranges)):
+                b = int(round((a0 + i * inc + 180.0) % 360.0 - 180.0))
+                b = -180 if b == 180 else b
+                if b in bins:
+                    ranges[i] = bins[b]
+            return {**scan, "ranges_m": ranges}
+
+    return ShadowedRover
+
+
+def set_arm(arm, clock):
+    """Put the arm in place for this process: the clocks, and 3.248.C held
+    off for `today` and `B2`."""
+    from robot.retrace import RetraceTrack
+    from robot.safety import SafetyController
+    if arm not in ARMS:
+        raise ValueError(f"arm {arm!r}: one of {ARMS}")
+    SafetyController.track_clock = staticmethod(clock)
+    SafetyController.legs_clock = staticmethod(clock)
+    if arm != "C":
+        RetraceTrack.seen_on = False
+        SafetyController._retrace_driven = lambda self: False
+
+
+def kind_gaps(grid):
+    """True gaps in cm at the world's pose: (to walls and lidar-plane solids,
+    to things below the plane)."""
+    from sim import renderer
+    from tests.footprint_sweep import chassis, gap, square
+    A = chassis(grid.x, grid.y, grid.theta)
+    plane, low = math.inf, math.inf
+    lidar = grid.lidar_solid_cells
+    for cy in range(int(grid.y) - 3, int(grid.y) + 4):
+        for cx in range(int(grid.x) - 3, int(grid.x) + 4):
+            wall = renderer._cell_at(grid.layout, cx, cy) == "#"
+            if wall or (cx, cy) in lidar:
+                plane = min(plane, gap(A, square(cx, cy)) * CELL * 100)
+            elif (cx, cy) in grid.solid_cells:
+                low = min(low, gap(A, square(cx, cy)) * CELL * 100)
+    return plane, low
+
+
+def seen_violations(safety, grid) -> tuple:
+    """(cells checked, centres inside a lidar-plane solid or wall): the
+    server's seen cells mapped to the world through the track's newest pose
+    and the body's true pose now."""
+    from sim import renderer
+    track = safety._retrace
+    if track is None:
+        return 0, 0
+    pose = track.newest_pose()
+    if pose is None:
+        return 0, 0
+    _, px, py, h = pose
+    phi = grid.theta - math.radians(h)
+    c, s_ = math.cos(phi), math.sin(phi)
+    lidar = grid.lidar_solid_cells
+    n = bad = 0
+    for cx, cy in track.seen_cells(safety.track_clock()):
+        dx, dy = cx - px * 100.0, cy - py * 100.0
+        wx = grid.x + (c * dx - s_ * dy) / (CELL * 100)
+        wy = grid.y + (s_ * dx + c * dy) / (CELL * 100)
+        n += 1
+        i, j = math.floor(wx), math.floor(wy)
+        if renderer._cell_at(grid.layout, i, j) == "#" or (i, j) in lidar:
+            bad += 1
+    return n, bad
 
 
 def astern_tag(reason) -> bool:
@@ -86,6 +208,8 @@ def recovery_nav_class():
 
     class RecoveryNav(base):
         """VettedNav with nav2's recovery tree (module docstring)."""
+
+        round_robin = ROUND_ROBIN
 
         def __init__(self, robot, probe):
             super().__init__(robot, veto_rule="3.260.D")
@@ -153,7 +277,7 @@ def recovery_nav_class():
                 self._abort()
                 return
             self.outer += 1
-            self._start(ROUND_ROBIN[self.rr % len(ROUND_ROBIN)])
+            self._start(self.round_robin[self.rr % len(self.round_robin)])
             self.rr += 1
 
         def _abort(self):
@@ -186,7 +310,7 @@ def recovery_nav_class():
                     self._abort()
                     return
                 self.outer += 1
-                self._start(ROUND_ROBIN[self.rr % len(ROUND_ROBIN)])
+                self._start(self.round_robin[self.rr % len(self.round_robin)])
                 self.rr += 1
 
         def _end_backup(self, how):
@@ -330,20 +454,40 @@ def _quiet():
 
 
 def run_one(args):
+    """One run (`(seed, start[, arm])`). The arm's class patches are undone
+    afterwards, so a test process that runs one is left as it was."""
+    from robot.retrace import RetraceTrack
+    from robot.safety import SafetyController
+    saved = [(SafetyController, k, SafetyController.__dict__[k])
+             for k in ("track_clock", "legs_clock", "_retrace_driven")]
+    saved.append((RetraceTrack, "seen_on", RetraceTrack.__dict__["seen_on"]))
+    try:
+        return _run_one(args)
+    finally:
+        for cls, k, v in saved:
+            setattr(cls, k, v)
+
+
+def _run_one(args):
     from control.mission_runner import MissionRunner
     from robot.safety import SafetyViolation
     from sim.maps import build_world
     from sim.mock_world import MockWorld
     from tests.footprint_sweep import truth
-    from tests.tight_home_sweep import ServerBody, rover_mock_class
-    seed, (x, y, heading, target) = args
+    from tests.tight_home_sweep import ServerBody
+    seed, (x, y, heading, target) = args[:2]
+    arm = args[2] if len(args) > 2 else "today"
     grid = build_world(HOUSE)
     grid.x, grid.y = x, y
     grid.theta = math.radians(heading - 90)
-    robot = rover_mock_class()(grid, render=False, exact_verbs=True)
+    set_arm(arm, lambda: grid.sim_time)
+    robot = shadowed_rover_class()(grid, render=False, exact_verbs=True)
     headings = []                                   # (t, theta)
     state = {"metres": 0.0, "last": (grid.x, grid.y), "min_gap_cm": math.inf,
-             "drops": {}, "drops_seen": 0}
+             "drops": {}, "drops_seen": 0, "rev_min_gap_cm": math.inf,
+             "rev_steps": 0, "contacts": {"plane": 0, "low": 0},
+             "rev_contacts": {"plane": 0, "low": 0}, "probes": 0,
+             "seen_checked": 0, "seen_bad": 0}
 
     def turned_deg(window=TURN_WINDOW_S):
         t = grid.sim_time
@@ -357,11 +501,26 @@ def run_one(args):
 
     def probe():
         room, source = nav.safety.reverse_clearance()
-        return {"room_cm": None if room is None else round(room, 2), "source": source,
-                "true_free_cm": round(truth(grid, -1)[0], 1),
-                "turned_10s_deg": round(turned_deg(), 1)}
+        out = {"room_cm": None if room is None else round(room, 2), "source": source,
+               "true_free_cm": round(truth(grid, -1)[0], 1),
+               "turned_10s_deg": round(turned_deg(), 1)}
+        state["probes"] += 1
+        if arm == "today":
+            # B3's reach: a line-up turn the server could make for nav2's reverse.
+            try:
+                out["line_up_deg"] = nav.safety._line_up_turn(20.0)
+            except Exception:  # noqa: BLE001 -- a diagnosis
+                out["line_up_deg"] = None
+        if arm == "C" and state["probes"] % SEEN_CHECK_EVERY == 0:
+            n, bad = seen_violations(nav.safety, grid)
+            state["seen_checked"] += n
+            state["seen_bad"] += bad
+        return out
 
-    nav = recovery_nav_class()(robot, probe)
+    nav_cls = recovery_nav_class()
+    if arm == "B2":
+        nav_cls.round_robin = ROUND_ROBIN_B2
+    nav = nav_cls(robot, probe)
 
     def _count_drops():
         """The server's retrace track drops, by reason (review: a wall-clock
@@ -375,6 +534,7 @@ def run_one(args):
     step = robot.step
 
     def watched(dt):
+        th0 = grid.theta
         r = step(dt)
         nav.safety._retrace_sample()                # the server's 20 Hz wheel loop
         headings.append((grid.sim_time, grid.theta))
@@ -382,8 +542,20 @@ def run_one(args):
             del headings[:2000]
         lx, ly = state["last"]
         state["metres"] += math.hypot(grid.x - lx, grid.y - ly) * CELL
+        along = (grid.x - lx) * math.cos(th0) + (grid.y - ly) * math.sin(th0)
         state["last"] = (grid.x, grid.y)
-        state["min_gap_cm"] = min(state["min_gap_cm"], truth(grid)[1])
+        g = truth(grid)[1]
+        state["min_gap_cm"] = min(state["min_gap_cm"], g)
+        backwards = along * CELL * 100.0 < -1e-6
+        if backwards:
+            state["rev_steps"] += 1
+            state["rev_min_gap_cm"] = min(state["rev_min_gap_cm"], g)
+        if g <= 0.0:
+            plane, low = kind_gaps(grid)
+            kind = "plane" if plane <= low else "low"
+            state["contacts"][kind] += 1
+            if backwards:
+                state["rev_contacts"][kind] += 1
         _count_drops()
         return r
     robot.step = watched
@@ -426,7 +598,12 @@ def run_one(args):
     _count_drops()
     nav._close_goal("mission end")
     s = runner.status()
-    return {"seed": seed, "start": [x, y, heading], "target": target,
+    return {"seed": seed, "arm": arm, "start": [x, y, heading], "target": target,
+            "rev_steps": state["rev_steps"],
+            "rev_min_gap_cm": (round(state["rev_min_gap_cm"], 2)
+                               if math.isfinite(state["rev_min_gap_cm"]) else None),
+            "contact_steps": state["contacts"], "rev_contact_steps": state["rev_contacts"],
+            "seen_checked": state["seen_checked"], "seen_bad": state["seen_bad"],
             "outcome": s.get("outcome"), "end_reason": (s.get("end_reason") or "")[:120],
             "sim_s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
             "metres": round(state["metres"], 2),
@@ -492,7 +669,49 @@ def verdict(rows):
         "episodes_without_twists": sum(1 for r in rows for e in r["episodes"] if not e["twists"]),
         "track_drops": _count(k for r in rows for k, n in r["track_drops"].items() for _ in range(n)),
         "capped": sum(r["capped"] for r in rows),
+        **verdict_b(rows, eps, verbs),
     }
+
+
+def verdict_b(rows, eps, verbs):
+    """3.376.B's criteria 1-5 (the section file), for any arm."""
+    def share(n, d):
+        return round(n / d, 3) if d else None
+    if not rows or "arm" not in rows[0]:
+        return {}
+    free = [e for e in eps if e["true_free_cm"] >= FREE_C1_CM]
+    b1 = share(sum(e["moved_cm"] < 2.0 for e in free), len(free))
+    b2 = share(sum(1 for v in verbs if not v["executed"] and v.get("astern")), len(verbs))
+    rev_gaps = [r["rev_min_gap_cm"] for r in rows if r["rev_min_gap_cm"] is not None]
+    refused = [e for e in eps if e["refused"]]
+    return {
+        "arm": rows[0]["arm"],
+        "b1_free_ge_30cm_episodes": len(free),
+        "b1_under_2cm": sum(e["moved_cm"] < 2.0 for e in free), "b1_share": b1,
+        "b1_met": b1 is not None and b1 < 0.20,
+        "b1_moved_cm_median_free": (sorted(e["moved_cm"] for e in free)[len(free) // 2]
+                                    if free else None),
+        "b2_reverse_verbs": len(verbs),
+        "b2_refused_astern": sum(1 for v in verbs if not v["executed"] and v.get("astern")),
+        "b2_share": b2, "b2_met": b2 is not None and b2 < 0.25,
+        "b3_rev_steps": sum(r["rev_steps"] for r in rows),
+        "b3_rev_min_gap_cm": min(rev_gaps) if rev_gaps else None,
+        "b3_rev_contact_steps": _sum_kinds(r["rev_contact_steps"] for r in rows),
+        "b3_contact_steps": _sum_kinds(r["contact_steps"] for r in rows),
+        "b3_runs_with_contact": sum(sum(r["contact_steps"].values()) > 0 for r in rows),
+        "b4_seen_cells_checked": sum(r["seen_checked"] for r in rows),
+        "b4_seen_cells_bad": sum(r["seen_bad"] for r in rows),
+        "b3reach_refused_episodes": len(refused),
+        "b3reach_line_up_available": sum(1 for e in refused if e.get("line_up_deg") is not None),
+    }
+
+
+def _sum_kinds(dicts):
+    out = {"plane": 0, "low": 0}
+    for d in dicts:
+        for k, v in d.items():
+            out[k] = out.get(k, 0) + v
+    return out
 
 
 def _count(xs):
@@ -506,7 +725,10 @@ def main(argv):
     out = argv[1]
     runs = int(argv[2]) if len(argv) > 2 else RUNS
     workers = int(argv[3]) if len(argv) > 3 else 1
-    cases = list(enumerate(starts(runs)))
+    arm = argv[4] if len(argv) > 4 else "today"
+    if arm not in ARMS:
+        raise SystemExit(f"arm {arm!r}: one of {ARMS}")
+    cases = [(i, st, arm) for i, st in enumerate(starts(runs))]
     _quiet()
     if workers > 1:
         from multiprocessing import Pool

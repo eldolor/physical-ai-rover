@@ -339,6 +339,26 @@ swung a corner 3 cm outside floor the body had covered. The legs share one
 verb's time (7 s), so the brain's request still ends inside its 10 s; a
 later leg refused ends the escape with what was won. Nothing unseen
 becomes clear: each leg only chains moves each of which was allowed before.
+**Since 3.376.B (the user's choice, 2026-12-20, "seen floor"), floor the
+lidar saw clear counts too, for one short reverse.** nav2's BackUp after a
+spin in place was refused almost every time (3.376.A: 95 % of BackUp episodes
+moved under 2 cm in the simulator), because a spin leaves no straight track
+behind. The mast hides every beam from about 134 to 180 degrees either side,
+so no single scan sees the floor a short reverse crosses; the floor the lidar
+saw while the body faced other ways does. The robot server remembers, for
+10 s and in the track's frame, the floor each scan saw clear: 2 cm cells
+whose centre lies short of both neighbouring beams' returns, less 3 cm, out
+to 60 cm, at most 10 scans a second, cut by the body's turn while the scan
+was cast and skipped past 20 degrees of it. A reverse may go straight back
+while every point its outline (plus 1 cm a side) newly sweeps is seen or
+covered, for at most 10 cm of a back-out, and the bar still applies at its
+end. The line-up and the legs are judged on covered floor alone, so a lane
+a line-up can reach is still preferred. The accepted risks (the user's): a
+thing that moved in within the 10 s, and a thing below the lidar's plane.
+The sensor-honesty rule holds: a beam counts clear only to its return, or
+to 60 cm where the scan reports nothing within its range, and the mast's own
+returns stamp nothing, so the arc it hides stays unseen. A refusal with nothing behind now reads `astern_occluded`
+only when the track holds no driven pose, else `retrace`.
 The brain's own safety check judges the scan with the same box,
 read from the robot server; when it cannot read one it uses none, which
 refuses more, never less. Turns are judged on what the lidar sees: the mast never

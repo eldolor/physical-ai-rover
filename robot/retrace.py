@@ -26,6 +26,8 @@ import threading
 from collections import deque
 from typing import Optional
 
+import numpy as np
+
 # The user's choice and its bounds (3.224's design; criteria 1-3).
 RETRACE_MAX_CM = 50.0        # never offer more than this behind the body
 RETRACE_WINDOW_S = 120.0     # older track is forgotten: something may have moved in
@@ -101,6 +103,30 @@ LINE_UP_LEGS = 4
 PIVOT_COVER_INSET_CM = COVER_INSET_CM
 LEG_GAIN_CM = 4.0
 
+# 3.376.B (3.248.C, the user's "trust the lidar astern", 2026-12-02; its form,
+# "seen floor", the user's choice 2026-12-20): the floor the lidar saw clear.
+# The mast hides every beam from about 134 to 180 degrees either side (3.218's
+# 40 scans), and a straight 10 cm reverse sweeps beams 139-157 degrees: no
+# single scan sees that floor, so the track remembers what earlier scans saw.
+SEEN_CELL_CM = 2.0           # the cells a scan stamps, in the track's frame
+SEEN_WINDOW_S = 10.0         # a cell is seen this long: something may move in
+SEEN_REVERSE_CM = 10.0       # the seen room is offered until a back-out has gone this far
+SEEN_RANGE_CM = 60.0         # a beam stamps at most this far from the lidar
+SEEN_SHORT_CM = 3.0          # ... and stops this short of its return
+SEEN_EVERY_S = 0.1           # at most one stamp per this (10 a second)
+# A turning body smears a scan: a beam's bearing now may be off by the turn
+# during the revolution and the scan's age. The turn is read over this either
+# side of the scan's time; each beam's clear length is cut to the shortest of
+# its neighbours within that turn plus the pad; past the max nothing is stamped.
+SEEN_SPREAD_S = 0.1
+SEEN_SMEAR_PAD_DEG = 1.0
+SEEN_SMEAR_MAX_DEG = 20.0
+SEEN_SIDE_CM = 1.0           # the swept outline is tested this much wider a side
+SEEN_STEP_CM = 0.5           # how finely a back-out is walked
+SEEN_ROOM_MAX_CM = 50.0      # the walk stops here: room past it changes no vet
+SEEN_PRUNE_EVERY = 100
+_SEEN_KEY = 1 << 32          # a cell (i, j) is the int i * _SEEN_KEY + j
+
 
 def outline_of(body) -> tuple:
     """3.311: `body`'s outline as the covered floor uses it, `(half_length,
@@ -121,6 +147,11 @@ def _wrap_deg(a: float) -> float:
 class RetraceTrack:
     """The body's recent poses, newest last: `(t, x_m, y_m, heading_deg)`."""
 
+    # 3.376.B: the floor the lidar saw counts (a straight reverse's room, a
+    # line-up turn's floor). False holds it off: dev before 3.376.B, and the
+    # tests that pin 3.224's and 3.248's mechanisms on a body with no mast.
+    seen_on = True
+
     def __init__(self, body):
         """`body`: the `robot.body.BodyDescription` whose outline covers the
         floor (only its `footprint` is read). None: an outline not known yet
@@ -137,6 +168,10 @@ class RetraceTrack:
         # 3.248: (i, j) -> when the outline last lay wholly over that cell.
         self._cells: dict = {}
         self._stamps = 0
+        # 3.376.B: cell key -> when the lidar last saw that floor clear.
+        self._seen: dict = {}
+        self._seen_t: Optional[float] = None  # the last stamp's clock time
+        self._seen_stamps = 0
         self._backed_m = 0.0                  # how far back from the most forward travel
         self._peak_s: Optional[float] = None  # the most forward wheel travel of this back-out
         self._low_s: Optional[float] = None   # the least since that peak
@@ -195,6 +230,8 @@ class RetraceTrack:
         self._s = None
         self._t = None
         self._cells.clear()
+        self._seen.clear()
+        self._seen_t = None
         self._backed_m = 0.0
         self._peak_s = None
         self._low_s = None
@@ -372,6 +409,7 @@ class RetraceTrack:
             snap._outline = self._outline              # the outline it was stamped by
             snap._poses.append(self._poses[-1])
             snap._cells = dict(self._cells)
+            snap._seen = dict(self._seen) if self.seen_on else {}
             snap._backed_m = self._backed_m
             return snap
 
@@ -396,8 +434,12 @@ class RetraceTrack:
         nb = max(1, math.ceil(2.0 * hw / COVER_EDGE_STEP_CM))
         pts = ([(-hl + 2.0 * hl * k / na, s * hw) for k in range(na + 1) for s in (-1, 1)]
                + [(s * hl, -hw + 2.0 * hw * k / nb) for k in range(1, nb) for s in (-1, 1)])
-        return all(self._covered(cx + a * ux + b * nx, cy + a * uy + b * ny, now)
-                   for a, b in pts)
+        # 3.376.B: floor the lidar saw clear counts as the turn's floor too
+        # (a seen-floor back-out leaves the body off covered floor, and the
+        # creep's line-up must still find its lane).
+        seen = self.seen_on and bool(self._seen)
+        return all(self._covered(px, py, now) or (seen and self._seen_at(px, py, now))
+                   for px, py in ((cx + a * ux + b * nx, cy + a * uy + b * ny) for a, b in pts))
 
     def _covered_room(self, now: float, turn_deg: float) -> float:
         """`covered_room_cm()` with the lock held."""
@@ -447,14 +489,210 @@ class RetraceTrack:
                     best = (room, turn)
         return best
 
+    # ---- 3.376.B: the floor the lidar saw clear ----
+
+    def _pose_at(self, t: float) -> Optional[tuple]:
+        """The track's pose at clock time `t`, `(t, x_m, y_m, heading_deg)`:
+        the newest pose for `t` at or after it (nothing recorded since), the
+        two poses around `t` interpolated, None before the oldest pose (the
+        motion before the track began is unknown). Lock held."""
+        poses = self._poses
+        if not poses:
+            return None
+        if t >= poses[-1][0]:
+            return poses[-1]
+        if t < poses[0][0]:
+            return None
+        later = None
+        for p in reversed(poses):
+            if p[0] <= t:
+                if later is None or later[0] <= p[0]:
+                    return p
+                f = (t - p[0]) / (later[0] - p[0])
+                return (t, p[1] + (later[1] - p[1]) * f, p[2] + (later[2] - p[2]) * f,
+                        p[3] + _wrap_deg(later[3] - p[3]) * f)
+            later = p
+        return None
+
+    def see_due(self, now: float) -> bool:
+        """3.376.B: whether `see()` would stamp now (its rate limit), so the
+        caller samples the track's pose first only when it will (review: a
+        stale newest pose placed the scan, and read its turn, too early)."""
+        if not self.seen_on:
+            return False
+        with self._lock:
+            last = self._seen_t
+            return last is None or not 0.0 <= now - last < SEEN_EVERY_S
+
+    def see(self, now: float, scan: dict, lidar_x_m: float,
+            scan_t: Optional[float] = None) -> bool:
+        """3.376.B: stamp the floor `scan` shows clear, as seen at `scan_t`
+        (the clock time it was taken; `now` when not known: an instant scan).
+        Along each beam, 2 cm cells from the lidar (`lidar_x_m` ahead of
+        base_link) to `SEEN_SHORT_CM` short of its return, at most
+        `SEEN_RANGE_CM`; a beam with no return is clear to `SEEN_RANGE_CM`.
+        Each beam's length is first cut to the shortest of its neighbours
+        within the body's turn over `SEEN_SPREAD_S` either side of `scan_t`
+        plus `SEEN_SMEAR_PAD_DEG`, so a bearing the turn smeared by that much
+        still lands on floor truly clear; past `SEEN_SMEAR_MAX_DEG` nothing
+        is stamped. A cell is seen when its CENTRE lies within the clear
+        length of both beams either side of its bearing. The mast is not
+        special: its beams return at about 3 cm and stamp nothing (the
+        Rover's scans, 3.218), and a single dropped beam among them is cut by
+        its neighbours. A simulator that casts no mast sees through it, so
+        a simulated Rover must cast one (`evaluations/reverse-refused-376/`).
+        At most one stamp per `SEEN_EVERY_S`; none without a track, an
+        outline, or a pose over the turn window. True when it stamped."""
+        if not scan or not scan.get("usable") or not scan.get("ranges_m"):
+            return False
+        with self._lock:
+            if not self._poses or self._outline is None:
+                return False
+            last = self._seen_t
+            if last is not None and 0.0 <= now - last < SEEN_EVERY_S:
+                return False
+            t = now if scan_t is None else min(float(scan_t), now)
+            pose = self._pose_at(t)
+            # The turn is always read over 2 x SEEN_SPREAD_S: around the
+            # scan's time when the track has poses after it, else the span
+            # ending now (an instant scan reads the same window a real
+            # one's revolution and age would).
+            end = min(now, t + SEEN_SPREAD_S)
+            after = self._pose_at(end)
+            before = self._pose_at(end - 2.0 * SEEN_SPREAD_S)
+            if pose is None or before is None or after is None:
+                return False
+            smear = abs(_wrap_deg(after[3] - before[3]))
+            if smear > SEEN_SMEAR_MAX_DEG:
+                return False
+            self._seen_t = now
+            ranges = scan["ranges_m"]
+            inc = float(scan["angle_increment_deg"])
+            a0 = float(scan["angle_min_deg"])
+            n = len(ranges)
+            r = np.array([SEEN_RANGE_CM if v is None else float(v) * 100.0 - SEEN_SHORT_CM
+                          for v in ranges], dtype=float)
+            r = np.clip(np.nan_to_num(r, nan=0.0), 0.0, SEEN_RANGE_CM)
+            a = np.radians(a0 + inc * np.arange(n))
+            lx = lidar_x_m * 100.0
+            k = math.ceil((smear + SEEN_SMEAR_PAD_DEG) / abs(inc)) if inc else 0
+            if k:
+                full = abs(n * inc - 360.0) < abs(inc) / 2.0
+                cut = r.copy()
+                for sft in range(1, min(k, n) + 1):
+                    if full:
+                        cut = np.minimum(cut, np.minimum(np.roll(r, sft), np.roll(r, -sft)))
+                    else:                           # not a full circle: no neighbour is clear
+                        cut[:sft] = 0.0
+                        cut[-sft:] = 0.0
+                        cut[sft:] = np.minimum(cut[sft:], r[:-sft])
+                        cut[:-sft] = np.minimum(cut[:-sft], r[sft:])
+                r = cut
+            # Each cell whose CENTRE lies within the clear length of both
+            # beams either side of its bearing is seen: a centre is never
+            # judged by a beam that only grazed its cell.
+            _, x, y, h = pose
+            ux, uy = math.cos(math.radians(h)), math.sin(math.radians(h))
+            # The lidar in the track's frame (its heading is clockwise, so
+            # body-left is (uy, -ux)).
+            lx_t, ly_t = x * 100.0 + lx * ux, y * 100.0 + lx * uy
+            c = SEEN_CELL_CM
+            i = np.arange(math.floor((lx_t - SEEN_RANGE_CM) / c),
+                          math.floor((lx_t + SEEN_RANGE_CM) / c) + 1)
+            j = np.arange(math.floor((ly_t - SEEN_RANGE_CM) / c),
+                          math.floor((ly_t + SEEN_RANGE_CM) / c) + 1)
+            ci, cj = np.meshgrid(i, j, indexing="ij")
+            ci, cj = ci.ravel(), cj.ravel()
+            ex, ey = (ci + 0.5) * c - lx_t, (cj + 0.5) * c - ly_t
+            bx = ex * ux + ey * uy                  # body frame: ahead
+            by = ex * uy - ey * ux                  # body frame: left
+            d = np.hypot(bx, by)
+            bearing = np.degrees(np.arctan2(-by, bx))     # clockwise, 0 ahead
+            f = (bearing - a0) / inc
+            full = abs(n * inc - 360.0) < abs(inc) / 2.0
+            lo = np.floor(f).astype(np.int64)
+            hi = lo + 1
+            if full:
+                clear = np.minimum(r[lo % n], r[hi % n])
+            else:
+                ok = (lo >= 0) & (hi < n)
+                clear = np.where(ok, np.minimum(r[np.clip(lo, 0, n - 1)],
+                                                r[np.clip(hi, 0, n - 1)]), 0.0)
+            hit = d <= clear
+            keys = ci[hit].astype(np.int64) * _SEEN_KEY + cj[hit].astype(np.int64)
+            self._seen.update(dict.fromkeys(set(keys.tolist()), t))
+            self._seen_stamps += 1
+            if self._seen_stamps % SEEN_PRUNE_EVERY == 0:
+                self._seen = {kk: v for kk, v in self._seen.items() if now - v <= SEEN_WINDOW_S}
+            return True
+
+    def _seen_at(self, px_cm: float, py_cm: float, now: float) -> bool:
+        c = SEEN_CELL_CM
+        v = self._seen.get(math.floor(px_cm / c) * _SEEN_KEY + math.floor(py_cm / c))
+        return v is not None and now - v <= SEEN_WINDOW_S
+
+    def seen_cells(self, now: float) -> list:
+        """3.376.B: the centres `(x_cm, y_cm)` of the cells seen within
+        `SEEN_WINDOW_S`, in the track's frame (for ground-truth checks)."""
+        c = SEEN_CELL_CM
+        with self._lock:
+            out = []
+            for kk, v in self._seen.items():
+                if now - v > SEEN_WINDOW_S:
+                    continue
+                i, j = divmod(kk, _SEEN_KEY)
+                if j >= _SEEN_KEY // 2:
+                    i, j = i + 1, j - _SEEN_KEY
+                out.append(((i + 0.5) * c, (j + 0.5) * c))
+            return out
+
+    def newest_pose(self) -> Optional[tuple]:
+        """`(t, x_m, y_m, heading_deg)`, the newest pose, or None."""
+        with self._lock:
+            return self._poses[-1] if self._poses else None
+
+    def seen_room_cm(self, now: float) -> float:
+        """3.376.B: how far straight back the body may go with every point
+        its outline (plus `SEEN_SIDE_CM` a side) newly sweeps on floor seen
+        within `SEEN_WINDOW_S` or covered (3.248), in cm counted from the
+        bumper: the rear edge is walked back in `SEEN_STEP_CM` steps until a
+        point of it is on neither. Offered only until this back-out has
+        travelled `SEEN_REVERSE_CM` (the user's short reverse), 0.0 after,
+        and 0.0 with no track or nothing seen."""
+        if not self.seen_on:
+            return 0.0
+        with self._lock:
+            outline = self._outline
+            if not self._poses or outline is None or not self._seen:
+                return 0.0
+            if self._backed_m * 100.0 >= SEEN_REVERSE_CM:
+                return 0.0
+            _, x, y, h = self._poses[-1]
+            ux, uy = math.cos(math.radians(h)), math.sin(math.radians(h))
+            nx, ny = -uy, ux
+            hl, hw = outline[0], outline[1] + SEEN_SIDE_CM
+            m = max(1, math.ceil(2.0 * hw / COVER_EDGE_STEP_CM))
+            edge = [-hw + 2.0 * hw * k / m for k in range(m + 1)]
+            bx, by = x * 100.0 - hl * ux, y * 100.0 - hl * uy     # the rear bumper's centre
+            room, d = 0.0, 0.0
+            while d <= SEEN_ROOM_MAX_CM + 1e-9:
+                px, py = bx - d * ux, by - d * uy
+                if not all(self._seen_at(qx, qy, now) or self._covered(qx, qy, now)
+                           for qx, qy in ((px + b * nx, py + b * ny) for b in edge)):
+                    break
+                room = d
+                d += SEEN_STEP_CM
+            return round(room, 1)
+
     def describe(self, now: float) -> dict:
         """3.253: what the track holds now, for a refusal's diagnosis: its
         poses, the covered cells still inside `RETRACE_WINDOW_S`, the oldest
         such cell's age, and the last drop (`last_drop`) and how long ago."""
         with self._lock:
             ages = [now - v for v in self._cells.values() if now - v <= RETRACE_WINDOW_S]
+            seen = sum(1 for v in self._seen.values() if now - v <= SEEN_WINDOW_S)
             drop = self.last_drop
-            return {"poses": len(self._poses), "cells": len(ages),
+            return {"poses": len(self._poses), "cells": len(ages), "seen": seen,
                     "oldest_s": round(max(ages), 1) if ages else None,
                     "last_drop": drop[1] if drop else None,
                     "last_drop_ago_s": (round(now - drop[0], 1)

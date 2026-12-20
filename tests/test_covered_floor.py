@@ -32,6 +32,18 @@ from tests import covered_floor_sweep as cs
 from tests import footprint_sweep as fs
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _seen_floor_off():
+    """3.376.B: this file pins 3.248's covered floor and line-up on a body that casts no mast (its
+    scan sees through to the floor behind), so the seen floor is held off
+    here. It is judged on a body with the mast in its scan in
+    `tests/test_astern_lidar_376b.py`."""
+    from robot.retrace import RetraceTrack
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(RetraceTrack, "seen_on", False)
+        yield
+
+
 def _straight(track, cm, t=0.0, s=0.0, heading=0.0, step_cm=1.0):
     end = s + cm / 100.0
     while s < end - 1e-9:

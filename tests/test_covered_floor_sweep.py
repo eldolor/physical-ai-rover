@@ -11,6 +11,8 @@ floor the body truly covered. ~140 s, so in `SLOW_FILES` (the nightly).
 """
 import math
 
+import pytest
+
 from robot.safety import SafetyController
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import covered_floor_sweep as cs
@@ -18,6 +20,18 @@ from tests import footprint_sweep as fs
 
 
 # ---- criterion 2: 3.224's sweep, on the floor it truly covered ---------------
+
+@pytest.fixture(scope="module", autouse=True)
+def _seen_floor_off():
+    """3.376.B: this sweep pins 3.224's track and 3.248's covered floor on a
+    body that casts no mast (its scan sees through to the floor behind), so
+    the seen floor is held off here. It is judged on a body with the mast in
+    its scan in `tests/test_astern_lidar_376b.py`."""
+    from robot.retrace import RetraceTrack
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(RetraceTrack, "seen_on", False)
+        yield
+
 
 def _truth_run(house, x, y, heading_deg, forward_cm, variant):
     from sim.maps import build_world

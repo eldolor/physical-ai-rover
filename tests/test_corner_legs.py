@@ -11,6 +11,10 @@ a stop, a later leg's refusal keeping what was won; `legs` never reaches the
 body. And D1: a person's REVERSE (one leg) lines up. The sweeps (criteria
 1-4) are `tests/test_corner_reverse_sweep.py` (slow tier) and
 `tests/test_corner_reverse.py`.
+
+3.376.B: the body here casts no mast, so the lidar sees the floor astern and
+the seen floor would let a REVERSE back out without a line-up. This file pins
+3.256's mechanism, so the seen floor is held off.
 """
 import logging
 import math
@@ -27,6 +31,13 @@ from tests import covered_floor_sweep as cfs
 import tests.rover_geometry as rg
 
 ASKED_CM = 30.0          # a creep REVERSE plans one whole 30 cm move (sim/mock_robot.py)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _seen_floor_off():
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(retrace.RetraceTrack, "seen_on", False)
+        yield
 
 
 @pytest.fixture(autouse=True)

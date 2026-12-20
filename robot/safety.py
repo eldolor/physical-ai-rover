@@ -142,6 +142,9 @@ SELF_BOX_EDGE_MIN_CM = 0.5
 # furnished home, every control period, holding the GIL the wheel loop
 # shares (3.17's second finding is about exactly that loop).
 SAFETY_SCAN_RANGE_M = 0.6
+# 3.376.B: a scan older than this stamps no seen floor (the real lidar's are
+# 0.15-0.2 s old on the car; the retrace track's GAP_S is 0.5 s).
+SEEN_MAX_AGE_S = 0.5
 
 
 # ---- the stop distance follows speed (PLAN-ros-alignment.md 3.44, 6.9) ----
@@ -730,6 +733,11 @@ def _rear_unseen_shortfall(source: str) -> bool:
     return source in ("astern_occluded", "retrace") or source.startswith("scan_footprint")
 
 
+# 3.376.B: set on a thread while its REVERSE's line-up judges the covered
+# lane alone (`SafetyController._reverse_clearance_track()`).
+_SEEN_OFF = threading.local()
+
+
 class SafetyController:
     # 3.253: the clock and sleep the post-line-up wait runs on (class
     # defaults, so a controller built without __init__ has them); a
@@ -739,6 +747,10 @@ class SafetyController:
     # 3.256: the clock the legs' time budget (LEGS_MAX_S) runs on -- the
     # request's real time, which RemoteRobot's timeout counts.
     legs_clock = staticmethod(lambda: time.monotonic())
+    # 3.376.B: the clock the retrace track (its poses, covered and seen floor)
+    # runs on. An in-process simulator faster than real time replaces it on
+    # the instance, so the track's windows mean simulated seconds.
+    track_clock = staticmethod(lambda: time.monotonic())
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None,
@@ -1029,7 +1041,12 @@ class SafetyController:
         # The simulator reports beams past the hint as None ("nothing there");
         # a real lidar ignores it -- so a hint shorter than the bar would make
         # the SIMULATOR blind where the car can see (the 2026-10-07 handoff).
-        return get_scan(max_range_m=max(SAFETY_SCAN_RANGE_M, self.scan_hint_m()))
+        scan = get_scan(max_range_m=max(SAFETY_SCAN_RANGE_M, self.scan_hint_m()))
+        # 3.376.B: every decision's scan also shows floor clear, which a short
+        # reverse may later use (`RetraceTrack.see()`; rate-limited there).
+        if getattr(self, "_retrace", None) is not None:
+            self._see(scan)
+        return scan
 
     def scan_hint_m(self) -> float:
         """How far the safety scan must look: half the chassis plus 1.5x
@@ -1348,7 +1365,10 @@ class SafetyController:
         keeps the old answer, `(None, "no_rear_sensor")`: its REVERSE moves
         nothing, or moves a person who can see. Turns were allowed blind until
         3.274; on a body that expects a scan they are now refused too
-        (`pivot_blocked()`)."""
+        (`pivot_blocked()`).
+        3.376.B: inside `_reverse_clearance_track()` the floor the lidar saw is left
+        out, so the line-up judges the covered lane alone (a seen-floor
+        reverse goes at most `SEEN_REVERSE_CM`; a covered lane further)."""
         scan = self._scan()
         if self._blind(scan):
             return 0.0, "astern_not_observed"
@@ -1361,7 +1381,11 @@ class SafetyController:
             # then that track's length is the room, a wall at its end.
             room = self._retrace_room()
             if room <= 0.0:
-                return 0.0, "astern_occluded"
+                # 3.376.B (the user's "the astern_occluded reading fixed
+                # first", 2026-12-02): `astern_occluded` only when the track
+                # holds no driven pose; a track with floor, none of it
+                # behind at this heading, is the track's end.
+                return 0.0, ("retrace" if self._retrace_driven() else "astern_occluded")
             # What the lidar does see astern still binds (review): the
             # corridor astern with the mast's own returns masked. The track
             # has no sensor age, so the room is not aged; the corridor is.
@@ -1375,6 +1399,70 @@ class SafetyController:
                                                     self.footprint_clearance(-1, scan),
                                                     self.drop_clearance(-1)), -1),
                             self.stairs_clearance(-1))
+
+    def _reverse_clearance_track(self) -> Tuple[Optional[float], str]:
+        """3.376.B: `reverse_clearance()` without the seen floor, on this
+        thread only (the wheel loop's own vets keep it)."""
+        _SEEN_OFF.on = True
+        try:
+            return self.reverse_clearance()
+        finally:
+            _SEEN_OFF.on = False
+
+    def _retrace_driven(self) -> bool:
+        """3.376.B: whether the track holds more than its first pose."""
+        try:
+            return self._retrace is not None and self._retrace.describe(
+                self.track_clock())["poses"] >= 2
+        except Exception:  # noqa: BLE001 -- a label never fails the vet
+            return False
+
+    def _seen_room(self) -> float:
+        """3.376.B: the seen floor's room alone (0 without a track); it only
+        decides whether a line-up turn is checked before it is tried."""
+        try:
+            return self._retrace.seen_room_cm(self.track_clock()) if self._retrace else 0.0
+        except Exception:  # noqa: BLE001 -- no answer: no seen room
+            return 0.0
+
+    def _see(self, scan: Optional[dict]) -> None:
+        """3.376.B: stamp the floor `scan` shows clear on the retrace track
+        (`RetraceTrack.see()`), with a self box only. A scan stamped with its
+        capture time (`capture_unix`, the real lidar's) is placed at the
+        track's pose then; one older than `SEEN_MAX_AGE_S` stamps nothing.
+        Never raises: the floor it would add is only ever more room.
+        A controller that defers a short REVERSE to the robot server
+        (`defer_astern_occluded`: the brain's) stamps nothing: the server
+        judges the seen floor on its own 20 Hz track, this one's would cost
+        two HTTP reads a stamp, and explore's creep check then reads the
+        track's room, as the server's creep preference expects (review)."""
+        if (self._retrace is None or self.defer_astern_occluded
+                or not scan or not scan.get("usable")):
+            return
+        try:
+            if not self._retrace.see_due(self.track_clock()):
+                return
+            # The pose now, so a scan taken since the last sample is placed,
+            # and its turn read, on the track as it is (review).
+            self._retrace_sample()
+            if self._retrace is None:
+                return
+            now = self.track_clock()
+            scan_t = None
+            cap = scan.get("capture_unix")
+            if cap is not None:
+                age = max(0.0, time.time() - float(cap))
+                if not math.isfinite(age) or age > SEEN_MAX_AGE_S:
+                    return
+                scan_t = now - age
+            self._retrace.see(now, scan, self.geometry.lidar_x_m, scan_t)
+        except Exception:  # noqa: BLE001
+            # At most one traceback a minute: a stamp is tried 10 times a
+            # second, and a persistent fault would flood the log (review).
+            t = time.monotonic()
+            if t - getattr(self, "_see_failed_at", -math.inf) >= 60.0:
+                self._see_failed_at = t
+                logger.exception("retrace: stamping the seen floor failed")
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and
@@ -1409,7 +1497,7 @@ class SafetyController:
         except Exception:
             travel = heading = None
         drops = self._retrace.drops
-        self._retrace.update(time.monotonic(), travel, heading)
+        self._retrace.update(self.track_clock(), travel, heading)
         if self._retrace.drops != drops:
             # 3.253: a silent drop empties the floor a REVERSE may use; say so.
             # 3.286: and whose track, and after how long a silence. A
@@ -1428,8 +1516,12 @@ class SafetyController:
         if self._retrace is None:
             return 0.0
         self._retrace_sample()
-        now = time.monotonic()
-        return max(self._retrace.room_cm(now), self._retrace.covered_room_cm(now))
+        now = self.track_clock()
+        # 3.376.B: and the floor the lidar saw clear (`seen_room_cm()`), for
+        # the first SEEN_REVERSE_CM of a back-out.
+        return max(self._retrace.room_cm(now), self._retrace.covered_room_cm(now),
+                   0.0 if getattr(_SEEN_OFF, "on", False)
+                   else self._retrace.seen_room_cm(now))
 
     def _line_up_turn(self, need: float, gains: Tuple[float, ...] = ()) -> Optional[float]:
         """3.248 (design A): a turn in place, degrees clockwise (RIGHT
@@ -1468,7 +1560,7 @@ class SafetyController:
 
         for gain in (LINE_UP_GAIN_CM,) + tuple(g for g in gains if g < LINE_UP_GAIN_CM):
             want = need + gain
-            turn = self._retrace.line_up_deg(time.monotonic(), want, on_cover=True,
+            turn = self._retrace.line_up_deg(self.track_clock(), want, on_cover=True,
                                              also=lambda t, w=want: seen_room(t) > w)
             if turn is not None:
                 return turn
@@ -1538,7 +1630,7 @@ class SafetyController:
         if self._retrace is None:
             return ""
         try:
-            now = time.monotonic()
+            now = self.track_clock()
             d = self._retrace.describe(now)
             lane, turn = self._retrace.best_lane(now)
             age_of = getattr(self.robot, "sensor_age_s", None)
@@ -1548,6 +1640,7 @@ class SafetyController:
             return ""
         parts = [f"track {d['poses']} poses, {d['cells']} cells"
                  + (f" (oldest {d['oldest_s']:g}s)" if d["oldest_s"] is not None else ""),
+                 f"seen {d['seen']} cells",
                  f"best lane {lane:g}cm at {turn:+g}deg"]
         if age is not None:
             parts.append(f"scan {age * 1000:.0f}ms old")
@@ -2049,7 +2142,8 @@ class SafetyController:
         s0 = self._wheel_travel_m()
         timed_out = False
         result = self._check_and_execute_leg(action, need, line_up=True,
-                                             gains=(LEG_GAIN_CM,), **kwargs)
+                                             gains=(LEG_GAIN_CM,), creep_follows=True,
+                                             **kwargs)
         ran = 1
         while ran < legs:
             if (not isinstance(result, dict) or result.get("superseded")
@@ -2066,7 +2160,9 @@ class SafetyController:
                 timed_out = True            # no time for a leg worth its turn
                 break
             left_m = min(left_m, spare_s * v_m_s)
-            distance, source = self.reverse_clearance()
+            # 3.376.B: the lane's end is judged on the track's own room; the
+            # seen floor would read as room past it and end the legs early.
+            distance, source = self._reverse_clearance_track()
             if (distance is None or distance >= need + LEG_GAIN_CM
                     or not _rear_unseen_shortfall(source)):
                 break                       # not the lane's end that stopped it
@@ -2094,13 +2190,17 @@ class SafetyController:
     def _check_and_execute_leg(self, action: str, need: Optional[float], line_up: bool = False,
                                gains: Tuple[float, ...] = (), leg_trigger_cm: float = 0.0,
                                leg_target_m: Optional[float] = None,
-                               leg_deadline: Optional[float] = None, **kwargs) -> dict:
+                               leg_deadline: Optional[float] = None,
+                               creep_follows: bool = False, **kwargs) -> dict:
         """One vetted verb (for a REVERSE, one leg of `_reverse_in_legs()`).
         `gains`: the line-up's smaller gains after `LINE_UP_GAIN_CM`.
         `leg_trigger_cm` (a later leg): line up while the room is short of
         the bar by less than this too. `leg_target_m`: a later leg backs out
         at most this far, and (`leg_deadline`, on `legs_clock`) no farther
-        than its asked speed covers before then, judged after its line-up."""
+        than its asked speed covers before then, judged after its line-up.
+        `creep_follows` (3.376.B; the brain's first leg): a creep REVERSE may
+        follow, so a covered lane at the creep's bar is preferred over the
+        seen floor."""
         tilt = self.tilt_refusal(action)           # 3.247
         if tilt:
             from robot.tilt_guard import BACKING      # lazy: the brain's imports are pinned
@@ -2123,8 +2223,12 @@ class SafetyController:
                 raise SafetyViolation(msg)
 
         if action in REVERSE_ACTIONS:
-            distance, source = self.reverse_clearance()
             lined = None
+            # 3.376.B: the line-up is judged on the track's own room (no seen
+            # floor): a covered lane backs out further than the seen floor's
+            # SEEN_REVERSE_CM, and the 3.248 corner escape keeps it. The vet
+            # after it takes the seen floor too.
+            distance, source = self._reverse_clearance_track()
             if (line_up and distance is not None and distance < need + leg_trigger_cm
                     and self._retrace is not None and _rear_unseen_shortfall(source)):
                 # 3.248: short of room because the rear is unseen: turn onto
@@ -2134,7 +2238,7 @@ class SafetyController:
                 from robot.interface import verb_stop_baseline
                 notes = []
                 stops0 = verb_stop_baseline(self.robot)      # the request's (review)
-                if self._retrace.describe(time.monotonic())["poses"] and (
+                if self._retrace.describe(self.track_clock())["poses"] and (
                         self._settle_after_line_up() is not None):
                     # 3.253: first on a scan cast after any turn just made (the
                     # corridor astern, and the line-up's own search, read it):
@@ -2142,13 +2246,19 @@ class SafetyController:
                     if getattr(self.robot, "stop_count", 0) != stops0:
                         return {"action": "reverse", "moved_m": 0.0, "stopped_short": "stopped",
                                 "reason": "stop() was called before the REVERSE's line-up"}
-                    distance, source = self.reverse_clearance()
+                    distance, source = self._reverse_clearance_track()
+                # 3.376.B: with room on the seen floor already, a line-up
+                # turn some vet would refuse is skipped, not tried: its
+                # refusal would refuse a REVERSE the seen floor allows (review).
+                seen_ok = (distance is not None and distance < need
+                           and self._seen_room() >= need)
                 for attempt in range(LINE_UP_TRIES):
                     if attempt == 0 and (distance is None or distance >= need + leg_trigger_cm
                                          or not _rear_unseen_shortfall(source)):
                         break           # the fresh scan gave it room: no turn
                     done, cut = self._line_up_for_reverse(
-                        need, corrective=attempt > 0 and distance is not None and distance >= need,
+                        need, corrective=seen_ok or (
+                            attempt > 0 and distance is not None and distance >= need),
                         gains=gains)
                     if done is None:
                         break
@@ -2166,11 +2276,25 @@ class SafetyController:
                         msg = f"Blocked {action}: {'; '.join(notes)}"
                         logger.warning(msg)
                         raise SafetyViolation(msg)
-                    distance, source = self.reverse_clearance()
+                    distance, source = self._reverse_clearance_track()
                     if (distance is None or distance >= need + LINE_UP_GAIN_CM
                             or not _rear_unseen_shortfall(source)):
                         break
                 lined = "; ".join(notes) or None
+            track = (distance, source)
+            distance, source = self.reverse_clearance()
+            if (line_up and creep_follows and not lined and track[0] is not None
+                    and track[0] < need
+                    and distance is not None and distance >= need
+                    and need > CREEP_MARGIN_CM and self._retrace is not None
+                    and self._line_up_turn(CREEP_MARGIN_CM, gains) is not None):
+                # 3.376.B: the seen floor gives way to a covered lane. A lane
+                # the creep's bar finds is left for the creep REVERSE that
+                # follows (explore's order; the brain's legs only, a person's
+                # REVERSE has no creep after it, review): a seen-floor back-out first
+                # would carry the body off the lane's start (the 3.256
+                # corners: 13 of 24 backed out instead of 24).
+                distance, source = track
             if (self.defer_astern_occluded and self.self_box_cm is not None
                     and distance is not None and distance < need
                     and _rear_unseen_shortfall(source)):

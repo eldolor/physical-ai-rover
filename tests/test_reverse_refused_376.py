@@ -84,13 +84,20 @@ def _spin(robot, safety, rad=1.57):
         _twist(robot, safety, 0.0, 1.0)
 
 
+@pytest.fixture
+def seen_off(monkeypatch):
+    """3.376.B: step A's cause, as dev had it: the seen floor held off."""
+    from robot.retrace import RetraceTrack
+    monkeypatch.setattr(RetraceTrack, "seen_on", False)
+
+
 def _true_free_cm(world):
     from tests.footprint_sweep import truth
     return truth(world, -1)[0]
 
 
 @pytest.mark.timing
-def test_backup_straight_back_after_a_straight_drive_moves():
+def test_backup_straight_back_after_a_straight_drive_moves(seen_off):
     # Timing: the retrace track is timed on the wall clock (GAP_S 0.5 s), so a
     # stall between samples under load drops it (review).
     # The control: nav2 drove 40 cm straight, then backs up. The retrace
@@ -102,7 +109,7 @@ def test_backup_straight_back_after_a_straight_drive_moves():
     assert moved >= 10.0, moved
 
 
-def test_backup_after_nav2s_spin_is_refused_though_the_floor_behind_is_clear():
+def test_backup_after_nav2s_spin_is_refused_though_the_floor_behind_is_clear(seen_off):
     # The cause: the same drive, then nav2's Spin (1.57 rad), then BackUp, as
     # Humble's round robin runs them. Every BackUp twist is refused as
     # `retrace` or `astern_occluded`, with the floor behind truly clear.
@@ -118,7 +125,7 @@ def test_backup_after_nav2s_spin_is_refused_though_the_floor_behind_is_clear():
     assert all("retrace" in r or "astern_occluded" in r for r in reasons), set(reasons)
 
 
-def test_backup_after_turning_in_place_only_is_refused_astern_occluded():
+def test_backup_after_turning_in_place_only_is_refused_astern_occluded(seen_off):
     # The Rover's 12-09 mission began with turns in place and almost no
     # travel: a body whose track holds only a spin has no room astern at all.
     world = _open_floor()
