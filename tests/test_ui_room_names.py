@@ -254,7 +254,8 @@ def test_no_saved_map_says_survey_first_and_a_plain_map_offers_nothing(browser, 
     page.click("#btn-rooms")
     sync_api.expect(page.locator("#rooms-closed")).to_contain_text("Survey first", timeout=5000)
     _shot(page, "closed")
-    assert _clean(_bars(page)), _bars(page)
+    bars = _bars(page)          # one snapshot: M7 is taken after the toasts go
+    assert _clean(bars), bars
     page.context.close()
     plain = dict(m, map_id="sim-grid")
     page, errors, _ = _open(browser, twin_server, brain(plain), plain)

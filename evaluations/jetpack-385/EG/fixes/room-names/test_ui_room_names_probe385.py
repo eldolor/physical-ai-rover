@@ -25,7 +25,8 @@ def test_m7_inside_the_toast_exit_and_after_the_wait(browser, twin_server, brain
         setTimeout(() => rej(new Error('no toast started leaving in 8 s')), 8000);
     })""")
     assert born is not None, "no toast was showing after connect"
-    # `born` resolved at 3.2 s after the toast appeared; 50 ms later is 3.25 s.
+    # `born` resolved when the newest toast's exit began (3.2 s after it
+    # appeared); about 50 ms later is about 3.25 s, plus the round trips.
     time.sleep(0.05)
     early = page.evaluate(t.ux.JS_MOVING)
     print("M7 at 3.25 s, no wait:", early)

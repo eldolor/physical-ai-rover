@@ -296,7 +296,8 @@ def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
     assert robot.stop() == {"action": "stop"}
     # The board stopped itself, on its own clock: its heartbeat zeroed the
     # setpoint within HEARTBEAT_MS of the last command it received, plus two of
-    # its 10 ms loops. Measured 0.202-0.214 s after the cut (the Jetson, 15 W).
+    # its 10 ms loops. Measured 0.200-0.213 s after the last delivery (the Jetson,
+    # 15 W, 200 runs).
     assert _wait(lambda: board.heartbeat_stopped, timeout=0.5, step=0.002)
     assert board.setpoint == [0.0, 0.0]
     last_delivered = face.wheel_commands()[-1][0]
