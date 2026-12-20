@@ -2,9 +2,9 @@
 scope: data-retention
 kind: cloud
 session: session_01JbXvZrSubykr9q2UvdD3XT (took over from session_01JbXvZtToVHCh58dkuApTXj, 2026-12-20 ~20:35 UTC)
-handoff: HANDOFF-2026-12-20b-data-retention-orchestrator.md
-slots: 1 (no seven_day reading shown 2026-12-20; the user's order of 2026-12-13: one step at a time)
-running: no cloud worker (item 12, the walks Lambda deploy, is for the desktop). 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
+handoff: HANDOFF-2026-12-20c-data-retention-orchestrator.md
+slots: 0 (2026-12-20: no cloud step left in the queue; item 12 is the desktop's)
+running: no cloud worker; idle since 2026-12-20 ~23:05 UTC. Item 12 (walks Lambda deploy and the twin's sync) queued for the desktop. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
 updated: 2026-12-20 (session_01JbXvZrSubykr9q2UvdD3XT)
 ---
@@ -58,7 +58,7 @@ The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied i
 9. Done 2026-12-20 (dev `20f81461c`; bars a-c met; the 2026-12-19 request withdrawn): 3.393: `tools/rover/contact_runs.py` restores SIGINT's default handler so Ctrl-C stops the driver when it starts with SIGINT ignored (3.389's gate evidence). Worker session_01JbXvZqpzN4mkyEWC9gsbMM, Opus, est 1.5 h, actual about 1.5 h. `/code-review` and Thermos clean; an independent second opinion agreed. `test_day.py` has the same gap with no motion stop at risk; not queued.
 10. Done 2026-12-20 (dev `7edc9e3df`; bars 1-5 met; rides the next walks Lambda deploy): 3.394 (section `3.394-usage-unreadable`): an unreadable `fleet/<rover>/usage.json` is rebuilt or skipped with a logged error (3.386's limit).
 11. Done 2026-12-20 (dev `8b5e43c26`; bars 1-6 met with a stubbed S3; rides the next walks Lambda deploy and the twin's sync): 3.395, the shelf's `list()` has a 20 s overall deadline across pages (3.389's review). Worker session_01JbXvZtgr4urghPDS1QUBde, Sonnet, est 2 h, about 1.6 h. Open, not queued: no single-flight guard on repeated refreshes during a stall; a complete listing can be labeled partial at the deadline instant.
-12. Then for the desktop: 3.389, 10 and 11 ride one code-only walks Lambda deploy (no cost; a second opinion first).
+12. Queued for the desktop 2026-12-20 ~23:05 UTC (DESKTOP-QUEUE.md): one code-only walks Lambda deploy from dev `7f83f9d98` or later, carrying 3.394, 3.395 and the missions scope's 3.374.B (3.389 was already live in `36df4a6a5`), then the twin's sync with a parity check. A fresh Sonnet reviewer agreed (the orchestrator, under the user's approval of 2026-12-03): no template, route, env var or IAM change; `robot.yaml` and `brain_config.py` move together; 3.395's thread is bounded by 3.389's client timeouts. No cost.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
