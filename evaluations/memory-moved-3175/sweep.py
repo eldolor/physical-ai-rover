@@ -411,6 +411,10 @@ def j1(path):
 
 def score_j(path, control):
     """3.175.J: J1-J5 for an arm's rows against the control's (C)."""
+    for p, want in ((path, None), (control, False)):
+        # Bug pass: a resumed run under the other switch would mix arms.
+        fades = {json.loads(line).get("fade") for line in open(p)}
+        assert len(fades) == 1 and (want is None or fades == {want}), (p, fades)
     s, c = score(path), score(control)
     out = {"J1": j1(path)}
     out["J2"] = {"A3": s["A3"]["recalled_old_again"], "control": c["A3"]["recalled_old_again"],
