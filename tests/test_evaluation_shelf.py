@@ -334,3 +334,64 @@ def test_no_token_is_minted_without_a_secret(app_client):
                          params={"key": "evaluations/sim/board.mp4"}).json()["url"]
     assert url.endswith("&t=")
     assert app_client.get(url).status_code == 200
+
+
+# ---------- 3.395: an overall deadline across pages ----------
+
+
+class StallingS3(FakeS3Dated):
+    """Pages normally; from page `stall_from` (1-based) each call blocks."""
+
+    def __init__(self, stall_from, stall_s=5.0):
+        super().__init__()
+        self.stall_from, self.stall_s, self.n = stall_from, stall_s, 0
+
+    def list_objects_v2(self, **kw):
+        self.n += 1
+        if self.n >= self.stall_from:
+            import time as _t
+            _t.sleep(self.stall_s)
+        return FakeS3.list_objects_v2(self, **kw)
+
+
+def _stall_fake(stall_from):
+    fake = StallingS3(stall_from)
+    for i in range(7):
+        fake.objects[f"evaluations/a/f{i}.png"] = b"x"
+    return fake
+
+
+def test_a_stalled_second_page_returns_the_first_within_the_deadline():
+    import time
+    fake = _stall_fake(2)
+    t0 = time.monotonic()
+    listing = es.S3EvaluationShelf("b", client=fake, deadline_s=0.3).list()
+    took = time.monotonic() - t0
+    assert took < 0.3 + 0.5
+    assert listing["deadline_hit"] is True and listing["truncated"] is True
+    assert len(listing["objects"]) == 2               # FakeS3 pages at 2
+
+
+def test_a_stalled_first_page_is_an_error_within_the_deadline():
+    import time
+    fake = _stall_fake(1)
+    t0 = time.monotonic()
+    with pytest.raises(es.EvaluationShelfError, match="timed out"):
+        es.S3EvaluationShelf("b", client=fake, deadline_s=0.3).list()
+    assert time.monotonic() - t0 < 0.3 + 0.5
+
+
+def test_the_worker_asks_for_no_page_after_the_deadline():
+    import time
+    fake = StallingS3(2, stall_s=0.6)
+    for i in range(9):
+        fake.objects[f"evaluations/a/f{i}.png"] = b"x"
+    es.S3EvaluationShelf("b", client=fake, deadline_s=0.2).list()
+    time.sleep(1.0)                                   # the stalled call ends
+    assert fake.n == 2
+
+
+def test_the_normal_path_is_unchanged_under_the_deadline(s3):
+    listing = es.S3EvaluationShelf("test-bucket", client=s3, deadline_s=5).list()
+    assert listing["deadline_hit"] is False and listing["truncated"] is False
+    assert listing["skipped"] == 1 and len(listing["objects"]) >= 3

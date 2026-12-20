@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import os
 import re
+import threading
+import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional
@@ -46,6 +48,9 @@ MAX_SCAN = 100000        # keys read before a listing gives up on the rest
 MAX_KEY_CHARS = 512
 MAX_DEPTH = 8            # segments, the prefix included
 URL_EXPIRES_S = 900
+# 3.395: the whole S3 listing, across pages. The HTTP API in front of the walks
+# Lambda cuts a request at 30 s; one stalled page alone can take 39 to 45 s.
+LIST_DEADLINE_S = 20.0
 SEGMENT = re.compile(r"^[A-Za-z0-9._-]+$")
 
 # What a link is served as, by extension. A type not here is downloaded
@@ -132,11 +137,12 @@ class EvaluationShelf(ABC):
 
 
 class S3EvaluationShelf(EvaluationShelf):
-    def __init__(self, bucket: str, client=None):
+    def __init__(self, bucket: str, client=None, deadline_s: float = LIST_DEADLINE_S):
         if not bucket:
             raise EvaluationShelfError("S3EvaluationShelf needs a bucket name.")
         self.bucket = bucket
         self._client = client
+        self.deadline_s = deadline_s
 
     @property
     def client(self):
@@ -147,36 +153,73 @@ class S3EvaluationShelf(EvaluationShelf):
         return self._client
 
     def list(self) -> dict:
-        found, skipped, scanned, token = [], 0, 0, None
-        scanned_all = False
-        try:
-            while scanned < MAX_SCAN:
-                kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
-                if token:
-                    kwargs["ContinuationToken"] = token
-                page = self.client.list_objects_v2(**kwargs)
-                for o in page.get("Contents", []):
-                    scanned += 1
-                    key = o["Key"]
-                    if key.endswith("/"):
-                        continue          # a console-made "folder" marker
-                    try:
-                        check_key(key)
-                    except EvaluationShelfError:
-                        skipped += 1      # an odd name: counted, not offered
-                        continue
-                    lm = o.get("LastModified")
-                    found.append(_entry(key, int(o.get("Size", 0)),
-                                        lm.timestamp() if hasattr(lm, "timestamp") else None))
-                token = page.get("NextContinuationToken")
-                if not page.get("IsTruncated") or not token:
-                    scanned_all = True
-                    break
-        except EvaluationShelfError:
-            raise
-        except Exception as e:            # botocore: AccessDenied, throttling, no bucket
-            raise EvaluationShelfError(f"S3 listing failed: {type(e).__name__}") from e
-        return _finish(found, skipped, scanned_all, f"s3://{self.bucket}/{PREFIX}/")
+        """Pages are read on a worker thread and the caller waits at most
+        `deadline_s` for the whole listing (3.395). A blocked boto call
+        cannot be interrupted, so at the deadline the caller takes what whole
+        pages were read (`truncated` and `deadline_hit` true), or raises
+        EvaluationShelfError when there are none; the worker asks for no
+        further page and ends after its current call."""
+        state = {"found": [], "skipped": 0, "pages": 0, "all": False, "error": None}
+        lock = threading.Lock()
+        stop = threading.Event()
+        done = threading.Event()
+
+        def work():
+            found, skipped, scanned, token = [], 0, 0, None
+            try:
+                while scanned < MAX_SCAN and not stop.is_set():
+                    kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
+                    if token:
+                        kwargs["ContinuationToken"] = token
+                    page = self.client.list_objects_v2(**kwargs)
+                    for o in page.get("Contents", []):
+                        scanned += 1
+                        key = o["Key"]
+                        if key.endswith("/"):
+                            continue          # a console-made "folder" marker
+                        try:
+                            check_key(key)
+                        except EvaluationShelfError:
+                            skipped += 1      # an odd name: counted, not offered
+                            continue
+                        lm = o.get("LastModified")
+                        found.append(_entry(key, int(o.get("Size", 0)),
+                                            lm.timestamp() if hasattr(lm, "timestamp") else None))
+                    token = page.get("NextContinuationToken")
+                    finished = not page.get("IsTruncated") or not token
+                    with lock:
+                        state["found"], state["skipped"] = list(found), skipped
+                        state["pages"] += 1
+                        state["all"] = finished
+                    if finished:
+                        break
+            except EvaluationShelfError as e:
+                state["error"] = e
+            except Exception as e:            # botocore: AccessDenied, throttling, no bucket
+                state["error"] = EvaluationShelfError(f"S3 listing failed: {type(e).__name__}")
+                state["error"].__cause__ = e
+            finally:
+                done.set()
+
+        threading.Thread(target=work, daemon=True, name="evaluation-shelf-list").start()
+        finished_in_time = done.wait(self.deadline_s)
+        stop.set()
+        with lock:
+            err, pages = state["error"], state["pages"]
+            found, skipped, scanned_all = list(state["found"]), state["skipped"], state["all"]
+        if finished_in_time and err is not None:
+            raise err
+        location = f"s3://{self.bucket}/{PREFIX}/"
+        if not finished_in_time:
+            if pages == 0:
+                raise EvaluationShelfError(
+                    f"S3 listing timed out after {self.deadline_s:g} s")
+            out = _finish(found, skipped, False, location)
+            out["deadline_hit"] = True
+            return out
+        out = _finish(found, skipped, scanned_all, location)
+        out["deadline_hit"] = False
+        return out
 
     def url(self, key: str) -> str:
         check_key(key)
