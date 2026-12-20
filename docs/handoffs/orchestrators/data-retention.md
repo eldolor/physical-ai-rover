@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: handing over from session_01JbXvZtToVHCh58dkuApTXj (2026-12-20, at 200K context)
+session: session_01JbXvZrSubykr9q2UvdD3XT (took over from session_01JbXvZtToVHCh58dkuApTXj, 2026-12-20 ~20:35 UTC)
 handoff: HANDOFF-2026-12-20b-data-retention-orchestrator.md
 slots: 1 (no seven_day reading shown 2026-12-20; the user's order of 2026-12-13: one step at a time)
 running: worker session_01JbXvZqZqHxHgBTXBFNMqsD, 3.394 (queue item 10), checked, pushing to dev since ~20:40 UTC. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-20 (session_01JbXvZtToVHCh58dkuApTXj)
+updated: 2026-12-20 (session_01JbXvZrSubykr9q2UvdD3XT)
 ---
 
 # data-retention
