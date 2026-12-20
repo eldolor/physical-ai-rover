@@ -1181,7 +1181,9 @@ day for the last 30 days, newest first, one bar a day scaled to the
 largest, so a day that sent far more than usual stands out; then what the
 rover holds in S3 now: the bytes its kept days name, the bytes none names
 (freed once 7 days old), the freed bytes S3 keeps 90 more days, and the
-bytes by storage class. The retention pass measures it every 6 hours. A
+bytes by storage class. The retention pass measures it every 6 hours. If
+the stored usage could not be read, a line above them says when it was
+rebuilt and names the kept copy of the old bytes. A
 picked day opens with "By root": each root's files and size that day and
 its change from the kept day before (files added, changed and removed, and
 the bytes).

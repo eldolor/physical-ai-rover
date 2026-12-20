@@ -54,6 +54,10 @@ Objects, beside the snapshots (`control/backup_routes.py`):
                                       day the most any listing showed), storage
                                       now, current and noncurrent, by class, and
                                       the last pass's named/unnamed split
+    fleet/<rover>/usage.unreadable-<UTC stamp>.json
+                                      3.394: the exact bytes of a usage.json that
+                                      was read and could not be used, kept before
+                                      the usage is rebuilt; retention never reads it
 
 The schedule (an EventBridge Scheduler schedule against the walks Lambda,
 `cloudformation/serverless.yaml`) calls `run_scheduled()` every 6 hours; a
@@ -87,6 +91,9 @@ ERASE = "erase"
 STATE = "retention.json"
 USAGE = "usage.json"           # 3.386: a rover's daily volume and storage, written by the pass
 USAGE_DAYS = 60                # days of volume kept in it; the console shows 30
+USAGE_READ_LIMIT = 1 << 20     # a usage is about 6 KB; a body over this is damaged (3.394)
+USAGE_KEEP_LIMIT = 16 << 20    # the most a damaged usage is copied aside whole
+UNREADABLE = "usage.unreadable-"   # 3.394: a damaged usage's bytes, kept beside it
 PAIRS_PER_OBJECT = 4000         # about 560 KB of JSON a forget object (review of J)
 FORGET_READ_LIMIT = 4 << 20     # a forget object read whole, with room to spare
 RUN_BUDGET_S = 600.0            # of the walks Lambda's 900 s
@@ -746,31 +753,80 @@ def merge_usage(prev: Optional[dict], days: dict, storage: dict, split: Optional
             continue
         a, b = _day_row(old.get(d)), days.get(d)
         rows = [r for r in (a, b) if r is not None]
+        if not rows:
+            continue                                   # a stored day that is no day (3.394)
         out_days[d] = {"bytes": max(r["bytes"] for r in rows), "blobs": max(r["blobs"] for r in rows)}
     if split is not None:
         split_obj = dict(split, at=now)
     else:
         split_obj = prev.get("split") if isinstance(prev.get("split"), dict) else None
-    return {"at": now, "date": today_of(now), "days": dict(sorted(out_days.items())),
-            "storage": storage, "split": split_obj, "grace_days": GRACE_DAYS}
+    out = {"at": now, "date": today_of(now), "days": dict(sorted(out_days.items())),
+           "storage": storage, "split": split_obj, "grace_days": GRACE_DAYS}
+    if isinstance(prev.get("rebuilt"), dict):
+        out["rebuilt"] = prev["rebuilt"]                # 3.394: the notice outlives later writes
+    return out
 
 
 def usage_key(rover: str) -> str:
     return f"{rover_prefix(rover)}{USAGE}"
 
 
+def _damage(obj: dict) -> Optional[str]:
+    """Why a parsed usage cannot be trusted, or None. `merge_usage` drops a
+    bad day without a word; a usage with one is kept aside first (3.394)."""
+    days = obj.get("days")
+    if not isinstance(days, dict):
+        return "damaged days"
+    for d, row in days.items():
+        if not (isinstance(d, str) and DATE_RE.fullmatch(d) and isinstance(row, dict)):
+            return "damaged days"
+        for f in ("bytes", "blobs"):
+            v = row.get(f)
+            if not (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
+                return "damaged days"
+    return None
+
+
+def _read_usage(client, bucket: str, key: str) -> tuple:
+    """(usage or None, why it is damaged or None, the bytes read or None).
+    A read that fails is Unreadable and nothing more happens; only a body
+    that was read and could not be used counts as damaged (3.394)."""
+    raw = _get(client, bucket, key, USAGE_KEEP_LIMIT + 1)
+    if raw is None:
+        return None, None, None
+    if len(raw) > USAGE_KEEP_LIMIT:
+        raise Unreadable(f"{key}: over {USAGE_KEEP_LIMIT} bytes")
+    try:
+        obj = _parse_json(key, raw, USAGE_READ_LIMIT)
+    except Unreadable as e:
+        return None, str(e).split(": ", 1)[-1], raw
+    return obj, _damage(obj), raw
+
+
 def write_usage(client, bucket: str, rover: str, now: float, rows: list,
                 referenced: Optional[set] = None, newest_at: Optional[float] = None,
                 erased: Iterable = (), marked: Iterable = ()) -> dict:
     """Merge a listing into the rover's `usage.json` and store it. A stored
-    usage that cannot be read is never written over (its days would be
-    lost): Unreadable."""
-    prev = _json(client, bucket, usage_key(rover))
+    usage that cannot be read (a timeout, a refusal) is never written over:
+    Unreadable. One that was read and is damaged is first copied aside
+    byte for byte, then rebuilt from the listing, keeping any good days it
+    holds, with `rebuilt` naming the copy (3.394)."""
+    key = usage_key(rover)
+    prev, why, raw = _read_usage(client, bucket, key)
+    kept = None
+    if why is not None:
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now))
+        kept = f"{rover_prefix(rover)}{UNREADABLE}{stamp}.json"
+        client.put_object(Bucket=bucket, Key=kept, Body=raw, ContentType="application/json")
     days, storage, split = usage_from(rows, referenced, newest_at, erased, marked)
     obj = merge_usage(prev, days, storage, split, now)
-    client.put_object(Bucket=bucket, Key=usage_key(rover),
+    if kept is not None:
+        obj["rebuilt"] = {"at": now, "kept": kept[len(rover_prefix(rover)):], "reason": why}
+    client.put_object(Bucket=bucket, Key=key,
                       Body=json.dumps(obj, sort_keys=True).encode("utf-8"),
                       ContentType="application/json")
+    if kept is not None:
+        log.warning("fleet_usage_rebuilt rover=%s kept=%s reason=%s", rover, kept, why)
     return obj
 
 
@@ -826,12 +882,15 @@ def run(client, bucket: str, now: Optional[float] = None,
             todo.append((at if isinstance(at, (int, float)) else 0.0, r))
     todo.sort()
     out = {"date": today, "passed": [], "errors": {}, "left": 0,
-           "usage": [], "usage_errors": {}, "usage_left": 0}
+           "usage": [], "usage_errors": {}, "usage_left": 0, "usage_rebuilt": {}}
 
     def _usage(r, fn):
         try:
-            fn()
+            obj = fn()
             out["usage"].append(r)
+            if isinstance(obj, dict) and isinstance(obj.get("rebuilt"), dict) \
+                    and obj["rebuilt"].get("at") == now:
+                out["usage_rebuilt"][r] = rover_prefix(r) + obj["rebuilt"]["kept"]
         except Exception as e:                         # noqa: BLE001 -- usage never stops retention
             out["usage_errors"][r] = f"{type(e).__name__}: {e}"[:300]
 

@@ -463,6 +463,13 @@
       return;
     }
     var st = part(u.storage), sp = u.split && typeof u.split === "object" ? u.split : null;
+    var rb = u.rebuilt && typeof u.rebuilt === "object" ? u.rebuilt : null;
+    if (rb) {          // 3.394: the stored usage could not be used; its bytes are kept
+      box.appendChild(el("p", "stats bk-rebuilt", "Rebuilt " + when(rb.at)
+        + ": the stored usage could not be read (" + String(rb.reason || "damaged") + "). "
+        + "Days before the bucket's own listing may be short. The old bytes are kept as "
+        + String(rb.kept || "") + "."));
+    }
     var kv = el("div", "bk-usage-kv");
     var cur = part(st.current), old = part(st.noncurrent);
     line(kv, "In S3 now", bytes(num(cur.bytes)) + " in " + count(num(cur.blobs), "blob", "blobs"));
