@@ -579,8 +579,10 @@ class Perception:
     pan_deg: float = 0.0
     tilt_deg: float = 0.0
     # 3.365: whether the frame carried its tilt (`tilt_deg` above reads 0.0
-    # when it did not): a floor-contact range needs a known one.
-    tilt_known: bool = True
+    # when it did not): a floor-contact range needs a known one. False until
+    # a path that read the frame says so (3.374.B, 3.365's Thermos finding 5:
+    # a Perception built outside `perceive()` claimed a tilt it never read).
+    tilt_known: bool = False
     # True when no model produced this -- the simulator reported what its
     # geometry says is visible (`FrameReportedPipeline`, 1.12). Carried on
     # every tier frame so a recorded walk can never be scored as though the
@@ -758,18 +760,37 @@ class FrameReportedPipeline:
         # Nearest first: the one a robot would approach, and the one whose
         # box would be largest.
         matches.sort(key=lambda d: d.get("distance_m") or float("inf"))
+        # 3.374.B: a frame drawn with `SIM_DETECTION_BOX=on` carries each
+        # detection's pixel box and its own size; then the readout has them,
+        # and the frame's tilt, as a real camera's does. Otherwise a unit box
+        # and no size, as before.
+        size = frame.get("image_size")
+        sized = (isinstance(size, (list, tuple)) and len(size) == 2
+                 and all(isinstance(v, (int, float)) and v > 0 for v in size))
+
+        def box_of(d):
+            b = d.get("box")
+            if sized and isinstance(b, (list, tuple)) and len(b) == 4:
+                return Box(*(float(v) for v in b))
+            return Box(0, 0, 1, 1)
         candidates = [
             Candidate(
-                detection=Detection(box=Box(0, 0, 1, 1), label=str(d["label"]),
+                detection=Detection(box=box_of(d), label=str(d["label"]),
                                     confidence=1.0),
                 similarity=1.0,
                 bearing_deg=d.get("bearing_deg"),
             )
             for d in matches
         ]
-        return Perception(status=DETECTED, candidates=candidates,
-                          best=candidates[0], crop_source=self.crop_source,
-                          synthesised=True)
+        out = Perception(status=DETECTED, candidates=candidates,
+                         best=candidates[0], crop_source=self.crop_source,
+                         synthesised=True)
+        if sized:
+            out.image_size = (float(size[0]), float(size[1]))
+            if frame.get("tilt_deg") is not None:
+                out.tilt_deg = float(frame["tilt_deg"])
+                out.tilt_known = True
+        return out
 
     def close(self) -> None:
         return None

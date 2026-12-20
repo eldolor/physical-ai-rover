@@ -205,3 +205,382 @@ def test_the_tall_control_arrives():
     s = _sweep().stats(_rows("A0-tall"))
     assert (s["n"], s["errors"]) == (55, 0)
     assert s["judged_of_near"] == TALL_JUDGED and s["centred_near"] == TALL_NEAR
+
+
+# ---------- 3.374.B: B2-B5, the switch, and 3.365's Thermos findings ----------
+
+from brain.arrival import (APPROACHING, ARRIVAL_BOTTOM_SHARE, ARRIVED,  # noqa: E402
+                           RANGE_AGREE, RANGE_BOTTOM, RANGE_FLOOR, ArrivalCheck)
+from brain.floor_eye import floor_camera_of, floor_contact  # noqa: E402
+from control.brain_config import DEFAULTS, load_brain_config  # noqa: E402
+
+CAMERA = floor_camera_of(DEFAULTS)
+W, H = 640.0, 480.0
+
+
+class _Lidar:
+    """A scan: `wall_m` everywhere, and `near` {beam index: range} on top."""
+
+    def __init__(self, wall_m, near=None):
+        self.wall_m, self.near = wall_m, dict(near or {})
+
+    def get_scan(self, **_):
+        ranges = [self.wall_m] * 360
+        for i, r in self.near.items():
+            ranges[i] = r
+        return {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0,
+                "ranges_m": ranges}
+
+    def describe(self):
+        import types
+        return types.SimpleNamespace(lidar=types.SimpleNamespace(x_m=0.0))
+
+
+def _box_bottom(range_m, tilt=0.0, width=200.0, top=200.0):
+    """A centred box whose bottom casts onto the floor `range_m` out."""
+    lo, hi = 0.0, H
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        hit = floor_contact((W / 2 - width / 2, 0, W / 2 + width / 2, mid), W, H,
+                            hfov_deg=CAMERA["hfov_deg"],
+                            pitch_down_deg=CAMERA["mount_pitch_deg"] - tilt,
+                            height_m=CAMERA["height_m"], ahead_m=CAMERA["ahead_m"],
+                            max_range_m=CAMERA["max_range_m"])
+        if hit is None or hit[1] > range_m:
+            lo = mid
+        else:
+            hi = mid
+    return [W / 2 - width / 2, min(top, hi - 1), W / 2 + width / 2, hi]
+
+
+def _seen(box, tilt=0.0, bearing=0.0):
+    share = (box[2] - box[0]) * (box[3] - box[1]) / (W * H)
+    return {"_perception": {"status": "detected", "bearing_deg": bearing, "pan_deg": 0.0,
+                            "tilt_deg": tilt, "tilt_known": True, "box": box,
+                            "image_size": [W, H], "box_share": round(share, 3)}}
+
+
+def _check(on=True):
+    c = ArrivalCheck()
+    c.floor_camera = CAMERA
+    c.low_target = on
+    return c
+
+
+AT_BOTTOM = [W / 2 - 150, 250.0, W / 2 + 150, H]     # reaches the bottom edge, share 0.215
+
+
+def test_b2_bottom_edge_counts_within_the_radius():
+    """B2: the shoes' box reaches the frame's bottom; the lidar reads the
+    wall behind at 2 m. On: two frames arrive, the range is the nearest floor
+    the camera sees. Off: never."""
+    on = _check()
+    outs = [on.observe(_seen(AT_BOTTOM), _Lidar(2.0)) for _ in range(2)]
+    assert outs[-1]["state"] == ARRIVED and outs[-1]["range_from"] == RANGE_BOTTOM
+    assert outs[-1]["range_m"] <= on.radius_m
+    off = _check(on=False)
+    off.floor_camera = None
+    assert all(off.observe(_seen(AT_BOTTOM), _Lidar(2.0))["state"] == APPROACHING
+               for _ in range(3))
+
+
+def test_b2_needs_a_box_share_and_a_near_bottom_row():
+    sliver = [W / 2 - 5, H - 6, W / 2 + 5, H]
+    assert (10 * 6) / (W * H) < ARRIVAL_BOTTOM_SHARE
+    # The lidar at 0.5 m: not past the floor contact, so 3.365's stand-in
+    # (which takes any box past the lidar) stays out of it.
+    c = _check()
+    assert c.observe(_seen(sliver), _Lidar(0.5))["streak"] == 0
+    # Tilted up 20 deg the frame's bottom row casts past the radius: the
+    # bottom edge says nothing about 0.40 m.
+    c = _check()
+    out = c.observe(_seen(AT_BOTTOM, tilt=20.0), _Lidar(0.5))
+    assert out["streak"] == 0 and out["range_from"] != RANGE_BOTTOM
+
+
+def test_b3_returns_at_the_floor_range_are_the_target_not_an_edge():
+    """B3: two of the five beams hit the grazing top at 0.35 m, three pass
+    over to the wall at 2 m. Before: the median is the wall. On: the target,
+    at 0.35 m."""
+    near = {178: 0.35, 181: 0.35}
+    box = _box_bottom(0.35)
+    off = ArrivalCheck()
+    assert off.observe(_seen(box), _Lidar(2.0, near))["streak"] == 0
+    on = _check()
+    outs = [on.observe(_seen(box), _Lidar(2.0, near)) for _ in range(2)]
+    assert outs[-1]["state"] == ARRIVED
+    assert outs[-1]["range_from"] == RANGE_AGREE
+    assert outs[-1]["range_m"] == pytest.approx(0.35, abs=0.01)
+
+
+def test_b3_keeps_a_jamb_an_edge():
+    """A jamb at 0.6 m beside a target the camera puts at 0.35 m: no return
+    agrees with the floor range, so it stays an edge."""
+    c = _check()
+    out = c.observe(_seen(_box_bottom(0.35)), _Lidar(3.0, {178: 0.6, 179: 0.6}))
+    assert out["streak"] == 0 and out["range_from"] == "lidar"
+
+
+def test_b3_a_return_between_the_target_and_the_wall_is_an_edge():
+    """Review: one beam agrees with the floor range (0.35 m), one reads 0.5 m
+    -- neither the target nor past it to the wall -- so the window is an
+    edge, not the target."""
+    c = _check()
+    out = c.observe(_seen(_box_bottom(0.35)), _Lidar(2.0, {178: 0.35, 179: 0.35, 181: 0.5}))
+    assert out["streak"] == 0 and out["range_from"] != RANGE_AGREE
+
+
+def test_thermos_2_a_window_with_no_return_is_not_on_the_floor():
+    """3.365's Thermos finding 2: every beam of the window missing (glass, a
+    dropout) is not "past the floor contact"."""
+    c = ArrivalCheck()
+    c.floor_camera = CAMERA
+    blind = _Lidar(2.0, {i: None for i in range(170, 191)})
+    assert c.observe(_seen(_box_bottom(0.35)), blind)["streak"] == 0
+    # With a return past it, as 3.365 built it.
+    assert c.observe(_seen(_box_bottom(0.35)), _Lidar(2.0))["range_from"] == RANGE_FLOOR
+
+
+def test_b5_every_judged_frame_logs_its_line(caplog):
+    """B5 (C8): one `arrival_frame` line a judged frame, tagged with the
+    mission, carrying state, reason, range, its source and the streak."""
+    import logging
+    c = _check()
+    c.mission_fn = lambda: "m-1"
+    frames = [_seen(AT_BOTTOM), {"_perception": {"status": "absent"}}, _seen(AT_BOTTOM)]
+    with caplog.at_level(logging.INFO, logger="brain.arrival"):
+        outs = [c.observe(f, _Lidar(2.0)) for f in frames]
+    lines = [json.loads(r.getMessage()[len("arrival_frame "):]) for r in caplog.records
+             if r.getMessage().startswith("arrival_frame ")]
+    assert len(lines) == len(frames)
+    assert all(line["mission"] == "m-1" for line in lines)
+    assert [line["state"] for line in lines] == [o["state"] for o in outs]
+    assert lines[0]["range_from"] == RANGE_BOTTOM and lines[0]["streak"] == 1
+    assert set(lines[0]) >= {"state", "reason", "range_m", "range_from", "streak"}
+
+
+def test_b5_off_logs_nothing(caplog):
+    import logging
+    c = _check(on=False)
+    with caplog.at_level(logging.INFO, logger="brain.arrival"):
+        c.observe(_seen(AT_BOTTOM), _Lidar(2.0))
+    assert not [r for r in caplog.records if r.getMessage().startswith("arrival_frame")]
+
+
+# ---------- B4: close-in ----------
+
+def _closer(arrival, perception_bearing=0.0):
+    import types
+    from brain.explore import ExploreAgent
+    a = ExploreAgent.__new__(ExploreAgent)
+    a.sight_from = "perception"
+    a.low_target = True
+    a.close_ins = 0
+    a._close_in_refused = 0
+    a._pending = []
+    a.arrival = ArrivalCheck()
+    a.safety = types.SimpleNamespace(body=types.SimpleNamespace(verbs=types.SimpleNamespace(step_m=0.30)))
+    calls = []
+
+    def verb(action, gate=True, **kw):
+        calls.append((action, kw))
+        return action, True, "done"
+    a._verb = verb
+    scene = {"_arrival": arrival,
+             "_perception": {"status": "detected", "bearing_deg": perception_bearing}}
+    return a, scene, calls
+
+
+def test_b4_close_in_holds_on_a_frame_that_counts():
+    a, scene, calls = _closer({"state": APPROACHING, "streak": 1, "range_m": 0.3})
+    out = a._close_in(scene, (1.0, 0.0))
+    assert out[0] == "WAIT" and calls == []
+    a.low_target = False
+    a._close_in(scene, (1.0, 0.0))
+    assert calls and calls[0][0] == "FORWARD" and "duration" not in calls[0][1]
+
+
+def test_b4_never_holds_a_streak_already_long_enough():
+    """Review: a streak at ARRIVAL_FRAMES that is still `approaching` (its
+    stamps do not span ARRIVAL_SPAN_S, a frozen camera) must not hold the
+    robot for the rest of the mission."""
+    a, scene, calls = _closer({"state": APPROACHING, "streak": 2, "range_m": 0.3})
+    assert a._close_in(scene, (1.0, 0.0))[0] != "WAIT" and calls
+
+
+def test_b4_steps_small_inside_0_6_m():
+    from brain.explore import CLOSE_IN_STEP_M
+    from robot.motion import verb_speed_m_s
+    a, scene, calls = _closer({"state": APPROACHING, "streak": 0, "range_m": 2.0, "floor_m": 0.5})
+    a._close_in(scene, (1.0, 0.0))
+    action, kw = calls[0]
+    assert action == "FORWARD"
+    assert verb_speed_m_s(50, 0.30) * kw["duration"] == pytest.approx(CLOSE_IN_STEP_M, abs=0.005)
+    assert 0.05 <= CLOSE_IN_STEP_M <= 0.10
+    a, scene, calls = _closer({"state": APPROACHING, "streak": 0, "range_m": 1.5})
+    a._close_in(scene, (1.0, 0.0))
+    assert "duration" not in calls[0][1]               # outside 0.6 m: the full step
+
+
+# ---------- 3.365's Thermos findings 1, 3, 5 ----------
+
+def _pinner(floor_points, floor_ranged, now=100.0):
+    import collections
+    from brain.explore import ExploreAgent
+    a = ExploreAgent.__new__(ExploreAgent)
+    a.floor_camera = CAMERA
+    a._floor_sighted = collections.deque(floor_points)
+    a._floor_ranged = floor_ranged
+    a.clock = lambda: now
+    return a
+
+
+def test_thermos_1_a_lidar_ranged_sighting_far_from_the_pin_is_its_own():
+    pts = [(1.0, 1.0, 99.0)] * 10
+    assert _pinner(pts, floor_ranged=False)._pinned((3.0, 3.0)) == (3.0, 3.0)
+    assert _pinner(pts, floor_ranged=True)._pinned((3.0, 3.0)) == (1.0, 1.0)
+    # Near the pin, lidar-ranged: still the pin.
+    assert _pinner(pts, floor_ranged=False)._pinned((1.1, 1.0)) == (1.0, 1.0)
+
+
+def test_thermos_3_old_floor_sightings_age_out():
+    from brain.explore import PIN_MAX_AGE_S
+    old = [(1.0, 1.0, 0.0)] * 50
+    fresh = [(2.0, 2.0, 100.0)] * 5
+    a = _pinner(old + fresh, floor_ranged=True, now=100.0)
+    assert 100.0 - 0.0 > PIN_MAX_AGE_S
+    assert a._pinned((2.0, 2.0)) == (2.0, 2.0)
+
+
+def test_thermos_5_a_perception_built_outside_perceive_knows_no_tilt():
+    from brain.perceive import ABSENT, Perception
+    assert Perception(status=ABSENT).as_dict()["tilt_known"] is False
+
+
+# ---------- the sim's detection boxes ----------
+
+def test_sim_boxes_only_when_asked(monkeypatch):
+    monkeypatch.delenv("SIM_LIDAR_GRAZE", raising=False)
+    monkeypatch.delenv("SIM_DETECTION_BOX", raising=False)
+    w, r = _room(height=0.30)
+    frame = r.get_camera_frame()
+    assert "image_size" not in frame
+    assert all("box" not in d for d in frame["detections"])
+    monkeypatch.setenv("SIM_DETECTION_BOX", "on")
+    frame = r.get_camera_frame()
+    assert frame["image_size"] == [640.0, 480.0]
+    (det,) = [d for d in frame["detections"] if d["label"] == "shoes"]
+    x1, y1, x2, y2 = det["box"]
+    assert 0 <= x1 < x2 <= 640 and 0 <= y1 < y2 <= 480
+    monkeypatch.setenv("SIM_DETECTION_BOX", "maybe")
+    with pytest.raises(ValueError, match="SIM_DETECTION_BOX"):
+        r.get_camera_frame()
+
+
+def test_sim_box_reaches_the_bottom_edge_up_close(monkeypatch):
+    """Nearer than the nearest floor in view, the box's bottom is the frame's
+    bottom row; 2.5 cells out it is not. The perception readout carries it."""
+    from brain.perceive import FrameReportedPipeline
+    monkeypatch.setenv("SIM_DETECTION_BOX", "on")
+    w, r = _room(height=0.12)
+    w.camera_tilt_deg = -15.0
+    far = [d for d in r.get_camera_frame()["detections"] if d["label"] == "shoes"][0]["box"]
+    assert far[3] < 480
+    w.x = TARGET[0] - 0.55                     # the near face 0.165 m ahead of the centre
+    near = [d for d in r.get_camera_frame()["detections"] if d["label"] == "shoes"][0]["box"]
+    assert near[3] == 480
+    frame = {**r.get_camera_frame(), "tilt_deg": -15.0}
+    p = FrameReportedPipeline("shoes").perceive(frame).as_dict()
+    assert p["box"][3] == 480 and p["image_size"] == [640.0, 480.0]
+    assert p["tilt_deg"] == -15.0 and p["tilt_known"] is True
+
+
+# ---------- the switch ----------
+
+def test_switch_defaults_and_env(monkeypatch):
+    assert DEFAULTS["arrival_low_target"] in ("off", "on")
+    monkeypatch.setenv("ARRIVAL_LOW_TARGET", "on")
+    assert load_brain_config()["arrival_low_target"] == "on"
+    monkeypatch.setenv("ARRIVAL_LOW_TARGET", "maybe")
+    with pytest.raises(ValueError):
+        load_brain_config()
+
+
+def test_mission_runner_turns_b_on_only_when_asked():
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_world import MockWorld
+
+    class _Nav:
+        def set_goal(self, *a):
+            return {}
+
+        def get_goal(self):
+            return {}
+
+        def cancel_goal(self):
+            return {}
+
+    world = build_world("complex_house_hazards")
+    robot = MockRobot(world, render=False)
+    on = MissionRunner(robot, target_object="shoes", policy="explore", navigator=_Nav(),
+                       world=MockWorld(world), arrival_low_target="on", floor_camera=CAMERA)
+    off = MissionRunner(robot, target_object="shoes", policy="explore", navigator=_Nav(),
+                        world=MockWorld(world))
+    assert on.agent.arrival.low_target and on.agent.low_target
+    assert on.agent.arrival.floor_camera == CAMERA
+    assert on.agent.floor_camera is None              # explore's pinning stays 3.365's
+    assert not off.agent.arrival.low_target and not off.agent.low_target
+    assert off.agent.arrival.floor_camera is None
+    with pytest.raises(ValueError):
+        MissionRunner(robot, target_object="shoes", policy="explore", navigator=_Nav(),
+                      world=MockWorld(world), arrival_low_target="yes")
+
+
+# ---------- 3.374.B: C2-C8, pinned from the recorded sweep (2026-12-20) ----------
+
+def _arm(name):
+    s = _sweep().stats(_rows(name))
+    assert (s["n"], s["errors"]) == (55, 0)
+    return s
+
+
+def test_b_judge_as_recorded():
+    """The verdicts recorded in the plan file: C2, C5, C7, C8 met; C3, C4,
+    C6 failed. A change to the rows or the judge that flips one fails here."""
+    for name in ("A0-graze", "A0-low", "A0-tall", "A2-graze", "A2-low", "A2-tall",
+                 "A0-graze-look", "A2-graze-look"):
+        _rows(name)                      # skips when a recorded file is missing
+    _, verdict = _sweep().judge()
+    assert {k: verdict[k] for k in ("C2", "C3", "C4", "C5", "C6", "C7", "C8")} == {
+        "C2": True, "C3": False, "C4": False, "C5": True,
+        "C6": False, "C7": True, "C8": True}
+    assert (verdict["C4_median_s"], verdict["C4_n"]) == (17.6, 33)
+
+
+def test_c2_arrival_fires_on_graze_and_low():
+    g, lo = _arm("A2-graze"), _arm("A2-low")
+    assert (g["centred_near"], g["judged_of_near"]) == (21, 19)
+    assert (lo["centred_near"], lo["judged_of_near"]) == (14, 14)
+
+
+def test_c3_found_rates():
+    assert (_arm("A0-graze")["found"], _arm("A2-graze")["found"]) == (1, 19)
+    assert (_arm("A0-low")["found"], _arm("A2-low")["found"]) == (0, 14)
+
+
+def test_c5_contacts_fall():
+    assert (_arm("A0-graze")["target_contacts"], _arm("A2-graze")["target_contacts"]) == (224, 97)
+    assert (_arm("A0-low")["target_contacts"], _arm("A2-low")["target_contacts"]) == (164, 17)
+
+
+def test_c6_wrong_arrivals():
+    assert _arm("A0-graze-look")["wrong_arrival_missions"] == 2
+    assert _arm("A2-graze-look")["wrong_arrival_missions"] == 9
+
+
+def test_c7_tall_unchanged_and_c8_logged():
+    assert _arm("A0-tall")["found"] == _arm("A2-tall")["found"] == 18
+    for name in ("A2-graze", "A2-low"):
+        s = _arm(name)
+        assert s["c8_logged_all"] == s["c8_missions"] == s["centred_near"]

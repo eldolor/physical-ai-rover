@@ -16,6 +16,7 @@ their own variables and are not listed here.
 |---|---|---|---|---|
 | `ALLOW_RECORDING` | 1/true/yes: this brain may record walks | `brain.allow_recording` | unset | `control/brain_config.py` |
 | `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `control/fleet_routes.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
+| `ARRIVAL_LOW_TARGET` | off/on: arrival on a target at or under the lidar's height: bottom edge, lidar and camera agreeing, close-in holds and steps small, a per-frame line (3.374) | `brain.arrival_low_target` | unset | `control/brain_config.py` |
 | `BATTERY_LOW_V` | The ladder's Low level, a test day's override (3.137.E) | `battery.low_v` | unset | `robot/server.py` |
 | `BATTERY_POWEROFF_CMD` | The power-off command | `battery.poweroff_cmd` | *exception* | `robot/server.py` |
 | `BATTERY_POWEROFF_V` | The ladder's Power-off level (never under 9.5 V) | `battery.poweroff_v` | unset | `robot/server.py` |
@@ -118,6 +119,7 @@ their own variables and are not listed here.
 | `SIM_CAMERA` | `fake`: a 30 fps noise camera, for the stream's own measurements (3.90) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_CAMERA_FPS` | The fake camera's frame rate | no yaml twin | unset | `robot/factory.py` |
 | `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
+| `SIM_DETECTION_BOX` | off/on: each sim detection carries a pixel box and the frame its image_size; unset: off (3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_DROP` | on/off/evidence: the simulated depth camera's drop block (3.249) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_FLOOR_RANGE_SEED` | the floor-contact stand-in's noise seed (0, 3.365) | no yaml twin | unset | `sim/grid_world.py` |

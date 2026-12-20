@@ -770,6 +770,7 @@ described in its own section of this file.
 | `explore_drops` | `on`, inert unless the body publishes a drop block in evidence mode | brain key, env `EXPLORE_DROPS` | "Drop zones" (3.249) |
 | `explore_felt` | `on` | brain key, env `EXPLORE_FELT` | "Felt obstacles" (3.263) |
 | `explore_floor_range` | `off` | brain key, env `EXPLORE_FLOOR_RANGE` | "Floor targets" (3.365) |
+| `arrival_low_target` | `off` | brain key, env `ARRIVAL_LOW_TARGET` | "Arrival on a low target" (3.374.B) |
 | `find_prior_source` | `off` (3.190: D, F FAILED, nothing ships) | brain key, env `FIND_PRIOR_SOURCE`; `find_prior_timeout_s` 4.0 | "A find's cloud room prior" |
 | `planner` | `off` (`mock`; a cloud model is 3.307.C, the user's spending call) | brain key, env `PLANNER` | "The planner in front of explore's goal choice" (3.307.B2) |
 | `explore_ask` | `False`, `explore_ask_timeout_s` 60 | brain key, env `EXPLORE_ASK` | "Explore asks a person" |
@@ -1280,11 +1281,39 @@ are also kept in `_floor_sighted` (at most `PIN_WINDOW`, 200), and while any
 exist an approach aims at `_pinned`: the median of those within `SUPPORT_M` of
 the best-supported one (ties to the newest), and `_keeps_approach` counts its
 support over them. A refused place leaves both lists. With none, or off, the
-sighting itself, as before. `ArrivalCheck` takes the floor contact as the
-range when every finite beam of its window lies past it by more than
-`FLOOR_PAST_M` (readout `range_from: floor`); a window half on a jamb stays an
-edge. Measured in `evaluations/floor-target-3365/`; off until 3.365's criteria
-are met.
+sighting itself, as before. Since 3.374.B (3.365's Thermos findings 1 and 3)
+`_pinned` gives a sighting the lidar ranged more than `SUPPORT_M` from the pin
+its own place (a moved target, a second one), and a floor-ranged sighting
+older than `PIN_MAX_AGE_S` (60 s) no longer votes. `ArrivalCheck` takes the
+floor contact as the range when every finite beam of its window lies past it
+by more than `FLOOR_PAST_M`, and at least one beam returns (3.374.B, Thermos
+finding 2: a window with no return never arrives on the camera alone by this
+rule) (readout `range_from: floor`); a window half on a jamb stays an edge.
+Measured in `evaluations/floor-target-3365/`; off until 3.365's criteria are
+met.
+
+**Arrival on a low target (3.374.B).** With `arrival_low_target: on`
+MissionRunner sets the `ArrivalCheck`'s `floor_camera` (unless
+`explore_floor_range` already has), its `low_target` and `mission_fn`, and the
+agent's `low_target`; explore's pinning stays `explore_floor_range`'s. On a
+perception frame `ArrivalCheck` then reads, in order: B3, returns within
+`ARRIVAL_AGREE_M` (0.10 m) of the camera's floor range are the target, the
+range their median, never an edge (`range_from: lidar+floor`); B2, a centred
+box whose bottom is within `ARRIVAL_BOTTOM_PX` (2 px) of the frame's bottom
+and whose `box_share` is at least `ARRIVAL_BOTTOM_SHARE` (0.02) counts as
+within the radius when the bottom row's floor cast (known tilt only) is
+(`range_from: bottom_edge`, the range that cast); then 3.365's floor stand-in;
+else the lidar (`range_from: lidar`). The readout also carries `floor_m`.
+Every call logs one INFO line, `arrival_frame {json}` with the mission, state,
+reason, range, `range_from`, `floor_m`, bearing and streak (B5; logger
+`brain.arrival`; a line that fails to write is dropped). In `_close_in` (B4),
+a frame whose readout is `approaching` with a streak of 1 or more answers
+`WAIT` (the next frame is judged from the same place), and a FORWARD whose
+readout's `range_m` or `floor_m` is within `CLOSE_IN_NEAR_M` (0.6 m) is a
+`CLOSE_IN_STEP_M` (8 cm) step at the verb's speed 50 (`duration` from
+`verb_speed_m_s` and the body's `step_m`). The camera tilt for finds (B1) is
+the robot server's `ROBOT_CAMERA_TILT_DEG`. Measured in
+`evaluations/arrival-3374/` (A2: on, tilt -15, `SIM_DETECTION_BOX=on`).
 
 **Felt obstacles (3.263).** With `explore_felt: on` (the default) the agent holds a
 `SlipWatch` (`agent.felt`). Each tick a goal is live and its state readable,

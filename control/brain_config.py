@@ -264,6 +264,10 @@ DEFAULTS = {
     # arrival judged on that range. `off` (default until 3.365's criteria are
     # all met) | `on`.
     "explore_floor_range": "off",
+    # 3.374.B: arrival on a target at or under the lidar's height (B2-B5:
+    # bottom-edge arrival, lidar and camera agreeing, close-in holding and
+    # stepping small, a per-frame arrival line). `off` | `on`.
+    "arrival_low_target": "off",
     # 3.230.C: driven and held -- the robot server reports a delivered
     # setpoint whose wheels do not turn (a low step's lip) -- ends the goal at
     # once and marks a felt obstacle; explore's own held straight moves too.
@@ -484,6 +488,8 @@ EXPLORE_DROPS = ("off", "on")
 EXPLORE_FELT = ("off", "on")
 # 3.365: the floor-contact range of a low target (`explore_floor_range`).
 EXPLORE_FLOOR_RANGE = ("off", "on")
+# 3.374.B: arrival on a low target (`arrival_low_target`).
+ARRIVAL_LOW_TARGET = ("off", "on")
 # 3.230.C: driven and held (`explore_held`).
 EXPLORE_HELD = ("off", "on")
 EXPLORE_CLIMB = ("off", "on")
@@ -631,6 +637,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_floor_range"] = os.environ["EXPLORE_FLOOR_RANGE"].strip().lower()
     if os.environ.get("EXPLORE_HELD", "").strip():
         merged["explore_held"] = os.environ["EXPLORE_HELD"].strip().lower()
+    if os.environ.get("ARRIVAL_LOW_TARGET", "").strip():
+        merged["arrival_low_target"] = os.environ["ARRIVAL_LOW_TARGET"].strip().lower()
     if os.environ.get("EXPLORE_CLIMB", "").strip():
         merged["explore_climb"] = os.environ["EXPLORE_CLIMB"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
@@ -817,6 +825,14 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_floor_range"] not in EXPLORE_FLOOR_RANGE:
         raise ValueError(f"brain.explore_floor_range must be one of {EXPLORE_FLOOR_RANGE}; "
                          f"got {merged['explore_floor_range']!r}")
+    # 3.374.B: the same on/off reading.
+    if isinstance(merged["arrival_low_target"], bool):
+        merged["arrival_low_target"] = "on" if merged["arrival_low_target"] else "off"
+    if isinstance(merged["arrival_low_target"], str):
+        merged["arrival_low_target"] = merged["arrival_low_target"].strip().lower()
+    if merged["arrival_low_target"] not in ARRIVAL_LOW_TARGET:
+        raise ValueError(f"brain.arrival_low_target must be one of {ARRIVAL_LOW_TARGET}; "
+                         f"got {merged['arrival_low_target']!r}")
     # 3.230.C: the same on/off reading.
     if isinstance(merged["explore_held"], bool):
         merged["explore_held"] = "on" if merged["explore_held"] else "off"

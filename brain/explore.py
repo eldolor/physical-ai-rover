@@ -51,7 +51,8 @@ import time
 from typing import Callable, Optional, Protocol, Union
 
 from brain.agent import MissionAgent, StepResult
-from brain.arrival import ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.arrival import (APPROACHING, ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED,
+                           ArrivalCheck)
 from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
@@ -115,6 +116,10 @@ SIGHTED_MAX = 1000
 # 3.365: the pinned estimate of a target is the median of the best-supported
 # cluster among this many latest sightings (bounds the per-tick scan).
 PIN_WINDOW = 200
+# 3.374.B (3.365's Thermos finding 3): a floor-ranged sighting older than this
+# no longer votes for the pin, so after the target moves the old cluster
+# stops winning (200 sightings at the brain's 4 Hz are 50 s).
+PIN_MAX_AGE_S = 60.0
 # 3.69 B: a turn to face the target that the pivot guard refuses is tried
 # again at half the angle, down to this, before the robot backs off.
 FACE_MIN_TURN_DEG = 10
@@ -354,6 +359,13 @@ OWN_GOAL_TOLERANCE_M = 0.05
 SIGHT_FROM = ("frame", "perception")
 # Refused close-in FORWARDs in a row before the sighting counts a failure.
 CLOSE_IN_REFUSED = 3
+# 3.374.B, B4 (`arrival_low_target`): inside CLOSE_IN_NEAR_M (the arrival
+# readout's lidar or floor range, the shorter) close-in's FORWARD is a
+# CLOSE_IN_STEP_M step, not the body's full step: a 30 cm step (about 3 s
+# under drive: ros) landed between the frame that started the streak and
+# the one that would finish it, and two put the Rover onto the shoes.
+CLOSE_IN_NEAR_M = 0.6
+CLOSE_IN_STEP_M = 0.08
 # 3.80.O amendment 1: a sighting only the local VLM made, further off centre
 # than this, is faced before it is ranged.
 LOCAL_FACE_DEG = 15.0
@@ -738,6 +750,10 @@ class ExploreAgent(MissionAgent):
         # or the only range), one a tick as `_sighted`; `_pinned` prefers them.
         self._floor_sighted = collections.deque(maxlen=PIN_WINDOW)
         self._floor_ranged = False      # this tick's `_sighting_now` used the floor contact
+        # 3.374.B: `arrival_low_target` on (MissionRunner sets it): close-in
+        # holds on a frame that counts toward the streak and steps small
+        # near the target (B4).
+        self.low_target = False
         self._pan_memo: Optional[tuple] = None
         self._ticks = 0
         self._local_track_fn = local_track_fn   # the tier's `set_local_track`
@@ -1885,6 +1901,12 @@ class ExploreAgent(MissionAgent):
             # still -- on the frame it is confirmed, memory records found only
             # after this step.
             return "WAIT", True, "arrived; holding for the identity check"
+        arrival = scene.get("_arrival") or {}
+        if (self.low_target and arrival.get("state") == APPROACHING
+                and 1 <= (arrival.get("streak") or 0) < self.arrival.frames):
+            # B4: this frame counted toward the streak; the next one judges
+            # it from the same place, not from a step further on.
+            return "WAIT", True, "holding for the arrival's next frame"
         perception = scene.get("_perception") or {}
         bearing = perception.get("bearing_deg")
         if perception.get("status") == DETECTED and bearing is not None and not _refused(scene):
@@ -1901,6 +1923,12 @@ class ExploreAgent(MissionAgent):
             kwargs["angle"] = turn_for(bearing)
         else:
             action = "FORWARD"
+            near = [v for v in (arrival.get("range_m"), arrival.get("floor_m"))
+                    if isinstance(v, (int, float))]
+            if self.low_target and near and min(near) <= CLOSE_IN_NEAR_M:
+                # B4: a small step inside CLOSE_IN_NEAR_M, at the verb's speed.
+                kwargs["duration"] = round(
+                    CLOSE_IN_STEP_M / verb_speed_m_s(50, self.body.verbs.step_m), 3)
         out = self._verb(action, gate=False, **kwargs)   # 3.237.E: the target may be listed
         self.close_ins += bool(out[1])
         if out[0] == "WAIT":
@@ -1956,7 +1984,16 @@ class ExploreAgent(MissionAgent):
         # 3.365 review: with floor-ranged sightings, support is counted over
         # those alone, as `_pinned` does -- the lidar's wall-behind sightings
         # from before the first floor reading would outvote the pinned place.
-        pts = self._floor_sighted if (self.floor_camera is not None and self._floor_sighted) else self._sighted
+        # 3.374.B review: the same floor points `_pinned` votes with (aged
+        # out past PIN_MAX_AGE_S), and only for a floor-ranged sighting; one
+        # the lidar ranged is weighed over every sighting, as `_pinned` gives
+        # it its own place.
+        pts = self._sighted
+        if self.floor_camera is not None and getattr(self, "_floor_ranged", True):
+            now = self.clock()
+            fresh = [p for p in self._floor_sighted if len(p) < 3 or now - p[2] <= PIN_MAX_AGE_S]
+            if fresh:
+                pts = fresh
 
         def support(p):
             return sum(1 for q in pts
@@ -4454,7 +4491,8 @@ class ExploreAgent(MissionAgent):
             if m[3] is not None:
                 self._sighted.append(m[3])      # 3.213.B: counted once a tick it is read
                 if self._floor_ranged:
-                    self._floor_sighted.append(m[3])
+                    # (x, y, when): `_pinned` ages them out (PIN_MAX_AGE_S).
+                    self._floor_sighted.append((*m[3], self.clock()))
         return m[3]
 
     def _pan(self) -> float:
@@ -4527,14 +4565,23 @@ class ExploreAgent(MissionAgent):
         floor-ranged sighting yet, or off: the sighting itself, as before."""
         if self.floor_camera is None or not self._floor_sighted:
             return sighting
-        pts = list(self._floor_sighted)
+        now = self.clock()
+        pts = [p for p in self._floor_sighted if len(p) < 3 or now - p[2] <= PIN_MAX_AGE_S]
+        if not pts:
+            return sighting
         best, best_n = None, -1
         for p in pts:                                   # oldest first: ties go to the newest
             n = sum(1 for q in pts if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
             if n >= best_n:
                 best, best_n = p, n
         near = [q for q in pts if math.hypot(q[0] - best[0], q[1] - best[1]) <= SUPPORT_M]
-        return statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+        pin = statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+        if (not self._floor_ranged
+                and math.hypot(sighting[0] - pin[0], sighting[1] - pin[1]) > SUPPORT_M):
+            # 3.374.B (3.365's Thermos finding 1): a sighting the lidar ranged
+            # away from the pin (a moved target, a second one) is its own.
+            return sighting
+        return pin
 
     def _lidar_range(self, bearing: float) -> Optional[float]:
         """The lidar's range at `bearing` (3.69 C's two-surface rule), or

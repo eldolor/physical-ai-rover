@@ -37,7 +37,10 @@ body-relative (`brain/perceive.py`'s Perception note) and the beam read
 would point somewhere else.
 """
 
+import json
+import logging
 import math
+import statistics
 from typing import Optional
 
 from brain.floor_eye import target_floor_range
@@ -52,6 +55,27 @@ ARRIVAL_RADIUS_M = 0.40
 # 3.365: a lidar range this far past the camera's floor-contact range is the
 # wall behind a target under the lidar's plane; the floor contact stands in.
 FLOOR_PAST_M = 0.30
+# 3.374.B (`arrival_low_target`), B3: a return within this of the camera's
+# floor-contact range is the target itself (its top grazing the lidar's
+# plane), not an edge; the range is the median of those returns.
+ARRIVAL_AGREE_M = 0.10
+# 3.374.B, B2: a centred box whose bottom reaches the frame's bottom edge
+# (within ARRIVAL_BOTTOM_PX) has its floor contact nearer than the nearest
+# floor in view, so it counts as within the radius when that nearest floor
+# is (the floor cast of the bottom row, known tilt only). The box must fill
+# at least ARRIVAL_BOTTOM_SHARE of the frame: a sliver at the edge is not a
+# thing in front of the lens. Chosen before C2-C8 were measured, from the
+# Rover's peak run on 2026-12-10 (the shoes centred at box share 0.068,
+# the board's log): a third of it.
+ARRIVAL_BOTTOM_PX = 2.0
+ARRIVAL_BOTTOM_SHARE = 0.02
+# Where a judged frame's range came from (B5's line).
+RANGE_LIDAR = "lidar"
+RANGE_FLOOR = "floor"
+RANGE_AGREE = "lidar+floor"
+RANGE_BOTTOM = "bottom_edge"
+
+logger = logging.getLogger(__name__)
 # The tier's steering band (brain/tiered.py STEER_BAND_DEG). Duplicated
 # rather than imported so the agent does not import the tier; a test pins
 # the two together.
@@ -138,8 +162,14 @@ class ArrivalCheck:
         self._last: Optional[dict] = None
         self._lidar_x: Optional[float] = None    # Y8: the robot's, read once (`_lidar_x_m`)
         # 3.365: the camera's floor-contact geometry (`floor_eye.floor_camera_of`)
-        # when `explore_floor_range` is on; None: the lidar alone, as before.
+        # when `explore_floor_range` or `arrival_low_target` is on; None: the
+        # lidar alone, as before.
         self.floor_camera: Optional[dict] = None
+        # 3.374.B: `arrival_low_target` on -- B2's bottom edge, B3's agreement
+        # and B5's per-frame line (needs `floor_camera`). Off: as before.
+        self.low_target = False
+        # B5: the mission the line is tagged with (MissionRunner sets it).
+        self.mission_fn = None
 
     def _lidar_x_m(self, robot) -> float:
         """Y8 (3.278): the lidar's offset ahead of the centre on this robot's
@@ -195,7 +225,46 @@ class ArrivalCheck:
     def observe(self, scene: dict, robot, stamp: Optional[float] = None) -> dict:
         """Judge one frame. Returns the readout; `state` is ARRIVED only on
         the frame that completes the streak and every frame after it.
-        `stamp` is the frame's `captured_at`, when it has one (3.90 A)."""
+        `stamp` is the frame's `captured_at`, when it has one (3.90 A).
+        With `low_target` on, every frame judged logs one line (B5)."""
+        out = self._observe(scene, robot, stamp)
+        if self.low_target:
+            self._log_frame(out)
+        return out
+
+    def _log_frame(self, readout: dict) -> None:
+        """3.374.B, B5: one INFO line a judged frame, `arrival_frame {json}`:
+        the mission, state, reason, range, where the range came from and the
+        streak. Never raises: a line that will not write is not a verdict."""
+        try:
+            mission = self.mission_fn() if self.mission_fn is not None else None
+        except Exception:  # noqa: BLE001 -- the tag is best effort
+            mission = None
+        try:
+            logger.info("arrival_frame %s", json.dumps({
+                "mission": mission, "state": readout.get("state"),
+                "reason": readout.get("reason"), "range_m": readout.get("range_m"),
+                "range_from": readout.get("range_from"),
+                "floor_m": readout.get("floor_m"), "bearing_deg": readout.get("bearing_deg"),
+                "streak": readout.get("streak")}, default=str))
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _bottom_edge(self, perception: dict, floor: Optional[float]) -> bool:
+        """B2: the box reaches the frame's bottom edge, fills at least
+        ARRIVAL_BOTTOM_SHARE, and the nearest floor in view (`floor`, the
+        bottom row's cast) is within the radius."""
+        box, size = perception.get("box"), perception.get("image_size")
+        share = perception.get("box_share")
+        if floor is None or floor > self.radius_m or not box or not size:
+            return False
+        try:
+            return (float(box[3]) >= float(size[1]) - ARRIVAL_BOTTOM_PX
+                    and share is not None and float(share) >= ARRIVAL_BOTTOM_SHARE)
+        except (TypeError, ValueError, IndexError):
+            return False
+
+    def _observe(self, scene: dict, robot, stamp: Optional[float] = None) -> dict:
         perception = scene.get("_perception")
         if not perception:
             return self._not_judged("no local perception on this policy")
@@ -240,21 +309,43 @@ class ArrivalCheck:
         edge = self._is_edge(window)
         floor = (target_floor_range(perception, self.floor_camera)
                  if self.floor_camera is not None and source == SOURCE_PERCEPTION else None)
+        finite = [r for r in window if not math.isinf(r)]
+        low = self.low_target and source == SOURCE_PERCEPTION
+        agree = ([r for r in finite if abs(r - floor) <= ARRIVAL_AGREE_M]
+                 if low and floor is not None else [])
+        range_from = RANGE_LIDAR
         # Every beam of the window past the floor contact (review: a window
-        # half on a jamb is still an edge, and stays one).
-        on_floor = floor is not None and all(
-            r > floor + FLOOR_PAST_M for r in window if not math.isinf(r))
-        if on_floor:
+        # half on a jamb is still an edge, and stays one), and at least one
+        # beam (3.374.B, 3.365's Thermos finding 2: a window with no return
+        # at all -- a dropout, glass, past the lidar's reach -- is not "past
+        # the floor contact", and never arrives on the camera alone here).
+        on_floor = floor is not None and bool(finite) and all(
+            r > floor + FLOOR_PAST_M for r in finite)
+        if agree and all(abs(r - floor) <= ARRIVAL_AGREE_M or r > floor + FLOOR_PAST_M
+                         for r in finite):
+            # B3: returns at the camera's floor range are the target's top in
+            # the plane; every other return passed over it to what stands
+            # behind (review: a return short of the floor range, or between
+            # it and FLOOR_PAST_M past, is something else -- a jamb -- and the
+            # window stays an edge). One surface, not an edge.
+            range_m, edge, range_from = statistics.median(agree), False, RANGE_AGREE
+        elif low and self._bottom_edge(perception, floor):
+            # B2: nearer than the nearest floor the camera sees.
+            range_m, edge, range_from = floor, False, RANGE_BOTTOM
+        elif on_floor:
             # 3.365: the target is under the lidar's plane (its beams pass
             # over it to what stands behind): the camera's floor contact is
             # the range, and the beams' spread says nothing about the target.
-            range_m, edge = floor, False
+            range_m, edge, range_from = floor, False, RANGE_FLOOR
         centred = abs(bearing) <= self.centre_deg
         close = range_m is not None and range_m <= self.radius_m
         readout = {"bearing_deg": round(bearing, 1),
                    "range_m": None if range_m is None else round(range_m, 3),
                    "radius_m": self.radius_m, "source": source}
-        if on_floor:
+        if low:
+            readout["range_from"] = range_from
+            readout["floor_m"] = None if floor is None else round(floor, 3)
+        elif range_from == RANGE_FLOOR:
             readout["range_from"] = "floor"
         if not (centred and close) or edge:
             self.streak = 0

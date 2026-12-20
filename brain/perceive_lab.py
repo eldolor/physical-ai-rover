@@ -343,6 +343,13 @@ class OpenVocabPipeline:
         self.proposer = None
 
     def perceive(self, frame: dict) -> Perception:
+        """`_perceive`, with whether the frame carried its tilt (3.374.B:
+        `Perception.tilt_known` defaults to False; review)."""
+        out = self._perceive(frame)
+        out.tilt_known = frame.get("tilt_deg") is not None
+        return out
+
+    def _perceive(self, frame: dict) -> Perception:
         from brain.perceive import _decode
 
         pan = float(frame.get("pan_deg") or 0.0)

@@ -136,6 +136,11 @@ def _pin_agent(points, floor_points=()):
     a.floor_camera = CAMERA
     a._sighted = collections.deque(points)
     a._floor_sighted = collections.deque(floor_points)
+    # 3.374.B: `_pinned` reads the clock (old sightings age out) and whether
+    # this tick's sighting was floor-ranged (a lidar-ranged one far from the
+    # pin is its own). Each sighting asked about here is a floor-ranged one.
+    a.clock = lambda: 0.0
+    a._floor_ranged = True
     return a
 
 

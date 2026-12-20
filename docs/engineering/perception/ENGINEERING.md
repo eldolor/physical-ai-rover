@@ -266,7 +266,7 @@ thresholds are the policy's
 
 **`Perception.as_dict()`** (published as the scene's `_perception` and on
 `GET /mission/status` as `perception`): `status`, `crop_source`, `reason`,
-`synthesised`, `pan_deg`, `tilt_deg`, `tilt_known` (3.365: false when the frame carried no tilt and `tilt_deg` reads 0.0 for it), `bearing_deg` (degrees, negative left,
+`synthesised`, `pan_deg`, `tilt_deg`, `tilt_known` (3.365: false when the frame carried no tilt and `tilt_deg` reads 0.0 for it; since 3.374.B the field defaults to false, so a `Perception` built outside `perceive()` claims no tilt), `bearing_deg` (degrees, negative left,
 null when unmeasurable), `match_margin`, `match_probability`, `similarity`,
 `label`, `candidates`, `box_share` (3.91.C: the best box's area as a share of the frame, null with no best box or no frame size), `best_probability` and `best_label` (3.359: the strongest crop scored for the target, by P, even on an `absent` frame, whose crops are kept but has no `best`; null with no crop -- the mission debrief's "how close it came"), `box` and `image_size` (3.365: the best box in pixels `[x1, y1, x2, y2]` and the frame's `[width, height]`, null with no best box or no frame size; `brain/floor_eye.py` `target_floor_range` casts the box's bottom-centre onto the floor for a target under the lidar's plane).
 
@@ -292,7 +292,11 @@ of `{label, bearing_deg, distance_m}` written by `sim/grid_world.py`
 (bearing of the visible part via `renderer.visible_bearing`). No key ->
 `unavailable`; no label containing the target -> `absent`; else `detected`,
 nearest first, `synthesised: true`, models named `sim ground truth`.
-`distance_m` is used only to order matches; arrival never reads it. Sim
+`distance_m` is used only to order matches; arrival never reads it. When
+the frame carries `image_size` (`SIM_DETECTION_BOX=on`, 3.374.B) each
+detection's `box` (pixels) becomes the candidate's box, the `Perception`
+takes the size, and the frame's `tilt_deg` with `tilt_known: true`; else a
+unit box and no size, as before. Sim
 frames carry `pan_deg` since 3.46 (the inventory composes it), but the
 `Perception` this builds leaves `pan_deg` at 0, while the bearings are camera-relative (cast along
 `GridWorld.view_angle()`). Arrival's panned-camera refusal therefore never

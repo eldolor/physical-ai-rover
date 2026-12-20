@@ -1047,6 +1047,7 @@ class MissionRunner:
         explore_felt: str = "off",
         explore_floor_range: str = "off",
         floor_camera: Optional[dict] = None,
+        arrival_low_target: str = "off",
         explore_held: str = "off",
         explore_climb: str = "off",
         stairs_watch: str = "off",
@@ -1548,6 +1549,22 @@ class MissionRunner:
             self.agent.floor_camera = camera
             if getattr(self.agent, "arrival", None) is not None:
                 self.agent.arrival.floor_camera = camera
+        # 3.374.B: arrival on a target at or under the lidar's height (B2-B5):
+        # arrival reads the camera's floor range (not explore's pinning,
+        # which stays `explore_floor_range`'s), close-in holds and steps small.
+        if arrival_low_target not in ("off", "on"):
+            raise ValueError(f"arrival_low_target must be 'off' or 'on'; got {arrival_low_target!r}")
+        arrival = getattr(self.agent, "arrival", None)
+        self.arrival_low_target = (arrival_low_target if self.explores and arrival is not None
+                                   else "off")
+        if self.arrival_low_target == "on":
+            camera = dict(floor_camera) if floor_camera else floor_camera_of(BRAIN_DEFAULTS)
+            logger.info("arrival_low_target on: camera geometry %s (%s)", camera,
+                        "given" if floor_camera else "the brain's defaults")
+            arrival.floor_camera = arrival.floor_camera or camera
+            arrival.low_target = True
+            arrival.mission_fn = lambda: self.mission_id or getattr(self, "report_id", None)
+            self.agent.low_target = True
         # 3.230.C: driven and held (traction-stuck) read from the robot
         # server's `held`, and own straight moves the wheels did not carry
         # out, marked as felt obstacles. `off` (here and the brain's default)
