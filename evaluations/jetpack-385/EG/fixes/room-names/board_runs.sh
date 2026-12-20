@@ -5,11 +5,13 @@
 set -u
 cd ~/bench-385EG/repo
 D=~/bench-385EG/fix; OUT=$D/out-c; mkdir -p $OUT
+[ -z "$(git status --porcelain)" ] || { echo "== the checkout is not clean; stop"; exit 1; }
 PIDS=""
 cleanup() { [ -n "$PIDS" ] && kill $PIDS 2>/dev/null; git checkout -- tests/test_ui_room_names.py; rm -f tests/test_ui_room_names_probe385.py; }
 trap cleanup EXIT
-cp $D/test_ui_room_names.py tests/test_ui_room_names.py
-cp $D/test_ui_room_names_probe385.py tests/
+cp $D/test_ui_room_names.py tests/test_ui_room_names.py || exit 1
+cp $D/test_ui_room_names_probe385.py tests/ || exit 1
+echo "== test file sha256 $(sha256sum tests/test_ui_room_names.py | cut -c1-16)" | tee $OUT/sha.txt
 T="tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars"
 run() {  # label count
   for i in $(seq 1 $2); do

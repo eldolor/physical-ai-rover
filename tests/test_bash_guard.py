@@ -245,7 +245,8 @@ PASSED = [
 
 
 def _is_docker_build(command: str) -> bool:
-    return "docker" in command and re.search(r"\bbuild\b", command) is not None
+    """A row that is a `docker [global flags] build`, nothing else (review)."""
+    return command.startswith("docker ") and re.search(r" build ", command) is not None
 
 
 @pytest.fixture(scope="module")

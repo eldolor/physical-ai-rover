@@ -138,16 +138,17 @@ def _shot(page, name):
 def _toasts_gone(page):
     """3.385: wait until the toast stack is empty. Connecting the robot and the
     brain each shows an "ok" toast, whose 0.2 s `toast-out` exit starts 3.2 s
-    later; on the Jetson the checks often landed inside it and M7 named that
-    one-shot exit (7 of 20 runs). M7 still catches any animation that lasts."""
+    later; on the Jetson M7 often landed inside it and named that one-shot exit
+    (7 of 20 runs). 12 s: the longest toast (warn or err) lives 5.42 s, so two
+    back to back still fit (review)."""
     page.wait_for_function(
-        "() => !document.querySelector('#toast-stack .toast')", timeout=6000)
+        "() => !document.querySelector('#toast-stack .toast')", timeout=12000)
 
 
 def _bars(page):
-    """M2-M5 and M7 of 3.132's harness, on the page as it is now, once no
-    toast is showing."""
-    _toasts_gone(page)
+    """M2-M5 and M7 of 3.132's harness, on the page as it is now. M2-M5 still
+    judge any toast on screen; M7 is measured once no toast is showing, so it
+    catches an animation that lasts, not a toast's exit (3.385)."""
     page.add_script_tag(content=ux.axe_source())
     found = page.evaluate("async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags}}))"
                           ".violations.filter(v => ['serious','critical'].includes(v.impact))"
@@ -156,6 +157,7 @@ def _bars(page):
     sideways = page.evaluate(ux.JS_SCROLL)
     text = page.evaluate(ux.JS_VISIBLE_TEXT)
     jargon = [(k, t) for t in text for k, rx in ux.JARGON if rx.search(t)]
+    _toasts_gone(page)
     moving = page.evaluate(ux.JS_MOVING)
     return {"M2": found, "M3": small, "M4": sideways, "M5": jargon, "M7": moving}
 
