@@ -30,7 +30,9 @@ ZERO = {"left_rad_s": 0.0, "right_rad_s": 0.0}
 
 
 class CountingBridge(GoalBridge):
-    """GoalBridge that counts the goal reads (`GET /goal`)."""
+    """GoalBridge that counts the goal reads (`GET /goal`). The goal-ending
+    loop's own reads (its thread, `stop-end-goal`) are passed through
+    uncounted, undelayed and unfailed: the counts are the requests'."""
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -39,7 +41,8 @@ class CountingBridge(GoalBridge):
         self.read_delay_s = 0.0      # a slow (hung) bridge
 
     def handler(self, request):
-        if request.url.path == "/goal" and request.method == "GET":
+        if (request.url.path == "/goal" and request.method == "GET"
+                and threading.current_thread().name != "stop-end-goal"):
             self.goal_reads += 1
             if self.fail_reads > 0:
                 self.fail_reads -= 1
@@ -283,3 +286,71 @@ def test_a_new_stream_after_a_release_reads_again(served):
     r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
     assert r.get("executed"), r
     assert _wait(lambda: bridge.goal is None), "the second press did not end the goal"
+
+
+def test_a_post_overtaken_during_its_read_is_dropped(served):
+    """Review 4: the post that reads waits on the bridge before
+    arbitration. A newer post from the same driver (here the release, which
+    a page-hide beacon or a second tab can send past the page's queue) must
+    not be undone by it: the older command is dropped, never driven."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.read_delay_s = 0.5
+    answer = {}
+    first = threading.Thread(target=lambda: answer.update(client.post(
+        "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()))
+    first.start()
+    time.sleep(0.15)
+    client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})   # the release
+    first.join()
+    assert answer.get("ignored") is True, answer
+    assert wheel_speeds() == (0.0, 0.0), "an older post drove after the person let go"
+
+
+def test_the_backoff_outlives_a_release(served):
+    """Review 4: after a failed read, a new stream waits for `retry_at` like
+    any post; a release must not reset the backoff (each flick of the
+    joystick would read a hung bridge again)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.fail_reads = 100
+    before = bridge.goal_reads
+    for _ in range(3):
+        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+        client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.1)
+    assert bridge.goal_reads - before == 1, bridge.goal_reads - before
+
+
+def test_the_retry_wait_counts_from_the_reads_end(served):
+    """Review 4: a failed read that took longer than the wait (a hung
+    bridge's timeout) must not leave the next post due at once."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.fail_reads = 100
+    bridge.read_delay_s = 1.2                        # longer than the 1 s wait
+    before = bridge.goal_reads
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    bridge.read_delay_s = 0.0
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert bridge.goal_reads - before == 1, bridge.goal_reads - before
+
+
+def test_a_stop_during_the_read_is_not_counted_twice(served):
+    """Review 4: a Stop counted while the stream's read was out has already
+    started the goal's end; nav2 still reports the goal it is cancelling.
+    The read must not count a second stop, and the stream's next posts must
+    not read and count again (each extra count can refuse a command in
+    flight as overtaken)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    bridge.read_delay_s = 0.5
+    before = bridge.goal_reads
+    first = threading.Thread(target=lambda: client.post(
+        "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
+    first.start()
+    time.sleep(0.15)
+    client.post("/stop", headers={"x-driver": "twin-dpad"})
+    first.join()
+    bridge.read_delay_s = 0.0
+    for _ in range(3):
+        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.05)
+    assert bridge.goal_reads - before == 1, bridge.goal_reads - before

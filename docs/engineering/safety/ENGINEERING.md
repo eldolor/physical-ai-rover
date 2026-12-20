@@ -696,22 +696,31 @@ battery ladder's refusal and before arbitration, as `do_action` calls
 refuses still counts and the count lands before the person's next command
 reads `stops`. Not on every post, because the goal read is a bridge request
 and a held press re-posts every 250 ms (the joystick up to 10 a second).
-`person_wheels[driver]` keeps the last non-zero post (`post_at`), the
+`person_wheels[driver]` keeps a count of the driver's posts (`seq`), the
+last non-zero one (`post_at`), whether a zero ended the stream (`ended`;
+`person_wheels_release()` marks it and keeps the entry), the
 `(goal_stop["stops"], goal_stop["gen"])` the stream has seen (`mark`),
 whether a read is out (`reading`) and when a failed read is retried
-(`retry_at`, `retry_s`). A read is due on a driver's first non-zero post,
-after a zero from them (which drops the entry), after a silence longer than
-`watchdog_timeout_s`, after a goal-ending stop or an accepted goal (both
-move `gen`: a goal sent mid-stream, the person's own tap too, is ended by
-their next non-zero post, as a verb after a tap ends the tap's goal), and
-at `retry_at` after a read that failed (`read_goal()`, which
-`goal_in_progress()` now wraps, tells a failure from "no goal"; the wait
-doubles from `watchdog_timeout_s` to 30 s). One read per driver at a time:
-`reading` is set under `goal_gen_lock` before it, and that driver's posts
-meanwhile go on without one. One read, not two: a goal found is counted and
-its loop started here (`_count_goal_end()`, `_start_goal_end()`, as `/stop`
-does), and the mark kept is the one taken before the read plus that count,
-so a goal accepted during the read is seen by the next post. A world
+(`retry_at`, `retry_s`). A read is due on a stream's first non-zero post
+(the driver's first, after a zero from them, or after a silence longer
+than `watchdog_timeout_s`) and after a goal-ending stop or an accepted goal
+(both move `gen`: a goal sent mid-stream, the person's own tap too, is
+ended by their next non-zero post, as a verb after a tap ends the tap's
+goal). After a read that failed (`read_goal()`, which `goal_in_progress()`
+now wraps, tells a failure from "no goal") nothing is due before
+`retry_at`, a new stream included; the wait is counted from the read's end
+and doubles from `watchdog_timeout_s` to 30 s. One read per driver at a
+time: `reading` is set under `goal_gen_lock` before it, and that driver's
+posts meanwhile go on without one. One read, not two: a goal found is
+counted and its loop started here (`_count_goal_end()`,
+`_start_goal_end()`, as `/stop` does), unless a loop already owns the
+current generation (`ending == gen`: a stop counted during the read, while
+nav2 still reports the goal it is cancelling). The mark is then the
+counters as they stand; with nothing counted it stays the one taken before
+the read, so a goal accepted during the read is read again by the next
+post. A post whose read was overtaken by a newer post from the same driver
+(a zero included: a page-hide beacon or a second tab can pass the page's
+one-post queue) is dropped, answered `ignored`, never driven. A world
 without `cancel_goal` is never read. As with `/action`, under
 `drive: direct` a hung bridge holds the post that reads for the client's
 timeout (2 s; the watchdog stops the wheels meanwhile). Entries quiet for

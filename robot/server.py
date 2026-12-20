@@ -2597,8 +2597,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 refused = battery_refusal(driver)
                 if refused:
                     return refused
-                if driver_priority(driver) == DRIVER_MANUAL:
-                    person_wheels_take_over(driver, now)       # 3.335.C: 3.97 for /wheels
+                if (driver_priority(driver) == DRIVER_MANUAL
+                        and person_wheels_take_over(driver, now)):   # 3.335.C: 3.97 for /wheels
+                    return {"executed": True, "driver": driver, "ignored": True,
+                            "detail": "a newer command from this driver arrived while "
+                                      "this one waited on the bridge"}
                 if driver_priority(driver) == DRIVER_MANUAL and ladder.level == RESERVE:
                     # A person drives on at Reserve, slowly (the user's call).
                     k = battery_cfg["reserve_speed"] / 100.0
@@ -2613,8 +2616,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # stops the wheels only for the driver that holds them; from
                 # anyone else it is a no-op, so it cannot cut off their move.
                 if driver_priority(driver) == DRIVER_MANUAL:
-                    with goal_gen_lock:
-                        person_wheels.pop(driver, None)        # 3.335.C: a release ends the stream
+                    person_wheels_release(driver)          # 3.335.C: a release ends the stream
                 if authority_holder(now) != driver:
                     return {"executed": True, "driver": driver, "ignored": True,
                             "detail": "zero command from a driver not holding the robot"}
@@ -2907,14 +2909,25 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return gen
 
     # 3.335.C: a person's `/wheels` streams (3.219's held press, the
-    # joystick), keyed by driver: their last non-zero post, the goal-ending
-    # stops and goal generation this stream has seen, whether a goal read is
-    # out, and when a failed read is next retried.
+    # joystick), keyed by driver: a count of their posts, their last non-zero
+    # post, whether a zero ended the stream, the goal-ending stops and goal
+    # generation the stream has seen, whether a goal read is out, and when a
+    # failed read is next retried.
     person_wheels: dict = {}
     PERSON_WHEELS_FORGET_S = 60.0
     PERSON_WHEELS_RETRY_MAX_S = 30.0
 
-    def person_wheels_take_over(driver: str, now: float) -> None:
+    def person_wheels_release(driver: str) -> None:
+        """3.335.C: a person's zero ends their stream. The entry is kept, not
+        dropped: a read still out stays the only one, and the backoff after a
+        failed read outlives the press."""
+        with goal_gen_lock:
+            entry = person_wheels.get(driver)
+            if entry is not None:
+                entry["seq"] += 1
+                entry["ended"] = True
+
+    def person_wheels_take_over(driver: str, now: float) -> bool:
         """3.335.C: 3.97 for `/wheels`. A person's non-zero wheel command
         ends a nav2 goal, as their verb does, so nav2 never drives on once
         they let go. Called in the request, after the battery ladder's
@@ -2924,60 +2937,81 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
         Not on every post: the goal read is a bridge request, and a held
         press re-posts every 250 ms (the joystick up to 10 a second). A read
-        is due on a driver's first non-zero post, after a zero from them (it
-        drops the entry), after a silence longer than `watchdog_timeout_s`
-        (their authority lapsed), after a goal-ending stop or an accepted goal
-        (`stops`, `gen`: a goal sent mid-stream, the person's own tap too, is
-        ended by their next non-zero post, as a verb after a tap ends the
-        tap's goal), and after a read that FAILED, at `retry_at` (an
-        unreadable bridge answers "no goal"; the wait doubles from
+        is due on the first non-zero post of a stream (the driver's first,
+        after a zero from them, or after a silence longer than
+        `watchdog_timeout_s`), and after a goal-ending stop or an accepted
+        goal (`stops`, `gen`: a goal sent mid-stream, the person's own tap
+        too, is ended by their next non-zero post, as a verb after a tap ends
+        the tap's goal). After a read that FAILED (`read_goal()` tells it from
+        "no goal") nothing is due before `retry_at`, a new stream included;
+        the wait is counted from the read's end and doubles from
         `watchdog_timeout_s` to `PERSON_WHEELS_RETRY_MAX_S`, so a hung bridge
-        stalls the drive rarely). One read per driver at a time (`reading`,
-        set under the lock before it): posts meanwhile go on without waiting.
-        The mark kept is the one taken BEFORE the read, plus the read's own
-        count, so a goal accepted during the read is seen by the next post.
-        A world without `cancel_goal` is never read. As with `/action`, under
-        `drive: direct` a hung bridge holds the post that reads for the
-        client's timeout (the watchdog stops the wheels meanwhile)."""
+        stalls the drive rarely. One read per driver at a time (`reading`,
+        set under the lock before it): the driver's posts meanwhile go on
+        without one.
+
+        One read: a goal found is counted and its loop started here, as
+        `/stop` does, unless a goal-ending loop already owns the current
+        generation (a stop counted during the read; nav2 still reports the
+        goal it is cancelling). The stream's mark is then the counters as
+        they stand; with nothing counted it stays the one taken BEFORE the
+        read, so a goal accepted during the read is read again by the next
+        post. A world without `cancel_goal` is never read. As with `/action`,
+        under `drive: direct` a hung bridge holds the post that reads for the
+        client's timeout (the watchdog stops the wheels meanwhile).
+
+        Returns True when a newer post from the driver (a zero included)
+        arrived while this one waited on the bridge: the caller drops this
+        older command rather than drive on it after the newer one."""
         if not hasattr(world_model, "cancel_goal"):
-            return
+            return False
         with goal_gen_lock:
             mark = (goal_stop["stops"], goal_stop["gen"])
-            last = person_wheels.get(driver)
-            if last is not None and last["reading"]:
-                last["post_at"] = now
-                return
-            due = (last is None or last["mark"] != mark
-                   or now - last["post_at"] > watchdog_timeout
-                   or (last["retry_at"] is not None and now >= last["retry_at"]))
+            entry = person_wheels.get(driver)
+            fresh = (entry is None or entry["ended"]
+                     or now - entry["post_at"] > watchdog_timeout)
+            if entry is None:
+                for d in [d for d, e in person_wheels.items()
+                          if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
+                    del person_wheels[d]
+                entry = {"seq": 0, "post_at": now, "ended": False, "mark": None,
+                         "reading": False, "retry_at": None, "retry_s": watchdog_timeout}
+                person_wheels[driver] = entry
+            entry["seq"] += 1
+            seq = entry["seq"]
+            entry["post_at"] = now
+            entry["ended"] = False
+            if entry["reading"]:
+                return False
+            if entry["retry_at"] is not None:
+                due = now >= entry["retry_at"]
+            else:
+                due = fresh or entry["mark"] != mark
             if not due:
-                last["post_at"] = now
-                return
-            for d in [d for d, e in person_wheels.items()
-                      if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
-                del person_wheels[d]
-            entry = {"post_at": now, "mark": mark, "reading": True, "retry_at": None,
-                     "retry_s": last["retry_s"] if last is not None else watchdog_timeout}
-            person_wheels[driver] = entry
+                return False
+            entry["reading"] = True
         readable, goal, gen = False, None, None
         try:
             readable, goal = read_goal()
         finally:
             with goal_gen_lock:
-                if goal is not None:
-                    # One read: the goal found is ended here, as `/stop`
-                    # counts and starts its loop (`begin_goal_end()` would read
-                    # the bridge a second time).
+                if goal is not None and goal_stop["ending"] != goal_stop["gen"]:
                     gen = _count_goal_end()
-                    entry["mark"] = (mark[0] + 1, mark[1] + 1)
+                if gen is not None or (goal is not None
+                                       and goal_stop["ending"] == goal_stop["gen"]):
+                    entry["mark"] = (goal_stop["stops"], goal_stop["gen"])
+                else:
+                    entry["mark"] = mark
                 entry["reading"] = False
                 if readable:
                     entry["retry_at"], entry["retry_s"] = None, watchdog_timeout
                 else:
-                    entry["retry_at"] = now + entry["retry_s"]
+                    entry["retry_at"] = time.monotonic() + entry["retry_s"]
                     entry["retry_s"] = min(entry["retry_s"] * 2, PERSON_WHEELS_RETRY_MAX_S)
+                superseded = entry["seq"] != seq
             if gen is not None:
                 _start_goal_end(gen)
+        return superseded
 
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):
