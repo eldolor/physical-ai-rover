@@ -661,6 +661,17 @@ def test_pytest_runs_get_a_per_run_temp_root_on_disk(monkeypatch, tmp_path):
         pytest.skip("this user can write anywhere")
     with ps.run_tmp() as got:
         assert got is None and ps._RUN_TMP == []
+    # A root made whose mark cannot be locked is removed at once (no mark
+    # would let a later sweep find it).
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
+    import fcntl
+    def no_flock(fd, op):
+        raise OSError(37, "No locks available")
+    monkeypatch.setattr(fcntl, "flock", no_flock)
+    before = set(os.listdir(tmp_path))
+    with ps.run_tmp() as got:
+        assert got is None
+    assert set(os.listdir(tmp_path)) == before
 
 
 def test_a_killed_runs_temp_root_goes_at_the_next_start(tmp_path, monkeypatch):
@@ -677,9 +688,12 @@ def test_a_killed_runs_temp_root_goes_at_the_next_start(tmp_path, monkeypatch):
         (d / "pytest-of-x").mkdir(parents=True)
         if mark:
             (d / ps.TMP_MARK).touch()
-        os.utime(d, (time.time() - age, time.time() - age))
+            os.utime(d / ps.TMP_MARK, (time.time() - age, time.time() - age))
         return d
     dead, held, young = root("ptdead"), root("ptheld"), root("ptyoung", age=1)
+    stray = root("ptstray", age=ps.TMP_SWEEP_MAX_S + 60)       # held, but past the ceiling
+    fd2 = os.open(stray / ps.TMP_MARK, os.O_RDWR)
+    fcntl.flock(fd2, fcntl.LOCK_EX)
     unmarked = root("ptnomark", mark=False)
     fd = os.open(held / ps.TMP_MARK, os.O_RDWR)
     fcntl.flock(fd, fcntl.LOCK_EX)
@@ -690,7 +704,8 @@ def test_a_killed_runs_temp_root_goes_at_the_next_start(tmp_path, monkeypatch):
             pass
     finally:
         os.close(fd)
-    assert not dead.exists()
+        os.close(fd2)
+    assert not dead.exists() and not stray.exists()
     assert held.exists() and young.exists() and unmarked.exists()
     assert (tmp_path / "ptlink").is_symlink() and target.is_dir()
 
@@ -711,10 +726,7 @@ def test_the_default_temp_root_leaves_room_for_a_socket_path():
     this user, a 2-digit run (the root is new each run, so pytest counts
     from 0) and a 2-digit worker."""
     import getpass
-    import tempfile
-    name = os.path.basename(tempfile.mkdtemp(prefix=ps.TMP_PREFIX, dir=tempfile.gettempdir()))
-    os.rmdir(os.path.join(tempfile.gettempdir(), name))
-    root = f"{ps.TMP_PARENT}/{name}"
+    root = f"{ps.TMP_PARENT}/{ps.TMP_PREFIX}{'x' * 8}"      # mkdtemp adds 8 characters
     path = (f"{root}/pytest-of-{getpass.getuser()}/pytest-99/popen-gw99/{'t' * 30}0"
             f"/recordings/s.sock")
     assert len(path.encode()) < 108, len(path)

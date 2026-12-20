@@ -981,6 +981,9 @@ TMP_PARENT = "/var/tmp"
 TMP_PREFIX = "pt"
 TMP_MARK = ".picar-run"
 TMP_SWEEP_AGE_S = 60            # a root younger than this may not hold its lock yet
+# A lock older than this is a stray: a process a test forked without exec
+# and never reaped keeps the inherited lock (the full suite takes ~2 h).
+TMP_SWEEP_MAX_S = 12 * 3600
 _RUN_TMP = []                   # [(path, fd)] while a run holds one
 
 
@@ -1001,8 +1004,9 @@ def _tmp_parent() -> str:
 
 def _sweep_stale_tmp(parent: str) -> None:
     """Remove the roots killed runs left under `parent`: directories (not
-    links) this user owns, holding TMP_MARK, older than TMP_SWEEP_AGE_S,
-    whose mark no process holds locked."""
+    links) this user owns holding TMP_MARK, whose mark (by its mtime) is
+    older than TMP_SWEEP_AGE_S and either no process holds locked or is
+    older than TMP_SWEEP_MAX_S."""
     import fcntl
     import shutil
     try:
@@ -1015,16 +1019,20 @@ def _sweep_stale_tmp(parent: str) -> None:
         path = os.path.join(parent, name)
         try:
             st = os.lstat(path)
-            if not os.path.isdir(path) or os.path.islink(path) or st.st_uid != os.getuid() \
-                    or time.time() - st.st_mtime < TMP_SWEEP_AGE_S:
+            if not os.path.isdir(path) or os.path.islink(path) or st.st_uid != os.getuid():
                 continue
             fd = os.open(os.path.join(path, TMP_MARK), os.O_RDONLY | os.O_NOFOLLOW)
         except OSError:
             continue                    # no mark: not one of ours
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            continue                    # held: a live run's root
+            age = time.time() - os.fstat(fd).st_mtime
+            if age < TMP_SWEEP_AGE_S:
+                continue
+            if age < TMP_SWEEP_MAX_S:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    continue            # held: a live run's root
         finally:
             os.close(fd)
         shutil.rmtree(path, ignore_errors=True)
@@ -1044,11 +1052,16 @@ def run_tmp():
         return
     parent = _tmp_parent()
     _sweep_stale_tmp(parent)
+    path, fd = None, None
     try:
         path = tempfile.mkdtemp(prefix=TMP_PREFIX, dir=parent)
         fd = os.open(os.path.join(path, TMP_MARK), os.O_CREAT | os.O_RDWR, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX)
     except OSError as e:
+        if fd is not None:
+            os.close(fd)
+        if path is not None:            # no mark to sweep it by later: go now
+            shutil.rmtree(path, ignore_errors=True)
         print(f"no per-run temp root under {parent} ({e}); pytest picks its own (3.391)",
               file=sys.stderr, flush=True)
         yield None
