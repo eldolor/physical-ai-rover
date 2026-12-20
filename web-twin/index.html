@@ -475,6 +475,20 @@
          robot. -->
     <div class="panel">
       <div class="section-label">Manual control</div>
+      <!-- 3.335.C: buttons or a joystick, kept per device. The joystick is
+           3.219's held press with a command that changes while held: the
+           same POST /wheels as `twin-dpad`, arbitrated and vetted, at the
+           verbs' own top speeds. -->
+      <div class="drive-mode-row" role="group" aria-label="How to drive">
+        <button class="ghost drive-mode-btn active-mode" data-drive-mode="buttons" aria-pressed="true">Buttons</button>
+        <button class="ghost drive-mode-btn" data-drive-mode="joystick" aria-pressed="false">Joystick</button>
+      </div>
+      <div class="joystick-wrap" id="joystick-wrap" hidden>
+        <div class="joystick disabled" id="joystick" role="application" aria-disabled="true"
+             aria-label="Joystick: drag to drive, let go to stop"><div class="joystick-knob" id="joystick-knob"></div></div>
+        <div class="hint" id="joystick-reason" hidden></div>
+        <button id="btn-joystick-stop" class="danger" disabled>STOP</button>
+      </div>
       <div class="dpad">
         <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
         <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>

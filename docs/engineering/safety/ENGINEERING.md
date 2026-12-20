@@ -687,6 +687,22 @@ own count is read, so its own loop never reads as a stop that overtook it.
 Under `drive: ros` the bridge's cancel on a `twin-dpad` twist (3.15) is
 kept; the two cancels are harmless together.
 
+**...and so does a person's `/wheels`** (3.335.C; the route had the gap
+since 3.219's held press). `set_wheels` (not under `drive: ros`, where a
+person's `/wheels` is refused `not_the_actuator`) calls
+`person_wheels_take_over()` for a person's non-zero command, after the
+battery ladder's refusal and before arbitration, as `do_action` calls
+`begin_goal_end()`: a command the safety layer then refuses still counts.
+Once per stream, not per post, because the goal read is a bridge request
+and a held press re-posts every 250 ms (the joystick up to 10 a second):
+`person_wheels[driver]` keeps the last non-zero post's time and the
+`goal_stop["stops"]` count then, and a post starts a new take-over when
+that driver has no stream, its last post is older than
+`watchdog_timeout_s`, or a goal-ending stop was counted since (a Stop, or
+the take-over's own count, read back after it). A person's zero ends their
+stream. A goal sent during a stream is not seen until it ends: only that
+person holds the robot then. `tests/test_person_wheels_ends_goal.py`.
+
 **Stop ends a nav2 goal** (handoff 2026-10-02 1b; completed after
 `docs-review/SPEC-REVIEW-3.md` V1-V2). `POST /stop` -- unless its
 `x-driver` is autonomous and not `ros` (the brain), which spares the goal

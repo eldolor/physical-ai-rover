@@ -752,6 +752,19 @@ finished map at mission start; N1's discovered map replaced it.)
   finger, sliding it off the button, locking the phone, leaving the tab or
   pressing STOP stops the wheels, and a lost network stops them on the
   robot's 1 s watchdog.
+  **A joystick instead of the buttons** (3.335.C): the switch above the
+  controls picks Buttons or Joystick, remembered on the device. Drag the
+  knob: up drives forward, left turns left, and anything between drives a
+  curve, faster the further out, up to the buttons' own top speeds. Letting
+  go, STOP, the knob back in the middle, locking the phone or leaving the
+  tab stops the wheels; a finger that slides off the pad keeps driving
+  until it lifts. It is the same wheel command as a held button (the same
+  arbitration and safety), sent up to 10 times a second as the knob moves,
+  and a demonstration recording keeps every one of them. It is off, with
+  the reason shown, while disconnected, on a robot set up to drive through
+  ROS, and on a body with no wheels (a phone, a replay). Like a held
+  button, it ends a map goal the robot was driving to, so the robot never
+  sets off again by itself once the person lets go.
   **Hold a look button to keep panning** (3.220.B): look-left and
   look-right held past 0.3 s turn the camera 10 degrees at a time (one step
   at a time, at most one per 0.15 s) until released or at 90 degrees; a tap

@@ -2061,13 +2061,18 @@ import { createReading, readingView } from "./js/reading.js";
     return holdEnqueue(async function () {
       hold.pending--;
       if (gen !== hold.gen || !hold.driving) return;   // ended while queued
+      // 3.335.C: the joystick's command changes while held, so its body is
+      // read now, when the post goes out, never when it was queued.
+      const sent = typeof body === "function" ? body() : body;
+      if (!sent) return;
       hold.inFlight++;
       try {
-        const r = await apiPost("/wheels", body, { "x-driver": DRIVER_DPAD });
+        const r = await apiPost("/wheels", sent, { "x-driver": DRIVER_DPAD });
         if (r.executed === false && gen === hold.gen) {
           logEntry(hold.action + " (held)", false, refusalText(r), r.reason);
           if (r.reason === "not_the_actuator") hold.rosFor = state.serverUrl;
           holdEnd("refused");
+          if (r.reason === "not_the_actuator") updateJoystick();   // 3.335.C: off at once
         } else if (r.clamped && gen === hold.gen && !hold.vetoLogged) {
           hold.vetoLogged = true;
           logEntry(hold.action + " (held)", false, "SAFETY VETO — " + r.clamped,
@@ -2152,6 +2157,7 @@ import { createReading, readingView } from "./js/reading.js";
   // pagehide, stop, refused, failed, replaced, disconnected.
   function holdEnd(why) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
+    if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
     if (!hold.driving) {
       // Never drove: a release is a tap (its click follows), anything else
       // is nothing.
@@ -2320,6 +2326,186 @@ import { createReading, readingView } from "./js/reading.js";
     btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
 
+  // ---------- 3.335.C: the joystick ----------
+  // 3.219's hold with a command that changes while held: the same post
+  // chain, the same ends (holdEnd), the same refusals, the same POST /wheels
+  // as `twin-dpad`. Full deflection is the verbs' own speeds; a command
+  // that asks for both is scaled so no wheel exceeds the faster verb's
+  // wheel rate, so safety's bars are unchanged. The pad captures the
+  // pointer: a finger dragged off it keeps the knob on the rim and keeps
+  // driving; only an end event stops it.
+  const JOYSTICK = "JOYSTICK";
+  const JOY_DEADZONE = 0.15;          // of the pad's radius
+  const JOY_MOVE_MS = 100;            // a change is posted within this; at most 10 posts a second
+  const joy = {
+    el: document.getElementById("joystick"),
+    knob: document.getElementById("joystick-knob"),
+    x: 0, y: 0,                       // right and up, inside the unit circle
+    geometry: null,                   // { r, track } from the robot's GET /wheels
+    enabled: false, lastPostAt: 0, moveTimer: null,
+    idle: true,                       // in the deadzone: posts nothing
+  };
+
+  function joyInDeadzone() {
+    return Math.hypot(joy.x, joy.y) < JOY_DEADZONE;
+  }
+
+  // Wheel rad/s for the knob at (x, y). Up is forward; left is a left turn
+  // (positive body rate), with 3.219's HOLD_SIGNS. Reversing keeps the
+  // turn's sign: a differential drive, not a car.
+  function joySpeeds(x, y, g) {
+    const v = y * HOLD_STRAIGHT_M_S, w = -x * HOLD_TURN_RAD_S;
+    let left = (v - w * g.track / 2) / g.r, right = (v + w * g.track / 2) / g.r;
+    const cap = Math.max(HOLD_STRAIGHT_M_S / g.r, HOLD_TURN_RAD_S * g.track / 2 / g.r);
+    const m = Math.max(Math.abs(left), Math.abs(right));
+    if (m > cap) { left *= cap / m; right *= cap / m; }
+    return { left_rad_s: left, right_rad_s: right };
+  }
+
+  // The body a joystick post carries, read when the post goes out.
+  function joyBody() {
+    if (!joy.geometry) return null;
+    if (joyInDeadzone()) return { left_rad_s: 0.0, right_rad_s: 0.0 };
+    return joySpeeds(joy.x, joy.y, joy.geometry);
+  }
+
+  function joyPost(gen) {
+    joy.lastPostAt = performance.now();
+    holdPost(gen, joyBody);
+  }
+
+  function joyDrawKnob() {
+    const r = joy.el.clientWidth / 2 - joy.knob.offsetWidth / 2;
+    joy.knob.style.transform = "translate(" + (joy.x * r) + "px," + (-joy.y * r) + "px)";
+  }
+
+  function joyReset() {
+    joy.x = 0; joy.y = 0; joy.idle = true;
+    if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+    joyDrawKnob();
+  }
+
+  function joyBegin() {
+    hold.driving = true;
+    hold.swallowBtn = null;           // a pad has no click to swallow
+    hold.vetoLogged = false;
+    hold.gen++;
+    hold.startedAt = performance.now();
+    joy.el.classList.add("holding");
+    state.dpadInFlight++;             // 3.132 F2: a Start waits out a hold
+    const gen = hold.gen;
+    joy.idle = false;
+    joyPost(gen);
+    hold.refresh = setInterval(function () {
+      // A move's post within the last JOY_MOVE_MS already refreshed it: at
+      // most one post per JOY_MOVE_MS, so 10 a second, however fast the drag.
+      if (!joy.idle && performance.now() - joy.lastPostAt >= JOY_MOVE_MS) joyPost(gen);
+    }, HOLD_REFRESH_MS);
+  }
+
+  function joyMove(e) {
+    const rect = joy.el.getBoundingClientRect();
+    const radius = rect.width / 2;
+    let x = (e.clientX - (rect.left + radius)) / radius;
+    let y = -(e.clientY - (rect.top + radius)) / radius;
+    const d = Math.hypot(x, y);
+    if (d > 1) { x /= d; y /= d; }    // clipped to the rim
+    joy.x = x; joy.y = y;
+    joyDrawKnob();
+    if (!hold.driving) {
+      if (!joyInDeadzone()) joyBegin();
+      return;
+    }
+    const gen = hold.gen;
+    if (joyInDeadzone()) {
+      // Back in the deadzone while held: one zero, then nothing until the
+      // knob leaves it again (a zero holds no authority, so moving out
+      // again re-arbitrates).
+      if (!joy.idle) {
+        joy.idle = true;
+        if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+        joyPost(gen);
+      }
+      return;
+    }
+    joy.idle = false;
+    if (joy.moveTimer) return;        // a post of the newest command is already due
+    const wait = JOY_MOVE_MS - (performance.now() - joy.lastPostAt);
+    if (wait <= 0) { joyPost(gen); return; }
+    joy.moveTimer = setTimeout(function () {
+      joy.moveTimer = null;
+      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
+    }, wait);
+  }
+
+  function joyPress(e) {
+    if (!joy.enabled || !state.connected) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    holdEnd("replaced");
+    hold.swallowBtn = null;
+    hold.action = JOYSTICK;
+    hold.btn = joy.el;
+    hold.pointerId = e.pointerId;
+    try { joy.el.setPointerCapture(e.pointerId); } catch (err) { /* ends on pointerup all the same */ }
+    joyMove(e);
+  }
+
+  function joyPointerMove(e) {
+    if (hold.action !== JOYSTICK || e.pointerId !== hold.pointerId) return;
+    joyMove(e);
+  }
+
+  // Whether the pad can drive here, and why not. Under `drive: ros` only
+  // ROS's actuator writes /wheels; a body with no wheel geometry (a phone,
+  // a replay) cannot be given wheel rates.
+  async function updateJoystick() {
+    if (!joy.el) return;
+    let why = null;
+    if (!state.connected) why = "joystick.offline";
+    else if (holdRefusedHere()) why = "joystick.rosDrive";
+    else {
+      const url = state.serverUrl;
+      const g = await holdGeometry();
+      if (url !== state.serverUrl) return;     // reconnected while it was read
+      joy.geometry = g;
+      if (!g) why = "joystick.noWheels";
+      else if (holdRefusedHere()) why = "joystick.rosDrive";
+    }
+    joy.enabled = !why;
+    joy.el.classList.toggle("disabled", !joy.enabled);
+    joy.el.setAttribute("aria-disabled", joy.enabled ? "false" : "true");
+    const reason = document.getElementById("joystick-reason");
+    reason.hidden = !why;
+    reason.textContent = why ? t(why) : "";
+    if (!joy.enabled && hold.action === JOYSTICK) holdEnd("disconnected");
+  }
+
+  function setDriveControls(mode) {
+    if (mode !== "joystick") mode = "buttons";
+    if (state.driveControls && state.driveControls !== mode) holdEnd("replaced");
+    state.driveControls = mode;
+    document.body.classList.toggle("drive-joystick", mode === "joystick");
+    document.getElementById("joystick-wrap").hidden = mode !== "joystick";
+    document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {
+      const on = btn.dataset.driveMode === mode;
+      btn.classList.toggle("active-mode", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    prefSet(PREF.driveControls, mode);
+    if (mode === "joystick") { joyDrawKnob(); updateJoystick(); }
+  }
+
+  if (joy.el) {
+    joy.el.addEventListener("pointerdown", joyPress);
+    joy.el.addEventListener("pointermove", joyPointerMove);
+    joy.el.addEventListener("pointerup", holdPointerEnd("release"));
+    joy.el.addEventListener("pointercancel", holdPointerEnd("cancel"));
+    joy.el.addEventListener("lostpointercapture", holdPointerEnd("cancel"));
+    joy.el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.getElementById("btn-joystick-stop").onclick = function () { manualAction("STOP"); };
+  }
+
   // ---------- R0: the D-pad's turn step ----------
   // The pose has been continuous since R0 (PLAN-ros-alignment.md), and the
   // server has always taken an `angle` -- it just rounded it to a quarter
@@ -2347,9 +2533,11 @@ import { createReading, readingView } from "./js/reading.js";
     hold.rosFor = null;
     ["btn-forward", "btn-reverse", "btn-left", "btn-right", "btn-stop",
      "btn-look-left", "btn-look-right", "btn-look-center", "btn-tilt-up", "btn-tilt-down",
+     "btn-joystick-stop",
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
+    updateJoystick();                        // 3.335.C
     updateHouseButton();
     updateRemapButton();
     renderShutdownPanel();
@@ -3877,6 +4065,10 @@ import { createReading, readingView } from "./js/reading.js";
     btn.onclick = function () { setTurnStep(Number(btn.dataset.turnDeg)); };
   });
   setTurnStep(Number(prefGet(PREF.turnStepDeg)) || 90);
+  document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {     // 3.335.C
+    btn.onclick = function () { setDriveControls(btn.dataset.driveMode); };
+  });
+  setDriveControls(prefGet(PREF.driveControls));
 
   // ---------- remote brain: this page as an observer (phase B4) ----------
   //
@@ -5352,6 +5544,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     state.lastAuthorityHealth = health;   // 3.132: redrawn in the other voice
+    if (state.driveControls === "joystick") updateJoystick();   // 3.335.C: drive mode can change
     updateStopBar();
     const holder = health.authority_holder;
     setBrainText("brain-tel-driver",

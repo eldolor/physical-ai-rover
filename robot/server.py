@@ -2591,6 +2591,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 refused = battery_refusal(driver)
                 if refused:
                     return refused
+                if driver_priority(driver) == DRIVER_MANUAL:
+                    person_wheels_take_over(driver, now)       # 3.335.C: 3.97 for /wheels
                 if driver_priority(driver) == DRIVER_MANUAL and ladder.level == RESERVE:
                     # A person drives on at Reserve, slowly (the user's call).
                     k = battery_cfg["reserve_speed"] / 100.0
@@ -2604,6 +2606,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # and a brain mission ended `preempted` on its first step. It
                 # stops the wheels only for the driver that holds them; from
                 # anyone else it is a no-op, so it cannot cut off their move.
+                if driver_priority(driver) == DRIVER_MANUAL:
+                    person_wheels.pop(driver, None)            # 3.335.C: a release ends the stream
                 if authority_holder(now) != driver:
                     return {"executed": True, "driver": driver, "ignored": True,
                             "detail": "zero command from a driver not holding the robot"}
@@ -2894,6 +2898,35 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             gen = _count_goal_end()
         _start_goal_end(gen)
         return gen
+
+    # 3.335.C: a person's `/wheels` streams (3.219's held press, the
+    # joystick), keyed by driver: the last non-zero post's time, and the
+    # goal-ending stops counted then.
+    person_wheels: dict = {}
+
+    def person_wheels_take_over(driver: str, now: float) -> None:
+        """3.335.C: 3.97 for `/wheels`. A person's non-zero wheel command
+        ends a nav2 goal, as their verb does, so nav2 never drives on once
+        they let go. Called before the stops are read and before arbitration,
+        as `/action` calls `begin_goal_end()`, so a press the safety layer
+        then refuses still counts.
+
+        Once per stream, not per post: `begin_goal_end()` reads the bridge,
+        and a held press re-posts every 250 ms (the joystick up to 10 a
+        second). A stream starts with the person's first non-zero post, after
+        a zero from them, after a silence longer than `watchdog_timeout_s`
+        (their authority has lapsed), or after a goal-ending stop (a Stop, or
+        another stream's take-over). A goal sent DURING a stream is not seen
+        until the stream ends: only a person holds the robot then, so only
+        their own tap-to-goal could send one."""
+        last = person_wheels.get(driver)
+        with goal_gen_lock:
+            stops = goal_stop["stops"]
+        if last is None or now - last["at"] > watchdog_timeout or last["stops"] != stops:
+            begin_goal_end(now)
+            with goal_gen_lock:
+                stops = goal_stop["stops"]      # its own count, if it started one
+        person_wheels[driver] = {"at": now, "stops": stops}
 
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):

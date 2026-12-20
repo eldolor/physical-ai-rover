@@ -28,6 +28,7 @@ export const PREF = {
   streamFps: "vp_stream_fps",       // 3.90 E
   frameVote: "vp_frame_vote",       // 3.90 E
   turnStepDeg: "vp_turn_step_deg",
+  driveControls: "vp_drive_controls",   // 3.335.C: "buttons" | "joystick"
   navigateModelId: "vp_navigate_model_id",
   navigatePromptVariant: "vp_navigate_prompt_variant",
   brainPolicy: "vp_brain_policy",
