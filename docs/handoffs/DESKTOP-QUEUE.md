@@ -34,7 +34,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
-**(cloud data-retention orchestrator session_01JbXvZrSubykr9q2UvdD3XT, 2026-12-20): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.394-usage-unreadable` (pre-rebase copy; 3.394 is on `dev` at `7edc9e3df`) and `claim/3.394`, `claim/3.394.A` (released).
+**(cloud data-retention orchestrator session_01JbXvZrSubykr9q2UvdD3XT, 2026-12-20): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.394-usage-unreadable` (pre-rebase copy; 3.394 is on `dev` at `7edc9e3df`) and `claim/3.394`, `claim/3.394.A` (released), `plan/3.395-shelf-list-deadline` (3.395 is on `dev` at `8b5e43c26`) and `claim/3.395` (released).
 
 **(cloud session_01JbXvZtRCyS91CbEzTrrEiZ, 2026-12-20, at the user's request), for a Jetson session with the user present: 3.392.C, the board on a tailnet.** 3.392.B is on `dev` (`tools/jetson/tailnet_serve.sh`, called by `install_services.sh`). The user installs Tailscale on the Jetson and the phone and signs both in themselves (no session types a password or holds an auth key), turns on MagicDNS and HTTPS certificates in the tailnet's admin console, then the session runs `install_services.sh` under the board lock and measures criteria 2 to 6 of `docs/plans/ros-alignment/3.392-tailnet-board.md` (tailnet only, the secure page on the phone over cellular, STOP and hold against ngrok in the same session, `tailscaled`'s cost, a reboot). First confirm on the board that `tailscale serve --bg http://127.0.0.1:8080` and `tailscale serve status --json` behave as the script expects (Log of B). ngrok stays up; 3.392.D (the cut-over) is the user's yes.
 
