@@ -1302,6 +1302,9 @@ def main(argv=None) -> int:
     def on_term(signum, frame):
         raise Interrupted()
 
+    # A `nohup ... &` job starts with SIGINT ignored, and Python then installs no
+    # KeyboardInterrupt handler: Ctrl-C would never reach the stop below (3.393).
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGTERM, on_term)
     try:
         sess = drv.session(args.block, {k: v for k, v in vars(args).items()})

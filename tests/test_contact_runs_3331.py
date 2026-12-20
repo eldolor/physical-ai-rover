@@ -968,14 +968,14 @@ def test_c4_a_killed_driver_stops_the_wheels_within_1_2_s_3_of_3(tmp_path):
             assert not [x for x in _safe_rows(log) if x.get("type") == "run"]
 
 
-@pytest.mark.timing
-def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path):
+def _ctrl_c_on_the_fakes(tmp_path, preexec_fn=None):
     with _stack(run_dir=str(tmp_path / "int")) as st:
         out = tmp_path / "int-run"
         p = subprocess.Popen([sys.executable, "-m", "tools.rover.contact_runs", "--block", "B1",
                               "--only", "D1 HW 0.10", "--auto", "--once", "--out", str(out),
                               "--url", st.url], cwd=REPO_ROOT, env=st.driver_env(),
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             preexec_fn=preexec_fn)
         log = type("L", (), {"path": str(out / "B1.jsonl")})
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline and len(
@@ -992,3 +992,15 @@ def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path)
                 and f["cmd"]["L"] == 0 and f["cmd"]["R"] == 0 and f["mono"] > t_int]
         print(f"C8 Ctrl-C to the zero command: {zero[0] - t_int:.3f} s")
         assert zero and zero[0] - t_int < 0.3
+
+
+@pytest.mark.timing
+def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path):
+    _ctrl_c_on_the_fakes(tmp_path)
+
+
+@pytest.mark.timing
+def test_c8_ctrl_c_still_stops_a_driver_started_with_sigint_ignored_3393(tmp_path):
+    # A `nohup ... &` job hands its children SIGINT as SIG_IGN, and Python then
+    # installs no KeyboardInterrupt handler (3.393). The driver must restore it.
+    _ctrl_c_on_the_fakes(tmp_path, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN))
