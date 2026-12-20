@@ -1,0 +1,28 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels ______
+
+car = (<robot.hardware_robot.HardwareRobot object at 0xffffa684f5c0>, <sim.fake_esp32.FakeEsp32 object at 0xffffa684eed0>, <sim.fake_esp32.FakeEsp32Http object at 0xffffa684f200>, <sim.mock_robot.MockRobot object at 0xffffa684ee40>)
+
+    def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
+        robot, board, face, _ = car
+        _drive(robot, 0.3)
+        last_delivered = face.wheel_commands()[-1][0]
+        face.refuse()
+        cut = time.monotonic()
+        raised = None
+        while time.monotonic() - cut < 1.0:
+            time.sleep(0.05)
+            try:
+                robot.advance(0.05)
+            except WheelFeedbackLost as e:
+                raised = (time.monotonic() - cut, str(e))
+                break
+>       assert raised, "a dead route never refused motion"
+E       AssertionError: a dead route never refused motion
+E       assert None
+
+tests/test_board_http.py:274: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_board_http.py::test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels
+1 failed in 2.55s

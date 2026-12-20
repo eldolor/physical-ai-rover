@@ -1,0 +1,23 @@
+== start 2026-12-19T18:40:19-06:00 NV Power Mode: 15W
+idle 1 rc=0 18:40:25 load 4.34
+idle 2 rc=0 18:40:30 load 4.07
+idle 3 rc=0 18:40:36 load 3.60
+idle 4 rc=0 18:40:42 load 3.31
+idle 5 rc=0 18:40:47 load 3.21
+idle 6 rc=0 18:40:53 load 3.03
+idle 7 rc=0 18:40:59 load 2.95
+idle 8 rc=0 18:41:04 load 2.87
+idle 9 rc=0 18:41:10 load 2.72
+idle 10 rc=0 18:41:15 load 2.58
+== busy loops:  1201724 1201725 1201726 1201727 1201728 1201729
+loaded 1 rc=0 18:41:28 load 3.41
+loaded 2 rc=0 18:41:35 load 3.70
+loaded 3 rc=0 18:41:42 load 4.20
+loaded 4 rc=0 18:41:49 load 4.51
+loaded 5 rc=0 18:41:55 load 4.87
+loaded 6 rc=0 18:42:02 load 5.12
+loaded 7 rc=0 18:42:09 load 5.35
+loaded 8 rc=0 18:42:16 load 5.68
+loaded 9 rc=0 18:42:23 load 6.02
+loaded 10 rc=0 18:42:30 load 6.50
+== loops killed; left: 
