@@ -1,0 +1,820 @@
+........................................................................ [  0%]
+........................................................................ [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+.....................................................s.................. [  3%]
+.......................................s................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 13%]
+...........................................bar 1: 2000 files, 178428784 bytes, 201 dot-files, 5 extras aside
+....................s........ [ 14%]
+......s.s............................................................... [ 15%]
+....................................................................ss.s [ 15%]
+....s................................................................... [ 16%]
+.........................................................sssss.......... [ 17%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+.....................................................................s.. [ 23%]
+........................................................................ [ 23%]
+...................s.........s....s..................................... [ 24%]
+........................s.....................................s......... [ 25%]
+.......................................................s................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+......................................................................ss [ 27%]
+sssssssssssssssssssssssss............................................... [ 28%]
+........................................................................ [ 29%]
+........s...s........................................................... [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................s............... [ 33%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+....ss.................................................................. [ 35%]
+........................................................................ [ 35%]
+..............................................................s......... [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+......................ss................................................ [ 39%]
+........................................................................ [ 39%]
+...........................................................ss........... [ 40%]
+.........ss............................................................. [ 41%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+..............s......................................................... [ 43%]
+.............s.......................................................... [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+.........x.x...........................................s................ [ 47%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+...........ss........................................................... [ 49%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+...........................................s............................ [ 51%]
+................................................s....................... [ 51%]
+........................................................................ [ 52%]
+.....................................................................sss [ 53%]
+s....................................................................... [ 53%]
+.sssss....................s.s.s.s.s.s...ssssssssss...................... [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+......................................s................................. [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+.................................s...................................... [ 63%]
+........................................................................ [ 63%]
+................................................................s....... [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+.................................1797794305.960 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: bridge hung
+....................................... [ 67%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+................................................s........s........s..... [ 70%]
+...s.........s........s........s........s........s........s........s.... [ 71%]
+....s........s........s........s........s........s.ss.....s.ss.....s.ss. [ 72%]
+....s........s.........s........s.........s........s..........s.sss.s..s [ 72%]
+s....................................................................... [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 74%]
+...............................................sssssssssssss..s......... [ 75%]
+..............................................................xxx....... [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+1797796508.771 INFO httpx2 mission=- HTTP Request: GET http://robot.test/body "HTTP/1.1 200 OK"
+........................................................................ [ 80%]
+......................................s................................. [ 80%]
+........................................................................ [ 81%]
+.......................................................sssss.....sssssss [ 82%]
+sss..................................................................... [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+.................................s...................................... [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+...1797797875.116 INFO navigate mission=- room 'kitchen' from None (None in / None out tokens)
+........s.s.......................................................... [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 90%]
+................s....................................................... [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 92%]
+.......................................sssssssssssssss.................. [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 94%]
+.........................................................s.............. [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+......................................................................s. [ 98%]
+s.................s..................................................... [ 99%]
+.....................................................                    [100%]
+=============================== warnings summary ===============================
+control/brain_server.py:1668: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:1668: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: 6 warnings
+tests/test_ui_last_seen.py: 6 warnings
+tests/test_ui_no_go.py: 72 warnings
+tests/test_ui_request.py: 6 warnings
+tests/test_ui_room_names.py: 54 warnings
+tests/test_ui_schedule.py: 78 warnings
+tests/test_ui_stairs.py: 48 warnings
+tests/test_alb_routes.py: 12 warnings
+tests/test_arrival_reconfirm.py: 54 warnings
+tests/test_auth_gate.py: 24 warnings
+tests/test_battery_ladder.py: 18 warnings
+tests/test_body_leftovers_3312.py: 24 warnings
+tests/test_brain_metrics_3366.py: 36 warnings
+tests/test_brain_server.py: 432 warnings
+tests/test_cloud_health.py: 42 warnings
+tests/test_config_parity.py: 6 warnings
+tests/test_cov_brain_server.py: 30 warnings
+tests/test_coverage_gaps.py: 36 warnings
+tests/test_dock_navigator.py: 36 warnings
+tests/test_explore_ask.py: 18 warnings
+tests/test_explore_sight.py: 48 warnings
+tests/test_failsafes.py: 60 warnings
+tests/test_find_room_labels.py: 24 warnings
+tests/test_intervention_log.py: 18 warnings
+tests/test_inventory_edge_3204.py: 12 warnings
+tests/test_inventory_mission.py: 12 warnings
+tests/test_last_seen.py: 120 warnings
+tests/test_no_go.py: 12 warnings
+tests/test_no_go_dock.py: 48 warnings
+tests/test_no_go_keeper.py: 78 warnings
+tests/test_no_go_restore.py: 48 warnings
+tests/test_offline_mode.py: 6 warnings
+tests/test_person_stop.py: 6 warnings
+tests/test_pipeline_release.py: 12 warnings
+tests/test_reading_3275.py: 6 warnings
+tests/test_release_version.py: 6 warnings
+tests/test_request.py: 54 warnings
+tests/test_review_376c.py: 18 warnings
+tests/test_review_376h2.py: 30 warnings
+tests/test_review_376k2.py: 30 warnings
+tests/test_room_names.py: 18 warnings
+tests/test_room_prior_start.py: 108 warnings
+tests/test_save_state_3175h.py: 96 warnings
+tests/test_schedule.py: 114 warnings
+tests/test_schedule_policies.py: 36 warnings
+tests/test_server_policies.py: 36 warnings
+tests/test_stop_task_race.py: 6 warnings
+tests/test_stream_recorder.py: 24 warnings
+tests/test_tier_remember_no.py: 6 warnings
+tests/test_tiered_explore.py: 12 warnings
+tests/test_tiered_local.py: 18 warnings
+tests/test_trace_header.py: 12 warnings
+tests/test_what_i_saw_live.py: 48 warnings
+  /home/picar/bench-385EG2/repo/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+control/brain_server.py:1673: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:1673: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2303: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:2303: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2311: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:2311: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2813: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:2813: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2817: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+tests/test_arrival_reconfirm.py: 9 warnings
+tests/test_auth_gate.py: 4 warnings
+tests/test_battery_ladder.py: 3 warnings
+tests/test_body_leftovers_3312.py: 4 warnings
+tests/test_brain_metrics_3366.py: 6 warnings
+tests/test_brain_server.py: 72 warnings
+tests/test_cloud_health.py: 7 warnings
+tests/test_config_parity.py: 1 warning
+tests/test_cov_brain_server.py: 5 warnings
+tests/test_coverage_gaps.py: 6 warnings
+tests/test_dock_navigator.py: 6 warnings
+tests/test_explore_ask.py: 3 warnings
+tests/test_explore_sight.py: 8 warnings
+tests/test_failsafes.py: 10 warnings
+tests/test_find_room_labels.py: 4 warnings
+tests/test_intervention_log.py: 3 warnings
+tests/test_inventory_edge_3204.py: 2 warnings
+tests/test_inventory_mission.py: 2 warnings
+tests/test_last_seen.py: 20 warnings
+tests/test_no_go.py: 2 warnings
+tests/test_no_go_dock.py: 8 warnings
+tests/test_no_go_keeper.py: 13 warnings
+tests/test_no_go_restore.py: 8 warnings
+tests/test_offline_mode.py: 1 warning
+tests/test_person_stop.py: 1 warning
+tests/test_pipeline_release.py: 2 warnings
+tests/test_reading_3275.py: 1 warning
+tests/test_release_version.py: 1 warning
+tests/test_request.py: 9 warnings
+tests/test_review_376c.py: 3 warnings
+tests/test_review_376h2.py: 5 warnings
+tests/test_review_376k2.py: 5 warnings
+tests/test_room_names.py: 3 warnings
+tests/test_room_prior_start.py: 18 warnings
+tests/test_save_state_3175h.py: 16 warnings
+tests/test_schedule.py: 19 warnings
+tests/test_schedule_policies.py: 6 warnings
+tests/test_server_policies.py: 6 warnings
+tests/test_stop_task_race.py: 1 warning
+tests/test_stream_recorder.py: 4 warnings
+tests/test_tier_remember_no.py: 1 warning
+tests/test_tiered_explore.py: 2 warnings
+tests/test_tiered_local.py: 3 warnings
+tests/test_trace_header.py: 2 warnings
+tests/test_what_i_saw_live.py: 8 warnings
+  /home/picar/bench-385EG2/repo/control/brain_server.py:2817: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 1 ('?1') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 2 ('?2') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 3 ('?3') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 4 ('?4') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 5 ('?5') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 6 ('?6') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 7 ('?7') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 8 ('?8') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_board_restore_3380.py: 2695 warnings
+  /home/picar/bench-385EG2/repo/tools/jetson/restore.py:944: DeprecationWarning: Binding 9 ('?9') is a named parameter, but you supplied a sequence which requires nameless (qmark) placeholders. Starting with Python 3.14 an sqlite3.ProgrammingError will be raised.
+    led.db.executemany("""INSERT INTO files (remote, local, size, mtime_ns, sha256, state, reason, tries,
+
+tests/test_config_and_factory.py::test_a_scaled_picture_shows_the_cast_one
+  /home/picar/bench-385EG2/repo/tests/test_config_and_factory.py:386: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert sum(diff.convert("L").getdata()) / (320 * 180) < 8
+
+tests/test_fleet_retention_3380.py::test_12_5_a_hundred_rovers_each_pass_touches_only_its_own_and_a_cut_run_resumes
+  /home/picar/bench-385EG2/repo/.venv/lib/python3.12/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-92132 (_loop)
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.12/threading.py", line 1010, in run
+      self._target(*self._args, **self._kwargs)
+    File "/home/picar/bench-385EG2/repo/sim/fake_esp32.py", line 551, in _loop
+      self.measured = [(counts[i] - self._last_counts[i]) * per_count / dt
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+  ZeroDivisionError: float division by zero
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/test_rover_hazard_kit.py::test_a_world_with_no_planner_answers_unsupported
+  /home/picar/bench-385EG2/repo/control/remote_navigator.py:186: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    r = self._client.request("PUT", "/world/hazards", headers=self._headers(),
+
+tests/test_save_state_3175h.py::test_h6a_an_unexpected_error_reaches_the_state
+  /home/picar/bench-385EG2/repo/.venv/lib/python3.12/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-107980 (save)
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.12/threading.py", line 1010, in run
+      self._target(*self._args, **self._kwargs)
+    File "/home/picar/bench-385EG2/repo/control/inventory_store.py", line 205, in save
+      return self._save(mission_id, report, _local_done)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/picar/bench-385EG2/repo/control/inventory_store.py", line 220, in _save
+      body = json.dumps(report, indent=1, sort_keys=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/usr/lib/python3.12/json/__init__.py", line 238, in dumps
+      **kw).encode(obj)
+            ^^^^^^^^^^^
+    File "/usr/lib/python3.12/json/encoder.py", line 202, in encode
+      chunks = list(chunks)
+               ^^^^^^^^^^^^
+    File "/usr/lib/python3.12/json/encoder.py", line 432, in _iterencode
+      yield from _iterencode_dict(o, _current_indent_level)
+    File "/usr/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+      yield from chunks
+    File "/usr/lib/python3.12/json/encoder.py", line 439, in _iterencode
+      o = _default(o)
+          ^^^^^^^^^^^
+    File "/usr/lib/python3.12/json/encoder.py", line 180, in default
+      raise TypeError(f'Object of type {o.__class__.__name__} '
+  TypeError: Object of type object is not JSON serializable
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/test_speed_limit_3250.py::test_c9_the_brains_stairs_watch_gets_the_cap_not_the_fallback
+  /home/picar/bench-385EG2/repo/control/remote_navigator.py:199: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    r = self._client.request("PUT", "/world/speed_limit", headers=self._headers(),
+
+tests/test_tiered_local.py::test_client_against_the_service_yes_and_no
+tests/test_tiered_local.py::test_client_png_frames_are_sent_as_jpeg
+tests/test_tiered_local.py::test_client_a_dead_driver_is_absent
+tests/test_tiered_local.py::test_d9_client_box_comes_back_as_fractions_of_the_image_qwen_saw
+  /home/picar/bench-385EG2/repo/.venv/lib/python3.12/site-packages/httpx2/_client.py:1204: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    return self.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_mujoco_body_3329.py:23: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_mujoco_pivot_3355.py:17: could not import 'mujoco': No module named 'mujoco'
+SKIPPED [1] tests/test_mujoco_scenes_3329.py:24: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_ui_dpad_hold.py:426: UI_SHOTS=<dir> keeps the screenshot
+SKIPPED [1] tests/test_ui_joystick_3335.py:581: UI_SHOTS=<dir> keeps the screenshot
+SKIPPED [1] tests/test_board_restore_3380.py:973: chown needs root
+SKIPPED [1] tests/test_board_restore_3380.py:1245: needs root to own files as another user
+SKIPPED [1] tests/test_board_restore_3380.py:1269: needs root to own files as another user
+SKIPPED [2] tests/test_body_outline_3325.py:105: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_body_outline_3325.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_brain_view_live.py:67: needs docker and the local secret
+SKIPPED [1] tests/test_brain_view_live.py:79: needs docker and the local secret
+SKIPPED [1] tests/test_brain_view_live.py:102: needs docker and the local secret
+SKIPPED [1] tests/test_brain_view_live.py:110: needs docker and the local secret
+SKIPPED [1] tests/test_brain_view_live.py:125: no foxglove_bridge in this container
+SKIPPED [1] tests/test_covered_floor.py:276: 3.248 criterion 6 is a desktop bar (1 ms median); the Jetson's number is the Rover step's (3.385.E fix11)
+SKIPPED [1] tests/test_demo_recorder.py:412: could not import 'pyarrow.parquet': No module named 'pyarrow'
+SKIPPED [1] tests/test_demo_recorder.py:583: could not import 'pyarrow': No module named 'pyarrow'
+SKIPPED [1] tests/test_demo_recorder.py:645: could not import 'pyarrow': No module named 'pyarrow'
+SKIPPED [1] tests/test_disc_movers.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_dock_navigator.py:255: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_dock_return.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_engine_reeval_chrono.py:52: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:67: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:91: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:110: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:139: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:160: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:177: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:190: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_chrono.py:205: Chrono's environment (R1I's setup.sh chrono) is not installed here
+SKIPPED [1] tests/test_engine_reeval_clips.py:42: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:59: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:66: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:73: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:82: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:94: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:102: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:112: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:119: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:128: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:147: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:154: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_clips.py:165: ffmpeg/ffprobe not installed
+SKIPPED [1] tests/test_engine_reeval_drake.py:73: Drake's venv is not installed (R1I's setup.sh drake)
+SKIPPED [1] tests/test_engine_reeval_drake.py:103: Drake's venv is not installed (R1I's setup.sh drake)
+SKIPPED [1] tests/test_engine_reeval_drake.py:149: Drake's venv is not installed (R1I's setup.sh drake)
+SKIPPED [1] tests/test_engine_reeval_genesis.py:88: Genesis's venv is not installed (setup.sh genesis)
+SKIPPED [1] tests/test_engine_reeval_harness.py:504: no ffmpeg
+SKIPPED [1] tests/test_engine_reeval_mujoco_rays.py:78: MuJoCo's venv (R1I's setup.sh) is not installed here
+SKIPPED [1] tests/test_explore_sight_3157.py:99: the labelled walks are not in the repo (PICAR_RECORDINGS)
+SKIPPED [2] tests/test_firmware_fork.py:61: set PICAR_FIRMWARE_SRC to a checkout of ugv_base_ros @ 2e7df97
+SKIPPED [1] tests/test_footprint_safety.py:85: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_goal_policy_sweep.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_held_3230.py:490: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_http_rate_live.py:66: needs docker and the local secret
+SKIPPED [1] tests/test_http_rate_live.py:75: needs docker and the local secret
+SKIPPED [1] tests/test_inventory_edge_3204.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_inventory_precision_3167.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_local_arrival.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_low_step_3230.py:245: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_metered_nav.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_mission_ends.py:765: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [4] tests/test_mujoco_fit_3354.py:30: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_nav_live.py:57: no robot server
+SKIPPED [1] tests/test_nav_live.py:63: no robot server
+SKIPPED [1] tests/test_nav_live.py:67: no robot server
+SKIPPED [1] tests/test_nav_live.py:73: no robot server
+SKIPPED [1] tests/test_nav_live.py:79: no robot server
+SKIPPED [6] tests/test_near_field_3252.py:211: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [10] tests/test_near_field_3252.py:230: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_perceive.py:332: ultralytics is installed -- nothing to assert
+SKIPPED [1] tests/test_procthor_sweep.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_remote_robot.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_robot_contract.py:223: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:230: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:237: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:244: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:281: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:289: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:294: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:307: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:313: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:325: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:341: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:354: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:374: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:384: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:401: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:450: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:457: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [2] tests/test_robot_contract.py:480: backend reports no odometry, which this suite allows
+SKIPPED [1] tests/test_robot_contract.py:473: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [2] tests/test_robot_contract.py:504: backend reports no odometry, which this suite allows
+SKIPPED [1] tests/test_robot_contract.py:488: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [2] tests/test_robot_contract.py:520: backend reports no odometry, which this suite allows
+SKIPPED [1] tests/test_robot_contract.py:513: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:529: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:588: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:604: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:645: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:655: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_robot_contract.py:731: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [5] tests/test_robot_contract.py:776: this backend holds nothing to close (see the note above)
+SKIPPED [1] tests/test_robot_contract.py:773: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_ros_chain_live.py:106: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [5] tests/test_ros_chain_live.py:141: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:163: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:172: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:269: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:350: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:415: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:425: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_chain_live.py:458: no live R4 stack (robot server + ROS container) -- see this module's docstring
+SKIPPED [1] tests/test_ros_containment.py:156: service/slam/ exists -- the rule is now load-bearing
+SKIPPED [1] tests/test_server.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_slam_live.py:44: no robot server
+SKIPPED [1] tests/test_slam_live.py:51: no robot server
+SKIPPED [1] tests/test_slam_live.py:56: no robot server
+SKIPPED [12] tests/test_small_rooms_3173.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_startup_race.py:83: needs a drive: ros robot server on the fake board, with SIM_BOARD_SILENT_S set and the container started inside that window
+SKIPPED [2] tests/test_survey_sweep.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_tight_home_3228.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [15] tests/test_urdf.py:194: no ROS bridge at http://127.0.0.1:8090 -- start service/slam's container to run R3's TF checks
+SKIPPED [1] tests/test_walk_dist_sweep.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [2] tests/test_wheels_command.py: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+SKIPPED [1] tests/test_wheels_fail_closed_3265.py:96: MuJoCo is optional: requirements-mujoco.txt (3.329)
+10662 passed, 189 skipped, 5 xfailed, 28704 warnings in 20927.49s (5:48:47)
