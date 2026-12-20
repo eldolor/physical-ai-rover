@@ -347,13 +347,8 @@ def test_the_retry_wait_counts_from_the_reads_end(served):
     assert bridge.goal_reads - before == 1, bridge.goal_reads - before
 
 
-def test_a_stop_during_the_read_leaves_one_count_and_no_reread(served, monkeypatch):
-    """Review 4 and 5: a Stop counted while the stream's read was out has
-    already started the goal's end, and nav2 still reports the goal it is
-    cancelling. The read counts the person's press too (one more loop, as a
-    verb does under 3.97), and the mark it keeps is the counters as they
-    stand: the stream's next posts neither read nor count again."""
-    client, bridge, nav2_tick, wheel_speeds = served
+def _count_loops(monkeypatch):
+    """The goal-ending loops started from here on (their thread's name)."""
     loops = []
     real_thread = threading.Thread
 
@@ -364,6 +359,16 @@ def test_a_stop_during_the_read_leaves_one_count_and_no_reread(served, monkeypat
             super().__init__(*a, **kw)
 
     monkeypatch.setattr(server.threading, "Thread", Counting)
+    return loops, real_thread
+
+
+def test_a_stop_during_the_read_is_not_counted_again(served, monkeypatch):
+    """Review 4 and 6: a Stop counted while the stream's read was out has
+    already started the goal's end, and nav2 still reports the goal it is
+    cancelling. The read counts nothing more, and the mark it keeps is the
+    counters as they stand: the stream's next posts neither read nor count."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    loops, real_thread = _count_loops(monkeypatch)
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
     bridge.read_delay_s = 0.5
     before = bridge.goal_reads
@@ -378,4 +383,48 @@ def test_a_stop_during_the_read_leaves_one_count_and_no_reread(served, monkeypat
         client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
         time.sleep(0.05)
     assert bridge.goal_reads - before == 1, bridge.goal_reads - before
-    assert len(loops) == 2, f"{len(loops)} goal-ending loops (the Stop's and the press's)"
+    assert len(loops) == 1, f"{len(loops)} goal-ending loops for one Stop"
+
+
+def test_two_people_driving_do_not_take_turns_ending_one_goal(monkeypatch):
+    """Review 6: two person drivers holding presses while nav2 is slow to
+    cancel. Each count moves the counters; were a goal found always counted,
+    each stream would read and count in turn, restarting the loop at 4-10 Hz.
+    The first press counts; the other driver's read finds that loop owning
+    the goal and counts nothing."""
+    from tests.test_stop_cancels_goal import SlowBridge  # noqa: F401 -- the rig's bridge
+    from tests.test_refused_goal_hold import _server_over
+    client, bridge = _server_over(monkeypatch, None)
+    loops, _ = _count_loops(monkeypatch)
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    bridge.cancel_fails = True                        # nav2 slow to cancel
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 1.0:
+        for driver in ("twin-dpad", "teleop-operator"):
+            client.post("/wheels", json=FORWARD, headers={"x-driver": driver})
+        time.sleep(0.1)
+    bridge.cancel_fails = False
+    print(f"\n[3.335.C review 6] loops started by two people over 1 s: {len(loops)}")
+    assert len(loops) == 1, f"{len(loops)} goal-ending loops for one goal"
+
+
+def test_a_press_during_a_lease_lapse_still_counts(monkeypatch):
+    """Review 5 and 6: a lease's lapse ends the brain's goal without counting
+    a stop (a brain's death overtakes nothing). A person's press while that
+    loop runs still counts one, as a verb does under 3.97."""
+    from tests.test_goal_lease import BRAIN, _beat, _goal, _lease
+    from tests.test_refused_goal_hold import _server_over
+    client, bridge = _server_over(monkeypatch, None)
+    with client:
+        _beat(client)
+        _goal(client, bridge, BRAIN)
+        bridge.cancel_fails = True                    # the lapse's loop cannot end it yet
+        end = time.monotonic() + 3.0
+        while time.monotonic() < end and _lease(client)["lapses"] == 0:
+            time.sleep(0.05)
+        assert _lease(client)["lapses"] == 1, _lease(client)
+        loops, _ = _count_loops(monkeypatch)
+        r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
+        bridge.cancel_fails = False
+        assert r.get("executed"), r
+        assert len(loops) == 1, f"{len(loops)} loops: the press during the lapse counted no stop"

@@ -714,9 +714,13 @@ read's end and doubling from `watchdog_timeout_s` to 30 s. One read per
 driver at a time: `reading` is set under `goal_gen_lock` before it, and
 that driver's posts meanwhile go on without one. One read, not two: a goal
 found is counted and its loop started here (`_count_goal_end()`,
-`_start_goal_end()`, as `/stop` does), also while another loop is under way,
-as a verb's `begin_goal_end()` does. The mark is then the counters as they
-stand; with nothing counted it stays the one taken before the read, so a
+`_start_goal_end()`, as `/stop` does), unless the loop that owns the current
+generation already counted a stop (`goal_stop["counted"]`, set by
+`_count_goal_end()`: a Stop, or another person's press, while nav2 still
+reports the goal it is cancelling; counting again would make each person's
+stream read and count in turn). A lease's lapse counts no stop, so a press
+during its loop still counts, as a verb's `begin_goal_end()` would. With a
+goal found the mark is then the counters as they stand; with nothing counted it stays the one taken before the read, so a
 goal accepted during the read is read again by the next post. A post whose read was overtaken by a newer post from the same driver
 (a zero included: a page-hide beacon or a second tab can pass the page's
 one-post queue) is dropped, answered `ignored`, never driven. A world

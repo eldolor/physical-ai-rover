@@ -1238,7 +1238,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # neither pending nor active (3.324: what a shutdown waits for).
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
-                 "over": None}
+                 "over": None, "counted": None}
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
     # by (driver, its `x-lease-id`): one per process, so a restarted brain
@@ -2825,6 +2825,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal_stop["stops"] += 1
         goal_stop["hold"] = True
         goal_stop["ending"] = goal_stop["gen"]
+        goal_stop["counted"] = goal_stop["gen"]     # 3.335.C: this loop counted a stop
         return goal_stop["gen"]
 
     def _start_goal_end(gen: int) -> None:
@@ -2951,12 +2952,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         before it): the driver's posts meanwhile go on without one.
 
         One read: a goal found is counted and its loop started here, as
-        `/stop` does and as `begin_goal_end()` does for a verb, also while a
-        goal-ending loop is already under way (a person's press overtakes
-        commands in flight, 3.97; a lease's lapse counts no stop). The
-        stream's mark is then the counters as they stand; with nothing
-        counted it stays the one taken BEFORE the read, so a goal accepted
-        during the read is read again by the next post. A world without
+        `/stop` does and as `begin_goal_end()` does for a verb, unless the
+        loop that owns the current generation already counted a stop (a
+        Stop, or another person's press, while nav2 still reports the goal
+        it is cancelling: counting again would make every person's stream
+        read and count in turn). A lease's lapse counts no stop, so a press
+        during its loop still counts (a person's press overtakes commands in
+        flight, 3.97). With a goal found the stream's mark is the counters as
+        they stand; with none it stays the one taken BEFORE the read, so a
+        goal accepted during the read is read again by the next post. A world without
         `cancel_goal` is never read. As with `/action`, under `drive: direct`
         a hung bridge holds the post that reads for the client's timeout
         (the watchdog stops the wheels meanwhile).
@@ -2994,8 +2998,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             readable, goal = read_goal()
         finally:
             with goal_gen_lock:
-                if goal is not None:
+                owned = (goal_stop["ending"] == goal_stop["gen"]
+                         and goal_stop["counted"] == goal_stop["gen"])
+                if goal is not None and not owned:
                     gen = _count_goal_end()
+                if goal is not None:
                     entry["mark"] = (goal_stop["stops"], goal_stop["gen"])
                 else:
                     entry["mark"] = mark
