@@ -393,6 +393,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
+| [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
 <!-- /sections -->
 
 ## By category
@@ -850,4 +851,5 @@ board --category <name>` lists one category's open steps.
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
 | [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
+| [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
 <!-- /categories -->
