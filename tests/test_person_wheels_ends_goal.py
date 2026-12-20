@@ -362,11 +362,13 @@ def _count_loops(monkeypatch):
     return loops, real_thread
 
 
-def test_a_stop_during_the_read_is_not_counted_again(served, monkeypatch):
-    """Review 4 and 6: a Stop counted while the stream's read was out has
-    already started the goal's end, and nav2 still reports the goal it is
-    cancelling. The read counts nothing more, and the mark it keeps is the
-    counters as they stand: the stream's next posts neither read nor count."""
+def test_a_stop_during_the_read_leaves_no_reread(served, monkeypatch):
+    """Review 4, 6 and 8: a Stop counted while the stream's read was out.
+    Here nav2 cancels at once, so the Stop's loop sees the goal over during
+    the read and only settles; the read's "active" may be the older answer
+    or a new goal, and is ended again (one more loop, the safe side). The
+    mark kept is the counters as they stand: the stream's next posts
+    neither read nor count."""
     client, bridge, nav2_tick, wheel_speeds = served
     loops, real_thread = _count_loops(monkeypatch)
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
@@ -379,11 +381,13 @@ def test_a_stop_during_the_read_is_not_counted_again(served, monkeypatch):
     client.post("/stop", headers={"x-driver": "twin-dpad"})
     first.join()
     bridge.read_delay_s = 0.0
+    after_read = len(loops)
     for _ in range(3):
         client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
         time.sleep(0.05)
     assert bridge.goal_reads - before == 1, bridge.goal_reads - before
-    assert len(loops) == 1, f"{len(loops)} goal-ending loops for one Stop"
+    assert after_read == 2, f"{after_read} loops (the Stop's, and the read's)"
+    assert len(loops) == after_read, "the stream's later posts started loops"
 
 
 def test_two_people_driving_do_not_take_turns_ending_one_goal(monkeypatch):

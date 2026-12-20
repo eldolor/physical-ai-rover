@@ -2972,7 +2972,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return False
         with goal_gen_lock:
             mark = (goal_stop["stops"], goal_stop["gen"])
-            over_before = goal_stop["over"]
             entry = person_wheels.get(driver)
             fresh = (entry is None or entry["ended"]
                      or now - entry["post_at"] > watchdog_timeout)
@@ -2999,14 +2998,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             readable, goal = read_goal()
         finally:
             with goal_gen_lock:
-                # Owned while that loop still reads and cancels. Once it had
-                # seen its goal over (`over`) before this read began, it only
-                # settles, and the goal this read found needs a loop of its
-                # own; seen over during the read, this read's answer may be
-                # the older one.
+                # Owned while that loop still reads and cancels. Once it has
+                # seen its goal over (`over`), even during this read, it only
+                # settles and never cancels again, so the goal this read
+                # found gets a loop of its own (the answer may be the older
+                # goal; ending it twice is the safe side).
                 owned = (goal_stop["ending"] == goal_stop["gen"]
                          and goal_stop["counted"] == goal_stop["gen"]
-                         and over_before != goal_stop["gen"])
+                         and goal_stop["over"] != goal_stop["gen"])
                 if goal is not None and not owned:
                     gen = _count_goal_end()
                 if goal is not None:
