@@ -1,0 +1,36 @@
+== BOTH refusals disabled 2026-12-19T20:31:27-06:00
+ robot/board_http.py     | 2 +-
+ robot/hardware_robot.py | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+>       assert refused, "a dead route never refused motion"
+E       AssertionError: a dead route never refused motion
+E       assert None
+>       assert refused, "a dead route never refused motion"
+E       AssertionError: a dead route never refused motion
+E       assert None
+>       assert refused, "a dead route never refused motion"
+E       AssertionError: a dead route never refused motion
+E       assert None
+== submit refusal disabled only (reader path must refuse) 2026-12-19T20:31:36-06:00
+ robot/board_http.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+        assert refused, "a dead route never refused motion"
+        assert refused[0] < 0.05 + COMMAND_STALE_S + 0.10 + 0.05, refused
+            assert "web route" in refused[2]
+        assert refused, "a dead route never refused motion"
+        assert refused[0] < 0.05 + COMMAND_STALE_S + 0.10 + 0.05, refused
+            assert "web route" in refused[2]
+        assert refused, "a dead route never refused motion"
+        assert refused[0] < 0.05 + COMMAND_STALE_S + 0.10 + 0.05, refused
+            assert "web route" in refused[2]
+== reader route check disabled only (advance path must refuse) 2026-12-19T20:31:44-06:00
+ robot/hardware_robot.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+1 passed in 1.58s
+1 passed in 1.78s
+1 passed in 1.66s
+== product as committed 2026-12-19T20:31:51-06:00
+1 passed in 1.64s
+1 passed in 1.78s
+1 passed in 1.65s
+restored

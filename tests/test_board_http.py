@@ -18,7 +18,7 @@ from robot.board_http import COMMAND_STALE_S, COMMAND_TIMEOUT_S, HttpCommandSend
 from robot.hardware_robot import HEARTBEAT_MS, HardwareRobot
 from tests.rover_geometry import WHEEL_RADIUS_M
 from robot.interface import WheelFeedbackLost
-from sim.fake_esp32 import FakeEsp32, FakeEsp32Http
+from sim.fake_esp32 import BOARD_LOOP_S, FakeEsp32, FakeEsp32Http
 from sim.maps.scaled_house import build_scaled_world
 from sim.mock_robot import MockRobot
 
@@ -260,30 +260,51 @@ def test_a_port_that_is_not_a_tty_leaves_no_sender_thread(tmp_path):
 def test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels(car):
     robot, board, face, _ = car
     _drive(robot, 0.3)
-    last_delivered = face.wheel_commands()[-1][0]
+    zeroed_before = robot.stale_zeroed
     face.refuse()
     cut = time.monotonic()
-    raised = None
+    # 3.385: two parts of the product refuse the standing speed once the route
+    # is stale, and either may come first (5 runs in 100 on the Jetson saw the
+    # reader first, as 3.296 saw in the route test below): `advance()` re-sends
+    # it and raises `WheelFeedbackLost`, or the reader thread's `_zero_if_stale`
+    # (3.34) zeroes it and `advance()` then has nothing to send. Both count.
+    refused = None
     while time.monotonic() - cut < 1.0:
         time.sleep(0.05)
         try:
             robot.advance(0.05)
         except WheelFeedbackLost as e:
-            raised = (time.monotonic() - cut, str(e))
+            refused = (time.monotonic() - cut, "advance", str(e))
             break
-    assert raised, "a dead route never refused motion"
-    assert raised[0] < COMMAND_STALE_S + COMMAND_TIMEOUT_S, raised
-    assert "web route" in raised[1]
+        if robot._cmd == (0.0, 0.0) and robot.stale_zeroed > zeroed_before:
+            refused = (time.monotonic() - cut, "reader", "")
+            break
+    assert refused, "a dead route never refused motion"
+    # The first command after the cut (one 50 ms tick), COMMAND_STALE_S, then
+    # the slower of the two refusals (the reader's 0.1 s poll), plus one tick of
+    # scheduling slack: 0.45 s. Measured: median 0.34 s, at most 0.350 s
+    # (the Jetson, 15 W, 100 runs idle and loaded).
+    assert refused[0] < 0.05 + COMMAND_STALE_S + 0.10 + 0.05, refused
+    if refused[1] == "advance":
+        assert "web route" in refused[2]
     assert robot._cmd == (0.0, 0.0)
+    # A NEW speed asked of the dead route is refused, whichever path came first.
     with pytest.raises(WheelFeedbackLost):
         robot.set_wheel_velocity(SPEED, SPEED)
+    assert robot.feedback_status()["command"]["refused"] >= 1
     assert robot.stop() == {"action": "stop"}
-    # The board stopped itself, on its own clock.
+    # The board stopped itself, on its own clock: its heartbeat zeroed the
+    # setpoint within HEARTBEAT_MS of the last command it received, plus two of
+    # its 10 ms loops. Measured 0.202-0.214 s after the cut (the Jetson, 15 W).
     assert _wait(lambda: board.heartbeat_stopped, timeout=0.5, step=0.002)
     assert board.setpoint == [0.0, 0.0]
-    assert time.monotonic() - last_delivered < 0.25 + raised[0], "the heartbeat was late"
-    assert robot.feedback_status()["command"]["refused"] >= 1
-
+    last_delivered = face.wheel_commands()[-1][0]
+    assert last_delivered - cut < COMMAND_TIMEOUT_S, "a command was delivered after the cut"
+    beat = [t for _, t, sp, why in board.setpoint_history()
+            if why == "heartbeat" and t > cut]
+    assert beat, "the board's heartbeat never stopped the wheels"
+    assert beat[0] - last_delivered < (HEARTBEAT_MS + 2 * BOARD_LOOP_S * 1000) / 1000, \
+        f"the heartbeat was late: {beat[0] - last_delivered:.3f} s"
 
 def test_a_route_that_comes_back_drives_again(car):
     robot, board, face, _ = car
