@@ -445,7 +445,7 @@ SUITE_SLOTS = 1                 # was 2 until 2026-12-17 (the user)
 SUITE_MIN_FREE_MB = 6144
 SUITE_FLOOR_SHARE = 0.4         # of total RAM: 6.1 GB on the desktop, 3.1 GB on the Jetson
 SUITE_MEM_WAIT_S = 1800         # then fail, saying so, rather than hold a slot for ever
-# 3.391: swap already in use takes from the room. With swap full the kernel
+# 3.391: missing swap headroom takes from the room. With swap full the kernel
 # cannot page idle memory out, so MemAvailable alone overstated it on
 # 2026-12-19 (6.4 GB "free", swap 92% used; oomd killed GNOME 16 min later).
 SUITE_SWAP_SHARE = 0.5          # of the missing swap headroom, taken off MemAvailable
@@ -536,11 +536,14 @@ def suite_limits() -> list:
         v = os.environ.get(env, default).strip()
         if v and v != "0":
             props.append(f"{key}={v}")
-    props = [*props, "OOMPolicy=stop"] if props else []
-    limit = os.environ.get("PICAR_SUITE_OOMD_LIMIT", SUITE_OOMD_LIMIT).strip()
-    if limit and limit.rstrip("%") not in ("0", ""):
-        props += ["ManagedOOMMemoryPressure=kill", f"ManagedOOMMemoryPressureLimit={limit}"]
-    return props
+    limit = os.environ.get("PICAR_SUITE_OOMD_LIMIT", SUITE_OOMD_LIMIT).strip().rstrip("%")
+    try:
+        pct = float(limit or 0)
+    except ValueError:
+        pct = float(SUITE_OOMD_LIMIT.rstrip("%"))
+    if math.isfinite(pct) and 0 < pct < 100:
+        props += ["ManagedOOMMemoryPressure=kill", f"ManagedOOMMemoryPressureLimit={pct:g}%"]
+    return [*props, "OOMPolicy=stop"] if props else []
 
 
 def mem_floor_mb() -> int:
@@ -583,22 +586,42 @@ def own_scope(cmd: list, props=(), unit: str = "") -> list:
         _SCOPE.append(ok)
     if not _SCOPE[0]:
         return list(cmd)
-    pairs = [a for p in props for a in ("-p", p)]
-    if pairs and tuple(props) not in _PROPS_OK:
+    props = _accepted(list(props))
+    extra = [a for p in props for a in ("-p", p)] + (["--unit", unit] if unit else [])
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", *extra, "--", *cmd]
+
+
+def _takes(props: list) -> bool:
+    """Whether this systemd runs a user scope with `props` (probed once)."""
+    if tuple(props) not in _PROPS_OK:
         try:
             ok = subprocess.run(["systemd-run", "--user", "--scope", "--quiet", "--collect",
-                                 *pairs, "--", "true"], capture_output=True,
-                                timeout=15).returncode == 0
+                                 *[a for p in props for a in ("-p", p)], "--", "true"],
+                                capture_output=True, timeout=15).returncode == 0
         except (OSError, subprocess.TimeoutExpired):
             ok = False
         _PROPS_OK[tuple(props)] = ok
-        if not ok:      # an older systemd: a scope still, without the limits
-            print(f"systemd-run refused {' '.join(props)}; running without them (3.391)",
-                  file=sys.stderr, flush=True)
-    if pairs and not _PROPS_OK[tuple(props)]:
-        pairs = []
-    extra = pairs + (["--unit", unit] if unit else [])
-    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", *extra, "--", *cmd]
+    return _PROPS_OK[tuple(props)]
+
+
+def _accepted(props: list) -> list:
+    """`props`, or as much of it as this systemd takes (3.391): all, else
+    all but oomd's (ManagedOOM*) properties, else none. A refusal is said
+    once; the command still gets a scope of its own."""
+    if not props:
+        return []
+    for cand in (props, [p for p in props if not p.startswith("ManagedOOM")]):
+        if cand and _takes(cand):
+            if cand is not props and (tuple(props), "told") not in _PROPS_OK:
+                _PROPS_OK[(tuple(props), "told")] = True
+                print(f"systemd-run refused oomd's properties; running with "
+                      f"{' '.join(cand)} (3.391)", file=sys.stderr, flush=True)
+            return cand
+    if (tuple(props), "told") not in _PROPS_OK:
+        _PROPS_OK[(tuple(props), "told")] = True
+        print(f"systemd-run refused {' '.join(props)}; running without them (3.391)",
+              file=sys.stderr, flush=True)
+    return []
 
 
 def scope_oom_kill(unit: str, wait_s: float = 5.0) -> tuple:
@@ -609,7 +632,7 @@ def scope_oom_kill(unit: str, wait_s: float = 5.0) -> tuple:
     The journal may lag the exit by a moment, so it is read for up to
     `wait_s`, until the scope's closing line is there."""
     end = time.monotonic() + wait_s
-    who = ""
+    who, found_at = "", 0.0
     while True:
         try:
             out = subprocess.run(["journalctl", "--user", "-u", f"{unit}.scope", "-o", "cat",
@@ -622,9 +645,13 @@ def scope_oom_kill(unit: str, wait_s: float = 5.0) -> tuple:
         elif "OOM killer" in out or "oom-kill" in out:
             who = "kernel"
         m = re.search(r"([\d.]+[KMGT]?) memory peak", out)
-        if (who and m) or time.monotonic() >= end:
+        if who and not found_at:
+            found_at = time.monotonic()
+        # The peak line follows the kill line, if at all (a short scope
+        # logs none): give it a second once the kill is seen.
+        if (who and (m or time.monotonic() - found_at >= 1.0)) or time.monotonic() >= end:
             return who, m.group(1) if (who and m) else ""
-        time.sleep(0.5)
+        time.sleep(0.25)
 
 
 def oom_first() -> None:

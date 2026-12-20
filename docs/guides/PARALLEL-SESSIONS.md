@@ -209,8 +209,9 @@ Continuing an existing section: work in its worktree
    past it the kernel kills the suite, and the gate prints `FAST TIER
    KILLED AT ITS MEMORY CAP`. systemd-oomd also watches the suite's scope
    at 20% memory pressure (`PICAR_SUITE_OOMD_LIMIT`), below the session's
-   50%, so a squeeze kills the suite before GNOME Shell. On 2026-12-19 one suite started into a 92%
-   full swap and oomd killed GNOME Shell again. *Why:* late ticks, scan skew and
+   50%, so a squeeze kills the suite before GNOME Shell. On 2026-12-19
+   one suite started into a 92% full swap and oomd killed GNOME Shell
+   again. *Why:* late ticks, scan skew and
    nav2 smoothness are timing measurements; on 2026-10-31 one session's
    fast tier ran beside another's live run (load 3.7-5.8 for ~4 minutes)
    and the run had to be redone. Long runs can go to the Jetson instead

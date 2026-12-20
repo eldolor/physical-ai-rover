@@ -604,6 +604,7 @@ def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
     assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
     out = capsys.readouterr().out
     assert "KILLED BY SYSTEMD-OOMD at a 3.1G peak" in out and "MEMORY CAP" not in out
+    assert "(MemoryMax=8G, MemorySwapMax=1G)" in out
     asked.clear()
     assert ps._pytest(sys.executable, ".", ["-x"], None) == -9      # uncapped
     assert "--unit" not in seen["cmd"] and not any("Memory" in a for a in seen["cmd"])

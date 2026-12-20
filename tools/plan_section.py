@@ -984,7 +984,8 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     # journal worth reading (a plain test failure returns 1 at once).
     if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
         who, peak = dl.scope_oom_kill(unit)
-        caps = ", ".join(p for p in props if p.startswith(("MemoryMax", "MemorySwap")))
+        caps = ", ".join(p for p in props if p.startswith(("MemoryMax", "MemorySwap"))) \
+            or "no memory cap"
         at = f" at a {peak} peak" if peak else ""
         if who == "kernel":
             print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the kernel's OOM "
@@ -994,9 +995,10 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
                   f"cap (0 = none).", flush=True)
         elif who:
             print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): the suite stalled on memory "
-                  f"past its pressure limit, so oomd took it before the desktop session. The "
-                  f"machine was short of memory, not the suite past its cap ({caps}). See "
-                  f"`journalctl -u systemd-oomd` and what else holds memory.", flush=True)
+                  f"past its pressure limit for 20 s, so oomd took it before the desktop "
+                  f"session ({caps}). Either the machine ran short (see what else holds "
+                  f"memory) or the suite itself grew toward its cap (compare the peak). "
+                  f"`journalctl -u systemd-oomd` has the kill.", flush=True)
     return rc
 
 
@@ -1090,7 +1092,7 @@ def run_tests(root: str, full: bool, files=()) -> bool:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
         # (3.255): a quiet machine is what it is for. 3.326: first the
-        # suite slot and 6 GB free (3.391: less half the swap in use), so
+        # suite slot and 6 GB free (3.391: less half the free swap short of 4 GB), so
         # fast tiers never fill memory; 3.391: and a memory cap on the run.
         with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
                 dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
