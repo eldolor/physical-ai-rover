@@ -980,12 +980,22 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     unit = f"picar-suite-{os.getpid()}-{time.time_ns()}" if props else ""
     cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
     rc = subprocess.run(cmd, cwd=root, env=env, preexec_fn=dl.oom_first).returncode
-    if rc and unit and cmd[0] == "systemd-run" and dl.scope_oom_killed(unit):
+    # OOMPolicy=stop ends the run with SIGKILL or SIGTERM: only then is the
+    # journal worth reading (a plain test failure returns 1 at once).
+    if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
+        who, peak = dl.scope_oom_kill(unit)
         caps = ", ".join(p for p in props if p.startswith("Memory"))
-        print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the suite grew past "
-              f"what 157 runs ever used (7.3 GB peak). Find the test that holds memory; "
-              f"`journalctl --user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX "
-              f"raises the cap (0 = none).", flush=True)
+        at = f" at a {peak} peak" if peak else ""
+        if who == "kernel":
+            print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the kernel's OOM "
+                  f"killer stopped the suite{at}. Its 157 runs to 2026-12-20 peaked at "
+                  f"7.3 GB with page cache. Find the test that holds memory; `journalctl "
+                  f"--user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX changes the "
+                  f"cap (0 = none).", flush=True)
+        elif who:
+            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): the desktop as a whole ran "
+                  f"short of memory, not the suite past its cap ({caps}). See `journalctl -u "
+                  f"systemd-oomd` and what else holds memory.", flush=True)
     return rc
 
 

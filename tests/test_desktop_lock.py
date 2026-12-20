@@ -614,6 +614,7 @@ def test_the_suite_scope_carries_the_memory_cap(monkeypatch):
         monkeypatch.delenv(env, raising=False)
     assert dl.suite_limits() == ["MemoryMax=8G", "MemorySwapMax=1G", "OOMPolicy=stop"]
     monkeypatch.setattr(dl, "_SCOPE", [True])
+    monkeypatch.setattr(dl, "_PROPS_OK", {tuple(dl.suite_limits()): True})
     cmd = dl.own_scope(["pytest", "-q"], dl.suite_limits(), "picar-suite-1")
     tail = cmd[cmd.index("--"):]
     head = cmd[:cmd.index("--")]
@@ -629,10 +630,41 @@ def test_the_suite_scope_carries_the_memory_cap(monkeypatch):
     assert dl.own_scope(["pytest"], ["MemoryMax=1G"], "u") == ["pytest"]
 
 
+def test_a_systemd_that_refuses_the_cap_still_gives_a_scope(monkeypatch, capsys):
+    """3.391 (review): the properties are probed once with `true`; refused
+    (an older systemd, a typo in PICAR_SUITE_MEMORY_MAX), the command still
+    runs in a scope of its own, without them, and says so."""
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [True])
+    monkeypatch.setattr(dl, "_PROPS_OK", {})
+    probes = []
+
+    def run(cmd, **kw):
+        probes.append(cmd)
+        return type("R", (), {"returncode": 1})()
+    monkeypatch.setattr(dl.subprocess, "run", run)
+    for _ in range(2):
+        cmd = dl.own_scope(["pytest"], ["MemoryMax=8GB"], "u1")
+        assert cmd[0] == "systemd-run" and "-p" not in cmd and cmd[-2:] == ["--", "pytest"]
+    assert len(probes) == 1 and "MemoryMax=8GB" in probes[0] and probes[0][-1] == "true"
+    assert "refused MemoryMax=8GB" in capsys.readouterr().err
+
+
+def test_the_swap_share_is_held_to_zero_to_one(monkeypatch):
+    """3.391 (review): a share outside 0..1, not a number, or not finite
+    cannot crash the gate or turn swap into room."""
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6000, SwapTotal=4000,
+                                                    SwapFree=2000))
+    for v, room in (("inf", 5000), ("nan", 5000), ("x", 5000), ("-1", 6000), ("3", 4000),
+                    ("1", 4000), ("0.25", 5500)):
+        monkeypatch.setenv("PICAR_SUITE_SWAP_SHARE", v)
+        assert dl.mem_room_mb() == room, v
+
+
 def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch):
     """3.391 criterion 3: a real scope with a 64 MB cap and no swap, whose
     command asks for 256 MB, is killed by the kernel inside its own cgroup,
-    and `scope_oom_killed` reads that from the journal. A scope that ends
+    and `scope_oom_kill` reads that from the journal. A scope that ends
     on its own is not reported as killed."""
     monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
     monkeypatch.setattr(dl, "_SCOPE", [])
@@ -642,11 +674,15 @@ def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch
     if cmd[0] != "systemd-run":
         pytest.skip("no systemd user scope here")
     uid = os.getuid()
-    ctl = f"/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service/cgroup.controllers"
-    if not os.path.exists(ctl) or "memory" not in open(ctl).read().split():
-        pytest.skip("this host's user manager has no memory controller to cap a scope with")
+    base = f"/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service"
+    for d in (base, base + "/app.slice"):      # where `systemd-run --user --scope` puts it
+        ctl = d + "/cgroup.subtree_control"
+        if not os.path.exists(ctl) or "memory" not in open(ctl).read().split():
+            pytest.skip("this host's user manager does not hand scopes a memory controller")
+    assert "-p" in cmd, "this systemd refused the cap"
     rc = subprocess.run(cmd, capture_output=True, timeout=60).returncode
-    assert rc != 0 and dl.scope_oom_killed(unit, wait_s=10)
+    who, peak = dl.scope_oom_kill(unit, wait_s=10)
+    assert rc != 0 and who == "kernel", (rc, who, peak)     # a short scope may log no peak
     fine = unit + "-ok"
     assert subprocess.run(dl.own_scope(["true"], props, fine), timeout=60).returncode == 0
-    assert not dl.scope_oom_killed(fine, wait_s=1)
+    assert dl.scope_oom_kill(fine, wait_s=1) == ("", "")

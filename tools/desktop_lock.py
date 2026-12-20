@@ -48,7 +48,9 @@ PICAR_DESKTOP_LOCK_DIR moves the files (tests).
 import argparse
 import atexit
 import fcntl
+import math
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -484,9 +486,10 @@ def mem_available_mb():
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(os.environ.get(name, "").strip() or default)
+        v = float(os.environ.get(name, "").strip() or default)
     except ValueError:
         return default
+    return v if math.isfinite(v) else default
 
 
 def mem_room_mb():
@@ -498,7 +501,12 @@ def mem_room_mb():
         return None
     total, left = _meminfo_mb("SwapTotal"), _meminfo_mb("SwapFree")
     used = max(0, total - left) if total is not None and left is not None else 0
-    return int(free - max(0.0, _env_float("PICAR_SUITE_SWAP_SHARE", SUITE_SWAP_SHARE)) * used)
+    return int(free - swap_share() * used)
+
+
+def swap_share() -> float:
+    """PICAR_SUITE_SWAP_SHARE, else SUITE_SWAP_SHARE, held to 0..1."""
+    return min(1.0, max(0.0, _env_float("PICAR_SUITE_SWAP_SHARE", SUITE_SWAP_SHARE)))
 
 
 def suite_limits() -> list:
@@ -529,6 +537,7 @@ def mem_floor_mb() -> int:
 
 
 _SCOPE = []
+_PROPS_OK = {}      # 3.391: whether this systemd takes a set of scope properties
 
 
 def own_scope(cmd: list, props=(), unit: str = "") -> list:
@@ -554,26 +563,47 @@ def own_scope(cmd: list, props=(), unit: str = "") -> list:
         _SCOPE.append(ok)
     if not _SCOPE[0]:
         return list(cmd)
-    extra = [a for p in props for a in ("-p", p)] + (["--unit", unit] if unit else [])
+    pairs = [a for p in props for a in ("-p", p)]
+    if pairs and tuple(props) not in _PROPS_OK:
+        try:
+            ok = subprocess.run(["systemd-run", "--user", "--scope", "--quiet", "--collect",
+                                 *pairs, "--", "true"], capture_output=True,
+                                timeout=15).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        _PROPS_OK[tuple(props)] = ok
+        if not ok:      # an older systemd: a scope still, without the limits
+            print(f"systemd-run refused {' '.join(props)}; running without them (3.391)",
+                  file=sys.stderr, flush=True)
+    if pairs and not _PROPS_OK[tuple(props)]:
+        pairs = []
+    extra = pairs + (["--unit", unit] if unit else [])
     return ["systemd-run", "--user", "--scope", "--quiet", "--collect", *extra, "--", *cmd]
 
 
-def scope_oom_killed(unit: str, wait_s: float = 5.0) -> bool:
-    """Whether the user journal says `<unit>.scope` ended in the kernel's OOM
-    kill (3.391: the fast tier reached its MemoryMax). The journal may lag
-    the exit by a moment, so it is read for up to `wait_s`."""
+def scope_oom_kill(unit: str, wait_s: float = 5.0) -> tuple:
+    """Who OOM-killed `<unit>.scope`, from the user journal (3.391):
+    ("kernel", peak) for the kernel's OOM killer (the scope's MemoryMax, or
+    the whole machine), ("systemd-oomd", peak) for oomd, ("", "") for
+    neither. `peak` is the scope's "memory peak" from its last line, or "".
+    The journal may lag the exit by a moment, so it is read for up to
+    `wait_s`, until the scope's closing line is there."""
     end = time.monotonic() + wait_s
+    who = ""
     while True:
         try:
             out = subprocess.run(["journalctl", "--user", "-u", f"{unit}.scope", "-o", "cat",
                                   "--no-pager"], capture_output=True, text=True,
                                  timeout=15).stdout
         except (OSError, subprocess.TimeoutExpired):
-            return False
-        if "oom-kill" in out or "OOM killer" in out:
-            return True
-        if time.monotonic() >= end:
-            return False
+            return who, ""
+        if "systemd-oomd killed" in out:
+            who = "systemd-oomd"
+        elif "OOM killer" in out or "oom-kill" in out:
+            who = "kernel"
+        m = re.search(r"([\d.]+[KMGT]?) memory peak", out)
+        if (who and m) or time.monotonic() >= end:
+            return who, m.group(1) if (who and m) else ""
         time.sleep(0.5)
 
 
@@ -601,7 +631,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
     """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
     wait for `mem_floor_mb()` (PICAR_SUITE_MIN_FREE_MB, 0 = no gate; else
     the lesser of SUITE_MIN_FREE_MB and 40% of RAM) of room (`mem_room_mb()`:
-    MemAvailable less half the swap in use, 3.391), for at most PICAR_SUITE_MEM_WAIT_S (default
+    MemAvailable less SUITE_SWAP_SHARE of the swap in use, 3.391), for at most PICAR_SUITE_MEM_WAIT_S (default
     SUITE_MEM_WAIT_S; then Busy, the slot let go). Yields PICAR_SUITE_SLOT's value for children (a
     child of a holder passes through), or None when nothing was taken
     (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
@@ -643,13 +673,16 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                 break
             if time.monotonic() >= end:
                 raise Busy(f"only {free} MB of memory available after waiting (MemAvailable "
-                           f"less half the swap in use, 3.391); a fast tier starts at "
-                           f"{floor} MB (3.326): find what holds memory or swap "
-                           f"(sar -r -S, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB "
-                           f"(0 turns the gate off)")
+                           f"less {swap_share():g} of the swap in use, 3.391); a fast tier "
+                           f"starts at {floor} MB (3.326). Swap stays used until its "
+                           f"program reads it back or exits: close what holds memory or "
+                           f"swap (sar -r -S; ps aux --sort=-rss; grep VmSwap "
+                           f"/proc/*/status), or set PICAR_SUITE_SWAP_SHARE=0 (swap not "
+                           f"counted) or PICAR_SUITE_MIN_FREE_MB=0 (no gate)")
             if time.monotonic() >= next_line:   # again every 5 minutes
-                print(f"{MEM_WAIT_LINE}: {free} MB available (MemAvailable less half the "
-                      f"swap in use), a fast tier starts at {floor} MB (3.326, 3.391)",
+                print(f"{MEM_WAIT_LINE}: {free} MB available (MemAvailable less "
+                      f"{swap_share():g} of the swap in use), a fast tier starts at "
+                      f"{floor} MB (3.326, 3.391)",
                       file=out, flush=True)
                 next_line = time.monotonic() + 300
             time.sleep(poll_s)
