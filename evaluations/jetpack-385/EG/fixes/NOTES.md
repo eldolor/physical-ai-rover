@@ -14,3 +14,13 @@ Desktop, December 19 (the desktop):
 * `dead-route/desktop-readerfirst.log` with `dead-route/readerfirst385.py`: the reader forced to win the race. The old test 5 of 5 red with the suite's message, the new test 5 of 5 passed.
 
 Jetson runs: held until the bar is agreed.
+
+## (b) test_bash_guard's ten docker-build rows
+
+Change: the ten `REFUSED` rows that run `docker build` onto `:latest` now run from a module-scoped checkout one commit ahead of `origin/dev` (`ahead_of_dev`), the branch case they describe. Every other row still runs from the suite's checkout. `tools/bash_guard.py` is unchanged; it follows 3.150's rule.
+
+`bash-guard/desktop.log` (the desktop, December 19), a clone detached at `origin/dev` `904ca7a8d`, nothing under `service/slam` changed:
+
+* red first, the old test (origin/dev's, the rows run from the clone itself): 10 failed, 200 passed, the same ten rows as the board suite;
+* the fixed test copied in (HEAD still `origin/dev`): 210 passed;
+* the fixed test in the branch worktree (`5fbcca5ff`, ahead of `origin/dev`): 210 passed.
