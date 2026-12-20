@@ -59,6 +59,7 @@ from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
 from brain.explore import Nav2Stuck, RosDown
+from brain.explore import RECALL_MAX
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
@@ -79,8 +80,9 @@ from brain.frontier import (RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURE
                             pass_clearance_m)
 from brain.inventory import MAX_RANGE_M as INVENTORY_RANGE_M
 from brain.what_i_saw import MAX_THUMBS
-from brain.inventory import (DEFAULT_FOV_DEG, EDGE_GAP_M, REPORT_BELIEF, Inventory,
-                             _bearing_to, frame_detections)
+from brain.inventory import (DEFAULT_FOV_DEG, EDGE_GAP_M, NOT_REACHED_M, NOT_REACHED_STATES,
+                             RECALL_LATER, RECALL_SKIP, REPORT_BELIEF, Inventory, _bearing_to,
+                             frame_detections)
 from brain.watch_list import normalise as watch_list_normalise
 from brain.watch_list import watch_block
 from brain.memory import MissionMemory
@@ -1282,6 +1284,9 @@ class MissionRunner:
         self._pose_read_error_logged = False
         self.inventory_sink_lazy = False
         self._inventory_seeded = False
+        self._nr_last = None             # 3.175.I: the last explore event `_note_not_reached` read
+        self._nr_place = None            # and the recall goal's carried place in flight
+        self._nr_handed: list = []       # the carried places `_recall_carried` handed explore
         self._seed_read_at: Optional[tuple] = None   # (wall, mission clock) of the last read
         self.seed_wall_clock: Callable[[], float] = time.monotonic   # a test may replace it
         # 3.175.J: the epoch time stamped on the inventory's report (its `t`)
@@ -2066,6 +2071,7 @@ class MissionRunner:
             return False
 
         with self._lock:
+            self._note_not_reached()        # 3.175.I
             if not self._running:
                 # stop()/abort() landed while the step was in flight.
                 return False
@@ -5043,11 +5049,60 @@ class MissionRunner:
             return 0
         lms = sorted((lm for lm in self.inventory.landmarks
                       if lm.carried and lm.belief >= REPORT_BELIEF
-                      and self.memory.names_target(lm.label)),
+                      and self.memory.names_target(lm.label)
+                      and lm.recall_cost < RECALL_SKIP),
                      key=lambda lm: (-(lm.seen_seq if lm.seen_seq is not None else -1),
                                      -lm.belief))
-        fn([(lm.x, lm.y) for lm in lms])
+        # 3.175.I: a place a recall did not reach since its newest sighting
+        # goes after frontiers (cost RECALL_LATER); twice, not at all (above).
+        first = [(lm.x, lm.y) for lm in lms if lm.recall_cost < RECALL_LATER]
+        later = [(lm.x, lm.y) for lm in lms if lm.recall_cost >= RECALL_LATER]
+        self._nr_handed = first + later
+        if later:
+            fn(first, later=later)
+            kept = min(len(later), max(0, RECALL_MAX - len(first)))
+            if kept:
+                self._log_line(f"explore: {kept} remembered place(s) of the "
+                               f"{self.memory.target_object} not reached last time: after frontiers")
+        else:
+            fn(first)
         return len(self.agent.recall)
+
+    def _note_not_reached(self) -> None:
+        """3.175.I, under `_lock`, right after the agent's step: explore's
+        new events read for a recall goal that ended without arriving
+        (`NOT_REACHED_STATES`), whose carried place then takes `not_reached`
+        in the inventory -- no score changes. A goal another hand canceled,
+        or one the bridge lost (an outage), is not the place's failure. One
+        in flight when the mission ends is not counted."""
+        events = getattr(self.agent, "events", None)
+        if (self.inventory is None or not isinstance(events, list) or not events
+                or self._ended()):
+            # Ended: the report it would change is saved (3.55's rule), so a
+            # recall end in a step a Stop overtook is not counted (a limit).
+            return
+        new = []
+        for rec in reversed(events):
+            if rec is self._nr_last:
+                break
+            new.append(rec)
+        self._nr_last = events[-1]
+        for rec in reversed(new):
+            if not isinstance(rec, dict) or rec.get("kind") != "recall":
+                continue
+            if rec.get("event") == "goal_sent":
+                self._nr_place = rec.get("at")
+            elif rec.get("event") == "goal_ended":
+                place, self._nr_place = self._nr_place, None
+                # Only a carried place handed to explore: a look-again goal
+                # to this mission's own sighting (3.192.B) is a recall too.
+                if (rec.get("state") in NOT_REACHED_STATES and place
+                        and any(math.hypot(float(place[0]) - hx, float(place[1]) - hy)
+                                <= NOT_REACHED_M for hx, hy in self._nr_handed)):
+                    n = self.inventory.not_reached(float(place[0]), float(place[1]))
+                    if n:
+                        self._log_line(f"inventory: the recall to ({place[0]}, {place[1]}) "
+                                       f"ended {rec.get('state')}: not reached, belief kept")
 
     def _carry_set_aside(self, frame_id, prior) -> int:
         """3.172 F3: the places earlier missions on this saved map could not
@@ -5067,7 +5122,7 @@ class MissionRunner:
         if self.inventory is None:
             return None
         with self._lock:      # 3.55: the list and the outcome from one moment
-            report = self.inventory.report(now=self.report_wall_clock())   # 3.175.J: its `t`
+            report = self.inventory.report(now=self.report_wall_clock(), mission_id=self.mission_id)
             report["mission"] = self.memory.mission
             report["mission_id"] = self.mission_id      # 3.50.D5: carried_from
             report["outcome"] = self._outcome
