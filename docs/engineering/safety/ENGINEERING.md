@@ -718,7 +718,10 @@ found is counted and its loop started here (`_count_goal_end()`,
 generation already counted a stop (`goal_stop["counted"]`, set by
 `_count_goal_end()`: a Stop, or another person's press, while nav2 still
 reports the goal it is cancelling; counting again would make each person's
-stream read and count in turn). A lease's lapse counts no stop, so a press
+stream read and count in turn) and had not yet seen its goal over
+(`goal_stop["over"]`) when the read began: after that the loop only
+settles, and a goal found then gets a loop of its own; seen over during the
+read, the read's answer may be the older one. A lease's lapse counts no stop, so a press
 during its loop still counts, as a verb's `begin_goal_end()` would. With a
 goal found the mark is then the counters as they stand; with nothing counted it stays the one taken before the read, so a
 goal accepted during the read is read again by the next post. A post whose read was overtaken by a newer post from the same driver

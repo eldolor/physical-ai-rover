@@ -428,3 +428,17 @@ def test_a_press_during_a_lease_lapse_still_counts(monkeypatch):
         bridge.cancel_fails = False
         assert r.get("executed"), r
         assert len(loops) == 1, f"{len(loops)} loops: the press during the lapse counted no stop"
+
+
+def test_a_goal_found_while_a_stops_loop_settles_gets_a_loop(served):
+    """Review 7: once a Stop's loop has seen its goal over it only settles
+    (GOAL_STOP_SETTLE_S) and never cancels again. A goal nav2 reports in that
+    window (sent by another path, `gen` unmoved) is ended by a press."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    client.post("/stop", headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None)
+    time.sleep(0.3)                                    # the loop has seen it over
+    bridge.goal = {"x_m": 1.0, "y_m": 0.0, "state": "active"}       # sent by another path
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None, 1.5), "the settling loop's goal outlived a press"
