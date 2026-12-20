@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendmen
 slots: 0 until the user starts it
 running: none
 paused: not started (the user assigns it, 2026-12-13)
-updated: 2026-12-20 04:07
+updated: 2026-12-20 04:09
 ---
 
 # depth-camera
@@ -18,6 +18,10 @@ replacement Rover keeps the OAK-D Lite (no camera with an IR projector), so
 every fix works with the Lite as it is. The plan, its reasons and every bar
 are in 3.252's amendment 4. This scope also owns the front lights and the
 speakers (3.252.D, G), since F1 needs the lights.
+
+Standing order (the user, 2026-12-20): no overlap allow for 3.252.D. D
+waits until 3.335.C (the joystick, which holds `robot/server.py`) lands;
+work E and H meanwhile. G and J follow D.
 
 ## Queue
 
