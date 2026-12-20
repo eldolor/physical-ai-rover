@@ -396,6 +396,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
 | [3.392](3.392-tailnet-board.md) | The board on a tailnet: HTTPS from Tailscale in place of ngrok |
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
+| [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 <!-- /sections -->
 
 ## By category
@@ -754,6 +755,7 @@ board --category <name>` lists one category's open steps.
 | [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
 | [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 | [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
+| [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 
