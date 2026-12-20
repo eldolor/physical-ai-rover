@@ -202,9 +202,10 @@ class S3EvaluationShelf(EvaluationShelf):
                 done.set()
 
         threading.Thread(target=work, daemon=True, name="evaluation-shelf-list").start()
-        finished_in_time = done.wait(self.deadline_s)
+        done.wait(self.deadline_s)
         stop.set()
         with lock:
+            finished_in_time = done.is_set()   # a worker that ended just after the wait still counts
             err, pages = state["error"], state["pages"]
             found, skipped, scanned_all = list(state["found"]), state["skipped"], state["all"]
         if finished_in_time and err is not None:

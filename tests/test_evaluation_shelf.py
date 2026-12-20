@@ -395,3 +395,23 @@ def test_the_normal_path_is_unchanged_under_the_deadline(s3):
     listing = es.S3EvaluationShelf("test-bucket", client=s3, deadline_s=5).list()
     assert listing["deadline_hit"] is False and listing["truncated"] is False
     assert listing["skipped"] == 1 and len(listing["objects"]) >= 3
+
+
+def test_a_late_worker_error_is_the_real_error_not_a_timeout(monkeypatch):
+    """Review 3.395: an error landing just after the wait was reported as a timeout."""
+    class Late(FakeS3Dated):
+        def list_objects_v2(self, **kw):
+            time.sleep(0.25)
+            raise RuntimeError("AccessDenied")
+    shelf = es.S3EvaluationShelf("b", client=Late(), deadline_s=0.2)
+    import threading
+    orig = threading.Event.wait
+
+    def wait(self, timeout=None):
+        r = orig(self, timeout)
+        if not r:
+            time.sleep(0.15)      # the worker ends between the wait and the lock
+        return r
+    monkeypatch.setattr(threading.Event, "wait", wait)
+    with pytest.raises(es.EvaluationShelfError, match="RuntimeError"):
+        shelf.list()

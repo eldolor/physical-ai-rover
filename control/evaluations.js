@@ -61,7 +61,8 @@
     var gs = groups(objects);
     var bytes = objects.reduce(function (a, o) { return a + (o.size || 0); }, 0);
     var notes = [];
-    if (listing.truncated) notes.push("the newest 5,000 only");
+    if (listing.deadline_hit) notes.push("the listing timed out, so this is partial and may miss the newest");
+    else if (listing.truncated) notes.push("the newest 5,000 only");
     if (listing.skipped) notes.push(listing.skipped + " with an unusual name not shown");
     $("ev-stats").textContent = (objects.length
       ? objects.length + " file(s), " + fmtSize(bytes) : "")
