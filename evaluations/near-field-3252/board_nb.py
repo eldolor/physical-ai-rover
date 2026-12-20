@@ -48,6 +48,7 @@ import argparse
 import json
 import math
 import os
+import sys
 import time
 
 import numpy as np
@@ -114,11 +115,26 @@ class _MonoSource:
     def intrinsics(self):
         return self._intr
 
+    @staticmethod
+    def _wait(q, timeout_s: float = 1.0):
+        end = time.monotonic() + timeout_s
+        while time.monotonic() < end:
+            f = q.tryGet()
+            if f is not None:
+                return f
+            time.sleep(0.002)
+        return None
+
     def read(self):
-        d = self._qd.get()
-        r = self._qr.get()
+        d = self._qd.tryGet()           # a stall returns None, so run()'s 5 s guard can fire
+        if d is None:
+            return None
+        r = self._wait(self._qr)
+        c = self._wait(self._qc)
+        if r is None or c is None:
+            return None
         self.last_right = r
-        self.confidence.append(self._qc.get().getFrame().copy())
+        self.confidence.append(c.getFrame().copy())
         return d.getFrame(), {"exposure_us": r.getExposureTime().total_seconds() * 1e6,
                               "iso": r.getSensitivity()}
 
@@ -153,6 +169,7 @@ class _HttpLights:
             raise RuntimeError(f"the board did not take {cmd} in 2 s")
 
     def close(self) -> None:
+        self._h.flush(2.0)            # close() drops what is still queued
         self._h.close()
 
 
@@ -187,6 +204,10 @@ def lights_on_at(frame: int, blocks) -> bool:
     return True if not blocks else ((frame - 1) // blocks) % 2 == 0
 
 
+# Frames after a lamp toggle that may have been captured before it: the device's
+# output queues hold up to 4 (`maxSize=4`) and the web route can lag. They are
+# printed (`settling`) but left out of the per-arm numbers.
+LIGHT_SETTLE = 4
 PHANTOM_FROM = 10          # frames 10 on: after the exposure settles (NB4)
 PHANTOM_LO_CM, PHANTOM_HI_CM = 20.0, 35.0
 
@@ -279,16 +300,21 @@ def check_args(a):
         raise SystemExit("--exposure-us and --iso go together")
     if a.confidence is not None and not 0 <= a.confidence <= 255:
         raise SystemExit("--confidence is 0-255")
+    if a.exposure_us is not None and not (1 <= a.exposure_us <= 66000 and 100 <= a.iso <= 1600):
+        raise SystemExit("--exposure-us is 1-66000 (one 15 fps frame), --iso 100-1600")
     if a.crop_bottom is not None:
         if not a.replay:
             raise SystemExit("--crop-bottom is for --replay only")
-        if a.crop_bottom < 0:
-            raise SystemExit("--crop-bottom is rows, 0 or more")
-    if a.blocks is not None and (not a.lights or a.blocks < 1):
-        raise SystemExit("--blocks N (>= 1) needs --lights")
+        if not 0 <= a.crop_bottom <= 480:
+            raise SystemExit("--crop-bottom is rows, 0 to 480")
+    if a.blocks is not None and (not a.lights or a.blocks <= LIGHT_SETTLE):
+        raise SystemExit(f"--blocks N needs --lights and N > {LIGHT_SETTLE} (the frames after a "
+                         "toggle that may predate it are left out of each arm)")
     live_only = {"--lights": a.lights, "--confidence": a.confidence, "--exposure-us": a.exposure_us,
                  "--align": a.align != "right"}
     if a.replay:
+        live_only.update({"--preset": a.preset != "high_density", "--exposure": a.exposure,
+                          "--still": a.still, "--save": a.save})
         bad = [k for k, v in live_only.items() if v not in (None, False)]
         if bad:
             raise SystemExit(f"{', '.join(bad)} need the device; --replay reads saved frames")
@@ -305,7 +331,21 @@ def _make_source(a):
     return OakdSource(fps=15.0)
 
 
-def run(a, make_source=_make_source, make_lights=open_lights, out=print):
+def _lamps_off(lights, tries: int = 3) -> None:
+    """The closing 0,0, tried `tries` times. A failure here never replaces the
+    error that started the clean-up; it is said loudly instead."""
+    for k in range(tries):
+        try:
+            lights.send(light_cmd(0, 0))
+            return
+        except Exception as e:                          # noqa: BLE001 -- say it, do not mask
+            err = e
+    print(f"LAMPS MAY STILL BE ON: 0,0 not taken after {tries} tries ({err})",
+          file=sys.stderr, flush=True)
+
+
+def run(a, make_source=_make_source, make_lights=open_lights,
+        out=lambda line: print(line, flush=True)):
     """The whole script, with the source and the lights' route handed in so a
     test runs it against a fake. Returns the summary dict."""
     check_args(a)
@@ -321,6 +361,7 @@ def run(a, make_source=_make_source, make_lights=open_lights, out=print):
             base, head = parse_lights(a.lights)
             lights = make_lights()
             lamp_on = None
+            since_toggle = 0
         i = 0
         while i < n:
             extra = {}
@@ -328,13 +369,14 @@ def run(a, make_source=_make_source, make_lights=open_lights, out=print):
                 depth = frames[i]
                 if a.crop_bottom:
                     depth = depth.copy()
-                    depth[depth.shape[0] - a.crop_bottom:, :] = 0
+                    depth[max(0, depth.shape[0] - a.crop_bottom):, :] = 0
             else:
                 if lights is not None:
                     want = lights_on_at(i + 1, a.blocks)
                     if want != lamp_on:
                         lights.send(light_cmd(base, head) if want else light_cmd(0, 0))
                         lamp_on = want
+                        since_toggle = 0
                 got = src.read()
                 if got is None:
                     if time.monotonic() - last > 5.0:
@@ -350,6 +392,8 @@ def run(a, make_source=_make_source, make_lights=open_lights, out=print):
             row.update(frame=i + 1, **extra)
             if lights is not None:
                 row["lights_on"] = lamp_on
+                row["settling"] = since_toggle < LIGHT_SETTLE
+                since_toggle += 1
             if a.sock_cm is not None:
                 row["sock_marked"] = _sock_hit(band, mount, a.sock_cm)
             rows.append(row)
@@ -383,7 +427,7 @@ def run(a, make_source=_make_source, make_lights=open_lights, out=print):
         if a.lights:
             arms = {}
             for name, flag in (("on", True), ("off", False)):
-                arm = [r for r in rows if r["lights_on"] is flag]
+                arm = [r for r in rows if r["lights_on"] is flag and not r["settling"]]
                 if arm:
                     late = [r for r in arm if r["frame"] >= PHANTOM_FROM]
                     arms[name] = {"frames": len(arm),
@@ -399,7 +443,7 @@ def run(a, make_source=_make_source, make_lights=open_lights, out=print):
         try:
             if lights is not None:
                 try:
-                    lights.send(light_cmd(0, 0))       # also after a failure
+                    _lamps_off(lights)                 # also after a failure
                 finally:
                     lights.close()
         finally:

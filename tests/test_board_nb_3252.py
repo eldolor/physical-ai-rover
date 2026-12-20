@@ -138,7 +138,7 @@ def test_lights_sent_before_first_frame_and_zero_after_last():
     assert EVENTS[last_read + 1] == ("lights", 0, 0)
     assert EVENTS.index("lights_closed") > last_read
     assert src.closed
-    assert summary["by_lights"]["on"]["frames"] == 5 and "off" not in summary["by_lights"]
+    assert summary["by_lights"]["on"]["frames"] == 5 - nb.LIGHT_SETTLE and "off" not in summary["by_lights"]
 
 
 def test_lights_command_is_t132():
@@ -187,7 +187,10 @@ def test_blocks_alternate_every_n_frames():
                     ("lights", 0, 0)]       # four blocks, then the closing 0,0
     rows = [json.loads(x) for x in lines[:-1]]
     assert [r["lights_on"] for r in rows[:16]] == [True] * 15 + [False]
-    assert summary["by_lights"]["on"]["frames"] == 30 == summary["by_lights"]["off"]["frames"]
+    # the first LIGHT_SETTLE frames after each toggle may predate it: printed, not counted
+    assert [r["settling"] for r in rows[:6]] == [True] * 4 + [False] * 2
+    assert [r["settling"] for r in rows[14:21]] == [False] + [True] * 4 + [False] * 2
+    assert summary["by_lights"]["on"]["frames"] == 22 == summary["by_lights"]["off"]["frames"]
     assert set(summary["by_lights"]["on"]) == {"frames", "return_share", "phantom_share"}
 
 
@@ -211,8 +214,9 @@ def test_lights_arg_validation():
     assert nb.parse_lights("255,0") == (255, 0)
     with pytest.raises(SystemExit, match="blocks"):
         nb.check_args(_args("--open-floor", "--blocks", "5"))
-    with pytest.raises(SystemExit, match="blocks"):
-        nb.check_args(_args("--open-floor", "--lights", "1,1", "--blocks", "0"))
+    for n in ("0", str(nb.LIGHT_SETTLE)):
+        with pytest.raises(SystemExit, match="blocks"):
+            nb.check_args(_args("--open-floor", "--lights", "1,1", "--blocks", n))
 
 
 def test_lights_route_picks_http_then_serial_else_refuses():
@@ -346,6 +350,13 @@ def test_crop_does_not_touch_the_saved_frames(tmp_path):
 @pytest.mark.parametrize("argv,msg", [
     (["--open-floor", "--crop-bottom", "20"], "replay only"),
     (["--replay", "x.npz", "--crop-bottom", "-1"], "rows"),
+    (["--replay", "x.npz", "--crop-bottom", "481"], "rows"),
+    (["--open-floor", "--exposure-us", "200000", "--iso", "400"], "66000"),
+    (["--open-floor", "--exposure-us", "5000", "--iso", "3200"], "66000"),
+    (["--replay", "x.npz", "--preset", "high_accuracy"], "need the device"),
+    (["--replay", "x.npz", "--save", "o.npz"], "need the device"),
+    (["--replay", "x.npz", "--still", "o.png"], "need the device"),
+    (["--replay", "x.npz", "--exposure"], "need the device"),
     (["--open-floor", "--exposure-us", "5000"], "go together"),
     (["--open-floor", "--iso", "400"], "go together"),
     (["--open-floor", "--confidence", "300"], "0-255"),
@@ -390,3 +401,59 @@ def test_runbook_end_to_end(tmp_path):
 
     f4, _, _ = run(["--replay", str(saved), "--crop-bottom", "40"], source=FakeSource([]))
     assert f4["frames"] == 60                                                 # F4
+
+
+def test_crop_larger_than_the_frame_clears_every_row(tmp_path):
+    f = tmp_path / "ph.npz"
+    np.savez(f, depth=np.stack(open_floor(12, phantom=True)))
+    s, _, _ = run(["--replay", str(f), "--crop-bottom", "480"], source=FakeSource([]))
+    assert s["phantom_share"] == 0.0 and s["band_zones_total"] == 0
+
+
+class _Flaky(FakeLights):
+    """Takes the lamps-on command, then the route goes down."""
+
+    def send(self, cmd):
+        if cmd["IO4"] == 0 and getattr(self, "down", False):
+            self.attempts = getattr(self, "attempts", 0) + 1
+            raise RuntimeError("route down")
+        super().send(cmd)
+        self.down = True
+
+
+def test_zero_is_retried_and_a_failed_zero_is_loud_not_masking(capsys):
+    fl = _Flaky()
+    a = _args("--open-floor", "--frames", "10", "--lights", "255,0")
+    src = FakeSource(open_floor(), fail_at=3)
+    with pytest.raises(RuntimeError, match="device lost"):         # the original error survives
+        nb.run(a, make_source=lambda _a: src, make_lights=lambda: fl, out=lambda s: None)
+    assert fl.attempts == 3 and fl.closed and src.closed
+    assert "LAMPS MAY STILL BE ON" in capsys.readouterr().err
+
+
+def test_http_close_flushes_before_dropping_the_queue():
+    h = nb._HttpLights.__new__(nb._HttpLights)
+    h._h = mock.MagicMock()
+    h.close()
+    assert [c[0] for c in h._h.method_calls] == ["flush", "close"]
+
+
+def test_mono_read_returns_none_on_a_stall_so_the_guard_can_fire():
+    dai = _fake_dai()
+    with mock.patch.dict(sys.modules, {"depthai": dai}):
+        src = nb._MonoSource("high_density")
+    src._qd, src._qr, src._qc = (mock.MagicMock() for _ in range(3))
+    src._qd.tryGet.return_value = None
+    assert src.read() is None
+    src._qd.tryGet.return_value = mock.MagicMock()
+    src._qr.tryGet.return_value = None
+    with mock.patch.object(nb.time, "sleep"), \
+            mock.patch.object(nb.time, "monotonic", side_effect=[0.0, 0.5, 2.0, 2.0, 2.0]):
+        assert src.read() is None
+
+
+def test_rows_are_flushed_by_default(capsys):
+    a = _args("--open-floor", "--frames", "2")
+    with mock.patch("builtins.print") as pr:
+        nb.run(a, make_source=lambda _a: FakeSource(open_floor(2)))
+    assert pr.call_args.kwargs.get("flush") is True
