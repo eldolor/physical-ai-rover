@@ -3,9 +3,9 @@ scope: missions
 kind: desktop
 session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
 handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 0 (the user, 2026-12-15: nothing more without their yes after 3.390)
-running: none (3.390 on dev 97b90006d, twin deployed 2026-12-19, weekly quota 5% -> 6%)
-paused: no (idle: waits on the user's yes for the next step)
+slots: 1 (the user, 2026-12-19: 3.374.B only; nothing more without their yes)
+running: local_dab76c17-a134-4b96-8fd4-0211a4c927a8 (3.374.B, started 2026-12-19, weekly quota 7% at start)
+paused: no
 updated: 2026-12-19
 ---
 
