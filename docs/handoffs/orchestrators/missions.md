@@ -1,10 +1,10 @@
 ---
 scope: missions
 kind: desktop
-session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
+session: local_a043e99b-84a2-45f2-bd9b-6129e8160478 (took over from relaxed-solomon-7d2456, 2026-12-20)
 handoff: HANDOFF-2026-12-20-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: local_dab76c17 (3.374.B on dev 3201daf7b; a last Thermos pass on e8d1c8859)
+running: none yet; 3.373.B next (local_dab76c17 finishing a Thermos pass on 3.374.B's e8d1c8859)
 paused: no
 updated: 2026-12-20
 ---
