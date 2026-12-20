@@ -384,10 +384,11 @@ def j1(path):
     """3.175.J's J1 over one arm's rows: every chained mission with a P0 row
     carried what the fade says (within 0.001; both under the carry bar
     counts), and none whose faded belief is under `REPORT_BELIEF` queued a
-    recall within `RECALL_NEAR_M` of P0 at seeding."""
+    recall within `RECALL_NEAR_M` of P0 at seeding (amendment J1a: the list
+    explore is handed once, at the seed)."""
     from brain.inventory import CARRY_MIN_BELIEF, REPORT_BELIEF
     p0_of = {t["id"]: t["p0"] for t in trials()}
-    rows, bad = 0, []
+    rows, bad, later = 0, [], []
     for v in _full(path).values():
         for m in ("fresh", "stale", "after"):
             r = v[m]
@@ -401,7 +402,11 @@ def j1(path):
             queued = any(math.dist(q, here) <= RECALL_NEAR_M for q in r["first_queued"])
             if not same or (e < REPORT_BELIEF and queued):
                 bad.append((r["trial"], m, e, got, queued))
-    return {"rows": rows, "bad": bad, "met": rows > 0 and not bad}
+            if e < REPORT_BELIEF and r["recalled_old"]:
+                later.append((r["trial"], m))
+    # Amendment J1a: a later recall near P0 is a look-again at this mission's
+    # own sighting (3.192.B), not memory; counted as context only.
+    return {"rows": rows, "bad": bad, "met": rows > 0 and not bad, "context_later_recall": later}
 
 
 def score_j(path, control):
