@@ -1902,7 +1902,7 @@ class ExploreAgent(MissionAgent):
             # after this step.
             return "WAIT", True, "arrived; holding for the identity check"
         arrival = scene.get("_arrival") or {}
-        if (self.low_target and arrival.get("state") == APPROACHING
+        if (getattr(self, "low_target", False) and arrival.get("state") == APPROACHING
                 and 1 <= (arrival.get("streak") or 0) < self.arrival.frames):
             # B4: this frame counted toward the streak; the next one judges
             # it from the same place, not from a step further on.
@@ -1925,7 +1925,7 @@ class ExploreAgent(MissionAgent):
             action = "FORWARD"
             near = [v for v in (arrival.get("range_m"), arrival.get("floor_m"))
                     if isinstance(v, (int, float))]
-            if self.low_target and near and min(near) <= CLOSE_IN_NEAR_M:
+            if getattr(self, "low_target", False) and near and min(near) <= CLOSE_IN_NEAR_M:
                 # B4: a small step inside CLOSE_IN_NEAR_M, at the verb's speed.
                 kwargs["duration"] = round(
                     CLOSE_IN_STEP_M / verb_speed_m_s(50, self.body.verbs.step_m), 3)
