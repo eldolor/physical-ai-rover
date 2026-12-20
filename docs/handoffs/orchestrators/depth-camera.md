@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendmen
 slots: 0 until the user starts it
 running: none
 paused: not started (the user assigns it, 2026-12-13)
-updated: 2026-12-13 04:01
+updated: 2026-12-20 04:07
 ---
 
 # depth-camera
@@ -33,18 +33,20 @@ Cloud sessions, now (no Rover until late January 2027):
    image (amendment 3's live stack).
 4. 3.252.G, after D: original droid chirps while the wheels move, off by
    default.
+5. 3.252.J, after D: spoken words on four mission events (amendment 5).
+   It touches the mission loop: the Thermos pass too.
 
 The Rover, the user present (late January; Rover work runs in the Rover
 desktop session, which this scope asks, and the board lock is taken there):
 
-5. 3.252.B then 3.252.F in one board hold (no motion). In the same visit,
+6. 3.252.B then 3.252.F in one board hold (no motion). In the same visit,
    3.249.B (B1, the stairwell and open-floor frames; ros-alignment's step,
    asked of that scope).
-6. 3.252.C on B's and F's numbers: F's winners and the confidence rule in
+7. 3.252.C on B's and F's numbers: F's winners and the confidence rule in
    `robot/oakd_depth.py`, bars written before code.
-7. 3.252.I: the chosen settings on the moving Rover, bars written from B's
+8. 3.252.I: the chosen settings on the moving Rover, bars written from B's
    and F's numbers before the run.
-8. Then ros-alignment's 3.159.C (a real stair edge, guarded) on the same
+9. Then ros-alignment's 3.159.C (a real stair edge, guarded) on the same
    settings, asked of that scope.
 
 Every code step gets `/code-review`; D, H and C also get the Thermos pass
