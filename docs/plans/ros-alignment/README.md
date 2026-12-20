@@ -394,8 +394,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
 | [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
-| [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 | [3.392](3.392-tailnet-board.md) | The board on a tailnet: HTTPS from Tailscale in place of ngrok |
+| [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 <!-- /sections -->
 
 ## By category
