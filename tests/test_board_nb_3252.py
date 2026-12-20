@@ -163,8 +163,13 @@ def test_lights_off_after_the_five_second_stall():
             return None
     fl = FakeLights()
     a = _args("--open-floor", "--frames", "3", "--lights", "255,0")
-    with mock.patch.object(nb.time, "monotonic", side_effect=[0.0, 0.0, 6.0, 6.0, 6.0, 6.0]), \
-            mock.patch.object(nb.time, "sleep"):
+    clock = [0.0]
+
+    def fake_sleep(s):
+        clock[0] += 3.0                  # each stalled read costs 3 s on this private clock
+
+    fake_time = types.SimpleNamespace(monotonic=lambda: clock[0], sleep=fake_sleep)
+    with mock.patch.object(nb, "time", fake_time):       # nb's own `time`, no other thread sees it
         with pytest.raises(SystemExit, match="no frame"):
             nb.run(a, make_source=lambda _a: Dead([]), make_lights=lambda: fl, out=lambda s: None)
     assert fl.cmds[-1] == {"T": 132, "IO4": 0, "IO5": 0} and fl.closed
@@ -447,8 +452,10 @@ def test_mono_read_returns_none_on_a_stall_so_the_guard_can_fire():
     assert src.read() is None
     src._qd.tryGet.return_value = mock.MagicMock()
     src._qr.tryGet.return_value = None
-    with mock.patch.object(nb.time, "sleep"), \
-            mock.patch.object(nb.time, "monotonic", side_effect=[0.0, 0.5, 2.0, 2.0, 2.0]):
+    clock = [0.0]
+    fake_time = types.SimpleNamespace(monotonic=lambda: clock[0],
+                                      sleep=lambda s: clock.__setitem__(0, clock[0] + 0.5))
+    with mock.patch.object(nb, "time", fake_time):
         assert src.read() is None
 
 
