@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: handing over from session_01JbXvZt7KwFBBUNTEQ1DVfH (2026-12-20, at 215K context)
+session: session_01JbXvZtToVHCh58dkuApTXj (took over 2026-12-20 ~17:27 UTC)
 handoff: HANDOFF-2026-12-20-data-retention-orchestrator.md
-slots: 0 (3.389 landed 2026-12-19; nothing else queued)
-running: none in the cloud (3.389 on dev 2026-12-19). 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
+slots: 1 (no seven_day reading shown 2026-12-20; the user's order of 2026-12-13: one step at a time)
+running: the contact_runs.py Ctrl-C fix, worker session_01JbXvZqpzN4mkyEWC9gsbMM (Opus, est 1.5 h, started 2026-12-20 ~17:29 UTC). 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-20
+updated: 2026-12-20 (session_01JbXvZtToVHCh58dkuApTXj)
 ---
 
 # data-retention
@@ -54,6 +54,11 @@ The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied i
 7. Done 2026-12-17 (dev `04b3907df`; bars 1-9 met in the simulator; walks Lambda live 2026-12-17 12:17 UTC by the desktop; twin synced from `5ff85f77` 2026-12-18, parity checked): (the user, 2026-12-17) a new section, "Backups tab: daily volume, S3 storage and per-root totals" (slug backups-tab-usage, category twin), worker session_01JbXvZpD8afDo8toq9vRYJf. Computed in the walks service (the retention pass's per-rover summary), not on the board: tools/jetson/backup.py stays untouched while the desktop holds claim/3.380.E. Its walks deploy and the twin's sync follow. The user's yes for the walks Lambda deploy came 2026-12-17 ~01:35 UTC (code only; the desktop runs it once 3.386 is on dev; the cloud IAM deploys the twin only). Section 3.386, branch `plan/3.386-backups-tab-usage`.
 
 8. Done 2026-12-19 (dev `40f3f8f5f`..`d5c63bb15`; bars a-c met; rides the next walks Lambda deploy): 3.389 (the orchestrator, under the user's approval of 2026-12-03): a new section for explicit connect and read timeouts on the S3 clients in `control/evaluation_shelf.py` and `control/inventory_store.py`, the follow-up step M named. Worker session_01JbXvZrjksaVcp9pR58526t, Sonnet, est 2 h, about 3 h with the gate triage. Open follow-ups from its reviews, not queued: the shelf's `list()` has no overall deadline across pages (one stalled page 39-45 s); the shelf's presign has no `s3v4` pin; an inventory put on a slow uplink is unmeasured.
+
+9. Running since 2026-12-20 ~17:29 UTC: a new section (slug contact-runs-sigint, category tooling): `tools/rover/contact_runs.py` restores SIGINT's default handler so Ctrl-C stops the driver when it starts with SIGINT ignored (3.389's gate evidence). Worker session_01JbXvZqpzN4mkyEWC9gsbMM, Opus, est 1.5 h. A stop path: a second opinion before it lands; then withdraw the 2026-12-19 request in DESKTOP-QUEUE.md.
+10. Next, Sonnet: an unreadable `fleet/<rover>/usage.json` is rebuilt or skipped with a logged error (3.386's limit).
+11. Next, Sonnet: the shelf's `list()` gets an overall deadline across pages (3.389's review).
+12. Then for the desktop: 3.389, 10 and 11 ride one code-only walks Lambda deploy (no cost; a second opinion first).
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
