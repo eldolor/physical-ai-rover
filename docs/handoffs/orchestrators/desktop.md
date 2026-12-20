@@ -3,10 +3,10 @@ scope: desktop
 kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
-slots: 0: no workers until the user asks, then one at a time
-running: none
+slots: 1 (the user approved going ahead, 2026-12-20)
+running: 3.380.E items 2-5 (local_56af014d)
 paused: no
-updated: 2026-12-18 19:55
+updated: 2026-12-20 17:35
 ---
 
 # desktop
