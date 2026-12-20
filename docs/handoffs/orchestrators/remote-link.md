@@ -5,8 +5,8 @@ session: none
 handoff: none; its plan is `ros-alignment/3.388-aws-remote-link.md`
 slots: 0 until the user starts it
 running: none
-paused: not started (the user assigns it, 2026-12-18)
-updated: 2026-12-19 18:15
+paused: yes: set aside by the user, 2026-12-20 (3.392, Tailscale, instead); kept, not dropped
+updated: 2026-12-20 17:50
 ---
 
 # remote-link
