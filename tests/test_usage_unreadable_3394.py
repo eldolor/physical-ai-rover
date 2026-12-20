@@ -87,6 +87,40 @@ def test_bar_1_a_corrupt_usage_is_kept_byte_for_byte_and_rebuilt(fleet, caplog, 
     assert json.loads(fleet.s3.objects[KEY]["data"])["rebuilt"] == u["rebuilt"]
 
 
+def test_review_deep_nesting_and_impossible_dates_are_damage_too(fleet):
+    _history(fleet)
+    for body in (b"[" * 500_000, json.dumps({"days": {"2026-02-30": GOOD_DAY}}).encode()):
+        _corrupt(fleet, body)
+        fleet.step()
+        out = fret.run(fleet.s3, t86.tfr.BUCKET, now=fleet.svc[0])
+        assert out["usage"] == ["jetson"] and out["usage_errors"] == {}, out
+        assert body in _kept(fleet.s3).values()
+
+
+def test_review_a_rebuild_that_keeps_failing_keeps_one_copy_and_the_notice_expires(fleet, monkeypatch):
+    _history(fleet)
+    _corrupt(fleet, BAD["not-json"])
+    real = fleet.s3.put_object
+
+    def put(Bucket, Key, Body, **kw):
+        if Key == KEY:
+            raise _boom("access-denied")
+        return real(Bucket, Key, Body, **kw)
+
+    monkeypatch.setattr(fleet.s3, "put_object", put)
+    for _ in range(3):
+        fleet.step()
+        assert fret.run(fleet.s3, t86.tfr.BUCKET, now=fleet.svc[0])["usage_errors"]
+    assert len(_kept(fleet.s3)) == 1
+    monkeypatch.setattr(fleet.s3, "put_object", real)
+    fleet.step()
+    fret.run(fleet.s3, t86.tfr.BUCKET, now=fleet.svc[0])
+    assert "rebuilt" in json.loads(fleet.s3.objects[KEY]["data"])
+    fleet.step(fret.USAGE_DAYS)
+    fret.run(fleet.s3, t86.tfr.BUCKET, now=fleet.svc[0])
+    assert "rebuilt" not in json.loads(fleet.s3.objects[KEY]["data"])
+
+
 def _boom(kind):
     if kind == "timeout":
         return ReadTimeoutError(endpoint_url="https://s3.example/x")

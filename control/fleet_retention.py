@@ -54,7 +54,7 @@ Objects, beside the snapshots (`control/backup_routes.py`):
                                       day the most any listing showed), storage
                                       now, current and noncurrent, by class, and
                                       the last pass's named/unnamed split
-    fleet/<rover>/usage.unreadable-<UTC stamp>.json
+    fleet/<rover>/usage.unreadable-<sha256 prefix>.json
                                       3.394: the exact bytes of a usage.json that
                                       was read and could not be used, kept before
                                       the usage is rebuilt; retention never reads it
@@ -762,8 +762,10 @@ def merge_usage(prev: Optional[dict], days: dict, storage: dict, split: Optional
         split_obj = prev.get("split") if isinstance(prev.get("split"), dict) else None
     out = {"at": now, "date": today_of(now), "days": dict(sorted(out_days.items())),
            "storage": storage, "split": split_obj, "grace_days": GRACE_DAYS}
-    if isinstance(prev.get("rebuilt"), dict):
-        out["rebuilt"] = prev["rebuilt"]                # 3.394: the notice outlives later writes
+    rb = prev.get("rebuilt")
+    if isinstance(rb, dict) and isinstance(rb.get("at"), (int, float)) \
+            and now - rb["at"] < USAGE_DAYS * 86400:
+        out["rebuilt"] = rb              # 3.394: the notice outlives later writes, for the 60 days it matters
     return out
 
 
@@ -780,10 +782,17 @@ def _damage(obj: dict) -> Optional[str]:
     for d, row in days.items():
         if not (isinstance(d, str) and DATE_RE.fullmatch(d) and isinstance(row, dict)):
             return "damaged days"
+        try:
+            dt.date.fromisoformat(d)
+        except ValueError:
+            return "damaged days"                      # 2026-02-30: merge_usage would drop it unseen
         for f in ("bytes", "blobs"):
             v = row.get(f)
             if not (isinstance(v, int) and not isinstance(v, bool) and v >= 0):
                 return "damaged days"
+    for f in ("storage", "split"):
+        if obj.get(f) is not None and not isinstance(obj.get(f), dict):
+            return f"damaged {f}"
     return None
 
 
@@ -800,6 +809,8 @@ def _read_usage(client, bucket: str, key: str) -> tuple:
         obj = _parse_json(key, raw, USAGE_READ_LIMIT)
     except Unreadable as e:
         return None, str(e).split(": ", 1)[-1], raw
+    except RecursionError:                             # a body of nothing but [[[[
+        return None, "not JSON", raw
     return obj, _damage(obj), raw
 
 
@@ -815,8 +826,9 @@ def write_usage(client, bucket: str, rover: str, now: float, rows: list,
     prev, why, raw = _read_usage(client, bucket, key)
     kept = None
     if why is not None:
-        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now))
-        kept = f"{rover_prefix(rover)}{UNREADABLE}{stamp}.json"
+        # Named by the bytes' hash: a rebuild that fails after the copy and is
+        # tried again (every 6 h) rewrites this key instead of piling up copies.
+        kept = f"{rover_prefix(rover)}{UNREADABLE}{hashlib.sha256(raw).hexdigest()[:16]}.json"
         client.put_object(Bucket=bucket, Key=kept, Body=raw, ContentType="application/json")
     days, storage, split = usage_from(rows, referenced, newest_at, erased, marked)
     obj = merge_usage(prev, days, storage, split, now)

@@ -724,10 +724,10 @@ same 600 s; its split stays the last pass's. A stored usage whose read
 fails (a timeout, a refusal) is never written over: Unreadable, named in
 `usage_errors`. One that was read and is damaged (not JSON, not an object,
 over 1 MiB, or bad `days`) is first stored byte for byte as
-`fleet/<rover>/usage.unreadable-<UTC stamp>.json` (3.394; retention never
+`fleet/<rover>/usage.unreadable-<sha256 prefix>.json` (3.394; retention never
 reads, counts or deletes it, and no rule expires it), then rebuilt from the
 run's listing with the good stored days kept, `rebuilt: {at, kept, reason}`
-carried in every later write, one WARNING and `usage_rebuilt` in the run's
+carried in later writes for 60 days, one WARNING and `usage_rebuilt` in the run's
 report. A usage that fails is named in the run's `usage_errors` and changes
 nothing else.
 The scheduled run's client is `control/walk_store.py`'s bounded one (3 s to
