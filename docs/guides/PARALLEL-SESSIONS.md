@@ -210,7 +210,7 @@ Continuing an existing section: work in its worktree
    KILLED AT ITS MEMORY CAP`. systemd-oomd also watches the suite's scope
    at 20% memory pressure (`PICAR_SUITE_OOMD_LIMIT`), below the session's
    50%, so a squeeze kills the suite before GNOME Shell. Its pytest temp
-   folders go to `/var/tmp/picar<pid>`, removed at the end (a killed
+   folders go to a `/var/tmp/pt*` root, removed at the end (a killed
    run's at the next start), not to the /tmp tmpfs. On 2026-12-19
    one suite started into a 92% full swap and oomd killed GNOME Shell
    again. *Why:* late ticks, scan skew and

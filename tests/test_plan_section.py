@@ -5,6 +5,7 @@
 
 import os
 import sys
+import time
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
@@ -618,75 +619,104 @@ def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
 
 
 def test_pytest_runs_get_a_per_run_temp_root_on_disk(monkeypatch, tmp_path):
-    """3.391 D: inside `run_tmp()` every pytest `_pytest` starts gets
-    PYTEST_DEBUG_TEMPROOT=<parent>/picar<pid>; the root is gone after the
-    run, a failure included; `run_tests` runs inside one; PICAR_PYTEST_TMP=0
-    leaves pytest's own choice."""
+    """3.391 D criterion 7: inside `run_tmp()` every pytest `_pytest` starts
+    gets PYTEST_DEBUG_TEMPROOT=<parent>/pt<random> and the root's lock; the
+    root is gone after the run, a failure included; `run_tests` runs inside
+    one; PICAR_PYTEST_TMP=0, or a parent that cannot take a root, leaves
+    pytest's own choice."""
     import desktop_lock
     monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
     monkeypatch.delenv("PICAR_PYTEST_TMP", raising=False)
     monkeypatch.setattr(desktop_lock, "_SCOPE", [False])
-    envs = []
-    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: envs.append(kw.get("env")) or
+    runs = []
+    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: runs.append(kw) or
                         type("R", (), {"returncode": 0, "stdout": ""})())
-    root = tmp_path / f"picar{os.getpid()}"
     with ps.run_tmp() as got:
-        assert got == str(root) and root.is_dir() and (root.stat().st_mode & 0o777) == 0o700
-        (root / "pytest-of-x").mkdir()
+        root = tmp_path / os.path.basename(got)
+        assert root.parent == tmp_path and root.name.startswith(ps.TMP_PREFIX)
+        assert root.is_dir() and (root.stat().st_mode & 0o777) == 0o700
+        assert (root / ps.TMP_MARK).exists()
         ps._pytest(sys.executable, ".", [], None)
         with ps.run_tmp() as inner:             # nested: the outer root serves
             assert inner is None
-    assert [e for e in envs if e and "PYTEST_DEBUG_TEMPROOT" in e][-1][
-        "PYTEST_DEBUG_TEMPROOT"] == str(root)
-    assert not root.exists()
-    with pytest.raises(RuntimeError):
-        with ps.run_tmp():
-            raise RuntimeError("the suite crashed")
+    py = [kw for kw in runs if "pass_fds" in kw][-1]
+    assert py["env"]["PYTEST_DEBUG_TEMPROOT"] == str(root) and len(py["pass_fds"]) == 1
     assert not root.exists() and ps._RUN_TMP == []
-    envs.clear()
-    ps._pytest(sys.executable, ".", [], None)       # outside: no override
-    assert all("PYTEST_DEBUG_TEMPROOT" not in (e or {}) or
-               e["PYTEST_DEBUG_TEMPROOT"] == os.environ.get("PYTEST_DEBUG_TEMPROOT")
-               for e in envs)
+    with pytest.raises(RuntimeError):
+        with ps.run_tmp() as got:
+            raise RuntimeError("the suite crashed")
+    assert not os.path.exists(got) and ps._RUN_TMP == []
     seen = []
     monkeypatch.setattr(ps, "_run_tests", lambda root, full, files=(): seen.append(
-        list(ps._RUN_TMP)) or True)
-    assert ps.run_tests(".", full=False) and seen == [[str(root)]] and not root.exists()
+        [p for p, _ in ps._RUN_TMP]) or True)
+    assert ps.run_tests(".", full=False) and len(seen[0]) == 1 and not os.path.exists(seen[0][0])
     monkeypatch.setenv("PICAR_PYTEST_TMP", "0")
     with ps.run_tmp() as got:
-        assert got is None and not root.exists()
+        assert got is None
+    monkeypatch.delenv("PICAR_PYTEST_TMP")
+    ro = tmp_path / "ro"
+    ro.mkdir(mode=0o500)
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(ro))
+    if os.access(ro, os.W_OK):                  # root ignores the mode
+        pytest.skip("this user can write anywhere")
+    with ps.run_tmp() as got:
+        assert got is None and ps._RUN_TMP == []
 
 
 def test_a_killed_runs_temp_root_goes_at_the_next_start(tmp_path, monkeypatch):
-    """3.391 D: a `picar<pid>` root whose pid is dead is removed when the
-    next run starts; a live run's root, other names and links stay."""
+    """3.391 D criterion 7: a marked root nobody holds is removed when the
+    next run starts. A root whose lock a process holds (a live run, or a
+    pytest that outlived its run), a young one, one with no mark, and a
+    link all stay."""
+    import fcntl
     monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
     monkeypatch.delenv("PICAR_PYTEST_TMP", raising=False)
-    import subprocess
-    dead = subprocess.Popen([sys.executable, "-c", "pass"])
-    dead.wait()
-    (tmp_path / f"picar{dead.pid}" / "pytest-of-x").mkdir(parents=True)
-    (tmp_path / f"picar{os.getppid()}").mkdir()          # alive
-    (tmp_path / "picarnotapid").mkdir()
-    (tmp_path / "other").mkdir()
-    target = tmp_path / "other"
-    (tmp_path / "picar999999999").symlink_to(target)      # never followed
-    with ps.run_tmp():
-        pass
-    names = sorted(p.name for p in tmp_path.iterdir())
-    assert f"picar{dead.pid}" not in names
-    assert {f"picar{os.getppid()}", "picarnotapid", "other",
-            "picar999999999"} <= set(names) and target.is_dir()
+
+    def root(name, age=600, mark=True):
+        d = tmp_path / name
+        (d / "pytest-of-x").mkdir(parents=True)
+        if mark:
+            (d / ps.TMP_MARK).touch()
+        os.utime(d, (time.time() - age, time.time() - age))
+        return d
+    dead, held, young = root("ptdead"), root("ptheld"), root("ptyoung", age=1)
+    unmarked = root("ptnomark", mark=False)
+    fd = os.open(held / ps.TMP_MARK, os.O_RDWR)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    target = root("other")
+    (tmp_path / "ptlink").symlink_to(target)
+    try:
+        with ps.run_tmp():
+            pass
+    finally:
+        os.close(fd)
+    assert not dead.exists()
+    assert held.exists() and young.exists() and unmarked.exists()
+    assert (tmp_path / "ptlink").is_symlink() and target.is_dir()
+
+
+def test_a_misnamed_temp_parent_says_so(tmp_path, monkeypatch, capsys):
+    """3.391 (review): a PICAR_PYTEST_TMP_PARENT that is not a directory
+    falls back to the system's temp folder, and says so."""
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path / "typo"))
+    import tempfile
+    assert ps._tmp_parent() == tempfile.gettempdir()
+    assert "is not a directory" in capsys.readouterr().err
 
 
 def test_the_default_temp_root_leaves_room_for_a_socket_path():
     """3.391 D: AF_UNIX paths stop at 108 bytes. The deepest socket the suite
-    binds under tmp_path (test_board_backup_3380's `rec/s.sock`) fits under
-    the default root with a 7-digit pid, this user, a 2-digit run (the root
-    is new each run, so pytest counts from 0) and a 2-digit worker."""
+    binds under tmp_path (test_board_backup_3380: `recordings/s.sock` in a
+    test dir pytest cuts to 30 characters) fits under the default root with
+    this user, a 2-digit run (the root is new each run, so pytest counts
+    from 0) and a 2-digit worker."""
     import getpass
-    root = f"{ps.TMP_PARENT}/{ps.TMP_PREFIX}{'9' * 7}"
-    path = f"{root}/pytest-of-{getpass.getuser()}/pytest-99/popen-gw99/{'t' * 30}0/rec/s.sock"
+    import tempfile
+    name = os.path.basename(tempfile.mkdtemp(prefix=ps.TMP_PREFIX, dir=tempfile.gettempdir()))
+    os.rmdir(os.path.join(tempfile.gettempdir(), name))
+    root = f"{ps.TMP_PARENT}/{name}"
+    path = (f"{root}/pytest-of-{getpass.getuser()}/pytest-99/popen-gw99/{'t' * 30}0"
+            f"/recordings/s.sock")
     assert len(path.encode()) < 108, len(path)
 
 

@@ -972,67 +972,93 @@ TIMING_LOG = "timing-retries.log"
 # 3.391 D: every pytest `run_tests` starts writes its tmp_path folders under
 # a per-run root on disk, removed when the run ends. /tmp is a 7.5 GB tmpfs
 # (RAM plus swap) on the desktop, and killed runs left 4.5 GB there on
-# 2026-12-16 and 1.6 GB on 2026-12-19. A root a killed run left behind
-# (its pid dead) goes at the next run's start. The name stays short: an
-# AF_UNIX path under it must fit in 108 bytes.
+# 2026-12-16 and 1.6 GB on 2026-12-19. The root holds a marker file whose
+# flock the run (and every pytest under it, which inherits the descriptor)
+# holds; a marked root nobody holds is a killed run's, and goes at the next
+# run's start. The name stays short: an AF_UNIX path under it must fit in
+# 108 bytes (test_board_backup_3380 binds one about 104 bytes long).
 TMP_PARENT = "/var/tmp"
-TMP_PREFIX = "picar"           # picar<pid>: short, see above
-_RUN_TMP = []
+TMP_PREFIX = "pt"
+TMP_MARK = ".picar-run"
+TMP_SWEEP_AGE_S = 60            # a root younger than this may not hold its lock yet
+_RUN_TMP = []                   # [(path, fd)] while a run holds one
 
 
 def _tmp_parent() -> str:
-    """PICAR_PYTEST_TMP_PARENT, else TMP_PARENT if it is a directory, else
-    the system's temporary directory (a host with no /var/tmp)."""
+    """PICAR_PYTEST_TMP_PARENT, else TMP_PARENT; one that is not a
+    directory falls back to the system's temporary directory, saying so
+    when it was asked for by name."""
     import tempfile
-    p = os.environ.get("PICAR_PYTEST_TMP_PARENT", "").strip() or TMP_PARENT
-    return p if os.path.isdir(p) else tempfile.gettempdir()
+    named = os.environ.get("PICAR_PYTEST_TMP_PARENT", "").strip()
+    p = named or TMP_PARENT
+    if os.path.isdir(p):
+        return p
+    if named:
+        print(f"PICAR_PYTEST_TMP_PARENT={named} is not a directory; pytest's temp folders "
+              f"go to {tempfile.gettempdir()} (3.391)", file=sys.stderr, flush=True)
+    return tempfile.gettempdir()
 
 
 def _sweep_stale_tmp(parent: str) -> None:
-    """Remove `picar<pid>` roots under `parent` whose pid is dead and
-    which this user owns (a run that was killed before its cleanup)."""
+    """Remove the roots killed runs left under `parent`: directories (not
+    links) this user owns, holding TMP_MARK, older than TMP_SWEEP_AGE_S,
+    whose mark no process holds locked."""
+    import fcntl
     import shutil
     try:
         names = os.listdir(parent)
     except OSError:
         return
     for name in names:
-        pid = name[len(TMP_PREFIX):]
+        if not name.startswith(TMP_PREFIX):
+            continue
         path = os.path.join(parent, name)
-        if not (name.startswith(TMP_PREFIX) and pid.isdigit()):
-            continue
         try:
-            if os.lstat(path).st_uid != os.getuid() or not os.path.isdir(path) \
-                    or os.path.islink(path):
+            st = os.lstat(path)
+            if not os.path.isdir(path) or os.path.islink(path) or st.st_uid != os.getuid() \
+                    or time.time() - st.st_mtime < TMP_SWEEP_AGE_S:
                 continue
-            os.kill(int(pid), 0)
-            continue                    # alive: another run's root
-        except ProcessLookupError:
-            pass
-        except (PermissionError, OSError):
-            continue
+            fd = os.open(os.path.join(path, TMP_MARK), os.O_RDONLY | os.O_NOFOLLOW)
+        except OSError:
+            continue                    # no mark: not one of ours
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            continue                    # held: a live run's root
+        finally:
+            os.close(fd)
         shutil.rmtree(path, ignore_errors=True)
 
 
 @contextmanager
 def run_tmp():
     """A per-run temp root for the pytest runs inside (3.391 D): sweeps dead
-    runs' roots, makes `<parent>/picar<pid>`, and removes it on the way
-    out, a failure included. PICAR_PYTEST_TMP=0 leaves pytest's own choice."""
+    runs' roots, makes `<parent>/pt<random>` (mode 700) with its mark locked,
+    and removes it on the way out, a failure included. A root that cannot be
+    made leaves pytest's own choice. PICAR_PYTEST_TMP=0 turns it off."""
+    import fcntl
     import shutil
+    import tempfile
     if os.environ.get("PICAR_PYTEST_TMP") == "0" or _RUN_TMP:
         yield None
         return
     parent = _tmp_parent()
     _sweep_stale_tmp(parent)
-    path = os.path.join(parent, f"{TMP_PREFIX}{os.getpid()}")
-    shutil.rmtree(path, ignore_errors=True)
-    os.makedirs(path, mode=0o700)
-    _RUN_TMP.append(path)
+    try:
+        path = tempfile.mkdtemp(prefix=TMP_PREFIX, dir=parent)
+        fd = os.open(os.path.join(path, TMP_MARK), os.O_CREAT | os.O_RDWR, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    except OSError as e:
+        print(f"no per-run temp root under {parent} ({e}); pytest picks its own (3.391)",
+              file=sys.stderr, flush=True)
+        yield None
+        return
+    _RUN_TMP.append((path, fd))
     try:
         yield path
     finally:
-        _RUN_TMP.remove(path)
+        _RUN_TMP.remove((path, fd))
+        os.close(fd)
         shutil.rmtree(path, ignore_errors=True)
 
 
@@ -1044,11 +1070,15 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     cap (`desktop_lock.suite_limits()`), and a run the cap killed says so."""
     dl = _desktop_lock()
     env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
-           **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1]} if _RUN_TMP else {}), **(extra_env or {})}
+           **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1][0]} if _RUN_TMP else {}),
+           **(extra_env or {})}
     props = dl.suite_limits() if capped else []
     unit = f"picar-suite-{os.getpid()}-{time.time_ns()}" if props else ""
     cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
-    rc = subprocess.run(cmd, cwd=root, env=env, preexec_fn=dl.oom_first).returncode
+    # The run's temp-root lock goes to pytest too: a pytest that outlives
+    # this process keeps its root from the next run's sweep (3.391 D).
+    rc = subprocess.run(cmd, cwd=root, env=env, preexec_fn=dl.oom_first,
+                        pass_fds=tuple(fd for _, fd in _RUN_TMP)).returncode
     # OOMPolicy=stop ends the run with SIGKILL or SIGTERM: only then is the
     # journal worth reading (a plain test failure returns 1 at once).
     if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
