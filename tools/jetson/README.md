@@ -268,6 +268,10 @@ same secret as before. `install_services.sh` runs `tailnet_serve.sh` at the
 end; without Tailscale, or signed out, it warns and keeps ngrok.
 `tailnet_serve.sh` refuses while Tailscale Funnel is on anywhere (Funnel is
 the public internet) and leaves a correct serve entry alone.
+Every device the tailnet's access rules let reach the board can reach the
+robot and the brain, with the shared secret as the only other gate. Keep the
+board unshared, and if anyone else is on the tailnet, add an access rule that
+admits only the user's own devices to it.
 
 **Update to a new `dev`:**
 

@@ -61,10 +61,19 @@ if not isinstance(d, dict):
     print("unreadable"); sys.exit()
 def obj(x):
     return x if isinstance(x, dict) else {}
-if d.get("AllowFunnel") is not None and not isinstance(d.get("AllowFunnel"), dict):
+# Sessions started without --bg live under Foreground[<id>], each its own
+# config with its own AllowFunnel (Thermos pass of B): every one is checked.
+fg = d.get("Foreground")
+if fg is not None and not isinstance(fg, dict):
     print("unreadable"); sys.exit()
-if any(obj(d.get("AllowFunnel")).values()):
-    print("funnel"); sys.exit()
+for c in [d] + list((fg or {}).values()):
+    if not isinstance(c, dict):
+        print("unreadable"); sys.exit()
+    af = c.get("AllowFunnel")
+    if af is not None and not isinstance(af, dict):
+        print("unreadable"); sys.exit()
+    if any((af or {}).values()):
+        print("funnel"); sys.exit()
 h = obj(obj(obj(obj(d.get("Web")).get(name + ":443")).get("Handlers")).get("/"))
 print("ok" if h.get("Proxy") == target else "other")
 ' "$NAME" "$TARGET"
@@ -83,8 +92,13 @@ if [ "$VERDICT" = "funnel" ]; then
   exit 1
 fi
 if [ "$VERDICT" != "ok" ]; then
-  sudo tailscale serve --bg "$TARGET"
+  # Bounded, stdin closed: with HTTPS or Serve off in the tailnet the CLI
+  # prints a URL to enable it and waits (Thermos pass of B).
+  sudo timeout 60 tailscale serve --bg "$TARGET" </dev/null || {
+    echo "tailscale serve did not finish: are Serve and HTTPS certificates on in the tailnet's admin console?" >&2
+    exit 1; }
   VERDICT="$(verdict)" || exit 1
+  [ "$VERDICT" = "funnel" ] && { echo "refusing: Tailscale Funnel is on after serve; turn it off (\`sudo tailscale funnel reset\`)" >&2; exit 1; }
   [ "$VERDICT" = "ok" ] || {
     echo "tailscale serve did not take: \`tailscale serve status\` shows something else ($VERDICT)" >&2; exit 1; }
 fi

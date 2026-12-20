@@ -28,6 +28,9 @@ case "$1 $2" in
     cat "$d/serve.json" 2>/dev/null || true ;;
   "serve --bg")
     [ -f "$d/serve_fails" ] && exit 1
+    if [ -f "$d/funnel_after" ]; then
+      printf '{"AllowFunnel":{"x:443":true}}' > "$d/serve.json"; exit 0
+    fi
     printf '{"TCP":{"443":{"HTTPS":true}},"Web":{"%s:443":{"Handlers":{"/":{"Proxy":"%s"}}}}}' \
       "$(cat "$d/name")" "$3" > "$d/serve.json" ;;
   *) exit 2 ;;
@@ -38,12 +41,12 @@ d="$(dirname "$0")"
 echo "$*" >> "$d/curl.log"
 exit "$(cat "$d/curl_rc" 2>/dev/null || echo 0)"
 """
-SUDO_STUB = '#!/bin/sh\nexec "$@"\n'
+SUDO_STUB = '#!/bin/sh\n[ "$1" = timeout ] && shift 2\nexec "$@"\n'
 SLEEP_STUB = "#!/bin/sh\nexit 0\n"
 
 
 def _stubs(tmp_path, status=None, serve=None, curl_rc=0, with_tailscale=True,
-           serve_fails=False, serve_status_fails=False):
+           serve_fails=False, serve_status_fails=False, funnel_after=False):
     d = tmp_path / "bin"
     d.mkdir()
     stubs = {"curl": CURL_STUB, "sudo": SUDO_STUB, "sleep": SLEEP_STUB}
@@ -63,6 +66,8 @@ def _stubs(tmp_path, status=None, serve=None, curl_rc=0, with_tailscale=True,
         (d / "serve_fails").write_text("")
     if serve_status_fails:
         (d / "serve_status_fails").write_text("")
+    if funnel_after:
+        (d / "funnel_after").write_text("")
     return d
 
 
@@ -118,6 +123,40 @@ def test_funnel_on_anywhere_is_refused_and_nothing_is_set(tmp_path):
     assert "Funnel is on" in r.stderr
     assert not any(c.startswith("serve --bg") for c in _calls(d))
     assert not (d / "curl.log").exists()
+
+
+def test_a_foreground_funnel_session_is_refused(tmp_path):
+    """Thermos pass of B: a `tailscale funnel 8080` left in a terminal."""
+    fg = {"Foreground": {"abc123": {"AllowFunnel": {f"{NAME}:443": True},
+                                    "Web": {f"{NAME}:443": {"Handlers": {"/": {"Proxy": TARGET}}}}}}}
+    d = _stubs(tmp_path, status=RUNNING, serve=fg)
+    r = _run(d)
+    assert r.returncode == 1
+    assert "Funnel is on" in r.stderr
+    assert not any(c.startswith("serve --bg") for c in _calls(d))
+
+
+def test_a_foreground_that_is_not_an_object_is_refused(tmp_path):
+    for fg in ([1], "x", {"abc": [1]}, {"abc": {"AllowFunnel": [True]}}):
+        sub = tmp_path / str(len(list(tmp_path.iterdir())))
+        sub.mkdir()
+        d = _stubs(sub, status=RUNNING, serve={"Foreground": fg})
+        r = _run(d)
+        assert r.returncode == 1 and "not a config" in r.stderr, fg
+        assert not any(c.startswith("serve --bg") for c in _calls(d)), fg
+
+
+def test_funnel_appearing_after_serve_is_refused(tmp_path):
+    d = _stubs(tmp_path, status=RUNNING, serve="{}", funnel_after=True)
+    r = _run(d)
+    assert r.returncode == 1
+    assert "Funnel is on after serve" in r.stderr
+    assert not (d / "curl.log").exists()
+
+
+def test_the_serve_call_is_bounded():
+    text = SCRIPT.read_text()
+    assert 'sudo timeout 60 tailscale serve --bg "$TARGET" </dev/null' in text
 
 
 def test_a_funnel_entry_that_is_off_is_not_a_refusal(tmp_path):
