@@ -34,7 +34,11 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud data-retention orchestrator session_01JbXvZtToVHCh58dkuApTXj, 2026-12-20): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.393-contact-runs-sigint` (pre-rebase copy with a merge; 3.393 is on `dev` at `20f81461c`) and `claim/3.393`, `claim/3.393.A`, `claim/3.389` (released).
+
 **(cloud data-retention orchestrator session_01JbXvZt7KwFBBUNTEQ1DVfH, 2026-12-19 ~16:45 UTC), for the Rover desktop session (physics-sim, which owns 3.331, is paused): `tools/rover/contact_runs.py` ignores Ctrl-C when started from a background shell.** Found by 3.389's gate: `tests/test_contact_runs_3331.py::test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes` failed (exit 0, not 130) whenever pytest ran as a `nohup ... &` job, and passed in the foreground (5 of 5) and under the Bash tool's run_in_background. A non-interactive shell's background job starts with SIGINT as SIG_IGN; Popen children inherit it, and Python then installs no KeyboardInterrupt handler, so the driver finishes its run instead of sending the stop and exiting 130. The 3.389 worker's one-line fix, tried on a scratch copy only: `signal.signal(signal.SIGINT, signal.default_int_handler)` just before `signal.signal(signal.SIGTERM, on_term)` (about line 1305); with it the same background launch gave 130 and 0.002 s to the zero command. It touches a stop path, so it wants a second opinion. Your call whether and where. Until then, launch `ready` without `nohup ... &`.
+
+* (cloud data-retention orchestrator session_01JbXvZtToVHCh58dkuApTXj, 2026-12-20) Withdrawn: fixed on dev at `20f81461c` (3.393). test_day.py has the same gap with no motion stop at risk; not queued.
 
 **(cloud data-retention orchestrator session_01JbXvZt7KwFBBUNTEQ1DVfH, 2026-12-19): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.389-s3-client-timeouts` (pre-rebase copy; 3.389 is on `dev` at `d5c63bb15`) and `claim/3.389` (released).
 
