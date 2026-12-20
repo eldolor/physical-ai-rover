@@ -397,6 +397,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.392](3.392-tailnet-board.md) | The board on a tailnet: HTTPS from Tailscale in place of ngrok |
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
+| [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 <!-- /sections -->
 
 ## By category
@@ -589,6 +590,7 @@ board --category <name>` lists one category's open steps.
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
+| [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
