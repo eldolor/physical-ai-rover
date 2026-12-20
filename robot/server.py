@@ -2919,8 +2919,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     def person_wheels_release(driver: str) -> None:
         """3.335.C: a person's zero ends their stream. The entry is kept, not
-        dropped: a read still out stays the only one, and the backoff after a
-        failed read outlives the press."""
+        dropped, so a read still out stays the only one and the post that
+        made it learns it was overtaken."""
         with goal_gen_lock:
             entry = person_wheels.get(driver)
             if entry is not None:
@@ -2937,28 +2937,29 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
         Not on every post: the goal read is a bridge request, and a held
         press re-posts every 250 ms (the joystick up to 10 a second). A read
-        is due on the first non-zero post of a stream (the driver's first,
-        after a zero from them, or after a silence longer than
-        `watchdog_timeout_s`), and after a goal-ending stop or an accepted
-        goal (`stops`, `gen`: a goal sent mid-stream, the person's own tap
-        too, is ended by their next non-zero post, as a verb after a tap ends
-        the tap's goal). After a read that FAILED (`read_goal()` tells it from
-        "no goal") nothing is due before `retry_at`, a new stream included;
-        the wait is counted from the read's end and doubles from
-        `watchdog_timeout_s` to `PERSON_WHEELS_RETRY_MAX_S`, so a hung bridge
-        stalls the drive rarely. One read per driver at a time (`reading`,
-        set under the lock before it): the driver's posts meanwhile go on
-        without one.
+        is due once per press, as `/action` reads once per verb: on the first
+        non-zero post of a stream (the driver's first, after a zero from
+        them, or after a silence longer than `watchdog_timeout_s`). Within a
+        stream it is due again after a goal-ending stop or an accepted goal
+        (`stops`, `gen`: a goal sent mid-stream, the person's own tap too, is
+        ended by their next non-zero post, as a verb after a tap ends the
+        tap's goal), and after a read that FAILED (`read_goal()` tells it
+        from "no goal"), at `retry_at`: the wait is counted from the read's
+        end and doubles from `watchdog_timeout_s` to
+        `PERSON_WHEELS_RETRY_MAX_S`, so a hung bridge stalls a held press
+        rarely. One read per driver at a time (`reading`, set under the lock
+        before it): the driver's posts meanwhile go on without one.
 
         One read: a goal found is counted and its loop started here, as
-        `/stop` does, unless a goal-ending loop already owns the current
-        generation (a stop counted during the read; nav2 still reports the
-        goal it is cancelling). The stream's mark is then the counters as
-        they stand; with nothing counted it stays the one taken BEFORE the
-        read, so a goal accepted during the read is read again by the next
-        post. A world without `cancel_goal` is never read. As with `/action`,
-        under `drive: direct` a hung bridge holds the post that reads for the
-        client's timeout (the watchdog stops the wheels meanwhile).
+        `/stop` does and as `begin_goal_end()` does for a verb, also while a
+        goal-ending loop is already under way (a person's press overtakes
+        commands in flight, 3.97; a lease's lapse counts no stop). The
+        stream's mark is then the counters as they stand; with nothing
+        counted it stays the one taken BEFORE the read, so a goal accepted
+        during the read is read again by the next post. A world without
+        `cancel_goal` is never read. As with `/action`, under `drive: direct`
+        a hung bridge holds the post that reads for the client's timeout
+        (the watchdog stops the wheels meanwhile).
 
         Returns True when a newer post from the driver (a zero included)
         arrived while this one waited on the bridge: the caller drops this
@@ -2983,10 +2984,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             entry["ended"] = False
             if entry["reading"]:
                 return False
-            if entry["retry_at"] is not None:
-                due = now >= entry["retry_at"]
-            else:
-                due = fresh or entry["mark"] != mark
+            due = (fresh or entry["mark"] != mark
+                   or (entry["retry_at"] is not None and now >= entry["retry_at"]))
             if not due:
                 return False
             entry["reading"] = True
@@ -2995,14 +2994,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             readable, goal = read_goal()
         finally:
             with goal_gen_lock:
-                if goal is not None and goal_stop["ending"] != goal_stop["gen"]:
+                if goal is not None:
                     gen = _count_goal_end()
-                if gen is not None or (goal is not None
-                                       and goal_stop["ending"] == goal_stop["gen"]):
                     entry["mark"] = (goal_stop["stops"], goal_stop["gen"])
                 else:
                     entry["mark"] = mark
                 entry["reading"] = False
+                # A silence counts from when this post went on, not from
+                # when its read began.
+                entry["post_at"] = max(entry["post_at"], time.monotonic())
                 if readable:
                     entry["retry_at"], entry["retry_s"] = None, watchdog_timeout
                 else:

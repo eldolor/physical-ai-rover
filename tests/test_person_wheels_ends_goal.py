@@ -306,18 +306,32 @@ def test_a_post_overtaken_during_its_read_is_dropped(served):
     assert wheel_speeds() == (0.0, 0.0), "an older post drove after the person let go"
 
 
-def test_the_backoff_outlives_a_release(served):
-    """Review 4: after a failed read, a new stream waits for `retry_at` like
-    any post; a release must not reset the backoff (each flick of the
-    joystick would read a hung bridge again)."""
+def test_a_new_press_reads_even_during_the_backoff(served):
+    """Review 5: one read per press, as `/action` reads once per verb. A
+    backoff left by a failed read must not let a later press skip its
+    take-over: the goal ends."""
     client, bridge, nav2_tick, wheel_speeds = served
-    bridge.fail_reads = 100
-    before = bridge.goal_reads
-    for _ in range(3):
-        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
-        client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})
-        time.sleep(0.1)
-    assert bridge.goal_reads - before == 1, bridge.goal_reads - before
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    bridge.fail_reads = 1
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})   # the read fails
+    client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})
+    assert bridge.goal is not None
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})   # a new press
+    assert _wait(lambda: bridge.goal is None, 0.5), "a press in the backoff left the goal"
+
+
+def test_a_goal_accepted_during_the_backoff_is_ended_by_the_next_post(served):
+    """Review 5: an accepted goal moves `gen` and is read at the next post
+    even while a failed read's backoff is pending (an accepted goal shows
+    the bridge answers again)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.fail_reads = 1
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})   # the read fails
+    r = client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0},
+                    headers={"x-driver": "twin-dpad"}).json()
+    assert r["accepted"] is True, r
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None, 0.5), "the backoff hid a goal accepted mid-stream"
 
 
 def test_the_retry_wait_counts_from_the_reads_end(served):
@@ -333,17 +347,27 @@ def test_the_retry_wait_counts_from_the_reads_end(served):
     assert bridge.goal_reads - before == 1, bridge.goal_reads - before
 
 
-def test_a_stop_during_the_read_is_not_counted_twice(served):
-    """Review 4: a Stop counted while the stream's read was out has already
-    started the goal's end; nav2 still reports the goal it is cancelling.
-    The read must not count a second stop, and the stream's next posts must
-    not read and count again (each extra count can refuse a command in
-    flight as overtaken)."""
+def test_a_stop_during_the_read_leaves_one_count_and_no_reread(served, monkeypatch):
+    """Review 4 and 5: a Stop counted while the stream's read was out has
+    already started the goal's end, and nav2 still reports the goal it is
+    cancelling. The read counts the person's press too (one more loop, as a
+    verb does under 3.97), and the mark it keeps is the counters as they
+    stand: the stream's next posts neither read nor count again."""
     client, bridge, nav2_tick, wheel_speeds = served
+    loops = []
+    real_thread = threading.Thread
+
+    class Counting(real_thread):
+        def __init__(self, *a, **kw):
+            if kw.get("name") == "stop-end-goal":
+                loops.append(time.monotonic())
+            super().__init__(*a, **kw)
+
+    monkeypatch.setattr(server.threading, "Thread", Counting)
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
     bridge.read_delay_s = 0.5
     before = bridge.goal_reads
-    first = threading.Thread(target=lambda: client.post(
+    first = real_thread(target=lambda: client.post(
         "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
     first.start()
     time.sleep(0.15)
@@ -354,3 +378,4 @@ def test_a_stop_during_the_read_is_not_counted_twice(served):
         client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
         time.sleep(0.05)
     assert bridge.goal_reads - before == 1, bridge.goal_reads - before
+    assert len(loops) == 2, f"{len(loops)} goal-ending loops (the Stop's and the press's)"
