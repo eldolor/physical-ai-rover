@@ -20,6 +20,17 @@ them. Per frame, from the device's open:
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --sock-cm 60      # a sock taped 60 cm ahead of the lens
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --replay ~/b1-open.npz   # 3.249 B1's frames, intrinsics from the device
 
+3.252.E (amendment 4), each option for F's arms, none needs the others:
+    --lights BASE,HEAD     T:132 {IO4: BASE, IO5: HEAD} before the first frame, 0,0 after the
+                           last and on any failure; over ROBOT_COMMAND_URL (http://<ip>) if set,
+                           else the serial port ROBOT_SERIAL. Live only.
+    --blocks N             with --lights: the lamps alternate on/off every N frames (on first)
+    --confidence 0-255     stereo confidence threshold (lower is stricter in depthai)
+    --exposure-us US --iso ISO   the mono pair's manual exposure (both given)
+    --crop-bottom ROWS     replay only: the bottom ROWS of each depth frame read as no return
+    --align cam_a          depth aligned to the centre camera (this script only)
+    phantom_share          in the summary: band columns holding a thing at 20-35 cm, frames 10 on
+
 Before it (CLAUDE.md 3c, 6): `python tools/jetson/board_lock.py hold --why
 "3.252 N-B"`, `sudo systemctl stop picar-stack picar-ngrok` (the stack holds
 the OAK-D), the local VLM held with `tools/jetson/vlm_hold.sh`; after, all
@@ -36,6 +47,7 @@ without it and record that.
 import argparse
 import json
 import math
+import os
 import time
 
 import numpy as np
@@ -56,7 +68,8 @@ class _MonoSource:
     exposure and ISO (`--exposure`, `--still`) and a preset choice. Not yet
     run on the board."""
 
-    def __init__(self, preset: str, fps: float = 15.0):
+    def __init__(self, preset: str, fps: float = 15.0, confidence=None, exposure_us=None,
+                 iso=None, align: str = "right"):
         import depthai as dai
         p = dai.Pipeline()
         left, right = p.create(dai.node.MonoCamera), p.create(dai.node.MonoCamera)
@@ -66,13 +79,20 @@ class _MonoSource:
         for cam in (left, right):
             cam.setResolution(res)
             cam.setFps(fps)
+            if exposure_us is not None:
+                cam.initialControl.setManualExposure(int(exposure_us), int(iso))
         stereo = p.create(dai.node.StereoDepth)
         stereo.setDefaultProfilePreset(getattr(dai.node.StereoDepth.PresetMode, preset.upper()))
         stereo.setExtendedDisparity(True)
         stereo.setLeftRightCheck(True)
         stereo.setSubpixel(False)
         stereo.initialConfig.setMedianFilter(dai.MedianFilter.KERNEL_7x7)
-        stereo.setDepthAlign(dai.CameraBoardSocket.CAM_C)
+        socket = dai.CameraBoardSocket.CAM_A if align == "cam_a" else dai.CameraBoardSocket.CAM_C
+        stereo.setDepthAlign(socket)
+        if align == "cam_a":
+            stereo.setOutputSize(640, 480)
+        if confidence is not None:
+            stereo.initialConfig.setConfidenceThreshold(int(confidence))
         left.out.link(stereo.left)
         right.out.link(stereo.right)
         for name, src in (("depth", stereo.depth), ("right", stereo.syncedRight),
@@ -82,7 +102,7 @@ class _MonoSource:
             src.link(x.input)
         self._device = dai.Device(p)
         calib = self._device.readCalibration()
-        m = calib.getCameraIntrinsics(dai.CameraBoardSocket.CAM_C, 640, 480)
+        m = calib.getCameraIntrinsics(socket, 640, 480)
         self._intr = Intrinsics(width=640, height=480, fx=m[0][0], fy=m[1][1], cx=m[0][2],
                                 cy=m[1][2], baseline_cm=7.5)
         self._qd = self._device.getOutputQueue("depth", maxSize=4, blocking=True)
@@ -104,6 +124,83 @@ class _MonoSource:
 
     def close(self):
         self._device.close()
+
+
+class _SerialLights:
+    """T:132 over the board's serial port (the stack is stopped, so the port is free)."""
+
+    def __init__(self, port: str):
+        from robot.serial_port import open_serial
+        self._fd = open_serial(port, 115200)
+
+    def send(self, cmd: dict) -> None:
+        os.write(self._fd, (json.dumps(cmd) + "\n").encode())
+
+    def close(self) -> None:
+        os.close(self._fd)
+
+
+class _HttpLights:
+    """T:132 over the board's web route (`ROBOT_COMMAND_URL`, 3.217)."""
+
+    def __init__(self, url: str):
+        from robot.board_http import HttpCommandSender
+        self._h = HttpCommandSender(url)
+
+    def send(self, cmd: dict) -> None:
+        self._h.submit(cmd)
+        if not self._h.flush(2.0):
+            raise RuntimeError(f"the board did not take {cmd} in 2 s")
+
+    def close(self) -> None:
+        self._h.close()
+
+
+def open_lights(env=None):
+    """The board's command route, as the robot server picks it: the web route
+    if `ROBOT_COMMAND_URL` is set, else `ROBOT_SERIAL`."""
+    env = os.environ if env is None else env
+    if env.get("ROBOT_COMMAND_URL"):
+        return _HttpLights(env["ROBOT_COMMAND_URL"])
+    if env.get("ROBOT_SERIAL"):
+        return _SerialLights(env["ROBOT_SERIAL"])
+    raise SystemExit("--lights needs ROBOT_COMMAND_URL or ROBOT_SERIAL")
+
+
+def light_cmd(base: int, head: int) -> dict:
+    return {"T": 132, "IO4": int(base), "IO5": int(head)}
+
+
+def parse_lights(text: str):
+    try:
+        base, head = (int(x) for x in text.split(","))
+    except ValueError:
+        raise SystemExit(f"--lights wants BASE,HEAD (0-255 each), got {text!r}") from None
+    if not (0 <= base <= 255 and 0 <= head <= 255):
+        raise SystemExit(f"--lights values are 0-255, got {text!r}")
+    return base, head
+
+
+def lights_on_at(frame: int, blocks) -> bool:
+    """Frame numbers count from 1. Without --blocks the lamps stay on; with
+    it they alternate every `blocks` frames, on first."""
+    return True if not blocks else ((frame - 1) // blocks) % 2 == 0
+
+
+PHANTOM_FROM = 10          # frames 10 on: after the exposure settles (NB4)
+PHANTOM_LO_CM, PHANTOM_HI_CM = 20.0, 35.0
+
+
+def _phantom_cols(band) -> int:
+    return sum(1 for z in band["zones"]
+               if z["status"] == "range" and PHANTOM_LO_CM <= z["distance_cm"] < PHANTOM_HI_CM)
+
+
+def phantom_share(rows):
+    """Band columns holding a thing at 20-35 cm, over frames `PHANTOM_FROM` on."""
+    use = [r for r in rows if r["frame"] >= PHANTOM_FROM]
+    cols = sum(r["band_cols"] for r in use)
+    return round(sum(r["phantom_cols"] for r in use) / cols, 3) if cols else None
 
 
 def _frame_row(geom, mount, depth):
@@ -137,7 +234,8 @@ def _frame_row(geom, mount, depth):
             "near_thing_row_min": int(rows.min()) if rows.size else None,
             "marked_3252": len(band_points(band, OPEN_SCAN, POSE, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m)),
             "marked_before": len(band_points(band, OPEN_SCAN, POSE, __import__("tests.rover_geometry", fromlist=["BODY"]).BODY.lidar.x_m, near_cm=0.0)),
-            "return_share": round(float(np.count_nonzero(d2)) / d2.size, 3)}, band
+            "return_share": round(float(np.count_nonzero(d2)) / d2.size, 3),
+            "band_cols": len(band["zones"]), "phantom_cols": _phantom_cols(band)}, band
 
 
 def _sock_hit(band, mount, sock_cm):
@@ -149,7 +247,7 @@ def _sock_hit(band, mount, sock_cm):
     return any(math.hypot(x - want[0], y - want[1]) <= 0.10 for x, y in pts)
 
 
-def main():
+def build_parser():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--open-floor", action="store_true")
@@ -164,20 +262,79 @@ def main():
     ap.add_argument("--exposure", action="store_true", help="log the right mono's exposure and ISO")
     ap.add_argument("--still", help="save the last right mono frame (png) to look at the bottom rows")
     ap.add_argument("--save")
-    a = ap.parse_args()
+    ap.add_argument("--lights", help="BASE,HEAD (0-255 each): T:132 before the first frame, 0,0 after")
+    ap.add_argument("--blocks", type=int, help="with --lights: alternate on/off every N frames")
+    ap.add_argument("--confidence", type=int, help="stereo confidence threshold, 0-255")
+    ap.add_argument("--exposure-us", type=int, help="manual exposure of the mono pair (needs --iso)")
+    ap.add_argument("--iso", type=int)
+    ap.add_argument("--crop-bottom", type=int, help="replay only: bottom rows read as no return")
+    ap.add_argument("--align", default="right", choices=("right", "cam_a"),
+                    help="cam_a: depth aligned to the centre camera (this script only)")
+    return ap
+
+
+def check_args(a):
+    """Refuse a combination that would run without doing what it says."""
+    if (a.exposure_us is None) != (a.iso is None):
+        raise SystemExit("--exposure-us and --iso go together")
+    if a.confidence is not None and not 0 <= a.confidence <= 255:
+        raise SystemExit("--confidence is 0-255")
+    if a.crop_bottom is not None:
+        if not a.replay:
+            raise SystemExit("--crop-bottom is for --replay only")
+        if a.crop_bottom < 0:
+            raise SystemExit("--crop-bottom is rows, 0 or more")
+    if a.blocks is not None and (not a.lights or a.blocks < 1):
+        raise SystemExit("--blocks N (>= 1) needs --lights")
+    live_only = {"--lights": a.lights, "--confidence": a.confidence, "--exposure-us": a.exposure_us,
+                 "--align": a.align != "right"}
+    if a.replay:
+        bad = [k for k, v in live_only.items() if v not in (None, False)]
+        if bad:
+            raise SystemExit(f"{', '.join(bad)} need the device; --replay reads saved frames")
+    if a.lights:
+        parse_lights(a.lights)
+
+
+def _make_source(a):
+    own = (a.exposure or a.still or a.preset != "high_density" or a.confidence is not None
+           or a.exposure_us is not None or a.align != "right")
+    if own:
+        return _MonoSource(a.preset, confidence=a.confidence, exposure_us=a.exposure_us,
+                           iso=a.iso, align=a.align)
+    return OakdSource(fps=15.0)
+
+
+def run(a, make_source=_make_source, make_lights=open_lights, out=print):
+    """The whole script, with the source and the lights' route handed in so a
+    test runs it against a fake. Returns the summary dict."""
+    check_args(a)
     mount = Mount(height_cm=a.height, pitch_deg=a.pitch, x_cm=a.x, lateral_cm=a.lateral)
-    own = a.exposure or a.still or a.preset != "high_density"
-    src = _MonoSource(a.preset) if own else OakdSource(fps=15.0)
+    src = make_source(a)
+    lights = None
     try:
         geom = DepthGeometry(src.intrinsics(), mount, cols=COLS, fov_deg=FOV_DEG)
         frames = np.load(a.replay)["depth"] if a.replay else None
         rows, saved, last = [], [], time.monotonic()
         n = len(frames) if frames is not None else a.frames
-        for i in range(n):
+        if a.lights:
+            base, head = parse_lights(a.lights)
+            lights = make_lights()
+            lamp_on = None
+        i = 0
+        while i < n:
             extra = {}
             if frames is not None:
                 depth = frames[i]
+                if a.crop_bottom:
+                    depth = depth.copy()
+                    depth[depth.shape[0] - a.crop_bottom:, :] = 0
             else:
+                if lights is not None:
+                    want = lights_on_at(i + 1, a.blocks)
+                    if want != lamp_on:
+                        lights.send(light_cmd(base, head) if want else light_cmd(0, 0))
+                        lamp_on = want
                 got = src.read()
                 if got is None:
                     if time.monotonic() - last > 5.0:
@@ -191,10 +348,13 @@ def main():
                 saved.append(depth.copy())
             row, band = _frame_row(geom, mount, depth)
             row.update(frame=i + 1, **extra)
+            if lights is not None:
+                row["lights_on"] = lamp_on
             if a.sock_cm is not None:
                 row["sock_marked"] = _sock_hit(band, mount, a.sock_cm)
             rows.append(row)
-            print(json.dumps(row), flush=True)
+            out(json.dumps(row))
+            i += 1
         if a.save and saved:
             conf = getattr(src, "confidence", None)
             extra = {"confidence": np.stack(conf)} if conf else {}
@@ -205,17 +365,49 @@ def main():
         near = sum(r["by_range_cm"]["20-25"] + r["by_range_cm"]["25-30"] + r["by_range_cm"]["30-35"]
                    for r in rows)
         total = sum(r["band_range_zones"] for r in rows)
-        out = {"frames": len(rows), "mount": [a.height, a.pitch, a.x, a.lateral], "preset": a.preset,
-               "band_zones_total": total, "near_share_under_35": round(near / total, 3) if total else None,
-               "frames_marked_3252": sum(r["marked_3252"] > 0 for r in rows),
-               "frames_marked_before": sum(r["marked_before"] > 0 for r in rows),
-               "frames_forward_room_le_20": sum(r["forward_room_cm"] is not None
-                                                and r["forward_room_cm"] <= 20 for r in rows)}
+        summary = {"frames": len(rows), "mount": [a.height, a.pitch, a.x, a.lateral],
+                   "preset": a.preset, "band_zones_total": total,
+                   "near_share_under_35": round(near / total, 3) if total else None,
+                   "phantom_share": phantom_share(rows),
+                   "frames_marked_3252": sum(r["marked_3252"] > 0 for r in rows),
+                   "frames_marked_before": sum(r["marked_before"] > 0 for r in rows),
+                   "frames_forward_room_le_20": sum(r["forward_room_cm"] is not None
+                                                    and r["forward_room_cm"] <= 20 for r in rows)}
+        opts = {k: v for k, v in (("confidence", a.confidence), ("exposure_us", a.exposure_us),
+                                  ("iso", a.iso), ("crop_bottom", a.crop_bottom),
+                                  ("lights", a.lights), ("blocks", a.blocks),
+                                  ("align", a.align if a.align != "right" else None))
+                if v is not None}
+        if opts:
+            summary["options"] = opts
+        if a.lights:
+            arms = {}
+            for name, flag in (("on", True), ("off", False)):
+                arm = [r for r in rows if r["lights_on"] is flag]
+                if arm:
+                    late = [r for r in arm if r["frame"] >= PHANTOM_FROM]
+                    arms[name] = {"frames": len(arm),
+                                  "return_share": round(sum(r["return_share"] for r in late)
+                                                        / len(late), 3) if late else None,
+                                  "phantom_share": phantom_share(arm)}
+            summary["by_lights"] = arms
         if a.sock_cm is not None:
-            out["sock_marked_share"] = round(sum(r["sock_marked"] for r in rows) / len(rows), 3)
-        print(json.dumps(out))
+            summary["sock_marked_share"] = round(sum(r["sock_marked"] for r in rows) / len(rows), 3)
+        out(json.dumps(summary))
+        return summary
     finally:
-        src.close()
+        try:
+            if lights is not None:
+                try:
+                    lights.send(light_cmd(0, 0))       # also after a failure
+                finally:
+                    lights.close()
+        finally:
+            src.close()
+
+
+def main():
+    run(build_parser().parse_args())
 
 
 if __name__ == "__main__":

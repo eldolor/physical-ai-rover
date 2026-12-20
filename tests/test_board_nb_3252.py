@@ -1,0 +1,392 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.252.E (amendment 4): `evaluations/near-field-3252/board_nb.py`'s new
+options on synthetic frames (`tests/drop_evidence_synth.py`'s kind) and fakes.
+No device: the OAK-D is a fake source or a fake `depthai`, the board's route
+is a recorder, a local HTTP server or a pty."""
+
+import http.server
+import importlib.util
+import json
+import os
+import pathlib
+import pty
+import sys
+import threading
+import types
+import urllib.parse
+from unittest import mock
+
+import numpy as np
+import pytest
+
+from robot.oakd_depth import Intrinsics
+from tests import drop_evidence_synth as synth
+
+_PATH = pathlib.Path(__file__).resolve().parents[1] / "evaluations" / "near-field-3252" / "board_nb.py"
+_spec = importlib.util.spec_from_file_location("board_nb_3252", _PATH)
+nb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(nb)
+
+MOUNT = synth.mount_at(2.3)
+EVENTS: list = []
+
+
+def _args(*argv):
+    return nb.build_parser().parse_args(list(argv))
+
+
+def open_floor(n=30, seed=1, phantom=False):
+    """Synthetic open-floor frames (uint16 mm). `phantom`: a patch of the bottom
+    rows reads 28 cm across the corridor, the Rover's near-field garbage."""
+    rng = np.random.default_rng(seed)
+    z = synth.depth_cm(MOUNT)
+    out = []
+    for _ in range(n):
+        d = synth.noisy_mm(z, rng)
+        if phantom:
+            d[395:420, 200:500] = 280
+        out.append(d)
+    return out
+
+
+class FakeSource:
+    """What OakdSource and _MonoSource give `run()`: intrinsics, read, close."""
+
+    def __init__(self, frames, fail_at=None, log=None):
+        self.frames, self.n, self.fail_at, self.closed = frames, 0, fail_at, False
+        self.confidence, self.last_right = [], None
+        self.log = EVENTS if log is None else log
+
+    def intrinsics(self):
+        return synth.BOARD
+
+    def read(self):
+        if self.fail_at is not None and self.n == self.fail_at:
+            raise RuntimeError("device lost")
+        self.log.append("read")
+        d = self.frames[self.n % len(self.frames)]
+        self.n += 1
+        return d, {"exposure_us": 8000.0, "iso": 400}
+
+    def close(self):
+        self.closed = True
+        self.log.append("source_closed")
+
+
+class FakeLights:
+    def __init__(self, fail_on=None):
+        self.cmds, self.closed, self.fail_on = [], False, fail_on
+
+    def send(self, cmd):
+        if self.fail_on is not None and len(self.cmds) == self.fail_on:
+            raise RuntimeError("route down")
+        self.cmds.append(cmd)
+        EVENTS.append(("lights", cmd["IO4"], cmd["IO5"]))
+
+    def close(self):
+        self.closed = True
+        EVENTS.append("lights_closed")
+
+
+@pytest.fixture(autouse=True)
+def _clear():
+    EVENTS.clear()
+
+
+def run(argv, frames=None, **kw):
+    a = _args(*argv)
+    src = kw.pop("source", None) or FakeSource(frames if frames is not None else open_floor())
+    lines = []
+    summary = nb.run(a, make_source=lambda _a: src, out=lines.append, **kw)
+    return summary, lines, src
+
+
+# ---- phantom_share ----
+
+def test_phantom_share_zero_on_clean_floor_and_high_with_a_patch():
+    clean, _, _ = run(["--open-floor", "--frames", "30"], open_floor(30))
+    dirty, _, _ = run(["--open-floor", "--frames", "30"], open_floor(30, phantom=True))
+    assert clean["phantom_share"] is not None and clean["phantom_share"] < 0.02
+    assert dirty["phantom_share"] > 0.2, dirty["phantom_share"]
+
+
+def test_phantom_share_counts_frames_ten_on_only():
+    rows = [{"frame": 1, "band_cols": 10, "phantom_cols": 10},
+            {"frame": 9, "band_cols": 10, "phantom_cols": 10},
+            {"frame": 10, "band_cols": 10, "phantom_cols": 1},
+            {"frame": 11, "band_cols": 10, "phantom_cols": 3}]
+    assert nb.phantom_share(rows) == 0.2
+    assert nb.phantom_share(rows[:2]) is None
+
+
+def test_phantom_band_is_twenty_to_thirty_five():
+    band = {"zones": [{"status": "range", "distance_cm": d} for d in (19.9, 20.0, 34.9, 35.0)]
+            + [{"status": "unusable", "distance_cm": 25.0}]}
+    assert nb._phantom_cols(band) == 2
+
+
+# ---- lights ----
+
+def test_lights_sent_before_first_frame_and_zero_after_last():
+    summary, _, src = run(["--open-floor", "--frames", "5", "--lights", "255,0"],
+                          make_lights=lambda: FakeLights())
+    assert EVENTS[0] == ("lights", 255, 0)
+    assert EVENTS.index("read") > 0
+    assert [e for e in EVENTS if e == "read"] == ["read"] * 5
+    last_read = max(i for i, e in enumerate(EVENTS) if e == "read")
+    assert EVENTS[last_read + 1] == ("lights", 0, 0)
+    assert EVENTS.index("lights_closed") > last_read
+    assert src.closed
+    assert summary["by_lights"]["on"]["frames"] == 5 and "off" not in summary["by_lights"]
+
+
+def test_lights_command_is_t132():
+    assert nb.light_cmd(255, 7) == {"T": 132, "IO4": 255, "IO5": 7}
+
+
+def test_lights_off_after_a_device_failure():
+    fl = FakeLights()
+    a = _args("--open-floor", "--frames", "10", "--lights", "255,255")
+    src = FakeSource(open_floor(), fail_at=3)
+    with pytest.raises(RuntimeError, match="device lost"):
+        nb.run(a, make_source=lambda _a: src, make_lights=lambda: fl, out=lambda s: None)
+    assert fl.cmds[0] == {"T": 132, "IO4": 255, "IO5": 255}
+    assert fl.cmds[-1] == {"T": 132, "IO4": 0, "IO5": 0}
+    assert fl.closed and src.closed
+
+
+def test_lights_off_after_the_five_second_stall():
+    class Dead(FakeSource):
+        def read(self):
+            self.n += 1
+            return None
+    fl = FakeLights()
+    a = _args("--open-floor", "--frames", "3", "--lights", "255,0")
+    with mock.patch.object(nb.time, "monotonic", side_effect=[0.0, 0.0, 6.0, 6.0, 6.0, 6.0]), \
+            mock.patch.object(nb.time, "sleep"):
+        with pytest.raises(SystemExit, match="no frame"):
+            nb.run(a, make_source=lambda _a: Dead([]), make_lights=lambda: fl, out=lambda s: None)
+    assert fl.cmds[-1] == {"T": 132, "IO4": 0, "IO5": 0} and fl.closed
+
+
+def test_lights_off_when_the_first_send_fails_and_source_still_closes():
+    fl = FakeLights(fail_on=0)
+    a = _args("--open-floor", "--frames", "3", "--lights", "255,0")
+    src = FakeSource(open_floor())
+    with pytest.raises(RuntimeError, match="route down"):
+        nb.run(a, make_source=lambda _a: src, make_lights=lambda: fl, out=lambda s: None)
+    assert fl.closed and src.closed
+
+
+def test_blocks_alternate_every_n_frames():
+    summary, lines, _ = run(["--open-floor", "--frames", "60", "--lights", "255,0", "--blocks", "15"],
+                            make_lights=lambda: FakeLights())
+    sent = [e for e in EVENTS if isinstance(e, tuple)]
+    assert sent == [("lights", 255, 0), ("lights", 0, 0), ("lights", 255, 0), ("lights", 0, 0),
+                    ("lights", 0, 0)]       # four blocks, then the closing 0,0
+    rows = [json.loads(x) for x in lines[:-1]]
+    assert [r["lights_on"] for r in rows[:16]] == [True] * 15 + [False]
+    assert summary["by_lights"]["on"]["frames"] == 30 == summary["by_lights"]["off"]["frames"]
+    assert set(summary["by_lights"]["on"]) == {"frames", "return_share", "phantom_share"}
+
+
+def test_lights_arms_report_phantom_share_per_arm():
+    frames = open_floor(30) + open_floor(30, phantom=True)
+    class Alt(FakeSource):
+        def read(self):                  # lit blocks clean, dark blocks phantom
+            on = EVENTS and [e for e in EVENTS if isinstance(e, tuple)][-1][1] > 0
+            self.frames = open_floor(2, seed=self.n) if on else open_floor(2, seed=self.n, phantom=True)
+            return super().read()
+    summary, _, _ = run(["--open-floor", "--frames", "60", "--lights", "255,0", "--blocks", "15"],
+                        source=Alt([]), make_lights=lambda: FakeLights())
+    arms = summary["by_lights"]
+    assert arms["on"]["phantom_share"] < arms["off"]["phantom_share"]
+
+
+def test_lights_arg_validation():
+    for bad in ("255", "a,b", "300,0", "0,-1", "1,2,3"):
+        with pytest.raises(SystemExit):
+            nb.parse_lights(bad)
+    assert nb.parse_lights("255,0") == (255, 0)
+    with pytest.raises(SystemExit, match="blocks"):
+        nb.check_args(_args("--open-floor", "--blocks", "5"))
+    with pytest.raises(SystemExit, match="blocks"):
+        nb.check_args(_args("--open-floor", "--lights", "1,1", "--blocks", "0"))
+
+
+def test_lights_route_picks_http_then_serial_else_refuses():
+    with mock.patch.object(nb, "_HttpLights") as h, mock.patch.object(nb, "_SerialLights") as s:
+        nb.open_lights({"ROBOT_COMMAND_URL": "http://10.0.0.5", "ROBOT_SERIAL": "/dev/x"})
+        assert h.called and not s.called
+        nb.open_lights({"ROBOT_SERIAL": "/dev/x"})
+        assert s.called
+    with pytest.raises(SystemExit, match="ROBOT_COMMAND_URL or ROBOT_SERIAL"):
+        nb.open_lights({})
+
+
+def test_http_route_delivers_t132_to_the_board_route():
+    got = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            q = urllib.parse.urlsplit(self.path)
+            got.append((q.path, json.loads(urllib.parse.parse_qs(q.query)["json"][0])))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        lights = nb.open_lights({"ROBOT_COMMAND_URL": f"http://127.0.0.1:{srv.server_port}"})
+        lights.send(nb.light_cmd(255, 0))
+        lights.send(nb.light_cmd(0, 0))
+        lights.close()
+    finally:
+        srv.shutdown()
+    assert [c for _, c in got] == [{"T": 132, "IO4": 255, "IO5": 0}, {"T": 132, "IO4": 0, "IO5": 0}]
+    assert all(p == "/js" for p, _ in got)
+
+
+def test_serial_route_writes_a_json_line():
+    master, slave = pty.openpty()
+    try:
+        lights = nb.open_lights({"ROBOT_SERIAL": os.ttyname(slave)})
+        lights.send(nb.light_cmd(255, 0))
+        lights.close()
+        line = os.read(master, 200).decode()
+    finally:
+        os.close(master)
+        os.close(slave)
+    assert json.loads(line) == {"T": 132, "IO4": 255, "IO5": 0} and line.endswith("\n")
+
+
+# ---- the pipeline options, on a fake depthai ----
+
+def _fake_dai():
+    dai = mock.MagicMock()
+    dai.CameraBoardSocket.CAM_A, dai.CameraBoardSocket.CAM_B, dai.CameraBoardSocket.CAM_C = "A", "B", "C"
+    dai.Device.return_value.readCalibration.return_value.getCameraIntrinsics.return_value = [
+        [459.6, 0, 348.5], [0, 459.3, 230.2], [0, 0, 1]]
+    return dai
+
+
+def _build(**kw):
+    dai = _fake_dai()
+    with mock.patch.dict(sys.modules, {"depthai": dai}):
+        nb._MonoSource("high_density", **kw)
+    return dai
+
+
+def _stereo(dai):
+    return dai.Pipeline.return_value.create.return_value
+
+
+def test_confidence_reaches_the_stereo_config():
+    dai = _build(confidence=150)
+    _stereo(dai).initialConfig.setConfidenceThreshold.assert_called_once_with(150)
+    dai = _build()
+    _stereo(dai).initialConfig.setConfidenceThreshold.assert_not_called()
+
+
+def test_manual_exposure_reaches_both_mono_cameras():
+    dai = _build(exposure_us=8000, iso=400)
+    _stereo(dai).initialControl.setManualExposure.assert_called_with(8000, 400)
+    assert _stereo(dai).initialControl.setManualExposure.call_count == 2
+    dai = _build()
+    _stereo(dai).initialControl.setManualExposure.assert_not_called()
+
+
+def test_align_cam_a_aligns_to_the_centre_camera_and_reads_its_intrinsics():
+    dai = _build(align="cam_a")
+    _stereo(dai).setDepthAlign.assert_called_once_with("A")
+    _stereo(dai).setOutputSize.assert_called_once_with(640, 480)
+    dai.Device.return_value.readCalibration.return_value.getCameraIntrinsics.assert_called_with("A", 640, 480)
+    dai = _build()
+    _stereo(dai).setDepthAlign.assert_called_once_with("C")
+    _stereo(dai).setOutputSize.assert_not_called()
+
+
+def test_make_source_builds_its_own_pipeline_only_when_an_option_needs_it():
+    with mock.patch.object(nb, "_MonoSource") as mono, mock.patch.object(nb, "OakdSource") as plain:
+        nb._make_source(_args("--open-floor"))
+        assert plain.called and not mono.called
+        nb._make_source(_args("--open-floor", "--confidence", "100", "--exposure-us", "5000",
+                              "--iso", "200", "--align", "cam_a"))
+        mono.assert_called_once_with("high_density", confidence=100, exposure_us=5000, iso=200,
+                                     align="cam_a")
+
+
+# ---- crop, argument checks ----
+
+def test_crop_bottom_removes_the_phantom_patch(tmp_path):
+    f = tmp_path / "ph.npz"
+    np.savez(f, depth=np.stack(open_floor(30, phantom=True)))
+    full, _, _ = run(["--replay", str(f)], source=FakeSource([]))
+    cut, _, _ = run(["--replay", str(f), "--crop-bottom", "90"], source=FakeSource([]))
+    assert full["phantom_share"] > 0.2 and cut["phantom_share"] < 0.02
+    assert cut["options"] == {"crop_bottom": 90}
+    zero, _, _ = run(["--replay", str(f), "--crop-bottom", "0"], source=FakeSource([]))
+    assert zero["phantom_share"] == full["phantom_share"]
+
+
+def test_crop_does_not_touch_the_saved_frames(tmp_path):
+    frames = np.stack(open_floor(3, phantom=True))
+    f = tmp_path / "ph.npz"
+    np.savez(f, depth=frames)
+    run(["--replay", str(f), "--crop-bottom", "40"], source=FakeSource([]))
+    assert (np.load(f)["depth"] == frames).all()
+
+
+@pytest.mark.parametrize("argv,msg", [
+    (["--open-floor", "--crop-bottom", "20"], "replay only"),
+    (["--replay", "x.npz", "--crop-bottom", "-1"], "rows"),
+    (["--open-floor", "--exposure-us", "5000"], "go together"),
+    (["--open-floor", "--iso", "400"], "go together"),
+    (["--open-floor", "--confidence", "300"], "0-255"),
+    (["--replay", "x.npz", "--lights", "255,0"], "need the device"),
+    (["--replay", "x.npz", "--confidence", "100"], "need the device"),
+    (["--replay", "x.npz", "--align", "cam_a"], "need the device"),
+])
+def test_refused_combinations(argv, msg):
+    with pytest.raises(SystemExit, match=msg):
+        nb.check_args(_args(*argv))
+
+
+# ---- the run-book, end to end on a fake source and a saved .npz ----
+
+def test_runbook_end_to_end(tmp_path):
+    """Steps 1-4 of the run-book plus F1-F4's options: open floor saved, replayed,
+    the sock run, the lights arm, the cropped replay."""
+    saved = tmp_path / "nb-open.npz"
+    s2, lines, _ = run(["--open-floor", "--frames", "60", "--exposure", "--save", str(saved)],
+                       open_floor(60))
+    assert s2["frames"] == 60 and saved.exists()
+    row = json.loads(lines[0])
+    assert {"exposure_us", "iso", "return_share", "phantom_cols", "band_cols"} <= set(row)
+    assert np.load(saved)["depth"].shape[0] == 60
+
+    s1, _, _ = run(["--replay", str(saved)], source=FakeSource([]))          # step 1
+    assert s1["frames"] == 60 and s1["phantom_share"] == s2["phantom_share"]
+    assert s1["near_share_under_35"] == s2["near_share_under_35"]
+
+    s3, _, _ = run(["--open-floor", "--frames", "60", "--preset", "high_accuracy"], open_floor(60, 2))
+    assert s3["preset"] == "high_accuracy"                                   # step 3
+
+    for cm in (40, 60, 100):                                                  # step 4
+        s4, _, _ = run(["--sock-cm", str(cm), "--frames", "60"], open_floor(60, cm))
+        assert "sock_marked_share" in s4 and s4["frames"] == 60
+
+    f1, _, _ = run(["--open-floor", "--frames", "90", "--lights", "255,0", "--blocks", "15",
+                    "--confidence", "150", "--exposure-us", "8000", "--iso", "400"],
+                   open_floor(90, 3), make_lights=lambda: FakeLights())      # F1-F3's arms
+    assert set(f1["by_lights"]) == {"on", "off"}
+    assert f1["options"]["confidence"] == 150
+
+    f4, _, _ = run(["--replay", str(saved), "--crop-bottom", "40"], source=FakeSource([]))
+    assert f4["frames"] == 60                                                 # F4
