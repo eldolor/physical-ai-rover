@@ -579,7 +579,7 @@ def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
     seen, asked, rc, who = {}, [], [-9], [("kernel", "8G")]
     monkeypatch.setattr(desktop_lock, "_SCOPE", [True])
     monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
-    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX"):
+    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX", "PICAR_SUITE_OOMD_LIMIT"):
         monkeypatch.delenv(env, raising=False)
     monkeypatch.setattr(desktop_lock, "_PROPS_OK", {tuple(desktop_lock.suite_limits()): True})
     monkeypatch.setattr(desktop_lock, "scope_oom_kill", lambda unit, wait_s=5.0:
@@ -593,10 +593,12 @@ def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
     assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
     cmd = seen["cmd"]
     assert "MemoryMax=8G" in cmd and "MemorySwapMax=1G" in cmd and "OOMPolicy=stop" in cmd
+    assert "ManagedOOMMemoryPressureLimit=20%" in cmd
     unit = cmd[cmd.index("--unit") + 1]
     assert asked == [unit] and unit.startswith("picar-suite-")
     out = capsys.readouterr().out
-    assert "KILLED AT ITS MEMORY CAP" in out and "MemoryMax=8G" in out and unit in out
+    assert "KILLED AT ITS MEMORY CAP" in out and "(MemoryMax=8G, MemorySwapMax=1G;" in out
+    assert unit in out
     assert "at a 8G peak" in out
     who[0] = ("systemd-oomd", "3.1G")
     assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9

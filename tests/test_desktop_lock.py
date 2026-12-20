@@ -576,7 +576,8 @@ def _meminfo(**mb):
 
 
 def test_swap_in_use_takes_from_the_room(slots, monkeypatch):
-    """3.391 criterion 1: the room is MemAvailable less half the swap in use.
+    """3.391 criterion 1: the room is MemAvailable less half the swap
+    headroom missing (free swap short of 4 GB, or of all the swap there is).
     2026-12-19 21:00 (sar): 6410 MB available, 3757 of 4096 MB swap used;
     the 3.326 gate let a fast tier start, the 3.391 gate holds it."""
     monkeypatch.delenv("PICAR_SUITE_SWAP_SHARE")
@@ -602,30 +603,49 @@ def test_swap_in_use_takes_from_the_room(slots, monkeypatch):
     assert dl.mem_room_mb() == 6410
     monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410))
     assert dl.mem_room_mb() == 6410
+    # 16 GB of swap (2026-12-20): 4 GB of it in use costs nothing; only free
+    # swap short of 4 GB counts. A reserve of 0 counts no swap.
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410, SwapTotal=16384,
+                                                    SwapFree=12000))
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410, SwapTotal=16384,
+                                                    SwapFree=339))
+    assert dl.mem_room_mb() == 4531
+    monkeypatch.setenv("PICAR_SUITE_SWAP_RESERVE_MB", "0")
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.delenv("PICAR_SUITE_SWAP_RESERVE_MB")
     monkeypatch.setattr(dl, "_meminfo_mb", _meminfo())
     assert dl.mem_room_mb() is None
 
 
 def test_the_suite_scope_carries_the_memory_cap(monkeypatch):
     """3.391 criterion 2: the fast tier's scope gets MemoryMax 8G,
-    MemorySwapMax 1G and OOMPolicy=stop, as -p properties before `--`;
-    0 turns a limit off, and with none there is no OOMPolicy either."""
-    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX", "PICAR_OWN_SCOPE"):
+    MemorySwapMax 1G, OOMPolicy=stop and oomd's watch at 20% pressure, as -p
+    properties before `--`; 0 turns a limit off, and with no memory limit
+    there is no OOMPolicy either."""
+    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX", "PICAR_OWN_SCOPE",
+                "PICAR_SUITE_OOMD_LIMIT"):
         monkeypatch.delenv(env, raising=False)
-    assert dl.suite_limits() == ["MemoryMax=8G", "MemorySwapMax=1G", "OOMPolicy=stop"]
+    oomd = ["ManagedOOMMemoryPressure=kill", "ManagedOOMMemoryPressureLimit=20%"]
+    assert dl.suite_limits() == ["MemoryMax=8G", "MemorySwapMax=1G", "OOMPolicy=stop", *oomd]
     monkeypatch.setattr(dl, "_SCOPE", [True])
     monkeypatch.setattr(dl, "_PROPS_OK", {tuple(dl.suite_limits()): True})
     cmd = dl.own_scope(["pytest", "-q"], dl.suite_limits(), "picar-suite-1")
     tail = cmd[cmd.index("--"):]
     head = cmd[:cmd.index("--")]
     assert tail == ["--", "pytest", "-q"]
-    assert head[-8:] == ["-p", "MemoryMax=8G", "-p", "MemorySwapMax=1G",
-                         "-p", "OOMPolicy=stop", "--unit", "picar-suite-1"]
+    assert head[-12:] == ["-p", "MemoryMax=8G", "-p", "MemorySwapMax=1G",
+                          "-p", "OOMPolicy=stop", "-p", oomd[0], "-p", oomd[1],
+                          "--unit", "picar-suite-1"]
     monkeypatch.setenv("PICAR_SUITE_MEMORY_MAX", "6G")
     monkeypatch.setenv("PICAR_SUITE_MEMORY_SWAP_MAX", "0")
-    assert dl.suite_limits() == ["MemoryMax=6G", "OOMPolicy=stop"]
+    assert dl.suite_limits() == ["MemoryMax=6G", "OOMPolicy=stop", *oomd]
     monkeypatch.setenv("PICAR_SUITE_MEMORY_MAX", "0")
+    assert dl.suite_limits() == oomd
+    monkeypatch.setenv("PICAR_SUITE_OOMD_LIMIT", "0%")
     assert dl.suite_limits() == []
+    monkeypatch.setenv("PICAR_SUITE_OOMD_LIMIT", "35%")
+    assert dl.suite_limits() == [oomd[0], "ManagedOOMMemoryPressureLimit=35%"]
     monkeypatch.setattr(dl, "_SCOPE", [False])        # no systemd: the command alone
     assert dl.own_scope(["pytest"], ["MemoryMax=1G"], "u") == ["pytest"]
 
@@ -686,3 +706,30 @@ def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch
     fine = unit + "-ok"
     assert subprocess.run(dl.own_scope(["true"], props, fine), timeout=60).returncode == 0
     assert dl.scope_oom_kill(fine, wait_s=1) == ("", "")
+
+
+def test_oomd_takes_a_suite_scope_past_its_own_pressure_limit(monkeypatch):
+    """3.391 criterion 3b: systemd-oomd watches the suite's scope on its own
+    limit and kills that scope, not a sibling. A real scope throttled at a
+    40 MB MemoryHigh with no swap stalls on memory at once; with a 1%
+    limit held for 1 s, oomd kills it, and `scope_oom_kill` names oomd.
+    The process ends itself after 8 s if oomd never acts."""
+    import shutil
+    if not shutil.which("oomctl") or subprocess.run(
+            ["systemctl", "is-active", "--quiet", "systemd-oomd"]).returncode:
+        pytest.skip("no systemd-oomd here")
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [])
+    monkeypatch.setattr(dl, "_PROPS_OK", {})
+    unit = f"picar-oomdtest-{os.getpid()}-{time.time_ns()}"
+    props = ["MemoryHigh=40M", "MemorySwapMax=0", "ManagedOOMMemoryPressure=kill",
+             "ManagedOOMMemoryPressureLimit=1%", "ManagedOOMMemoryPressureDurationSec=1s"]
+    churn = ("import time\nb, t = [], time.time()\nwhile time.time() - t < 8:\n"
+             "    b = (b + [bytearray(8 * 2**20)])[-12:]\n"
+             "    for x in b:\n        x[::4096] = bytes(len(x[::4096]))\n")
+    cmd = dl.own_scope([sys.executable, "-c", churn], props, unit)
+    if cmd[0] != "systemd-run" or "-p" not in cmd:
+        pytest.skip("no systemd user scope that takes oomd's properties here")
+    rc = subprocess.run(cmd, capture_output=True, timeout=60).returncode
+    who, _ = dl.scope_oom_kill(unit, wait_s=10)
+    assert rc != 0 and who == "systemd-oomd", (rc, who)

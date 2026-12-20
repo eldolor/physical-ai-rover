@@ -202,11 +202,14 @@ Continuing an existing section: work in its worktree
    2026-12-02 four fast tiers together filled 15 GB plus swap, and the app
    was killed. On 2026-12-16 two fast tiers ran together, swap filled, and
    systemd-oomd killed the GNOME session. Since 3.391 the 6 GB counts swap
-   (`MemAvailable` less half the swap in use; `PICAR_SUITE_SWAP_SHARE`),
-   and the fast tier runs under `MemoryMax=8G`, `MemorySwapMax=1G`
+   (`MemAvailable` less half of the free swap short of 4 GB;
+   `PICAR_SUITE_SWAP_SHARE`, `PICAR_SUITE_SWAP_RESERVE_MB`), and the fast
+   tier runs under `MemoryMax=8G`, `MemorySwapMax=1G`
    (`PICAR_SUITE_MEMORY_MAX`, `PICAR_SUITE_MEMORY_SWAP_MAX`; 0 = none):
    past it the kernel kills the suite, and the gate prints `FAST TIER
-   KILLED AT ITS MEMORY CAP`. On 2026-12-19 one suite started into a 92%
+   KILLED AT ITS MEMORY CAP`. systemd-oomd also watches the suite's scope
+   at 20% memory pressure (`PICAR_SUITE_OOMD_LIMIT`), below the session's
+   50%, so a squeeze kills the suite before GNOME Shell. On 2026-12-19 one suite started into a 92%
    full swap and oomd killed GNOME Shell again. *Why:* late ticks, scan skew and
    nav2 smoothness are timing measurements; on 2026-10-31 one session's
    fast tier ran beside another's live run (load 3.7-5.8 for ~4 minutes)

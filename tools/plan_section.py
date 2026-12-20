@@ -984,7 +984,7 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     # journal worth reading (a plain test failure returns 1 at once).
     if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
         who, peak = dl.scope_oom_kill(unit)
-        caps = ", ".join(p for p in props if p.startswith("Memory"))
+        caps = ", ".join(p for p in props if p.startswith(("MemoryMax", "MemorySwap")))
         at = f" at a {peak} peak" if peak else ""
         if who == "kernel":
             print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the kernel's OOM "
@@ -993,9 +993,10 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
                   f"--user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX changes the "
                   f"cap (0 = none).", flush=True)
         elif who:
-            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): the desktop as a whole ran "
-                  f"short of memory, not the suite past its cap ({caps}). See `journalctl -u "
-                  f"systemd-oomd` and what else holds memory.", flush=True)
+            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): the suite stalled on memory "
+                  f"past its pressure limit, so oomd took it before the desktop session. The "
+                  f"machine was short of memory, not the suite past its cap ({caps}). See "
+                  f"`journalctl -u systemd-oomd` and what else holds memory.", flush=True)
     return rc
 
 

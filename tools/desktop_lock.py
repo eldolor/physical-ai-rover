@@ -448,12 +448,21 @@ SUITE_MEM_WAIT_S = 1800         # then fail, saying so, rather than hold a slot 
 # 3.391: swap already in use takes from the room. With swap full the kernel
 # cannot page idle memory out, so MemAvailable alone overstated it on
 # 2026-12-19 (6.4 GB "free", swap 92% used; oomd killed GNOME 16 min later).
-SUITE_SWAP_SHARE = 0.5          # of used swap, taken off MemAvailable
+SUITE_SWAP_SHARE = 0.5          # of the missing swap headroom, taken off MemAvailable
+# The headroom counted: free swap short of this much (the desktop's whole
+# swap at both kills). 4 GB swap: the share of all swap in use. 16 GB swap
+# (since 2026-12-20): nothing until less than 4 GB of it is free.
+SUITE_SWAP_RESERVE_MB = 4096
 # 3.391: the fast tier's own cap. 157 fast tiers 2026-12-03..20 (the user
 # journal's scope lines): memory peak median 4.3 GB, max 7.3 GB (page cache
 # included); swap peak max 0.96 GB. Past it the kernel kills the suite's scope.
 SUITE_MEMORY_MAX = "8G"
 SUITE_MEMORY_SWAP_MAX = "1G"
+# 3.391: systemd-oomd watches the suite's own scope at this memory pressure
+# (20 s, oomd's default), below user@.service's 50%, so under a squeeze oomd
+# takes the suite before GNOME Shell. A fast tier sampled every 2 s on
+# 2026-12-20 never passed 0.8% (some, avg10).
+SUITE_OOMD_LIMIT = "20%"
 SLOT_ENV = "PICAR_SUITE_SLOT"
 SLOT_WAIT_LINE = "waiting for a suite slot"
 MEM_WAIT_LINE = "waiting for free memory"
@@ -495,13 +504,18 @@ def _env_float(name: str, default: float) -> float:
 def mem_room_mb():
     """The room a fast tier may start into (3.391): MemAvailable less
     PICAR_SUITE_SWAP_SHARE (default SUITE_SWAP_SHARE; 0 = MemAvailable alone)
-    of the swap in use. None without /proc/meminfo (macOS)."""
+    of the swap headroom missing: free swap short of the lesser of
+    PICAR_SUITE_SWAP_RESERVE_MB (default SUITE_SWAP_RESERVE_MB) and the swap
+    there is. With swap full the kernel cannot page idle memory out, so
+    MemAvailable alone overstates the room. None without /proc/meminfo."""
     free = mem_available_mb()
     if free is None:
         return None
     total, left = _meminfo_mb("SwapTotal"), _meminfo_mb("SwapFree")
-    used = max(0, total - left) if total is not None and left is not None else 0
-    return int(free - swap_share() * used)
+    if total is None or left is None:
+        return free
+    reserve = min(total, max(0, _env_int("PICAR_SUITE_SWAP_RESERVE_MB", SUITE_SWAP_RESERVE_MB)))
+    return int(free - swap_share() * max(0, reserve - left))
 
 
 def swap_share() -> float:
@@ -512,7 +526,9 @@ def swap_share() -> float:
 def suite_limits() -> list:
     """systemd properties for the fast tier's scope (3.391): MemoryMax and
     MemorySwapMax (PICAR_SUITE_MEMORY_MAX, PICAR_SUITE_MEMORY_SWAP_MAX; 0 or
-    empty = none), and OOMPolicy=stop so one killed worker ends the run."""
+    empty = none), and OOMPolicy=stop so one killed worker ends the run;
+    then systemd-oomd's watch on the scope's own pressure
+    (PICAR_SUITE_OOMD_LIMIT, default SUITE_OOMD_LIMIT; 0 or empty = none)."""
     props = []
     for key, env, default in (("MemoryMax", "PICAR_SUITE_MEMORY_MAX", SUITE_MEMORY_MAX),
                               ("MemorySwapMax", "PICAR_SUITE_MEMORY_SWAP_MAX",
@@ -520,7 +536,11 @@ def suite_limits() -> list:
         v = os.environ.get(env, default).strip()
         if v and v != "0":
             props.append(f"{key}={v}")
-    return [*props, "OOMPolicy=stop"] if props else []
+    props = [*props, "OOMPolicy=stop"] if props else []
+    limit = os.environ.get("PICAR_SUITE_OOMD_LIMIT", SUITE_OOMD_LIMIT).strip()
+    if limit and limit.rstrip("%") not in ("0", ""):
+        props += ["ManagedOOMMemoryPressure=kill", f"ManagedOOMMemoryPressureLimit={limit}"]
+    return props
 
 
 def mem_floor_mb() -> int:
@@ -631,7 +651,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
     """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
     wait for `mem_floor_mb()` (PICAR_SUITE_MIN_FREE_MB, 0 = no gate; else
     the lesser of SUITE_MIN_FREE_MB and 40% of RAM) of room (`mem_room_mb()`:
-    MemAvailable less SUITE_SWAP_SHARE of the swap in use, 3.391), for at most PICAR_SUITE_MEM_WAIT_S (default
+    MemAvailable less a share of the missing swap headroom, 3.391), for at most PICAR_SUITE_MEM_WAIT_S (default
     SUITE_MEM_WAIT_S; then Busy, the slot let go). Yields PICAR_SUITE_SLOT's value for children (a
     child of a holder passes through), or None when nothing was taken
     (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
@@ -673,7 +693,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                 break
             if time.monotonic() >= end:
                 raise Busy(f"only {free} MB of memory available after waiting (MemAvailable "
-                           f"less {swap_share():g} of the swap in use, 3.391); a fast tier "
+                           f"less {swap_share():g} of the swap headroom missing, 3.391); a fast tier "
                            f"starts at {floor} MB (3.326). Swap stays used until its "
                            f"program reads it back or exits: close what holds memory or "
                            f"swap (sar -r -S; ps aux --sort=-rss; grep VmSwap "
@@ -681,7 +701,7 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
                            f"counted) or PICAR_SUITE_MIN_FREE_MB=0 (no gate)")
             if time.monotonic() >= next_line:   # again every 5 minutes
                 print(f"{MEM_WAIT_LINE}: {free} MB available (MemAvailable less "
-                      f"{swap_share():g} of the swap in use), a fast tier starts at "
+                      f"{swap_share():g} of the swap headroom missing), a fast tier starts at "
                       f"{floor} MB (3.326, 3.391)",
                       file=out, flush=True)
                 next_line = time.monotonic() + 300
