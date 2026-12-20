@@ -13,7 +13,9 @@ Desktop, December 19 (the desktop):
 * `dead-route/desktop-failfirst.log`: both refusals disabled locally (not committed), 3 of 3 red, "a dead route never refused motion". With only `submit()`'s refusal disabled the test is also red ("DID NOT RAISE" on the new speed), as it should be: that refusal is what refuses a new speed. With only the reader's route check disabled, 3 of 3 passed. As committed, 3 of 3 passed.
 * `dead-route/desktop-readerfirst.log` with `dead-route/readerfirst385.py`: the reader forced to win the race. The old test 5 of 5 red with the suite's message, the new test 5 of 5 passed.
 
-Jetson runs: held until the bar is agreed.
+Review: `/code-review` and the Thermos pass on `49d4bf1ed`; fixes in `5fbcca5ff` (heartbeat looked for after the last delivery, the new speed's refusal names the web route). `dead-route/desktop-after-review.log`: 10 of 10 and the reader-first probe 5 of 5 passed after them. The bar was agreed by a second reviewer before the board runs.
+
+Jetson runs (the Jetson, 15 W, December 19, 20:41:54 to 20:52:50 Central; `dead-route/board/`, script `dead-route/board_runs.sh`, plugin `dead-route/fix385.py`): 200 of 200 passed. Idle 100: all by `advance()`, refusal 0.301-0.302 s, heartbeat gap 0.200-0.211 s. Loaded 100: 94 by `advance()`, 6 by the reader; refusal 0.251-0.307 s; gap 0.200-0.213 s. 0 refusals over 0.40 s, 0 gaps over 0.22 s. Refusal times start when `refuse()` returns (the test's origin); the diagnosis's started before it, about 40 ms earlier.
 
 ## (b) test_bash_guard's ten docker-build rows
 
