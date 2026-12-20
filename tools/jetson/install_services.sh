@@ -7,6 +7,7 @@
 #
 #   picar-stack   service/tunnel/run.sh -- robot server, brain, proxy (:8080)
 #   picar-ngrok   `ngrok start picar`, the public URL the deployed twin uses
+#                 (until 3.392.D; `tailnet_serve.sh` serves the tailnet name)
 #   picar-metrics `tools/jetson/hw_metrics.py` (3.366): the board's hardware
 #                 metrics, a row a second, into ~/hw-metrics/
 #   picar-backup  `tools/jetson/backup.py` (3.380): store-and-forward backup of
@@ -144,6 +145,16 @@ else
   sudo systemctl disable --now picar-local-vlm.service 2>/dev/null || true
   echo "WARNING: no ~/.vision-picar-local-vlm.env -- picar-local-vlm disabled (README section 5);" \
        "the brain's local questions go to the cloud"
+fi
+# 3.392: the proxy on the board's tailnet name over HTTPS, tailnet only.
+# ngrok keeps running beside it until 3.392.D (the user's yes). A board that
+# is not on the tailnet yet gets a WARNING, never a failed install. Before the
+# two checks below, which end the script under set -e (review of B).
+if command -v tailscale >/dev/null; then
+  bash "$HERE/tailnet_serve.sh" \
+    || echo "WARNING: the tailnet HTTPS name is not serving (above); the board is still reached through ngrok"
+else
+  echo "WARNING: tailscale is not installed: the board is reached only through ngrok (README section 5, \"The tailnet\")"
 fi
 systemctl is-active picar-stack.service picar-ngrok.service picar-metrics.service picar-backup.service
 echo "picar-local-vlm: $(systemctl is-active picar-local-vlm.service || true)"   # loads for ~15 s

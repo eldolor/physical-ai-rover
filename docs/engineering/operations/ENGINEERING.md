@@ -51,6 +51,20 @@ directory's README agree).
 ngrok itself is configured outside the repo: `ngrok start picar` uses the
 user's own ngrok config, pointing at :8080.
 
+**The tailnet** (3.392): `tools/jetson/tailnet_serve.sh`, run on the Jetson
+and by `install_services.sh` after the stack answers. It needs `tailscale`
+on PATH, `tailscale status --json` with `BackendState` `Running` and a
+`Self.DNSName`, and refuses (exit 1, nothing set) otherwise, while any
+`AllowFunnel` entry of `sudo tailscale serve status --json` is true, or
+when that read fails or is not a JSON object (an unknown config never
+passes for one without Funnel; `null` reads as empty). It runs
+`sudo tailscale serve --bg http://127.0.0.1:8080` only when the `Web`
+entry `<name>:443` handler `/` does not already proxy there, reads the
+config back, then asks `https://<name>/health` up to 10 times, 3 s apart,
+and prints `https://<name>`. `install_services.sh` turns any failure, or a
+missing `tailscale`, into a WARNING and keeps ngrok.
+`tests/test_tailnet_serve_3392.py` covers it with Tailscale stubbed.
+
 **Health and identity:**
 
 | File | What it does |

@@ -140,6 +140,23 @@ describes.
 the serverless stack answers no cross-origin preflight. It is a shim until
 cross-origin support is deployed there.
 
+
+### The board on a tailnet (3.392)
+
+**Decision** (the user, 2026-12-20). The board is served on its Tailscale
+name over HTTPS, to the tailnet only, in front of the same proxy. ngrok
+stays beside it until a cut-over the user approves, then is disabled.
+
+**Alternatives rejected for now.** The board dialing out to AWS IoT Core
+with Cognito sign-in (3.388, set aside, not dropped): per-user login and
+reach without a VPN app, for about two days of work and three new AWS
+services. An outbound tunnel with login at the edge: still a public
+hostname.
+
+**Trade-off.** Every phone needs the Tailscale app and a seat on the
+tailnet, and there is no per-user login beyond Tailscale's own; the shared
+secret stays as a second gate. Funnel is refused, because it would put the
+board back on the public internet.
 ### One verdict, and only blameable inputs reach it (M5)
 
 **Decision.** Health is one command over both halves. Its verdict is built

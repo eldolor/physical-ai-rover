@@ -18,6 +18,10 @@ through the tunnel, and `require_secret()` is inert without
 | `restart.sh` | Stops whatever holds :8000, :8001 and :8080 (graceful, then `kill -9` after 5 s), starts `run.sh` detached, and **reports OK only when every server answers `/health` with this checkout's git revision**. Refuses while the `picar-stack` unit is active (use `systemctl` there). Leaves ngrok alone and warns if it is not running |
 | `proxy.py` | The FastAPI catch-all on :8080 that ngrok points at: `/brain/*` to the brain, `/vision/*` to the deployed vision service (answers `OPTIONS` itself), the rest to the robot |
 
+On the Jetson the same proxy is also served on the board's Tailscale name,
+tailnet only (3.392, `tools/jetson/tailnet_serve.sh`); ngrok stays until
+3.392.D.
+
 ## Run
 
 ```bash

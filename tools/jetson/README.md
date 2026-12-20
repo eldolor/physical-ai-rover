@@ -246,6 +246,29 @@ rejected" status label (`web-twin/strings.js`, `robot.secretRejected`;
 running agent: stop ngrok on the Mac (`pkill -x ngrok`) before the
 Jetson's starts, or one of them fails with ERR_NGROK_334.
 
+**The tailnet (3.392).** The board is also served on its Tailscale name,
+`https://<board>.<tailnet>.ts.net`, to the tailnet only: Tailscale proxies it
+to the proxy on :8080 and provides the certificate, so the phone's browser
+keeps the camera on the Record tab. ngrok runs beside it until 3.392.D (the
+user's yes). Once, with the user present (they sign in; no session types a
+password or holds an auth key):
+
+```bash
+# on the Jetson: install Tailscale (its install script, read before running), then sign in
+curl -fsSL https://tailscale.com/install.sh -o /tmp/tailscale-install.sh && less /tmp/tailscale-install.sh
+sh /tmp/tailscale-install.sh
+sudo tailscale up            # prints a URL; the user signs in from their own browser
+# in the tailnet's admin console, once: MagicDNS on, HTTPS certificates on
+cd ~/vision-picar-service && bash tools/jetson/tailnet_serve.sh   # prints https://<name>
+```
+
+The phone needs the Tailscale app, signed in to the same tailnet. In the
+twin's Settings: robot `https://<name>`, brain `https://<name>/brain`, the
+same secret as before. `install_services.sh` runs `tailnet_serve.sh` at the
+end; without Tailscale, or signed out, it warns and keeps ngrok.
+`tailnet_serve.sh` refuses while Tailscale Funnel is on anywhere (Funnel is
+the public internet) and leaves a correct serve entry alone.
+
 **Update to a new `dev`:**
 
 ```bash
