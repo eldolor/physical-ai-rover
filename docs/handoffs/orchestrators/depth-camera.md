@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: none
-handoff: none; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
-slots: 0 until the user starts it
-running: none
-paused: not started (the user assigns it, 2026-12-13)
-updated: 2026-12-20 04:09
+session: session_01JbXvZphzfV2XRwTyzZK6AR
+handoff: none yet; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
+running: 3.252.E
+paused: no (the user started it, 2026-12-20)
+updated: 2026-12-20
 ---
 
 # depth-camera
