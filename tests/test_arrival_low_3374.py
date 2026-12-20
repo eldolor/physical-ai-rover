@@ -498,7 +498,12 @@ def test_sim_box_reaches_the_bottom_edge_up_close(monkeypatch):
 # ---------- the switch ----------
 
 def test_switch_defaults_and_env(monkeypatch):
-    assert DEFAULTS["arrival_low_target"] in ("off", "on")
+    import yaml
+    assert DEFAULTS["arrival_low_target"] == "off"
+    monkeypatch.delenv("ARRIVAL_LOW_TARGET", raising=False)
+    assert load_brain_config()["arrival_low_target"] == "off"
+    robot_yaml = Path(__file__).resolve().parent.parent / "config" / "robot.yaml"
+    assert yaml.safe_load(robot_yaml.read_text())["brain"]["arrival_low_target"] == "off"
     monkeypatch.setenv("ARRIVAL_LOW_TARGET", "on")
     assert load_brain_config()["arrival_low_target"] == "on"
     monkeypatch.setenv("ARRIVAL_LOW_TARGET", "maybe")
@@ -584,3 +589,16 @@ def test_c7_tall_unchanged_and_c8_logged():
     for name in ("A2-graze", "A2-low"):
         s = _arm(name)
         assert s["c8_logged_all"] == s["c8_missions"] == s["centred_near"]
+
+
+def test_brain_server_builds_no_floor_camera_while_its_switches_are_off():
+    """3.365's Thermos finding 4: no camera geometry unless a switch reads it,
+    and a config without the camera keys still starts with both off."""
+    from control import brain_server
+    off = {**DEFAULTS, "explore_floor_range": "off", "arrival_low_target": "off"}
+    assert brain_server._floor_camera_for(off) is None
+    bare = {"explore_floor_range": "off", "arrival_low_target": "off"}
+    assert brain_server._floor_camera_for(bare) is None
+    for key in ("explore_floor_range", "arrival_low_target"):
+        cam = brain_server._floor_camera_for({**off, key: "on"})
+        assert cam is not None and cam == floor_camera_of(DEFAULTS)

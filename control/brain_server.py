@@ -610,6 +610,15 @@ def _frames_reader(robot):
     return fetch, latest
 
 
+def _floor_camera_for(config: dict):
+    """The camera's floor geometry for explore and arrival, or None (3.365's
+    Thermos finding 4): built only when a switch that reads it is on, so a
+    hand-built config without the camera keys still starts."""
+    if "on" in (config.get("explore_floor_range"), config.get("arrival_low_target")):
+        return floor_camera_of(config)
+    return None
+
+
 def _tiered_vision_fn(target: str, cloud_vision_fn, config: dict,
                       simulated: bool = False, confirm_vision_fn=None,
                       local_secret: Optional[str] = None):
@@ -1398,9 +1407,7 @@ def create_app(
             arrival_low_target=config["arrival_low_target"],     # 3.374.B
             # 3.365's Thermos finding 4: the camera's geometry only when a
             # switch that reads it is on (a hand-built config may lack it).
-            floor_camera=(floor_camera_of(config)
-                          if "on" in (config["explore_floor_range"], config["arrival_low_target"])
-                          else None),
+            floor_camera=_floor_camera_for(config),
             explore_held=config["explore_held"],     # 3.230.C: driven and held (off: nothing built)
             explore_climb=config["explore_climb"],   # 3.230.C: the bounded climb (off)
             planner=config["planner"],               # 3.307.B2: the planner (off: nothing built)
