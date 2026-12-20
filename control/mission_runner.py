@@ -1284,6 +1284,9 @@ class MissionRunner:
         self._inventory_seeded = False
         self._seed_read_at: Optional[tuple] = None   # (wall, mission clock) of the last read
         self.seed_wall_clock: Callable[[], float] = time.monotonic   # a test may replace it
+        # 3.175.J: the epoch time stamped on the inventory's report (its `t`)
+        # and the time a carried report is faded to; a sweep sets its own.
+        self.report_wall_clock: Callable[[], float] = time.time
         self._seed_error_logged = False
         self.policy = policy
         self.mission_policy = spec       # 3.295: what the policy means to this loop
@@ -4931,7 +4934,7 @@ class MissionRunner:
             self._inventory_seeded = True
             if failed:
                 self.inventory.detach()
-            n = self.inventory.seed(frame_id, prior) if prior else 0
+            n = self.inventory.seed(frame_id, prior, now=self.report_wall_clock()) if prior else 0
             if frame_id and not failed and not prior:
                 self.inventory.adopt(pose)     # 3.70 S4: on the frame with nothing saved
             source = self.inventory.carried_from
@@ -5064,7 +5067,7 @@ class MissionRunner:
         if self.inventory is None:
             return None
         with self._lock:      # 3.55: the list and the outcome from one moment
-            report = self.inventory.report()
+            report = self.inventory.report(now=self.report_wall_clock())   # 3.175.J: its `t`
             report["mission"] = self.memory.mission
             report["mission_id"] = self.mission_id      # 3.50.D5: carried_from
             report["outcome"] = self._outcome

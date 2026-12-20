@@ -68,6 +68,17 @@ one look at 0.98 left it recalled again), and one later sighting from a new
 view reports it again. Each landmark also keeps `seen_seq`, the `carry_seq` of
 the mission that last saw it under its own label, so the runner can recall the newest first.
 
+**A carried belief fades with time** (3.175.J). A report saved with a time
+(`report(now=...)`, its top-level `t`) is faded when the next mission seeds
+from it: `belief_from()` multiplies the saved belief by `2^(-dt / h)`, `dt`
+the seconds since `t` and `h` the half-life of the label's class
+(`fade_class()`): the median time a thing of that class stays where it was
+seen. Exponential survival forgets its past, so fading each report from its
+own time composes along a chain to the fade since the newest sighting. A row
+that fades under `CARRY_MIN_BELIEF` is not carried. `FADE_HALF_LIFE_S` is
+empty until the Rover's real moves set it (3.175.D): no fade. A report with
+no `t` is never faded.
+
 ## The class is a vote
 
 Repetition shows the detector is consistent, not that it is right; a mug
@@ -138,6 +149,27 @@ CARRY_MIN_BELIEF = 0.5    # no more evidence it is gone than that it is there
 # looks can outvote a name carried for any number of missions (review 4).
 CARRY_WEIGHT = 20.0
 REPORT_BELIEF = 0.8     # two independent hits, no misses
+# 3.175.J: the fade's classes, by how often a thing is moved. A label not
+# listed reads by its last word ("red mug" is a mug), else `unknown`.
+FADE_CLASSES = {
+    "furniture": ("armchair", "bathtub", "bed", "bookcase", "chair", "coffee table",
+                  "desk", "dining table", "dresser", "kitchen counter", "kitchen island",
+                  "refrigerator", "shoe bench", "sideboard", "sofa", "toilet",
+                  "tv console", "vanity"),
+    "sometimes": ("desk chair", "guitar", "laundry basket", "pet bowl", "trash can"),
+    "carried": ("book", "headphones", "keys", "laptop bag", "mug", "red backpack",
+                "shoes", "slippers", "toy car", "towel", "tv remote", "umbrella",
+                "water bottle"),
+}
+DAY_S = 86400.0
+# 3.175.J: each class's half-life in seconds, set from the Rover's real moves
+# (3.175.D). Empty: no fade, as before 3.175.J. A class it does not name
+# does not fade.
+FADE_HALF_LIFE_S: dict = {}
+# 3.175.J: the simulator's [PLACEHOLDER]s, for the sweep only; written in the
+# plan before any run and never fitted to the sweep's gaps.
+SIM_PLACEHOLDER_HALF_LIFE_S = {"furniture": 365 * DAY_S, "sometimes": 14 * DAY_S,
+                               "carried": 1 * DAY_S, "unknown": 3 * DAY_S}
 # 3.175.B: a carried landmark's first miss holds it here: not reported (so
 # not recalled), still carried (>= CARRY_MIN_BELIEF), one hit from reported.
 STALE_BELIEF = 0.7
@@ -291,6 +323,41 @@ def _fold(keep: list, m: list) -> None:
     keep[0] = (keep[0] * keep[3] + m[0] * m[3]) / w
     keep[1] = (keep[1] * keep[3] + m[1] * m[3]) / w
     keep[3] = w
+
+
+def fade_class(label) -> str:
+    """3.175.J: the fade class of a label: listed as it is, else by its last
+    word, else `unknown`."""
+    name = str(label or "").strip().lower()
+    for word in (name, name.split()[-1] if name.split() else ""):
+        for cls, names in FADE_CLASSES.items():
+            if word in names:
+                return cls
+    return "unknown"
+
+
+def _finite_time(value) -> Optional[float]:
+    """3.175.J: a time in epoch seconds, a finite number, else None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def belief_from(belief: float, label, t, now, half_lives: Optional[dict] = None) -> float:
+    """3.175.J: a saved belief faded by the time since its report (`t`) to
+    `now`, both epoch seconds: `belief * 2^(-(now - t) / h)`, `h` the
+    half-life of the label's class in `half_lives` (default
+    `FADE_HALF_LIFE_S`). No time on either side, no half-life for the class,
+    or one that is not a positive finite number: unchanged. A `now` before
+    `t` (a clock set back) fades nothing."""
+    rates = FADE_HALF_LIFE_S if half_lives is None else half_lives
+    t, now = _finite_time(t), _finite_time(now)
+    if t is None or now is None or not rates:
+        return belief
+    h = _finite_time(rates.get(fade_class(label)))
+    if h is None or h <= 0:
+        return belief
+    return belief * 2.0 ** (-max(0.0, now - t) / h)
 
 
 def carry_seq_of(report) -> int:
@@ -618,7 +685,8 @@ class Inventory:
         self._detached = True
         self.frame_id = None
 
-    def seed(self, frame_id: Optional[str], report: Optional[dict]) -> int:
+    def seed(self, frame_id: Optional[str], report: Optional[dict],
+             now: Optional[float] = None) -> int:
         """3.50.D5: start this inventory from an earlier mission's `report()`
         saved on the same saved map, before it has recorded anything. Each
         landmark with belief at least `CARRY_MIN_BELIEF` comes back as one
@@ -627,13 +695,16 @@ class Inventory:
         label first); a new
         sighting within `MERGE_M` joins it. Nothing is carried for no frame,
         another frame, or once recording has begun. Returns how many
-        landmarks were carried."""
+        landmarks were carried. 3.175.J: `now` (epoch seconds) fades each
+        saved belief from the report's `t` (`belief_from`) before the carry
+        bar; either one missing, nothing fades."""
         if (not frame_id or not isinstance(report, dict) or report.get("frame_id") != frame_id
                 or self.landmarks or self.frames
                 or self.frame_id not in (None, frame_id)):
             return 0
         lo, hi = -SCORE_CLAMP, SCORE_CLAMP
         carried = 0
+        saved_t = _finite_time(report.get("t"))
         for d in list(report.get("reported") or []) + list(report.get("candidates") or []):
             try:
                 label = str(d["label"]).strip().lower()
@@ -642,6 +713,7 @@ class Inventory:
                 continue
             if not label or not all(map(math.isfinite, (x, y, belief))):
                 continue
+            belief = belief_from(belief, label, saved_t, now)              # 3.175.J
             if belief < CARRY_MIN_BELIEF:
                 continue                  # more evidence it is gone: not carried
             b = min(max(belief, 1e-6), 1 - 1e-6)
@@ -769,10 +841,12 @@ class Inventory:
 
     # ---------- reading ----------
 
-    def report(self) -> dict:
+    def report(self, now: Optional[float] = None) -> dict:
+        """3.175.J: `now` (epoch seconds) is saved as the report's `t`, the
+        time the next mission fades its beliefs from; None leaves it out."""
         items = sorted((lm.as_dict() for lm in self.landmarks),
                        key=lambda d: (-d["belief"], d["label"]))
-        return {
+        out = {
             "map_id": self.map_id,
             "frame_id": self.frame_id,               # 3.50.D5
             "carried_from": self.carried_from,
@@ -784,6 +858,10 @@ class Inventory:
                        "merge_m": MERGE_M, "new_view_m": NEW_VIEW_M,
                        "new_view_deg": NEW_VIEW_DEG},
         }
+        t = _finite_time(now)
+        if t is not None:
+            out["t"] = round(t, 3)
+        return out
 
     def counts(self) -> dict:
         return {"frames": self.frames, "observations": self.observations,

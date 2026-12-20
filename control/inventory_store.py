@@ -99,8 +99,10 @@ def _sweep_stale_tmp(directory: Path) -> None:
 # The local file keeps everything; the chain reads only that.
 # 3.70 S4: `room_labels`, the survey's label grid, is a home's floor plan:
 # local only until 3.50.D6 (the private S3 copy of maps) is decided.
+# 3.175.J: `t`, the report's time the next mission fades from; the S3 copy
+# keeps no more than it did before.
 _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_aside",
-                    "room_labels")
+                    "room_labels", "t")
 # A row's chain fields: carried from an earlier mission, and (3.175.B) the
 # `carry_seq` of the mission that last saw it.
 _LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq")

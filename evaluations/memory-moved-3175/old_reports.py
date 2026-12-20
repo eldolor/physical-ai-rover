@@ -17,7 +17,8 @@ recall list `MissionRunner._recall_carried` hands explore for the drawn target.
 
 wrote `old-reports-ref-15ebf960e.json` on `dev` `15ebf960e`, before any of
 3.175.I's code; `tests/test_place_history_3175i.py` compares every later tree
-against it.
+against it. 3.175.J's J6 passes `now` (`answer(report, now=...)`), so a
+report with no `t` is seeded at a time with the fade on.
 """
 
 import json
@@ -63,13 +64,16 @@ def draw(n=N_REPORTS, seed=SEED):
     return out
 
 
-def answer(report):
+def answer(report, now=None):
     from brain.inventory import Inventory
     from brain.memory import MissionMemory
     from control.mission_runner import MissionRunner
 
     inv = Inventory()
-    inv.seed(FRAME, report)
+    if now is None:
+        inv.seed(FRAME, report)
+    else:                                  # 3.175.J (J6): seeded at a time, fade on
+        inv.seed(FRAME, report, now=now)
     handed = {}
 
     class Agent:
