@@ -11,6 +11,7 @@ person's authority lapsed.
 In process, against tests/test_ros_goals.py's fake bridge, as
 tests/test_person_verb_ends_goal.py does for `/action`."""
 
+import threading
 import time
 
 import httpx
@@ -40,11 +41,14 @@ class CountingBridge(GoalBridge):
     def handler(self, request):
         if request.url.path == "/goal" and request.method == "GET":
             self.goal_reads += 1
-            if self.read_delay_s:
-                time.sleep(self.read_delay_s)
             if self.fail_reads > 0:
                 self.fail_reads -= 1
-                return httpx.Response(500, json={"detail": "bridge hiccup (test)"})
+                answer = httpx.Response(500, json={"detail": "bridge hiccup (test)"})
+            else:
+                answer = super().handler(request)      # what nav2 held when the read arrived
+            if self.read_delay_s:
+                time.sleep(self.read_delay_s)
+            return answer
         return super().handler(request)
 
 
@@ -195,6 +199,77 @@ def test_a_slow_bridge_holds_only_the_streams_first_post(served):
     print(f"\n[3.335.C review] posts on a 0.4 s bridge: {[round(t * 1000) for t in took]} ms")
     assert took[0] >= 0.35, took                                   # the read is in the request
     assert max(took[1:]) < 0.2, took
+
+
+def test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post(served):
+    """Review 3: the mark kept is the one from before the read, so a goal
+    accepted while the first post's read was out is not stored as seen."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.read_delay_s = 0.4
+    first = threading.Thread(target=lambda: client.post(
+        "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
+    first.start()
+    time.sleep(0.15)                                 # the first post's read is out ("no goal")
+    bridge.read_delay_s = 0.0
+    r = client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()
+    assert r["accepted"] is True, r
+    first.join()
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None), "a goal accepted during the read was taken as seen"
+
+
+def test_posts_during_a_slow_read_do_not_read_again(served):
+    """Review 3: one read per driver at a time; the joystick's posts that
+    arrive meanwhile go on without a read of their own, and count no stop."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    bridge.read_delay_s = 0.5
+    before, stops = bridge.goal_reads, []
+    first = threading.Thread(target=lambda: client.post(
+        "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
+    first.start()
+    time.sleep(0.1)
+    took = []
+    for _ in range(4):
+        t0 = time.monotonic()
+        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+        took.append(time.monotonic() - t0)
+        time.sleep(0.05)
+    reads_by_posts = bridge.goal_reads - before      # the first post's read is still out
+    first.join()
+    bridge.read_delay_s = 0.0
+    print(f"\n[3.335.C review 3] posts during a 0.5 s read: {[round(t * 1000) for t in took]} ms")
+    assert max(took) < 0.3, took
+    assert _wait(lambda: bridge.goal is None)
+    assert reads_by_posts == 1, f"{reads_by_posts} reads while the first was out"
+
+
+def test_a_failed_read_is_retried_with_a_growing_wait(served):
+    """Review 3: a hung bridge must not stall the drive once a second. A
+    failed read is retried after 1 s, then 2 s, 4 s...: over 3.6 s of
+    posts, at most 3 reads (at 0, ~1.0 and ~3.0 s)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.fail_reads = 100
+    before = bridge.goal_reads
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 3.6:
+        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.1)
+    reads = bridge.goal_reads - before
+    print(f"\n[3.335.C review 3] failed reads over 3.6 s of posts: {reads}")
+    assert 2 <= reads <= 3, reads
+
+
+def test_a_silence_restarts_the_stream(served):
+    """Review 3: a person gone quiet past the watchdog (a page backgrounded
+    without its zero) starts a new take-over, even for a goal that reached
+    nav2 without this server moving `gen`."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    _lapse()
+    bridge.goal = {"x_m": 1.0, "y_m": 0.0, "state": "active"}      # sent by another path
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None), "the stream did not restart after a silence"
 
 
 def test_a_new_stream_after_a_release_reads_again(served):

@@ -2907,51 +2907,77 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return gen
 
     # 3.335.C: a person's `/wheels` streams (3.219's held press, the
-    # joystick), keyed by driver: when the goal was last checked for it, the
-    # goal-ending stops and goal generation then, and whether that read failed.
+    # joystick), keyed by driver: their last non-zero post, the goal-ending
+    # stops and goal generation this stream has seen, whether a goal read is
+    # out, and when a failed read is next retried.
     person_wheels: dict = {}
     PERSON_WHEELS_FORGET_S = 60.0
+    PERSON_WHEELS_RETRY_MAX_S = 30.0
 
     def person_wheels_take_over(driver: str, now: float) -> None:
         """3.335.C: 3.97 for `/wheels`. A person's non-zero wheel command
         ends a nav2 goal, as their verb does, so nav2 never drives on once
-        they let go. Called in the request, before arbitration, as `/action`
-        calls `begin_goal_end()`: a press the safety layer then refuses still
-        counts, and its count lands before the person's next command reads
-        `stops` (3.97's ordering; review 2 found that a count made later, off
-        the request, could refuse their own next verb as overtaken).
+        they let go. Called in the request, after the battery ladder's
+        refusal and before arbitration, as `/action` calls `begin_goal_end()`:
+        a press the safety layer then refuses still counts, and the count
+        lands before the person's next command reads `stops` (3.97's ordering).
 
         Not on every post: the goal read is a bridge request, and a held
         press re-posts every 250 ms (the joystick up to 10 a second). A read
-        is due on a driver's first non-zero post, after a zero from them,
-        after a goal-ending stop or an accepted goal (`stops`, `gen`: a goal
-        the person sends mid-stream is ended by their next non-zero post, as
-        a verb after a tap ends the tap's goal), and, once a
-        `watchdog_timeout_s` has passed, after a read that FAILED (an
-        unreadable bridge answers "no goal"; review 1). A world with no
-        goals is never read. Like `/action`'s, the read is in the request:
-        under `drive: direct` a hung bridge holds the stream's first post for
-        the client's timeout (the watchdog stops the wheels meanwhile), and
-        a failed read's retry one post a second."""
+        is due on a driver's first non-zero post, after a zero from them (it
+        drops the entry), after a silence longer than `watchdog_timeout_s`
+        (their authority lapsed), after a goal-ending stop or an accepted goal
+        (`stops`, `gen`: a goal sent mid-stream, the person's own tap too, is
+        ended by their next non-zero post, as a verb after a tap ends the
+        tap's goal), and after a read that FAILED, at `retry_at` (an
+        unreadable bridge answers "no goal"; the wait doubles from
+        `watchdog_timeout_s` to `PERSON_WHEELS_RETRY_MAX_S`, so a hung bridge
+        stalls the drive rarely). One read per driver at a time (`reading`,
+        set under the lock before it): posts meanwhile go on without waiting.
+        The mark kept is the one taken BEFORE the read, plus the read's own
+        count, so a goal accepted during the read is seen by the next post.
+        A world without `cancel_goal` is never read. As with `/action`, under
+        `drive: direct` a hung bridge holds the post that reads for the
+        client's timeout (the watchdog stops the wheels meanwhile)."""
         if not hasattr(world_model, "cancel_goal"):
             return
         with goal_gen_lock:
             mark = (goal_stop["stops"], goal_stop["gen"])
             last = person_wheels.get(driver)
-        due = (last is None or last["mark"] != mark
-               or (last["unread"] and now - last["checked_at"] > watchdog_timeout))
-        if not due:
-            return
-        readable, goal = read_goal()
-        if goal is not None:
-            begin_goal_end(now)
-        with goal_gen_lock:
+            if last is not None and last["reading"]:
+                last["post_at"] = now
+                return
+            due = (last is None or last["mark"] != mark
+                   or now - last["post_at"] > watchdog_timeout
+                   or (last["retry_at"] is not None and now >= last["retry_at"]))
+            if not due:
+                last["post_at"] = now
+                return
             for d in [d for d, e in person_wheels.items()
-                      if now - e["checked_at"] > PERSON_WHEELS_FORGET_S]:
+                      if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
                 del person_wheels[d]
-            # Read after its own count, if it started a goal end.
-            person_wheels[driver] = {"checked_at": now, "unread": not readable,
-                                     "mark": (goal_stop["stops"], goal_stop["gen"])}
+            entry = {"post_at": now, "mark": mark, "reading": True, "retry_at": None,
+                     "retry_s": last["retry_s"] if last is not None else watchdog_timeout}
+            person_wheels[driver] = entry
+        readable, goal, gen = False, None, None
+        try:
+            readable, goal = read_goal()
+        finally:
+            with goal_gen_lock:
+                if goal is not None:
+                    # One read: the goal found is ended here, as `/stop`
+                    # counts and starts its loop (`begin_goal_end()` would read
+                    # the bridge a second time).
+                    gen = _count_goal_end()
+                    entry["mark"] = (mark[0] + 1, mark[1] + 1)
+                entry["reading"] = False
+                if readable:
+                    entry["retry_at"], entry["retry_s"] = None, watchdog_timeout
+                else:
+                    entry["retry_at"] = now + entry["retry_s"]
+                    entry["retry_s"] = min(entry["retry_s"] * 2, PERSON_WHEELS_RETRY_MAX_S)
+            if gen is not None:
+                _start_goal_end(gen)
 
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):
