@@ -13,6 +13,7 @@ tests/test_person_verb_ends_goal.py does for `/action`."""
 
 import time
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -33,10 +34,17 @@ class CountingBridge(GoalBridge):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.goal_reads = 0
+        self.fail_reads = 0          # the next N goal reads answer 500
+        self.read_delay_s = 0.0      # a slow (hung) bridge
 
     def handler(self, request):
         if request.url.path == "/goal" and request.method == "GET":
             self.goal_reads += 1
+            if self.read_delay_s:
+                time.sleep(self.read_delay_s)
+            if self.fail_reads > 0:
+                self.fail_reads -= 1
+                return httpx.Response(500, json={"detail": "bridge hiccup (test)"})
         return super().handler(request)
 
 
@@ -124,19 +132,70 @@ def test_a_refused_press_still_ends_the_goal(served, monkeypatch):
     assert _wait(lambda: bridge.goal is None), "a refused press left the goal running"
 
 
-def test_a_stream_reads_the_goal_once(served):
+def test_a_stream_reads_the_goal_about_once_a_second(served):
     """The goal read is a bridge request: a held press re-posts every
-    250 ms (the joystick up to 10 a second), so it is read at the start of
-    a person's stream, not on each post. No goal is running, so no ending
-    loop reads it either."""
+    250 ms (the joystick up to 10 a second), so a stream reads it at its
+    start and then at most once a `watchdog_timeout_s` (1.0 s), not on each
+    post. No goal is running, so no ending loop reads it either."""
     client, bridge, nav2_tick, wheel_speeds = served
     before = bridge.goal_reads
+    t0 = time.monotonic()
     for i in range(20):
         speed = 2.0 + 0.05 * i                                     # a joystick's changing command
         r = client.post("/wheels", json={"left_rad_s": speed, "right_rad_s": speed},
                         headers={"x-driver": "twin-dpad"}).json()
         assert r.get("executed"), r
-    assert bridge.goal_reads - before <= 1, f"{bridge.goal_reads - before} goal reads for one stream"
+    elapsed = time.monotonic() - t0
+    time.sleep(0.2)                                                # the last check's thread
+    reads = bridge.goal_reads - before
+    print(f"\n[3.335.C bar 5] 20 posts in {elapsed:.2f} s: {reads} goal reads")
+    assert reads <= 1 + int(elapsed / 1.0), f"{reads} goal reads for one stream"
+
+
+def test_a_failed_first_read_is_tried_again_within_the_stream(served):
+    """Review (code-review): a bridge read that fails answers "no goal". A
+    stream must not take that as checked for good: the goal still ends
+    while the person keeps driving."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
+    bridge.fail_reads = 1
+    end = time.monotonic() + 2.0
+    while time.monotonic() < end and bridge.goal is not None:
+        client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+        time.sleep(0.25)
+    assert bridge.goal is None, "one failed read left the goal running for the whole stream"
+
+
+def test_a_goal_accepted_mid_stream_is_ended_by_the_next_post(served):
+    """Review (code-review): the person holding the robot can send a goal
+    (a tap with the other finger); their next non-zero post ends it, as a
+    verb after a tap ends the tap's goal (3.97)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    assert client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()["executed"]
+    time.sleep(0.1)                                                # the stream's first check
+    r = client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0},
+                    headers={"x-driver": "twin-dpad"}).json()
+    assert r["accepted"] is True, r
+    client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
+    assert _wait(lambda: bridge.goal is None), "a goal sent mid-stream outlived the next post"
+
+
+def test_a_hung_bridge_never_holds_a_drive_post(served):
+    """Review (Thermos): under `drive: direct` the goal read has no
+    `ros_up` skip, so it runs off the post: a slow bridge must not hold the
+    person's drive post (and the twin's release zero queued behind it)."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    bridge.read_delay_s = 1.5
+    t0 = time.monotonic()
+    r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
+    took = time.monotonic() - t0
+    print(f"\n[3.335.C review] drive post with a 1.5 s bridge: {took * 1000:.0f} ms")
+    assert r.get("executed"), r
+    assert took < 0.5, took
+    t0 = time.monotonic()
+    client.post("/wheels", json=ZERO, headers={"x-driver": "twin-dpad"})
+    assert time.monotonic() - t0 < 0.5
+    time.sleep(1.6)                                                # let the check's thread finish
 
 
 def test_a_new_stream_after_a_release_reads_again(served):

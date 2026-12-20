@@ -2444,10 +2444,13 @@ import { createReading, readingView } from "./js/reading.js";
     e.preventDefault();
     holdEnd("replaced");
     hold.swallowBtn = null;
+    // The capture is what ends a drag that leaves the pad (its pointerup
+    // comes here): the pad has no slide-off end of its own, so a pointer it
+    // cannot capture never drives (review).
+    try { joy.el.setPointerCapture(e.pointerId); } catch (err) { return; }
     hold.action = JOYSTICK;
     hold.btn = joy.el;
     hold.pointerId = e.pointerId;
-    try { joy.el.setPointerCapture(e.pointerId); } catch (err) { /* ends on pointerup all the same */ }
     joyMove(e);
   }
 
@@ -2537,7 +2540,7 @@ import { createReading, readingView } from "./js/reading.js";
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
-    updateJoystick();                        // 3.335.C
+    if (state.driveControls === "joystick") updateJoystick();   // 3.335.C; a switch to it asks too
     updateHouseButton();
     updateRemapButton();
     renderShutdownPanel();

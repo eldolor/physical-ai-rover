@@ -595,3 +595,23 @@ def test_screenshot_of_the_joystick_held_on_a_phone(browser, private_twin_server
     _touch(cdp, "touchEnd", [])
     assert _until_zero(url, time.monotonic()) <= STOP_BOUND_S
     page.close()
+
+
+# ---- review (Thermos bug pass, 2026-12-20) ----
+
+def test_a_pointer_the_pad_cannot_capture_never_drives(browser, private_twin_server):
+    """The capture is what ends a drag that leaves the pad: a pointer it
+    cannot capture must not start a drive that nothing would end."""
+    url = private_twin_server
+    page, errors, cx, cy, radius = _joy_open(browser, url)
+    page.evaluate("""() => { document.getElementById('joystick').setPointerCapture =
+        () => { throw new DOMException('no capture (test)', 'NotFoundError'); }; }""")
+    _record(page)
+    _press(page, cx, cy, 0.0, 1.0, radius)
+    page.wait_for_timeout(700)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    assert not _wheel_posts(_posts(page)), _posts(page)
+    assert not _moving(url)
+    assert not errors, errors
+    page.close()
