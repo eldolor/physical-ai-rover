@@ -443,6 +443,15 @@ SUITE_SLOTS = 1                 # was 2 until 2026-12-17 (the user)
 SUITE_MIN_FREE_MB = 6144
 SUITE_FLOOR_SHARE = 0.4         # of total RAM: 6.1 GB on the desktop, 3.1 GB on the Jetson
 SUITE_MEM_WAIT_S = 1800         # then fail, saying so, rather than hold a slot for ever
+# 3.391: swap already in use takes from the room. With swap full the kernel
+# cannot page idle memory out, so MemAvailable alone overstated it on
+# 2026-12-19 (6.4 GB "free", swap 92% used; oomd killed GNOME 16 min later).
+SUITE_SWAP_SHARE = 0.5          # of used swap, taken off MemAvailable
+# 3.391: the fast tier's own cap. 157 fast tiers 2026-12-03..20 (the user
+# journal's scope lines): memory peak median 4.3 GB, max 7.3 GB (page cache
+# included); swap peak max 0.96 GB. Past it the kernel kills the suite's scope.
+SUITE_MEMORY_MAX = "8G"
+SUITE_MEMORY_SWAP_MAX = "1G"
 SLOT_ENV = "PICAR_SUITE_SLOT"
 SLOT_WAIT_LINE = "waiting for a suite slot"
 MEM_WAIT_LINE = "waiting for free memory"
@@ -473,6 +482,39 @@ def mem_available_mb():
     return _meminfo_mb("MemAvailable")
 
 
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "").strip() or default)
+    except ValueError:
+        return default
+
+
+def mem_room_mb():
+    """The room a fast tier may start into (3.391): MemAvailable less
+    PICAR_SUITE_SWAP_SHARE (default SUITE_SWAP_SHARE; 0 = MemAvailable alone)
+    of the swap in use. None without /proc/meminfo (macOS)."""
+    free = mem_available_mb()
+    if free is None:
+        return None
+    total, left = _meminfo_mb("SwapTotal"), _meminfo_mb("SwapFree")
+    used = max(0, total - left) if total is not None and left is not None else 0
+    return int(free - max(0.0, _env_float("PICAR_SUITE_SWAP_SHARE", SUITE_SWAP_SHARE)) * used)
+
+
+def suite_limits() -> list:
+    """systemd properties for the fast tier's scope (3.391): MemoryMax and
+    MemorySwapMax (PICAR_SUITE_MEMORY_MAX, PICAR_SUITE_MEMORY_SWAP_MAX; 0 or
+    empty = none), and OOMPolicy=stop so one killed worker ends the run."""
+    props = []
+    for key, env, default in (("MemoryMax", "PICAR_SUITE_MEMORY_MAX", SUITE_MEMORY_MAX),
+                              ("MemorySwapMax", "PICAR_SUITE_MEMORY_SWAP_MAX",
+                               SUITE_MEMORY_SWAP_MAX)):
+        v = os.environ.get(env, default).strip()
+        if v and v != "0":
+            props.append(f"{key}={v}")
+    return [*props, "OOMPolicy=stop"] if props else []
+
+
 def mem_floor_mb() -> int:
     """The free memory a fast tier waits for: PICAR_SUITE_MIN_FREE_MB if
     set, else SUITE_MIN_FREE_MB capped at SUITE_FLOOR_SHARE of total RAM,
@@ -489,12 +531,14 @@ def mem_floor_mb() -> int:
 _SCOPE = []
 
 
-def own_scope(cmd: list) -> list:
+def own_scope(cmd: list, props=(), unit: str = "") -> list:
     """`cmd` run in a systemd user scope of its own, where one can be made,
     else `cmd`. Started from a Claude session, a test run otherwise sits in
     the app's cgroup, and systemd-oomd kills a whole cgroup, the app with
     it (2026-11-02, 2026-12-02). PICAR_OWN_SCOPE=0 turns it off. The scope
-    runs the command in place: same pid, environment and working directory."""
+    runs the command in place: same pid, environment and working directory.
+    `props` are `-p` properties for the scope (3.391's memory cap), `unit`
+    its name (`<unit>.scope`), so the journal can say how it ended."""
     if os.environ.get("PICAR_OWN_SCOPE") == "0":
         return list(cmd)
     if not _SCOPE:
@@ -510,7 +554,27 @@ def own_scope(cmd: list) -> list:
         _SCOPE.append(ok)
     if not _SCOPE[0]:
         return list(cmd)
-    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", *cmd]
+    extra = [a for p in props for a in ("-p", p)] + (["--unit", unit] if unit else [])
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", *extra, "--", *cmd]
+
+
+def scope_oom_killed(unit: str, wait_s: float = 5.0) -> bool:
+    """Whether the user journal says `<unit>.scope` ended in the kernel's OOM
+    kill (3.391: the fast tier reached its MemoryMax). The journal may lag
+    the exit by a moment, so it is read for up to `wait_s`."""
+    end = time.monotonic() + wait_s
+    while True:
+        try:
+            out = subprocess.run(["journalctl", "--user", "-u", f"{unit}.scope", "-o", "cat",
+                                  "--no-pager"], capture_output=True, text=True,
+                                 timeout=15).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if "oom-kill" in out or "OOM killer" in out:
+            return True
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.5)
 
 
 def oom_first() -> None:
@@ -536,7 +600,8 @@ def _slot_inherited() -> bool:
 def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
     """Hold one of PICAR_SUITE_SLOTS (default SUITE_SLOTS) suite slots, then
     wait for `mem_floor_mb()` (PICAR_SUITE_MIN_FREE_MB, 0 = no gate; else
-    the lesser of SUITE_MIN_FREE_MB and 40% of RAM) of MemAvailable, for at most PICAR_SUITE_MEM_WAIT_S (default
+    the lesser of SUITE_MIN_FREE_MB and 40% of RAM) of room (`mem_room_mb()`:
+    MemAvailable less half the swap in use, 3.391), for at most PICAR_SUITE_MEM_WAIT_S (default
     SUITE_MEM_WAIT_S; then Busy, the slot let go). Yields PICAR_SUITE_SLOT's value for children (a
     child of a holder passes through), or None when nothing was taken
     (PICAR_HEAVY_LOCK=0, or a parent holds a slot)."""
@@ -573,17 +638,19 @@ def suite_slot(why: str = "", out=None, poll_s: float = SLOT_POLL_S):
         end = time.monotonic() + _env_int("PICAR_SUITE_MEM_WAIT_S", SUITE_MEM_WAIT_S)
         next_line = 0.0
         while floor > 0:
-            free = mem_available_mb()
+            free = mem_room_mb()
             if free is None or free >= floor:
                 break
             if time.monotonic() >= end:
-                raise Busy(f"only {free} MB of memory available after waiting; a fast tier "
-                           f"starts at {floor} MB (3.326): find what holds memory "
-                           f"(sar -r, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB "
+                raise Busy(f"only {free} MB of memory available after waiting (MemAvailable "
+                           f"less half the swap in use, 3.391); a fast tier starts at "
+                           f"{floor} MB (3.326): find what holds memory or swap "
+                           f"(sar -r -S, ps aux --sort=-rss), or set PICAR_SUITE_MIN_FREE_MB "
                            f"(0 turns the gate off)")
             if time.monotonic() >= next_line:   # again every 5 minutes
-                print(f"{MEM_WAIT_LINE}: {free} MB available, a fast tier starts at "
-                      f"{floor} MB (3.326)", file=out, flush=True)
+                print(f"{MEM_WAIT_LINE}: {free} MB available (MemAvailable less half the "
+                      f"swap in use), a fast tier starts at {floor} MB (3.326, 3.391)",
+                      file=out, flush=True)
                 next_line = time.monotonic() + 300
             time.sleep(poll_s)
         yield str(os.getpid())

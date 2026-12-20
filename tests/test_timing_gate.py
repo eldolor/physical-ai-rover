@@ -116,16 +116,17 @@ def test_the_plugin_names_failed_tests_and_failed_fixtures(tmp_path):
 def gate(tmp_path, monkeypatch):
     """run_tests with pytest and the lock faked: `script` is the exit code of
     each pytest run in order, and the ids each failing one names."""
-    held, runs, script = [], [], []
+    held, runs, script, capped = [], [], [], []
 
     @contextlib.contextmanager
     def fake(mode, why="", wait=True, queue=True):
         held.append(mode if queue else f"{mode}, unqueued")
         yield mode
 
-    def fake_pytest(py, root, args, seen, extra_env=None):
+    def fake_pytest(py, root, args, seen, extra_env=None, **kw):
         rc, ids = script.pop(0)
         runs.append((list(args), seen))
+        capped.append(kw.get("capped", False))
         if extra_env and ids:
             with open(extra_env["PICAR_TIMING_FAILED_OUT"], "w") as f:
                 f.writelines(i + "\n" for i in ids)
@@ -145,7 +146,7 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, "_pytest", fake_pytest)
     monkeypatch.setattr(ps, "parallel_args", lambda py, root: ["-n", "2", "--dist", "loadfile"])
     monkeypatch.setattr(ps, "gate_dir", lambda: str(tmp_path))
-    return type("G", (), {"held": held, "runs": runs, "script": script,
+    return type("G", (), {"held": held, "runs": runs, "script": script, "capped": capped,
                           "log": tmp_path / ps.TIMING_LOG})
 
 
@@ -155,6 +156,7 @@ def test_the_timing_tests_leave_the_fast_tier_and_run_serially_after_it(gate):
     (fast, fseen), (timing, tseen) = gate.runs
     assert gate.held == ["shared, unqueued", "exclusive"]
     assert (fseen, tseen) == ("shared", "exclusive")
+    assert gate.capped == [True, False]       # 3.391: the memory cap on the fast tier only
     assert fast[fast.index("-m"):][:2] == ["-m", "not timing"] and "-n" in fast
     assert timing[timing.index("-m"):][:2] == ["-m", "timing"] and "-n" not in timing
     # The same files as the fast tier: the slow, UI and live ones stay out.
@@ -207,6 +209,7 @@ def test_the_full_suite_is_unchanged(gate):
     assert ps.run_tests(ROOT, full=True)
     (args, seen), = gate.runs
     assert args == ["tests/"] and seen == "exclusive" and gate.held == ["exclusive"]
+    assert gate.capped == [False]
 
 
 def test_under_a_shared_hold_the_timing_pass_refuses(tmp_path, monkeypatch):
@@ -216,7 +219,8 @@ def test_under_a_shared_hold_the_timing_pass_refuses(tmp_path, monkeypatch):
     monkeypatch.setenv("PICAR_DESKTOP_LOCK_DIR", str(tmp_path))
     monkeypatch.delenv("PICAR_HEAVY_LOCK", raising=False)
     ran = []
-    monkeypatch.setattr(ps, "_pytest", lambda py, root, args, seen, extra_env=None: ran.append(args) or 0)
+    monkeypatch.setattr(ps, "_pytest", lambda py, root, args, seen, extra_env=None, **kw:
+                        ran.append(args) or 0)
     h = desktop_lock.acquire("shared", "test parent")
     try:
         monkeypatch.setenv(desktop_lock.ENV, desktop_lock.token("shared"))

@@ -968,14 +968,25 @@ TIMING_MARK = "timing"
 TIMING_LOG = "timing-retries.log"
 
 
-def _pytest(py: str, root: str, args: list, seen, extra_env=None) -> int:
+def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
-    systemd-oomd kills the test run, not the app it was started from."""
+    systemd-oomd kills the test run, not the app it was started from.
+    `capped` (the fast tier, 3.391): the scope also gets the suite's memory
+    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so."""
     dl = _desktop_lock()
     env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}), **(extra_env or {})}
-    return subprocess.run(dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args]),
-                          cwd=root, env=env, preexec_fn=dl.oom_first).returncode
+    props = dl.suite_limits() if capped else []
+    unit = f"picar-suite-{os.getpid()}-{time.time_ns()}" if props else ""
+    cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
+    rc = subprocess.run(cmd, cwd=root, env=env, preexec_fn=dl.oom_first).returncode
+    if rc and unit and cmd[0] == "systemd-run" and dl.scope_oom_killed(unit):
+        caps = ", ".join(p for p in props if p.startswith("Memory"))
+        print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the suite grew past "
+              f"what 157 runs ever used (7.3 GB peak). Find the test that holds memory; "
+              f"`journalctl --user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX "
+              f"raises the cap (0 = none).", flush=True)
+    return rc
 
 
 def _desktop_lock():
@@ -1068,18 +1079,19 @@ def run_tests(root: str, full: bool, files=()) -> bool:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
         # (3.255): a quiet machine is what it is for. 3.326: first the
-        # suite slot and 6 GB free, so fast tiers never fill memory.
+        # suite slot and 6 GB free (3.391: less half the swap in use), so
+        # fast tiers never fill memory; 3.391: and a memory cap on the run.
         with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
                 dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
                                   *parallel_args(py, root)], seen,
-                       {dl.SLOT_ENV: slot} if slot else None):
+                       {dl.SLOT_ENV: slot} if slot else None, capped=True):
                 return False
             sweeps = sweeps_for(files)
             if sweeps:
                 print(f"sweep pins: the range touches {', '.join(SWEEP_PIN_TRIGGERS)}; "
                       f"running {', '.join(sweeps)} (6-8 min)", flush=True)
-                if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen):
+                if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen, capped=True):
                     return False
         return run_timing_pass(py, root)
     except dl.Nested as e:      # only acquiring raises it

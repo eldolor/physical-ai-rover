@@ -570,6 +570,38 @@ def test_the_suites_pytest_dies_first(monkeypatch, tmp_path):
     assert seen["cmd"][-1] == "-x" and "pytest" in seen["cmd"]
 
 
+def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
+    """3.391 criterion 4: the fast tier's pytest runs in a named scope with
+    the memory cap; killed there, `_pytest` says it was the cap and names
+    the journal unit. An uncapped run gets neither; a plain failure no line."""
+    import desktop_lock
+    seen, killed = {}, []
+    monkeypatch.setattr(desktop_lock, "_SCOPE", [True])
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX"):
+        monkeypatch.delenv(env, raising=False)
+    monkeypatch.setattr(desktop_lock, "scope_oom_killed", lambda unit, wait_s=5.0:
+                        killed.append(unit) or True)
+    def run(cmd, **kw):
+        if "pytest" in cmd:
+            seen.update(cmd=cmd)
+        return type("R", (), {"returncode": -9, "stdout": ""})()
+    monkeypatch.setattr(ps.subprocess, "run", run)
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
+    cmd = seen["cmd"]
+    assert "MemoryMax=8G" in cmd and "MemorySwapMax=1G" in cmd and "OOMPolicy=stop" in cmd
+    unit = cmd[cmd.index("--unit") + 1]
+    assert killed == [unit] and unit.startswith("picar-suite-")
+    out = capsys.readouterr().out
+    assert "KILLED AT ITS MEMORY CAP" in out and "MemoryMax=8G" in out and unit in out
+    assert ps._pytest(sys.executable, ".", ["-x"], None) == -9      # uncapped
+    assert "--unit" not in seen["cmd"] and not any("Memory" in a for a in seen["cmd"])
+    assert killed == [unit] and "MEMORY CAP" not in capsys.readouterr().out
+    monkeypatch.setattr(desktop_lock, "scope_oom_killed", lambda unit, wait_s=5.0: False)
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
+    assert "MEMORY CAP" not in capsys.readouterr().out
+
+
 def test_sweeps_for_selects_by_touched_file():
     """3.305.F (a): a range touching explore, frontier or room_labels runs
     both sweep pins; one touching none runs neither."""
