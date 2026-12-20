@@ -37,6 +37,7 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 
 PLAN = "docs/plans/PLAN-ros-alignment.md"
 DIR = "docs/plans/ros-alignment"
@@ -968,6 +969,73 @@ TIMING_MARK = "timing"
 TIMING_LOG = "timing-retries.log"
 
 
+# 3.391 D: every pytest `run_tests` starts writes its tmp_path folders under
+# a per-run root on disk, removed when the run ends. /tmp is a 7.5 GB tmpfs
+# (RAM plus swap) on the desktop, and killed runs left 4.5 GB there on
+# 2026-12-16 and 1.6 GB on 2026-12-19. A root a killed run left behind
+# (its pid dead) goes at the next run's start. The name stays short: an
+# AF_UNIX path under it must fit in 108 bytes.
+TMP_PARENT = "/var/tmp"
+TMP_PREFIX = "picar"           # picar<pid>: short, see above
+_RUN_TMP = []
+
+
+def _tmp_parent() -> str:
+    """PICAR_PYTEST_TMP_PARENT, else TMP_PARENT if it is a directory, else
+    the system's temporary directory (a host with no /var/tmp)."""
+    import tempfile
+    p = os.environ.get("PICAR_PYTEST_TMP_PARENT", "").strip() or TMP_PARENT
+    return p if os.path.isdir(p) else tempfile.gettempdir()
+
+
+def _sweep_stale_tmp(parent: str) -> None:
+    """Remove `picar<pid>` roots under `parent` whose pid is dead and
+    which this user owns (a run that was killed before its cleanup)."""
+    import shutil
+    try:
+        names = os.listdir(parent)
+    except OSError:
+        return
+    for name in names:
+        pid = name[len(TMP_PREFIX):]
+        path = os.path.join(parent, name)
+        if not (name.startswith(TMP_PREFIX) and pid.isdigit()):
+            continue
+        try:
+            if os.lstat(path).st_uid != os.getuid() or not os.path.isdir(path) \
+                    or os.path.islink(path):
+                continue
+            os.kill(int(pid), 0)
+            continue                    # alive: another run's root
+        except ProcessLookupError:
+            pass
+        except (PermissionError, OSError):
+            continue
+        shutil.rmtree(path, ignore_errors=True)
+
+
+@contextmanager
+def run_tmp():
+    """A per-run temp root for the pytest runs inside (3.391 D): sweeps dead
+    runs' roots, makes `<parent>/picar<pid>`, and removes it on the way
+    out, a failure included. PICAR_PYTEST_TMP=0 leaves pytest's own choice."""
+    import shutil
+    if os.environ.get("PICAR_PYTEST_TMP") == "0" or _RUN_TMP:
+        yield None
+        return
+    parent = _tmp_parent()
+    _sweep_stale_tmp(parent)
+    path = os.path.join(parent, f"{TMP_PREFIX}{os.getpid()}")
+    shutil.rmtree(path, ignore_errors=True)
+    os.makedirs(path, mode=0o700)
+    _RUN_TMP.append(path)
+    try:
+        yield path
+    finally:
+        _RUN_TMP.remove(path)
+        shutil.rmtree(path, ignore_errors=True)
+
+
 def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
@@ -975,7 +1043,8 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     `capped` (the fast tier, 3.391): the scope also gets the suite's memory
     cap (`desktop_lock.suite_limits()`), and a run the cap killed says so."""
     dl = _desktop_lock()
-    env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}), **(extra_env or {})}
+    env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
+           **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1]} if _RUN_TMP else {}), **(extra_env or {})}
     props = dl.suite_limits() if capped else []
     unit = f"picar-suite-{os.getpid()}-{time.time_ns()}" if props else ""
     cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
@@ -994,11 +1063,16 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
                   f"--user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX changes the "
                   f"cap (0 = none).", flush=True)
         elif who:
-            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): the suite stalled on memory "
-                  f"past its pressure limit for 20 s, so oomd took it before the desktop "
-                  f"session ({caps}). Either the machine ran short (see what else holds "
-                  f"memory) or the suite itself grew toward its cap (compare the peak). "
-                  f"`journalctl -u systemd-oomd` has the kill.", flush=True)
+            limit = next((a.split("=", 1)[1] for a in cmd
+                          if a.startswith("ManagedOOMMemoryPressureLimit=")), "")
+            rule = (f"the suite stalled on memory past its own {limit} pressure limit, so oomd "
+                    f"took it before the desktop session" if limit else
+                    "the session's memory pressure passed oomd's limit (this scope had no "
+                    "limit of its own)")
+            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): {rule} ({caps}). Either the "
+                  f"machine ran short (see what else holds memory) or the suite itself grew "
+                  f"toward its cap (compare the peak). `journalctl -u systemd-oomd` has the "
+                  f"kill.", flush=True)
     return rc
 
 
@@ -1068,6 +1142,12 @@ def run_timing_pass(py: str, root: str) -> bool:
 
 
 def run_tests(root: str, full: bool, files=()) -> bool:
+    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D)."""
+    with run_tmp():
+        return _run_tests(root, full, files)
+
+
+def _run_tests(root: str, full: bool, files=()) -> bool:
     """The suite under the desktop lock (3.128). The full suite exclusive,
     serial, everything: its live and browser tests are timed. The fast tier
     shared, so it waits for a live run but not for another session's suite,

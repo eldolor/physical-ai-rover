@@ -694,6 +694,14 @@ def test_the_swap_share_is_held_to_zero_to_one(monkeypatch):
         assert dl.mem_room_mb() == room, v
 
 
+# 3.391: a test that ends a unit in an OOM kill puts GNOME's "memory is
+# nearly full" alert on the user's screen (2026-12-20: 19 alerts in 21
+# minutes from these two). By hand only, with the desktop lock free.
+LIVE_OOM = pytest.mark.skipif(os.environ.get("PICAR_OOM_LIVE_TEST") != "1",
+                              reason="a real OOM kill: opt-in, by hand (PICAR_OOM_LIVE_TEST=1)")
+
+
+@LIVE_OOM
 def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch):
     """3.391 criterion 3: a real scope with a 64 MB cap and no swap, whose
     command asks for 256 MB, is killed by the kernel inside its own cgroup,
@@ -721,6 +729,7 @@ def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch
     assert dl.scope_oom_kill(fine, wait_s=1) == ("", "")
 
 
+@LIVE_OOM
 @pytest.mark.timing      # oomd's polling decides it: serially, the desktop otherwise quiet
 def test_oomd_takes_a_suite_scope_past_its_own_pressure_limit(monkeypatch):
     """3.391 criterion 3b: systemd-oomd watches the suite's scope on its own
@@ -728,7 +737,10 @@ def test_oomd_takes_a_suite_scope_past_its_own_pressure_limit(monkeypatch):
     40 MB MemoryHigh with no swap stalls on memory at once; with a 1%
     limit held for 1 s, oomd kills it, and `scope_oom_kill` names oomd.
     The process ends itself after 5 s if oomd never acts (well inside the
-    session's own 20 s window)."""
+    session's own 20 s window). Opt-in and by hand only: each kill puts
+    GNOME's "memory is nearly full" alert on the screen, and the pressure
+    must not land beside a timed run. Run it once, with the desktop lock
+    free, and record the result in 3.391's file."""
     import shutil
     if not shutil.which("oomctl") or subprocess.run(
             ["systemctl", "is-active", "--quiet", "systemd-oomd"]).returncode:
