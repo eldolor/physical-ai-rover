@@ -1,0 +1,18 @@
+== the reminted guard removed (control/evaluations.js, not committed)
+ control/evaluations.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError: ['evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', '...4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4']
+E       assert ['evaluations...%2Fboard.mp4'] == ['evaluations...%2Fboard.mp4']
+E       AssertionError: ['evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4']
+E       assert ['evaluations...%2Fboard.mp4'] == ['evaluations...%2Fboard.mp4']
+E       AssertionError: ['evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', '...evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', 'evaluations%2Fmujoco-3329%2Fvideos%2Fdrake%2Fboard.mp4', ...]
+E       assert ['evaluations...ard.mp4', ...] == ['evaluations...%2Fboard.mp4']
+restored: 0 changed
+== as committed x5
+1 passed in 3.68s
+1 passed in 3.70s
+1 passed in 3.67s
+1 passed in 3.88s
+1 passed in 3.74s
+== the module in order
+26 passed in 17.36s

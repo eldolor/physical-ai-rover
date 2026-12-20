@@ -12,6 +12,7 @@ Each test pins one of the stage's criteria
 """
 
 import json
+import time
 
 import pytest
 
@@ -534,9 +535,16 @@ def test_a_video_plays_in_place_from_a_fresh_link(browser, admin_server):
     assert asked[0] == key
     assert video.get_attribute("src").endswith("obj=" + key)
     # The stub's link is not a video, so the player errors: as with an
-    # expired link it asks for one fresh link, once, never in a loop.
+    # expired link it asks for one fresh link, once, never in a loop. 3.385:
+    # wait for the second request (up to 5 s; it came 52-132 ms after the first
+    # on the Jetson, but the board suite once missed a fixed 1,500 ms wait),
+    # then hold 1,500 ms more: still exactly two.
+    deadline = time.monotonic() + 5.0
+    while len(asked) < 2 and time.monotonic() < deadline:
+        page.wait_for_timeout(50)       # route handlers run while Playwright waits
+    assert asked == [key, key], asked
     page.wait_for_timeout(1500)
-    assert asked == [key, key]
+    assert asked == [key, key], asked
     assert errors == []
     page.context.close()
 
