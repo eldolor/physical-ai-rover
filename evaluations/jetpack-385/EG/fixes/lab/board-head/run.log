@@ -1,0 +1,5 @@
+== start 2026-12-20T07:18:11-06:00 NV Power Mode: 15W stack active gdm active HEAD 3a8486cb5 changed 0
+== rc=0 587 passed, 1 skipped, 540 warnings in 1991.38s (0:33:11)
+128:tests/test_ui_lab.py::test_a_video_plays_in_place_from_a_fresh_link[chromium]
+435:tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+== end 2026-12-20T07:51:39-06:00 changed 0

@@ -1,0 +1,119 @@
+.......................................................................s [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 61%]
+........................................................................ [ 73%]
+........................................................................ [ 85%]
+........................................................................ [ 97%]
+............                                                             [100%]
+=============================== warnings summary ===============================
+control/brain_server.py:1668: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:1668: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: 6 warnings
+tests/test_ui_last_seen.py: 6 warnings
+tests/test_ui_no_go.py: 72 warnings
+tests/test_ui_request.py: 6 warnings
+tests/test_ui_room_names.py: 54 warnings
+tests/test_ui_schedule.py: 78 warnings
+tests/test_ui_stairs.py: 48 warnings
+  ~/bench-385EG/fixd/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+control/brain_server.py:1673: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:1673: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2303: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:2303: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2311: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:2311: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2813: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:2813: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2817: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  ~/bench-385EG/fixd/control/brain_server.py:2817: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_ui_dpad_hold.py:426: UI_SHOTS=<dir> keeps the screenshot
+587 passed, 1 skipped, 540 warnings in 1991.38s (0:33:11)
