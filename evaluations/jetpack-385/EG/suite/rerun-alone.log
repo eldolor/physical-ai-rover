@@ -1,0 +1,18 @@
+18:01:36
+== alone, 3 tests
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 36 warnings in 14.60s
+== each module whole
+tests/test_ui_lab.py
+26 passed in 21.46s
+tests/test_ui_room_names.py
+5 passed, 120 warnings in 31.78s
+tests/test_board_http.py
+24 passed in 69.85s (0:01:09)
+== bash_guard, origin/dev == HEAD (as in the run)
+10 failed, 200 passed in 19.62s
+== bash_guard, origin/dev moved to HEAD~1
+210 passed in 19.11s
+c0128cea1
+18:04:41
