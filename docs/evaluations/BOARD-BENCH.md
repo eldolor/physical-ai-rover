@@ -310,6 +310,7 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-10 | `c0517d08` | hardware, idle | 1,800 / 1,800 | 2.1% (10 min), 2.02% (rows) | 20.8 MB | 0 | 17.2 MB/h | 49.4-50.7 C | 5,096-5,373 | NOT MET (CPU) |
 | 2026-12-10 | `fbec094f` | hardware, idle | 1,793 / 1,800 (99.6%) | 1.54% | 20.0 MB | 0 | 16.3 MB/h | 49.8-50.5 C | 5,096-5,300 | MET |
 | 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
+| 2026-12-20 | `e07ab2151` (3.387.B: posts a snapshot every 30 s) | stack down, idle, JetPack 7.2.1 | 1,801 / 1,801.6 | 1.10% (`CPUUsageNSec`, same PID) | 23.3 MB | -- (stack down) | 0.8 MB/h | 45.6-47.0 C | 4,348-4,655 | MET (3.387 criterion 5) |
 
 ## Runs
 
