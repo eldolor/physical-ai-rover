@@ -1,0 +1,89 @@
+{
+ "kind": "sample",
+ "schema": 1,
+ "wall": 1797787603.32,
+ "uptime_s": 228486.62,
+ "load": [
+  2.1,
+  1.97,
+  2.03
+ ],
+ "temp_c": {
+  "cpu-thermal": 48.09,
+  "gpu-thermal": 49.16,
+  "cv0-thermal": null,
+  "cv1-thermal": null,
+  "cv2-thermal": null,
+  "soc0-thermal": 47.28,
+  "soc1-thermal": 48.0,
+  "soc2-thermal": 47.94,
+  "tj-thermal": 49.16
+ },
+ "rails": {
+  "VDD_IN": {
+   "mv": 4976.0,
+   "ma": 1336.0,
+   "mw": 6647.9
+  },
+  "VDD_CPU_GPU_CV": {
+   "mv": 4968.0,
+   "ma": 360.0,
+   "mw": 1788.5
+  },
+  "VDD_SOC": {
+   "mv": 4976.0,
+   "ma": 344.0,
+   "mw": 1711.7
+  }
+ },
+ "cpu": {
+  "busy_pct": {
+   "0": 4.0,
+   "1": 97.0,
+   "2": 5.9,
+   "3": 3.0,
+   "4": 100.0,
+   "5": 0.0
+  },
+  "mhz": {
+   "0": 1498,
+   "1": 1498,
+   "2": 1498,
+   "3": 1498,
+   "4": 1498,
+   "5": 1498
+  }
+ },
+ "gpu_load_pct": 0.0,
+ "mem_mb": {
+  "total": 7485,
+  "available": 4377,
+  "swap_total": 0,
+  "swap_used": 0
+ },
+ "fan": {
+  "pwm": 69.0,
+  "rpm": 1427.0
+ },
+ "throttle": {
+  "soc2-throttle-alert": 0.0,
+  "hot-surface-alert": 0.0,
+  "pwm-fan": 0.0,
+  "cpu-throttle-alert": 0.0,
+  "gpu-throttle-alert": 0.0,
+  "cv0-throttle-alert": 0.0,
+  "cv1-throttle-alert": 0.0,
+  "cv2-throttle-alert": 0.0,
+  "soc0-throttle-alert": 0.0,
+  "soc1-throttle-alert": 0.0
+ },
+ "procs": {
+  "metrics": {
+   "cpu_pct": 0.0,
+   "rss_mb": 19.8,
+   "pids": 1
+  }
+ },
+ "boot_id": "fixture-boot-id",
+ "_note": "3.387: one row of tools/jetson/hw_metrics.py read from the Jetson on 2026-12-20; hardware fields only (robot and brain health left out, boot id replaced)"
+}

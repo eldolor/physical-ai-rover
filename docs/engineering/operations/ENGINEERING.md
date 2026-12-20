@@ -434,6 +434,19 @@ A thread sends the outbox every 5 s, deletes a file only
 once it was stored (and only the copy it sent), sets a 400/409/413/422 aside as `.rejected`, and backs off
 from 30 s to 30 min on any other failure. No AWS key is on the board.
 `tests/test_hw_metrics_3366.py`, `tests/test_hw_rollup_3366.py`.
+3.387.B: with a rollup URL and a token, the logger also posts a live
+snapshot (`snapshot(row)`: `schema` 1, `wall`, `uptime_s`, `boot_id`, the
+running mission's `mission_id`, and `metrics_of`'s metrics in `NOW_FAMILIES`
+as `[value, unit]`) to `POST /metrics/hw-now`, the URL beside
+`--rollup-url` (`now_url_for`), every `--now-every` seconds (30, `NOW_EVERY_S`;
+0 turns it off). `NowPoster.offer` is the row loop's only call: it keeps a
+reference to the newest row and never blocks. Its own thread
+(`hw-metrics-now`, apart from the outbox's) calls `tick` every 0.1-1 s: the
+first post goes a full period after the first row, then a period after each
+attempt, sent or not. One try, a 10 s timeout, no outbox: a failed snapshot
+is dropped and logged on the first failure and every 120th. A real row with
+the full stack added makes 998 bytes (2026-12-20, the fixture; bar 2 KB).
+`tests/test_hw_now_board_3387.py`.
 
 `picar-backup` (3.380, `tools/jetson/backup.py`, the system `python3`,
 standard library only) is the board's store-and-forward backup. Files stay

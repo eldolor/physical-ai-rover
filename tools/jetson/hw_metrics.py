@@ -83,6 +83,89 @@ SCHEMA = 1
 # can stretch a row past its second, and the loop then skips, never bursts.
 HTTP_TIMEOUT_S = 0.25
 BRAIN_KEYS = ("status", "mission_running", "seconds_since_last_tick")
+NOW_EVERY_S = 30.0
+NOW_TIMEOUT_S = 10.0
+# 3.387: the metric families a live snapshot carries; the walks API drops
+# any other (`control/hw_rollup_routes.py` NOW_FAMILIES, pinned equal by a test).
+NOW_FAMILIES = ("temp.", "power.", "cpu.", "gpu.", "mem.", "fan.", "throttle.", "load.", "proc.")
+
+
+def snapshot(row: dict) -> dict:
+    """3.387: the newest row trimmed for the Lab's Now button: its time,
+    uptime, boot id, running mission and the hardware metrics, named as the
+    rollups name them (`hw_rollup.metrics_of`)."""
+    try:
+        from tools.jetson.hw_rollup import metrics_of
+    except ImportError:                           # pragma: no cover -- run as a file
+        from hw_rollup import metrics_of
+    mission = row.get("mission") if isinstance(row.get("mission"), dict) else {}
+    mid = mission.get("mission_id")
+    return {"schema": 1, "wall": row.get("wall"), "uptime_s": row.get("uptime_s"),
+            "boot_id": row.get("boot_id") if isinstance(row.get("boot_id"), str) else None,
+            "mission_id": mid if isinstance(mid, str) else None,
+            "metrics": {k: [v, u] for k, (v, u) in sorted(metrics_of(row).items())
+                        if k.startswith(NOW_FAMILIES)}}
+
+
+def now_sender(url: str, token: str, timeout: float = NOW_TIMEOUT_S) -> Callable:
+    """3.387: POST one snapshot to the walks API's /metrics/hw-now. Raises on
+    any failure; the caller drops it."""
+    def send(body: dict) -> None:
+        data = json.dumps(body, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, method="POST", headers={
+            "content-type": "application/json", "x-rover-token": token})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp.read()
+    return send
+
+
+class NowPoster:
+    """3.387: the newest row, every `every` seconds, one try each. `offer`
+    is the row writer's only call and never blocks; `tick` runs on its own
+    thread, so a slow or hung post delays only the next snapshot. The first
+    post goes a full period after the first row, the next a full period
+    after each attempt, sent or not: a failed snapshot is dropped, never
+    queued, because a stale one is of no use."""
+
+    def __init__(self, send: Callable, every: float = NOW_EVERY_S,
+                 clock: Callable[[], float] = time.monotonic, log: Optional[Callable] = None):
+        self.send, self.every, self.clock = send, every, clock
+        self.log = log or (lambda msg: print(msg, file=sys.stderr, flush=True))
+        self._row: Optional[dict] = None
+        self._due: Optional[float] = None
+        self.sent = self.failed = 0
+
+    def offer(self, row: dict) -> None:
+        self._row = row                           # one reference: atomic under the GIL
+        if self._due is None:
+            self._due = self.clock() + self.every
+
+    def tick(self) -> bool:
+        """Post if due; True when a post was attempted."""
+        row, due = self._row, self._due
+        if row is None or due is None or self.clock() < due:
+            return False
+        self._due = self.clock() + self.every
+        try:
+            self.send(snapshot(row))
+            self.sent += 1
+        except Exception as e:                    # noqa: BLE001 -- dropped; said now and then
+            self.failed += 1
+            if self.failed == 1 or self.failed % 120 == 0:
+                self.log(f"hw_metrics: snapshot not sent ({self.failed} so far): "
+                         f"{type(e).__name__}: {e}"[:300])
+        return True
+
+
+def now_url_for(rollup_url: str) -> str:
+    """The snapshot route beside the rollup route (`.../metrics/hw-rollups`),
+    so the installed unit needs no new flag."""
+    base = rollup_url.rstrip("/")
+    if not base.endswith("/hw-rollups"):
+        raise ValueError(f"not a /metrics/hw-rollups URL: {rollup_url}")
+    return base[:-len("/hw-rollups")] + "/hw-now"
+
+
 FILE_RE = re.compile(r"^hw-(\d{8})(?:-(\d+))?\.jsonl(\.gz)?$")
 
 
@@ -655,9 +738,14 @@ def main(argv=None) -> int:
     # so an older unit still starts; never read (3.380.H drops it from the unit).
     ap.add_argument("--rollup-secrets", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--count", type=int, default=0, help=argparse.SUPPRESS)
+    # 3.387: the live snapshot beside the rollups, to /metrics/hw-now.
+    ap.add_argument("--now-every", type=float, default=NOW_EVERY_S,
+                    help="seconds between live snapshots (3.387); 0 turns them off")
     a = ap.parse_args(argv)
     if not a.interval > 0 or not a.cap_mb > 0:
         ap.error("--interval and --cap-mb must be positive")
+    if a.now_every < 0:
+        ap.error("--now-every must be 0 or more")
 
     board = Board(a.root)
     sampler = Sampler(board, a.robot_url, a.brain_url, read_secret(a.secrets))
@@ -683,10 +771,16 @@ def main(argv=None) -> int:
         except Exception as e:                    # noqa: BLE001 -- rows matter more than marks
             print(f"hw_metrics: rollups off: {e}", file=sys.stderr, flush=True)
     send = None
+    poster = None
     if a.rollup_url:
         token = read_secret(a.rover_token, "ROVER_TOKEN")
         if token:
             send = rollup_sender(a.rollup_url, token)
+            if a.now_every > 0:
+                try:
+                    poster = NowPoster(now_sender(now_url_for(a.rollup_url), token), a.now_every)
+                except ValueError as e:           # an odd URL: rollups still go
+                    print(f"hw_metrics: no live snapshot: {e}", file=sys.stderr, flush=True)
         else:
             print(f"hw_metrics: no ROVER_TOKEN in {a.rover_token}: rollups stay in the outbox"
                   " (tools/fleet/fleet.py enrol)", file=sys.stderr, flush=True)
@@ -698,6 +792,8 @@ def main(argv=None) -> int:
 
     def sample() -> dict:
         row = sampler.row()
+        if poster is not None:
+            poster.offer(row)
         if rollups is not None:
             try:
                 rollups.add(row)
@@ -722,6 +818,22 @@ def main(argv=None) -> int:
     if send is not None:
         shipper = threading.Thread(target=ship, name="hw-metrics-outbox", daemon=True)
         shipper.start()
+
+    def post_now() -> None:
+        """3.387: its own thread, apart from the outbox: a hung snapshot post
+        never holds up a rollup, and a slow rollup never a snapshot."""
+        while not stop["now"]:
+            try:
+                poster.tick()
+            except Exception as e:                # noqa: BLE001 -- tick catches the send's own
+                print(f"hw_metrics: snapshot tick failed: {e}", file=sys.stderr, flush=True)
+            for _ in range(10):
+                if stop["now"]:
+                    return
+                time.sleep(0.1)
+
+    if poster is not None:
+        threading.Thread(target=post_now, name="hw-metrics-now", daemon=True).start()
 
     write(lambda: start_row(board, checkout))
     for baseline in (board.cpu, board.procs):     # the first deltas' baselines
