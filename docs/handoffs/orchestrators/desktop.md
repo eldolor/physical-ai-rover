@@ -4,9 +4,9 @@ kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 1 (the user approved going ahead, 2026-12-20)
-running: 3.380.E items 2-5 (local_56af014d)
+running: none (3.380.E A and B parked until the user is at the desktop, 70aca4f7d)
 paused: no
-updated: 2026-12-20 17:35
+updated: 2026-12-21 02:00
 ---
 
 # desktop
