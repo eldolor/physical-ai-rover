@@ -2464,6 +2464,7 @@ import { createReading, readingView } from "./js/reading.js";
     geometry: null,                   // { r, track } from the robot's GET /wheels
     enabled: false, lastPostAt: 0, moveTimer: null,
     idle: true,                       // in the deadzone: posts nothing
+    pin: null,                        // where the pad was pressed, until release (3.398.B)
     standIn: null, standInFor: null,  // 3.398.B: why the buttons stand in, and at which robot
     askedAt: -Infinity,
   };
@@ -2505,7 +2506,39 @@ import { createReading, readingView } from "./js/reading.js";
     joy.x = 0; joy.y = 0; joy.idle = true;
     if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
     joyDrawKnob();
+    if (joy.pin) { joy.pin = null; setTimeout(relayoutCanvases, 0); }     // what waited for the release
   }
+
+  // ---------- 3.398.B: a held pad stays under the finger ----------
+  // The command is the finger's place on the pad, so a pad that moved (a
+  // banner coming up, the page scrolled) made the next pixel another command:
+  // half a turn became full forward. From press to release the view takes up
+  // what changes above it (sizeFpvCanvas()), and a transform the rest.
+  function pinPad() {
+    const pad = joy.el.getBoundingClientRect();
+    const top = document.getElementById("drive-controls").getBoundingClientRect().top;
+    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W };
+  }
+  function padMoved() {
+    const pad = joy.el.getBoundingClientRect();
+    return { x: joy.pin.left - pad.left, y: joy.pin.top - pad.top };
+  }
+  function keepPadStill() {
+    if (!joy.pin) return;
+    const off = padMoved();
+    if (Math.abs(off.x) > 0.01 || Math.abs(off.y) > 0.01) relayoutCanvases();
+  }
+  // The last step of a layout: what the view could not take up.
+  function shiftPad() {
+    const style = document.getElementById("drive-controls").style;
+    style.transform = "";
+    if (!joy.pin) return;
+    const off = padMoved();
+    if (Math.abs(off.x) > 0.01 || Math.abs(off.y) > 0.01) {
+      style.transform = "translate(" + off.x + "px," + off.y + "px)";
+    }
+  }
+  window.addEventListener("scroll", keepPadStill, { passive: true });
 
   function joyBegin() {
     hold.driving = true;
@@ -2527,6 +2560,7 @@ import { createReading, readingView } from "./js/reading.js";
   }
 
   function joyMove(e) {
+    keepPadStill();                   // before it is measured: the observer runs once a frame
     const rect = joy.el.getBoundingClientRect();
     const radius = rect.width / 2;
     let x = (e.clientX - (rect.left + radius)) / radius;
@@ -2574,6 +2608,7 @@ import { createReading, readingView } from "./js/reading.js";
     hold.action = JOYSTICK;
     hold.btn = joy.el;
     hold.pointerId = e.pointerId;
+    pinPad();
     joyMove(e);
   }
 
@@ -3263,6 +3298,7 @@ import { createReading, readingView } from "./js/reading.js";
   // their own column, pinned above that row).
   const STOP_BAR_ROW = 68, VIEW_GAP = 26;     // VIEW_GAP: the depth strip and the space around it
   const VIEW_FULL_H = 125, VIEW_MIN_H = 90;   // below MIN the picture folds away
+  const STRIP_ROW = 14;                       // the depth strip under the picture
   const STAGE_GAP = 8;                        // .drive-stage's gap, none under a folded view
   const VIEW_SLACK = 120;                     // spare height given to the view, so the controls keep their place
   function fpvHeightLeft() {
@@ -3270,6 +3306,9 @@ import { createReading, readingView } from "./js/reading.js";
     const controls = document.getElementById("drive-controls");
     const tabs = document.querySelector(".tab-bar").getBoundingClientRect().top;
     const beside = getComputedStyle(controls).position === "fixed";
+    if (joy.pin && !beside) {          // down to where the pad is held
+      return joy.pin.pageTop - (stage.getBoundingClientRect().top + window.scrollY) - STRIP_ROW - STAGE_GAP;
+    }
     return tabs - STOP_BAR_ROW - VIEW_GAP - (stage.getBoundingClientRect().top + window.scrollY)
       - (beside ? 0 : controls.offsetHeight);
   }
@@ -3282,22 +3321,25 @@ import { createReading, readingView } from "./js/reading.js";
     const view = document.querySelector(".drive-view"), body = document.body.classList;
     const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
+    const held = !!joy.pin && getComputedStyle(document.getElementById("drive-controls")).position !== "fixed";
     body.remove("drive-tight", "drive-tighter");
     let room = fpvHeightLeft();
     if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
     if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
     const folded = room < VIEW_MIN_H;
     view.classList.toggle("folded", folded);
-    const next = folded ? FPV_W : Math.min(480, Math.floor(avail), Math.floor(room / FPV_ASPECT));
+    const next = folded ? FPV_W : Math.min(480, Math.floor(avail), Math.floor(room / FPV_ASPECT),
+                                               held ? joy.pin.viewW : Infinity);
     const spare = room - (folded ? 0 : next * FPV_ASPECT);
     // Exactly the height left, so the controls end at the STOP bar's row
     // whatever is above: a banner that comes up mid-hold does not move them.
-    const all = room + VIEW_GAP - (folded ? 0 : STAGE_GAP);
-    const fills = all > 0 && spare <= VIEW_SLACK;
+    const all = room + (held ? STRIP_ROW + STAGE_GAP : VIEW_GAP) - (folded ? 0 : STAGE_GAP);
+    const fills = all > 0 && (held || spare <= VIEW_SLACK);
     view.style.minHeight = fills ? all + "px" : "";
     // Then the next thing down is the look buttons, and a held one brings the
     // STOP bar up: over them, it would end the hold. Its row stays empty.
     document.getElementById("drive-stage").classList.toggle("fills", fills || folded);
+    shiftPad();
     if (next === FPV_W && fpvCanvas.width) return false;
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);

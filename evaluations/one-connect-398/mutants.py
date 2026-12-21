@@ -55,6 +55,7 @@ MUTANTS = {
                              D, "late_pose"),
     "b2-look-buttons-under-the-bar": (CSS, ".drive-stage.fills { margin-bottom: 68px; }", "", D, "covers and size2"),
     "b2-a-reconnect-waits": (APP, "return connectGen + \"|\" +", "return state.serverUrl + \"|\" +", D, "a_reconnect"),
+    "b2-a-held-pad-moves": (APP, "    pinPad();\n", "", D, "no_new_command"),
     "b2-inset-outlives-the-robot": (APP, 'document.getElementById("map-inset").hidden = true;', "", D, "inset_goes"),
     "b2-no-heading-is-east": (APP, "if (Number.isFinite(pose.heading_deg)) {", "if (true) {", D, "no_heading"),
     "b2-any-port-is-nearby": (APP, 'el.value = (isNearbyHost(v) ?', 'el.value = (/:\\d+$/.test(v) || isNearbyHost(v) ?',

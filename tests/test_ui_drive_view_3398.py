@@ -473,6 +473,59 @@ def test_a_banner_mid_hold_moves_nothing_under_the_finger(drive, size):
     assert page.evaluate(COVERED, [list(CONTROLS["pad"]), True]) == []
 
 
+# ---- 19: a still finger never gains speed ----
+
+@pytest.mark.parametrize("size", [(430, 932), LANDSCAPE])
+@pytest.mark.parametrize("change", ["banners", "scroll"])
+def test_a_layout_change_mid_hold_is_no_new_command(drive, size, change):
+    page, robot, url = drive(size)
+    posts = []
+    page.on("request", lambda r: posts.append(r.post_data_json)
+            if r.method == "POST" and r.url.endswith("/wheels") else None)
+
+    def command():
+        page.wait_for_timeout(700)                   # the newest is posted every 250 ms
+        return posts[-1]["left_rad_s"], posts[-1]["right_rad_s"]
+
+    def apart(a, b):
+        return max(abs(x - y) for x, y in zip(a, b))
+    b = page.evaluate(BOX, PAD)
+    x, y = b["left"] + b["w"] / 2 - 50, b["top"] + b["h"] / 2          # half a left turn
+    page.mouse.move(x + 50, y)
+    page.mouse.down()
+    page.mouse.move(x, y, steps=3)
+    assert _until_moving(url)
+    first = command()
+    page.mouse.move(x, y - 1)
+    second = command()
+    pixel = apart(first, second)
+    assert pixel > 0
+    pad, knob = page.evaluate(BOX, PAD), page.evaluate(BOX, "#joystick-knob")
+    if change == "banners":
+        _banners(page, robot, True, True)
+    else:
+        page.evaluate("() => window.scrollTo(0, 60)")
+        page.wait_for_timeout(200)
+        assert page.evaluate("() => window.scrollY") > 30
+    assert apart(command(), second) < 1e-9, "a still finger's command changed"
+    page.mouse.move(x, y - 2)
+    third = command()
+    assert _moving(url), "the hold had ended"
+    assert apart(second, third) <= pixel * 1.05, (second, third, "a pixel is", pixel)
+    now, dot = page.evaluate(BOX, PAD), page.evaluate(BOX, "#joystick-knob")
+    assert max(abs(now[k] - pad[k]) for k in pad) <= 1, (pad, now)
+    assert max(abs(dot[k] - knob[k]) for k in knob) <= 2, (knob, dot)
+    page.mouse.up()
+    assert _until_zero(url, time.monotonic(), page=page) < 1.5
+    page.wait_for_timeout(300)
+    assert page.evaluate("() => document.getElementById('drive-controls').style.transform") == ""
+    assert page.evaluate(COVERED, [list(CONTROLS["pad"]), True]) == []
+    # Settled: what a page opened with these banners has.
+    settled = page.evaluate(BOX, PAD)
+    page.evaluate("() => window.dispatchEvent(new Event('resize'))")
+    assert page.evaluate(BOX, PAD) == settled
+
+
 # ---- 13-16: the reads behind the view ----
 
 # window.__net.late[path] = ms: asked at once, answered that much later.
