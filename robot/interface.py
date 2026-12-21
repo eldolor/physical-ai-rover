@@ -303,7 +303,8 @@ VERB_START_STALL_S = 1.5
 # the robot still moved (3.88 A's live run 2: a creep FORWARD under
 # `drive: ros`, slowed to half by nav2's collision_monitor near the wall,
 # answered at 10.4 s). 7 s leaves the settle, the reply and 2 s spare.
-# Sim-time verbs never reach it.
+# The mock's sim-time verbs never reach it; a `sim_stall_windows` plan
+# (3.402.B, the MuJoCo body) is held to it on simulated time.
 VERB_MAX_S = 7.0
 # A fixed tag in the reason marks the cap's cut, whatever VERB_MAX_S a robot
 # server of another version runs at (the brain matches the tag, not the number).
@@ -312,10 +313,10 @@ VERB_MAX_REASON = f"cut at {VERB_MAX_S:g}s {VERB_MAX_TAG}"
 _VERB_STALL_M = 0.001          # progress that resets the window: 1 mm ...
 _VERB_STALL_DEG = 0.125        # ... or 0.125 degrees (ros_drive's tolerance / 4)
 _VERB_DONE_M = 1e-7
+_VERB_DONE_DEG = 1e-5
 # 3.402.B: a sim-window plan ends on simulated time; this only stops a body
 # whose advance() never moves its clock from looping for ever.
 _SIM_WINDOW_PERIODS_MAX = 1_000_000
-_VERB_DONE_DEG = 1e-5
 
 Limit = Callable[[float], Tuple[float, Optional[str]]]
 

@@ -400,10 +400,6 @@ def test_b1_not_met_numbers_recorded(recorded_gains):
     assert bot.get_odometry()["distance_m"] == pytest.approx(0.0019, abs=0.001)
 
 
-B3_RECORDED = {"starter_house": 0.9632, "scaled_house": 0.9220}   # home 0.8265, complex 0.8519
-
-
-
 def test_the_default_body_turns_in_place_at_the_firmware_gains():
     """3.402: at kp 20 the board PID's first step sits under THRESHOLD_PWM,
     so the verb's plan asks for the stall windows on simulated time
@@ -422,6 +418,10 @@ def test_the_default_body_turns_in_place_at_the_firmware_gains():
     bot = MujocoRobot(build_starter_world())
     assert bot.turn_left(90).get("stopped_short") is None
     assert bot.get_odometry()["distance_m"] == pytest.approx(0.0013, abs=0.001)
+
+
+B3_RECORDED = {"starter_house": 0.9632, "scaled_house": 0.9220}   # home 0.8265, complex 0.8519
+
 
 @pytest.mark.parametrize("house", sorted(B3_RECORDED))
 def test_b3_scan_agreement_recorded(house, recorded_gains):
