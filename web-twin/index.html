@@ -227,7 +227,9 @@
       <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Remote brain &middot; runs on the robot</span></div>
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
-      <div class="mission-card op-only" id="mission-card" data-state="none" hidden></div>
+      <!-- 3.399.B: it never says Ready while Start is off. The reason is said
+           here, with the one button that fixes it where there is one. -->
+      <div class="mission-card op-only" id="mission-card" data-state="none" hidden><span id="mission-card-text"></span><button class="ghost mission-card-fix" id="btn-card-fix" type="button" hidden></button></div>
       <!-- 3.366.D: the robot's hardware and software metrics, now and their
            low-to-high span this mission or survey and today (GET /brain/metrics,
            written by picar-metrics on the board). Engineer mode only. -->

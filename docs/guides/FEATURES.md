@@ -410,7 +410,9 @@ never look like arrival).
   words ("Looked in: hall, kitchen. 42 m² mapped.", an arrival not
   confirmed, no answer this time), the pan readout is hidden, and the
   action badge and the screen-reader announcement say the move in words
-  ("Turn right", "Found it").
+  ("Turn right", "Found it"). The badge and Guide me's caption are light
+  ink on a near-opaque dark pill in both themes (3.399.B): at least 4.5:1
+  over a black and over a white scene.
 - **No audio/haptic cues in this mode** -- they encode `proximity`, a
   field `/navigate` doesn't return.
 - **No auto-pause on a single arrival tick** -- Robot view pauses only
@@ -695,7 +697,21 @@ Until 3.132 Stage 3 these were one tab, Sim. **Home** holds the Remote
 brain panel below (Find or Survey, Start or Stop) and, in operator mode,
 **the mission card**: one sentence naming the mission's state, target and
 progress ("Searching for the red backpack -- 2 rooms looked at so far.",
-"Found the red backpack."), coloured by 3.70 E6's ending styles. Under it,
+"Found the red backpack."), coloured by 3.70 E6's ending styles. **It never
+says Ready while Start is off (3.399.B):** when something stops a start it
+says what, in this order, with an orange edge: the robot was shut down from
+this page ("Switch the Rover back on to search again"); the robot or the
+autopilot did not accept the access code; the robot or the autopilot cannot
+be reached; no autopilot is connected; a survey on a robot whose navigation
+isn't running (its `GET /world/goal` answers 501). For a code or an
+unreachable half it has one button, **Open Settings**. An unreachable robot
+turns Start off too, since this phone's STOP could not reach it. While it
+connects it says "Connecting...". The line under Start that said the same
+is Engineer mode's now. In standard mode a server's or the browser's own
+error words ("Failed to fetch", a header name, a route, an environment
+variable) are put in plain words by `strings.js`'s `plain()` ("no answer
+came back", "the access code was refused", "the robot's navigation isn't
+running"); Engineer mode shows them as they came. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was

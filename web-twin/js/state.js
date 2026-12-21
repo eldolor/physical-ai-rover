@@ -39,6 +39,8 @@ export const state = {
   watchdogTimeoutS: null,
   firstRun: false,       // 3.132 Stage 3B: the first-run card is up
   brainRefused: false,   // 3.398: the autopilot answered and refused the code
+  robotRefused: false,   // 3.399.B: the robot answered and refused the code
+  surveyCannot: null,    // 3.399.B: true once GET /world/goal answered 501; null unknown
   guidanceMode: "robot", // "guide" -> /guidance (steer a person); "robot" -> /navigate (what would the robot do)
   guidanceRunning: false, guidanceStarting: false, guidanceTimerId: null, guidanceTarget: null,
   guidanceInFlight: 0, guidanceSeq: 0, guidanceLastRenderedSeq: 0,

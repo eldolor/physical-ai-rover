@@ -135,7 +135,9 @@ def test_a_first_visit_to_a_robot_with_no_code_needs_no_tap(browser, twin_server
     page.wait_for_function(CONNECTED, timeout=10000)
     sync_api.expect(page.locator("#first-run")).to_be_hidden(timeout=10000)
     sync_api.expect(page.locator("#btn-brain-mission")).to_be_visible()
-    sync_api.expect(page.locator("#brain-connect-hint")).to_be_visible()
+    # 3.399.B: Home's card says it, with its fix (the line under Start is Engineer mode's).
+    sync_api.expect(page.locator("#mission-card")).to_contain_text("autopilot")
+    sync_api.expect(page.locator("#btn-card-fix")).to_be_visible()
     assert not errors, errors
     context.close()
 

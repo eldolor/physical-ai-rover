@@ -77,12 +77,15 @@ import { createReading, readingView } from "./js/reading.js";
   const strings = window.twinStrings || {
     t: function (key) { return key; }, has: function () { return false; },
     engineer: function () { return document.body.classList.contains("debug-readouts"); },
+    plain: function (text) { return text; },
   };
   if (!window.twinStrings) {
     pushDebugLog({type: "error", message: "strings.js did not load; the page shows its keys"});
   }
   const t = strings.t;
   const engineerMode = strings.engineer;
+  // 3.399.B: a server's or the browser's own words, plain for a person.
+  const plain = strings.plain;
   // A verb in words: "turn left" for a person, LEFT in Engineer mode.
   function actionWords(action) {
     return strings.has("action." + action) ? t("action." + action) : action;
@@ -3037,6 +3040,9 @@ import { createReading, readingView } from "./js/reading.js";
       const frame = await fetchFrame();
       if (gen !== connectGen) return;
       state.connected = true;
+      state.robotRefused = false;        // 3.399.B
+      surveyAsked = null;                // 3.399.B: this robot may survey now
+      state.surveyCannot = null;
       state.robotQuiet = false;          // 3.232: it just answered
       state.robotMisses = 0;
       state.robotHeardAt = Date.now();
@@ -3052,6 +3058,7 @@ import { createReading, readingView } from "./js/reading.js";
     } catch (e) {
       if (gen !== connectGen) return;
       state.connected = false;
+      state.robotRefused = e.status === 401;    // 3.399.B: the card says which
       setControlsEnabled(false);
       const failure = connectFailure(url, e, silent);
       setVoicedConnStatus(statusEl, function () {
@@ -3067,6 +3074,7 @@ import { createReading, readingView } from "./js/reading.js";
         state.connecting = false;
         setButtonBusy(btn, false);
         renderHeaderConnStatus();
+        renderStartState();              // 3.399.B
       }
     }
   }
@@ -3696,6 +3704,7 @@ import { createReading, readingView } from "./js/reading.js";
   function shutdownSave(s) {
     state.shutdown = s;
     prefSet(PREF.shutdown, s ? JSON.stringify(s) : "");
+    renderStartState();                  // 3.399.B: a shut-down robot takes no Start
   }
 
   function shutdownCurrent() {
@@ -4251,6 +4260,7 @@ import { createReading, readingView } from "./js/reading.js";
       setConnStatus(el, "ok", "Connected", state.serverUrl);
     }
     renderHeaderConnStatus();
+    renderStartState();                  // 3.399.B: quiet, or shut down
   }
 
   // No reading: the robot is off, out of reach, or answered something else
@@ -4603,7 +4613,7 @@ import { createReading, readingView } from "./js/reading.js";
       showDrop = renderFindReading(el, findReader.reading, t, escapeHtml, engineerMode(), findRoomUsed());
     }
     drop.style.display = showDrop ? "" : "none";
-    btn.disabled = !state.brainConnected
+    btn.disabled = !state.brainConnected || startBlocked()     // 3.399.B
       || (shown && !findStarting && !findFields());
     renderLastSeen();
   }
@@ -5400,25 +5410,105 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // ---------- 3.399.B: why Start is off, in one place ----------
+  // The card and Start both read this, so the card never says Ready while
+  // Start is off. Null: nothing stops a start. `fix`: Settings can mend it.
+  // A running mission is never blocked here: its button is Stop. An
+  // unreachable robot blocks too: this phone's STOP could not reach it.
+  function startBlock() {
+    if (shutdownCurrent()) return { key: "card.shutDown" };
+    if (state.serverUrl) {
+      if (state.robotRefused) return { key: "card.robotCode", fix: true };
+      const heard = state.connected && !state.robotQuiet;
+      if (!heard && state.connecting) return { key: "card.connecting" };
+      if (!heard) return { key: "card.robotUnreachable", fix: true };
+    }
+    if (state.brainRefused) return { key: "card.brainCode", fix: true };
+    if (!state.brainConnected) {
+      if (state.brainConnecting) return { key: "card.connecting" };
+      return { key: state.brainUrl ? "card.brainUnreachable" : "card.brainNone", fix: true };
+    }
+    if (state.brainJob === "survey" && state.surveyCannot) return { key: "card.noSurvey" };
+    return null;
+  }
+  function startBlocked() { return !state.brainMissionRunning && !!startBlock(); }
+
+  // The line under Start: Engineer mode's (3.399.B), where the card is
+  // standard mode's. Say WHY Start is greyed. A configured brain that stopped
+  // answering is a different state from no brain at all, and the page retries
+  // the first on its own -- see startBrainLiveness().
+  function renderConnectHint() {
+    const hint = document.getElementById("brain-connect-hint");
+    if (!hint) return;
+    const block = !state.brainConnected || state.brainMissionRunning ? null : startBlock();
+    hint.style.display = engineerMode() && (!state.brainConnected || block) ? "" : "none";
+    hint.textContent = block ? t(block.key)
+      : state.brainRefused ? t("hint.brainCode")
+      : state.brainUrl ? t("hint.brainUnreachable", {host: fieldHost("cfg-brain-url")})
+      : t("hint.brainNone");
+  }
+
+  // The card and Start, after anything startBlock() reads changed. Not before
+  // the page's first updateBrainControls(): the functions it calls are not all
+  // set up until then.
+  var startStateReady = false;
+  function renderStartState() {
+    if (!startStateReady) return;
+    renderMissionCard();
+    renderConnectHint();
+    renderFindBox();
+    renderBrainJob();
+  }
+
+  // 3.399.B: whether this robot can survey, asked as findPolicy() asks: only
+  // a 501 on GET /world/goal (its "this world takes no goals") says no. Once
+  // per robot connection; a failed ask is asked again on the next look.
+  var surveyAsked = null;
+  async function probeSurvey() {
+    const url = state.serverUrl;
+    if (!url || !state.connected || surveyAsked === url) return;
+    surveyAsked = url;
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, 2000);   // FIND_PROBE_MS's wait
+    let cannot = null;
+    try {
+      const res = await fetch(url + "/world/goal", { headers: authHeaders(), signal: ctl.signal });
+      cannot = res.status === 501;
+    } catch (e) {
+      if (surveyAsked === url) surveyAsked = null;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (state.serverUrl !== url || cannot === null) return;
+    state.surveyCannot = cannot;
+    renderStartState();
+  }
+
   function renderMissionCard() {
     const el = document.getElementById("mission-card");
     if (!el) return;
-    el.hidden = !state.brainConnected;
+    const block = state.brainMissionRunning ? null : startBlock();
+    el.hidden = !state.brainConnected && !block;
     renderSchedules();
     if (!state.brainConnected) {
       const note = document.getElementById("mission-local-down");   // 3.152
       if (note) note.hidden = true;
       renderReturn(null);              // 3.156.E: no stale trip home
       renderRoomPrior(null);           // 3.190.D
-      return;
+    } else {
+      renderDebrief(state.lastBrainStatus);   // 3.359
+      loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
+      loadSchedules(false);                // 3.163.B: at most every 20 s
     }
-    const card = missionCardText(state.lastBrainStatus);
-    renderDebrief(state.lastBrainStatus);   // 3.359
-    loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
-    loadSchedules(false);                // 3.163.B: at most every 20 s
+    if (el.hidden) return;
+    const card = block ? { text: t(block.key), kind: "blocked" } : missionCardText(state.lastBrainStatus);
     // Only on a change: the card is read on every poll.
-    if (el.textContent !== card.text) el.textContent = card.text;
+    const words = document.getElementById("mission-card-text");
+    if (words.textContent !== card.text) words.textContent = card.text;
     el.dataset.state = card.kind;
+    const fix = document.getElementById("btn-card-fix");
+    fix.hidden = !(block && block.fix);
+    fix.textContent = fix.hidden ? "" : t("card.fix");
   }
 
   function renderBrainStatus(status) {
@@ -6365,7 +6455,6 @@ import { createReading, readingView } from "./js/reading.js";
 
   function updateBrainControls() {
     const btn = document.getElementById("btn-brain-mission");
-    const hint = document.getElementById("brain-connect-hint");
     btn.disabled = !state.brainConnected;   // and a find's reading: renderFindBox()
     btn.textContent = state.brainMissionRunning ? "Stop" : "Start";
     // Start is the panel's primary action; Stop is a stop. The default grey
@@ -6379,16 +6468,7 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById("brain-ask").disabled = state.brainMissionRunning;
     renderBrainJob();
     updateHouseButton();
-    if (hint) {
-      hint.style.display = state.brainConnected ? "none" : "";
-      // Say WHY Start is greyed. A configured brain that stopped answering
-      // is a different state from no brain at all, and the page now retries
-      // the first on its own -- see startBrainLiveness().
-      hint.textContent = state.brainRefused ? t("hint.brainCode")
-        : state.brainUrl
-        ? t("hint.brainUnreachable", {host: fieldHost("cfg-brain-url")})
-        : t("hint.brainNone");
-    }
+    renderConnectHint();
     renderBrainPolicyHint();
     updateBrainPickersRow();
     renderMissionCard();
@@ -6547,6 +6627,13 @@ import { createReading, readingView } from "./js/reading.js";
     const hint = document.getElementById("brain-job-hint");
     hint.style.display = survey ? "" : "none";
     if (!survey) return;
+    probeSurvey();                     // 3.399.B
+    if (state.surveyCannot) {
+      // Standard mode's card says it; Engineer mode reads why here.
+      hint.style.display = engineerMode() ? "" : "none";
+      hint.innerHTML = t("hint.noSurvey");
+      return;
+    }
     const cap = state.brainLabelCap ? "at most <b>" + state.brainLabelCap + "</b> a survey"
       : state.brainLabelCap === null ? "with no cap set on this brain"
       : "up to the brain's own cap";
@@ -6588,6 +6675,9 @@ import { createReading, readingView } from "./js/reading.js";
   // control the operator cannot find is the same as no control, so this jumps
   // there rather than duplicating the selects in a second tab where the two
   // copies could disagree about what is selected.
+  // 3.399.B: the card's one fix, where Settings can mend what stops Start.
+  document.getElementById("btn-card-fix").onclick = function () { switchTab("settings"); };
+
   document.getElementById("btn-brain-pickers").onclick = function () {
     switchTab("record");
     const row = document.getElementById("navigate-model-row");
@@ -10319,6 +10409,7 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.364: the dropdown shows the policy a Find will run, saved or default
   // (its first option is not the default).
   brainPolicyEl.value = state.brainPolicy;
+  startStateReady = true;               // 3.399.B
   updateBrainControls();
   const recordToggleEl = document.getElementById("cfg-record-walk");
   state.recordWalk = prefGet(PREF.recordWalk) === "1";

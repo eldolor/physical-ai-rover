@@ -889,8 +889,12 @@ body.debug-readouts #guide-pan-readout { display: inline; }
     top: min(max(18%, calc(260px + env(safe-area-inset-top))), calc(50% - 100px));
   }
 }
-.robot-action-verb { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1.1; }
-.robot-action-target { font-size: 12px; color: var(--text-dim); }
+/* 3.399.B: the light ink of the camera view in both themes. `color` is
+   inherited as the body's computed value, so without its own the verb was the
+   light theme's near-black on dark glass (1.1:1 over a dark scene). */
+.robot-action-badge { background: var(--media-glass-text); }
+.robot-action-verb { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1.1; color: var(--media-ink-solid); }
+.robot-action-target { font-size: 12px; color: var(--media-ink-soft); }
 .robot-action-badge[data-action="FORWARD"] .robot-action-verb { color: var(--accent-safe); }
 .robot-action-badge[data-action="STOP"] .robot-action-verb { color: var(--accent-alert); }
 .robot-action-badge[data-action="REACHED"] .robot-action-verb { color: var(--accent-primary); }
@@ -915,7 +919,8 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 
 .guide-caption {
   display: flex; align-items: center; gap: 6px;
-  font-family: var(--sans); font-size: var(--fs-body); font-weight: 600; color: var(--text);
+  font-family: var(--sans); font-size: var(--fs-body); font-weight: 600; color: var(--media-ink-solid);
+  background: var(--media-glass-text);   /* 3.399.B: over a white scene too */
   padding: 6px 14px; border-radius: 999px;
   max-width: 90%;
 }
@@ -1287,6 +1292,10 @@ body.stop-bar-on .toast-stack { bottom: calc(160px + env(safe-area-inset-bottom)
 .mission-card[data-state="running"] { border-color: var(--accent-primary); }
 .mission-card[data-state="found"] { border-color: var(--accent-safe); }
 .mission-card[data-state="warn"] { border-color: var(--accent-warn); }
+/* 3.399.B: Start is off, and why; its one fix below the words. */
+.mission-card[data-state="blocked"] { border-color: var(--accent-alert); }
+.mission-card-fix { display: block; width: 100%; margin-top: 10px; min-height: var(--target); }
+.mission-card-fix[hidden] { display: none; }
 #brain-report-row[hidden] { display: none; }
 /* 3.156.E (D6): the trip home, one line under the card. */
 .mission-return {

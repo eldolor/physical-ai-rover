@@ -456,6 +456,20 @@
     "svc.and": " and ",
     "word.target": "target",
     "card.ready": "Ready — name something and tap Start.",
+    "card.connecting": "Connecting…",
+    "card.robotCode": "The robot didn't accept the access code. Check it in Settings.",
+    "card.robotUnreachable": "Can't reach the robot. Check that it's on and on the same Wi-Fi as this phone.",
+    "card.brainCode": "The autopilot didn't accept the access code. Check it in Settings.",
+    "card.brainUnreachable": "Can't reach the autopilot. This page keeps trying, and Start comes back on its own.",
+    "card.brainNone": "No autopilot is connected. Connect one in Settings.",
+    "card.shutDown": "The robot was shut down from this page. Switch the Rover back on to search again; this page reconnects by itself.",
+    "card.noSurvey": "This robot can't survey yet. Its navigation isn't running.",
+    "card.fix": "Open Settings",
+    "plain.code": "the access code was refused",
+    "plain.noAnswer": "no answer came back",
+    "plain.slow": "it took too long to answer",
+    "plain.noNav": "the robot's navigation isn't running",
+    "plain.other": "something went wrong on the robot (Engineer mode in Settings shows the details)",
     "card.searching": "Searching for the {target}.",
     "card.searchingRoom": "Searching for the {target} — 1 room looked at so far.",
     "card.searchingRooms": "Searching for the {target} — {n} rooms looked at so far.",
@@ -514,6 +528,7 @@
     "hint.brainUnreachable": "Autopilot unreachable at {host} — retrying every few seconds. Start comes back on its own.",
     "hint.brainNone": "No autopilot connected — open Settings to connect one.",
     "hint.survey": "Drives everywhere it can reach and names the rooms as it goes, then stops.",
+    "hint.noSurvey": "This robot can't survey yet. Its navigation isn't running.",
     "rec.needsBrain": "Needs the autopilot connected — set it up in Settings.",
     "rec.recording": "Recording {name} — {n} frames saved{by}{failed}{lost}{orphaned}.",
     "rec.by": " by the autopilot",
@@ -809,6 +824,7 @@
     "hint.brainUnreachable": "Brain unreachable at {host} — retrying every few seconds. Start comes back on its own.",
     "hint.brainNone": "No brain service configured — open Settings to point this at one.",
     "hint.survey": "Drives to every reachable frontier with nav2 (<code>WORLD_MODE=ros</code>) and names rooms as it goes, then ends. In the simulator its floor plan names them, free. On the car each name will be a paid cloud call, {cap}.",
+    "hint.noSurvey": "Survey off: GET /world/goal answered 501, so this robot server's world takes no nav2 goals (run it with <code>WORLD_MODE=ros</code> and the ROS container up).",
     "rec.needsBrain": "Needs the brain service connected — set it up in Settings.",
     "rec.by": " by the brain",
     "rec.lost": ", {n} lost (the brain fell behind)",
@@ -855,6 +871,28 @@
     return !!(document.body && document.body.classList.contains("debug-readouts"));
   }
 
+  // 3.399.B: text a server or the browser wrote (an error's message), in
+  // plain words for a person; Engineer mode reads it as it came. Known
+  // causes get their own words; anything else that looks like a header, a
+  // route, a variable, a file or a status code gets one plain line. Plain
+  // text, such as a battery reason, passes through.
+  var PLAIN = [
+    [/x-app-secret|\b401\b|unauthori[sz]ed|invalid (?:or missing )?secret/i, "plain.code"],
+    [/nav2|WORLD_MODE|cannot take goals|ROS container|\bslam\b/i, "plain.noNav"],
+    [/failed to fetch|load failed|networkerror|network request failed|connection refused|\b50[234]\b|bad gateway|service unavailable/i, "plain.noAnswer"],
+    [/abort|timed? ?out|deadline/i, "plain.slow"]
+  ];
+  var RAW = /\bx-[a-z]+-[a-z-]+|(?:^|[\s(`'"])\/[a-z][\w{}\/-]*|\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b|\b[\w.\/-]+\.(?:py|ya?ml|js|json|md|html)\b|\bHTTP\b|[{}\[\]]|\b(?:ROS|uvicorn|CORS|traceback|exception)\b/i;
+
+  function plain(text) {
+    if (text == null || engineer()) return text;
+    var s = String(text);
+    for (var i = 0; i < PLAIN.length; i++) {
+      if (PLAIN[i][0].test(s)) return TABLE.op[PLAIN[i][1]];
+    }
+    return RAW.test(s) ? TABLE.op["plain.other"] : s;
+  }
+
   function t(key, vars) {
     var voice = engineer() ? TABLE.eng : TABLE.op;
     var text = Object.prototype.hasOwnProperty.call(voice, key) ? voice[key] : TABLE.op[key];
@@ -864,7 +902,8 @@
     }
     return text.replace(/\{(\w+)\}/g, function (all, name) {
       if (!vars || vars[name] == null) return "";
-      return String(vars[name]);
+      // `why` is where a server's words arrive (3.399.B).
+      return String(name === "why" ? plain(vars[name]) : vars[name]);
     });
   }
 
@@ -874,5 +913,5 @@
     return Object.prototype.hasOwnProperty.call(TABLE.op, key);
   }
 
-  window.twinStrings = { t: t, has: has, engineer: engineer };
+  window.twinStrings = { t: t, has: has, engineer: engineer, plain: plain };
 })();

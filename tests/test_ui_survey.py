@@ -45,6 +45,13 @@ def survey_status(*, running=True, outcome="running", rooms=("kitchen", "hall"),
     }
 
 
+def takes_goals(page):
+    """3.399.B: the page asks the robot whether it can survey, and the plain
+    simulator's world answers no (501). These tests are of a robot that can."""
+    page.route("**/world/goal", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=_json({"goal": None})))
+
+
 def _start_capture(page, status):
     """Captures the start body; /mission/status answers `status` once a
     start has landed (the idle one before)."""
@@ -71,6 +78,7 @@ def test_the_survey_job_starts_a_target_less_explore_mission(browser, twin_serve
     page, errors = open_with_brain(browser, twin_server, health=HEALTH, status=survey_status(
         running=False, outcome=None, rooms=(), calls=0))
     started = _start_capture(page, survey_status())
+    takes_goals(page)
     page.select_option("#brain-job", "survey")
     # The find-only inputs are hidden: a survey has no target to type.
     sync_api.expect(page.locator("#brain-target")).to_be_hidden()
@@ -182,6 +190,7 @@ def test_a_brain_cannot_put_markup_in_the_survey_hint(browser, twin_server):
     page, errors = open_with_brain(
         browser, twin_server, status=survey_status(running=False, outcome=None, rooms=(), calls=0),
         health=dict(HEALTH, room_label_max_calls='<img src=x id="injected" onerror="window.__pwned=1">'))
+    takes_goals(page)
     page.select_option("#brain-job", "survey")
     sync_api.expect(page.locator("#brain-job-hint")).to_be_visible()
     page.wait_for_timeout(300)
