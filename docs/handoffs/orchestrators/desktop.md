@@ -4,9 +4,9 @@ kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 1 (the user approved going ahead, 2026-12-20)
-running: none (3.380.E A and B parked until the user is at the desktop, 70aca4f7d)
+running: 3.230.D-live (local_a0bcdea3)
 paused: no
-updated: 2026-12-21 02:00
+updated: 2026-12-21 13:50
 ---
 
 # desktop
@@ -15,7 +15,9 @@ updated: 2026-12-21 02:00
 
 The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 2026-12-14); 3.230.D-live, 3.377.A, 3.379.A and 3.378.A are parked until the replacement Rover arrives.
 
-3.380.E (the user, 2026-12-17): the skip fix is on dev (`000249e28`); `picar-backup` runs on JetPack 7.2.1 since 2026-12-18 11:52:29 UTC. Items 2-6 (criteria 6, 7, 16, the unsent files) are measured from that start; detail in HANDOFF-2026-12-18. Worker local_56af014d has the context.
+3.380.E, December 21: criteria 6, 7, 10 (isolation, on AWS) and 16 are recorded (`2f71718d9`), claim released. Open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's), a second real rover.
+
+3.230.D-live: unparked and started on the user's yes, 2026-12-21. 3.377.A, 3.378.A and 3.379.A stay parked.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
