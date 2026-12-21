@@ -252,7 +252,8 @@ def test_f2_a_start_right_after_the_dpad_waits_and_the_mission_runs(browser, liv
     page, errors = _open_live(browser, robot, brain)
     page.fill("#brain-target", "red backpack")
     page.click('.tab-btn[data-tab="drive"]')
-    page.wait_for_selector("#btn-forward:not([disabled])", timeout=5000)
+    # Behind the joystick in this view (3.398.B); pressed from the page's own time.
+    page.wait_for_selector("#btn-forward:not([disabled])", state="attached", timeout=5000)
     # FORWARD, then Home's Start 0.3 s after the press, in the page's own
     # time (two clicks from Playwright would take longer than that).
     said = page.evaluate("""async () => {
@@ -278,7 +279,8 @@ def test_f2_a_stop_while_start_waits_cancels_the_start(browser, live_stack):  # 
     robot, brain = live_stack
     page, errors = _open_live(browser, robot, brain)
     page.click('.tab-btn[data-tab="drive"]')
-    page.wait_for_selector("#btn-forward:not([disabled])", timeout=5000)
+    # Behind the joystick in this view (3.398.B); pressed from the page's own time.
+    page.wait_for_selector("#btn-forward:not([disabled])", state="attached", timeout=5000)
     page.evaluate("""async () => {
         document.getElementById('btn-forward').click();
         await new Promise(r => setTimeout(r, 200));
