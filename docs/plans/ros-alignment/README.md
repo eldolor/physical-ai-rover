@@ -399,6 +399,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
+| [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 <!-- /sections -->
 
 ## By category
@@ -759,6 +760,7 @@ board --category <name>` lists one category's open steps.
 | [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
 | [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
+| [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 
