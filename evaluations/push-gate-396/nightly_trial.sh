@@ -13,9 +13,9 @@ name=$1; commit=$2; shift 2
 real=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 sha=$(git rev-parse "$commit")
 T=/var/tmp/b/nt-$name; mkdir "$T"
-git init -q --bare -b dev "$T/origin.git"
-git push -q "$T/origin.git" "$sha:refs/heads/dev"
-git clone -q "$T/origin.git" "$T/main"
+git clone -q --bare --shared "$real/.git" "$T/origin.git"      # nothing is pushed anywhere
+git -C "$T/origin.git" update-ref refs/heads/dev "$sha"
+git clone -q -b dev "$T/origin.git" "$T/main"
 ln -s "$real/.venv" "$T/main/.venv"
 mkdir "$T/main/.git/plan-gate" "$T/logs"
 cp "$real/.git/plan-gate/timing-retries.log" "$T/main/.git/plan-gate/"
