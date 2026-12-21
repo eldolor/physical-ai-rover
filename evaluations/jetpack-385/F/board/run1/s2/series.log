@@ -1,0 +1,4 @@
+== series 2026-12-21T01:11:15-06:00 rev 77b42c0bb image vision-picar-ros:latest NV Power Mode: 15W house scaled_house firmware fork runs 1: -m tests.demo_nav_goals
+run 1 01:16:33 304 s rc=0: robot/safety.py refusals by reason {}
+== series end 2026-12-21T01:16:33-06:00
+== torn down 01:16:39; desktop active; stack active ngrok active vlm inactive

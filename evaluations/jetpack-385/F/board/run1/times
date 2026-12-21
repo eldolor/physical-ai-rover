@@ -1,0 +1,16 @@
+01:08:52 build vision-picar-ros:dev-77b42c0bbc09
+01:09:26 built 730911faec06 jazzy; :latest 730911faec06; humble-3.385 1b6eefda80e3
+01:11:04 s1 rc=0
+01:16:39 s2 rc=0
+MET    S1 33 passed, 0 failed, 0 skipped
+MET    S2 6 of 6 within 0.20 m
+MET    S2 closest at least 0.10 m
+MET    S2 at most 1 reversal per meter
+MET    S2 unreachable aborted within 60 s
+MET    S2 tap cancels within 1 s
+MET    s1: scaled_house, fork firmware
+MET    S3 s1: 0 late of 743
+MET    s2: scaled_house, fork firmware
+MET    S3 s2: 0 late of 5349
+goals [(0.086, 0.406), (0.086, 0.38), (0.091, 0.397), (0.105, 0.368), (0.088, 0.423), (0.101, 0.36)] nav {'applied': 2556, 'reversals': 9, 'metres': 20.807162799889795, 'monitor_stops': 0, 'monitor_slows': 4, 'since': 1797837256.4406545} unreachable {'state': 'aborted', 'seconds': 0.6, 'end_error_m': 2.255, 'min_clearance_m': 1.037, 'min_clearance_static_m': 1.037, 'min_clearance_mover_m': None, 'plan_points': 0, 'wheels_stopped': True} preempt {'tap_executed': True, 'seconds_from_tap_sent_to_canceled': 0.06, 'states_seen': {'active': 0.021, 'canceled': 0.06}}
+01:16:41 DONE: :latest 730911faec06; stack active, both /health ok; vlm inactive

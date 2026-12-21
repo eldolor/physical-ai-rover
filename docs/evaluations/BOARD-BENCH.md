@@ -314,6 +314,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-21, the board's `:latest` from Humble to Jazzy, JetPack 7.2.1, `77b42c0bb` (3.385.F; VALID; MET)
+
+`~/bench-385F/repo`, image `vision-picar-ros:latest` = `730911faec06`, `scaled_house`, fork firmware, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM off; 01:08 to 01:17 Central, one run of each check. Live chain: 33 passed, 0 late ticks of 743. R6: 6 of 6, end error 0.086 to 0.105 m, closest 0.36 m, 0.43 reversals per meter, unreachable aborted in 0.6 s, tap canceled in 0.06 s, 0 late ticks of 5,349. 0 OOM kills. `evaluations/jetpack-385/F/board/run1/`.
+
 ### 2026-12-20, `slam_toolbox` on a large map, Jazzy, JetPack 7.2.1, `b673f8f52` (3.385.G; run 1 VOID, run 2 VALID; MET)
 
 `~/bench-385EG2/repo` at `b673f8f52`, image `vision-picar-ros:plan-3.385-jazzy`, `complex_house`, fork firmware, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found. Run 1, 19:45 to 19:59 CST: VOID, one 843 s mission saved a 28.6 MB `graph.posegraph` against the 76 MB it takes to count, so no reload ran; 0 late ticks of 12,717, MemAvailable at least 5,685 MB. Run 2, 20:05 to 21:06 CST: one 3,526 s mission, 385 m, `graph.posegraph` 103.6 MB; 5 of 5 reloads `matched`, 2.98 to 3.12 s each, configure to activate 1.9 to 2.0 s, dock error 0.0 m (standing on the dock, no odometry drift), 0 late ticks of 54,512 in the mission (the reloads do not move), MemAvailable at least 5,644 MB, 0 OOM kills. No Humble run beside it. Records: `evaluations/jetpack-385/G/large-map/`; the maps stay on the board.

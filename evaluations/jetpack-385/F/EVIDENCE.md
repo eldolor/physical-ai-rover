@@ -35,6 +35,8 @@ Criterion 9 failed three times before it was met: the third series (14 UI tests,
 
 ## What each verdict would take
 
+Update, December 21, 2026: the user chose 7.2.1 with Jazzy, and the board's `:latest` is now the Jazzy image `730911faec06` (all bars met, `board/run1/`). Humble stays on the board as `:humble-3.385`. The rest of this section is as it was before the verdict.
+
 The board today runs JetPack 7.2.1, the brain at `5dc263141` (its checkout moved to `e07ab2151` at 15:05 on December 20, by 3.387.D's logger install, and loads at the next restart), and the Humble image as `:latest` (`1b6eefda80e3`). The Jazzy image `plan-3.385-jazzy` (`1a8fd4c62c9f`) is on the board, unused by the service.
 
 * Keep 7.2.1 on Humble: the board as it is now. The VLM stays off unless its memory is solved.
