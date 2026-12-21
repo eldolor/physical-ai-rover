@@ -311,6 +311,7 @@ section's own file has the numbers, failed criteria and review rounds.
   a token in `ui.css`. UI tests open in Engineer mode (`open_twin()`;
   operator tests pass `engineer=False`) and seed a saved robot unless
   `first_run=True`.
+* 3.398 (`dev` `87f4b6aac`, 2026-12-21; criteria 1-13 and 1-22 MET in the simulator, NOT deployed): Settings opens on one Connection panel (the robot's address, one access code, one Connect, a status line each for the robot and the autopilot), the first-run card is the same one step, and the autopilot and vision addresses, codes and health check sit in a closed Advanced disclosure (open in Engineer mode); codes are masked with a Show control. The Drive tab in operator view is joystick only, with the camera view, map and STOP on one phone screen; the buttons appear by themselves only under `drive: ros` or with no wheel geometry, with one line saying why, and Engineer mode keeps the switch, the buttons and the turn sizes. This changes 3.335.C's "buttons stay the default". Driving itself (posts, speeds, stops, arbitration, safety) is unchanged. Tests: `tests/test_ui_one_connect.py`, `tests/test_ui_drive_view_3398.py`.
 * 3.275 (the user, 2026-12-01): the Drive tab shows "What the robot read" under the camera: `GET /mission/reading?have=<picture_id>`
   on the brain (read-only, no movement path), one reading per decided step, its picture in the same answer as its
   words (`brain/reading.py`); a poll unanswered in 8 s clears the panel; stale after 10 s, and a repeated frame keeps its first age. Not shown: the robot server's
