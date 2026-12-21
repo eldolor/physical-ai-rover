@@ -538,7 +538,6 @@ board --category <name>` lists one category's open steps.
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 | [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
-| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
@@ -866,4 +865,5 @@ board --category <name>` lists one category's open steps.
 | [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 | [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
+| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 <!-- /categories -->
