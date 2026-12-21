@@ -711,7 +711,10 @@ def test_a_late_frame_is_not_a_second_sighting(drive):
     assert page.evaluate("() => document.getElementById('connection-status').classList.contains('is-ok')")
 
 
-def test_another_robots_late_pose_is_not_drawn(drive):
+@pytest.mark.parametrize("its_frame", ["answers", "is still out"])
+def test_another_robots_late_pose_is_not_drawn(drive, its_frame):
+    """With its first frame still out, the new robot has started no read of
+    its own to end the old one's."""
     page, _, url = drive(engineer=True, control="buttons")
     other = url.replace("127.0.0.1", "localhost")
     page.route(other + "/world/pose", lambda r: r.fulfill(
@@ -721,8 +724,15 @@ def test_another_robots_late_pose_is_not_drawn(drive):
     page.click("#btn-left")
     page.wait_for_function("() => window.__net.out['/world/pose'] >= 1")
     page.evaluate(LATE, ["/world/pose", 0])
+    if its_frame == "is still out":
+        page.evaluate(LATE, ["/frame", None])
     page.evaluate("""u => { document.getElementById('cfg-server-url').value = u;
         document.getElementById('btn-connect').click(); }""", other)
+    if its_frame == "is still out":
+        page.wait_for_function("() => window.__net.out['/world/pose'] === 0", timeout=5000)
+        page.wait_for_timeout(500)
+        assert page.evaluate("async () => (await import('./js/state.js')).state.lastPose") is None
+        return
     page.wait_for_function("() => document.getElementById('map-inset').hidden", timeout=5000)
     page.wait_for_timeout(3000)
     assert page.locator("#map-inset").is_hidden(), "the other robot's place was drawn"

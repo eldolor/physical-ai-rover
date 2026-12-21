@@ -2286,7 +2286,9 @@ import { createReading, readingView } from "./js/reading.js";
     if (hold.action !== JOYSTICK) hold.swallowBtn = hold.btn;     // its click is no tap either
     holdEnd("turned");
   }
-  UPRIGHT.addEventListener("change", phoneTurned);
+  try {
+    UPRIGHT.addEventListener("change", phoneTurned);
+  } catch (e) { /* an old browser without addEventListener on MediaQueryList */ }
 
   // Ends a press, held or not. `why`: release, cancel, leave, hidden, blur,
   // pagehide, turned, stop, refused, failed, replaced, disconnected.

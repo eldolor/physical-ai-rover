@@ -98,6 +98,7 @@ def test_a_double_tap_sends_one_request(browser, twin_server):  # noqa: F811
 def test_a_confirmation_names_the_live_mission(browser, twin_server):  # noqa: F811
     page, errors, posts = _page(browser, twin_server)
     status = {"body": tiered_status(running=False)}
+    page.click("#connection-advanced > summary")      # 3.398
     _connect_brain(page, twin_server, status)
     status["body"] = tiered_status(running=True)
     page.click('.tab-btn[data-tab="home"]')
@@ -116,14 +117,23 @@ def test_a_confirmation_names_the_live_mission(browser, twin_server):  # noqa: F
 
 
 def test_a_mission_only_the_robot_knows_of_is_named_too(browser, twin_server):  # noqa: F811
-    """The brain is out of reach: `/health` still says a mission is live."""
+    """The brain is out of reach: `/health` still says a mission is live. The
+    page reads it by itself, so nobody has to open Advanced (3.398)."""
     page, errors, posts = _page(browser, twin_server)
     health = page.request.get(twin_server + "/health").json()
     health["watchdog"] = {"mission_live": True, "trip": None, "trip_after_s": 24.0, "last_fired": None}
-    page.route("**/health", lambda route: route.fulfill(
-        status=200, content_type="application/json", body=_json(health)))
-    page.click("#btn-health-check")
-    page.wait_for_timeout(2500)
+    reads = []
+
+    def live(route):
+        reads.append(route.request.url)
+        route.fulfill(status=200, content_type="application/json", body=_json(health))
+    page.route("**/health", live)
+    # Reads are one at a time, so a second one means the first was taken in.
+    until = time.monotonic() + 15
+    while reads.count(twin_server + "/health") < 2 and time.monotonic() < until:
+        page.wait_for_timeout(100)
+    assert reads.count(twin_server + "/health") >= 2, reads
+    assert not page.evaluate("() => document.getElementById('connection-advanced').open")
     page.click("#btn-shutdown")
     sync_api.expect(page.locator("#shutdown-confirm-text")).to_contain_text("search", timeout=3000)
     assert not errors, errors
