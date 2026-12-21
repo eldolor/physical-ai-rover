@@ -212,13 +212,29 @@ def _right_m(b):
     return w["right"]["position_rad"] * w["wheel_radius_m"], w["wheel_radius_m"]
 
 
-def _switched_at(board, line):
-    """Hand the board a command; when its setpoint changed, by the board's own
-    `setpoint_log`, stamped under `lock` right after the body was advanced to
-    the command. No wall clock outside the board enters the verdict."""
-    n = len(board.setpoint_history())
-    board._handle(line)
-    return board.setpoint_history()[n:][0][1]
+def _switched_at(board, b, line):
+    """Hand the board a command; the instant the body was advanced to before
+    its speed changed. That is the board's `_advanced_at` plus the handler's
+    own advance -- the very `now` the board used, not a second clock read."""
+    me = threading.current_thread()
+    got = []
+    real = b.inner.advance
+
+    def advance(dt):
+        if threading.current_thread() is me:
+            got.append(board._advanced_at + dt)     # read under `lock`, before it moves
+        real(dt)
+    b.inner.advance = advance
+    try:
+        board._handle(line)
+    finally:
+        b.inner.advance = real
+    if got:
+        return got[0]
+    with board.lock:
+        # No time had passed since the last advance; a board without the
+        # body's clock (before fix 2) is timed by the wall clock instead.
+        return getattr(board, "_advanced_at", time.monotonic())
 
 
 def _run(board, b, hold_s):
@@ -228,10 +244,10 @@ def _run(board, b, hold_s):
         x0, r = _right_m(b)
     v = V_RAD * r
     cmd = ('{"T":1,"L":%.4f,"R":%.4f}' % (-v, v)).encode()
-    t_start = _switched_at(board, cmd)
+    t_start = _switched_at(board, b, cmd)
     if hold_s:
         time.sleep(hold_s)
-    t_stop = _switched_at(board, b'{"T":1,"L":0,"R":0}')
+    t_stop = _switched_at(board, b, b'{"T":1,"L":0,"R":0}')
     time.sleep(0.03)                  # loops after the stop move nothing
     with board.lock:
         x1, _ = _right_m(b)
