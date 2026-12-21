@@ -158,8 +158,23 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
    buttons, a drag must not scroll, select or open a callout or a menu. */
 .drive-mode-row { display: flex; gap: 6px; margin-bottom: 8px; }
 .drive-mode-row button { flex: 1; }
-.joystick-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+/* 3.398.B: the view above, the controls under it; side by side in landscape. */
+.drive-stage { display: flex; flex-direction: column; gap: 8px; }
+.drive-view { min-width: 0; }
+.drive-view .fpv-wrap { margin-top: 0; }
+.drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
+.fpv-box { position: relative; }
+.map-inset { position: absolute; right: 6px; bottom: 6px; width: 96px; height: 72px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }
+.map-inset[hidden] { display: none; }
+.dpad-reason { margin: 0 0 6px; }
+.dpad-reason[hidden] { display: none; }
+.joystick-wrap { display: grid; grid-template-columns: 1fr 200px; grid-template-rows: 1fr auto auto 1fr;
+  gap: 0 12px; margin-bottom: 8px; }
 .joystick-wrap[hidden] { display: none; }
+.joystick-wrap .joystick { grid-column: 2; grid-row: 1 / -1; }
+.joystick-wrap #btn-joystick-stop { grid-column: 1; grid-row: 2; }
+.joystick-wrap #joystick-reason { grid-column: 1; grid-row: 3; margin-top: 8px; }
 .joystick { position: relative; width: 200px; height: 200px; border-radius: 50%;
   background: var(--surface-raised); border: 2px solid var(--border-strong);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -168,7 +183,7 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
   margin: -36px 0 0 -36px; border-radius: 50%; background: var(--surface-hover);
   border: 2px solid var(--border-strong); pointer-events: none; }
 .joystick.holding .joystick-knob { background: var(--accent-primary); border-color: var(--accent-primary); }
-#btn-joystick-stop { width: 200px; padding: 12px 0; }
+#btn-joystick-stop { width: 100%; min-height: 88px; padding: 12px 0; font-size: var(--fs-md); }
 body.drive-joystick .dpad, body.drive-joystick .turn-step-row { display: none; }
 
 #log, #brain-log {
@@ -1182,6 +1197,25 @@ header .header-text { min-width: 0; }
   .panel { padding: 16px; border-radius: 14px; margin-bottom: 12px; }
   header h1 { font-size: 24px; }
   .tab-btn { padding: 10px 4px 8px; }
+}
+
+/* ---------- 3.398.B: the Drive tab on one screen ---------- */
+/* The header is one row there, so the view gets the height: the theme
+   control stays on the other tabs. */
+body[data-tab="drive"] .theme-toggle { display: none; }
+body[data-tab="drive"] header { flex-wrap: nowrap; align-items: flex-start; }
+/* A phone on its side: the view beside the controls, a one-line header. */
+@media (max-height: 480px) and (orientation: landscape) {
+  body[data-tab="drive"] .wrap { max-width: 800px; padding-top: 8px; }
+  body[data-tab="drive"] header { margin-bottom: 6px; align-items: baseline; }
+  body[data-tab="drive"] header .header-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  body[data-tab="drive"] header h1 { display: none; }
+  /* The stage first: Engineer mode's switch goes under it. */
+  #tab-drive > .panel:first-child { padding-top: 8px; display: flex; flex-direction: column; }
+  .drive-stage { order: -1; }
+  .drive-stage { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .drive-view { flex: 1 1 0; }
+  .drive-controls { flex: 0 0 312px; }
 }
 
 /* ---------- 3.132 Stage 2A: Engineer mode ---------- */

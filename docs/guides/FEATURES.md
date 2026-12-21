@@ -23,7 +23,7 @@ what comes back.
 > history). Section 1's other detail is still as of `01054a0`.
 
 The app has four tabs (3.132 Stage 3): **Home** (Find or Survey, the
-mission card, results), **Drive** (camera, depth, map, D-pad), **Record**
+mission card, results), **Drive** (camera, depth, map, joystick), **Record**
 (Guide me, Robot view and recorded walks; it was the Guide tab) and
 **Settings** (it was the header's gear). Home and Drive are the old Sim
 tab's two halves; section 3 still describes them together. This doc covers
@@ -746,7 +746,20 @@ finished map at mission start; N1's discovered map replaced it.)
 
 ### Manual control
 
-- **D-pad** -- `POST /action` / `POST /stop`, each through `robot/safety.py`'s
+- **One screen** (3.398.B): the camera view, the depth strip, a small map
+  around the robot over the view's corner, the control and STOP all fit above
+  the tab bar on a phone, upright or on its side. The view takes the height
+  the controls leave; a battery or tilt banner shrinks it. The picture and
+  the map follow a held drive. The look, tilt and turn buttons, the log and
+  the full map are below.
+- **Joystick, or the buttons** (the user, 2026-12-21): the everyday view has
+  the joystick and no switch. The arrow buttons take its place by themselves
+  only where it cannot drive (a robot set up to drive through ROS, a body
+  with no wheels), with a line saying why, and never while a finger is on the
+  control. Losing the connection leaves the same control on screen, off.
+  Engineer mode has a Buttons / Joystick switch, remembered on the device, and
+  the turn sizes; an older saved choice does nothing outside it.
+- **D-pad** (the arrow buttons) -- `POST /action` / `POST /stop`, each through `robot/safety.py`'s
   collar on the server, so a person driving over Wi-Fi gets the same
   collision protection an AI decision does. Every command names its driver
   (`x-driver: twin-dpad`), and M4's authority order means a tap preempts a
@@ -761,17 +774,14 @@ finished map at mission start; N1's discovered map replaced it.)
   finger, sliding it off the button, locking the phone, leaving the tab or
   pressing STOP stops the wheels, and a lost network stops them on the
   robot's 1 s watchdog.
-  **A joystick instead of the buttons** (3.335.C): the switch above the
-  controls picks Buttons or Joystick, remembered on the device. Drag the
+  **The joystick** (3.335.C): drag the
   knob: up drives forward, left turns left, and anything between drives a
   curve, faster the further out, up to the buttons' own top speeds. Letting
   go, STOP, the knob back in the middle, locking the phone or leaving the
   tab stops the wheels; a finger that slides off the pad keeps driving
   until it lifts. It is the same wheel command as a held button (the same
   arbitration and safety), sent up to 10 times a second as the knob moves,
-  and a demonstration recording keeps every one of them. It is off, with
-  the reason shown, while disconnected, on a robot set up to drive through
-  ROS, and on a body with no wheels (a phone, a replay). Like a held
+  and a demonstration recording keeps every one of them. Like a held
   button, it ends a map goal the robot was driving to, so the robot never
   sets off again by itself once the person lets go.
   **Hold a look button to keep panning** (3.220.B): look-left and

@@ -682,7 +682,7 @@ import { createReading, readingView } from "./js/reading.js";
     var seen = 0;
     for (var i = 0; i < grid.cells.length; i++) if (grid.cells[i] !== CELL_UNKNOWN) seen++;
     var hint = seen < 0.25 * grid.cells.length
-      ? "drive with the D-pad to map more, then tap the map to send the robot there"
+      ? "drive the robot to map more, then tap the map to send the robot there"
       : "tap the map to send the robot there";
     return '<br><span class="goal-line">' + what + hint + "</span>";
   }
@@ -1385,7 +1385,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (!sent || sent.accepted === false || sent.sent === false) {
         showToast(t("nogo.notSent", {why: (sent && sent.detail) || "-"}), "warn");
       } else {
-        showToast(t(okKey), "ok");
+        showToast(t(okKey, {control: driveWith()}), "ok");
       }
     } catch (e) {
       showToast(t(e.status === 409 ? "nogo.refused" : "nogo.failed", {why: e.message || e}),
@@ -1406,7 +1406,7 @@ import { createReading, readingView } from "./js/reading.js";
   function nogoHint() {
     if (state.nogoMode === "area") return "Drag a rectangle on the map over the place to keep out of.";
     if (state.nogoMode === "wall") return "Drag a line on the map where the robot must not cross.";
-    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. While the robot knows where it is on this map, it won't drive into them, not even with the arrows.";
+    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. While the robot knows where it is on this map, it won't drive into them, not even with " + driveWith() + ".";
     if (state.nogoSel) return "Delete this zone, or tap another.";
     var n = ((state.nogoView && state.nogoView.zones) || []).length;
     return (n ? n + (n === 1 ? " zone" : " zones") + ". Tap one on the map to delete it. "
@@ -1620,6 +1620,7 @@ import { createReading, readingView } from "./js/reading.js";
     var ctx = canvas.getContext("2d");
     var grid = state.lastMap;
 
+    drawMapInset(null);
     if (state.worldUnsupported) {
       canvas.width = 0; canvas.height = 0;
       readout.textContent = "map: not reported by this server";
@@ -1672,6 +1673,7 @@ import { createReading, readingView } from "./js/reading.js";
     drawGoal(ctx, grid, SCALE);
     drawAsk(ctx, grid, SCALE);
     drawRooms(ctx, grid, SCALE);
+    drawMapInset(canvas, grid, SCALE);       // before the robot's mark: it has its own
     drawPose(ctx, grid, SCALE, state.lastPose, "estimate");
     canvas.classList.toggle("tappable", !!state.brainAskOpen
       || (isSlamMap(grid) && !state.goalsUnsupported));
@@ -1689,6 +1691,38 @@ import { createReading, readingView } from "./js/reading.js";
       slamErrorText(slam ? werr : null) + (state.roomsOpen ? "<br>tap a room to pick it"
         : state.nogoOpen ? "<br>" + (state.nogoMode ? "drag on the map" : "tap a zone to pick it")
         : state.brainAskOpen ? askText() : goalText(grid));
+  }
+
+  // 3.398.B: the map around the robot, small, over a corner of the camera
+  // view, so a person driving sees both move. INSET_M metres across, north
+  // up like the map below. Nothing without a pose on this map.
+  const INSET_W = 96, INSET_H = 72, INSET_M = 4;
+  function drawMapInset(canvas, grid, scale) {
+    const el = document.getElementById("map-inset");
+    const pose = state.lastPose;
+    if (!canvas || !pose || !pose.usable || pose.map_id !== grid.map_id) { el.hidden = true; return; }
+    const dpr = window.devicePixelRatio || 1;
+    el.width = INSET_W * dpr;
+    el.height = INSET_H * dpr;
+    const ctx = el.getContext("2d");
+    const css = getComputedStyle(document.documentElement);
+    ctx.fillStyle = css.getPropertyValue("--map-unknown").trim();
+    ctx.fillRect(0, 0, el.width, el.height);
+    const perM = scale / grid.resolution_m;                 // the map canvas's pixels a metre
+    const k = el.width / (INSET_M * perM);
+    const cx = (pose.x_m - grid.origin_x_m) * perM, cy = (pose.y_m - grid.origin_y_m) * perM;
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(k, 0, 0, k, el.width / 2 - cx * k, el.height / 2 - cy * k);
+    ctx.drawImage(canvas, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, el.width / 2, el.height / 2);
+    ctx.rotate((pose.heading_deg - 90) * Math.PI / 180);    // drawPose()'s compass conversion
+    ctx.beginPath();
+    ctx.moveTo(9, 0); ctx.lineTo(-6, 6); ctx.lineTo(-6, -6); ctx.closePath();
+    ctx.fillStyle = css.getPropertyValue("--accent-primary").trim();
+    ctx.strokeStyle = css.getPropertyValue("--map-truth").trim();
+    ctx.lineWidth = 1.5;
+    ctx.fill(); ctx.stroke();
+    el.hidden = false;
   }
 
   // "SLAM error 4.2 cm / 1.1° · odometry alone 45 cm / 39°" -- the one
@@ -2008,7 +2042,7 @@ import { createReading, readingView } from "./js/reading.js";
   const hold = {
     action: null, btn: null, pointerId: null, timer: null, refresh: null, look: false,
     driving: false, gen: 0, chain: Promise.resolve(), inFlight: 0,
-    startedAt: 0, geometry: null, geometryFor: null, pending: 0,
+    startedAt: 0, geometry: null, geometryFor: null, geometryAnswered: false, pending: 0,
     // The button whose press drove: its trailing click is no tap, however
     // long after the hold ended the finger lifts (review).
     swallowBtn: null,
@@ -2030,11 +2064,16 @@ import { createReading, readingView } from "./js/reading.js";
     if (hold.geometryFor !== state.serverUrl) {
       hold.geometryFor = state.serverUrl;
       hold.geometry = apiGet("/wheels").then(function (w) {
+        hold.geometryAnswered = true;
         const r = w && w.wheel_radius_m, tr = w && w.track_width_m;
         if (w && w.usable && r > 0 && tr > 0) return { r: r, track: tr };
         hold.geometryFor = null;       // asked again next press (a board not yet heard)
         return null;
-      }).catch(function () { hold.geometryFor = null; return null; });
+      }).catch(function () {
+        hold.geometryAnswered = false;
+        hold.geometryFor = null;
+        return null;
+      });
     }
     return hold.geometry;
   }
@@ -2100,6 +2139,25 @@ import { createReading, readingView } from "./js/reading.js";
     });
   }
 
+  // 3.398.B: the camera view and the map follow a held drive (they stood
+  // still until the next verb). Reads only, one at a time, and one more when
+  // the drive ends; a held look has its own.
+  const DRIVE_VIEW_MS = 400;
+  let drivingViewFollowed = false;
+  async function followDrive() {
+    if (drivingViewFollowed) return;
+    drivingViewFollowed = true;
+    let driving = true;
+    while (driving) {
+      driving = hold.driving && !hold.look;
+      const t0 = performance.now();
+      try { render(await fetchFrame()); } catch (e) { /* renderWatchdog() says the robot is unreachable */ }
+      const wait = Math.max(50, DRIVE_VIEW_MS - (performance.now() - t0));
+      if (driving) await new Promise(function (res) { setTimeout(res, wait); });
+    }
+    drivingViewFollowed = false;
+  }
+
   function holdPress(e, action, btn) {
     if (!state.connected || btn.disabled) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -2149,6 +2207,7 @@ import { createReading, readingView } from "./js/reading.js";
     btn.classList.add("holding");
     state.dpadInFlight++;              // 3.132 F2: a Start waits out a hold
     const gen = hold.gen, body = holdSpeeds(action, g);
+    followDrive();
     holdPost(gen, body);
     hold.refresh = setInterval(function () { holdPost(gen, body); }, HOLD_REFRESH_MS);
   }
@@ -2344,6 +2403,8 @@ import { createReading, readingView } from "./js/reading.js";
     geometry: null,                   // { r, track } from the robot's GET /wheels
     enabled: false, lastPostAt: 0, moveTimer: null,
     idle: true,                       // in the deadzone: posts nothing
+    standIn: null, standInFor: null,  // 3.398.B: why the buttons stand in, and at which robot
+    askedAt: -Infinity,
   };
 
   function joyInDeadzone() {
@@ -2394,6 +2455,7 @@ import { createReading, readingView } from "./js/reading.js";
     joy.el.classList.add("holding");
     state.dpadInFlight++;             // 3.132 F2: a Start waits out a hold
     const gen = hold.gen;
+    followDrive();
     joy.idle = false;
     joyPost(gen);
     hold.refresh = setInterval(function () {
@@ -2462,18 +2524,31 @@ import { createReading, readingView } from "./js/reading.js";
   // Whether the pad can drive here, and why not. Under `drive: ros` only
   // ROS's actuator writes /wheels; a body with no wheel geometry (a phone,
   // a replay) cannot be given wheel rates.
+  // 3.398.B: `standIn` is why the buttons stand in for it in operator view.
+  // Losing the connection leaves it as it was, so a reconnect never flips
+  // the control; another robot starts from the pad again. A robot that
+  // answered with no geometry is asked again every GEOMETRY_AGAIN_MS (a board
+  // not heard yet); a read that failed says nothing about its wheels.
+  const GEOMETRY_AGAIN_MS = 5000;
   async function updateJoystick() {
     if (!joy.el) return;
     let why = null;
+    if (joy.standInFor !== state.serverUrl) { joy.standIn = null; joy.standInFor = state.serverUrl; }
     if (!state.connected) why = "joystick.offline";
-    else if (holdRefusedHere()) why = "joystick.rosDrive";
+    else if (holdRefusedHere()) why = joy.standIn = "joystick.rosDrive";
     else {
+      if (joy.standIn === "joystick.noWheels" && performance.now() - joy.askedAt < GEOMETRY_AGAIN_MS) {
+        applyDriveView();
+        return;
+      }
+      joy.askedAt = performance.now();
       const url = state.serverUrl;
       const g = await holdGeometry();
-      if (url !== state.serverUrl) return;     // reconnected while it was read
+      if (url !== state.serverUrl || !state.connected) return;     // reconnected while it was read
       joy.geometry = g;
-      if (!g) why = "joystick.noWheels";
-      else if (holdRefusedHere()) why = "joystick.rosDrive";
+      if (holdRefusedHere()) why = "joystick.rosDrive";
+      else if (!g) why = hold.geometryAnswered ? "joystick.noWheels" : "joystick.asking";
+      if (why !== "joystick.asking") joy.standIn = why;
     }
     joy.enabled = !why;
     joy.el.classList.toggle("disabled", !joy.enabled);
@@ -2482,21 +2557,69 @@ import { createReading, readingView } from "./js/reading.js";
     reason.hidden = !why;
     reason.textContent = why ? t(why) : "";
     if (!joy.enabled && hold.action === JOYSTICK) holdEnd("disconnected");
+    applyDriveView();
   }
 
+  // ---------- 3.398.B: which control is on screen ----------
+  // An operator has the joystick, and the buttons where it cannot drive (the
+  // user, 2026-12-21). Engineer mode has the switch: its choice is
+  // `state.driveControls`, kept on the device. `state.driveView` is what is
+  // on screen.
+  function wantedDriveView() {
+    if (engineerMode()) return state.driveControls;
+    return joy.standIn ? "buttons" : "joystick";
+  }
+  // The joystick is, or could become, the control: updateJoystick() is worth
+  // asking. Engineer mode on the buttons asks nothing, as before.
+  function joystickInPlay() {
+    return !engineerMode() || state.driveControls === "joystick";
+  }
+  // Never swapped under a finger: a press on the controls holds the change
+  // until it is let go.
+  const driveFingers = new Set();
+  function applyDriveView() {
+    const view = wantedDriveView();
+    if (view !== state.driveView && (driveFingers.size || hold.action)) return;   // on release
+    const reason = document.getElementById("dpad-reason");
+    const why = view === "buttons" && !engineerMode() && joy.standIn;
+    reason.hidden = !why;
+    reason.textContent = why ? t(why === "joystick.rosDrive" ? "dpad.rosDrive" : "dpad.noWheels") : "";
+    if (view === state.driveView) return;
+    state.driveView = view;
+    document.body.classList.toggle("drive-joystick", view === "joystick");
+    document.getElementById("joystick-wrap").hidden = view !== "joystick";
+    if (view === "joystick") joyDrawKnob();
+    renderBattery();                 // its words name the control
+    relayoutCanvases();
+  }
+  function driveFingerUp(e) {
+    if (!driveFingers.delete(e.pointerId)) return;
+    // After the click this release makes.
+    setTimeout(applyDriveView, 0);
+  }
+  document.getElementById("drive-controls").addEventListener("pointerdown", function (e) {
+    driveFingers.add(e.pointerId);
+  }, true);
+  window.addEventListener("pointerup", driveFingerUp, true);
+  window.addEventListener("pointercancel", driveFingerUp, true);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { driveFingers.clear(); applyDriveView(); }
+  });
+  // What a person drives with, for the messages that name it.
+  function driveWith() { return t(state.driveView === "buttons" ? "control.buttons" : "control.joystick"); }
+
+  // Engineer mode's switch.
   function setDriveControls(mode) {
     if (mode !== "joystick") mode = "buttons";
     if (state.driveControls && state.driveControls !== mode) holdEnd("replaced");
     state.driveControls = mode;
-    document.body.classList.toggle("drive-joystick", mode === "joystick");
-    document.getElementById("joystick-wrap").hidden = mode !== "joystick";
     document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {
       const on = btn.dataset.driveMode === mode;
       btn.classList.toggle("active-mode", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    prefSet(PREF.driveControls, mode);
-    if (mode === "joystick") { joyDrawKnob(); updateJoystick(); }
+    applyDriveView();
+    if (joystickInPlay()) updateJoystick();
   }
 
   if (joy.el) {
@@ -2540,7 +2663,8 @@ import { createReading, readingView } from "./js/reading.js";
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
-    if (state.driveControls === "joystick") updateJoystick();   // 3.335.C; a switch to it asks too
+    joy.askedAt = -Infinity;                 // a new connection asks at once
+    if (joystickInPlay()) updateJoystick();  // 3.335.C; a switch to it asks too
     updateHouseButton();
     updateRemapButton();
     renderShutdownPanel();
@@ -3032,10 +3156,25 @@ import { createReading, readingView } from "./js/reading.js";
   // Returns true when the size actually changed, so callers know whether a
   // redraw is needed (the observer fires on every layout pass, not just
   // real resizes).
+  // 3.398.B: the camera view and the controls share one screen. This is the
+  // height left for the view with the page scrolled to the top: down to the
+  // tab bar, less the STOP bar's row (so the view does not jump when that bar
+  // comes up) and, where the controls sit under the view, their height. A
+  // banner above (battery, tilt) shrinks the view, never pushes STOP off.
+  const STOP_BAR_ROW = 68, VIEW_GAP = 26;     // VIEW_GAP: the depth strip and the space around it
+  function fpvHeightLeft() {
+    const wrap = document.querySelector(".fpv-wrap");
+    const tabs = document.querySelector(".tab-bar").getBoundingClientRect().top;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    const beside = getComputedStyle(document.getElementById("drive-stage")).flexDirection === "row";
+    return tabs - top - VIEW_GAP
+      - (beside ? 0 : STOP_BAR_ROW + document.getElementById("drive-controls").offsetHeight);
+  }
+
   function sizeFpvCanvas() {
     const avail = availableWidth(document.querySelector(".fpv-wrap"), 0);
     if (avail <= 0) return false;
-    const next = Math.max(200, Math.min(480, Math.floor(avail)));
+    const next = Math.max(200, Math.min(480, Math.floor(avail), Math.floor(fpvHeightLeft() / FPV_ASPECT)));
     if (next === FPV_W && fpvCanvas.width) return false;
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);
@@ -3044,6 +3183,8 @@ import { createReading, readingView } from "./js/reading.js";
     fpvCanvas.height = FPV_H * dpr;
     fpvCanvas.style.width = FPV_W + "px";
     fpvCanvas.style.height = FPV_H + "px";
+    // The strip's zones line up with the view's columns.
+    document.getElementById("depth-strip").style.width = FPV_W + "px";
     fpvCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return true;
   }
@@ -3991,7 +4132,7 @@ import { createReading, readingView } from "./js/reading.js";
       const s = batteryCountdown(b);
       title = s == null ? t("battery.reserveBare")
         : s <= 0 ? t("battery.reserveNow") : t("battery.reserveTitle", {s: s});
-      body = t("battery.reserveBody", {speed: b.ladder.reserve_speed});
+      body = t("battery.reserveBody", {speed: b.ladder.reserve_speed, control: driveWith()});
       say = s == null ? t("battery.reserveBare") : t("battery.announceReserve", {s: s});
       // The countdown falls each second between reads.
       if (s != null && s > 0) state.batteryTickId = setTimeout(renderBattery, 1000);
@@ -4165,8 +4306,13 @@ import { createReading, readingView } from "./js/reading.js";
   });
   setTurnStep(Number(prefGet(PREF.turnStepDeg)) || 90);
   document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {     // 3.335.C
-    btn.onclick = function () { setDriveControls(btn.dataset.driveMode); };
+    btn.onclick = function () {
+      setDriveControls(btn.dataset.driveMode);
+      prefSet(PREF.driveControls, state.driveControls);
+    };
   });
+  // Engineer mode is known before the first look at the control on screen.
+  document.body.classList.toggle("debug-readouts", prefGet(PREF.debugReadouts) === "1");
   setDriveControls(prefGet(PREF.driveControls));
 
   // ---------- remote brain: this page as an observer (phase B4) ----------
@@ -5643,7 +5789,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     state.lastAuthorityHealth = health;   // 3.132: redrawn in the other voice
-    if (state.driveControls === "joystick") updateJoystick();   // 3.335.C: drive mode can change
+    if (joystickInPlay()) updateJoystick();   // 3.335.C: drive mode can change
     updateStopBar();
     const holder = health.authority_holder;
     setBrainText("brain-tel-driver",
@@ -9473,7 +9619,10 @@ import { createReading, readingView } from "./js/reading.js";
 
   if (window.ResizeObserver) {
     const canvasObserver = new ResizeObserver(relayoutCanvases);
-    canvasObserver.observe(document.querySelector(".fpv-wrap"));
+    // 3.398.B: and whatever takes height from the view.
+    [".fpv-wrap", "header", "#battery-banner", "#tilt-alert", "#env-banner", "#drive-controls",
+     ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
+    window.addEventListener("resize", relayoutCanvases);      // a height alone changes none of them
   } else {
     window.addEventListener("resize", relayoutCanvases);
   }
@@ -9587,6 +9736,8 @@ import { createReading, readingView } from "./js/reading.js";
     document.body.classList.toggle("debug-readouts", on);
     debugToggleEl.checked = on;
     document.getElementById("connection-advanced").open = on;      // 3.398
+    applyDriveView();                                              // 3.398.B
+    if (joystickInPlay()) updateJoystick();
   }
   // 3.132 Stage 2A: Engineer mode changes the page's voice, so whatever the
   // script wrote is written again in the new one (the markup's op-only and

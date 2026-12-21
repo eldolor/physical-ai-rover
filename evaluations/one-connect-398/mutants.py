@@ -13,7 +13,27 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP, HTML = "web-twin/app.js", "web-twin/index.html"
 T = "tests/test_ui_one_connect.py"
+D, CSS = "tests/test_ui_drive_view_3398.py", "web-twin/twin.css"
 MUTANTS = {
+    # ---- B ----
+    "b-view-at-full-width": (APP, ", Math.floor(fpvHeightLeft() / FPV_ASPECT)", "", D, "share_one or banner"),
+    "b-picture-stands-still": (APP, "    followDrive();\n", "", D, "during_a_held_turn"),
+    "b-inset-does-not-turn": (APP, "ctx.rotate((pose.heading_deg - 90) * Math.PI / 180);    //",
+                              "ctx.rotate(-Math.PI / 2);    //", D, "during_a_held_turn"),
+    "b-operator-gets-the-saved-buttons": (APP, "if (engineerMode()) return state.driveControls;",
+                                          "return state.driveControls;", D, "no_switch"),
+    "b-the-page-saves-a-choice": (APP, "    state.driveControls = mode;\n",
+                                  "    state.driveControls = mode; prefSet(PREF.driveControls, mode);\n", D, "no_switch"),
+    "b-no-stand-in": (APP, 'return joy.standIn ? "buttons" : "joystick";', 'return "joystick";', D, "stand_in"),
+    "b-geometry-asked-once": (APP, "GEOMETRY_AGAIN_MS = 5000", "GEOMETRY_AGAIN_MS = 1e9", D, "stand_in"),
+    "b-flips-on-a-dropped-link": (APP, 'if (!state.connected) why = "joystick.offline";',
+                                  'if (!state.connected) { why = "joystick.offline"; joy.standIn = null; }',
+                                  D, "never_flips"),
+    "b-swapped-under-a-finger": (APP, "&& (driveFingers.size || hold.action)", "&& false", D, "under_a_finger"),
+    "b-landscape-stacks": (CSS, "(max-height: 480px) and", "(max-height: 1px) and", D, "landscape"),
+    "b-words-always-joystick": (APP, 't(state.driveView === "buttons" ? "control.buttons" : "control.joystick")',
+                                't("control.joystick")', D, "battery_message"),
+    # ---- A ----
     "connect-robot-only": (APP, "const brain = same || !brainUrl ? null", "const brain = true ? null",
                            T, "test_one_tap_connects"),
     "open-health-is-enough": (APP, "catch (e) { if (e.status === 401) throw e; }", "catch (e) { }",

@@ -460,25 +460,45 @@
          A readout is a consumer too. What is left is what survives a real
          robot. -->
     <div class="panel">
-      <div class="section-label">Manual control</div>
-      <!-- 3.335.C: buttons or a joystick, kept per device. The joystick is
-           3.219's held press with a command that changes while held: the
-           same POST /wheels as `twin-dpad`, arbitrated and vetted, at the
-           verbs' own top speeds. -->
-      <div class="drive-mode-row" role="group" aria-label="How to drive">
+      <div class="section-label eng-only">Manual control</div>
+      <!-- 3.335.C: buttons or a joystick. The joystick is 3.219's held press
+           with a command that changes while held: the same POST /wheels as
+           `twin-dpad`, arbitrated and vetted, at the verbs' own top speeds.
+           3.398.B: the switch is Engineer mode's; an operator has the
+           joystick, and the buttons only where it cannot drive. -->
+      <div class="drive-mode-row eng-only" role="group" aria-label="How to drive">
         <button class="ghost drive-mode-btn active-mode" data-drive-mode="buttons" aria-pressed="true">Buttons</button>
         <button class="ghost drive-mode-btn" data-drive-mode="joystick" aria-pressed="false">Joystick</button>
       </div>
-      <div class="joystick-wrap" id="joystick-wrap" hidden>
-        <div class="joystick disabled" id="joystick" role="application" aria-disabled="true"
-             aria-label="Joystick: drag to drive, let go to stop"><div class="joystick-knob" id="joystick-knob"></div></div>
-        <div class="hint" id="joystick-reason" hidden></div>
-        <button id="btn-joystick-stop" class="danger" disabled>STOP</button>
-      </div>
-      <div class="dpad">
-        <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
-        <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
-        <div class="spacer"></div><button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button><div class="spacer"></div>
+      <!-- 3.398.B: what the robot sees and what drives it, on one phone
+           screen: sizeFpvCanvas() gives the view the height the controls
+           leave above the tab bar. -->
+      <div class="drive-stage" id="drive-stage">
+        <div class="drive-view">
+          <div class="fpv-wrap"><div class="fpv-box"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div><canvas id="map-inset" class="map-inset" aria-hidden="true" hidden></canvas></div></div>
+          <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
+               zone per column of the view above it. Left-to-right here is
+               left-to-right there, so a wall that fills the right of the picture
+               reddens the right of the strip. Grey is "could not measure", which
+               is deliberately not the same colour as "nothing within range" --
+               see robot/interface.py's three zone outcomes. -->
+          <div class="depth-strip" id="depth-strip" role="img"
+               aria-label="Depth zones across the camera's field of view"></div>
+        </div>
+        <div class="drive-controls" id="drive-controls">
+          <div class="joystick-wrap" id="joystick-wrap">
+            <div class="joystick disabled" id="joystick" role="application" aria-disabled="true"
+                 aria-label="Joystick: drag to drive, let go to stop"><div class="joystick-knob" id="joystick-knob"></div></div>
+            <button id="btn-joystick-stop" class="danger" disabled>STOP</button>
+            <div class="hint" id="joystick-reason" hidden></div>
+          </div>
+          <div class="hint dpad-reason" id="dpad-reason" role="status" hidden></div>
+          <div class="dpad">
+            <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
+            <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
+            <div class="spacer"></div><button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button><div class="spacer"></div>
+          </div>
+        </div>
       </div>
       <div class="btn-row">
         <button id="btn-look-left" disabled aria-label="Look left"><span data-icon="eye"></span><span data-icon="chevronLeft"></span></button>
@@ -514,8 +534,8 @@
     <div class="panel">
       <div class="section-label">What the robot senses</div>
       <div class="lede op-only">
-        What the robot's camera sees, how close things are, and the map it
-        has drawn of the house so far.
+        What the autopilot made of the picture, and the map the robot has
+        drawn of the house so far.
       </div>
       <div class="lede eng-only">
         Every readout below comes off a route the robot serves, not from
@@ -523,7 +543,6 @@
         the same panel show a simulated room today and a SLAM map of your
         hallway at R5.
       </div>
-      <div class="fpv-wrap"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div></div>
       <!-- 3.275: what the brain read from the last frame it analysed, with
            that frame's own picture, so words and pixels cannot disagree. -->
       <section class="reading" id="reading" aria-label="What the robot read">
@@ -533,15 +552,7 @@
           <div class="hint" id="reading-text" role="status" aria-live="polite"></div>
         </div>
       </section>
-      <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
-           zone per column of the view above it. Left-to-right here is
-           left-to-right there, so a wall that fills the right of the picture
-           reddens the right of the strip. Grey is "could not measure", which
-           is deliberately not the same colour as "nothing within range" --
-           see robot/interface.py's three zone outcomes. -->
       <div class="depth-wrap">
-        <div class="depth-strip" id="depth-strip" role="img"
-             aria-label="Depth zones across the camera's field of view"></div>
         <div class="depth-readout eng-only" id="depth-readout">depth: not connected</div>
         <!-- Phase B. Its own line beside the depth strip, and its own
              route, because it is a third sensor: wheel encoders and an

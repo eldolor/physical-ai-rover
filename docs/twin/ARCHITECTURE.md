@@ -48,7 +48,7 @@ walks that the corpus is made of could not be recorded.
  +------------------------------- web twin (browser) --------------------------------+
  | battery and shutdown banner (every tab)                                           |
  | Home             | Drive               | Record              | Settings           |
- |  Find or Survey  |  D-pad, turn step,  |  Guide me: steer a  |  robot, brain and  |
+ |  Find or Survey  |  joystick, STOP,    |  Guide me: steer a  |  robot, brain and  |
  |  Start or Stop   |  look               |   person            |  vision addresses  |
  |  mission card,   |  camera frame,      |  Robot view: the    |  and secrets,      |
  |  trip home,      |  depth strip,       |   robot's move      |  health, setup     |
@@ -533,6 +533,23 @@ wheel geometry or under `drive: ros`.
 
 **Rejected.** A new hold route, or a client-side timer of verbs: either
 would be a second path round the server's veto.
+
+### The Drive tab is one screen, with one control
+
+**Decision** (the user, 2026-12-21; 3.398.B). An operator has the joystick
+and no choice to make. The D-pad's buttons take its place by themselves only
+where the joystick cannot drive (`drive: ros`, a body with no wheel geometry),
+with the reason. The camera view, the map around the robot, the control and
+STOP share one phone screen. Engineer mode keeps the choice. This replaces
+3.335.C's default, which was the buttons.
+
+**Why.** Two controls for one job asked a question nobody needed answered,
+and pushed the camera view off the screen: a person drove without seeing.
+
+**Trade-off.** A tap that moves the robot one exact step is Engineer mode's.
+
+**Failure mode.** The control never changes under a finger, nor because the
+connection dropped, so a hand on the phone always finds what it last saw.
 
 ### The camera's look and tilt hold the same way, and the page never says where it points
 

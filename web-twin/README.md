@@ -38,7 +38,7 @@ you to the tab you came from):
   each frame to the brain's walk store, and **Drive via brain** runs a
   real `MissionRunner` mission on the phone's frames (`mode: teleop`,
   `PLAN-teleop-robot.md`). Camera access needs `https://` or `localhost`.
-- **Sim** -- the simulated robot: D-pad, turn step, look left/right, the
+- **Sim** -- the simulated robot: joystick (D-pad and turn step in Engineer mode), look left/right, the
   server-rendered camera frame, the depth strip, the discovered map (tap
   it to send a nav2 goal under `WORLD_MODE=ros`), and the **Remote brain**
   panel -- policy picker (rule-based, vision, tiered), failsafe drills,
