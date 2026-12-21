@@ -513,9 +513,9 @@ def test_summary_reports_the_dropped_count():
     src = FakeSource(open_floor(3))
     src.unmatched_dropped = 7
     s, lines, _ = run(["--open-floor", "--frames", "3"], source=src)
-    assert s["unmatched_frames_dropped"] == 7 and json.loads(lines[-1])["unmatched_frames_dropped"] == 7
+    assert s["unmatched_seqs_dropped"] == 7 and json.loads(lines[-1])["unmatched_seqs_dropped"] == 7
     s2, _, _ = run(["--open-floor", "--frames", "3"], open_floor(3))
-    assert "unmatched_frames_dropped" not in s2
+    assert "unmatched_seqs_dropped" not in s2
 
 
 def test_rows_are_flushed_by_default(capsys):
@@ -523,3 +523,37 @@ def test_rows_are_flushed_by_default(capsys):
     with mock.patch("builtins.print") as pr:
         nb.run(a, make_source=lambda _a: FakeSource(open_floor(2)))
     assert pr.call_args.kwargs.get("flush") is True
+
+
+def test_a_late_partner_of_a_dropped_seq_is_not_counted_again():
+    m = nb.SeqMatcher(("a", "b"))
+    m.push("a", 2, 1)
+    m.push("a", 3, 1)
+    m.push("b", 3, 1)
+    assert m.pop() is not None and m.dropped == 1      # 3 given, 2 abandoned
+    m.push("b", 2, 1)                                  # the straggler
+    assert m.pending() == 0 and m.pop() is None and m.dropped == 1
+
+
+def test_matcher_backlog_widens_the_settle_window():
+    class Backlogged(FakeSource):
+        backlog = 3
+    s, lines, _ = run(["--open-floor", "--frames", "12", "--lights", "255,0", "--blocks", "20"],
+                      source=Backlogged(open_floor()), make_lights=lambda: FakeLights())
+    rows = [json.loads(x) for x in lines[:-1]]
+    assert [r["settling"] for r in rows[:9]] == [True] * 7 + [False] * 2     # 3 + 4
+
+
+def test_stall_message_names_unmatched_seqs():
+    class Dead(FakeSource):
+        unmatched_dropped = 9
+
+        def read(self):
+            return None
+    clock = [0.0]
+    fake_time = types.SimpleNamespace(monotonic=lambda: clock[0],
+                                      sleep=lambda s: clock.__setitem__(0, clock[0] + 3.0))
+    with mock.patch.object(nb, "time", fake_time):
+        with pytest.raises(SystemExit, match="9 sequence numbers dropped"):
+            nb.run(_args("--open-floor", "--frames", "3"), make_source=lambda _a: Dead([]),
+                   out=lambda s: None)

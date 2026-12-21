@@ -75,9 +75,15 @@ class SeqMatcher:
     def __init__(self, names):
         self.names = tuple(names)
         self._buf = {}                 # seq -> {name: frame}
+        self._last = None              # the newest seq handed out
         self.dropped = 0               # sequence numbers abandoned without all partners
 
+    def pending(self) -> int:
+        return len(self._buf)
+
     def push(self, name, seq, frame):
+        if self._last is not None and seq <= self._last:
+            return                         # a straggler of a set already counted as dropped
         self._buf.setdefault(seq, {})[name] = frame
         while len(self._buf) > self.MAX_PENDING:
             self._buf.pop(min(self._buf))
@@ -92,6 +98,7 @@ class SeqMatcher:
             del self._buf[old]
             self.dropped += 1
         got = self._buf.pop(seq)
+        self._last = seq
         return tuple(got[n] for n in self.names)
 
 
@@ -168,6 +175,11 @@ class _MonoSource:
     @property
     def unmatched_dropped(self) -> int:
         return self._match.dropped
+
+    @property
+    def backlog(self) -> int:
+        """Sequence numbers held in the matcher, older than the next frame read."""
+        return self._match.pending()
 
     def close(self):
         self._device.close()
@@ -407,11 +419,14 @@ def run(a, make_source=_make_source, make_lights=open_lights,
                     if want != lamp_on:
                         lights.send(light_cmd(base, head) if want else light_cmd(0, 0))
                         lamp_on = want
-                        since_toggle = 0
+                        since_toggle = -getattr(src, "backlog", 0)   # buffered frames predate it
                 got = src.read()
                 if got is None:
                     if time.monotonic() - last > 5.0:
-                        raise SystemExit("no frame from the OAK-D for 5 s")
+                        raise SystemExit("no frame from the OAK-D for 5 s"
+                                         + (f" ({src.unmatched_dropped} sequence numbers dropped "
+                                            "unmatched: do the three streams share numbers?)"
+                                            if getattr(src, "unmatched_dropped", 0) else ""))
                     time.sleep(0.005)
                     continue
                 last = time.monotonic()
@@ -470,7 +485,7 @@ def run(a, make_source=_make_source, make_lights=open_lights,
             summary["sock_marked_share"] = round(sum(r["sock_marked"] for r in rows) / len(rows), 3)
         dropped = getattr(src, "unmatched_dropped", None)
         if dropped is not None:
-            summary["unmatched_frames_dropped"] = dropped
+            summary["unmatched_seqs_dropped"] = dropped
         out(json.dumps(summary))
         return summary
     finally:
