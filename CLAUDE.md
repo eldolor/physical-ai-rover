@@ -188,7 +188,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **Deploys** (what is live, and from which commit: `docs/guides/MERGED-STATE.md`, "Deployed state"): Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
-* **The board's brain is `e07ab2151`** (2026-12-20, 3.387.D, JetPack 7.2.1; `~/vision-picar-service`; loaded at `picar-stack`'s next start): update it only when asked (`tools/jetson/README.md`).
+* **The board's brain is `9591e5aa7`** (2026-12-21, JetPack 7.2.1; `~/vision-picar-service`; loaded): update it only when asked (`tools/jetson/README.md`).
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
