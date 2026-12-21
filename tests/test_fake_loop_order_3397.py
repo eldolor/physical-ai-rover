@@ -212,10 +212,13 @@ def _right_m(b):
     return w["right"]["position_rad"] * w["wheel_radius_m"], w["wheel_radius_m"]
 
 
-def _timed(board, line):
-    t0 = time.monotonic()
+def _switched_at(board, line):
+    """Hand the board a command; when its setpoint changed, by the board's own
+    `setpoint_log`, stamped under `lock` right after the body was advanced to
+    the command. No wall clock outside the board enters the verdict."""
+    n = len(board.setpoint_history())
     board._handle(line)
-    return (t0 + time.monotonic()) / 2
+    return board.setpoint_history()[n:][0][1]
 
 
 def _run(board, b, hold_s):
@@ -225,10 +228,10 @@ def _run(board, b, hold_s):
         x0, r = _right_m(b)
     v = V_RAD * r
     cmd = ('{"T":1,"L":%.4f,"R":%.4f}' % (-v, v)).encode()
-    t_start = _timed(board, cmd)
+    t_start = _switched_at(board, cmd)
     if hold_s:
         time.sleep(hold_s)
-    t_stop = _timed(board, b'{"T":1,"L":0,"R":0}')
+    t_stop = _switched_at(board, b'{"T":1,"L":0,"R":0}')
     time.sleep(0.03)                  # loops after the stop move nothing
     with board.lock:
         x1, _ = _right_m(b)
