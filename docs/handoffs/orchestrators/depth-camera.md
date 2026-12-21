@@ -23,6 +23,11 @@ Standing order (the user, 2026-12-20): no overlap allow for 3.252.D. D
 waits until 3.335.C (the joystick, which holds `robot/server.py`) lands;
 work E and H meanwhile. G and J follow D.
 
+Fact (the user, 2026-12-21, by pop-up): no OAK-D Lite is in hand until the
+replacement Rover; it went back with the Rover on 2026-12-12. So every live-camera
+arm (F1-F5, the brightness and device filters) waits for late January; cloud work
+and replays of saved frames go first.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
