@@ -41,7 +41,7 @@ every number here.
 | `service/local_vlm/driver.py` | `EdgeDriver`: one resident `edgellm_identity` process (TensorRT Edge-LLM), one request at a time under a lock; `ask()` writes the frame and a request file, reads the token stream to the deciding token or the deadline, cancels, and drains the cancelled tail in the background. `DIRECTION_PROMPT`, `direction_of()`, `parse_box()`; `DriverGone`. The prompt, request file, stopping rule and score are imported from `tools/jetson/bench_identity_llama.py` and `tools/jetson/bench_identity_trt.py`, not copied. |
 | `brain/local_vlm.py` | 3.80.C: the brain's client, `LocalVLMClient` (`ask`, `direction`, `healthy`, `close`), `LocalVLMAbsent`, `model_size()` (the size the model sees a frame at, for a box's fractions) and `vlm_copy()` (3.308.B: the area-preserving 640x480 copy). |
 | `tools/jetson/edgellm_identity.cpp`, `tools/jetson/build_edgellm_identity.sh`, `tools/jetson/patch_edgellm_trt103.py` | 3.78: the driver's source, and the script that builds Edge-LLM with it on the board. Two layouts, read from the tree: v0.12.1 on JetPack 7.2.1 (3.385.D: `examples/cpp`, CuTe DSL on, CUDA 13.2, no patch; the binaries and the plugin are linked to the v0.9.1 paths below, so the service and benches need no change) and v0.9.1 on JetPack 6.2.1 (`examples/llm`, patched by `patch_edgellm_trt103.py`). Under v0.12.1 the driver turns off the runtime's encoder embedding cache, which keeps every new image's encoder output on the GPU up to 256 MiB (2 MiB a frame here, 3.385.D diagnosis); `EDGELLM_ENCODER_CACHE_MB` sets a budget instead, and `EDGELLM_IDENTITY_INFO=1` lets the runtime's INFO log through for a diagnosis by hand (those lines land on the protocol stream). |
-| `tools/jetson/systemd/picar-local-vlm.service`, `tools/jetson/install_services.sh` | The board's unit for the service, and the script that installs, enables and restarts it (after the stack answers; without its env file it is disabled with a warning). |
+| `tools/jetson/systemd/picar-local-vlm.service`, `tools/jetson/install_services.sh` | The board's unit for the service, and the script that installs it. The script leaves it as found; `PICAR_LOCAL_VLM=1` enables and restarts it, after the stack answers (3.385.F). |
 | `tools/jetson/vlm_hold.sh` | 3.108: sourced by board benches; `vlm_hold` / `vlm_restore` hold the service off for a run and put it back as found. |
 | `tools/jetson/bench_local_vlm.sh`, `tools/jetson/bench_local_vlm.py` | 3.80.B's acceptance (B1-B6) on the board: the 299 pinned frames, the deadline and the driver-death checks, asked through the service's HTTP API under its own `picar-local-vlm-bench` unit. |
 | `control/target_probe.py` | Pre-flight for a target string: firing rate and peak probability over a fixed random sample of existing frames. |
@@ -546,9 +546,10 @@ the yaml, 3.55),
 
 ### The local VLM service
 
-**On the board it runs under systemd**, enabled at boot since 3.108.
-`tools/jetson/install_services.sh` installs the unit, and enables and
-restarts it after the stack answers; installing, the env file and updating
+**On the board it runs under systemd**, when it is enabled.
+`tools/jetson/install_services.sh` installs the unit and leaves it as
+found (a running one restarts on the new code); with `PICAR_LOCAL_VLM=1` it enables and restarts it after the stack
+answers. It is off on JetPack 7.2.1 (3.385's criterion 8). Installing, the env file and updating
 to a new `dev` are `tools/jetson/README.md` section 5's. It runs nowhere
 else: the driver and the engines exist only on the board.
 

@@ -199,12 +199,15 @@ units start the stack at boot and restart it when it stops.
 |---|---|---|
 | `picar-stack` | `service/tunnel/run.sh` (robot :8000, brain :8001, proxy :8080), sim mode | `~/.vision-picar-tunnel.log` |
 | `picar-ngrok` | `ngrok start picar` -> the public URL | `~/.vision-picar-ngrok.log` |
-| `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **enabled at boot since 3.108**; `picar-stack` sets `LOCAL_VLM_URL` so the brain asks it | `~/.vision-picar-local-vlm.log` |
+| `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **off on JetPack 7.2.1** (3.385's criterion 8; the user, 2026-12-20); `picar-stack` sets `LOCAL_VLM_URL`, so the brain asks it when it is up | `~/.vision-picar-local-vlm.log` |
 | `picar-backup` | `tools/jetson/backup.py` (3.380): store-and-forward backup of `recordings/`, `~/hw-metrics/`, the rotated logs in `~/log-archive/`, the `picar-maps` volume, the `picar-*` units and drop-ins, and the frame log to S3 (`fleet/<rover>/` in the recordings bucket: blobs by content and a snapshot a day), through the walks API's presigned PUTs on the board's rover token (`~/.vision-picar-rover-token`); no AWS key on the board. Its ledger and `status.json` are in `~/board-backup/`. `/etc/logrotate.d/picar` rotates every log in this table into `~/log-archive/`. Restore: section 6 | `~/.vision-picar-backup.log` |
 | `picar-metrics` | `tools/jetson/hw_metrics.py` (3.366): one JSON row a second of temperatures, power rails, CPU, GPU, memory, fan, throttle states, the robot's `/health` and the brain's status, into `~/hw-metrics/hw-<UTC date>.jsonl` (closed files gzipped, the directory capped at 2,048 MB); its own unit, so it keeps writing while the stack is down | `~/.vision-picar-metrics.log` (its errors only) |
 
 `picar-local-vlm` holds about 4 GB while it runs and is the first process
-the kernel kills (`OOMScoreAdjust=1000`; `picar-stack` is -900). It reads
+the kernel kills (`OOMScoreAdjust=1000`; `picar-stack` is -900).
+`install_services.sh` leaves it as found, whether or not its env file is
+there: off stays off, and a running one restarts on the new code. To turn it on: `PICAR_LOCAL_VLM=1 bash tools/jetson/install_services.sh`.
+To turn it off: `sudo systemctl disable --now picar-local-vlm`. It reads
 `~/.vision-picar-local-vlm.env` (mode 600):
 
 ```bash
@@ -290,9 +293,9 @@ any commit not yet on the board (D-30, 2026-12-04). With the board held, pass
 `PICAR_BOARD_TOKEN` to `install_services.sh`.
 
 `install_services.sh` again so a changed unit file is applied (3.76 P1: the
-restart alone kept the old units); it restarts the stack, the tunnel and,
-since 3.108, the local VLM, so the update restarts nothing again (each VLM
-start counts against its limit of 4 in 15 min).
+restart alone kept the old units); it restarts the stack, the tunnel and, if
+it is running, the local VLM, so the update restarts nothing again (each VLM
+start counts against its limit of 4 in 15 min). A stopped VLM stays stopped.
 
 `run.sh` exits when any one of its servers does (3.71), so systemd restarts
 the whole set after a crash.

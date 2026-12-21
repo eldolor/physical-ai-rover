@@ -1757,5 +1757,5 @@ the yaml, or the walks Lambda fails at cold start.
   verdict.
 - **No mission persistence** across a brain restart, one mission per brain,
   `MissionMemory` per mission (`AGENT-HARNESS.md` section 12).
-- **B5 is half built:** `picar-stack` (robot server, brain and proxy via `service/tunnel/run.sh`), `picar-ngrok` and `picar-local-vlm` (`tools/jetson/systemd/`) start at boot on the Jetson and restart on failure; no unit starts the ROS container.
+- **B5 is half built:** `picar-stack` (robot server, brain and proxy via `service/tunnel/run.sh`) and `picar-ngrok` (`tools/jetson/systemd/`) start at boot on the Jetson and restart on failure, and `picar-local-vlm` does where it is enabled (off on JetPack 7.2.1); no unit starts the ROS container.
 - **S7 (chaos and soak)** not run.

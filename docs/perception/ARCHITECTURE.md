@@ -393,8 +393,9 @@ delay (3.152.B). In a crash loop where memory is short, every restart is a
 load the size of half the board; no delay tried met the robot stack's
 bars, and every one lost a mission in a memory squeeze.
 
-**Where it runs.** On the board only, started at boot since 3.108 (the
-user, 2026-10-26). A laptop, the automated suite and the cloud deployment
+**Where it runs.** On the board only, and there only when a person turns it
+on: it is off since JetPack 7.2.1 (3.385's criterion 8; the user,
+2026-12-20). A laptop, the automated suite and the cloud deployment
 have no local VLM, and the shipped configuration leaves it off: there the
 ladder is perception, then the cloud. On the simulator's frames an arrival
 and a local "no" are judged from geometry (3.98, 3.143), so no model is

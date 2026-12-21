@@ -18,7 +18,8 @@ section's own file has the numbers, failed criteria and review rounds.
 
 * 3.78, 3.80: the local tier is **VE** (Qwen2.5-VL-3B INT4 AWQ on TensorRT
   Edge-LLM v0.9.1), `service/local_vlm` on `127.0.0.1:8005`, unit
-  `picar-local-vlm`; on at boot on the board since 3.108, off elsewhere
+  `picar-local-vlm`; off on the board since JetPack 7.2.1 (3.385), and the
+  installer turns it on only with `PICAR_LOCAL_VLM=1`; off elsewhere
   (`tier_local_vlm_url` / `LOCAL_VLM_URL`). Order: perception, local, then
   the cloud after `tier_local_max_unable` (2) or with no local VLM.
   `tier_search` defaults `cloud` (`explore` needs nav2 and a local tier).

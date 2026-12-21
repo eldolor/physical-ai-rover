@@ -15,9 +15,11 @@
 #                 units and drop-ins (`config`) to S3, through the walks API
 #                 with the rover token; /etc/logrotate.d/picar rotates the
 #                 service logs
-#   picar-local-vlm   service/local_vlm (3.80.B): enabled at boot since 3.108
-#                 (the user, 2026-10-26); picar-stack points the brain at it.
-#                 Needs ~/.vision-picar-local-vlm.env (README.md section 5).
+#   picar-local-vlm   service/local_vlm (3.80.B): the unit file only. It stays
+#                 as this script found it (off on JetPack 7.2.1: 3.385's
+#                 criterion 8, the user, 2026-12-20). PICAR_LOCAL_VLM=1 on the
+#                 command line enables and restarts it; it needs
+#                 ~/.vision-picar-local-vlm.env (README.md section 5).
 #
 # Run ON the Jetson, from the service worktree:
 #   cd ~/vision-picar-service && bash tools/jetson/install_services.sh
@@ -119,32 +121,46 @@ for _ in $(seq 1 60); do
   curl -sf -m 3 http://127.0.0.1:8080/brain/health >/dev/null && break
   sleep 1
 done
-# The local VLM (3.108): enabled and restarted on its own, after the stack
+# The local VLM: as found, unless PICAR_LOCAL_VLM=1 asks for it (3.385.F). Its
+# env file alone enabled it from 3.108 on, so any re-install undid the user's
+# "off". As found means: a stopped VLM stays stopped, a running one restarts on
+# the code just installed (3.76 P1), and one a killed bench held off comes
+# back if it is enabled. With the opt-in: enabled and restarted on its own, after the stack
 # answers (two big loads at once), so a VLM problem never fails the stack's
-# install; without its env file it is disabled.
+# install.
 # Its start limit (4 in 15 min) is left as it is: a VLM it has stopped stays
 # stopped until `sudo systemctl reset-failed picar-local-vlm` by hand.
 # A hold flag ("<pid> <start time>") whose bench is gone would skip the start
 # without a word; one whose bench is alive is left, and the VLM with it.
 source "$HERE/vlm_hold.sh"
 VLM_HELD_BY_BENCH=
+VLM_WAS_HELD=
 if [ -e "$VLM_HOLD_FLAG" ]; then
   if vlm_owner_alive; then
     VLM_HELD_BY_BENCH=1
     echo "WARNING: a bench ($(cat "$VLM_HOLD_FLAG")) holds the VLM off -- leaving it"
   else
     echo "WARNING: clearing a stale $VLM_HOLD_FLAG"; sudo rm -f "$VLM_HOLD_FLAG"
+    VLM_WAS_HELD=1
   fi
 fi
-if [ -n "$VLM_HELD_BY_BENCH" ]; then
-  :
+if [ "${PICAR_LOCAL_VLM:-}" != 1 ]; then
+  VLM_FOUND="$(systemctl is-enabled picar-local-vlm.service 2>/dev/null || true)"
+  if [ -z "$VLM_HELD_BY_BENCH" ]; then
+    VLM_VERB=try-restart                       # starts nothing that is stopped
+    [ -n "$VLM_WAS_HELD" ] && [ "$VLM_FOUND" = enabled ] && VLM_VERB=restart
+    sudo systemctl "$VLM_VERB" picar-local-vlm.service || echo "WARNING: picar-local-vlm did not restart"
+  fi
+  echo "picar-local-vlm: left as found (${VLM_FOUND:-unknown});" \
+       "PICAR_LOCAL_VLM=1 enables and starts it (README section 5)"
+elif [ -n "$VLM_HELD_BY_BENCH" ]; then
+  echo "WARNING: PICAR_LOCAL_VLM=1 not applied under the bench's hold -- run this again after it"
 elif [ -f "$HOME/.vision-picar-local-vlm.env" ]; then
   sudo systemctl enable picar-local-vlm.service || echo "WARNING: picar-local-vlm not enabled"
   sudo systemctl restart picar-local-vlm.service || echo "WARNING: picar-local-vlm did not restart"
 else
-  sudo systemctl disable --now picar-local-vlm.service 2>/dev/null || true
-  echo "WARNING: no ~/.vision-picar-local-vlm.env -- picar-local-vlm disabled (README section 5);" \
-       "the brain's local questions go to the cloud"
+  echo "WARNING: PICAR_LOCAL_VLM=1 but no ~/.vision-picar-local-vlm.env -- picar-local-vlm left as found" \
+       "(README section 5)"
 fi
 # 3.392: the proxy on the board's tailnet name over HTTPS, tailnet only.
 # ngrok keeps running beside it until 3.392.D (the user's yes). A board that

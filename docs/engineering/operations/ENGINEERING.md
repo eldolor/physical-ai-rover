@@ -389,9 +389,11 @@ down. A robot parked against a wall stays `OK`.
 systemd units from `tools/jetson/systemd/`, installed by
 `tools/jetson/install_services.sh`, start at boot: `picar-stack` (`run.sh`:
 robot server, brain and proxy, in simulator mode, `Restart=on-failure`) and
-`picar-ngrok`, and since 3.108 (2026-10-26) `picar-local-vlm`, enabled only
-where its `~/.vision-picar-local-vlm.env` exists (`tools/jetson/README.md`
-section 5), and since 3.366 `picar-metrics`.
+`picar-ngrok`, and since 3.366 `picar-metrics`. `picar-local-vlm`'s unit is
+installed too, and left enabled or disabled as found: only
+`PICAR_LOCAL_VLM=1` on the installer's command line enables and starts it
+(3.385.F; from 3.108 until then its env file alone did). It is off on
+JetPack 7.2.1 (`tools/jetson/README.md` section 5).
 `picar-metrics` (`tools/jetson/hw_metrics.py`, the system `python3`, standard
 library only) writes one JSON row a second to `~/hw-metrics/hw-<UTC
 date>.jsonl`: every thermal zone (°C, `null` where the zone cannot be read),
