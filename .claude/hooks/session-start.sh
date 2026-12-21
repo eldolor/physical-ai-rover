@@ -51,7 +51,8 @@ fi
 #    version expects the same build (1.63.0 -> chromium-1243), so that
 #    version is tried first; 1.56.0 (chromium-1194, the image before
 #    2026-10-25) is the last resort. requirements.txt is never changed, and
-#    a later `pip install -r` keeps the fallback, since the range allows it.
+#    a later `pip install -r` keeps a fallback inside the range (one from
+#    1.65 up is put back to 1.64.x, and this step mends it again).
 can_launch() {
   .venv/bin/python - <<'PY' >/dev/null 2>&1
 from playwright.sync_api import sync_playwright
