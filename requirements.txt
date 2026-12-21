@@ -27,9 +27,10 @@ opentelemetry-api!=1.46.0
 # browser too, once: `python -m playwright install chromium`. Without it the
 # UI tests skip rather than fail, so the rest of the suite still runs.
 # Playwright's release picks the browser build, so a new one waits for a
-# change here (3.385: the board had 1.66.0 and the desktop 1.64.1). A range, not
-# a pin: a cloud session falls back to the release its image's browser needs (.claude/hooks/session-start.sh), down to 1.56.0. To
-# raise it: `playwright install chromium`, then a full UI run on the desktop.
+# change here (3.385: the board had 1.66.0 and the desktop 1.64.1). A range,
+# not a pin: a cloud session falls back to the release its image's browser
+# needs (.claude/hooks/session-start.sh), down to 1.56.0. To raise it:
+# `playwright install chromium`, then a full UI run on the desktop.
 playwright>=1.56.0,<1.65
 pytest-playwright
 
