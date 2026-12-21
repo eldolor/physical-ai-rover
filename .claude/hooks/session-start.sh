@@ -42,8 +42,8 @@ fi
 
 # 4. The UI tests drive a real Chromium. The cloud image preinstalls one
 #    under $PLAYWRIGHT_BROWSERS_PATH and forbids `playwright install`.
-#    requirements.txt leaves Playwright unpinned (pytest-playwright pulls
-#    the newest), and the newest may expect a newer browser build -- then
+#    requirements.txt gives Playwright a range (>=1.56.0,<1.65), and pip takes
+#    its newest, which may expect a newer browser build -- then
 #    all ~133 UI tests error and the merge gate can never pass. Keep what
 #    pip chose unless it cannot launch the installed browser; only then
 #    fall back to the release that matches it. The image ships Node's
@@ -51,8 +51,7 @@ fi
 #    version expects the same build (1.63.0 -> chromium-1243), so that
 #    version is tried first; 1.56.0 (chromium-1194, the image before
 #    2026-10-25) is the last resort. requirements.txt is never changed, and
-#    a later `pip install -r` keeps the fallback, since nothing pins a
-#    newer one.
+#    a later `pip install -r` keeps the fallback, since the range allows it.
 can_launch() {
   .venv/bin/python - <<'PY' >/dev/null 2>&1
 from playwright.sync_api import sync_playwright
