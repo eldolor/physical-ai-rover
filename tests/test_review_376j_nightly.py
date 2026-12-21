@@ -98,13 +98,14 @@ def nightly(tmp_path, monkeypatch):
             if not k.startswith("NIGHTLY_")              # settings are not this test's
             and k != "PICAR_DESKTOP_LOCK"}               # nor the suite's own lock hold
     (tmp_path / "desklock").mkdir()
-    env = {**base, "HOME": str(home), "PICAR_DESKTOP_LOCK_DIR": str(tmp_path / "desklock"), "NIGHTLY_EMAIL": "", "FAKE_OUT": str(out),
+    env = {**base, "HOME": str(home), "PICAR_DESKTOP_LOCK_DIR": str(tmp_path / "desklock"), "NIGHTLY_EMAIL": "", "PICAR_OWN_SCOPE": "0",
+           "PICAR_SUITE_MIN_FREE_MB": "0", "FAKE_OUT": str(out),
            "PATH": f"{bindir}:{os.environ['PATH']}",
            "REAL_PY": sys.executable, "FAKE_HANG": str(tmp_path / "hang"),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
-    latest = home / "Library" / "Logs" / "vision-picar" / "nightly-latest.txt"
+    latest = home / ".local" / "state" / "vision-picar" / "nightly-latest.txt"
 
     def run(timeout=60, **extra):
         r = sp.run(["sh", str(main / "tools" / "nightly_suite.sh")], capture_output=True,
@@ -352,7 +353,7 @@ def test_j1_a_failed_fetch_names_no_commit(nightly):
 def test_the_address_comes_from_the_home_file_when_the_variable_is_unset(nightly):
     """The address left the (public) repo: with NIGHTLY_EMAIL unset it is the
     first line of ~/.vision-picar-nightly-email, spaces and a CR stripped;
-    with no file either, nothing is mailed and launchd.log says so."""
+    with no file either, nothing is mailed and nightly-job.log says so."""
     run, push, p = nightly
     run()
     _git(p["main"], "remote", "set-url", "origin", "/nonexistent/origin.git")
@@ -362,7 +363,7 @@ def test_the_address_comes_from_the_home_file_when_the_variable_is_unset(nightly
     proc.communicate(timeout=60)
     assert "FAIL" in p["latest"].read_text()
     assert not p["mails"].exists()
-    assert "will not be emailed" in (p["latest"].parent / "launchd.log").read_text()
+    assert "will not be emailed" in (p["latest"].parent / "nightly-job.log").read_text()
     (home / ".vision-picar-nightly-email").write_text("file@example.com \r\nsecond\n")
     proc = p["start"](unset, inner=False)
     proc.communicate(timeout=60)
@@ -548,7 +549,7 @@ def test_r15_pytest_9s_subtests_summary_is_the_summary(nightly):
 
 def test_r15_an_unlocked_run_says_so_in_the_report(nightly):
     """A lock error other than "held" ran unlocked with a word only in
-    launchd.log; every later night could run two at once unnoticed."""
+    nightly-job.log; every later night could run two at once unnoticed."""
     run, push, p = nightly
     (p["main"] / ".git" / "nightly.lock").mkdir()
     r, latest, ran = run()

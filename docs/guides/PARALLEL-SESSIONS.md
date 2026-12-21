@@ -152,8 +152,10 @@ Continuing an existing section: work in its worktree
    same id; ones written before 2026-10-14 used `git patch-id`, so re-run
    `reviewed` on a branch that had them. A new
    sweep that runs hundreds of missions belongs on that list. The **full suite** runs once a night on the latest
-   `origin/dev` (`tools/nightly_suite.sh`, installed with `--install`;
-   result in `~/Library/Logs/vision-picar/nightly-latest.txt`, whose first
+   `origin/dev` (`tools/nightly_suite.sh`, a systemd user timer at
+   03:00, enabled with `--install`, shown by `board` when a night did not
+   pass or did not report (3.396.B); result in
+   `~/.local/state/vision-picar/nightly-latest.txt`, whose first
    line reads RUNNING while a run is going and is not left so once it
    ends, unless no write can land at all (a full disk), the wrapper itself
    is killed, or there is no venv python to hold the lock; its worktree

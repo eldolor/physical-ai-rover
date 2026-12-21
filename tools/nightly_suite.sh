@@ -6,7 +6,7 @@
 # here instead). Reports; never blocks a push.
 #
 # Runs in its own worktree so it never touches a session's checkout, and
-# writes to ~/Library/Logs/vision-picar/:
+# writes to ~/.local/state/vision-picar/ (NIGHTLY_LOG_DIR overrides it):
 #   nightly-<date>.log   the refresh's and the whole pytest output
 #   nightly-latest.txt   the night's line: date, commit tested ("-" if none,
 #                        "?" if the run's own report never landed),
@@ -21,57 +21,83 @@
 #                        "email failed". The first line is the night's verdict
 #                        -- or, when no run got the lock tonight (a holder
 #                        that is not a nightly run), tonight's "- SKIPPED".
-# and, on a FAIL only, emails the failing tests (see the end). STOPPED (the
+#   Then a line for each test with three or more retries (3.396.B).
+# and, on a FAIL only, emails the failing tests (see the end). The plan
+# board shows any night that did not pass, a skipped or missed one too. STOPPED (the
 # job was stopped mid-run: TERM, HUP, Ctrl-C) is not emailed; a signal that
 # reaches only the script (an OOM kill, a kill -9 of its pid) is a FAIL. A
 # signal that also kills the wrapper (Ctrl-\ in a terminal, a kill -9 of
 # the job) leaves RUNNING: nothing is left to write the verdict.
 #
-# Install the schedule (03:00 daily, macOS) with:
-#   sh tools/nightly_suite.sh --install
-# Remove it with --uninstall.
-#
-# ProcessType Interactive: with no ProcessType, launchd throttles the job's
-# CPU and I/O, and the timing tests that drive the fake motor board and the
-# split sim body fail under it (2026-10-10/11: 5 and 8 failures that pass in
-# a terminal; `taskpolicy -b` reproduces all of them). Re-run --install
-# after changing the plist.
+# The schedule is a systemd user timer (3.396.B; launchd until the Mac was
+# retired, 2026-11-12), 03:00 daily, a missed night run at the next start:
+#   sh tools/nightly_suite.sh --units DIR   write the two unit files, no more
+#   sh tools/nightly_suite.sh --install     write them and enable the timer
+#   sh tools/nightly_suite.sh --uninstall   disable the timer (the files stay)
+# The unit runs this script as origin/dev has it, not the main checkout's
+# copy, which nothing keeps current.
 set -u
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 common="$(git -C "$repo" rev-parse --git-common-dir)" && [ -n "$common" ] \
   || { echo "nightly: $repo is not a git checkout" >&2; exit 1; }
 case "$common" in /*) ;; *) common="$repo/$common" ;; esac
 main="$(dirname "$common")"
-logs="$HOME/Library/Logs/vision-picar"
-label="com.vision-picar.nightly-suite"
-plist="$HOME/Library/LaunchAgents/$label.plist"
+logs="${NIGHTLY_LOG_DIR:-$HOME/.local/state/vision-picar}"
+unit="picar-nightly"
+units="$HOME/.config/systemd/user"
+limit="${NIGHTLY_TIMEOUT_S:-7000}"
+lock_wait="${NIGHTLY_LOCK_WAIT_S:-7200}"
+mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
 
-if [ "${1:-}" = "--install" ]; then
-  mkdir -p "$HOME/Library/LaunchAgents" "$logs"
-  cat > "$plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>$label</string>
-  <key>ProgramArguments</key><array><string>/bin/sh</string><string>$main/tools/nightly_suite.sh</string></array>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>0</integer></dict>
-  <key>ProcessType</key><string>Interactive</string>
-  <key>StandardOutPath</key><string>$logs/launchd.log</string>
-  <key>StandardErrorPath</key><string>$logs/launchd.log</string>
-</dict></plist>
+write_units() {
+  mkdir -p "$1" || return 1
+  # `$$` is systemd's `$`. A failed fetch or show leaves last night's copy to
+  # run, and the script then reports its own fetch failure. The start limit
+  # is a backstop past every wait the script has of its own. KillMode=mixed:
+  # a stop reaches the wrapper, which passes it on; what is left after
+  # TimeoutStopSec is killed. OOMPolicy=continue: the wrapper outlives a
+  # killed child and says so.
+  cat > "$1/$unit.service" <<EOF
+[Unit]
+Description=vision-picar: the full test suite on origin/dev (tools/nightly_suite.sh)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'd="\$\$0/.git"; git -C "\$\$0" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=120 fetch -q origin dev; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+TimeoutStartSec=$((limit + lock_wait + mem_wait + 1800))
+TimeoutStopSec=30
+KillMode=mixed
+OOMPolicy=continue
 EOF
-  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null
-  launchctl bootstrap "gui/$(id -u)" "$plist" && echo "installed: $plist (03:00 daily)"
+  cat > "$1/$unit.timer" <<EOF
+[Unit]
+Description=vision-picar: the nightly full suite, 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+}
+if [ "${1:-}" = "--units" ]; then
+  [ -n "${2:-}" ] || { echo "nightly: --units DIR" >&2; exit 2; }
+  write_units "$2" && echo "wrote $2/$unit.service and $unit.timer (nothing enabled)"
+  exit $?
+fi
+if [ "${1:-}" = "--install" ]; then
+  write_units "$units" && systemctl --user daemon-reload \
+    && systemctl --user enable --now "$unit.timer" && echo "installed: $units/$unit.timer (03:00 daily)"
   exit $?
 fi
 if [ "${1:-}" = "--uninstall" ]; then
-  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null
-  rm -f "$plist" && echo "removed $plist"
-  exit 0
+  systemctl --user disable --now "$unit.timer" && echo "disabled $unit.timer; its files stay in $units"
+  exit $?
 fi
 
-# launchd's PATH is /usr/bin:/bin:/usr/sbin:/sbin; aws may be Homebrew's.
-PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"; export PATH
+PATH="$PATH:$HOME/.local/bin:/usr/local/bin"; export PATH   # aws
 mkdir -p "$logs"
 # Where a FAIL is emailed (see the end); the wrapper mails its own FAILs too.
 # SES is in sandbox mode on this account, so the address must be a verified
@@ -81,7 +107,7 @@ mkdir -p "$logs"
 to="${NIGHTLY_EMAIL-$(head -n 1 "$HOME/.vision-picar-nightly-email" 2>/dev/null | tr -d '[:space:]' || true)}"
 # An email that is off by accident (no file, NIGHTLY_EMAIL not set) is said.
 [ -n "$to" ] || [ -n "${NIGHTLY_EMAIL+set}" ] || \
-  echo "nightly: no ~/.vision-picar-nightly-email and NIGHTLY_EMAIL not set: a FAIL will not be emailed" >> "$logs/launchd.log"
+  echo "nightly: no ~/.vision-picar-nightly-email and NIGHTLY_EMAIL not set: a FAIL will not be emailed" >> "$logs/nightly-job.log"
 # One run at a time (rounds 10-11): every checkout of this repo shares $wt,
 # and a second run's refresh would rewrite the tree under the first's
 # pytest. A kernel lock (flock, through the venv's python: macOS has no
@@ -94,7 +120,7 @@ to="${NIGHTLY_EMAIL-$(head -n 1 "$HOME/.vision-picar-nightly-email" 2>/dev/null 
 # child, whose trap writes the report. A refused run ADDS its line: it never
 # replaces a verdict the holder may already have written. A lock error that
 # is not "held" (a filesystem with no flock) runs unlocked, said in
-# launchd.log. With no venv python the run goes on unlocked too.
+# nightly-job.log. With no venv python the run goes on unlocked too.
 # NIGHTLY_LOCKED names the wrapper ("wrapper:<pid>", never a bare number
 # such as launchd's pid 1), so a value left exported in the caller's
 # environment never skips the lock (rounds 17-18). The sh must be the
@@ -138,7 +164,7 @@ def mail(line):
     if not ok:
         try:
             with open(latest, "a") as fh:
-                fh.write(f"{day} email failed (see launchd.log)\n")
+                fh.write(f"{day} email failed (see nightly-job.log)\n")
         except OSError:
             pass
 
@@ -360,11 +386,11 @@ if [ $rc -eq 0 ]; then
   # that never clears) it is a FAIL at once. A commit without
   # tools/desktop_lock.py, or a lock that cannot be used, runs unlocked,
   # said in the report.
-  "$main/.venv/bin/python" - "$wt" "${NIGHTLY_TIMEOUT_S:-7000}" "$main/.venv/bin/python" \
-    "${NIGHTLY_LOCK_WAIT_S:-7200}" >> "$log" 2>&1 <<'PY' &
+  "$main/.venv/bin/python" - "$wt" "$limit" "$main/.venv/bin/python" \
+    "$lock_wait" "$mem_wait" >> "$log" 2>&1 <<'PY' &
 import os, signal, subprocess, sys, time
 wt, limit, py = sys.argv[1], float(sys.argv[2]), sys.argv[3]
-lock_wait = float(sys.argv[4])
+lock_wait, mem_wait = float(sys.argv[4]), float(sys.argv[5])
 
 # A stop only records itself; the driver polls. Nothing is raised from the
 # handler, so no stop can land inside Popen, inside a wait that has reaped
@@ -411,13 +437,50 @@ if desktop_lock is not None:
         print(f"desktop lock: unusable ({e}); the suite runs without it", flush=True)
     if hold is not None:                 # the live tests' own locks pass through
         env[desktop_lock.ENV] = desktop_lock.token("exclusive")
+# 3.396.B: room for the suite, as a fast tier asks (3.326, 3.391). Read under
+# the exclusive hold, so no other suite is about to start; hence a short
+# wait. Not `suite_slot()`: `ready` takes the slot and then the lock, so the
+# lock and then the slot could hold each other.
+floor = desktop_lock.mem_floor_mb() if hasattr(desktop_lock, "mem_room_mb") else 0
+end = time.monotonic() + mem_wait
+while floor > 0 and stop["sig"] is None:
+    room = desktop_lock.mem_room_mb()
+    if room is None or room >= floor:
+        break
+    if time.monotonic() >= end:
+        if hold is not None:
+            hold.release()
+        print(f"\nnightly: low memory for {mem_wait:.0f} s: {room} MB of room, "
+              f"the suite starts at {floor} MB")
+        sys.exit(126)
+    time.sleep(1)
 if stop["sig"] is not None:              # stopped before pytest started (round 18)
     if hold is not None:
         hold.release()
     print(f"\nnightly: stopped by signal {stop['sig']}")
     sys.exit(124)
-p = subprocess.Popen([py, "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"], cwd=wt,
-                     stdin=subprocess.DEVNULL, start_new_session=True, env=env)
+# 3.396.B: the fast tier's memory cap (3.391), in a scope of its own, which
+# ends by itself if this driver is killed. The scope runs pytest in place,
+# so the pid, the group and the exit code stay pytest's.
+cmd, unit = [py, "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"], ""
+if hasattr(desktop_lock, "suite_limits"):
+    unit = f"picar-nightly-suite-{os.getpid()}"
+    cmd = desktop_lock.own_scope(cmd, [*desktop_lock.suite_limits(),
+                                       f"RuntimeMaxSec={limit + 120:.0f}"], unit)
+    if cmd[0] != "systemd-run":
+        unit = ""
+# pytest's tmp_path folders on disk, not in /tmp's RAM, and gone after (3.391 D).
+tmp, fds = None, ()
+try:
+    import plan_section
+    tmp = plan_section.run_tmp()
+    tmp.__enter__()
+    env["PYTEST_DEBUG_TEMPROOT"] = plan_section._RUN_TMP[-1][0]
+    fds = tuple(fd for _, fd in plan_section._RUN_TMP)
+except (ImportError, AttributeError, IndexError):    # a commit from before 3.391
+    tmp = None
+p = subprocess.Popen(cmd, cwd=wt, stdin=subprocess.DEVNULL, start_new_session=True, env=env,
+                     pass_fds=fds, preexec_fn=getattr(desktop_lock, "oom_first", None))
 why, deadline = None, time.monotonic() + limit
 while p.poll() is None and stop["sig"] is None and time.monotonic() < deadline:
     time.sleep(0.2)
@@ -433,6 +496,8 @@ if p.poll() is None:                     # the limit, or a stop: SIGINT (pytest'
         time.sleep(0.2)
 kill(signal.SIGKILL)                     # whatever the run left behind in its group
 rc = p.wait()
+if tmp is not None:
+    tmp.__exit__(None, None, None)
 if hold is not None:                     # the desktop lock: its note, then the lock
     hold.release()
 # Its own line: pytest -q killed mid-line leaves no newline (round 7).
@@ -440,7 +505,9 @@ if why:
     print(f"\nnightly: {why}")
     sys.exit(124)
 if rc < 0:                               # pytest itself killed (OOM, a crash): say so
-    print(f"\nnightly: pytest killed by signal {-rc}")
+    who, peak = desktop_lock.scope_oom_kill(unit) if unit else ("", "")
+    print(f"\nnightly: pytest killed by signal {-rc}"
+          + (f", out of memory ({who}, peak {peak or 'unknown'})" if who else ""))
     sys.exit(125)
 sys.exit(rc)
 PY
@@ -470,7 +537,7 @@ fi
 busy=0
 case "$summary" in
   "nightly: stopped "*) by_stop=1 ;;      # by a signal, or before the suite ran
-  "nightly: desktop busy "*) by_stop=0; [ $rc -eq 126 ] && busy=1 ;;   # 3.129
+  "nightly: desktop busy "*|"nightly: low memory "*) by_stop=0; [ $rc -eq 126 ] && busy=1 ;;   # 3.129
   "nightly: "*) by_stop=0 ;;
   *) by_stop=0; [ $was_stopped -eq 1 ] && [ $rc -gt 128 ] && by_stop=1 ;;
 esac
@@ -479,7 +546,16 @@ elif [ $busy -eq 1 ]; then verdict=SKIPPED; rc=0; else verdict=FAIL; fi
 report "$day $sha $verdict  $summary${unlocked:+  (unlocked: $unlocked)}${nodesk:+  (no desktop lock: $nodesk)}"
 head -n 1 "$logs/nightly-latest.txt"
 
-# On failure only, an email through Amazon SES (user, 2026-10-09) to $to.
+# 3.396.B: the tests that keep needing a retry, with their owners, under the
+# verdict. Never part of it.
+flaky=""
+if [ -f "$wt/tools/retry_owners.py" ]; then
+  flaky="$("$main/.venv/bin/python" "$wt/tools/retry_owners.py" "$common/plan-gate/timing-retries.log" "$wt" 2>> "$log")"
+  [ -n "$flaky" ] && echo "$flaky" >> "$logs/nightly-latest.txt"
+fi
+
+# On failure only, an email through Amazon SES (user, 2026-10-09) to $to. A
+# skipped night is shown by `plan_section.py board` (3.396.B).
 if [ "$verdict" = FAIL ] && [ -n "$to" ]; then
   aws="$(command -v aws || echo /usr/local/bin/aws)"
   failed="$(grep -E '^(FAILED|ERROR) ' "$log" | head -20)"
@@ -489,12 +565,14 @@ $summary
 
 $failed
 
+$flaky
+
 Full log: $log"
   "$aws" sesv2 send-email --region us-east-2 \
     --from-email-address "$to" \
     --destination "ToAddresses=$to" \
     --content "$(python3 -c 'import json,sys; print(json.dumps({"Simple": {"Subject": {"Data": sys.argv[1]}, "Body": {"Text": {"Data": sys.argv[2]}}}}))' \
       "vision-picar nightly suite FAILED ($sha)" "$body")" \
-    >/dev/null 2>>"$logs/launchd.log" || echo "$day email failed (see launchd.log)" >> "$logs/nightly-latest.txt"
+    >/dev/null 2>>"$logs/nightly-job.log" || echo "$day email failed (see nightly-job.log)" >> "$logs/nightly-latest.txt"
 fi
 exit $rc

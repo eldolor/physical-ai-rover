@@ -1115,6 +1115,32 @@ def _rows(b, show_all=False) -> list:
     return rows
 
 
+NIGHTLY_STALE_S = 30 * 3600     # a night's line older than this: last night never reported
+
+
+def nightly_note(home=None, now=None) -> str:
+    """3.396.B: the board's line about the nightly when a person should look:
+    the last night did not pass (FAIL, SKIPPED, STOPPED), or none has
+    reported for NIGHTLY_STALE_S. "" after a PASS, while one runs, and on a
+    machine whose timer is not installed."""
+    home = home or os.path.expanduser("~")
+    now = time.time() if now is None else now
+    if not os.path.exists(os.path.join(home, ".config", "systemd", "user", "timers.target.wants",
+                                       "picar-nightly.timer")):
+        return ""
+    path = os.path.join(home, ".local", "state", "vision-picar", "nightly-latest.txt")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            first = f.readline().strip()
+        age = now - os.path.getmtime(path)
+    except OSError:
+        return "NIGHTLY: enabled, no night has reported yet"
+    if age > NIGHTLY_STALE_S:
+        return f"NIGHTLY: nothing reported for {age / 3600:.0f} h; last: {first[:160]}"
+    verdict = (first.split() + ["", "", ""])[2]
+    return "" if verdict in ("PASS", "RUNNING") else f"NIGHTLY: {first[:200]}"
+
+
 def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owner=None) -> str:
     b = b or Board(cwd)
     rows = _rows(b, show_all)
@@ -1148,10 +1174,14 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owne
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
                      "shown, and `claim` will fail")
+    note = nightly_note()
+    if note:
+        lines.append(note)
+    head = len(lines)
     for st, s, why in rows:
         label = "claimed (stale?)" if st == "claimed" and why.startswith("(stale?)") else st
         lines.append(f"{label:9} {s['id']:10} {s['title'][:60]}" + (f"\n{'':20} {why}" if why else ""))
-    if len(lines) == (1 if b.remote_err else 0):
+    if len(lines) == head:
         lines.append("no open steps")
     if hidden:                         # never let a filter hide a row silently
         lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
