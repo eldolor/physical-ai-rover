@@ -40,13 +40,14 @@ stopped until the user says so.
    | 12-20 | `a90fee4b0` | passed on retry | 3.0 4.2 3.9, then 2.1 1.8 2.6 |
 
    The 88.975 is from `9be8f3a40`; `a90fee4b0` read 88.575. The log keeps no
-   value for the others. It passed
-   alone on `dev` `838cbe927` (57.6 s, exclusive lock). Cause unknown. One
-   thing to check, a guess and not a finding: a run of fixed length ending a
-   hair short. The bar and the test are unchanged.
-   The diagnosis is not waiting for the Rover: it goes into the push gate
-   section 3.385's session opens next (the 3.385 orchestrator, December 20).
-   That session asks this scope before it edits the test.
+   value for the others. Diagnosed by 3.396.D on December 21, 2026: see 5.
+5. **3.331.H, open, due before the Rover's D2 pivots run** (the orchestrator,
+   December 21, 2026): find which part of the wheel-angle estimate is off, the
+   speed, the frame's age or the fake board's timing. Then fix the estimate or
+   set the bar from the spread, with a second opinion. On the simulated board
+   the test fails about 1 run in 16 (5 of 80), so a single retry is expected.
+   The real Rover is unmeasured. The test, its bar and the driver are
+   unchanged. Evidence and the raw traces' path: 3.331, "H's evidence".
 
 Blocked by another owner: 3.329.E waits on 3.329.D (rover); 3.329.F waits on
 3.329.E.
