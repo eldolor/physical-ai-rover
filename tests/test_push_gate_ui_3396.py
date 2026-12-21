@@ -22,7 +22,7 @@ import plan_section as ps  # noqa: E402
     "control/mission_runner.py", "control/recording_routes.py", "tests/conftest.py",
     "tests/test_frame_source.py", "tests/test_ui.py", "tests/test_ui_not_there_any_more.py",
     "tests/health_cases.py", "tests/twin_sources.py", "tests/room_cut_compare.py",
-    "brain/what_i_saw.py", "control/inventory_store.py", "control/admin_server.py",
+    "brain/reading.py", "control/inventory_store.py", "control/admin_server.py",
     "robot/body.py", "release.py", "evaluations/ux-3132/measure.py"])
 def test_a_touched_trigger_runs_every_ui_file(path):
     ui = ps.ui_tests_for(ROOT, ["docs/x.md", path])
