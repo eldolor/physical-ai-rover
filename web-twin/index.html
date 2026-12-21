@@ -206,36 +206,22 @@
 
   <div class="tab-page active" role="tabpanel" data-tab="home" id="tab-home" aria-labelledby="tab-btn-home">
     <!-- 3.132 Stage 3B: the first run. With no robot saved on this device
-         and no setup link, Home is this card until the robot connects and
-         the autopilot is connected or skipped. It drives the Settings
-         tab's own fields and Connect calls; Settings changes them later. -->
+         and no setup link, Home is this card until the robot connects
+         (3.398: one address, one code, one tap, the autopilot included). It
+         drives the Settings tab's own fields and Connect; Settings changes
+         them later. -->
     <div class="panel first-run" id="first-run" hidden>
-      <div class="first-run-step" id="first-run-robot">
-        <h2 class="first-run-title">Connect to your robot</h2>
-        <div class="lede">Type the robot&rsquo;s address, and its access code if it has one.</div>
-        <label class="first-run-label" for="wiz-robot-url">Robot address</label>
-        <input type="url" id="wiz-robot-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.20:8000">
-        <label class="first-run-label" for="wiz-robot-secret">Access code (if it has one)</label>
-        <input type="text" id="wiz-robot-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <button id="btn-wiz-connect" class="primary first-run-go">Connect</button>
-        <div class="first-run-status" id="wiz-robot-status" role="status" aria-live="polite"></div>
+      <h2 class="first-run-title">Connect to your robot</h2>
+      <div class="lede">Type the robot&rsquo;s address, and its access code if it has one. The autopilot connects with it.</div>
+      <label class="first-run-label" for="wiz-robot-url">Robot address</label>
+      <input type="url" id="wiz-robot-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.20:8000">
+      <label class="first-run-label" for="wiz-robot-secret">Access code (if it has one)</label>
+      <div class="code-row">
+        <input type="password" id="wiz-robot-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
+        <button class="ghost code-show" data-code="wiz-robot-secret"></button>
       </div>
-      <div class="first-run-step" id="first-run-brain" hidden>
-        <h2 class="first-run-title">Connected. Now the autopilot</h2>
-        <div class="lede">
-          The autopilot is what searches the house on its own. It usually
-          runs beside the robot, at this address:
-        </div>
-        <label class="first-run-label" for="wiz-brain-url">Autopilot address</label>
-        <input type="url" id="wiz-brain-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <label class="first-run-label" for="wiz-brain-secret">Access code (if it has one)</label>
-        <input type="text" id="wiz-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <div class="btn-row">
-          <button id="btn-wiz-skip" style="flex:1;">Skip</button>
-          <button id="btn-wiz-brain" class="primary" style="flex:2;">Connect</button>
-        </div>
-        <div class="first-run-status" id="wiz-brain-status" role="status" aria-live="polite"></div>
-      </div>
+      <button id="btn-wiz-connect" class="primary first-run-go">Connect</button>
+      <div class="first-run-status" id="wiz-robot-status" role="status" aria-live="polite"></div>
     </div>
     <div class="panel" id="home-mission-panel">
       <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Remote brain &middot; runs on the robot</span></div>
@@ -746,33 +732,141 @@
 
   <div class="tab-page" role="tabpanel" data-tab="settings" id="tab-settings" aria-labelledby="btn-settings">
     <div class="panel">
-      <div class="section-label"><span class="op-only">Robot connection</span><span class="eng-only">Robot server connection</span></div>
-      <div class="btn-row">
-        <input type="text" id="cfg-server-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8000" style="flex:2;">
-        <button id="btn-connect" class="primary" style="flex:1;">Connect</button>
+      <div class="section-label"><span class="op-only">Connection</span><span class="eng-only">Robot server connection</span></div>
+      <div class="lede">One address, one access code. Connect does the robot and its autopilot together.</div>
+      <label class="field-label" for="cfg-server-url">Robot address</label>
+      <input type="text" id="cfg-server-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8000">
+      <label class="field-label" for="cfg-server-secret">Access code</label>
+      <div class="code-row">
+        <input type="password" id="cfg-server-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="If this robot needs one">
+        <button class="ghost code-show" data-code="cfg-server-secret"></button>
       </div>
-      <input type="text" id="cfg-server-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if this robot needs one)">
-      <div class="endpoint-note" id="cfg-server-url-mismatch" hidden></div>
+      <div class="btn-row connect-row">
+        <button id="btn-connect" class="primary">Connect</button>
+      </div>
       <div class="conn-status" id="connection-status" role="status" aria-live="polite">
         <span class="conn-status-dot"></span>
         <span class="conn-status-body">
+          <span class="conn-status-name">Robot</span>
           <span class="conn-status-label">Not connected</span>
           <span class="conn-status-detail"></span>
         </span>
       </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
-        <div class="hint">
-          When this page is served by the robot server itself, the URL above
-          is already filled in to match &mdash; add the shared secret if the
-          deployment requires one and tap Connect. For local development run
-          <code>uvicorn robot.server:app --host 0.0.0.0</code> and point this
-          at that machine&rsquo;s LAN address instead, e.g.
-          <code>http://192.168.1.42:8000</code>. Both fields are remembered
-          on this device, and the connection is re-established automatically
-          next time you open the app.
+      <div class="conn-status" id="brain-connection-status" role="status" aria-live="polite">
+        <span class="conn-status-dot"></span>
+        <span class="conn-status-body">
+          <span class="conn-status-name"><span class="op-only">Autopilot</span><span class="eng-only">Brain service</span></span>
+          <span class="conn-status-label">Not connected</span>
+          <span class="conn-status-detail"></span>
+        </span>
+      </div>
+      <!-- Below Connect: a note that appears as the address loses focus must
+           not move the button out from under the tap that took it. -->
+      <div class="endpoint-note" id="cfg-server-url-mismatch" hidden></div>
+      <!-- 3.398: a separate autopilot or vision address, for the setups that
+           have one. Engineer mode opens it. -->
+      <details class="disclosure" id="connection-advanced">
+        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Advanced</summary>
+        <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Brain service connection</span></div>
+        <div class="lede op-only">Only if the autopilot has its own address or code. Left empty, it uses the robot&rsquo;s.</div>
+        <div class="lede eng-only">
+          The autonomy loop that runs on the robot rather than in this
+          browser. Empty fields follow the robot's.
         </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="cfg-brain-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8001" aria-label="Autopilot address" style="flex:2;">
+          <button id="btn-brain-connect" style="flex:1;">Connect</button>
+        </div>
+        <div class="code-row">
+          <input type="password" id="cfg-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Access code, if different" aria-label="Access code">
+          <button class="ghost code-show" data-code="cfg-brain-secret"></button>
+        </div>
+        <div class="endpoint-note" id="cfg-brain-url-mismatch" hidden></div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
+          <div class="hint">
+            Run <code>uvicorn control.brain_server:app --host 0.0.0.0 --port
+            8001</code> alongside the robot server &mdash; on the Pi in the
+            finished robot, on any machine during development. It reaches the
+            robot over HTTP too, so the two do not have to share a machine;
+            <code>brain.robot_url</code> in <code>config/robot.yaml</code> is
+            the only thing that decides where it looks. On a Pi/MacBook dev
+            setup this usually shares the robot's secret (both processes read the same
+            <code>APP_SHARED_SECRET</code>), so an empty secret here takes the
+            robot's when the brain is on the robot's own host, and an empty
+            address takes that host's <code>:8001</code>, or <code>/brain</code>
+            when the robot's address has no port. Anything typed here is sent
+            as-is and never overwritten. Remembered on this device.
+          </div>
+        </details>
+        <div class="section-label advanced-part"><span class="op-only">Vision service</span><span class="eng-only">Cloud endpoint settings</span></div>
+        <div class="lede"><span class="op-only">Powers Guide me and Robot view.</span><span class="eng-only">Powers Guide and the vision policies.</span></div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="cfg-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="https://..." aria-label="Vision service address" style="flex:2;">
+          <button id="btn-vision-connect" style="flex:1;">Connect</button>
+        </div>
+        <div class="code-row">
+          <input type="password" id="cfg-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Access code (if needed)" aria-label="Access code">
+          <button class="ghost code-show" data-code="cfg-secret"></button>
+        </div>
+        <div class="endpoint-note" id="cfg-url-mismatch" hidden></div>
+        <!-- The same shape the brain connection has, and it exists because the
+             failure it diagnoses is invisible without it. The vision service
+             has NO CORS: it never needed any, because the deployed twin is
+             served from the same origin it calls. Load the page from anywhere
+             else -- an ngrok tunnel, a local uvicorn -- and every vision call
+             becomes cross-origin, the preflight 404s, and Safari reports the
+             whole thing as "Load failed" on the Robot view camera with no clue
+             which of five URLs is at fault. This check names it. -->
+        <div class="conn-status" id="vision-connection-status" role="status" aria-live="polite">
+          <span class="conn-status-dot"></span>
+          <span class="conn-status-body">
+            <span class="conn-status-label">Not checked</span>
+            <span class="conn-status-detail"></span>
+          </span>
+        </div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>What goes in these fields</summary>
+          <div class="hint">
+            Enter the <b>base</b> URL only &mdash; e.g.
+            <code>http://localhost:8080</code>, or the DNS name from the
+            <code>cloudformation/service.yaml</code> stack output. Leave off any
+            route like <code>/analyze</code> or <code>/guidance</code>; each
+            feature appends its own (pasting one in anyway is harmless, it gets
+            stripped). The secret is the
+            <code>vision-picar-app-shared-secret</code> value in Secrets
+            Manager. Both fields are remembered on this device.
+          </div>
+        </details>
+        <!-- Phase M5. The same verdict `python -m control.health` prints, on
+             the page, because "what is wrong with this robot" does not divide
+             into hardware and software until after it is answered. One line,
+             both halves, and it names which half failed -- two health routes
+             each reporting themselves fine is not an answer. -->
+        <div class="section-label advanced-part">System health</div>
+        <div class="health-line" id="system-health">
+          <span class="health-verdict" id="system-health-verdict">not checked</span>
+          <span class="health-detail" id="system-health-detail"></span>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-health-check" style="flex:1;">Check health</button>
+        </div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting up the robot server</summary>
+          <div class="hint">
+            When this page is served by the robot server itself, the address above
+            is already filled in to match &mdash; add the shared secret if the
+            deployment requires one and tap Connect. For local development run
+            <code>uvicorn robot.server:app --host 0.0.0.0</code> and point this
+            at that machine&rsquo;s LAN address instead, e.g.
+            <code>http://192.168.1.42:8000</code>. Both fields are remembered
+            on this device, and the connection is re-established automatically
+            next time you open the app.
+          </div>
+        </details>
       </details>
+      <!-- 3.398: on a page the robot serves, with no vision address saved. -->
+      <div class="hint" id="vision-cloud-note" hidden></div>
     </div>
 
     <!-- 3.170: a clean shutdown before the Rover's power button. Needs only
@@ -822,97 +916,6 @@
         </div>
       </div>
       <div class="hint" id="shutdown-error" role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="panel">
-      <div class="section-label"><span class="op-only">Autopilot connection</span><span class="eng-only">Brain service connection</span></div>
-      <div class="lede op-only">Optional. Lets the robot search on its own.</div>
-      <div class="lede eng-only">
-        Optional. The autonomy loop that runs on the robot rather than in
-        this browser.
-      </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <input type="text" id="cfg-brain-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8001" style="flex:2;">
-        <button id="btn-brain-connect" class="primary" style="flex:1;">Connect</button>
-      </div>
-      <input type="text" id="cfg-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if this robot needs one)">
-      <div class="endpoint-note" id="cfg-brain-url-mismatch" hidden></div>
-      <div class="conn-status" id="brain-connection-status" role="status" aria-live="polite">
-        <span class="conn-status-dot"></span>
-        <span class="conn-status-body">
-          <span class="conn-status-label">Not connected</span>
-          <span class="conn-status-detail"></span>
-        </span>
-      </div>
-      <!-- Phase M5. The same verdict `python -m control.health` prints, on
-           the page, because "what is wrong with this robot" does not divide
-           into hardware and software until after it is answered. One line,
-           both halves, and it names which half failed -- two health routes
-           each reporting themselves fine is not an answer. -->
-      <div class="section-label" style="margin-top:14px;">System health</div>
-      <div class="health-line" id="system-health">
-        <span class="health-verdict" id="system-health-verdict">not checked</span>
-        <span class="health-detail" id="system-health-detail"></span>
-      </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <button id="btn-health-check" style="flex:1;">Check health</button>
-      </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
-        <div class="hint">
-          Run <code>uvicorn control.brain_server:app --host 0.0.0.0 --port
-          8001</code> alongside the robot server &mdash; on the Pi in the
-          finished robot, on any machine during development. It reaches the
-          robot over HTTP too, so the two do not have to share a machine;
-          <code>brain.robot_url</code> in <code>config/robot.yaml</code> is
-          the only thing that decides where it looks. On a Pi/MacBook dev
-          setup this usually shares the robot connection's secret above
-          (both processes read the same <code>APP_SHARED_SECRET</code>), but
-          the two can be independently deployed with their own generated
-          secrets (e.g. two separate ECS services) &mdash; this field is
-          always sent as-is, never assumed to match the one above. Remembered
-          on this device.
-        </div>
-      </details>
-    </div>
-
-    <div class="panel">
-      <div class="section-label"><span class="op-only">Vision service</span><span class="eng-only">Cloud endpoint settings</span></div>
-      <div class="lede"><span class="op-only">Powers Guide me and Robot view.</span><span class="eng-only">Powers Guide and the vision policies.</span></div>
-      <div class="btn-row" style="margin-top:8px;">
-        <input type="text" id="cfg-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Vision service base URL (https://...)" style="flex:2;">
-        <button id="btn-vision-connect" class="primary" style="flex:1;">Connect</button>
-      </div>
-      <input type="text" id="cfg-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if needed)">
-      <div class="endpoint-note" id="cfg-url-mismatch" hidden></div>
-      <!-- The same shape the brain connection has, and it exists because the
-           failure it diagnoses is invisible without it. The vision service
-           has NO CORS: it never needed any, because the deployed twin is
-           served from the same origin it calls. Load the page from anywhere
-           else -- an ngrok tunnel, a local uvicorn -- and every vision call
-           becomes cross-origin, the preflight 404s, and Safari reports the
-           whole thing as "Load failed" on the Robot view camera with no clue
-           which of five URLs is at fault. This check names it. -->
-      <div class="conn-status" id="vision-connection-status" role="status" aria-live="polite">
-        <span class="conn-status-dot"></span>
-        <span class="conn-status-body">
-          <span class="conn-status-label">Not checked</span>
-          <span class="conn-status-detail"></span>
-        </span>
-      </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>What goes in these fields</summary>
-        <div class="hint">
-          Enter the <b>base</b> URL only &mdash; e.g.
-          <code>http://localhost:8080</code>, or the DNS name from the
-          <code>cloudformation/service.yaml</code> stack output. Leave off any
-          route like <code>/analyze</code> or <code>/guidance</code>; each
-          feature appends its own (pasting one in anyway is harmless, it gets
-          stripped). The secret is the
-          <code>vision-picar-app-shared-secret</code> value in Secrets
-          Manager. Both fields are remembered on this device.
-        </div>
-      </details>
     </div>
 
     <div class="panel">

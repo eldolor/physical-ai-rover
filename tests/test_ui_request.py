@@ -108,6 +108,8 @@ def _open(browser, twin_server, brain, *, parse="real", engineer=True, policy="e
             and any(p in r.url for p in ("/action", "/stop", "/wheels", "/world/goal")) else None)
     calls["robot"] = robot
     page.click("#btn-settings")
+    if not page.locator("#cfg-brain-url").is_visible():
+        page.click("#connection-advanced > summary")      # 3.398
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
     page.click("#btn-brain-connect")
     page.wait_for_timeout(600)

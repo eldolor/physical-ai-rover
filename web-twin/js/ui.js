@@ -38,6 +38,11 @@ const TOAST_ICON = { ok: "target", err: "warning", warn: "warning", info: "clock
 export function showToast(message, kind) {
   const stack = document.getElementById("toast-stack");
   if (!stack) return;
+  // The same words said again replace the last ones (3.398): trying Connect
+  // twice stacked two copies.
+  Array.from(stack.children).forEach(function (old) {
+    if (old.textContent === String(message)) old.remove();
+  });
   const el = document.createElement("div");
   el.className = "toast " + (kind || "info");
   el.innerHTML = '<span class="toast-icon">' + (ICON[TOAST_ICON[kind || "info"]] || "") + "</span>" +

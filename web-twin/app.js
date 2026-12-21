@@ -2657,10 +2657,19 @@ import { createReading, readingView } from "./js/reading.js";
       actionable = !connected && !connecting && !badge;
     } else {
       // Guide me and Robot view need one thing: somewhere to send the image.
-      const hasVisionUrl = !!document.getElementById("cfg-url").value.trim();
-      connected = hasVisionUrl;
-      needsSetup = !hasVisionUrl;
-      label = hasVisionUrl ? "Ready" : "Setup needed";
+      // "Ready" is what the service last answered, not an address in a box (3.398).
+      const visionUrl = addressOf("vision");
+      const checked = visionUrl && visionCheck.url === visionUrl ? visionCheck.ok : null;
+      connected = checked === true;
+      connecting = !!visionUrl && checked === null;
+      needsSetup = !connected && !connecting;
+      label = !visionUrl ? "Setup needed" : connecting ? "Checking\u2026"
+        : connected ? "Ready" : t("vision.notReadyLabel");
+      if (noVisionHere()) {          // 3.398: nothing to set up on this page
+        needsSetup = false;
+        quiet = true;
+        label = t("vision.notHereLabel");
+      }
       actionable = needsSetup;
     }
 
@@ -2708,11 +2717,20 @@ import { createReading, readingView } from "./js/reading.js";
   // on a tab they aren't looking at.
   async function connect(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-server-url").value.trim().replace(/\/$/, "");
+    // 3.398: a reconnect the page makes itself goes where the last Connect
+    // went, never to an address half typed in the field.
+    const retry = !!(opts && opts.retry && state.serverUrl);
+    if (!retry) {
+      tidyAddress("robot");
+      dropMovedCode("robot");
+    }
+    const url = retry ? state.serverUrl : addressOf("robot");
     const statusEl = document.getElementById("connection-status");
     const btn = document.getElementById("btn-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet", "Enter the robot server's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        setConnStatus(statusEl, "err", t("robot.noAddress"), t("robot.noAddressDetail"));
+      });
       return;
     }
     state.serverUrl = url;
@@ -2754,7 +2772,10 @@ import { createReading, readingView } from "./js/reading.js";
     }
     state.lastWorldError = null;
     state.lastGoal = null;
-    state.serverSecret = document.getElementById("cfg-server-secret").value.trim();
+    if (!retry) {
+      state.serverSecret = codeOf("robot");
+      codeHome.robot = url;
+    }
     restartBatteryPoll();      // 3.137.B: this server's battery, on every tab
     state.connecting = true;
     setButtonBusy(btn, true, "Connecting\u2026");
@@ -2771,10 +2792,10 @@ import { createReading, readingView } from "./js/reading.js";
       startWatchdogPolling();
       setConnStatus(statusEl, "ok", "Connected", url);
       prefSet(PREF.serverUrl, url);
+      if (state.serverSecret) prefSet(PREF.serverSecret, state.serverSecret);
       recordObservation(frame);
       render(frame);
-      if (!silent) showToast(t("robot.connected"), "ok");
-      firstRunAfterRobot();
+      if (!connectingAll) firstRunDone();      // connectAll() closes it, and says how it went
     } catch (e) {
       state.connected = false;
       setControlsEnabled(false);
@@ -2783,7 +2804,9 @@ import { createReading, readingView } from "./js/reading.js";
         const f = connectFailure(url, e, silent);
         setConnStatus(statusEl, f.state, f.label, f.detail);
       });
-      if (!silent && failure.toast) showToast(failure.toast, "err");
+      // The first-run card says it on its own line; a toast would say it twice.
+      const onCard = state.firstRun && document.body.dataset.tab === "home";
+      if (!silent && !onCard && failure.toast) showToast(failure.toast, "err");
       firstRunRobotRefused(url, e);
     } finally {
       state.connecting = false;
@@ -2792,12 +2815,70 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  // ---------- 3.132 Stage 3B: the first run ----------
-  // A device with no robot saved and no setup link opens on one card in
-  // Home's place: the robot's address and access code, then the
-  // autopilot's, guessed from the robot's. It fills the Settings tab's own
-  // fields and calls the same connect(), so what it saves is what Settings
-  // shows and changes later.
+  // ---------- 3.398: one address, one code, one Connect ----------
+  // The robot's address and code connect the autopilot too. Its address is
+  // guessed from the robot's and its code is the robot's, unless the person
+  // (or a setup link) gave it its own: those are never overwritten.
+  //
+  // A code goes only where it was entered for. `codeHome` is the address each
+  // code in its field belongs to: null is one typed since, which belongs to
+  // whatever Connect is tapped for next; NO_HOME is one saved with no address.
+  const SERVICES = {
+    robot: { url: "cfg-server-url", code: "cfg-server-secret", saved: PREF.serverSecret },
+    brain: { url: "cfg-brain-url", code: "cfg-brain-secret", saved: PREF.brainSecret },
+    vision: { url: "cfg-url", code: "cfg-secret", saved: PREF.visionSecret },
+  };
+  const NO_HOME = "none:";
+  const codeHome = { robot: null, brain: null, vision: null };
+  let brainAutoUrl = "";          // the autopilot address this page filled in; "" once a person set one
+  let brainCodeAuto = true;       // the autopilot's code is the robot's, copied here
+  let connectingAll = false;
+  const BRAIN_ANSWER_MS = 5000;   // how long one tap waits for the autopilot before letting the person in
+
+  function serviceField(name, part) { return document.getElementById(SERVICES[name][part]); }
+  function addressOf(name) { return serviceField(name, "url").value.trim().replace(/\/$/, ""); }
+  function codeOf(name) { return serviceField(name, "code").value.trim(); }
+  function saveCode(name, code) {
+    serviceField(name, "code").value = code;
+    prefSet(SERVICES[name].saved, code);
+  }
+
+  // "192.168.1.20:8000" with no http:// is a path on this page's own server
+  // to fetch(), so the code would go there.
+  function tidyAddress(name) {
+    const el = serviceField(name, "url"), v = el.value.trim();
+    if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return;
+    const host = v.split("/")[0];
+    const local = /:\d+$/.test(host) || /^[^.]+$/.test(host) || /^\d+(\.\d+){3}$/.test(host)
+      || /\.local$/i.test(host);
+    el.value = (local ? "http://" : "https://") + v;
+  }
+
+  // The same host, and never from https down to http.
+  function mayCarryCode(from, to) {
+    try {
+      const a = new URL(from), b = new URL(to);
+      return !!a.hostname && a.hostname === b.hostname
+        && !(a.protocol === "https:" && b.protocol !== "https:");
+    } catch (e) { return false; }
+  }
+
+  function dropMovedCode(name) {
+    const url = addressOf(name);
+    if (!url || !codeOf(name) || !codeHome[name] || mayCarryCode(codeHome[name], url)) return;
+    saveCode(name, "");
+    codeHome[name] = null;
+    if (name === "brain" && brainCodeAuto) return;      // the robot's own, copied: nothing was lost
+    showToast(t("code.moved", { what: t("svc." + name) }), "warn");
+  }
+
+  function setBrainAutoUrl(url) { brainAutoUrl = url; prefSet(PREF.brainAuto, url); }
+  function setBrainCodeAuto(on) { brainCodeAuto = on; prefSet(PREF.brainCodeAuto, on ? "1" : "0"); }
+  function brainAddressIsAuto() {
+    const url = addressOf("brain");
+    return !url || (!!brainAutoUrl && url === brainAutoUrl);
+  }
+
   function guessBrainUrl(robotUrl) {
     try {
       const u = new URL(robotUrl);
@@ -2808,106 +2889,121 @@ import { createReading, readingView } from "./js/reading.js";
       return u.origin + "/brain";
     } catch (e) { return ""; }
   }
-  function showFirstRun(step) {
-    state.firstRun = step;
-    if (step === "robot" || step === "brain") {
-      // The codes saved on this device, if any, start in the card's fields.
-      const fill = function (to, from) {
-        const field = document.getElementById(to);
-        if (!field.value) field.value = document.getElementById(from).value.trim();
-      };
-      fill("wiz-robot-secret", "cfg-server-secret");
-      // One access code usually opens both (the tunnel's shared secret).
-      fill("wiz-brain-secret", "cfg-brain-secret");
-      fill("wiz-brain-secret", "cfg-server-secret");
+
+  // The autopilot's address and code follow the robot's, where they are not
+  // the person's own.
+  function followRobot(robotUrl) {
+    if (brainAddressIsAuto()) {
+      const guess = guessBrainUrl(robotUrl);
+      if (!guess) return;
+      serviceField("brain", "url").value = guess;
+      setBrainAutoUrl(guess);
+      dropMovedCode("brain");
+      renderEndpointNote();
     }
-    document.getElementById("first-run").hidden = !step;
-    document.body.classList.toggle("first-run-on", !!step);
-    document.getElementById("first-run-robot").hidden = step !== "robot";
-    document.getElementById("first-run-brain").hidden = step !== "brain";
-    if (step === "brain") {
-      const field = document.getElementById("wiz-brain-url");
-      if (!field.value) field.value = guessBrainUrl(document.getElementById("cfg-server-url").value.trim());
-    }
+    if (codeOf("brain") && !brainCodeAuto) return;
+    const brainUrl = addressOf("brain");
+    const code = mayCarryCode(robotUrl, brainUrl) ? codeOf("robot") : "";
+    if (code !== codeOf("brain")) saveCode("brain", code);
+    codeHome.brain = brainUrl;
+    setBrainCodeAuto(true);
   }
-  // The robot connected, from this card, Settings or the silent connect at
-  // load (a page the robot serves): on to the autopilot, unless it is
-  // connected already.
-  function firstRunAfterRobot() {
-    if (state.firstRun === "robot") showFirstRun(state.brainConnected ? null : "brain");
+
+  // One tap, and the load's own connect: both at once, so an autopilot is
+  // up even while the robot is not, and its line says so either way.
+  async function connectAll(opts) {
+    const silent = !!(opts && opts.silent);
+    tidyAddress("robot");
+    dropMovedCode("robot");
+    const robotUrl = addressOf("robot");
+    if (!robotUrl) return connect(opts);
+    followRobot(robotUrl);
+    const brainUrl = addressOf("brain");
+    // One already connected there is left alone: a mission may be running.
+    const same = state.brainConnected && state.brainUrl === brainUrl
+      && state.brainSecret === codeOf("brain");
+    connectingAll = true;
+    try {
+      const robot = connect({ silent: silent });
+      const brain = same || !brainUrl ? null : connectBrain({ silent: silent, quiet: true });
+      await robot;
+      if (state.connected && brain) {
+        await Promise.race([brain, new Promise(function (r) { setTimeout(r, BRAIN_ANSWER_MS); })]);
+      }
+    } finally { connectingAll = false; }
+    if (!state.connected) return;
+    firstRunDone();
+    if (silent) return;
+    if (state.brainConnected) showToast(t("connect.both"), "ok");
+    else showToast(t(state.brainRefused ? "connect.brainCode" : "connect.noBrain"), "warn");
   }
-  // Only at the autopilot's step: a brain that connects first (a saved
-  // address, the liveness reconnect) leaves the robot's step showing, and
-  // firstRunAfterRobot() closes the card once the robot connects.
-  function firstRunAfterBrain() {
-    if (state.firstRun === "brain") showFirstRun(null);
+
+  // Codes are masked: a screenshot of this page must not carry them.
+  function maskCode(btn, show) {
+    document.getElementById(btn.dataset.code).type = show ? "text" : "password";
+    btn.textContent = t(show ? "code.hide" : "code.show");
+    btn.setAttribute("aria-pressed", String(show));
+    btn.setAttribute("aria-label", t(show ? "code.hideLabel" : "code.showLabel"));
+  }
+  function maskCodes() {
+    document.querySelectorAll(".code-show").forEach(function (btn) { maskCode(btn, false); });
+  }
+  document.querySelectorAll(".code-show").forEach(function (btn) {
+    btn.onclick = function () { maskCode(btn, btn.getAttribute("aria-pressed") !== "true"); };
+  });
+  maskCodes();
+
+  // ---------- 3.132 Stage 3B: the first run ----------
+  // A device with no robot saved and no setup link opens on one card in
+  // Home's place. It fills the Settings tab's own fields and calls the same
+  // connectAll(), so what it saves is what Settings shows and changes later.
+  // Only a code typed into the card counts as entered for its address.
+  let wizCodeTyped = false;
+  document.getElementById("wiz-robot-secret").addEventListener("input", function () { wizCodeTyped = true; });
+  function showFirstRun(on) {
+    state.firstRun = on;
+    document.getElementById("first-run").hidden = !on;
+    document.body.classList.toggle("first-run-on", on);
+  }
+  // The robot connected, from this card, Settings or the load's own connect
+  // (a page the robot serves). An autopilot that connects first leaves the
+  // card up.
+  function firstRunDone() {
+    if (state.firstRun) showFirstRun(false);
   }
   // The robot's silent connect at load answered but refused (a robot that
   // needs its access code): the address was right, so the card keeps it and
   // asks for the code. Only a 401 (require_secret's): the static host a
   // deployed page comes from answers 403 for a path it lacks.
   function firstRunRobotRefused(url, e) {
-    if (state.firstRun !== "robot" || e.status !== 401) return;
+    if (!state.firstRun || e.status !== 401) return;
     const field = document.getElementById("wiz-robot-url");
     if (!field.value.trim()) field.value = url;
-    setFirstRunStatus("wiz-robot-status", t("wizard.needsCode"), true);
+    setFirstRunStatus(t(codeOf("robot") ? "wizard.wrongCode" : "wizard.needsCode"));
   }
-  function setFirstRunStatus(id, text, isErr) {
-    const el = document.getElementById(id);
+  function setFirstRunStatus(text) {
+    const el = document.getElementById("wiz-robot-status");
     el.textContent = text || "";
-    el.classList.toggle("is-err", !!isErr);
+    el.classList.toggle("is-err", !!text);
   }
   document.getElementById("btn-wiz-connect").onclick = async function () {
     const url = document.getElementById("wiz-robot-url").value.trim();
-    if (!url) { setFirstRunStatus("wiz-robot-status", t("wizard.noUrl"), true); return; }
-    document.getElementById("cfg-server-url").value = url;
-    renderEndpointNote();          // as Settings' own field redraws it (saved once it connects)
-    // The card's field starts as the code saved here, if any (init); an
-    // empty one never wipes a saved code.
-    const secret = document.getElementById("wiz-robot-secret").value.trim();
-    const secretEl = document.getElementById("cfg-server-secret");
-    if (secret && secret !== secretEl.value.trim()) {
-      secretEl.value = secret;
-      secretEl.dispatchEvent(new Event("change"));    // remembered as Settings remembers it
+    if (!url) { setFirstRunStatus(t("wizard.noUrl")); return; }
+    serviceField("robot", "url").value = url;
+    const code = document.getElementById("wiz-robot-secret").value.trim();
+    if (wizCodeTyped && code) {          // an empty field never wipes a saved code
+      serviceField("robot", "code").value = code;
+      codeHome.robot = null;
     }
-    setFirstRunStatus("wiz-robot-status", "");
+    setFirstRunStatus("");
     this.disabled = true;            // one connect at a time (review)
     setButtonBusy(this, true, t("wizard.connecting"));
-    try { await connect(); } finally { setButtonBusy(this, false); this.disabled = false; }
-    if (!state.connected) setFirstRunStatus("wiz-robot-status", t("wizard.robotFailed"), true);
-  };
-  document.getElementById("btn-wiz-brain").onclick = async function () {
-    const url = document.getElementById("wiz-brain-url").value.trim();
-    if (!url) { setFirstRunStatus("wiz-brain-status", t("wizard.noUrl"), true); return; }
-    document.getElementById("cfg-brain-url").value = url;
+    try { await connectAll(); } finally { setButtonBusy(this, false); this.disabled = false; }
     renderEndpointNote();
-    const secret = document.getElementById("wiz-brain-secret").value.trim();
-    const brainSecretEl = document.getElementById("cfg-brain-secret");
-    if (secret && secret !== brainSecretEl.value.trim()) {
-      brainSecretEl.value = secret;
-      brainSecretEl.dispatchEvent(new Event("change"));
+    if (!state.connected && !document.getElementById("wiz-robot-status").textContent) {
+      setFirstRunStatus(t("wizard.robotFailed"));
     }
-    setFirstRunStatus("wiz-brain-status", "");
-    this.disabled = true;
-    setButtonBusy(this, true, t("wizard.connecting"));
-    let refused = false;
-    try {
-      // connectBrain() checks the open /health only; the card closes on it.
-      // A wrong code would then fail every mission call quietly (both
-      // reviewers), so the card reads the status first, which needs it.
-      const keep = state.firstRun;
-      state.firstRun = null;           // firstRunAfterBrain() waits for the check
-      try { await connectBrain(); } finally { state.firstRun = keep; }
-      if (state.brainConnected) {
-        try { await brainApi("GET", "/mission/status"); }
-        catch (e) { refused = e.status === 401; }
-      }
-    } finally { setButtonBusy(this, false); this.disabled = false; }
-    if (!state.brainConnected) setFirstRunStatus("wiz-brain-status", t("wizard.brainFailed"), true);
-    else if (refused) setFirstRunStatus("wiz-brain-status", t("wizard.brainCode"), true);
-    else firstRunAfterBrain();
   };
-  document.getElementById("btn-wiz-skip").onclick = function () { showFirstRun(null); };
 
   // ---------- rendering ----------
 
@@ -3757,7 +3853,7 @@ import { createReading, readingView } from "./js/reading.js";
         renderRobotQuiet();
         // 3.137.C: back after a shutdown and a reload (connect() failed
         // then): reconnect, as the "Shut down" badge promises.
-        if (!state.connected && !state.connecting) connect({ silent: true });
+        if (!state.connected && !state.connecting) connect({ silent: true, retry: true });
       }
       return;
     }
@@ -4000,7 +4096,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   // ---------- controls ----------
 
-  document.getElementById("btn-connect").onclick = function () { connect(); };
+  document.getElementById("btn-connect").onclick = function () { connectAll(); };
   document.getElementById("btn-health-check").onclick = function () { runHealthCheck(); };
 
   bindHoldButton("btn-forward", "FORWARD");
@@ -5663,7 +5759,7 @@ import { createReading, readingView } from "./js/reading.js";
     state.brainLivenessTimerId = setInterval(async function () {
       if (document.hidden || !state.brainUrl || state.brainConnecting) return;
       if (!state.brainConnected) {
-        await connectBrain({ silent: true });
+        if (!state.brainRefused) await connectBrain({ silent: true, retry: true });
         return;
       }
       // Connected and idle: a mission's own status poll covers the running
@@ -5949,7 +6045,8 @@ import { createReading, readingView } from "./js/reading.js";
       // Say WHY Start is greyed. A configured brain that stopped answering
       // is a different state from no brain at all, and the page now retries
       // the first on its own -- see startBrainLiveness().
-      hint.textContent = state.brainUrl
+      hint.textContent = state.brainRefused ? t("hint.brainCode")
+        : state.brainUrl
         ? t("hint.brainUnreachable", {host: fieldHost("cfg-brain-url")})
         : t("hint.brainNone");
     }
@@ -6397,22 +6494,47 @@ import { createReading, readingView } from "./js/reading.js";
       || state.brainPolicy === "explore" ? "" : "none";
   }
 
+  // `silent`: the page's own attempt (no toast, quieter words). `quiet`:
+  // connectAll()'s, which says how both went in one toast. `retry`: the
+  // liveness loop's, to where the last attempt went. A later attempt takes
+  // over from one still waiting (3.398).
+  let brainConnectGen = 0;
   async function connectBrain(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-brain-url").value.trim().replace(/\/$/, "");
+    const toasts = !silent && !(opts && opts.quiet);
+    const retry = !!(opts && opts.retry);
+    if (!retry) {
+      tidyAddress("brain");
+      dropMovedCode("brain");
+    }
+    const url = retry ? state.brainUrl : addressOf("brain");
     const statusEl = document.getElementById("brain-connection-status");
     const btn = document.getElementById("btn-brain-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet", "Enter the brain service's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        setConnStatus(statusEl, "err", t("robot.noAddress"), t("brain.noAddressDetail"));
+      });
       return;
     }
+    const gen = ++brainConnectGen;
     state.brainUrl = url;
-    state.brainSecret = document.getElementById("cfg-brain-secret").value.trim();
+    if (!retry) {
+      state.brainSecret = codeOf("brain");
+      codeHome.brain = url;
+    }
+    state.brainRefused = false;
     readingPoller.clear();      // 3.275: nothing of the last brain's is shown
     state.brainConnecting = true;
     setButtonBusy(btn, true, "Connecting\u2026");
+    if (!silent) setConnStatus(statusEl, "busy", "Connecting\u2026", url);
     try {
       const health = await brainApi("GET", "/health");
+      if (gen !== brainConnectGen) return;
+      // /health is open, so it answers a wrong code too, and every mission
+      // call would then fail quietly. This route needs the code (3.398).
+      try { await brainApi("GET", "/mission/status"); }
+      catch (e) { if (e.status === 401) throw e; }
+      if (gen !== brainConnectGen) return;
       state.brainConnected = true;
       if (findJob()) findReader.refresh(document.getElementById("brain-target").value);
       loadSchedules(true);      // 3.163.B
@@ -6440,7 +6562,7 @@ import { createReading, readingView } from "./js/reading.js";
         setConnStatus(statusEl, "ok", t(health.drills_allowed ? "brain.connectedLabel" : "brain.connectedNoDrills"),
           t("brain.connectedDetail", {url: url, robot: health.robot_url}));
       });
-      if (!silent) showToast(t("brain.connected"), "ok");
+      if (toasts) showToast(t("brain.connected"), "ok");
       if (state.brainLost) {
         state.brainLost = false;
         showToast(t("brain.back"), "ok");
@@ -6448,27 +6570,34 @@ import { createReading, readingView } from "./js/reading.js";
       updateBrainControls();
       renderRecordStatus();
       renderDriveViaBrainStatus();
-      firstRunAfterBrain();
       // A mission may already be running -- started from another device, or
       // before this page was even opened. Pick it up rather than showing
       // "idle" over a robot that is moving.
       await pollBrainOnce();
       if (state.brainMissionRunning) startBrainPolling();
     } catch (e) {
+      if (gen !== brainConnectGen) return;
       // 3.76: a poll for the old address must not keep running against the
       // new one, and the liveness loop's reconnect should say it is back.
       if (state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
       state.brainConnected = false;
       state.brainPerception = null;
       const said = e.message && e.message !== "HTTP " + e.status ? " (" + e.message + ")" : "";
-      if (e.status === 404 || e.status === 405) {
+      if (e.status === 401) {
+        state.brainRefused = true;       // no use asking again until a person changes it
+        setVoicedConnStatus(statusEl, function () {
+          setConnStatus(statusEl, "err", t(state.brainSecret ? "code.wrongLabel" : "code.neededLabel"),
+            t("brain.codeDetail", {url: url}));
+        });
+        if (toasts) showToast(t("brain.codeRefused"), "err");
+      } else if (e.status === 404 || e.status === 405) {
         // 3.64 D7r: no /health here -- most often a wrong tunnel prefix or
         // path in the URL -- so "is it running?" points the wrong way.
         setVoicedConnStatus(statusEl, function () {
           setConnStatus(statusEl, "err", "Not connected",
             t("brain.notThereDetail", {url: url, status: e.status, said: said}));
         });
-        if (!silent) showToast(t("brain.notThere"), "err");
+        if (toasts) showToast(t("brain.notThere"), "err");
       } else if (!brainGone(e)) {
         // Something answered, and which thing cannot be told from here: the
         // brain itself, or a proxy or tunnel in front of it (two review
@@ -6477,23 +6606,30 @@ import { createReading, readingView } from "./js/reading.js";
           setConnStatus(statusEl, "err", "Not connected",
             t("brain.errorDetail", {url: url, status: e.status, said: said}));
         });
-        if (!silent) showToast(t("brain.addressError"), "err");
+        if (toasts) showToast(t("brain.addressError"), "err");
       } else {
         setVoicedConnStatus(statusEl, function () {
           setConnStatus(statusEl, "err", "Not connected", silent
             ? t("brain.unreachableQuiet", {url: url})
             : t("brain.unreachableDetail", {url: url, why: e.message}));
         });
-        if (!silent) showToast(t("brain.unreachable"), "err");
+        if (toasts) showToast(t("brain.unreachable"), "err");
       }
     } finally {
-      state.brainConnecting = false;
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      if (gen === brainConnectGen) {
+        state.brainConnecting = false;
+        setButtonBusy(btn, false);
+        updateBrainControls();
+      }
     }
   }
 
-  document.getElementById("btn-brain-connect").onclick = function () { connectBrain(); };
+  document.getElementById("btn-brain-connect").onclick = function () {
+    tidyAddress("brain");
+    dropMovedCode("brain");
+    if (addressOf("robot")) followRobot(addressOf("robot"));
+    connectBrain();
+  };
 
   // ---------- the cloud endpoint's own connection check ----------
   //
@@ -6521,17 +6657,49 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.398: on a page the robot serves, no vision address is this page's own,
+  // and the deployed service answers a browser only from its own origin. So
+  // nothing is guessed or asked for there; a saved address (the tunnel's
+  // /vision) still works.
+  function robotServesThisPage() {
+    return !!document.querySelector('meta[name="picar-robot-origin"]');
+  }
+  function noVisionHere() { return robotServesThisPage() && !addressOf("vision"); }
+  function renderVisionNote() {
+    const el = document.getElementById("vision-cloud-note");
+    el.hidden = !noVisionHere();
+    el.textContent = t("vision.cloudOnly");
+  }
+
+  // Any server here answers /health with a 200. The vision service's carries
+  // `env_label` and nothing of the others' (3.398): the robot's has it beside
+  // `mode`, the walks service's beside `recording_dir`, and the brain has none.
+  function isVisionHealth(body) {
+    return !!body && typeof body.env_label === "string"
+      && !["mode", "robot_url", "recording_dir", "identity"].some(function (k) { return k in body; });
+  }
+
+  // What the vision service last answered, and at which address (`ok`: null
+  // while asking). Record's header reads it; opening the tab asks again.
+  const visionCheck = { url: "", ok: null, gen: 0 };
   async function checkVision(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-url").value.trim().replace(/\/$/, "");
+    tidyAddress("vision");
+    dropMovedCode("vision");
+    const url = addressOf("vision");
     const statusEl = document.getElementById("vision-connection-status");
     const btn = document.getElementById("btn-vision-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet",
-        "Enter the vision service's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        if (noVisionHere()) setConnStatus(statusEl, "idle", t("vision.notHereLabel"), t("vision.cloudOnly"));
+        else setConnStatus(statusEl, "err", t("robot.noAddress"), t("vision.noAddressDetail"));
+      });
       return;
     }
     const cross = !sameOrigin(url);
+    const gen = ++visionCheck.gen;
+    if (visionCheck.url !== url) { visionCheck.url = url; visionCheck.ok = null; }
+    let ok = false;
     setButtonBusy(btn, true, "Checking\u2026");
     try {
       // /health is deliberately unauthenticated on this service (the ALB
@@ -6545,7 +6713,14 @@ import { createReading, readingView } from "./js/reading.js";
       const res = await fetch(url + "/health", { headers: tunnelHeaders(url, {}) });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const body = await res.json().catch(function () { return {}; });
-      if (cross) {
+      if (gen !== visionCheck.gen) return;         // another address was asked since
+      ok = isVisionHealth(body) && !cross;
+      if (!isVisionHealth(body)) {
+        setVoicedConnStatus(statusEl, function () {
+          setConnStatus(statusEl, "err", t("vision.notItLabel"), t("vision.notItDetail", {url: url}));
+        });
+        if (!silent) showToast(t("vision.notIt"), "err");
+      } else if (cross) {
         // Healthy and unusable. The distinction matters: retrying, changing
         // the secret, or restarting the service all do nothing here.
         setVoicedConnStatus(statusEl, function () {
@@ -6560,6 +6735,7 @@ import { createReading, readingView } from "./js/reading.js";
         if (!silent) showToast(t("vision.ok"), "ok");
       }
     } catch (e) {
+      if (gen !== visionCheck.gen) return;
       setVoicedConnStatus(statusEl, function () {
         setConnStatus(statusEl, "err", "Not reachable",
           t("vision.unreachableDetail", {url: url, why: e.message,
@@ -6567,7 +6743,11 @@ import { createReading, readingView } from "./js/reading.js";
       });
       if (!silent) showToast(t("vision.unreachable"), "err");
     } finally {
-      setButtonBusy(btn, false);
+      if (gen === visionCheck.gen) {
+        visionCheck.ok = ok;
+        setButtonBusy(btn, false);
+        renderHeaderConnStatus();
+      }
     }
   }
 
@@ -7210,7 +7390,8 @@ import { createReading, readingView } from "./js/reading.js";
   function callGuidanceEndpoint(base64, targetObject) {
     const url = document.getElementById("cfg-url").value.trim();
     const secret = document.getElementById("cfg-secret").value.trim();
-    if (!url) throw new Error('Set the vision service URL in "Cloud endpoint settings" above first.');
+    if (!url) throw new Error(t(noVisionHere() ? "vision.cloudOnly" : "vision.noAddress"));
+    codeHome.vision = url;
     const headers = { "Content-Type": "application/json" };
     if (secret) headers["x-app-secret"] = secret;
     // Both routes take the identical request body (same _decode_image() on
@@ -9214,8 +9395,13 @@ import { createReading, readingView } from "./js/reading.js";
       el.classList.toggle("active", el.dataset.tab === name);
       el.setAttribute("aria-selected", el.dataset.tab === name ? "true" : "false");
     });
+    // A tab opens at its top (3.398): Settings' longer page left Drive
+    // scrolled past its controls.
+    if (!(opts && opts.restoring) && document.body.dataset.tab !== name) window.scrollTo(0, 0);
     document.body.dataset.tab = name;
     if (name !== "settings") hideSetupQr();
+    maskCodes();        // 3.398: a code shown on one tab is masked again on the next
+    if (name === "record") checkVision({ silent: true });     // before the header names it
     renderHeaderConnStatus();
     if (!(opts && opts.restoring)) prefSet(PREF.tab, name);
     // A tab page that was display:none had zero width, so its canvases
@@ -9324,18 +9510,9 @@ import { createReading, readingView } from "./js/reading.js";
     // vision service (the shared ALB's default port, no suffix). Still
     // just a starting point -- editable, and won't be right for one-off
     // setups like a path-prefixed local reverse proxy.
-    const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-    cfgUrlEl.value = isLocalHost
-      ? location.protocol + "//" + location.hostname + ":8080"
-      : location.protocol + "//" + location.hostname;
+    // Not on a page the robot serves (3.398, noVisionHere()).
+    cfgUrlEl.value = conventionalVisionUrl();
     derivedEndpoints["cfg-url"] = cfgUrlEl.value;
-
-    // Same convention for the brain: it runs alongside the robot server on
-    // :8001 (PLAN-brain-relocation.md's topology), so the page it is served
-    // by knows where to look. Only a starting point -- the brain is
-    // optional, and it may be on another machine entirely.
-    cfgBrainUrlEl.value = location.protocol + "//" + location.hostname + ":8001";
-    derivedEndpoints["cfg-brain-url"] = cfgBrainUrlEl.value;
   }
 
   const savedServerUrl = prefGet(PREF.serverUrl);
@@ -9347,7 +9524,17 @@ import { createReading, readingView } from "./js/reading.js";
   const savedBrainUrl = prefGet(PREF.brainUrl);
   if (savedServerUrl) cfgServerUrlEl.value = savedServerUrl;
   if (savedVisionUrl) cfgUrlEl.value = savedVisionUrl;
-  if (savedBrainUrl) cfgBrainUrlEl.value = savedBrainUrl;
+  // The autopilot's address: the saved one, else the guess from the robot's
+  // (3.398; it was this host's :8001 whatever the page, wrong behind the
+  // tunnel, where the autopilot is at /brain). Only a starting point.
+  const guessedBrainUrl = guessBrainUrl(cfgServerUrlEl.value);
+  cfgBrainUrlEl.value = savedBrainUrl || guessedBrainUrl;
+  if (robotServesThisPage()) derivedEndpoints["cfg-brain-url"] = guessBrainUrl(location.origin);
+  // An address saved before 3.398 that is just the guess counts as one.
+  const savedBrainAuto = prefGet(PREF.brainAuto);
+  brainAutoUrl = !savedBrainUrl ? guessedBrainUrl
+    : savedBrainAuto !== null ? savedBrainAuto
+    : savedServerUrl && savedBrainUrl === guessedBrainUrl ? savedBrainUrl : "";
 
   // The model picker's options come from the vision service, so it can only
   // be filled once that URL exists. setGuidanceMode() runs during init well
@@ -9361,6 +9548,9 @@ import { createReading, readingView } from "./js/reading.js";
   // it had to be re-typed after every reload even though its secret was
   // already being persisted right next to it.
   cfgUrlEl.addEventListener("change", function () {
+    tidyAddress("vision");
+    dropMovedCode("vision");
+    renderVisionNote();
     prefSet(PREF.visionUrl, this.value.trim());
     renderHeaderConnStatus();
     renderEndpointNote();
@@ -9370,12 +9560,17 @@ import { createReading, readingView } from "./js/reading.js";
     resetNavigateModelOptions();
     fetchNavigateModels();
   });
-  cfgBrainUrlEl.addEventListener("change", renderEndpointNote);
   cfgServerUrlEl.addEventListener("change", function () {
+    tidyAddress("robot");
+    dropMovedCode("robot");
     renderEndpointNote();
     prefSet(PREF.serverUrl, this.value.trim());
   });
   cfgBrainUrlEl.addEventListener("change", function () {
+    tidyAddress("brain");
+    setBrainAutoUrl("");           // the person's own now, or empty: guessed again
+    dropMovedCode("brain");
+    renderEndpointNote();
     prefSet(PREF.brainUrl, this.value.trim());
   });
 
@@ -9391,6 +9586,7 @@ import { createReading, readingView } from "./js/reading.js";
   function applyDebugReadouts(on) {
     document.body.classList.toggle("debug-readouts", on);
     debugToggleEl.checked = on;
+    document.getElementById("connection-advanced").open = on;      // 3.398
   }
   // 3.132 Stage 2A: Engineer mode changes the page's voice, so whatever the
   // script wrote is written again in the new one (the markup's op-only and
@@ -9401,6 +9597,7 @@ import { createReading, readingView } from "./js/reading.js";
     updateBrainControls();
     renderBrainPolicyHint();
     redrawVoicedStatus();
+    renderVisionNote();
     // Only what is still current: a brain that stopped answering keeps its
     // "unreachable" line, never its last good status (review).
     if (state.brainConnected && !state.brainLost && state.lastBrainStatus) {
@@ -9471,9 +9668,17 @@ import { createReading, readingView } from "./js/reading.js";
       };
     }
 
+    if (e.status === 401 && !state.serverSecret) {      // 3.398: none typed is not a wrong one
+      return {
+        state: "err", label: t("code.neededLabel"),
+        detail: t("robot.codeNeededDetail", {host: host}),
+        toast: t("robot.secretRejected"),
+      };
+    }
+
     if (e.status === 401 || e.status === 403) {
       return {
-        state: "err", label: "Secret rejected",
+        state: "err", label: t("code.wrongLabel"),
         detail: t("robot.secretRejectedDetail", {host: host}),
         toast: t("robot.secretRejected"),
       };
@@ -9499,7 +9704,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   // Mirrors the default computed during init, so the two stay in step.
   function conventionalVisionUrl() {
-    if (location.protocol === "file:") return "";
+    if (location.protocol === "file:" || robotServesThisPage()) return "";
     const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
     return isLocalHost
       ? location.protocol + "//" + location.hostname + ":8080"
@@ -9627,6 +9832,7 @@ import { createReading, readingView } from "./js/reading.js";
   // The query string is stripped from the address bar immediately after
   // reading it, so the secret doesn't linger visibly there or get carried
   // along if someone re-shares the link straight from their address bar.
+  let setupLinkRobot = false;      // 3.398: a link that names a robot connects its autopilot too
   (function prefillTesterSecrets() {
     // localStorage can throw in some private-browsing modes -- never let
     // that take down the rest of page init (icons, header status) below.
@@ -9690,21 +9896,35 @@ import { createReading, readingView } from "./js/reading.js";
       // and read localStorage before these query params were stored.
       if (urlVisionUrl) document.getElementById("cfg-url").value = urlVisionUrl;
       if (urlServerUrl) document.getElementById("cfg-server-url").value = urlServerUrl;
-      if (urlBrainUrl) document.getElementById("cfg-brain-url").value = urlBrainUrl;
+      if (urlBrainUrl) {
+        document.getElementById("cfg-brain-url").value = urlBrainUrl;
+        setBrainAutoUrl("");           // the link's own, never the guess (3.398)
+      }
+      if (urlBrainSecret) setBrainCodeAuto(false);
+      setupLinkRobot = !!(urlServerUrl || urlRobotSecret);
 
-      // Also remember anything a tester types in by hand, not just what
-      // arrived via the link, so a manual correction sticks too.
-      cfgSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
-      cfgServerSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_server_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
-      cfgBrainSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_brain_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
     } catch (e) { /* best-effort -- localStorage unavailable, just skip prefill */ }
   })();
+
+  // 3.398: each saved code belongs to the address saved with it. Then the
+  // autopilot's follow the robot's, which a link may just have moved.
+  Object.keys(SERVICES).forEach(function (name) {
+    if (codeOf(name)) codeHome[name] = addressOf(name) || NO_HOME;
+    const field = serviceField(name, "code");
+    // Typed by hand: remembered too, and entered for whatever is connected next.
+    field.addEventListener("input", function () {
+      codeHome[name] = null;
+      if (name === "brain") setBrainCodeAuto(false);
+    });
+    field.addEventListener("change", function () { prefSet(SERVICES[name].saved, this.value.trim()); });
+  });
+  const savedCodeAuto = prefGet(PREF.brainCodeAuto);
+  brainCodeAuto = savedCodeAuto !== null ? savedCodeAuto === "1"
+    : codeOf("brain") === codeOf("robot") && mayCarryCode(addressOf("robot"), addressOf("brain"));
+  // Tried at load once a person has connected here, or a link named a robot.
+  const brainWanted = !!(prefGet(PREF.brainUrl) || prefGet(PREF.brainAuto) || setupLinkRobot || firstRunWanted);
+  if (brainWanted && addressOf("robot")) followRobot(addressOf("robot"));
+  renderVisionNote();
 
   renderTargetHistory();
   renderHeaderConnStatus();
@@ -9723,10 +9943,9 @@ import { createReading, readingView } from "./js/reading.js";
   // remembered or derived from this page's own origin, so in the common
   // case there is nothing left to ask. Failure is quiet and non-blocking
   // (see connect()'s `silent`); the manual button remains the retry path.
-  if (firstRunWanted) showFirstRun("robot");
-  if (document.getElementById("cfg-server-url").value.trim()) {
-    connect({ silent: true });
-  }
+  // 3.398: and the autopilot with it, except where nobody ever connected
+  // one: a failure on every load would be noise to a robot that has none.
+  if (firstRunWanted) showFirstRun(true);
 
   // The brain is optional, so its silent attempt is only made when a URL
   // was actually remembered from a previous session -- the derived
@@ -9773,8 +9992,10 @@ import { createReading, readingView } from "./js/reading.js";
     frameVoteEl.value = savedVote;
   }
   updateDriveViaBrainRow();
-  if (prefGet(PREF.brainUrl)) {
-    connectBrain({ silent: true });
+  if (brainWanted && addressOf("robot")) connectAll({ silent: true });
+  else {
+    if (addressOf("robot")) connect({ silent: true });
+    if (prefGet(PREF.brainUrl)) connectBrain({ silent: true });
   }
   startBrainLiveness();
   startBoardHealth();

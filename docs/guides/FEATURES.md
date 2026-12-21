@@ -44,19 +44,18 @@ brain/control loop against real pixels.
   mode`, `hardware mode`), or Not connected.
 - **A saved tab from before** opens where it moved: `guide` on Record,
   `sim` and `autonomous` on Home. A first visit opens Home.
-- **The first run (Stage 3B).** A device with no robot saved and no setup
-  link opens Home on one card in place of its panels: the robot's address
-  and access code, then Connect (one field, one tap). Once the robot
-  connects -- from the card, from Settings, or by itself on a page the
-  robot serves -- the card offers the autopilot at an address guessed from
-  the robot's (the same host's `:8001`; for an address with no port, the
-  tunnel's `/brain`), with its access code (the robot's, if none is saved),
-  and Connect or Skip. Connect reads the autopilot's `/mission/status`
-  first, so a wrong code keeps the card and says so. A robot that refuses
-  the load's own connect with a 401 keeps its address in the card and asks
-  for the code. The card fills the Settings tab's own fields and calls the
-  same connects, so Settings shows and changes what it saved; a robot that
-  never connects saves no address, and the card shows again next time.
+- **The first run (Stage 3B; one step since 3.398).** A device with no robot
+  saved and no setup link opens Home on one card in place of its panels: the
+  robot's address, its access code, Connect. One tap connects the robot and
+  its autopilot (section 4, "Connection"), and the card closes by itself,
+  with no refresh. An autopilot that does not answer within 5 s, or refuses
+  the code, is said in one line and does not keep the person out. A robot
+  that refuses the code keeps the card and says so; one that refuses the
+  load's own connect with a 401 keeps its address in the card and asks for
+  the code. A page served by a robot with no code connects by itself and
+  shows no card. The card fills the Settings tab's own fields, so Settings
+  shows and changes what it saved; a robot that never connects saves neither
+  its address nor its code, and the card shows again next time.
 
 ---
 
@@ -1238,22 +1237,37 @@ any mission.
 - **Lab console** (3.371, Engineer mode, the deployed site) -- under
   Engineering: opens the Lab (recorded walks, metrics, evaluations, board
   health) in a new tab. A twin a robot server serves does not show it.
-- **Robot server connection** -- `serverUrl` + optional secret. Auto-fills
-  to the page's own origin only when `robot/server.py` served the page (it
-  injects `<meta name="picar-robot-origin">`, 3.203). The deployed page,
-  which CloudFront serves, has no marker: the field is empty and the page
-  makes no robot request until a robot is saved; enter the tunnel URL from `service/tunnel/run.sh`
-  (`https://<domain>`).
-- **Brain service connection** -- `brainUrl` + its own, independently
-  entered secret (`brainSecret`/`brainAuthHeaders()` -- deliberately not
-  assumed to match the robot's secret; through the tunnel they happen to
-  share `LOCAL_SECRET`, and the brain URL is `https://<domain>/brain`).
-  Optional; needed for Remote brain, recording, and Drive via brain.
-- **Cloud endpoint settings** -- the vision-analyze base URL + secret,
-  shared by Guide's two modes (the Camera tab and the JS Vision Autopilot
-  that also used it were removed 2026-09-25). Enter the base URL only; each
-  feature appends its own route (`/navigate`, `/guidance`) via
-  `deriveServiceUrl()`.
+- **Connection** (3.398) -- one robot address, one access code, one Connect,
+  and a status line each for the robot and the autopilot. One tap connects
+  both, and a reload reconnects both.
+  - The robot's address fills in by itself only when `robot/server.py` served
+    the page (it injects `<meta name="picar-robot-origin">`, 3.203). The
+    deployed page, which CloudFront serves, has no marker: type the tunnel or
+    tailnet address (`https://<domain>`). An address typed with no `http://`
+    gets one.
+  - The autopilot's address is guessed from the robot's: the same host's
+    `:8001`, or `/brain` when the robot's address has no port (the tunnel,
+    the tailnet). Its code is the robot's.
+  - **A code goes only to the host it was entered for.** The autopilot gets
+    the robot's code only on the robot's own host, and never over `http` when
+    the robot is on `https`. The vision service never gets it. Changing an
+    address to another host clears the code saved for the old one and says
+    so; a code typed since is kept.
+  - Codes are masked, with Show beside each; leaving the tab masks them again.
+- **Advanced**, under Connection (closed; open in Engineer mode):
+  - **Autopilot** -- its own address and code, for one that does not run
+    beside the robot. Whatever is typed here, or came in a setup link, is
+    kept: Connect uses it and never replaces it with the guess. Emptying a
+    field goes back to the robot's.
+  - **Vision service** -- the vision service's base URL and secret, shared by
+    Guide's two modes. Each feature appends its own route (`/navigate`,
+    `/guidance`) via `deriveServiceUrl()`. The deployed service answers a
+    browser only from its own origin, so a page the robot serves fills in
+    nothing and says Guide me and Robot view need the cloud-hosted page. Its
+    Connect reads `/health` and says "Not the vision service" when the robot,
+    the autopilot or the walks service answered. Record's header says Ready
+    only when the service last answered (it asks each time the tab opens).
+  - **System health** -- one line for the robot and the autopilot.
 - **Share setup** -- a QR code encoding all of the above (URLs + secrets)
   so a second phone can be configured with no typing. Explicitly flagged
   in the UI: anyone who scans or photographs it gets the same access.
@@ -1262,9 +1276,7 @@ any mission.
   works inside -- policies, logs, raw readouts, drills, setup recipes,
   exact API call counts and the pan-speed meter -- in its engineers' words.
   Off (the default) is the everyday view, in plain words (section 3).
-  Applies at once, no reload. In operator mode the connection labels read
-  "Robot connection", "Autopilot connection" and "Vision service", and the
-  secret fields "Access code".
+  Applies at once, no reload, and opens Advanced under Connection.
 - **Debug / support** -- copies the last 20 unexpected browser-side
   errors plus basic context (URL, device) to the clipboard, for pasting
   into a bug report without live-reproducing the issue.

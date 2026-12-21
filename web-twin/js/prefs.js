@@ -15,6 +15,11 @@ export const PREF = {
   serverUrl: "vp_server_url",
   brainUrl: "vp_brain_url",
   serverSecret: "vp_cfg_server_secret",   // shared with prefillTesterSecrets (app.js)
+  brainSecret: "vp_cfg_brain_secret",
+  // 3.398: the autopilot address the page guessed ("" once a person or a
+  // setup link set one), and "1" while its code is the robot's own.
+  brainAuto: "vp_brain_url_auto",
+  brainCodeAuto: "vp_brain_code_auto",
   visionUrl: "vp_vision_url",
   visionSecret: "vp_cfg_secret",          // shared with prefillTesterSecrets (app.js)
   tab: "vp_active_tab",

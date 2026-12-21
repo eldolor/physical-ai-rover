@@ -60,6 +60,8 @@ def _connect_brain(page, twin_server, running=True):
     page.route("**/brain-stub/mission/status", lambda r: r.fulfill(
         status=200, content_type="application/json", body=_json(tiered_status(running=running))))
     page.click("#btn-settings")
+    if not page.locator("#cfg-brain-url").is_visible():
+        page.click("#connection-advanced > summary")      # 3.398
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
     page.click("#btn-brain-connect")
     page.wait_for_timeout(600)

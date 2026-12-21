@@ -37,7 +37,8 @@ export const state = {
   dpadDoneAt: 0,
   personStops: 0,
   watchdogTimeoutS: null,
-  firstRun: null,        // 3.132 Stage 3B: "robot", "brain", or null once done
+  firstRun: false,       // 3.132 Stage 3B: the first-run card is up
+  brainRefused: false,   // 3.398: the autopilot answered and refused the code
   guidanceMode: "robot", // "guide" -> /guidance (steer a person); "robot" -> /navigate (what would the robot do)
   guidanceRunning: false, guidanceStarting: false, guidanceTimerId: null, guidanceTarget: null,
   guidanceInFlight: 0, guidanceSeq: 0, guidanceLastRenderedSeq: 0,

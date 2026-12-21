@@ -448,7 +448,7 @@ def _ros_health(route):
 def test_under_drive_ros_the_joystick_is_off(browser, private_twin_server):
     url = private_twin_server
     page, errors = _open(browser, url)
-    page.route("**/health", _ros_health)
+    page.route(url + "/health", _ros_health)      # 3.398: the page asks :8001 too
     page.click('.drive-mode-btn[data-drive-mode="joystick"]')
     page.wait_for_function(
         "() => document.getElementById('joystick-reason').textContent.length > 0", timeout=8000)

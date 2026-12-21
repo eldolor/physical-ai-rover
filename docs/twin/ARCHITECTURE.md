@@ -77,8 +77,9 @@ walks that the corpus is made of could not be recorded.
 - **Record.** Opens the phone camera full-screen and runs a timed loop of
   vision calls, drawing an overlay from each answer. It was the Guide tab
   until Stage 3.
-- **Settings.** The three endpoints and their secrets, per-endpoint
-  connection checks, the combined health line, a setup QR code that
+- **Settings.** One robot address, one access code and one Connect for the
+  robot and its brain; under Advanced, a separate brain or vision endpoint,
+  their connection checks, the combined health line, a setup QR code that
   configures a second phone, schedules, the Shut down button, the
   Engineer mode switch, and a debug log.
 - **On every tab.** The battery and shutdown banner at the top, and a STOP
@@ -464,6 +465,20 @@ on a short timer or when the person leaves the tab.
 **Rejected.** A QR web service or library CDN. Handing the secrets to a
 third-party image API would leak them.
 
+### One address and one code connect everything the person drives
+
+**Decision** (the user, 2026-12-21, 3.398). The person gives the robot's
+address and code once. The page derives the brain's from them, and keeps a
+brain address or code the person gave separately. A code goes only to the
+host it was entered for: the brain on the robot's own host may have the
+robot's, the vision service never does, and an address that moves to another
+host loses the code saved for the old one. Codes are masked on screen.
+
+**Why.** The brain runs beside the robot and shares its secret in every
+setup in use, so asking twice was the page making the person do its work.
+
+**Trade-off.** A robot reached at a new hostname needs its code typed again.
+
 ### Tunnel workarounds are scoped to the tunnel
 
 **Decision.** The header that skips the free tunnel's HTML interstitial
@@ -490,6 +505,7 @@ setup.
 |---|---|---|
 | The brain stops answering | Marks it lost, disables Start with the reason, retries on its own | A restarted brain reconnects without a person pressing Connect |
 | The brain answers with an error | Stays connected and shows the error | "Answered badly" is never shown as "gone" |
+| The brain refuses the code | Its line says so and it never reads as connected; the robot stays usable | A wrong code is never shown as a working connection (the brain's `/health` is open) |
 | A secret is rejected by a different deployment | The error names the host it went to | A 401 is never misread as a wrong secret when the endpoint is wrong |
 | The vision service is healthy but cross-origin | The connection check names the origin as the fault | "Load failed" always has a diagnosis. Not met precisely: the check flags EVERY cross-origin vision URL as publishing no cross-origin headers, including a local service and the tunnel's vision route, which do publish them and work. The diagnosis is right only for the deployed service. |
 | The tab is backgrounded mid-mission | The mission continues in the brain, and the page catches up on return | Closing the page never stops or orphans a mission |

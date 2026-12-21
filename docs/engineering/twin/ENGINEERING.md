@@ -39,9 +39,9 @@ first) · `applyStaticIcons()`'s call · robot server client (`apiGet`, `apiPost
 endpoint mismatch notes) · the camera-panned badge (3.220.B) · M2 depth grid ·
 odometry · N1 world model (map, pose, SLAM error, tap-to-goal) · 3.88 A
 (a person picks explore's goal) · action execution · 3.219 press and hold ·
-3.335.C joystick · R0 turn step · connection · the first run (`showFirstRun()`, `guessBrainUrl()`,
-`firstRunAfterRobot()`, `firstRunAfterBrain()`, `firstRunRobotRefused()`;
-Stage 3B) · rendering · S2 camera frame and frame source · environment
+3.335.C joystick · R0 turn step · connection · one Connect (3.398: `connectAll()`, `followRobot()`,
+`guessBrainUrl()`, `dropMovedCode()`, `maskCodes()`) · the first run
+(`showFirstRun()`, `firstRunDone()`, `firstRunRobotRefused()`; Stage 3B) · rendering · S2 camera frame and frame source · environment
 banner · the battery ladder (3.137.B) · Shut down (3.170) · schedules (3.163.B)
 · a robot that stops answering (3.232) · controls · remote brain
 (`brainApi`, polling, start and stop) · "Where did you last see it?" (3.175.C)
@@ -165,7 +165,7 @@ other status means a brain answered.
 | `POST /navigate` | Robot view. Body `{image_base64, media_type, target_object, model_id?, prompt_variant?}`. |
 | `POST /guidance` | Guide me |
 | `GET /navigate/models` | the model and prompt pickers; the prompt picker hides when only one wording is offered |
-| `GET /health` | Settings connection check, plus a same-origin comparison |
+| `GET /health` | Settings connection check, plus a same-origin comparison. `isVisionHealth()` (3.398) wants `env_label` and none of `mode`, `robot_url`, `recording_dir`, `identity`, which mark the robot's, the brain's and the walks service's answers |
 
 The page also fetches a relative `GET <page dir>/health` for the
 environment banner (`env_label`). Deployed, that is the vision service's
@@ -178,6 +178,35 @@ marker exists. A static host has none, so a first-run page connects, and
 polls `/frame` and `/battery`, nothing. Pinned by
 `tests/test_ui_first_run_polls.py`.
 
+**One Connect (3.398).** `connectAll()` is Settings' Connect, the first-run
+card's, and the load's. It runs `connect()` and `connectBrain()` together,
+waits up to `BRAIN_ANSWER_MS` for the brain, and tells both results in one
+toast; a brain already connected at the same address and code is left alone.
+- `followRobot()` fills the brain's address and code from the robot's while
+  they are automatic: the address while empty or equal to `brainAutoUrl`
+  (`vp_brain_url_auto`; `""` once a person or a setup link set one), the code
+  while empty or `brainCodeAuto` (`vp_brain_code_auto`). An address or code
+  saved before 3.398 counts as automatic only if it is exactly the guess or
+  the robot's code.
+- `mayCarryCode(from, to)`: the same hostname, and never `https` to `http`.
+  `codeHome` keeps the address each code belongs to; `dropMovedCode()` clears
+  one whose address moved, on the field's change and again before a request.
+  `tidyAddress()` adds a missing scheme: without it `fetch()` reads the
+  address as a path on the page's own server.
+- `connectBrain()` also reads `/mission/status`, because the brain's `/health`
+  is open and answers a wrong code; a 401 sets `state.brainRefused` and the
+  liveness loop stops asking. The loop retries the last address tried, never
+  a half-typed field. `brainConnectGen` drops an attempt a later one replaced.
+- At load the brain is tried when one was saved, when a tap once tried the
+  guess (`vp_brain_url_auto`), after a setup link naming a robot, and on a
+  first run.
+- `checkVision()` keeps its last answer in `visionCheck`; opening Record asks
+  again, and its header says Ready only on that answer. A failed Connect on
+  the first-run card raises no toast (the card's own line says it), and
+  `showToast()` replaces a toast that has the same words.
+- A page the robot serves (`robotServesThisPage()`) derives no vision URL and
+  shows `#vision-cloud-note`. Pinned by `tests/test_ui_one_connect.py`.
+
 **Magic-link query parameters:** `secret` (vision), `robotSecret`,
 `brainSecret`, `visionUrl`, `serverUrl`, `brainUrl`. They are read once
 at load by the prefill section. **A link that moves a service to another
@@ -187,15 +216,16 @@ Before 3.76 the saved secret stayed and the load-time auto-connect sent
 it to whatever host the link named.
 
 **Persisted preferences** (in `localStorage`): through `PREF` (`web-twin/js/prefs.js`),
-`vp_server_url`, `vp_brain_url`, `vp_cfg_server_secret` (robot secret),
+`vp_server_url`, `vp_brain_url`, `vp_brain_url_auto` and
+`vp_brain_code_auto` (3.398), `vp_cfg_server_secret` (robot secret),
 `vp_vision_url`, `vp_cfg_secret` (vision secret), `vp_active_tab`,
 `vp_guide_muted`, `vp_guide_onboarded`, `vp_guide_rotate_dismissed`,
 `vp_debug_readouts`, `vp_record_walk`, `vp_drive_via_brain`,
 `vp_drive_policy`, `vp_turn_step_deg`, `vp_navigate_model_id`,
-`vp_navigate_prompt_variant`, `vp_brain_policy`, `vp_battery_poweroff` (3.137.B: the robot URL whose battery last read Power-off, or empty), `vp_stream_fps` and `vp_frame_vote` (3.90 E, Drive via brain), `vp_shutdown` (3.170: a shutdown under way, JSON). The two secret keys in
+`vp_navigate_prompt_variant`, `vp_brain_policy`, `vp_battery_poweroff` (3.137.B: the robot URL whose battery last read Power-off, or empty), `vp_stream_fps` and `vp_frame_vote` (3.90 E, Drive via brain), `vp_shutdown` (3.170: a shutdown under way, JSON). The secret keys in
 `PREF` are also read and written by literal name, in the prefill section
-and the Settings secret inputs. Outside `PREF`: the brain secret
-`vp_cfg_brain_secret` (same two places), `guidanceMode` (`guide` or
+and the Settings secret inputs; so is the brain secret
+`vp_cfg_brain_secret`. Outside `PREF`: `guidanceMode` (`guide` or
 `robot`, unprefixed, set by `setGuidanceMode()`), `vp_debug_log` and
 `vp_target_history`. `PREF` reads and writes go through try/catch
 helpers (`prefGet()` and its siblings); the prefill section's direct
@@ -231,6 +261,7 @@ shared with the tunnel proxy").
 | `WATCHDOG_POLL_MS` | 500 | ms | `/health` poll | |
 | `TURN_STEPS_DEG` | 15, 45, 90 (default 90) | deg | D-pad turn step | 90 is what every tap sent before R0 |
 | `MIN_DISTANCE_CM_FALLBACK` | 20 | cm | depth readout | Used only until `/health` supplies the server's value |
+| `BRAIN_ANSWER_MS` | 5000 | ms | one Connect (3.398) | How long the tap waits for the brain before it lets the person in |
 | `QR_REVEAL_MS` | 60000 | ms | setup code | The QR is the secrets |
 | `DEBUG_LOG_MAX` | 20 | entries | `web-twin/js/debuglog.js` | "Copy debug info" |
 | `NGROK_HOST` | `(^\|\.)ngrok(-free)?\.(app\|dev\|io)$` | regex | `tunnelHeaders()` | Header only for tunnel hosts |
@@ -253,7 +284,7 @@ servers at run time.
 ```bash
 uvicorn robot.server:app --port 8000
 uvicorn control.brain_server:app --port 8001
-# open http://127.0.0.1:8000/ ; Settings -> brain http://127.0.0.1:8001 -> Connect
+# open http://127.0.0.1:8000/  ; Settings -> Connect finds the brain on :8001
 ```
 
 Restarting the robot server resets the robot's pose; there is no reset
@@ -267,8 +298,8 @@ procedures are operations', and the canonical copies are in the
 twin and consoles" (`service/static/sync.sh`, the invalidation, and the
 parity check). They are not repeated here. What is the twin's own:
 
-- **Settings after the tunnel is up:** robot `https://<domain>`, brain
-  `https://<domain>/brain`, and the local secret in both. The vision URL
+- **Settings after the tunnel is up:** robot `https://<domain>` and the
+  local secret, then Connect (the brain is found at `/brain`, 3.398). The vision URL
   depends on where the page was loaded from: the site itself for a page
   from CloudFront; `https://<domain>/vision` for a page loaded through the
   tunnel (the deployed site directly is cross-origin there, and the
@@ -326,7 +357,8 @@ neighbours.
 | `tests/test_ui_modules.py` | 6 | 3.132 Stage 2B: the page's own `window` properties are exactly `twinStrings` in both voices (and a planted global shows); every module imports in a module Web Worker, with no page (and planted page, storage and TDZ reads fail there); "Show setup code" draws the QR (qr.js, called nowhere else in the suite); an uncaught error reaches the debug buffer and Copy debug info reads it (debuglog.js); saved search targets fill the datalist at load (history.js). |
 | `tests/test_ui_operator_words.py` | 7 | Each ending's toast and Mission row in operator mode carry no jargon (red first: `arrived_unconfirmed` raw, a failure echoing "(B3.2)"). |
 | `tests/test_ui_stage3.py` | 19 | 3.132 Stage 3A: four tabs in order, each owning its panels, and every saved tab name opening where it moved; the STOP bar hidden while nothing moves, on all four tabs while a mission runs or another driver holds the robot, one tap sending the robot's `/stop` then `POST /mission/stop` (only the latter with no robot); the mission card one plain sentence in every state; the header's mode in both voices on every tab; an idle robot's watchdog neutral, a fired one during a mission `warn` (red first, on the Stage 2B page) |
-| `tests/test_ui_stage3b.py` | 19 | 3.132 Stage 3B: the first-run card (the robot step on a first visit to a page served elsewhere, one field and one tap, the autopilot guessed for a LAN and a tunnel address, a wrong address, Skip and a connected autopilot giving the ordinary Home, a saved robot or a setup link never showing it, a brain connecting first, a robot or autopilot refusing the code); F1 against a live robot and brain (a mission started through the API shown within 6 s, this page's own Drive via brain walk not adopted); F2 against the live stack (a Start 0.3 s after FORWARD waits and the mission is still running 3 s on; a STOP cancels a waiting Start) and stubbed holders (a map goal waited out, a hold past 10 s starting nothing); the Guide fullscreen's codes only in Engineer mode. Red first, on the Stage 3A page and on the page before the reviews |
+| `tests/test_ui_one_connect.py` | 30 | 3.398, against a live robot server and brain that need a code: one tap connects both; a wrong code said on both lines and not retried; the autopilot down, found again after a reload; one that never answers not holding the tap; a custom address or code, saved or from a link, used and kept; the robot's code never sent to an autopilot elsewhere, a new robot address or the vision service; an address with no scheme; the notice not moving Connect; the first-run card closing with no reload; only the vision service's `/health` reading as connected; Record's header Ready only when it does; repeated tries not stacking toasts; codes masked; `/brain` on a page with no port |
+| `tests/test_ui_stage3b.py` | 19 | 3.132 Stage 3B: the first-run card (the robot step on a first visit to a page served elsewhere, one field and one tap, the autopilot guessed for a LAN and a tunnel address, a wrong address, a robot with no code needing no tap and a connected autopilot giving the ordinary Home (3.398), a saved robot or a setup link never showing it, a brain connecting first, a robot or autopilot refusing the code); F1 against a live robot and brain (a mission started through the API shown within 6 s, this page's own Drive via brain walk not adopted); F2 against the live stack (a Start 0.3 s after FORWARD waits and the mission is still running 3 s on; a STOP cancels a waiting Start) and stubbed holders (a map goal waited out, a hold past 10 s starting nothing); the Guide fullscreen's codes only in Engineer mode. Red first, on the Stage 3A page and on the page before the reviews |
 | `tests/test_ui_engineer_mode.py` | 3 | Operator mode hides every `.eng-only` element and shows the `.op-only` wording; Engineer mode, flipped live, shows them all in the old words and back again; the setting keeps `vp_debug_readouts`. |
 | `tests/test_frame_source.py` | 3 | The readout says `server` for a real frame, and `none` (with nothing drawn) for a frame with no pixels |
 | `tests/test_static_assets.py` | 19 | Every file both pages and the manifest reference is published; keys mirror paths; `admin` stays extensionless; pages and scripts are no-cache; `sync.sh` reads the same manifest; the twin's references are versioned and the Lab's at the root (3.310) |

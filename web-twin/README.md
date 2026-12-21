@@ -43,8 +43,9 @@ you to the tab you came from):
   it to send a nav2 goal under `WORLD_MODE=ros`), and the **Remote brain**
   panel -- policy picker (rule-based, vision, tiered), failsafe drills,
   mission readouts.
-- **Settings** -- robot and brain URLs and secrets, cloud endpoint,
-  health check, setup code.
+- **Settings** -- one robot address, access code and Connect for the robot
+  and the brain; separate brain and cloud endpoints and the health check
+  under Advanced; setup code.
 
 Every D-pad `/action` carries `x-driver: twin-dpad`, which outranks the
 brain (M4), so a tap during a mission ends it `preempted` and the car does
@@ -59,8 +60,8 @@ uvicorn robot.server:app --port 8000
 uvicorn control.brain_server:app --port 8001
 ```
 
-Open `http://127.0.0.1:8000/` and connect both in Settings
-(`http://127.0.0.1:8001` for the brain). Add `--host 0.0.0.0` to reach it
+Open `http://127.0.0.1:8000/`: it connects to the robot, and Connect in
+Settings finds the brain on `:8001`. Add `--host 0.0.0.0` to reach it
 from a phone on the same Wi-Fi, but the camera features will not work
 over a plain `http://<lan-ip>`. Restart the robot server to put the robot
 back at its start; there is no reset endpoint, as real hardware has none.
@@ -75,9 +76,9 @@ bash service/tunnel/run.sh            # grid world; ROBOT_MODE=teleop for the ri
 ngrok start picar                     # in another terminal
 ```
 
-In Settings: robot URL `https://<domain>`, brain URL
-`https://<domain>/brain`, and `LOCAL_SECRET` from
-`~/.vision-picar-local-secrets` for both. It is one ngrok domain because
+In Settings: robot address `https://<domain>` and, as its access code,
+`LOCAL_SECRET` from `~/.vision-picar-local-secrets`. The brain is found at
+`https://<domain>/brain` with the same code. It is one ngrok domain because
 the free plan allows one (a second endpoint is `ERR_NGROK_334`);
 `service/tunnel/proxy.py` sends `/brain/*` to the brain and everything
 else to the robot. `run.sh` sets `APP_SHARED_SECRET`, which matters:
