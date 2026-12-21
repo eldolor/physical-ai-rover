@@ -58,3 +58,12 @@ The cutoff is 2027-01-15, and the replacement Rover is due late January 2027.
 * `test_covered_floor`'s 1 ms bar for 3.248.
 * The tests that leak state.
 * Board cleanup after F (`~/bench-385*`, the D engines, the Jazzy image), asked first.
+
+## The services installer turns the local VLM back on
+
+Read on December 20, 2026: `tools/jetson/install_services.sh` enables and
+restarts `picar-local-vlm` whenever `~/.vision-picar-local-vlm.env` exists, and
+that file is on the board. The unit is disabled there, because the user
+accepted 7.2.1 with the local VLM off (criterion 8). So a plain re-run of the
+installer undoes that. Until it is fixed, disable the unit again after any
+install.
