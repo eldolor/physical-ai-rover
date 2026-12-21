@@ -174,6 +174,8 @@ class FakeEsp32:
         self._rng = random.Random(seed)
         self.lines_in = 0
         self.lines_refused = 0          # lines whose handling raised (3.76 M2)
+        self.advance_errors = 0         # a body step that raised before a command (3.397)
+        self.last_advance_error = None
         self.frames_out = 0
         self.frames_dropped = 0
         self.frames_overflowed = 0
@@ -209,7 +211,11 @@ class FakeEsp32:
         # made: only then does the board own the body's camera pan (before,
         # the body server's /look still sets it, as it did before 3.220).
         self.gimbal_driven = False
+        self._advanced_at = time.monotonic()   # 3.397: the body's time, under `lock`
+        self._stopped = False                  # closed: the body's time no longer runs
+        self._radius = body.get_wheel_state()["wheel_radius_m"]
         self._boot()
+        self._drive()           # the body runs at the new board's setpoint, not a leftover
         self._master, slave = os.openpty()
         tty.setraw(slave)
         # The board streams whether or not anyone reads, and a USB-serial
@@ -253,6 +259,7 @@ class FakeEsp32:
         raw = self._raw_counts()
         self._raw_counts_at_boot = raw
         self._last_counts = [0, 0]
+        self._measured_at = time.monotonic()   # 3.397: when `_last_counts` was read
         self._booted_at = time.monotonic()
 
     def battery_v(self) -> float:
@@ -270,9 +277,11 @@ class FakeEsp32:
         The motors stop, the counters restart from zero and the host's
         set-up (heartbeat, feedback interval) is lost."""
         with self.lock:
+            self._advance_guarded()
             self.reboots += 1
             self._millis_start = 0
             self._boot()
+            self._drive()
 
     # ---------- the encoders ----------
 
@@ -365,6 +374,9 @@ class FakeEsp32:
         self.lines_in += 1
         t = cmd.get("T")
         with self.lock:
+            wheels = t in (0, 1, 11, 13)
+            if wheels:
+                self._advance_guarded()      # a stop lands whatever the physics does
             self._cause = f"T:{t}"
             if t == 0:
                 # CMD_EMERGENCY_STOP: ... setGoalSpeed(0, 0);
@@ -416,6 +428,8 @@ class FakeEsp32:
                 self.steady = bool(cmd.get("s"))
                 self.steady_y = max(STEADY_Y_RANGE[0], min(STEADY_Y_RANGE[1],
                                                            float(cmd.get("y", 0))))
+            if wheels:
+                self._drive()
 
     def _gimbal_goal(self, x, y):
         """gimbalCtrlSimple() / gimbalCtrlMove(): clamp, then map to ticks.
@@ -531,8 +545,39 @@ class FakeEsp32:
         if self._write(frame):
             self.sent_truth.append(truth)
 
+    def _advance_to_now(self):
+        """3.397: let the body's wheels run at the speeds in force up to
+        now. Called under `lock` before anything changes them, so a command
+        takes effect when it arrives: set at the next loop and integrated
+        over the whole interval, a stop wiped out the travel before it
+        (up to 2.7 mm at 0.2 m/s on the fakes, more when host load
+        stretched the loop)."""
+        if self._stopped:
+            return
+        now = time.monotonic()
+        if now > self._advanced_at:
+            self.body.advance(now - self._advanced_at)
+        self._advanced_at = now
+
+    def _advance_guarded(self):
+        """`_advance_to_now()` for a caller whose own work must still happen
+        (a command, a reboot, a close): the body's physics raising costs
+        that interval's travel, counted, never the caller's work."""
+        try:
+            self._advance_to_now()
+        except Exception as e:  # noqa: BLE001
+            self.advance_errors += 1
+            self.last_advance_error = f"{type(e).__name__}: {e}"[:200]
+            self._advanced_at = time.monotonic()
+
+    def _drive(self):
+        """Give the body this loop's wheel speeds, from now on (under `lock`)."""
+        if self._stopped:
+            return
+        speeds = self._wheel_speeds()
+        self.body.set_wheel_velocity(speeds[0] / self._radius, speeds[1] / self._radius)
+
     def _loop(self):
-        radius = self.body.get_wheel_state()["wheel_radius_m"]
         last = time.monotonic()
         while self._running:
             time.sleep(BOARD_LOOP_S)
@@ -540,23 +585,33 @@ class FakeEsp32:
             dt, last = now - last, now
             with self.lock:
                 self._flush()
-                speeds = self._wheel_speeds()
-                self.body.set_wheel_velocity(speeds[0] / radius, speeds[1] / radius)
-                self.body.advance(dt)
+                self._advance_to_now()
                 self._servos(dt)
                 # getLeftSpeed(): speedGetA = plusesRate * (count - lastCount) / dt
                 # -- MEASURED, so a whole number of edges per loop.
                 counts = self.counts
                 per_count = math.pi * self.wheel_d / self.pulses
-                self.measured = [(counts[i] - self._last_counts[i]) * per_count / dt
-                                 for i in range(2)]
+                # 3.397: over the time these counts cover, the body's, not the
+                # sleep's (a wait on `lock` would otherwise read as speed).
+                mdt = self._advanced_at - self._measured_at
+                self._measured_at = self._advanced_at
+                if mdt > 0:
+                    self.measured = [(counts[i] - self._last_counts[i]) * per_count / mdt
+                                     for i in range(2)]
                 self._last_counts = counts
                 if self.feedback_continuous:
                     self._feedback()
                 self._heartbeat()
+                self._drive()
 
     def close(self):
         self._running = False
+        with self.lock:
+            # 3.397: the body's time ends here. A command that still reaches
+            # `_handle()` (a held web request, a reader past its join) moves
+            # nothing: no running firmware would.
+            self._advance_guarded()
+            self._stopped = True
         for t in self._threads:
             t.join(timeout=1.0)
         for fd in (self._master, self._slave):
