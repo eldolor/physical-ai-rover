@@ -110,6 +110,39 @@ def test_the_plugin_names_failed_tests_and_failed_fixtures(tmp_path):
                                        "test_some.py::test_setup"]
 
 
+def test_the_plugin_says_what_failed_and_on_which_line_of_the_test(tmp_path):
+    """3.396.C, criterion 8: the test's own line and the value, one line a failure,
+    also when a helper raised it or a fixture did."""
+    (tmp_path / "helper.py").write_text("def check(v):\n    assert v > 0.1, f'moved {v} m'\n")
+    (tmp_path / "test_some.py").write_text(
+        "import pytest\nfrom helper import check\n"
+        "def test_ok():\n    pass\n"
+        "def test_short():\n    moved = 0.0896\n    assert moved > 0.1, f'only {moved}\\nm'\n"
+        "def test_help():\n    check(0.05)\n"
+        "@pytest.fixture\ndef broken():\n    raise RuntimeError('no server')\n"
+        "def test_setup(broken):\n    pass\n"
+        "def test_missing(nosuch):\n    pass\n"
+        "def test_long():\n    assert False, 'x' * 5000\n")
+    out = tmp_path / "failed.txt"
+    env = {**ps.scrubbed_env(), "PICAR_TIMING_FAILED_OUT": str(out),
+           "PYTHONPATH": f"{ROOT}{os.pathsep}{tmp_path}"}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                        "-p", "tools.timing_failed_ids", "test_some.py"], cwd=tmp_path, env=env,
+                       capture_output=True, text=True)
+    assert r.returncode == 1, r.stdout + r.stderr
+    said = dict(l.split("\t") for l in (tmp_path / "failed.txt.why").read_text().splitlines())
+    assert set(said) == set(out.read_text().split()) and len(said) == 5
+    short = said["test_some.py::test_short"]
+    assert short.startswith("call test_some.py:7: ") and "only 0.0896 m" in short
+    helped = said["test_some.py::test_help"]
+    assert helped.startswith("call test_some.py:9: ") and "moved 0.05 m" in helped
+    assert "raised at helper.py:2" in helped
+    assert said["test_some.py::test_setup"].startswith("setup ") \
+        and "no server" in said["test_some.py::test_setup"]
+    assert "nosuch" in said["test_some.py::test_missing"]
+    assert len(said["test_some.py::test_long"]) < 500
+
+
 # ---- the timing pass: serial, exclusive, one recorded retry -----------------
 
 @pytest.fixture
@@ -124,12 +157,15 @@ def gate(tmp_path, monkeypatch):
         yield mode
 
     def fake_pytest(py, root, args, seen, extra_env=None, **kw):
-        rc, ids = script.pop(0)
+        rc, ids, *why = script.pop(0)
         runs.append((list(args), seen))
         capped.append(kw.get("capped", False))
         if extra_env and ids:
             with open(extra_env["PICAR_TIMING_FAILED_OUT"], "w") as f:
                 f.writelines(i + "\n" for i in ids)
+        if extra_env and why:
+            with open(extra_env["PICAR_TIMING_FAILED_OUT"] + ".why", "w") as f:
+                f.writelines(w + "\n" for w in why)
         return rc
 
     monkeypatch.setattr(desktop_lock, "held", fake)
@@ -188,6 +224,31 @@ def test_a_second_failure_fails_the_gate_and_is_recorded(gate, capsys):
     assert len(gate.runs) == 3                              # never a third try
     assert "FAILED twice" in gate.log.read_text()
     assert "RETRIED" not in capsys.readouterr().out
+
+
+def test_the_log_keeps_what_each_failure_said(gate, tmp_path, monkeypatch):
+    """3.396.C, criterion 8: under the entry, indented, so an entry is still
+    one line that starts with a date."""
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    t = "tests/t.py::test_a"
+    gate.script += [(0, []), (1, [t], f"{t}\tcall tests/t.py:85: assert 0.0896 > 0.1"), (0, []),
+                    (0, []), (1, [t], f"{t}\tcall tests/t.py:85: assert 0.09 > 0.1"),
+                    (1, [t], f"{t}\tcall tests/t.py:91: assert 0.7 < 0.5")]
+    assert ps.run_tests(ROOT, full=False)
+    assert not ps.run_tests(ROOT, full=False)
+    one, a, two, b, c = gate.log.read_text().splitlines()
+    assert "passed on its retry" in one and "FAILED twice" in two
+    assert a == f"    1st {t}\tcall tests/t.py:85: assert 0.0896 > 0.1"
+    assert b.startswith("    1st ") and ":85: assert 0.09" in b
+    assert c.startswith("    2nd ") and ":91: assert 0.7" in c
+    assert not list(tmp_path.glob("timing-failed-*")), "a scratch file was left behind"
+
+
+def test_a_retry_that_dies_early_does_not_repeat_the_first_failure(gate):
+    t = "tests/t.py::test_a"
+    gate.script += [(0, []), (1, [t], f"{t}\tcall tests/t.py:85: assert 0"), (4, [])]
+    assert not ps.run_tests(ROOT, full=False)
+    assert gate.log.read_text().count("assert 0") == 1
 
 
 @pytest.mark.parametrize("rc", [2, 3, 4])

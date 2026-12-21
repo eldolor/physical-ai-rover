@@ -1168,21 +1168,43 @@ def run_timing_pass(py: str, root: str) -> bool:
             if rc != 1 or not failed:
                 print(f"timing pass: pytest exited {rc}; not retried", flush=True)
                 return False
+            said = _failure_lines(out, "1st")
             again = _load()
             print(f"timing pass: {len(failed)} failed (load {before}, now {again}); "
                   f"running them once more:\n  " + "\n  ".join(failed), flush=True)
             rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen, extra)
             verdict = {0: "passed on its retry", 4: "FAILED; the retry could not name them (exit 4)",
                        5: "FAILED; the retry collected nothing (exit 5)"}.get(rc, "FAILED twice")
+            if rc:
+                said += _failure_lines(out, "2nd")
             sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
-            with open(os.path.join(gate_dir(), TIMING_LOG), "a") as f:
+            with open(os.path.join(gate_dir(), TIMING_LOG), "a", encoding="utf-8",
+                      errors="replace") as f:
                 f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {sha} {verdict}; load "
-                        f"{before} then {again}: {' '.join(failed)}\n")
+                        f"{before} then {again}: {' '.join(failed)}\n" + "".join(said))
             print(f"timing pass: {'RETRIED -- ' if rc == 0 else ''}{verdict} "
                   f"(load after {_load()}; logged in {TIMING_LOG})", flush=True)
             return rc == 0
         finally:
-            os.unlink(out)
+            for path in (out, out + ".why"):
+                if os.path.exists(path):
+                    os.unlink(path)
+
+
+def _failure_lines(out: str, which: str) -> list:
+    """3.396.C: what each failure said, from tools/timing_failed_ids.py's
+    `.why` file, as the log's lines under a retry's own. Indented: a line
+    that starts with a date is an entry, and only those are counted. The
+    file is taken away, so a second run that dies early cannot be read as
+    the first one's failures."""
+    path = out + ".why"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = [f"    {which} {w.strip()}\n" for w in f if w.strip()]
+        os.unlink(path)
+        return lines
+    except OSError:
+        return []
 
 
 def run_tests(root: str, full: bool, files=()) -> bool:
