@@ -710,7 +710,8 @@ def env_text(num: str, others=None) -> str:
             lines.append(f"# WARNING: section {o} has a worktree here and shares ROS domain "
                          f"{r['ROS_DOMAIN_ID']}: do not run both sections' stacks at once")
     lines += [f"export {k}={v}" for k, v in r.items()]
-    lines.append(f"# build this branch's ROS image (never :latest): "
+    lines.append(f"# build this branch's ROS image (never :latest; Jazzy, or Humble with "
+                 f"-f service/slam/Dockerfile.humble): "
                  f"docker build -t {r['ROS_IMAGE']} service/slam && mkdir -p {r['EXPLORE_LOGDIR']}")
     return "\n".join(lines)
 

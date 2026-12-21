@@ -229,7 +229,8 @@ omission below forces a skip or a failure, which is why none is optional:
 
 ```bash
 cd ~/vision-picar
-docker build -t vision-picar-ros service/slam                  # once; long the first time
+export IMAGE=vision-picar-ros:jazzy                            # a tag of its own, never the desktop's shared :latest
+docker build -t "$IMAGE" service/slam                          # once; Jazzy (-f service/slam/Dockerfile.humble is Humble)
 set -a; source ~/.vision-picar-local-secrets; set +a           # LOCAL_SECRET (16+ characters, run.sh refuses less); VISION_SECRET is optional
 export APP_SHARED_SECRET="$LOCAL_SECRET"
 
@@ -241,7 +242,7 @@ curl -s localhost:8000/health | grep -o '"sim_map": *"[a-z_]*"'   # expect "sim_
 until curl -s -H "x-app-secret: $LOCAL_SECRET" localhost:8000/wheels | grep -q '"usable": *true'; do sleep 0.5; done
 docker run -d --name picar-ros --restart unless-stopped --network host \
   -e APP_SHARED_SECRET -e ROBOT_URL=http://127.0.0.1:8000 -e BRAIN_URL=http://127.0.0.1:8001/brain \
-  vision-picar-ros ros2 launch picar_bringup picar.launch.py
+  "$IMAGE" ros2 launch picar_bringup picar.launch.py
 until curl -s localhost:8090/health >/dev/null; do sleep 1; done
 SIM_MAP=scaled_house .venv/bin/python -m pytest tests/test_ros_chain_live.py tests/test_nav_live.py -rs
 

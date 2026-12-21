@@ -26,7 +26,7 @@ python tools/plan_section.py claim 3.N.X     # pushes claim/3.N.X to origin; ref
 
 # 2. Your own ports, ROS domain, container, image tag and log directory.
 eval "$(python tools/plan_section.py env)"
-docker build -t "$ROS_IMAGE" service/slam    # only if you change service/slam
+docker build -t "$ROS_IMAGE" service/slam    # only if you change service/slam; Jazzy since 3.385.F
 
 # 3. Before touching a shared file, see who else is touching it.
 python tools/plan_section.py overlap

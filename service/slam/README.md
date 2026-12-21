@@ -146,8 +146,11 @@ or a motor board that goes quiet for a moment, is ridden out the same way
 as an unreachable server.
 
 ```bash
-# 1. Build (long the first time: tf2 and slam_toolbox compile from source)
-docker build -t vision-picar-ros service/slam
+# 1. Build: Jazzy. Give it a tag of its own, never the desktop's shared
+#    :latest. (Only Dockerfile.humble compiles tf2 and slam_toolbox from
+#    source, which is long the first time.) Step 3 runs this IMAGE.
+export IMAGE=vision-picar-ros:jazzy
+docker build -t "$IMAGE" service/slam
 
 # 2. Robot + brain, restarted in ROS mode. restart.sh starts run.sh
 #    detached and refuses to report success until the NEW processes answer.
@@ -166,7 +169,7 @@ docker run -d --name picar-ros --restart unless-stopped \
   -v picar-maps:/maps \
   -e APP_SHARED_SECRET \
   -e ROBOT_URL=http://host.docker.internal:8000 \
-  vision-picar-ros ros2 launch picar_bringup picar.launch.py
+  "$IMAGE" ros2 launch picar_bringup picar.launch.py
 ```
 
 Notes on those choices:
@@ -229,7 +232,8 @@ line below is the one G4 ran (`tools/jetson/README.md` has the whole run).
 
 `host.docker.internal` does not exist on Linux, and `run.sh` binds the
 robot server to `127.0.0.1`, which a bridge-networked container cannot
-reach. Use host networking and point both URLs at loopback:
+reach. Use host networking and point both URLs at loopback (`IMAGE` as in
+step 1):
 
 ```bash
 docker run -d --name picar-ros --restart unless-stopped --network host \
@@ -237,7 +241,7 @@ docker run -d --name picar-ros --restart unless-stopped --network host \
   -e APP_SHARED_SECRET \
   -e ROBOT_URL=http://127.0.0.1:8000 \
   -e BRAIN_URL=http://127.0.0.1:8001/brain \
-  vision-picar-ros ros2 launch picar_bringup picar.launch.py
+  "$IMAGE" ros2 launch picar_bringup picar.launch.py
 ```
 
 With `--network host` the `-p` flags do nothing and **Foxglove listens on
