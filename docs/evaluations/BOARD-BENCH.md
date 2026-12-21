@@ -187,6 +187,7 @@ run are information only.
 | 2026-12-04 | 3.308.A A1 run 2 (the repeat), `6cc6772c` (as run 1) | **yes** (amendments 5, 9, 11) | 159 | 165 | **2.97** FAILED (p50 2.68; 8 flips, 42 off) | 0 / 26,669 (max 98.1 ms) | 20.06 | 0.23% | 657 | 0 | 68.8 °C |
 | 2026-12-05 | 3.308.B B2 A1 run 1, `ec7c62e3` (`tier_local_frame_640` on; `SIM_RENDER=1280x720`; P8 frames resized to 1280x720 then the client's 640x480-area copy) | **no** (7 late ticks) | n/r | n/r | **2.52** FAILED (p50 2.22; max 2.74; 26 scores off, 8 flips) | **7** / 27,366 (max 126.6 ms) | 20.04 | n/r | 567 | 0 | 68.6 C |
 | 2026-12-05 | 3.308.B B2 A1 run 2 (the repeat; as run 1) | **no** (4 late ticks) | n/r | n/r | **2.39** FAILED (p50 1.23; max 2.67; 26 scores off, 8 flips) | **4** | n/r | n/r | 612 | 0 | 68.5 C |
+| 2026-12-21 | 3.377.A `full`, `c000d59fc`, JetPack 7.2.1, Jazzy image `730911faec06`, VE on Edge-LLM v0.12.1 | **VOID** (the guard killed the VLM at 52 MB, 65 s after the stack came up, before P1 and P8) | n/r | n/r | n/r | 0 / 17,545 (max 85.8 ms; VLM dead) | n/r | n/r | 52 | 0 | 52.7 °C |
 
 Bars: P1, P2 250 ms; P2 memory +100 MB; P8 1.5 s and the same answers as
 3.78; P4 0 late; P11 >= 18 Hz; P12 pause <= 10%.
@@ -313,6 +314,14 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-20 | `e07ab2151` (3.387.B: posts a snapshot every 30 s) | stack down, idle, JetPack 7.2.1 | 1,801 / 1,801.6 | 1.10% (`CPUUsageNSec`, same PID) | 23.3 MB | -- (stack down) | 0.8 MB/h | 45.6-47.0 C | 4,348-4,655 | MET (3.387 criterion 5) |
 
 ## Runs
+
+### 2026-12-21, where the local VLM's round trip goes: four arms, JetPack 7.2.1, `c000d59fc` (3.377.A; VALID)
+
+`evaluations/ve-p90-3377/run.py arms` from `~/bench-3377`, the Jetson at 15 W, 10:22 to 10:55 CST: desktop off, `picar-stack` and `picar-ngrok` stopped and put back, `picar-local-vlm` inactive and disabled as found, `tailscaled` running, VE's engines from 3.385.D's retry on Edge-LLM v0.12.1. HTTP round trip p50 / p90 of 299 calls: alone 0.842 / 0.956 s; with perception at 4 Hz 1.062 / 1.200 s; with a second client asking 1.322 / 1.436 s; with both 1.631 / 1.783 s. The wait for the other client is 0.480 s p50, 0.571 s with perception. The vision encoder is 44% of a quiet 640x480 decision (0.357 of 0.803 s). 0 flips, 0 unanswered, 0 OOM kills, GPU cap 612 MHz throughout, tj at most 59.5 C, `MemAvailable` minimum 453 MB. Records: `evaluations/ve-p90-3377/board/arms-20261221-1022/`; the plan's "3.377.A result".
+
+### 2026-12-21, 3.136's full load with the local VLM on, JetPack 7.2.1, `c000d59fc` (3.377.A `full`; VOID)
+
+`run.py steady`, 10:55 to 11:16 CST, image `vision-picar-ros:latest` (`730911faec06`), `procthor:val:12`, otherwise as above. `MemAvailable` fell from 1,902 to 52 MB in 79 s and the guard (60 MB twice in a row) killed the VLM at 10:57:56, 65 s after the stack came up, before any P8 call. 0 OOM kills. Not repeated, by 3.377.A's rule. With the VLM dead: 0 late ticks of 17,545 moving, max 85.8 ms (information). Left as found. Records: `evaluations/ve-p90-3377/board/steady-20261221-1055/`.
 
 ### 2026-12-21, the board's `:latest` from Humble to Jazzy, JetPack 7.2.1, `77b42c0bb` (3.385.F; VALID; MET)
 

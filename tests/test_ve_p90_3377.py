@@ -98,3 +98,20 @@ def test_the_arms_turn_and_cover_every_frame():
         exec("BLOCKS = 3\nARMS = ('quiet', 'perc', 'queue', 'both')\n" + body, ns)  # noqa: S102
     assert [i for b in ns["blocks"](299) for i in b] == list(range(299))
     assert len({tuple(ns["order"](b)) for b in range(3)}) == 3
+
+
+def test_the_board_arms_records_give_the_recorded_numbers():
+    """3.377.A's result (Jetson, 15 W, 2026-12-21), scored again from its
+    records: the queue and perception's share of the GPU, and the bars they
+    were judged by."""
+    got = _load("run").score_arms(HERE / "board/arms-20261221-1022/board")
+    arms = got["arms"]
+    assert {a: arms[a]["round_p90"] for a in arms} == {
+        "quiet": 0.956, "perc": 1.2, "queue": 1.436, "both": 1.783}
+    assert all(a["n"] == 299 and not a["flips"] and not a["unanswered"] and not a["gpu_below_cap"]
+               for a in arms.values())
+    # H1 and H2 hold; H5 does not.
+    assert arms["queue"]["round_p90"] - arms["quiet"]["round_p90"] >= 0.30
+    assert arms["queue"]["wait_p50"] >= 0.8 * (arms["queue"]["round_p50"] - arms["quiet"]["round_p50"])
+    assert arms["perc"]["own_p90"] >= 1.15 * arms["quiet"]["own_p90"]
+    assert got["phases"]["quiet 640x480"]["encoder_share_p50"] < 0.5
