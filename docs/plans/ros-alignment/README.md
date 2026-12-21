@@ -400,6 +400,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
+| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 <!-- /sections -->
 
 ## By category
@@ -537,6 +538,7 @@ board --category <name>` lists one category's open steps.
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 | [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
+| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
