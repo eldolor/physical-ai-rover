@@ -398,6 +398,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
+| [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
 <!-- /sections -->
 
 ## By category
@@ -860,4 +861,5 @@ board --category <name>` lists one category's open steps.
 | [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
 | [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
+| [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
 <!-- /categories -->
