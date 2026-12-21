@@ -29,7 +29,7 @@ Criterion 9 failed three times before it was met: the third series (14 UI tests,
 ## Jazzy beside Humble on the same board
 
 * tf2 0.36.23 and `slam_toolbox` 2.8.5 come from Jazzy's apt. Both carry the fixes Humble needed source builds for. Cyclone DDS is kept. The image is 3.98 GB; Humble's is 4.01 GB.
-* R6's collision monitor slowed the robot 8 times in each Jazzy run, against 4 in each Humble run. The desktop counted 5 for both distros. Both are within R6's bars. The difference is recorded, not explained.
+* The collision monitor did not slow the robot in any R6 run, on either distro: its own log has no slowdown line in them. The 8 counts a run on Jazzy against 4 on Humble are the bridge's tally, which compares two topics that arrive separately. Why the tally differs is inferred, not measured (the plan's "R6's slow count"). Where the monitor did act, G1 logged 2 slowdowns in every run on both distros, and R5 4 or 5.
 * R6's unreachable goal: Jazzy's nav2 rejects it at once ("outside bounds"), aborted at 0.6 s with the wheels stopped. Humble went through about 18 s of recovery first. Both are within the 60 s bar.
 * A saved map reloaded on Jazzy: `matched` at 1.0 s, and `slam_toolbox` active in 0.104 s. The map came from one 45 s mission in the simulated house. Bring-up on a full-size real-house graph is unmeasured.
 
@@ -53,7 +53,7 @@ The cutoff is 2027-01-15, and the replacement Rover is due late January 2027.
 
 * The push gate's two gaps: no UI tests, and nothing run serially or on the board.
 * Pinning Playwright.
-* The R6 slow count.
+* The bridge's `monitor_slows` tally: count the monitor's own state.
 * `slam_toolbox` bring-up on a large map.
 * `test_covered_floor`'s 1 ms bar for 3.248.
 * The tests that leak state.
