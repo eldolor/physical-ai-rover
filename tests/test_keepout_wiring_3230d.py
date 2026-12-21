@@ -94,7 +94,7 @@ def start(tmp_path, monkeypatch):
     """Starts a survey through POST /mission/start; yields the store and the
     runner the brain server built, with nav2 stood in for."""
     monkeypatch.setenv("NOGO_DIR", str(tmp_path / "nogo"))
-    monkeypatch.setenv("WHAT_I_SAW_DIR", str(tmp_path / "saw"))
+    monkeypatch.setenv("INVENTORY_DIR", str(tmp_path / "inventory"))    # the reports go beside it
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
     monkeypatch.setattr(nogo_store, "_DEFAULT", None)
     from control import brain_server
