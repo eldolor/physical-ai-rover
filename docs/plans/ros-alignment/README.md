@@ -403,6 +403,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 | [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
+| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
 <!-- /sections -->
 
 ## By category
@@ -491,6 +492,7 @@ board --category <name>` lists one category's open steps.
 | [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
 | [3.287](3.287-motor-board-wifi-timeout.md) | The motor board's Wi-Fi route times out |
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
+| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
 
 ### `explore`: explore and its goal choice, the learned choosers included
 
