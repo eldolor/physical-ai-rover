@@ -32,14 +32,15 @@ stopped until the user says so.
 
    | Date | Commit | Result | Load |
    |---|---|---|---|
-   | 12-05 | `af175f1de` | failed twice | 4.9 6.5 5.5, then 2.3 3.0 4.1 |
    | 12-07 | `683af486d` | passed on retry | 3.9 5.5 4.8, then 1.0 1.7 3.1 |
    | 12-10 | `bcce54cc3` | passed on retry | 4.3 5.2 4.3, then 1.1 1.6 2.7 |
    | 12-18 | `b3ba5bfc2` | passed on retry | 1.4 2.5 3.6, then 0.6 1.3 2.4 |
    | 12-19 | `2c82c6566` | passed on retry | 9.4 10.2 7.6, then 3.2 4.6 5.8 |
    | 12-20 | `9be8f3a40` | passed on retry | 3.6 4.8 4.2, then 0.7 1.6 2.8 |
+   | 12-20 | `a90fee4b0` | passed on retry | 3.0 4.2 3.9, then 2.1 1.8 2.6 |
 
-   The 88.975 is from 12-20; the log keeps no value for the others. It passed
+   The 88.975 is from `9be8f3a40`; `a90fee4b0` read 88.575. The log keeps no
+   value for the others. It passed
    alone on `dev` `838cbe927` (57.6 s, exclusive lock). Cause unknown. One
    thing to check, a guess and not a finding: a run of fixed length ending a
    hair short. The bar and the test are unchanged.
