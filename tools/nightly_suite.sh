@@ -52,7 +52,7 @@ mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
 write_units() {
   start=$((limit + lock_wait + mem_wait + 1800))    # not a whole number: ends here
   mkdir -p "$1" || return 1
-  # `$$` is systemd's `$`. The fetch is tried for 5 minutes: a missed night
+  # `$$` is systemd's `$`. The fetch is tried for 5 minutes, 20 at worst: a missed night
   # runs at the next start, maybe before the network is up. A failed fetch or show leaves last night's copy to
   # run, and the script then reports its own fetch failure. The start limit
   # is a backstop past every wait the script has of its own. KillMode=mixed:
@@ -65,7 +65,7 @@ Description=vision-picar: the full test suite on origin/dev (tools/nightly_suite
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'd="\$\$0/.git"; n=0; until git -C "\$\$0" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=120 fetch -q origin dev || [ "\$\$n" -ge "\$\${NIGHTLY_FETCH_TRIES:-30}" ]; do n=\$\$((n + 1)); sleep 10; done; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
+ExecStart=/bin/sh -c 'd="\$\$0/.git"; n=0; until timeout 30 git -C "\$\$0" fetch -q origin dev || [ "\$\$n" -ge "\$\${NIGHTLY_FETCH_TRIES:-30}" ]; do n=\$\$((n + 1)); sleep 10; done; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 TimeoutStartSec=$start
 TimeoutStopSec=30
