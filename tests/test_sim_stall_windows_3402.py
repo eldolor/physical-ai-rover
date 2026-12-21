@@ -13,8 +13,9 @@ no wall clock: a fake body on its own simulated clock.
 
 import pytest
 
-from robot.interface import (VERB_PERIOD_S, VERB_START_STALL_S, VERB_STALL_S,
-                             VERB_TURN_STEP_DEG, RobotInterface, carry_out_verb)
+from robot.interface import (VERB_MAX_REASON, VERB_MAX_S, VERB_PERIOD_S,
+                             VERB_START_STALL_S, VERB_STALL_S, VERB_TURN_STEP_DEG,
+                             RobotInterface, carry_out_verb)
 
 
 class _SimWheels(RobotInterface):
@@ -99,8 +100,9 @@ def test_a_late_start_completes(plan):
 
 
 def test_a_turn_starting_just_inside_the_window_still_has_periods_left():
-    """The period budget counts the start window in the turn's shortest
-    step (VERB_TURN_STEP_DEG at the plan's rate), not in VERB_PERIOD_S."""
+    """A turn advances less than VERB_PERIOD_S a period (VERB_TURN_STEP_DEG
+    at the plan's rate): the budget is simulated time, so the start window
+    is all there, however short the steps."""
     rate_deg_s = 20.0 * 0.04 / 0.172 * 180 / 3.141592653589793
     assert VERB_TURN_STEP_DEG / rate_deg_s < VERB_PERIOD_S     # the case this pins
     body = _SimWheels(start_at=VERB_START_STALL_S - 0.1)
@@ -116,3 +118,22 @@ def test_a_body_that_moves_then_stops_dead_ends_at_the_stall_window():
     assert VERB_STALL_S <= body.t - body.last_progress_t <= VERB_STALL_S + VERB_PERIOD_S + 1e-9
     assert body.cmd == (0.0, 0.0)
 
+
+def test_a_vet_that_shrinks_every_step_still_ends_stalled_not_timeout():
+    """Code review, 3.402: a limit handing out a sliver of each period (a
+    pivot slowed near a wall) must not run the loop out before the start
+    window; the body never moves, so the verb ends 'stalled'."""
+    body = _SimWheels(start_at=1e9)
+    out = carry_out_verb(body, _turn(), limit=lambda amount: (amount * 0.01, "slowed"))
+    assert out["ended"] == "stalled", out
+    assert "never started" in out["reason"]
+    assert VERB_START_STALL_S <= body.t <= VERB_START_STALL_S + VERB_PERIOD_S + 1e-9, body.t
+
+
+def test_a_verb_is_capped_at_verb_max_s_of_simulated_time():
+    """Code review, 3.402: the wall clock's VERB_MAX_S, on simulated time."""
+    body = _SimWheels()
+    out = carry_out_verb(body, _straight(target=10.0))      # 50 s at 0.2 m/s
+    assert out["ended"] == "timeout" and out["reason"] == VERB_MAX_REASON, out
+    assert VERB_MAX_S <= body.t <= VERB_MAX_S + VERB_PERIOD_S + 1e-9, body.t
+    assert body.cmd == (0.0, 0.0)

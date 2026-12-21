@@ -312,6 +312,9 @@ VERB_MAX_REASON = f"cut at {VERB_MAX_S:g}s {VERB_MAX_TAG}"
 _VERB_STALL_M = 0.001          # progress that resets the window: 1 mm ...
 _VERB_STALL_DEG = 0.125        # ... or 0.125 degrees (ros_drive's tolerance / 4)
 _VERB_DONE_M = 1e-7
+# 3.402.B: a sim-window plan ends on simulated time; this only stops a body
+# whose advance() never moves its clock from looping for ever.
+_SIM_WINDOW_PERIODS_MAX = 1_000_000
 _VERB_DONE_DEG = 1e-5
 
 Limit = Callable[[float], Tuple[float, Optional[str]]]
@@ -378,10 +381,14 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
     if periods and wall:
         # Room for the start window before the period count ends it.
         periods += int(math.ceil(start_window / VERB_PERIOD_S))
-    elif periods and sim_windows:
-        # The same room, counted in the shortest step a period advances.
-        step_min = VERB_PERIOD_S if straight else min(VERB_PERIOD_S, VERB_TURN_STEP_DEG / rate)
-        periods += int(math.ceil(start_window / step_min))
+    sim_budget_s = None
+    if periods and sim_windows:
+        # Bounded by simulated time, not by a count of periods: a vet that
+        # shrinks each step (a pivot slowed near a wall) would run a count
+        # out before either window could. The same budget the period count
+        # is on the wall clock, plus the start window; VERB_MAX_S on top.
+        sim_budget_s = min(periods * VERB_PERIOD_S + start_window, VERB_MAX_S)
+        periods = _SIM_WINDOW_PERIODS_MAX
     # 3.35: on the wall clock a stall is time without progress -- the same
     # rule, and number, as robot/ros_drive.py's. The sim's clock is advance(),
     # which detects it exactly below, unless the plan asks for the windows.
@@ -404,6 +411,11 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 now = time.monotonic() if wall else sim_t
                 if wall and now - started >= VERB_MAX_S:
                     ended, reason = "timeout", VERB_MAX_REASON
+                    break
+                if sim_windows and now >= sim_budget_s:
+                    ended = "timeout"
+                    if sim_budget_s >= VERB_MAX_S:
+                        reason = VERB_MAX_REASON
                     break
                 if not moved:
                     # The start window is timed from the verb's start, not
