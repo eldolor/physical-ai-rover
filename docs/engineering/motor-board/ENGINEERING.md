@@ -105,7 +105,10 @@ setting. The 660 is 11 lines x 2 (half quadrature) x 30:1.
 The shapes are owned by the body contract.
 
 - **`get_wheel_state()`** gives `position_rad` from the estimated travel,
-  carried forward up to `EXTRAPOLATE_MAX_S`. Its `velocity_rad_s` is the
+  carried forward up to `EXTRAPOLATE_MAX_S` (3.397: on the fork, on the speed
+  the odometers moved over the last frame interval while the speed holds,
+  `CARRY_AGREE_M_S`, `CARRY_STEADY_M_S` and `CARRY_MIN_DT_S`, else on the board's `L`/`R`;
+  stock frames on `L`/`R`). Its `velocity_rad_s` is the
   last *commanded* speed, not a measured one. It also gives `counts` (from
   the estimate, at 660/rev), `wheel_radius_m`, `track_width_m` and
   `counts_per_rev`. `usable` turns true at the first frame and goes false again, with `awaiting_feedback: true`, when no frame has arrived for `FEEDBACK_STALE_S` (3.34).
@@ -148,6 +151,7 @@ The shapes are owned by the body contract.
 | `PAN_SETTLED_DEG`, `PAN_SETTLE_TIMEOUT_S` | 3.0, 1.5 | deg, s | `robot/hardware_robot.py` | Measured within 3 deg of the goal is reached (the command is whole degrees). Not reached in 1.5 s is a fault: a 90-degree swing takes about 0.35 s at the servo's top speed; the rest is the web route's retries. |
 | `REBOOT_JUMP_M` | 0.03 | m | `robot/hardware_robot.py` | On stock firmware, a reboot needs both odometers near zero AND the estimate this far outside their bucket. A rule on the distance alone fired falsely in 1 of 6 runs (3.25). |
 | `EXTRAPOLATE_MAX_S` | 0.10 | s | `robot/hardware_robot.py` | Two feedback intervals. Without carry-forward, a FORWARD overshot to 30.6-32.8 cm (3.25). |
+| `CARRY_AGREE_M_S`, `CARRY_STEADY_M_S`, `CARRY_MIN_DT_S` | 0.06, 0.02, 0.03 | m/s, m/s, s | `robot/hardware_robot.py` | 3.397: `L`/`R` count the edges of one ~10 ms loop (0.038 m/s an edge at 0.20 m/s), so carrying them put a 90-degree pivot up to 3.6 deg off at the stop's send on the fakes; the fork's odometers over a frame interval give the speed to about 0.004 m/s. That average is carried only while the speed holds: the same sign as `L`/`R` over this interval and the one before, within 0.06 of `L`/`R` (a steady 0.202 m/s wheel read as low as 0.150 on the fakes, 0.052 off), within 0.02 of the interval before (a gentler ramp is carried at most about 1 mm off), and over 30 ms to `EXTRAPOLATE_MAX_S`. Otherwise `L`/`R`, a stop and a start included. |
 | `TENTH_MM`, `CM`, `MILLIS_WRAP` | 1e-4, 0.01, 2^32 | m, m, ms | `robot/hardware_robot.py` | Units. Millimetres left the at-rest estimate up to 1.26 degrees out (3.29). |
 | `move_m` (body.yaml `verbs.step_m`), `MOVES_PER_SECOND_AT_FULL_SPEED` | 0.30, 2.0 | m, 1/s | `HardwareRobot` (per instance, from its description since Y8, 3.278) | A verb means what it means on `MockRobot`. |
 | Turn rate in `verb_plan()` | 1.2 | rad/s (body) | `robot/hardware_robot.py` | The same as `robot/ros_drive.py`'s `TURN_RATE_RAD_S`. |
