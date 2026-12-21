@@ -1050,6 +1050,7 @@ class MissionRunner:
         arrival_low_target: str = "off",
         explore_held: str = "off",
         explore_climb: str = "off",
+        explore_held_keep: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -1580,6 +1581,14 @@ class MissionRunner:
         self.explore_climb = explore_climb if self.explore_held == "on" else "off"
         if self.explore_climb == "on":
             self.agent.climb_on = True
+        # 3.230.D: a held mark kept with the map (needs explore_held). The
+        # brain server gives the agent its `held_sink`; without one nothing
+        # is saved.
+        if explore_held_keep not in ("off", "on"):
+            raise ValueError(f"explore_held_keep must be 'off' or 'on'; got {explore_held_keep!r}")
+        self.explore_held_keep = explore_held_keep if self.explore_held == "on" else "off"
+        if self.explore_held_keep == "on":
+            self.agent.held_keep = True
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)

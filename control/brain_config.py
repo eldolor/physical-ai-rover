@@ -277,6 +277,10 @@ DEFAULTS = {
     # bounded push at verb speed 50 (0.30 m/s, 0.30 m) before it is marked.
     # `off` (default; turning it on is the user's call, on C8, C9 and E2).
     "explore_climb": "off",
+    # 3.230.D: with `explore_held` on, a held mark gets the reach of a turning
+    # chassis and is saved with the map as a zone the robot made. `off`
+    # (default until 3.230.D7 and E1) | `on`. Steers only.
+    "explore_held_keep": "off",
     "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
@@ -493,6 +497,7 @@ ARRIVAL_LOW_TARGET = ("off", "on")
 # 3.230.C: driven and held (`explore_held`).
 EXPLORE_HELD = ("off", "on")
 EXPLORE_CLIMB = ("off", "on")
+EXPLORE_HELD_KEEP = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -641,6 +646,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["arrival_low_target"] = os.environ["ARRIVAL_LOW_TARGET"].strip().lower()
     if os.environ.get("EXPLORE_CLIMB", "").strip():
         merged["explore_climb"] = os.environ["EXPLORE_CLIMB"].strip().lower()
+    if os.environ.get("EXPLORE_HELD_KEEP", "").strip():
+        merged["explore_held_keep"] = os.environ["EXPLORE_HELD_KEEP"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -848,6 +855,13 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_climb"] not in EXPLORE_CLIMB:
         raise ValueError(f"brain.explore_climb must be one of {EXPLORE_CLIMB}; "
                          f"got {merged['explore_climb']!r}")
+    if isinstance(merged["explore_held_keep"], bool):
+        merged["explore_held_keep"] = "on" if merged["explore_held_keep"] else "off"
+    if isinstance(merged["explore_held_keep"], str):
+        merged["explore_held_keep"] = merged["explore_held_keep"].strip().lower()
+    if merged["explore_held_keep"] not in EXPLORE_HELD_KEEP:
+        raise ValueError(f"brain.explore_held_keep must be one of {EXPLORE_HELD_KEEP}; "
+                         f"got {merged['explore_held_keep']!r}")
     for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.024, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),

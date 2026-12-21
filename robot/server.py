@@ -3775,7 +3775,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if z is None:
             return None
         return {"reason": "no_go_zone", "zone": z["id"], "retryable": True,
-                "detail": "that point is inside or beside a no-go zone a person drew"
+                "detail": "that point is inside or beside a no-go zone a person drew or the robot saved"
                           f" (keep {nogo_mod.GOAL_CLEAR_M:g} m clear of it)"}
 
     @app.put(prefix + "/world/nogo", dependencies=[Depends(require_secret)])

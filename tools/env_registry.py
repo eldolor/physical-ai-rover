@@ -422,6 +422,7 @@ ROWS = {
     "EXPLORE_FLOOR_RANGE": ("off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365)", "brain.explore_floor_range"),
     "EXPLORE_HELD": ("off/on: driven and held, marked (3.230.C)", "brain.explore_held"),
     "EXPLORE_CLIMB": ("off/on: one bounded climb at a hold (3.230.C)", "brain.explore_climb"),
+    "EXPLORE_HELD_KEEP": ("off/on: a held mark kept with the map as a zone (3.230.D)", "brain.explore_held_keep"),
     "SIM_ARRIVAL_CONFIRM": ("`geometry` or `cloud`: how a simulated arrival is confirmed",
                             "brain.sim_arrival_confirm"),
     "NAVIGATE_MODEL_ID": ("The /navigate model a mission naming none asks for",

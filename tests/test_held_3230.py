@@ -485,6 +485,7 @@ def test_both_keys_ship_off():
     from control.brain_config import load_brain_config
     cfg = load_brain_config()
     assert cfg["explore_held"] == "off" and cfg["explore_climb"] == "off"
+    assert cfg["explore_held_keep"] == "off"
 
 
 @pytest.mark.parametrize("seed", [0, 10])

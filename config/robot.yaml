@@ -530,6 +530,11 @@ brain:
   # at a hold facing open floor before it is marked. Off: the user's call
   # after 3.230.E0/E2 on the Rover. EXPLORE_CLIMB overrides.
   explore_climb: "off"
+  # 3.230.D: with explore_held on, a held mark keeps the chassis' turning
+  # reach and is saved with the map as a zone the robot made, so the next
+  # mission on that map avoids it. Off until 3.230.D7 (live) and E1 (the
+  # Rover). EXPLORE_HELD_KEEP overrides.
+  explore_held_keep: "off"
   stairs_confidence: 0.15  # 3.244 amendment 1: the public pilot
   stairs_slow_cap_m_s: 0.10
   stairs_slow_s: 10.0

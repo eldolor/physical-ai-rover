@@ -1410,6 +1410,7 @@ def create_app(
             floor_camera=_floor_camera_for(config),
             explore_held=config["explore_held"],     # 3.230.C: driven and held (off: nothing built)
             explore_climb=config["explore_climb"],   # 3.230.C: the bounded climb (off)
+            explore_held_keep=config["explore_held_keep"],   # 3.230.D: a held mark kept with the map (off)
             planner=config["planner"],               # 3.307.B2: the planner (off: nothing built)
             stairs_settings=stairs_settings(config),
             stairs_vlm_fn=stairs_vlm_fn,
@@ -1502,8 +1503,8 @@ def create_app(
                 "perception_floor_mask", "perception_crop_path",
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
-                "explore_felt", "explore_held", "explore_climb", "explore_floor_range",
-                "arrival_low_target",
+                "explore_felt", "explore_held", "explore_climb", "explore_held_keep",
+                "explore_floor_range", "arrival_low_target",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",
@@ -1949,6 +1950,8 @@ def create_app(
             runner.nogo_source = nogo_store_mod.default_store().zones
             # Off the tick's thread (review 2): a slow robot server never holds a tick.
             runner.nogo_sink = functools.partial(_nogo_sink, runner)
+            if getattr(runner, "explore_held_keep", "off") == "on":
+                runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
             runner.start()
             state["fault"] = req.fault or drills.NONE
             state["runner"] = runner
@@ -2135,6 +2138,19 @@ def create_app(
                 if runner.is_running():
                     state["nogo_sent"] = _nogo_send(frame_id, zones)
         threading.Thread(target=send, daemon=True, name="nogo-send").start()
+
+    def _held_sink(pose, frame_id, add=(), drop=(), reach_m=nogo_store_mod.HELD_REACH_M) -> dict:
+        """3.230.D: explore's held marks to the map's store (`keep_held()`),
+        clear of the known dock by the body's clearance. `pose` is the one
+        read at the mission's start: it carries a saved map's dock. The store
+        only: the running mission, the robot server and the bridge keep the
+        set they have. Raises when the store refuses or a dock is known and
+        the body cannot be read (nothing saved over a dock on a guess);
+        explore logs it and drives on."""
+        dock = _known_dock(frame_id, pose) if add else None
+        return nogo_store_mod.default_store().keep_held(
+            frame_id, add=add, drop=drop, reach_m=reach_m, dock=dock,
+            clear_m=_body_clear_m() if dock else None)
 
     def _nogo_running(runner, frame_id):
         """The running mission, if it is on `frame_id` (or on no saved map yet)."""
