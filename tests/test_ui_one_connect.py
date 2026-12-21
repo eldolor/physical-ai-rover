@@ -303,6 +303,23 @@ def test_an_address_with_no_http_is_the_robots_not_this_pages(phone):
     assert not [s for s in p.sent if s[0].startswith("localhost")], p.sent
 
 
+@pytest.mark.parametrize("typed, scheme", [
+    ("robot.example.com:8000", "https"), ("robot.example.com", "https"), ("8.8.8.8:8000", "https"),
+    ("172.32.0.1:8000", "https"), ("10.0.0.1.example.com:8000", "https"), ("134744072:8000", "https"),
+    ("127.0.0.1:8000", "http"), ("[::1]:8000", "http"), ("localhost:8000", "http"), ("10.1.2.3:8000", "http"),
+    ("192.168.1.20:8000", "http"), ("172.31.0.9", "http"), ("robot.local:8000", "http"), ("robot:8000", "http"),
+])
+def test_only_a_nearby_address_is_http(phone, typed, scheme):
+    """With no scheme typed, a name on the internet would have been sent the
+    code in the clear."""
+    p = phone(seed=SAVED)
+    page = p.open()
+    page.route(lambda u: "localhost" not in u and "127.0.0.1" not in u, lambda r: r.abort())
+    page.fill("#cfg-server-url", typed)
+    page.click("#btn-connect")
+    assert page.input_value("#cfg-server-url") == scheme + "://" + typed
+
+
 # ---------- 6: a reload ----------
 
 def test_a_reload_reconnects_both(phone):
@@ -531,6 +548,24 @@ def test_an_old_failure_does_not_undo_a_newer_connect(phone):
     page.wait_for_timeout(3500)
     assert page.evaluate(OK % "connection-status")
     assert not page.evaluate("() => document.getElementById('btn-stop').disabled")
+
+
+def test_an_overtaken_connect_does_not_close_the_card_for_a_newer_one(phone):
+    """Two under way: the first to end took the newer one's wait for the
+    autopilot with it, so the card closed before that was known."""
+    p = phone()
+    p.page.add_init_script(SLOW % _json({"http://127.0.0.1:9/": 1000, p.robot + "/frame": 2500, p.guess: None}))
+    page = p.open()
+    page.wait_for_timeout(1000)                      # the load's own, refused
+    tap = """([url, code]) => { document.getElementById('cfg-server-url').value = url;
+        document.getElementById('cfg-server-secret').value = code;
+        document.getElementById('btn-connect').click(); }"""
+    page.evaluate(tap, ["http://127.0.0.1:9", ""])
+    page.evaluate(tap, [p.robot, CODE])
+    page.wait_for_function("() => !document.getElementById('btn-stop').disabled", timeout=8000)
+    page.wait_for_timeout(1000)
+    assert not page.evaluate("() => document.getElementById('first-run').hidden"), "closed before the autopilot was heard"
+    page.wait_for_function("() => document.getElementById('first-run').hidden", timeout=8000)
 
 
 def test_an_autopilot_that_answers_late_corrects_the_toast(phone):

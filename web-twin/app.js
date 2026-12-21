@@ -188,10 +188,43 @@ import { createReading, readingView } from "./js/reading.js";
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
     return res.json();
   }
-  async function apiGet(path) {
-    const res = await fetch(state.serverUrl + path, { headers: authHeaders() });
-    if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
-    return res.json();
+  // `ctl` (an AbortController) lets the caller give it up; `ms` does after that long.
+  async function apiGet(path, ms, ctl) {
+    if (ms && !ctl) ctl = new AbortController();
+    const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    try {
+      const res = await fetch(state.serverUrl + path,
+                              { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
+      if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
+      return await res.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  // ---------- 3.398.B: the newest reading wins ----------
+  // What a reading is of: this connection, in this house. One that comes back
+  // after either changed is dropped, and a hung one holds up nothing new.
+  function viewSource() { return connectGen + "|" + (state.houseEpoch || 0); }
+
+  // The reads fired beside a frame, which nobody waits for: at most one of
+  // each out. One asked for meanwhile runs when it is in, so the last picture
+  // is not left with an older map. `mine.current()` is false once another
+  // robot's or house's read took over.
+  const SIDE_ANSWER_MS = 15000;
+  const sideReads = {};
+  function readBeside(name, read) {
+    const from = viewSource(), was = sideReads[name];
+    if (was && was.from === from) { was.again = true; return; }
+    if (was) was.ctl.abort();
+    const mine = sideReads[name] = {
+      from: from, again: false, ctl: new AbortController(),
+      current: function () { return sideReads[name] === mine && viewSource() === from; },
+      get: function (path) { return apiGet(path, SIDE_ANSWER_MS, mine.ctl); },
+    };
+    read(mine).catch(function () {}).then(function () {
+      if (sideReads[name] !== mine) return;
+      sideReads[name] = null;
+      if (mine.again && viewSource() === from) readBeside(name, read);
+    });
   }
 
   // ---------- shared vision-service URL helper ----------
@@ -302,16 +335,23 @@ import { createReading, readingView } from "./js/reading.js";
     if (action === "STOP") return apiPost("/stop", {}, headers);
     return apiPost("/action", Object.assign({ action: action }, extra || {}), headers);
   }
-  async function fetchFrame() {
+  let frameAsked = 0, frameShown = 0;
+  async function fetchFrame(ms) {
     let raw;
+    const n = ++frameAsked, from = viewSource();
+    // Late: a newer frame is up, or the connection or the house has changed.
+    function late() { return n < frameShown || from !== viewSource(); }
     try {
-      raw = await apiGet("/frame");
+      raw = await apiGet("/frame", ms);
     } catch (e) {
+      if (late()) throw e;
       // 3.220.B: no frame, no measured pan to vouch for (a robot whose pan
       // is unknown refuses the frame): the badge must not outlive it.
       renderPanBadge(null);
       throw e;
     }
+    if (late()) return state.lastFrame;
+    frameShown = n;
     // No facing / free-cells / doorway / position any more: the server
     // stopped sending them with the cell layer (PLAN-ros-alignment.md). The
     // pose is GET /world/pose and clearance is GET /depth, both drawn below
@@ -337,9 +377,9 @@ import { createReading, readingView } from "./js/reading.js";
     // must not slow down or break the picture. Its own failure is silent
     // for the same reason -- renderDepth() says "not reported" and the rest
     // of the page carries on.
-    refreshDepth();
-    refreshOdometry();
-    refreshWorld();
+    readBeside("depth", refreshDepth);
+    readBeside("odometry", refreshOdometry);
+    readBeside("world", refreshWorld);
     return frame;
   }
 
@@ -380,11 +420,14 @@ import { createReading, readingView } from "./js/reading.js";
   // /depth). Folding it into /frame would mean a camera that has wedged
   // takes the clearance reading down with it, which is the coupling M9
   // exists to prevent.
-  async function refreshDepth() {
+  async function refreshDepth(mine) {
     if (state.depthUnsupported) return;
     try {
-      state.lastDepth = await apiGet("/depth");
+      const depth = await mine.get("/depth");
+      if (!mine.current()) return;
+      state.lastDepth = depth;
     } catch (e) {
+      if (!mine.current()) return;
       if (e.status === 404) {
         // A server older than M2. A real state, not an error: the stacks
         // are redeployed one at a time.
@@ -402,11 +445,14 @@ import { createReading, readingView } from "./js/reading.js";
   // wedged camera must not take it down with it. A 404 means the server
   // predates the route, which is a real state while stacks are redeployed
   // one at a time -- and is reported as "no route", never as "no motion".
-  async function refreshOdometry() {
+  async function refreshOdometry(mine) {
     if (state.odometryUnsupported) return;
     try {
-      state.lastOdometry = await apiGet("/odometry");
+      const odometry = await mine.get("/odometry");
+      if (!mine.current()) return;
+      state.lastOdometry = odometry;
     } catch (e) {
+      if (!mine.current()) return;
       if (e.status === 404) {
         state.odometryUnsupported = true;
         state.lastOdometry = null;
@@ -585,22 +631,25 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  async function refreshWorld() {
+  async function refreshWorld(mine) {
     if (state.worldUnsupported) return;
     // 3.72: a fetch begun before a house swap must not draw the old house
     // after it -- each result is kept only if no swap happened meanwhile.
-    var epoch = state.houseEpoch || 0;
-    function stale() { return (state.houseEpoch || 0) !== epoch; }
+    // 3.398.B: nor another robot's.
+    function stale() { return !mine.current(); }
     try {
-      var pose = await apiGet("/world/pose");
+      var pose = await mine.get("/world/pose");
       if (stale()) return;
       state.lastPose = pose;
       // R5: estimate against truth. Sim-only, and a server older than R5
       // has no such route -- that is not an error, just nothing to draw.
       if (!state.worldErrorUnsupported) {
         try {
-          state.lastWorldError = await apiGet("/world/error");
+          var werr = await mine.get("/world/error");
+          if (stale()) return;
+          state.lastWorldError = werr;
         } catch (err) {
+          if (stale()) return;
           if (err.status === 404) state.worldErrorUnsupported = true;
           state.lastWorldError = null;
         }
@@ -610,8 +659,11 @@ import { createReading, readingView } from "./js/reading.js";
       // here" -- the map is then not tappable.
       if (isSlamMap(state.lastMap) && !state.goalsUnsupported) {
         try {
-          state.lastGoal = await apiGet("/world/goal");
+          var goal = await mine.get("/world/goal");
+          if (stale()) return;
+          state.lastGoal = goal;
         } catch (err) {
+          if (stale()) return;
           if (err.status === 404 || err.status === 501) state.goalsUnsupported = true;
           state.lastGoal = null;
         }
@@ -619,13 +671,14 @@ import { createReading, readingView } from "./js/reading.js";
       var now = Date.now();
       if (now - state.lastMapFetchAt >= MAP_FETCH_INTERVAL_MS) {
         state.lastMapFetchAt = now;
-        var map = await apiGet("/world/map");
+        var map = await mine.get("/world/map");
         // Stale: give the fetch slot back, or the fresh refresh right after
         // a swap skips its map fetch and the panel stays blank (review 3).
         if (stale()) { state.lastMapFetchAt = 0; return; }
         state.lastMap = map;
       }
     } catch (e) {
+      if (stale()) return;
       if (e.status === 404) {
         // A server older than N1. A real state, not an error.
         state.worldUnsupported = true;
@@ -1700,7 +1753,10 @@ import { createReading, readingView } from "./js/reading.js";
   function drawMapInset(canvas, grid, scale) {
     const el = document.getElementById("map-inset");
     const pose = state.lastPose;
-    if (!canvas || !pose || !pose.usable || pose.map_id !== grid.map_id) { el.hidden = true; return; }
+    if (!state.connected || !canvas || !pose || !pose.usable || pose.map_id !== grid.map_id) {
+      el.hidden = true;
+      return;
+    }
     const dpr = window.devicePixelRatio || 1;
     el.width = INSET_W * dpr;
     el.height = INSET_H * dpr;
@@ -1715,9 +1771,11 @@ import { createReading, readingView } from "./js/reading.js";
     ctx.setTransform(k, 0, 0, k, el.width / 2 - cx * k, el.height / 2 - cy * k);
     ctx.drawImage(canvas, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, el.width / 2, el.height / 2);
-    ctx.rotate((pose.heading_deg - 90) * Math.PI / 180);    // drawPose()'s compass conversion
     ctx.beginPath();
-    ctx.moveTo(9, 0); ctx.lineTo(-6, 6); ctx.lineTo(-6, -6); ctx.closePath();
+    if (Number.isFinite(pose.heading_deg)) {
+      ctx.rotate((pose.heading_deg - 90) * Math.PI / 180);    // drawPose()'s compass conversion
+      ctx.moveTo(9, 0); ctx.lineTo(-6, 6); ctx.lineTo(-6, -6); ctx.closePath();
+    } else ctx.arc(0, 0, 5, 0, 2 * Math.PI);                  // no heading: a dot, no arrow
     ctx.fillStyle = css.getPropertyValue("--accent-primary").trim();
     ctx.strokeStyle = css.getPropertyValue("--map-truth").trim();
     ctx.lineWidth = 1.5;
@@ -2060,10 +2118,11 @@ import { createReading, readingView } from "./js/reading.js";
   // The robot's wheel radius and track, from its own GET /wheels: the hold's
   // speeds are the verbs', in wheel rad/s. null for a body with no wheels it
   // can name (a phone, a replay): its presses stay taps.
+  const GEOMETRY_ANSWER_MS = 3000;      // no answer by then counts as a failed read
   function holdGeometry() {
     if (hold.geometryFor !== state.serverUrl) {
       hold.geometryFor = state.serverUrl;
-      hold.geometry = apiGet("/wheels").then(function (w) {
+      hold.geometry = apiGet("/wheels", GEOMETRY_ANSWER_MS).then(function (w) {
         hold.geometryAnswered = true;
         const r = w && w.wheel_radius_m, tr = w && w.track_width_m;
         if (w && w.usable && r > 0 && tr > 0) return { r: r, track: tr };
@@ -2143,15 +2202,17 @@ import { createReading, readingView } from "./js/reading.js";
   // still until the next verb). Reads only, one at a time, and one more when
   // the drive ends; a held look has its own.
   const DRIVE_VIEW_MS = 400;
+  const DRIVE_FRAME_MS = 8000;        // a frame that has not come by then is given up
   let drivingViewFollowed = false;
   async function followDrive() {
     if (drivingViewFollowed) return;
     drivingViewFollowed = true;
     let driving = true;
-    while (driving) {
+    // Asked again after the last read: a press during it found this running.
+    while (driving || (hold.driving && !hold.look)) {
       driving = hold.driving && !hold.look;
       const t0 = performance.now();
-      try { render(await fetchFrame()); } catch (e) { /* renderWatchdog() says the robot is unreachable */ }
+      try { render(await fetchFrame(DRIVE_FRAME_MS)); } catch (e) { /* renderWatchdog() says the robot is unreachable */ }
       const wait = Math.max(50, DRIVE_VIEW_MS - (performance.now() - t0));
       if (driving) await new Promise(function (res) { setTimeout(res, wait); });
     }
@@ -2527,8 +2588,8 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.398.B: `standIn` is why the buttons stand in for it in operator view.
   // Losing the connection leaves it as it was, so a reconnect never flips
   // the control; another robot starts from the pad again. A robot that
-  // answered with no geometry is asked again every GEOMETRY_AGAIN_MS (a board
-  // not heard yet); a read that failed says nothing about its wheels.
+  // answered with no geometry (a board not heard yet), or did not answer, is
+  // asked again every GEOMETRY_AGAIN_MS.
   const GEOMETRY_AGAIN_MS = 5000;
   async function updateJoystick() {
     if (!joy.el) return;
@@ -2537,18 +2598,21 @@ import { createReading, readingView } from "./js/reading.js";
     if (!state.connected) why = "joystick.offline";
     else if (holdRefusedHere()) why = joy.standIn = "joystick.rosDrive";
     else {
-      if (joy.standIn === "joystick.noWheels" && performance.now() - joy.askedAt < GEOMETRY_AGAIN_MS) {
+      if ((joy.standIn === "joystick.noWheels" || joy.standIn === "joystick.noAnswer")
+          && performance.now() - joy.askedAt < GEOMETRY_AGAIN_MS) {
         applyDriveView();
         return;
       }
       joy.askedAt = performance.now();
       const url = state.serverUrl;
+      const said = document.getElementById("joystick-reason");
+      if (!said.hidden && !joy.standIn) said.textContent = t("joystick.asking");     // not "Connect to the robot" any more
       const g = await holdGeometry();
       if (url !== state.serverUrl || !state.connected) return;     // reconnected while it was read
       joy.geometry = g;
       if (holdRefusedHere()) why = "joystick.rosDrive";
-      else if (!g) why = hold.geometryAnswered ? "joystick.noWheels" : "joystick.asking";
-      if (why !== "joystick.asking") joy.standIn = why;
+      else if (!g) why = hold.geometryAnswered ? "joystick.noWheels" : "joystick.noAnswer";
+      joy.standIn = why;
     }
     joy.enabled = !why;
     joy.el.classList.toggle("disabled", !joy.enabled);
@@ -2583,7 +2647,7 @@ import { createReading, readingView } from "./js/reading.js";
     const reason = document.getElementById("dpad-reason");
     const why = view === "buttons" && !engineerMode() && joy.standIn;
     reason.hidden = !why;
-    reason.textContent = why ? t(why === "joystick.rosDrive" ? "dpad.rosDrive" : "dpad.noWheels") : "";
+    reason.textContent = why ? t(why.replace("joystick.", "dpad.")) : "";
     if (view === state.driveView) return;
     state.driveView = view;
     document.body.classList.toggle("drive-joystick", view === "joystick");
@@ -2655,6 +2719,7 @@ import { createReading, readingView } from "./js/reading.js";
   function setControlsEnabled(enabled) {
     if (!enabled) holdEnd("disconnected");   // 3.219
     if (!enabled) renderPanBadge(null);      // 3.220.B
+    if (!enabled) document.getElementById("map-inset").hidden = true;     // where it was, not where it is
     hold.geometryFor = null;                 // a restarted server may be another body
     hold.rosFor = null;
     ["btn-forward", "btn-reverse", "btn-left", "btn-right", "btn-stop",
@@ -2964,7 +3029,7 @@ import { createReading, readingView } from "./js/reading.js";
   const codeHome = { robot: null, brain: null, vision: null };
   let brainAutoUrl = "";          // the autopilot address this page filled in; "" once a person set one
   let brainCodeAuto = true;       // the autopilot's code is the robot's, copied here
-  let connectingAll = false;
+  let connectingAll = 0;          // how many connectAll() are under way: one may overtake another
   const BRAIN_ANSWER_MS = 5000;   // how long one tap waits for the autopilot before letting the person in
 
   function serviceField(name, part) { return document.getElementById(SERVICES[name][part]); }
@@ -2977,13 +3042,24 @@ import { createReading, readingView } from "./js/reading.js";
 
   // "192.168.1.20:8000" with no http:// is a path on this page's own server
   // to fetch(), so the code would go there.
+  // http:// only for a host nearby: the code must not cross the internet in
+  // the clear.
   function tidyAddress(name) {
     const el = serviceField(name, "url"), v = el.value.trim();
     if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return;
-    const host = v.split("/")[0];
-    const local = /:\d+$/.test(host) || /^[^.]+$/.test(host) || /^\d+(\.\d+){3}$/.test(host)
-      || /\.local$/i.test(host);
-    el.value = (local ? "http://" : "https://") + v;
+    el.value = (isNearbyHost(v) ? "http://" : "https://") + v;
+  }
+  // Loopback, a private-range or link-local IP, .local, or a name with no dot.
+  // Read through URL, which is how fetch() will: "134744072" is 8.8.8.8.
+  function isNearbyHost(v) {
+    let host;
+    try { host = new URL("http://" + v).hostname; } catch (e) { return false; }
+    if (host[0] === "[") return /^\[(::1\]|f[cd]|fe[89ab])/.test(host);
+    const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+    if (!ip) return host.indexOf(".") < 0 || /\.(local|localhost)$/.test(host);
+    const a = +ip[1], b = +ip[2];
+    return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 169 && b === 254);
   }
 
   // The same host, and never from https down to http.
@@ -3054,7 +3130,7 @@ import { createReading, readingView } from "./js/reading.js";
     // One already connected there is left alone: a mission may be running.
     const same = state.brainConnected && state.brainUrl === brainUrl
       && state.brainSecret === codeOf("brain");
-    connectingAll = true;
+    connectingAll++;
     try {
       const robot = connect({ silent: silent });
       const gen = connectGen;
@@ -3065,7 +3141,7 @@ import { createReading, readingView } from "./js/reading.js";
         await Promise.race([brain, new Promise(function (r) { setTimeout(r, BRAIN_ANSWER_MS); })]);
         if (gen !== connectGen) return;
       }
-    } finally { connectingAll = false; }
+    } finally { connectingAll--; }
     if (!state.connected) return;
     firstRunDone();
     if (silent) return;
@@ -3181,24 +3257,47 @@ import { createReading, readingView } from "./js/reading.js";
   // redraw is needed (the observer fires on every layout pass, not just
   // real resizes).
   // 3.398.B: the camera view and the controls share one screen. This is the
-  // height left for the view with the page scrolled to the top: down to the
-  // tab bar, less the STOP bar's row (so the view does not jump when that bar
-  // comes up) and, where the controls sit under the view, their height. A
-  // banner above (battery, tilt) shrinks the view, never pushes STOP off.
+  // height left for the picture with the page scrolled to the top: down to the
+  // STOP bar's row, which is kept free whether or not the bar is up, less the
+  // controls where they sit under the view (on a phone on its side they have
+  // their own column, pinned above that row).
   const STOP_BAR_ROW = 68, VIEW_GAP = 26;     // VIEW_GAP: the depth strip and the space around it
+  const VIEW_FULL_H = 125, VIEW_MIN_H = 90;   // below MIN the picture folds away
+  const STAGE_GAP = 8;                        // .drive-stage's gap, none under a folded view
+  const VIEW_SLACK = 120;                     // spare height given to the view, so the controls keep their place
   function fpvHeightLeft() {
-    const wrap = document.querySelector(".fpv-wrap");
+    const stage = document.getElementById("drive-stage");
+    const controls = document.getElementById("drive-controls");
     const tabs = document.querySelector(".tab-bar").getBoundingClientRect().top;
-    const top = wrap.getBoundingClientRect().top + window.scrollY;
-    const beside = getComputedStyle(document.getElementById("drive-stage")).flexDirection === "row";
-    return tabs - top - VIEW_GAP
-      - (beside ? 0 : STOP_BAR_ROW + document.getElementById("drive-controls").offsetHeight);
+    const beside = getComputedStyle(controls).position === "fixed";
+    return tabs - STOP_BAR_ROW - VIEW_GAP - (stage.getBoundingClientRect().top + window.scrollY)
+      - (beside ? 0 : controls.offsetHeight);
   }
 
+  // STOP and the controls come before the picture, and the picture before the
+  // header: short of height, the header goes to one line, then goes, with the
+  // banners' padding (twin.css), then the picture folds. Worked out from the
+  // roomiest each time, so it depends on what is on screen, never on what was.
   function sizeFpvCanvas() {
-    const avail = availableWidth(document.querySelector(".fpv-wrap"), 0);
+    const view = document.querySelector(".drive-view"), body = document.body.classList;
+    const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
-    const next = Math.max(200, Math.min(480, Math.floor(avail), Math.floor(fpvHeightLeft() / FPV_ASPECT)));
+    body.remove("drive-tight", "drive-tighter");
+    let room = fpvHeightLeft();
+    if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
+    if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
+    const folded = room < VIEW_MIN_H;
+    view.classList.toggle("folded", folded);
+    const next = folded ? FPV_W : Math.min(480, Math.floor(avail), Math.floor(room / FPV_ASPECT));
+    const spare = room - (folded ? 0 : next * FPV_ASPECT);
+    // Exactly the height left, so the controls end at the STOP bar's row
+    // whatever is above: a banner that comes up mid-hold does not move them.
+    const all = room + VIEW_GAP - (folded ? 0 : STAGE_GAP);
+    const fills = all > 0 && spare <= VIEW_SLACK;
+    view.style.minHeight = fills ? all + "px" : "";
+    // Then the next thing down is the look buttons, and a held one brings the
+    // STOP bar up: over them, it would end the hold. Its row stays empty.
+    document.getElementById("drive-stage").classList.toggle("fills", fills || folded);
     if (next === FPV_W && fpvCanvas.width) return false;
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);
@@ -3241,6 +3340,7 @@ import { createReading, readingView } from "./js/reading.js";
     el.innerHTML = "frame source: " + label;
   }
 
+  let fpvImage = null;
   function drawFPV(frame) {
     frame = frame || state.lastFrame;
     if (!frame) return;
@@ -3250,12 +3350,14 @@ import { createReading, readingView } from "./js/reading.js";
       // continuous pose it drew a view the robot was not facing -- and at
       // one call site it fed that picture to the model as if it were the
       // camera. Say "no pixels" instead: a wrong picture is worse than none.
+      fpvImage = null;
       renderFpvPlaceholder("This server sends no camera frames");
       setFrameSource("none");
       return;
     }
-    const img = new Image();
+    const img = fpvImage = new Image();
     img.onload = function () {
+      if (img !== fpvImage) return;      // a newer frame was drawn while this one decoded
       // The render is a fixed 320x200 (sim/renderer.py's default, which is
       // what makes the golden test reproducible) and the canvas is
       // whatever the viewport allows, so this is usually an upscale.
@@ -9654,7 +9756,7 @@ import { createReading, readingView } from "./js/reading.js";
   if (window.ResizeObserver) {
     const canvasObserver = new ResizeObserver(relayoutCanvases);
     // 3.398.B: and whatever takes height from the view.
-    [".fpv-wrap", "header", "#battery-banner", "#tilt-alert", "#env-banner", "#drive-controls",
+    [".drive-view", "header", "#battery-banner", "#tilt-alert", "#env-banner", "#drive-controls",
      ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
     window.addEventListener("resize", relayoutCanvases);      // a height alone changes none of them
   } else {

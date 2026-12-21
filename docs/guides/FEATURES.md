@@ -749,13 +749,16 @@ finished map at mission start; N1's discovered map replaced it.)
 - **One screen** (3.398.B): the camera view, the depth strip, a small map
   around the robot over the view's corner, the control and STOP all fit above
   the tab bar on a phone, upright or on its side. The view takes the height
-  the controls leave; a battery or tilt banner shrinks it. The picture and
+  the controls leave; a battery or tilt banner shrinks it, or folds it away on a
+  small phone. The control and STOP do not move when a banner or the page's STOP
+  bar comes up. On its side, the control stays at the right while the rest
+  scrolls. The picture and
   the map follow a held drive. The look, tilt and turn buttons, the log and
   the full map are below.
 - **Joystick, or the buttons** (the user, 2026-12-21): the everyday view has
   the joystick and no switch. The arrow buttons take its place by themselves
   only where it cannot drive (a robot set up to drive through ROS, a body
-  with no wheels), with a line saying why, and never while a finger is on the
+  with no wheels, no answer about the wheels), with a line saying why, and never while a finger is on the
   control. Losing the connection leaves the same control on screen, off.
   Engineer mode has a Buttons / Joystick switch, remembered on the device, and
   the turn sizes; an older saved choice does nothing outside it.
