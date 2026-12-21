@@ -8,6 +8,7 @@ with the code in a file, and `sleep` returns at once.
 """
 import json
 import os
+import shutil
 import stat
 import subprocess
 
@@ -71,8 +72,8 @@ def _stubs(tmp_path, status=None, serve=None, curl_rc=0, with_tailscale=True,
     return d
 
 
-def _run(d):
-    env = {"PATH": f"{d}:/usr/bin:/bin", "HOME": str(d.parent)}
+def _run(d, path=None):
+    env = {"PATH": path or f"{d}:/usr/bin:/bin", "HOME": str(d.parent)}
     return subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True,
                           env=env, timeout=60)
 
@@ -88,8 +89,12 @@ SERVED = {"TCP": {"443": {"HTTPS": True}},
 
 
 def test_no_tailscale_is_refused(tmp_path):
+    """PATH is the stubs alone: a machine that has the real Tailscale in
+    /usr/bin (the desktop, from 2026-12-20) must not answer for it."""
     d = _stubs(tmp_path, with_tailscale=False)
-    r = _run(d)
+    for tool in ("bash", "dirname", "python3"):
+        (d / tool).symlink_to(shutil.which(tool))
+    r = _run(d, path=str(d))
     assert r.returncode == 1
     assert "tailscale is not installed" in r.stderr
 
