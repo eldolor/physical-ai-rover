@@ -3,10 +3,10 @@ scope: desktop
 kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
-slots: 1 (the user approved going ahead, 2026-12-20)
-running: 3.230.D-live (local_a0bcdea3)
+slots: 2 (the user, 2026-12-21)
+running: 3.230.D-wire and D-live (local_a0bcdea3), 3.377.A (local_e1ff2042)
 paused: no
-updated: 2026-12-21 13:50
+updated: 2026-12-21 14:10
 ---
 
 # desktop
@@ -17,7 +17,7 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.380.E, December 21: criteria 6, 7, 10 (isolation, on AWS) and 16 are recorded (`2f71718d9`), claim released. Open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's), a second real rover.
 
-3.230.D-live: unparked and started on the user's yes, 2026-12-21. 3.377.A, 3.378.A and 3.379.A stay parked.
+3.230.D-live: unparked and started on the user's yes, 2026-12-21. 3.377.A started 2026-12-21 (the user asked for a second worker). 3.378.A and 3.379.A stay parked.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
