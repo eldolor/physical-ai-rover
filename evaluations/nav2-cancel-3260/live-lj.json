@@ -1,0 +1,681 @@
+{
+ "house": "scaled_house",
+ "phantom": "0.6",
+ "explore_hazards": "depth",
+ "image": "vision-picar-ros:plan-3.260",
+ "load_before": [
+  1.28,
+  1.72,
+  1.75
+ ],
+ "load_samples_1min": [
+  1.34,
+  1.67,
+  2.08,
+  1.59,
+  1.23,
+  1.85,
+  3.41,
+  2.79,
+  3.04,
+  2.45
+ ],
+ "floor_zones_20_23_5_cm": 68,
+ "start": {
+  "status": 200,
+  "body": "{\"started\":true,\"status\":{\"running\":true,\"outcome\":\"running\",\"end_state\":null,\"end_reason\":null,\"end_code\":null,\"cancelled_by\":null,\"report\":null,\"debrief\":null,\"budget\":{\"time_limit_s\":1800.0,\"elapsed_s\":0.0,\"paused_s\":0.0,\"battery_floor_v\":10.5,\"battery_v\":null,\"home\":{},\"cloud_calls\":null,\"cloud_"
+ },
+ "ended_on_own": true,
+ "outcome": "exhausted",
+ "end_reason": "no reachable frontier left (11 on the map: 0 reached twice, 11 set aside or dropped)",
+ "steps": 35,
+ "wall_s": 552.9,
+ "poll_errors": 0,
+ "coverage": 0.4755,
+ "explore": {
+  "goals_sent": 34,
+  "sent": [
+   [
+    1,
+    "f8c0cae990f343d0abf64b957e01c6bc",
+    "frontier"
+   ],
+   [
+    2,
+    "9532c35fcbf84095b4649ef13e2a6fad",
+    "frontier"
+   ],
+   [
+    3,
+    "6ddf39286777493d8ecac5e7af6d659b",
+    "frontier"
+   ],
+   [
+    4,
+    "bfb38dff76eb4acdaa2ec38f29c96621",
+    "frontier"
+   ],
+   [
+    5,
+    "5ad124eb4ad1482aa00b58f552998f24",
+    "frontier"
+   ],
+   [
+    6,
+    "a39cf9f1fdc54232b8530d827d41c7b5",
+    "frontier"
+   ],
+   [
+    7,
+    "8e5a2a3d6dec4e89b23b2dfa0cd6bad1",
+    "frontier"
+   ],
+   [
+    8,
+    "7c11de9f5cc84bb9bd0e0db43b54cc1e",
+    "frontier"
+   ],
+   [
+    9,
+    "1ff9deeabaee4906941683a41f9b74d1",
+    "frontier"
+   ],
+   [
+    10,
+    "b5f13e23996747b699df81607934d6ce",
+    "frontier"
+   ],
+   [
+    11,
+    "99a3fc02af0146ce9e55586b3282890a",
+    "frontier"
+   ],
+   [
+    12,
+    "3c08160e386f4960a7477ad88e219732",
+    "frontier"
+   ],
+   [
+    13,
+    "4ac856d44d9b46da937b6a2f1959cab9",
+    "frontier"
+   ],
+   [
+    14,
+    "5f26c4e06a9c41fe810a5168bd6e3d8b",
+    "frontier"
+   ],
+   [
+    15,
+    "9abc619b68e54941b0c6a36653d196f2",
+    "frontier"
+   ],
+   [
+    16,
+    "fe085a799d654b4da77371cab61e7e94",
+    "frontier"
+   ],
+   [
+    17,
+    "a4ab2dc9ef294e2289fb30adbd3b8681",
+    "frontier"
+   ],
+   [
+    18,
+    "f9a7f4a60f4c405481b0e9a6e0feb656",
+    "frontier"
+   ],
+   [
+    19,
+    "81a164635e414dba80688cfe53acc638",
+    "frontier"
+   ],
+   [
+    20,
+    "9b99e81e8d6c431aa567ede9d045587e",
+    "frontier"
+   ],
+   [
+    21,
+    "98f2b1944ad84aef8ea435fba186e9bb",
+    "frontier"
+   ],
+   [
+    22,
+    "78ca7bbef2d54d7dbe0083430df2983d",
+    "frontier"
+   ],
+   [
+    23,
+    "a45fd210db61462a8771bae1ef58be91",
+    "frontier"
+   ],
+   [
+    24,
+    "a44c065974c74f13bf9a02d99589ed7c",
+    "frontier"
+   ],
+   [
+    25,
+    "9c874f682edc4b69b64a164f0dbbfb13",
+    "frontier"
+   ],
+   [
+    26,
+    "80933292a0ca4a3cb77d92a3d6ddb4ac",
+    "frontier"
+   ],
+   [
+    27,
+    "1a64eba5c5a84483ad321ef7963fcc59",
+    "frontier"
+   ],
+   [
+    28,
+    "3c02ac0cabf9439ba85cbf26d3345e92",
+    "frontier"
+   ],
+   [
+    29,
+    "1213ca0cec884375a344b23e0b78c41e",
+    "frontier"
+   ],
+   [
+    30,
+    "cee3b3f1756840a08aa81b80247c1576",
+    "frontier"
+   ],
+   [
+    31,
+    "c9d6a4d609f54c3587ffc4a0ae50a8f6",
+    "view"
+   ],
+   [
+    32,
+    "581b0b3f94724e6ba6c51855f67f4073",
+    "frontier"
+   ],
+   [
+    33,
+    "3f104f609dc54559a4aa0da2bbbd2bc3",
+    "frontier"
+   ],
+   [
+    34,
+    "a49db43c6fb34d80a6e7f537296d420b",
+    "frontier"
+   ]
+  ],
+  "cancels": [
+   [
+    7,
+    "5ad124eb4ad1482aa00b58f552998f24",
+    1797889222.900433,
+    true
+   ],
+   [
+    8,
+    "5ad124eb4ad1482aa00b58f552998f24",
+    1797889222.914477,
+    true
+   ],
+   [
+    9,
+    "a39cf9f1fdc54232b8530d827d41c7b5",
+    1797889235.987182,
+    true
+   ],
+   [
+    10,
+    "a39cf9f1fdc54232b8530d827d41c7b5",
+    1797889235.992912,
+    true
+   ],
+   [
+    11,
+    "8e5a2a3d6dec4e89b23b2dfa0cd6bad1",
+    1797889248.923509,
+    true
+   ],
+   [
+    12,
+    "8e5a2a3d6dec4e89b23b2dfa0cd6bad1",
+    1797889248.942892,
+    true
+   ],
+   [
+    13,
+    "7c11de9f5cc84bb9bd0e0db43b54cc1e",
+    1797889263.313002,
+    true
+   ],
+   [
+    14,
+    "1ff9deeabaee4906941683a41f9b74d1",
+    1797889274.578007,
+    true
+   ],
+   [
+    15,
+    "1ff9deeabaee4906941683a41f9b74d1",
+    1797889274.583888,
+    true
+   ],
+   [
+    16,
+    "b5f13e23996747b699df81607934d6ce",
+    1797889288.058302,
+    true
+   ],
+   [
+    17,
+    "b5f13e23996747b699df81607934d6ce",
+    1797889288.063985,
+    true
+   ],
+   [
+    18,
+    "99a3fc02af0146ce9e55586b3282890a",
+    1797889301.057993,
+    true
+   ],
+   [
+    19,
+    "99a3fc02af0146ce9e55586b3282890a",
+    1797889301.0693,
+    false
+   ],
+   [
+    20,
+    "3c08160e386f4960a7477ad88e219732",
+    1797889318.812583,
+    true
+   ],
+   [
+    21,
+    "3c08160e386f4960a7477ad88e219732",
+    1797889318.856062,
+    false
+   ],
+   [
+    22,
+    "4ac856d44d9b46da937b6a2f1959cab9",
+    1797889332.062224,
+    true
+   ],
+   [
+    23,
+    "4ac856d44d9b46da937b6a2f1959cab9",
+    1797889332.069827,
+    false
+   ],
+   [
+    24,
+    "5f26c4e06a9c41fe810a5168bd6e3d8b",
+    1797889343.432892,
+    true
+   ],
+   [
+    25,
+    "5f26c4e06a9c41fe810a5168bd6e3d8b",
+    1797889343.438247,
+    true
+   ],
+   [
+    26,
+    "9abc619b68e54941b0c6a36653d196f2",
+    1797889354.302335,
+    true
+   ],
+   [
+    27,
+    "9abc619b68e54941b0c6a36653d196f2",
+    1797889354.3081,
+    true
+   ],
+   [
+    28,
+    "fe085a799d654b4da77371cab61e7e94",
+    1797889367.98279,
+    true
+   ],
+   [
+    29,
+    "fe085a799d654b4da77371cab61e7e94",
+    1797889367.992729,
+    true
+   ],
+   [
+    30,
+    "a4ab2dc9ef294e2289fb30adbd3b8681",
+    1797889379.100766,
+    true
+   ],
+   [
+    31,
+    "a4ab2dc9ef294e2289fb30adbd3b8681",
+    1797889379.108372,
+    false
+   ],
+   [
+    32,
+    "f9a7f4a60f4c405481b0e9a6e0feb656",
+    1797889391.44911,
+    true
+   ],
+   [
+    33,
+    "f9a7f4a60f4c405481b0e9a6e0feb656",
+    1797889391.459508,
+    true
+   ],
+   [
+    34,
+    "81a164635e414dba80688cfe53acc638",
+    1797889402.191982,
+    true
+   ],
+   [
+    35,
+    "81a164635e414dba80688cfe53acc638",
+    1797889402.206326,
+    true
+   ],
+   [
+    36,
+    "98f2b1944ad84aef8ea435fba186e9bb",
+    1797889454.894021,
+    true
+   ],
+   [
+    37,
+    "98f2b1944ad84aef8ea435fba186e9bb",
+    1797889454.902684,
+    true
+   ],
+   [
+    38,
+    "78ca7bbef2d54d7dbe0083430df2983d",
+    1797889479.080006,
+    true
+   ],
+   [
+    39,
+    "78ca7bbef2d54d7dbe0083430df2983d",
+    1797889479.088139,
+    true
+   ],
+   [
+    40,
+    "a45fd210db61462a8771bae1ef58be91",
+    1797889491.291072,
+    true
+   ],
+   [
+    41,
+    "a45fd210db61462a8771bae1ef58be91",
+    1797889491.297502,
+    true
+   ],
+   [
+    42,
+    "a44c065974c74f13bf9a02d99589ed7c",
+    1797889504.858014,
+    true
+   ],
+   [
+    43,
+    "a44c065974c74f13bf9a02d99589ed7c",
+    1797889504.864444,
+    true
+   ],
+   [
+    44,
+    "9c874f682edc4b69b64a164f0dbbfb13",
+    1797889518.552911,
+    true
+   ],
+   [
+    45,
+    "9c874f682edc4b69b64a164f0dbbfb13",
+    1797889518.560475,
+    true
+   ],
+   [
+    46,
+    "80933292a0ca4a3cb77d92a3d6ddb4ac",
+    1797889529.043861,
+    true
+   ],
+   [
+    47,
+    "80933292a0ca4a3cb77d92a3d6ddb4ac",
+    1797889529.052087,
+    true
+   ],
+   [
+    48,
+    "1a64eba5c5a84483ad321ef7963fcc59",
+    1797889539.2004,
+    true
+   ],
+   [
+    49,
+    "1a64eba5c5a84483ad321ef7963fcc59",
+    1797889539.208562,
+    true
+   ],
+   [
+    50,
+    "3c02ac0cabf9439ba85cbf26d3345e92",
+    1797889552.493171,
+    true
+   ],
+   [
+    51,
+    "3c02ac0cabf9439ba85cbf26d3345e92",
+    1797889552.507576,
+    true
+   ],
+   [
+    52,
+    "1213ca0cec884375a344b23e0b78c41e",
+    1797889563.247993,
+    true
+   ],
+   [
+    53,
+    "1213ca0cec884375a344b23e0b78c41e",
+    1797889563.257594,
+    true
+   ],
+   [
+    54,
+    "cee3b3f1756840a08aa81b80247c1576",
+    1797889574.1631,
+    true
+   ],
+   [
+    55,
+    "cee3b3f1756840a08aa81b80247c1576",
+    1797889574.175174,
+    true
+   ],
+   [
+    56,
+    "c9d6a4d609f54c3587ffc4a0ae50a8f6",
+    1797889585.037176,
+    true
+   ],
+   [
+    57,
+    "c9d6a4d609f54c3587ffc4a0ae50a8f6",
+    1797889585.043646,
+    true
+   ],
+   [
+    58,
+    "581b0b3f94724e6ba6c51855f67f4073",
+    1797889595.804654,
+    true
+   ],
+   [
+    59,
+    "581b0b3f94724e6ba6c51855f67f4073",
+    1797889595.81284,
+    true
+   ],
+   [
+    60,
+    "3f104f609dc54559a4aa0da2bbbd2bc3",
+    1797889611.102307,
+    true
+   ],
+   [
+    61,
+    "3f104f609dc54559a4aa0da2bbbd2bc3",
+    1797889611.114774,
+    true
+   ],
+   [
+    62,
+    "a49db43c6fb34d80a6e7f537296d420b",
+    1797889632.261011,
+    true
+   ],
+   [
+    63,
+    "a49db43c6fb34d80a6e7f537296d420b",
+    1797889632.269311,
+    true
+   ],
+   [
+    64,
+    "b9eb666bcaef47b0ba1dcf2e317c16de",
+    1797889643.4474,
+    true
+   ],
+   [
+    65,
+    "bc674894ac6a4546a20b73653a6389f8",
+    1797889651.986542,
+    true
+   ],
+   [
+    66,
+    "58e023ea6c0d4e81bcd2318593398321",
+    1797889677.561287,
+    true
+   ],
+   [
+    67,
+    "0f08beab8e894ca3849833158d800c16",
+    1797889685.959685,
+    true
+   ],
+   [
+    68,
+    "f66d80bd4d9143ec994117774dd1cbf3",
+    1797889693.122343,
+    true
+   ],
+   [
+    69,
+    "21c5c4c64baa4f1a8c10156dad70f525",
+    1797889705.571003,
+    true
+   ],
+   [
+    70,
+    "8b60df940e28457fb0da962c7596721d",
+    1797889714.492224,
+    true
+   ]
+  ],
+  "goal_end_done": true,
+  "goals_failed": 33,
+  "last_event": "no reachable frontier left (11 on the map: 0 reached twice, 11 set aside or dropped)",
+  "goal_refused": null,
+  "camera_seen_m2": 7.59,
+  "choice_ms": {
+   "n": 89,
+   "p50_ms": 17.5,
+   "p90_ms": 32.7,
+   "max_ms": 48.8
+  },
+  "asks": false,
+  "ask": null,
+  "choices": 0,
+  "felt": {
+   "events": 0,
+   "marks": 0,
+   "resends_refused": 0
+  }
+ },
+ "survey": {
+  "mode": "spacing",
+  "doors": false,
+  "label_calls": 1,
+  "label_call_limit": 60,
+  "capped": false,
+  "no_source": false,
+  "source_error": null,
+  "skipped_for_time": 0,
+  "asks": 0,
+  "unable_asks": 0,
+  "rooms_named": [
+   "living room"
+  ],
+  "person_named": [],
+  "seeds": [
+   [
+    1.95,
+    1.35,
+    "living room"
+   ]
+  ]
+ },
+ "run_dir": "/tmp/vision-picar-3.260/run-20261221-153917",
+ "error_lines": {
+  "robot": 0,
+  "brain": 0
+ },
+ "robot_floor_band_lines": 2728,
+ "explore_events": 249,
+ "event_counts": {
+  "goal_refused": 33,
+  "goal_sent": 34,
+  "goal_ended": 34,
+  "verb": 81,
+  "veto_stall": 32,
+  "escape": 33,
+  "creep": 1,
+  "exhausted": 1
+ },
+ "hazards_marked": 0,
+ "hazards_swept": 0,
+ "hazards_resets": 0,
+ "inside_checks": 0,
+ "inside_at_checks": 0,
+ "inside_examples": [],
+ "hazard_move_refusals": {
+  "turn": {
+   "inside": 0,
+   "open": 0,
+   "other": 0,
+   "unknown": 0
+  },
+  "straight": {
+   "inside": 0,
+   "open": 0,
+   "other": 0,
+   "unknown": 0
+  }
+ },
+ "bars": {
+  "L1": true,
+  "L2": true,
+  "L3": true,
+  "L4": false
+ }
+}
