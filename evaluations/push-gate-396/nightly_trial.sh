@@ -24,7 +24,7 @@ sh "$T/main/tools/nightly_suite.sh" --units "$T/units"
 run="$XDG_RUNTIME_DIR/systemd/user"; mkdir -p "$run/picar-nightly-trial.service.d"
 cp "$T/units/picar-nightly.service" "$run/picar-nightly-trial.service"
 { echo "[Service]"
-  for kv in NIGHTLY_EMAIL= "NIGHTLY_LOG_DIR=$T/logs" "PICAR_DESKTOP_LOCK_DIR=$real/.git" "$@"; do
+  for kv in NIGHTLY_EMAIL= NIGHTLY_WINDOW= "NIGHTLY_LOG_DIR=$T/logs" "PICAR_DESKTOP_LOCK_DIR=$real/.git" "$@"; do
     echo "Environment=\"$kv\""
   done; } > "$run/picar-nightly-trial.service.d/trial.conf"
 systemctl --user daemon-reload

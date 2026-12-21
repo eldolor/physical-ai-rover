@@ -46,6 +46,66 @@ def test_the_lock_is_let_go_after_a_low_memory_night(nightly):  # noqa: F811
     assert " PASS " in latest.splitlines()[0] and ran, latest
 
 
+@pytest.mark.parametrize("now,runs", [
+    ("00:59", False), ("01:00", True), ("03:00", True), ("03:01", False), ("12:40", False)])
+def test_the_unit_starts_the_suite_only_in_its_window(nightly, tmp_path, now, runs):  # noqa: F811
+    """A missed night is caught up when the desktop next starts, maybe at noon."""
+    run, push, p = nightly
+    (tmp_path / "clock").write_text(now)
+    r, latest, ran = run(NIGHTLY_WINDOW="01:00-03:00", NIGHTLY_CLOCK=str(tmp_path / "clock"),
+                         NIGHTLY_EMAIL="me@example.com")
+    assert r.returncode == 0 and bool(ran) is runs, (latest, ran)
+    if runs:
+        assert " PASS " in latest.splitlines()[0]
+    else:
+        assert latest.splitlines()[0].endswith(
+            f" SKIPPED  nightly: outside the start window 01:00-03:00: it is {now}, "
+            "the suite was not started"), latest
+    assert not p["mails"].exists()
+
+
+def test_a_lock_wait_that_outlasts_the_window_starts_nothing(nightly, tmp_path):  # noqa: F811
+    run, push, p = nightly
+    clock, desk = tmp_path / "clock", tmp_path / "desklock"
+    clock.write_text("01:00")
+    go = tmp_path / "go"
+    held = sp.Popen([sys.executable, "-c",
+                     "import sys, time, os; sys.path.insert(0, sys.argv[1]); import desktop_lock as d\n"
+                     "h = d.acquire('exclusive', 'a test', until=time.monotonic() + 20)\n"
+                     "print('held', flush=True)\n"
+                     "while not os.path.exists(sys.argv[2]): time.sleep(0.05)\n"
+                     "h.release()", TOOLS, str(go)],
+                    env={**{k: v for k, v in os.environ.items() if k != "PICAR_DESKTOP_LOCK"},
+                         "PICAR_DESKTOP_LOCK_DIR": str(desk)}, stdout=sp.PIPE, text=True)
+    try:
+        assert held.stdout.readline() == "held\n"
+        env = dict(NIGHTLY_WINDOW="01:00-03:00", NIGHTLY_CLOCK=str(clock), NIGHTLY_LOCK_WAIT_S="40")
+        night = p["start"](**env)
+        log = p["latest"].parent / f"nightly-{time.strftime('%Y-%m-%d')}.log"
+        end = time.monotonic() + 20
+        while not (log.is_file() and "01:00 is inside" in log.read_text()):
+            assert time.monotonic() < end and night.poll() is None
+            time.sleep(0.05)
+        clock.write_text("03:01")
+        go.write_text("")
+        night.communicate(timeout=40)
+    finally:
+        go.write_text("")
+        held.wait(timeout=20)
+    assert "outside the start window 01:00-03:00: it is 03:01" in p["latest"].read_text()
+    assert night.returncode == 0 and not p["out"].exists()
+    clock.write_text("02:59")                    # and the lock was let go
+    r, latest, ran = run(**{**env, "NIGHTLY_LOCK_WAIT_S": "1"})
+    assert " PASS " in latest.splitlines()[0] and ran, latest
+
+
+def test_a_start_by_hand_has_no_window(nightly, tmp_path):  # noqa: F811
+    run, push, p = nightly
+    (tmp_path / "clock").write_text("12:40")
+    r, latest, ran = run(NIGHTLY_CLOCK=str(tmp_path / "clock"))
+    assert " PASS " in latest.splitlines()[0] and ran, latest
+
+
 def test_the_suite_runs_in_a_capped_scope(nightly, tmp_path):  # noqa: F811
     """A stub `systemd-run` records its arguments and runs the command."""
     run, push, p = nightly
@@ -125,7 +185,8 @@ def test_units_are_written_and_nothing_is_enabled(nightly, tmp_path):  # noqa: F
     assert not (tmp_path / "ctl").exists() and not (home / ".config").exists()
     service, timer = ((out / f"picar-nightly.{k}").read_text() for k in ("service", "timer"))
     assert "TimeoutStartSec=1915\n" in service and "OOMPolicy=continue" in service
-    assert "OnCalendar=*-*-* 03:00:00\nPersistent=true" in timer
+    assert "OnCalendar=*-*-* 01:00:00\nPersistent=true" in timer
+    assert "Environment=NIGHTLY_WINDOW=01:00-03:00\n" in service
     if shutil.which("systemd-analyze"):
         v = sp.run(["systemd-analyze", "--user", "verify", str(out / "picar-nightly.service")],
                    capture_output=True, text=True, timeout=60)

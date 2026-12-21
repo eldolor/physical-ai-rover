@@ -153,14 +153,16 @@ Continuing an existing section: work in its worktree
    `reviewed` on a branch that had them. A new
    sweep that runs hundreds of missions belongs on that list. The **full suite** runs once a night on the latest
    `origin/dev` (`tools/nightly_suite.sh`, a systemd user timer at
-   03:00, enabled with `--install`, shown by `board` when a night did not
+   01:00, never starting the suite after 03:00 (a later start, such as a
+   missed night caught up at boot, reads SKIPPED; a start by hand has no
+   such window), enabled with `--install`, shown by `board` when a night did not
    pass or did not report (3.396.B); result in
    `~/.local/state/vision-picar/nightly-latest.txt`, whose first
    line reads RUNNING while a run is going and is not left so once it
    ends, unless no write can land at all (a full disk), the wrapper itself
    is killed, or there is no venv python to hold the lock; its worktree
    is reset and cleaned to that commit each night, a refresh that fails is
-   that night's FAIL, a run past `NIGHTLY_TIMEOUT_S`, default 7000 s, is
+   that night's FAIL, a run past `NIGHTLY_TIMEOUT_S`, default 13800 s, is
    stopped and reported FAIL, a run someone stops (TERM, HUP, Ctrl-C)
    reads STOPPED and is not emailed -- a signal that reaches only the
    script, an OOM kill, is a FAIL, and one that also kills the job's

@@ -13,7 +13,7 @@
 #                        RUNNING (written at the start, so a run that dies
 #                        leaves that, never yesterday's verdict), then PASS,
 #                        FAIL, STOPPED or SKIPPED (the desktop lock stayed
-#                        busy, 3.129), and pytest's summary or the
+#                        busy, 3.129; low memory; outside the start window), and pytest's summary or the
 #                        script's own ("fetch failed", "could not refresh",
 #                        "nightly: ..."), with "(unlocked: why)" when the run
 #                        had no lock. Lines may be ADDED after it: a refused
@@ -30,7 +30,11 @@
 # the job) leaves RUNNING: nothing is left to write the verdict.
 #
 # The schedule is a systemd user timer (3.396.B; launchd until the Mac was
-# retired, 2026-11-12), 03:00 daily, a missed night run at the next start:
+# retired, 2026-11-12), 01:00 daily. The unit sets a start window, 01:00 to
+# 03:00: a run that would start the suite outside it (a missed night caught up
+# at the next boot, a long lock wait) is SKIPPED and says so, since the suite
+# holds the desktop for three hours. A start by hand has no window:
+#   sh tools/nightly_suite.sh               run it now, at any hour
 #   sh tools/nightly_suite.sh --units DIR   write the two unit files, no more
 #   sh tools/nightly_suite.sh --install     write them and enable the timer
 #   sh tools/nightly_suite.sh --uninstall   disable the timer (the files stay)
@@ -45,7 +49,8 @@ main="$(dirname "$common")"
 logs="${NIGHTLY_LOG_DIR:-$HOME/.local/state/vision-picar}"
 unit="picar-nightly"
 units="$HOME/.config/systemd/user"
-limit="${NIGHTLY_TIMEOUT_S:-7000}"
+limit="${NIGHTLY_TIMEOUT_S:-13800}"      # the suite took 10,871 s on 2026-12-21; at least 1.25 times that
+at="01:00"; last="03:00"                 # the timer, and the latest the unit may start the suite
 lock_wait="${NIGHTLY_LOCK_WAIT_S:-7200}"
 mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
 
@@ -67,6 +72,7 @@ Description=vision-picar: the full test suite on origin/dev (tools/nightly_suite
 Type=oneshot
 ExecStart=/bin/sh -c 'd="\$\$0/.git"; n=0; until timeout 30 git -C "\$\$0" fetch -q origin dev || [ "\$\$n" -ge "\$\${NIGHTLY_FETCH_TRIES:-30}" ]; do n=\$\$((n + 1)); sleep 10; done; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=NIGHTLY_WINDOW=$at-$last
 TimeoutStartSec=$start
 TimeoutStopSec=30
 KillMode=mixed
@@ -74,10 +80,10 @@ OOMPolicy=continue
 EOF
   cat > "$1/$unit.timer" <<EOF
 [Unit]
-Description=vision-picar: the nightly full suite, 03:00
+Description=vision-picar: the nightly full suite, $at
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
+OnCalendar=*-*-* $at:00
 Persistent=true
 
 [Install]
@@ -91,7 +97,7 @@ if [ "${1:-}" = "--units" ]; then
 fi
 if [ "${1:-}" = "--install" ]; then
   write_units "$units" && systemctl --user daemon-reload \
-    && systemctl --user enable --now "$unit.timer" && echo "installed: $units/$unit.timer (03:00 daily)"
+    && systemctl --user enable --now "$unit.timer" && echo "installed: $units/$unit.timer ($at daily)"
   exit $?
 fi
 if [ "${1:-}" = "--uninstall" ]; then
@@ -416,7 +422,26 @@ def kill(sig):
     except OSError:                      # gone, or a member we may not signal
         pass
 
+# The unit's start window (3.396.B), "HH:MM-HH:MM": asked before the lock wait
+# and again just before the suite. NIGHTLY_CLOCK, a file holding HH:MM, is a
+# test hook. Known limit: a desktop suspended mid-suite goes on when it wakes.
+def in_window():
+    window = os.environ.get("NIGHTLY_WINDOW", "")
+    if not window:
+        return
+    clock = os.environ.get("NIGHTLY_CLOCK", "")
+    now = open(clock).read().strip() if clock else time.strftime("%H:%M")
+    first, last = window.split("-")
+    if first <= now <= last:
+        print(f"start window {window}: {now} is inside", flush=True)
+        return
+    if hold is not None:
+        hold.release()
+    print(f"\nnightly: outside the start window {window}: it is {now}, the suite was not started")
+    sys.exit(126)
+
 env, hold = dict(os.environ), None
+in_window()
 sys.path.append(os.path.join(wt, "tools"))
 try:
     import desktop_lock
@@ -461,6 +486,7 @@ if stop["sig"] is not None:              # stopped before pytest started (round 
         hold.release()
     print(f"\nnightly: stopped by signal {stop['sig']}")
     sys.exit(124)
+in_window()
 # 3.396.B: the fast tier's memory cap (3.391), in a scope of its own. The
 # scope runs pytest in place, so the pid, the group and the exit code stay
 # pytest's. It outlives a driver killed by SIGKILL, for at most RuntimeMaxSec.
@@ -545,7 +571,7 @@ fi
 busy=0
 case "$summary" in
   "nightly: stopped "*) by_stop=1 ;;      # by a signal, or before the suite ran
-  "nightly: desktop busy "*|"nightly: low memory "*) by_stop=0; [ $rc -eq 126 ] && busy=1 ;;   # 3.129
+  "nightly: desktop busy "*|"nightly: low memory "*|"nightly: outside the start window "*) by_stop=0; [ $rc -eq 126 ] && busy=1 ;;   # 3.129
   "nightly: "*) by_stop=0 ;;
   *) by_stop=0; [ $was_stopped -eq 1 ] && [ $rc -gt 128 ] && by_stop=1 ;;
 esac
