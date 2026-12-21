@@ -50,8 +50,10 @@ lock_wait="${NIGHTLY_LOCK_WAIT_S:-7200}"
 mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
 
 write_units() {
+  start=$((limit + lock_wait + mem_wait + 1800))    # not a whole number: ends here
   mkdir -p "$1" || return 1
-  # `$$` is systemd's `$`. A failed fetch or show leaves last night's copy to
+  # `$$` is systemd's `$`. The fetch is tried for 5 minutes: a missed night
+  # runs at the next start, maybe before the network is up. A failed fetch or show leaves last night's copy to
   # run, and the script then reports its own fetch failure. The start limit
   # is a backstop past every wait the script has of its own. KillMode=mixed:
   # a stop reaches the wrapper, which passes it on; what is left after
@@ -63,9 +65,9 @@ Description=vision-picar: the full test suite on origin/dev (tools/nightly_suite
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'd="\$\$0/.git"; git -C "\$\$0" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=120 fetch -q origin dev; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
+ExecStart=/bin/sh -c 'd="\$\$0/.git"; n=0; until git -C "\$\$0" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=120 fetch -q origin dev || [ "\$\$n" -ge "\$\${NIGHTLY_FETCH_TRIES:-30}" ]; do n=\$\$((n + 1)); sleep 10; done; git -C "\$\$0" show origin/dev:tools/nightly_suite.sh > "\$\$d/nightly-suite.sh.new" && mv "\$\$d/nightly-suite.sh.new" "\$\$d/nightly-suite.sh"; exec /bin/sh "\$\$d/nightly-suite.sh"' "$main"
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-TimeoutStartSec=$((limit + lock_wait + mem_wait + 1800))
+TimeoutStartSec=$start
 TimeoutStopSec=30
 KillMode=mixed
 OOMPolicy=continue
@@ -309,7 +311,7 @@ report() {
   skipped="$(grep "^$day - SKIPPED " "$logs/nightly-latest.txt" 2>/dev/null)"
   # Moved only if every write succeeded (round 20: a full disk wrote nothing,
   # the group still succeeded, and an empty file replaced the report).
-  { echo "$1" && { [ -z "$skipped" ] || echo "$skipped"; }; } > "$logs/nightly-latest.txt.new.$$" \
+  { printf '%s\n' "$1" && { [ -z "$skipped" ] || printf '%s\n' "$skipped"; }; } > "$logs/nightly-latest.txt.new.$$" \
     && mv "$logs/nightly-latest.txt.new.$$" "$logs/nightly-latest.txt" \
     || { rm -f "$logs/nightly-latest.txt.new.$$"; echo "nightly: could not write the report" >&2; }
 }
@@ -459,9 +461,9 @@ if stop["sig"] is not None:              # stopped before pytest started (round 
         hold.release()
     print(f"\nnightly: stopped by signal {stop['sig']}")
     sys.exit(124)
-# 3.396.B: the fast tier's memory cap (3.391), in a scope of its own, which
-# ends by itself if this driver is killed. The scope runs pytest in place,
-# so the pid, the group and the exit code stay pytest's.
+# 3.396.B: the fast tier's memory cap (3.391), in a scope of its own. The
+# scope runs pytest in place, so the pid, the group and the exit code stay
+# pytest's. It outlives a driver killed by SIGKILL, for at most RuntimeMaxSec.
 cmd, unit = [py, "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"], ""
 if hasattr(desktop_lock, "suite_limits"):
     unit = f"picar-nightly-suite-{os.getpid()}"
@@ -496,6 +498,12 @@ if p.poll() is None:                     # the limit, or a stop: SIGINT (pytest'
         time.sleep(0.2)
 kill(signal.SIGKILL)                     # whatever the run left behind in its group
 rc = p.wait()
+if unit:                                 # what a test left in a session of its own
+    try:
+        subprocess.run(["systemctl", "--user", "stop", f"{unit}.scope"], timeout=15,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 if tmp is not None:
     tmp.__exit__(None, None, None)
 if hold is not None:                     # the desktop lock: its note, then the lock
@@ -551,7 +559,7 @@ head -n 1 "$logs/nightly-latest.txt"
 flaky=""
 if [ -f "$wt/tools/retry_owners.py" ]; then
   flaky="$("$main/.venv/bin/python" "$wt/tools/retry_owners.py" "$common/plan-gate/timing-retries.log" "$wt" 2>> "$log")"
-  [ -n "$flaky" ] && echo "$flaky" >> "$logs/nightly-latest.txt"
+  [ -n "$flaky" ] && printf '%s\n' "$flaky" >> "$logs/nightly-latest.txt"
 fi
 
 # On failure only, an email through Amazon SES (user, 2026-10-09) to $to. A

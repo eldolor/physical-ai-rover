@@ -6,10 +6,12 @@ retry, each with its owner, for the nightly's report.
 
     python tools/retry_owners.py <timing-retries.log> <repo root>
 
-One line a test with MIN_RETRIES or more entries. An entry is a line that
-starts with a date; indented lines are detail (3.396.C). The owner is the
+One line a test with MIN_RETRIES or more entries, the last within
+RECENT_DAYS (a test fixed since stops being listed). An entry is a line that
+starts with a date, a retry that passed or one that failed again; indented lines are detail (3.396.C). The owner is the
 `*Owner: ...*` line (3.372) of the first plan section the test file's first
 lines name, or "no owner" with the section, so nobody is guessed."""
+import datetime
 import glob
 import os
 import re
@@ -19,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plan_section  # noqa: E402
 
 MIN_RETRIES = 3
+RECENT_DAYS = 30
 ENTRY_RE = re.compile(r"^(\d{4}-\d\d-\d\d)T")
 TEST_RE = re.compile(r"tests/[\w/.-]+\.py::\S+")
 # Never the licence line's "AGPL-3.0-only".
@@ -54,8 +57,10 @@ def owner(root: str, test: str) -> str:
     return f"no owner, {m.group(0)}"
 
 
-def report(text: str, root: str) -> list:
-    rows = sorted(((n, last, t) for t, (n, last) in retries(text).items() if n >= MIN_RETRIES),
+def report(text: str, root: str, today: str = "") -> list:
+    since = str(datetime.date.fromisoformat(today or str(datetime.date.today()))
+                - datetime.timedelta(days=RECENT_DAYS))
+    rows = sorted(((n, last, t) for t, (n, last) in retries(text).items() if n >= MIN_RETRIES and last >= since),
                   key=lambda r: (-r[0], r[2]))
     return [f"flaky: {t} {n} retries, last {last} ({owner(root, t)})" for n, last, t in rows]
 

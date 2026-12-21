@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess as sp
 import sys
+import time
 
 import pytest
 
@@ -76,8 +77,9 @@ def _with_retries(p):
     _git(main, "push", "-q", "origin", "dev")
     gate = main / ".git" / "plan-gate"
     gate.mkdir()
+    day = time.strftime("%Y-%m-%d")
     (gate / "timing-retries.log").write_text(
-        "".join(f"2026-12-0{i}T01:00:00 abc passed on its retry; load 1 1 1 then 1 1 1: {A}"
+        "".join(f"{day}T0{i}:00:00 abc passed on its retry; load 1 1 1 then 1 1 1: {A}"
                 f"{' ' + B if i < 3 else ''}\n    {B}: assert 1 == 2\n" for i in (1, 2, 3)))
 
 
@@ -87,7 +89,7 @@ def test_three_retries_are_named_with_their_owner_and_two_are_not(nightly):  # n
     r, latest, ran = run()
     first, *rest = latest.splitlines()
     assert " PASS " in first, latest
-    assert rest == [f"flaky: {A} 3 retries, last 2026-12-03 (owner desktop, 3.900)"]
+    assert rest == [f"flaky: {A} 3 retries, last {time.strftime('%Y-%m-%d')} (owner desktop, 3.900)"]
 
 
 def test_the_failure_email_names_them_too(nightly):  # noqa: F811
@@ -102,7 +104,8 @@ def test_an_owner_is_never_guessed(tmp_path):
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_a.py").write_text("# AGPL-3.0-only\n# Python 3.12 only-ish\n")
     text = "".join(f"2026-12-0{i}T0 x: {A} {B}\n" for i in (1, 2, 3))
-    assert retry_owners.report(text, str(tmp_path)) == [
+    assert retry_owners.report(text, str(tmp_path), "2027-01-03") == []     # quiet for 31 days
+    assert retry_owners.report(text, str(tmp_path), "2027-01-02") == [
         f"flaky: {A} 3 retries, last 2026-12-03 (no owner, 3.12)",
         f"flaky: {B} 3 retries, last 2026-12-03 (test file gone)"]
 
@@ -148,7 +151,8 @@ def test_the_units_command_runs_devs_script_not_the_checkouts(nightly, tmp_path)
     _git(main, "push", "-q", "origin", "dev")
     _git(main, "reset", "-q", "--hard", "HEAD~1")
     for _ in range(2):                  # again with origin gone: last night's copy
-        r = sp.run(["/bin/sh", "-c", script, root], capture_output=True, text=True, timeout=30)
+        r = sp.run(["/bin/sh", "-c", script, root], capture_output=True, text=True, timeout=30,
+                   env={**os.environ, "NIGHTLY_FETCH_TRIES": "0"})
         assert r.stdout == "from-dev\n", (r.stdout, r.stderr)
         _git(main, "update-ref", "-d", "refs/remotes/origin/dev")
         _git(main, "remote", "set-url", "origin", "/nonexistent")
@@ -175,3 +179,12 @@ def test_the_board_shows_a_night_a_person_should_look_at(tmp_path, line, age_h, 
     timer.write_text("")
     note = plan_claims.nightly_note(str(tmp_path), now)
     assert note.startswith(want) and bool(note) == bool(want), note
+
+
+def test_the_boards_rows_do_not_depend_on_the_nightly(monkeypatch, capsys):
+    """The note goes to stderr: past a filter on the rows, never into them."""
+    monkeypatch.setattr(plan_claims, "nightly_note", lambda: "NIGHTLY: x FAIL")
+    monkeypatch.setattr(plan_claims, "cmd_board", lambda **kw: "no open steps")
+    plan_claims.main(["board"])
+    out = capsys.readouterr()
+    assert out.out == "no open steps\n" and out.err == "NIGHTLY: x FAIL\n"

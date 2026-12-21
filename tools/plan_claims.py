@@ -1174,14 +1174,10 @@ def cmd_board(show_all=False, short=False, cwd=None, b=None, category=None, owne
     if b.remote_err:
         lines.append(f"WARNING: origin unreachable ({b.remote_err}): claims on origin are not "
                      "shown, and `claim` will fail")
-    note = nightly_note()
-    if note:
-        lines.append(note)
-    head = len(lines)
     for st, s, why in rows:
         label = "claimed (stale?)" if st == "claimed" and why.startswith("(stale?)") else st
         lines.append(f"{label:9} {s['id']:10} {s['title'][:60]}" + (f"\n{'':20} {why}" if why else ""))
-    if len(lines) == head:
+    if len(lines) == (1 if b.remote_err else 0):
         lines.append("no open steps")
     if hidden:                         # never let a filter hide a row silently
         lines.append(f"({hidden} row(s) with no category: board --category uncategorised)")
@@ -1986,6 +1982,12 @@ def main(argv):
             names = sorted(plan_section.known_scopes((repo() or (os.getcwd(),))[0]))
             if owner not in names:
                 raise SystemExit(f"board --owner: one of {', '.join(names)}")
+        # To stderr: a reader that filters the rows by their state (the
+        # orchestrate skill's grep) still shows it, and cmd_board's own text
+        # does not depend on this machine's home.
+        note = nightly_note()
+        if note:
+            print(note, file=sys.stderr, flush=True)
         print(cmd_board(show_all="--all" in args, short="--short" in args, category=category,
                         owner=owner))
     elif cmd == "next":
