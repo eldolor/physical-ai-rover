@@ -24,5 +24,25 @@ stopped until the user says so.
 3. On the user's word only: the R1 sweeps 3.332.R1, 3.337.P/F/G, 3.338.E,
    3.340.C/D, 3.343.A, 3.344.A, 3.345.A, 3.347.C.
 
+4. An intermittent timed test of 3.331.C, from 3.385 (December 20, 2026):
+   `tests/test_contact_runs_3331.py::test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork`.
+   On the desktop its 90-degree pivot read 88.975 degrees of wheel angle
+   against the bar of 89.0. From the gate's `timing-retries.log` (1, 5 and 15
+   minute load at the start of the timing pass, then at the retry's end):
+
+   | Date | Commit | Result | Load |
+   |---|---|---|---|
+   | 12-05 | `af175f1de` | failed twice | 4.9 6.5 5.5, then 2.3 3.0 4.1 |
+   | 12-07 | `683af486d` | passed on retry | 3.9 5.5 4.8, then 1.0 1.7 3.1 |
+   | 12-10 | `bcce54cc3` | passed on retry | 4.3 5.2 4.3, then 1.1 1.6 2.7 |
+   | 12-18 | `b3ba5bfc2` | passed on retry | 1.4 2.5 3.6, then 0.6 1.3 2.4 |
+   | 12-19 | `2c82c6566` | passed on retry | 9.4 10.2 7.6, then 3.2 4.6 5.8 |
+   | 12-20 | `9be8f3a40` | passed on retry | 3.6 4.8 4.2, then 0.7 1.6 2.8 |
+
+   The 88.975 is from 12-20; the log keeps no value for the others. It passed
+   alone on `dev` `838cbe927` (57.6 s, exclusive lock). Cause unknown. One
+   thing to check, a guess and not a finding: a run of fixed length ending a
+   hair short. The bar and the test are unchanged.
+
 Blocked by another owner: 3.329.E waits on 3.329.D (rover); 3.329.F waits on
 3.329.E.
