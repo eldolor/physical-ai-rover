@@ -124,6 +124,8 @@ or `os.open()` fails with EACCES. `SIM_MOTOR_BOARD=fake` runs the same
 backend against `sim/fake_esp32.py` on a pty.
 
 **Correction 6, 2026-09-27 -- JetPack (4.1, open item 2, correction 4).**
+*(Superseded 2026-12-20: JetPack 7.2.1 with Jazzy, 3.385.F. The Humble file
+is now `service/slam/Dockerfile.humble`.)*
 The repo already builds for **JetPack 6.x / Ubuntu 22.04 / ROS 2 Humble**:
 `service/slam/Dockerfile` is `FROM ros:humble-ros-base` (R3,
 `PLAN-ros-alignment.md` 3.12). JetPack 7.x would mean moving that container
