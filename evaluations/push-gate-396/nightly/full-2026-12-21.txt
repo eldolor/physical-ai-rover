@@ -1,0 +1,4 @@
+2026-12-21 21bbd70e0 PASS  10848 passed, 195 skipped, 4 xfailed, 1 xpassed, 4449 warnings in 10870.53s (3:01:10)
+flaky: tests/test_ros_silent_stop.py::test_a_standing_ros_command_stops_at_ros_silence 15 retries, last 2026-12-20 (owner desktop, 3.254)
+flaky: tests/test_board_http.py::test_a_dead_route_refuses_motion_and_the_heartbeat_stops_the_wheels 10 retries, last 2026-12-12 (owner desktop, 3.217)
+flaky: tests/test_contact_runs_3331.py::test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork 7 retries, last 2026-12-21 (owner physics-sim, 3.331)
