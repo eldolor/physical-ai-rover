@@ -200,3 +200,71 @@ def test_a_wait_on_the_lock_is_not_read_as_speed():
     finally:
         board.close()
     assert all(abs(m - 0.2) < 0.05 for m in measured), measured
+
+
+# ---------- the travel itself, to a tenth of a millimetre (the orchestrator's review) ----------
+
+V_RAD = 5.0           # rad/s, about 0.2 m/s at the wheel
+
+
+def _right_m(b):
+    w = b.inner.get_wheel_state()
+    return w["right"]["position_rad"] * w["wheel_radius_m"], w["wheel_radius_m"]
+
+
+def _timed(board, line):
+    t0 = time.monotonic()
+    board._handle(line)
+    return (t0 + time.monotonic()) / 2
+
+
+def _run(board, b, hold_s):
+    """A pivot started and stopped through the handler, `hold_s` apart:
+    (travel of the right wheel, what the speed times the time says)."""
+    with board.lock:
+        x0, r = _right_m(b)
+    v = V_RAD * r
+    cmd = ('{"T":1,"L":%.4f,"R":%.4f}' % (-v, v)).encode()
+    t_start = _timed(board, cmd)
+    if hold_s:
+        time.sleep(hold_s)
+    t_stop = _timed(board, b'{"T":1,"L":0,"R":0}')
+    time.sleep(0.03)                  # loops after the stop move nothing
+    with board.lock:
+        x1, _ = _right_m(b)
+    return x1 - x0, v * (t_stop - t_start)
+
+
+def test_a_start_and_stop_inside_one_loop_travel_their_time():
+    """Two commands 3 ms apart, most often inside one 10 ms loop. Set at the
+    next loop, the old board drove none of it, or a whole loop's worth."""
+    b = LoggingBody()
+    board = FakeEsp32(b, firmware="fork")
+    try:
+        time.sleep(0.05)
+        errs = []
+        for _ in range(5):
+            got, want = _run(board, b, 0.003)
+            errs.append(got - want)
+            time.sleep(0.02)
+    finally:
+        board.close()
+    assert all(abs(e) < 0.0001 for e in errs), [round(e * 1000, 3) for e in errs]
+
+
+def test_a_stop_anywhere_in_a_loop_ends_the_travel_there():
+    """Runs of 0.1 s, whose stop lands at any point of a loop: the travel is
+    the speed times the time, whatever the phase. On the old board each end
+    was off by up to one loop (about 2 mm)."""
+    b = LoggingBody()
+    board = FakeEsp32(b, firmware="fork")
+    try:
+        time.sleep(0.05)
+        errs = []
+        for k in range(5):
+            got, want = _run(board, b, 0.1 + 0.002 * k)
+            errs.append(got - want)
+            time.sleep(0.02)
+    finally:
+        board.close()
+    assert all(abs(e) < 0.0001 for e in errs), [round(e * 1000, 3) for e in errs]
