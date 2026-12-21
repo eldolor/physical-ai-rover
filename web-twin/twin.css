@@ -261,6 +261,8 @@ body.drive-joystick .dpad, body.drive-joystick .turn-step-row { display: none; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 button.is-busy { pointer-events: none; opacity: 0.8; }
+/* 3.399.B: a Start waiting out a person's hold says so, and a tap cancels it. */
+button.is-busy.is-waiting { pointer-events: auto; }
 
 .skeleton {
   border-radius: 8px;

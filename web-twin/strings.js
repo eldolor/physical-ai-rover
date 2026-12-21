@@ -462,7 +462,7 @@
     "card.brainCode": "The autopilot didn't accept the access code. Check it in Settings.",
     "card.brainUnreachable": "Can't reach the autopilot. This page keeps trying, and Start comes back on its own.",
     "card.brainNone": "No autopilot is connected. Connect one in Settings.",
-    "card.shutDown": "The robot was shut down from this page. Switch the Rover back on to search again; this page reconnects by itself.",
+    "card.shutDown": "The robot was shut down from this page, so it won't start a search. To search again, restart the Rover; this page reconnects by itself.",
     "card.noSurvey": "This robot can't survey yet. Its navigation isn't running.",
     "card.fix": "Open Settings",
     "plain.code": "the access code was refused",
@@ -470,6 +470,10 @@
     "plain.slow": "it took too long to answer",
     "plain.noNav": "the robot's navigation isn't running",
     "plain.other": "something went wrong on the robot (Engineer mode in Settings shows the details)",
+    "plain.blockedAhead": "something is too close in front",
+    "plain.blockedBehind": "something is too close behind",
+    "plain.turnTight": "a corner is too close to turn",
+    "plain.shuttingDown": "the robot is shutting down",
     "card.searching": "Searching for the {target}.",
     "card.searchingRoom": "Searching for the {target} — 1 room looked at so far.",
     "card.searchingRooms": "Searching for the {target} — {n} rooms looked at so far.",
@@ -876,13 +880,22 @@
   // causes get their own words; anything else that looks like a header, a
   // route, a variable, a file or a status code gets one plain line. Plain
   // text, such as a battery reason, passes through.
+  // Each pattern is anchored to the message it is for: the servers' own
+  // (robot/server.py, control/brain_server.py, robot/safety.py) or the
+  // browser's. A safety refusal keeps its meaning in plain words.
   var PLAIN = [
-    [/x-app-secret|\b401\b|unauthori[sz]ed|invalid (?:or missing )?secret/i, "plain.code"],
-    [/nav2|WORLD_MODE|cannot take goals|ROS container|\bslam\b/i, "plain.noNav"],
-    [/failed to fetch|load failed|networkerror|network request failed|connection refused|\b50[234]\b|bad gateway|service unavailable/i, "plain.noAnswer"],
-    [/abort|timed? ?out|deadline/i, "plain.slow"]
+    [/^Missing or invalid x-app-secret header\.?$|^HTTP 401$/, "plain.code"],
+    [/needs nav2: this robot server's world cannot take goals/, "plain.noNav"],
+    [/^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|Network request failed)$|^HTTP 50[234]$/i, "plain.noAnswer"],
+    [/^(?:AbortError: )?(?:signal is aborted without reason|The operation was aborted\.?|The user aborted a request\.?)$|^no reply within \d+ ms$/i, "plain.slow"],
+    [/^Blocked [A-Z_]+: distance=/, "plain.blockedAhead"],
+    [/^Blocked [A-Z_]+: rear clearance=/, "plain.blockedBehind"],
+    [/^turn (?:left|right) clamped: a corner would come within/, "plain.turnTight"],
+    [/\bshutting_down\b/, "plain.shuttingDown"]
   ];
-  var RAW = /\bx-[a-z]+-[a-z-]+|(?:^|[\s(`'"])\/[a-z][\w{}\/-]*|\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b|\b[\w.\/-]+\.(?:py|ya?ml|js|json|md|html)\b|\bHTTP\b|[{}\[\]]|\b(?:ROS|uvicorn|CORS|traceback|exception)\b/i;
+  // Left over and still not for a person: a header name, a route, an
+  // environment variable, or a stack trace or code.
+  var RAW = /\bx-[a-z]+-[a-z-]+|(?:^|[\s(`'"])\/[a-z][\w{}-]*\/[\w{}\/-]*|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|Traceback \(most recent|\bat \S+ \(\S+:\d+|^\s*[{\[]|\[object \w+\]/;
 
   function plain(text) {
     if (text == null || engineer()) return text;

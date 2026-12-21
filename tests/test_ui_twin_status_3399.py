@@ -84,7 +84,8 @@ def own_stack(tmp_path):
 def home(browser):  # noqa: F811
     made = []
 
-    def open_(stack, *, robot=None, brain=None, robot_code=CODE, brain_code=CODE, engineer=False):
+    def open_(stack, *, robot=None, brain=None, robot_code=CODE, brain_code=CODE, engineer=False,
+              page_from=None):
         ctx = browser.new_context(viewport=PHONE, legacy_tab=None)
         seed = {"vp_active_tab": "home", "vp_debug_readouts": "1" if engineer else "0",
                 "vp_server_url": robot or stack[0], "vp_cfg_server_secret": robot_code,
@@ -94,7 +95,7 @@ def home(browser):  # noqa: F811
         page = ctx.new_page()
         page.errors = []
         page.on("pageerror", lambda e: page.errors.append(str(e)))
-        page.goto(stack[0], wait_until="load")
+        page.goto(page_from or stack[0], wait_until="load")
         page.wait_for_function("() => !!document.body.dataset.tab")
         made.append((ctx, page))
         return page
@@ -172,6 +173,8 @@ def test_after_shut_down_the_card_says_so_and_start_is_off(home, own_stack):
     page.click("#btn-shutdown-yes")
     page.click("#tab-btn-home")
     text = card_says(page, "shut down")
+    # True whether the robot's computer is off or still answering (the stub).
+    assert "restart" in text and "back on" not in text
     assert "Ready" not in text
     expect(page.locator(START)).to_be_disabled()
     expect(page.locator(FIX)).to_be_hidden()      # Settings cannot switch it back on
@@ -229,6 +232,61 @@ def test_engineer_mode_says_why_start_is_off_under_it(home, stack):
     expect(page.locator(START)).to_be_disabled()
 
 
+# ---------- the review of 1c7237924 ----------
+
+def test_a_robot_off_at_load_is_connected_when_it_comes_up(home, twin_server, tmp_path):  # noqa: F811
+    rp, bp = free_port(), free_port()
+    env = _env(tmp_path, rp)
+    with _live("control.brain_server:app", bp, env, tmp_path) as brain:
+        robot = f"http://127.0.0.1:{rp}"
+        page = home((robot, brain), page_from=twin_server)
+        card_says(page, r"Can.t reach the robot")
+        with _live("robot.server:app", rp, env, tmp_path):
+            # The battery poll asks every 15 s while unanswered; one answer connects.
+            expect(page.locator(START)).to_be_enabled(timeout=40000)
+            card_says(page, "Ready")
+
+
+def test_a_start_waiting_out_a_hold_can_still_be_cancelled_when_the_robot_goes_quiet(home, stack):
+    page = home(stack)
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+
+    def held(route):
+        r = route.fetch()
+        body = r.json()
+        body["authority_holder"] = "twin-dpad"          # a person holds the robot
+        route.fulfill(response=r, json=body)
+    page.route(stack[0] + "/health", held)
+    starts = []
+    page.on("request", lambda r: starts.append(r.url) if r.url.endswith("/mission/start") else None)
+    page.click(START)
+    expect(page.locator(START)).to_contain_text("Waiting", timeout=5000)
+    page.route(stack[0] + "/battery", lambda route: route.abort())   # the robot goes quiet
+    card_says(page, r"Can.t reach the robot", timeout=9000)
+    expect(page.locator(START)).to_be_enabled()
+    page.click(START)
+    expect(page.locator(".toast").last).to_contain_text("cancelled", timeout=5000)
+    assert starts == []
+
+
+def test_a_connect_says_connecting_not_the_last_codes_refusal(home, stack):
+    page = home(stack, robot_code=WRONG)
+    card_says(page, r"robot didn.t accept the access code")
+    held = []
+    page.route(stack[0] + "/frame*", lambda route: held.append(route))
+    page.click("#btn-settings")
+    page.fill("#cfg-server-secret", CODE)
+    page.click("#btn-connect")
+    page.click("#tab-btn-home")
+    text = card_says(page, "Connecting", timeout=5000)
+    assert "access code" not in text
+    for route in held:
+        with contextlib.suppress(sync_api.Error):
+            route.continue_()
+    page.unroute(stack[0] + "/frame*")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+
+
 # ---------- criterion 1: server text through strings.js ----------
 
 SERVER_TEXT = [
@@ -244,20 +302,32 @@ SERVER_TEXT = [
     "shutting_down: every move is refused",
     "GET /world/goal answered 503",
 ]
+# robot/safety.py's own refusals: each keeps its meaning in plain words.
+SAFETY_TEXT = {
+    "Blocked FORWARD: distance=12.0cm < min=18cm (depth_grid)": "too close in front",
+    "Blocked BACKWARD: rear clearance=9.5cm < min=15cm (scan_footprint)": "too close behind",
+    "turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint)": "corner is too close",
+}
+# Plain text that only looks like a pattern: left as it is.
+PLAIN_ALREADY = ["the walk was aborted by you", "room 401 is the study", "step 503 of 4800",
+                 "the battery is low"]
 
 
 @pytest.mark.parametrize("engineer", [False, True], ids=["standard", "engineer"])
 def test_server_text_is_put_in_plain_words_only_in_standard_mode(home, stack, engineer):
     page = home(stack, engineer=engineer)
     got = page.evaluate("(xs) => xs.map(x => window.twinStrings.plain(x))", SERVER_TEXT)
+    safety = page.evaluate("(xs) => xs.map(x => window.twinStrings.plain(x))", list(SAFETY_TEXT))
     if engineer:
-        assert got == SERVER_TEXT
+        assert got == SERVER_TEXT and safety == list(SAFETY_TEXT)
         return
+    for raw, said in zip(SAFETY_TEXT, safety):
+        assert SAFETY_TEXT[raw] in said, (raw, said)
+    kept = page.evaluate("(xs) => xs.map(x => window.twinStrings.plain(x))", PLAIN_ALREADY)
+    assert kept == PLAIN_ALREADY
     for raw, said in zip(SERVER_TEXT, got):
         assert said and said != raw, raw
         assert jargon_hits(said) == [] and not RAW.search(said), (raw, said)
-    # Our own words go through untouched.
-    assert page.evaluate("() => window.twinStrings.plain('the battery is low')") == "the battery is low"
     # And a template's server text is mapped on its way in.
     said = page.evaluate("() => window.twinStrings.t('drive.stopLost', {why: 'Failed to fetch'})")
     assert "Failed to fetch" not in said and said.startswith("Stop didn't reach the robot")

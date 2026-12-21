@@ -3033,9 +3033,11 @@ import { createReading, readingView } from "./js/reading.js";
     }
     restartBatteryPoll();      // 3.137.B: this server's battery, on every tab
     state.connecting = true;
+    state.robotRefused = false;          // 3.399.B: the last code's refusal is not this one's
     setButtonBusy(btn, true, "Connecting\u2026");
     setConnStatus(statusEl, "busy", silent ? "Reconnecting\u2026" : "Connecting\u2026", url);
     renderHeaderConnStatus();
+    renderStartState();                  // 3.399.B: "Connecting..." on the card
     try {
       const frame = await fetchFrame();
       if (gen !== connectGen) return;
@@ -4187,6 +4189,7 @@ import { createReading, readingView } from "./js/reading.js";
   // Settings, until the robot answers again.
   const ROBOT_QUIET_MISSES = 2;
 
+  var ROBOT_RETRY_MS = 5000, robotRetryAt = 0;      // 3.399.B
   function robotHeard(answered) {
     if (answered) {
       state.robotMisses = 0;
@@ -4194,9 +4197,18 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.robotQuiet) {
         state.robotQuiet = false;
         renderRobotQuiet();
-        // 3.137.C: back after a shutdown and a reload (connect() failed
-        // then): reconnect, as the "Shut down" badge promises.
-        if (!state.connected && !state.connecting) connect({ silent: true, retry: true });
+      }
+      // 3.137.C: back after a shutdown and a reload (connect() failed
+      // then): reconnect, as the "Shut down" badge promises. 3.399.B: also a
+      // robot that was off when the page loaded, at the battery poll's own
+      // pace (one answer, one connect). Never over a Connect in flight, nor
+      // for a code it refused: a person's Connect changes that.
+      // At most one every ROBOT_RETRY_MS: a robot that answers here and
+      // fails connect() (a frame it cannot give) must not loop the two.
+      if (!state.connected && !state.connecting && !state.robotRefused
+          && Date.now() - robotRetryAt >= ROBOT_RETRY_MS) {
+        robotRetryAt = Date.now();
+        connect({ silent: true, retry: true });
       }
       return;
     }
@@ -4613,7 +4625,9 @@ import { createReading, readingView } from "./js/reading.js";
       showDrop = renderFindReading(el, findReader.reading, t, escapeHtml, engineerMode(), findRoomUsed());
     }
     drop.style.display = showDrop ? "" : "none";
-    btn.disabled = !state.brainConnected || startBlocked()     // 3.399.B
+    // 3.399.B: a block turns Start off, but never a Start waiting out a
+    // person's hold: its tap is the cancel.
+    btn.disabled = !state.brainConnected || (startBlocked() && !startWaiting)
       || (shown && !findStarting && !findFields());
     renderLastSeen();
   }
@@ -4725,12 +4739,12 @@ import { createReading, readingView } from "./js/reading.js";
     if (lastSeenDrawn.html !== view.text) { text.innerHTML = view.text; lastSeenDrawn.html = view.text; }
     go.textContent = t("lastSeen.go");
     go.hidden = !view.go;
-    go.disabled = findStarting;
+    go.disabled = findStarting || startBlocked();   // 3.399.B: as Start
     setLastSeenThumb(view.thumb);
   }
   async function goCheck() {
     const a = lastSeen.reading.answer;
-    if (!a || !a.name || state.brainMissionRunning || findStarting) return;
+    if (!a || !a.name || state.brainMissionRunning || findStarting || startBlocked()) return;   // 3.399.B
     // An ordinary find for the answered name: Start's path and body.
     findStarting = true;
     try { await startBrainMissionWith(false, a.name, { target_object: a.name }); } finally {
@@ -6842,7 +6856,8 @@ import { createReading, readingView } from "./js/reading.js";
   const HOLD_WAIT_MAX_MS = 10000;
   const HOLD_POLL_MS = 300;
   // A tap on the button while it waits cancels, as STOP does.
-  let startWaiting = false, startWaitCancelled = false;
+  // `var`: renderFindBox() reads startWaiting and may run before this line.
+  var startWaiting = false, startWaitCancelled = false;
   // "free" once no person holds the robot (at once if none does),
   // "cancelled" on a STOP or a second tap, "held" if the claim outlasts the
   // wait.
@@ -6857,12 +6872,17 @@ import { createReading, readingView } from "./js/reading.js";
         if (state.personStops !== stops || startWaitCancelled) return "cancelled";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
-        if (!said) { setButtonBusy(btn, true, t("mission.waitDpad")); said = true; }
+        if (!said) {
+          setButtonBusy(btn, true, t("mission.waitDpad"));
+          btn.classList.add("is-waiting");   // 3.399.B: busy, but its tap cancels
+          said = true;
+        }
         await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
         if (state.personStops !== stops || startWaitCancelled) return "cancelled";
       }
     } finally {
       startWaiting = false;
+      btn.classList.remove("is-waiting");
     }
   }
 

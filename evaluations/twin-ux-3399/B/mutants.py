@@ -14,11 +14,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 APP, CSS, STR = "web-twin/app.js", "web-twin/twin.css", "web-twin/strings.js"
 T = "tests/test_ui_twin_status_3399.py"
+LS = "tests/test_ui_last_seen.py"
 MUTANTS = {
     # ---- criterion 1: the card agrees with Start ----
     "card-ignores-the-block": (APP, "const block = state.brainMissionRunning ? null : startBlock();",
                                "const block = null;", T, "start_off or shut_down"),
-    "start-ignores-the-block": (APP, "btn.disabled = !state.brainConnected || startBlocked()",
+    "start-ignores-the-block": (APP, "btn.disabled = !state.brainConnected || (startBlocked() && !startWaiting)",
                                 "btn.disabled = !state.brainConnected", T,
                                 "start_off or shut_down or survey"),
     "robot-refusal-forgotten": (APP, "state.robotRefused = e.status === 401;", "state.robotRefused = false;",
@@ -52,6 +53,26 @@ MUTANTS = {
                               "", T, "camera"),
     "second-line-dim": (CSS, ".robot-action-target { font-size: 12px; color: var(--media-ink-soft); }",
                         ".robot-action-target { font-size: 12px; color: var(--text-dim); }", T, "camera"),
+    # ---- the review of 1c7237924 ----
+    "r1-off-at-load-stays-off": (APP, "      if (!state.connected && !state.connecting && !state.robotRefused\n"
+                                 "          && Date.now() - robotRetryAt >= ROBOT_RETRY_MS) {",
+                                 "      if (false) {", T, "off_at_load"),
+    "r2-go-check-ignores-the-block": (APP, "go.disabled = findStarting || startBlocked();",
+                                      "go.disabled = findStarting;", LS, "off_while_start"),
+    "r2-go-handler-ignores-the-block": (APP, "|| findStarting || startBlocked()) return;",
+                                        "|| findStarting) return;", LS, "off_while_start"),
+    "r3-abort-anywhere": (STR, "[/^(?:AbortError: )?(?:signal is aborted",
+                          "[/abort|^(?:AbortError: )?(?:signal is aborted", T, "plain_words_only and standard"),
+    "r3-safety-reason-lost": (STR, '    [/^Blocked [A-Z_]+: distance=/, "plain.blockedAhead"],\n', "",
+                              T, "plain_words_only and standard"),
+    "r4-waiting-start-goes-off": (APP, "(startBlocked() && !startWaiting)", "startBlocked()", T, "hold"),
+    "r4-waiting-start-untappable": (CSS, "button.is-busy.is-waiting { pointer-events: auto; }\n", "", T, "hold"),
+    "r5-connect-keeps-the-old-card": (APP, '    renderStartState();                  // 3.399.B: "Connecting..." on the card\n',
+                                      "", T, "says_connecting"),
+    "r5-connect-keeps-the-refusal": (APP, "    state.robotRefused = false;          // 3.399.B: the last code's refusal is not this one's\n",
+                                     "", T, "says_connecting"),
+    "r6-switch-it-back-on": (STR, "To search again, restart the Rover; this page reconnects by itself.",
+                             "Switch the Rover back on to search again; this page reconnects by itself.", T, "shut_down"),
 }
 
 

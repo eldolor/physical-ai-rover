@@ -700,18 +700,26 @@ progress ("Searching for the red backpack -- 2 rooms looked at so far.",
 "Found the red backpack."), coloured by 3.70 E6's ending styles. **It never
 says Ready while Start is off (3.399.B):** when something stops a start it
 says what, in this order, with an orange edge: the robot was shut down from
-this page ("Switch the Rover back on to search again"); the robot or the
+this page ("To search again, restart the Rover", true whether its
+computer is off or still answering); the robot or the
 autopilot did not accept the access code; the robot or the autopilot cannot
 be reached; no autopilot is connected; a survey on a robot whose navigation
 isn't running (its `GET /world/goal` answers 501). For a code or an
 unreachable half it has one button, **Open Settings**. An unreachable robot
 turns Start off too, since this phone's STOP could not reach it. While it
-connects it says "Connecting...". The line under Start that said the same
+connects it says "Connecting..." (also over an earlier wrong code's
+words while a new Connect runs). A robot that was off when the page opened
+is connected as soon as it answers the page's battery check (every 15 s while
+silent, at most one try every 5 s). Go check is off whenever Start is, and a
+Start waiting out a person's hold ("Waiting for your last move to finish")
+stays tappable to cancel, whatever else happens meanwhile. The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
 error words ("Failed to fetch", a header name, a route, an environment
 variable) are put in plain words by `strings.js`'s `plain()` ("no answer
 came back", "the access code was refused", "the robot's navigation isn't
-running"); Engineer mode shows them as they came. Under it,
+running"), each pattern anchored to the message it is for. A safety refusal
+keeps its meaning ("something is too close in front", "a corner is too close
+to turn"); plain text passes as it is. Engineer mode shows them as they came. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
