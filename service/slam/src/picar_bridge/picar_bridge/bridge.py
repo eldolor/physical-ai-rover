@@ -38,8 +38,9 @@ and the other direction:
                          out while the robot is in one until it is 0.30 m
                          clear (keepout.suspend, /health's `nogo`)
     GET /nav/stats, POST /nav/stats/reset   R6's criteria 5 and 6: angular
-                         reversals in what REACHED the wheels, and how often
-                         collision_monitor stopped or slowed what it was given
+                         reversals in what REACHED the wheels, and how many
+                         commands left while collision_monitor said it was
+                         stopping or slowing (its own state; null on Humble)
 
 (R5) Both /slam routes answer in ROS's OWN frame and convention, tagged with
 this bridge's `session` -- a restarted container is a new map, and the
@@ -82,7 +83,7 @@ from action_msgs.msg import GoalStatus
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Point, PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
-from nav2_msgs.msg import CostmapFilterInfo
+from nav2_msgs.msg import CollisionMonitorState, CostmapFilterInfo
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -122,6 +123,11 @@ TWIST_MSG = TwistStamped if STAMPED else Twist
 # What collision_monitor hands diff_drive_controller.
 APPLIED_TOPIC = ("/diff_drive_controller/cmd_vel" if STAMPED
                  else "/diff_drive_controller/cmd_vel_unstamped")
+# collision_monitor's own state (picar.launch.py sets its `state_topic`),
+# published on a change only. Humble's monitor has no such output.
+MONITOR_STATE = STAMPED
+MONITOR_STATE_TOPIC = "/collision_monitor_state"
+MONITOR_ACTIONS = {0: "none", 1: "stop", 2: "slowdown", 3: "approach", 4: "limit"}
 # 3.385.G: the budget for slam_toolbox's configure plus activate on Jazzy,
 # and for one service call within it.
 # 60 s is a hang guard, not a budget (re-review of e333ab38a): configure
@@ -375,7 +381,11 @@ class Bridge(Node):
         self.goal = None               # {"x_m","y_m","yaw_rad","state","since","goal_id"}
         self.plan = []
         self.create_subscription(Path, "/plan", self._on_plan, 10)
-        self.create_subscription(TWIST_MSG, "/cmd_vel_mux", self._on_mux, 10)
+        self.monitor_action = None     # collision_monitor's last word; None before any
+        self.monitor_polygon = None    # and what triggered it ("invalid source": a stale scan)
+        if MONITOR_STATE:
+            self.create_subscription(CollisionMonitorState, MONITOR_STATE_TOPIC,
+                                     self._on_monitor_state, 10)
         # What nav2's controller and behaviours command (R6 R6's remap):
         # the last non-zero one, for R6's "nothing is driving" check.
         self.last_nav_twist_at = None
@@ -1246,10 +1256,10 @@ class Bridge(Node):
     # ---------- R6: what reached the wheels ----------
 
     def _reset_stats(self):
+        # `monitor_action` stays: it comes on a change only.
         self.stats = {"applied": 0, "reversals": 0, "metres": 0.0,
                       "monitor_stops": 0, "monitor_slows": 0, "since": time.time()}
         self._last_w_sign = 0
-        self._last_mux = None
         self._last_odom_xy = None
 
     def _on_nav_twist(self, msg):
@@ -1258,10 +1268,19 @@ class Bridge(Node):
             with self.lock:
                 self.last_nav_twist_at = time.monotonic()
 
-    def _on_mux(self, msg):
-        msg = _twist(msg)
+    def _on_monitor_state(self, msg):
         with self.lock:
-            self._last_mux = (msg.linear.x, msg.angular.z, time.time())
+            self.monitor_action = MONITOR_ACTIONS.get(msg.action_type, str(msg.action_type))
+            self.monitor_polygon = msg.polygon_name or None
+
+    def nav_stats(self):
+        # Nobody publishing the state is "not known", never 0 stops.
+        known = MONITOR_STATE and self.count_publishers(MONITOR_STATE_TOPIC) > 0
+        with self.lock:
+            s = dict(self.stats, monitor_state=self.monitor_action, monitor_polygon=self.monitor_polygon)
+        if not known:
+            s.update(monitor_stops=None, monitor_slows=None, monitor_state=None, monitor_polygon=None)
+        return s
 
     def _on_applied(self, msg):
         msg = _twist(msg)
@@ -1274,14 +1293,11 @@ class Bridge(Node):
                 if self._last_w_sign and sign != self._last_w_sign:
                     st["reversals"] += 1
                 self._last_w_sign = sign
-            mux = self._last_mux
-            if mux and time.time() - mux[2] < 0.2:
-                asked = math.hypot(mux[0], mux[1])
-                given = math.hypot(v, w)
-                if asked > 1e-3 and given < 1e-3:
-                    st["monitor_stops"] += 1
-                elif asked > 1e-3 and given < 0.9 * asked:
-                    st["monitor_slows"] += 1
+            # The monitor's own word, not a comparison with /cmd_vel_mux: the
+            # newest command there may be a later one than this (3.385.G).
+            if MONITOR_STATE and self.monitor_action not in (None, "none"):
+                stopped = math.hypot(v, w) < 1e-3
+                st["monitor_stops" if stopped else "monitor_slows"] += 1
 
     def _pose_in(self, frame):
         try:
@@ -2301,9 +2317,7 @@ def _handler(bridge):
             if url.path == "/goal":
                 return self._send(*bridge.goal_state())
             if url.path == "/nav/stats":
-                with bridge.lock:
-                    reply = dict(bridge.stats)
-                return self._send(200, reply)
+                return self._send(200, bridge.nav_stats())
             if url.path == "/tf":
                 q = parse_qs(url.query)
                 return self._send(*bridge.tf(q.get("target", ["base_link"])[0],

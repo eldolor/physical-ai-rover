@@ -1,0 +1,4 @@
+== series 2026-12-20T21:38:17-06:00 rev 62f068be9 image vision-picar-ros:plan-3.385-mon house scaled_house firmware fork runs 1: python -m tests.demo_nav_goals
+run 1 21:43:24 303 s rc=0: robot/safety.py refusals by reason {}
+== series end 2026-12-20T21:43:24-06:00
+== torn down 21:43:28 CST; listeners left on our ports: []

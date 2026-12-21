@@ -74,6 +74,9 @@ def _for_jazzy(name, params):
         cm = params["collision_monitor"]["ros__parameters"]
         cm["cmd_vel_out_topic"] = JAZZY_BASE_CMD
         cm["enable_stamped_cmd_vel"] = True
+        # The bridge counts stops and slowdowns from it (GET /nav/stats);
+        # Humble's monitor has no such output.
+        cm["state_topic"] = "/collision_monitor_state"
         # Jazzy reads a polygon's points as a string of [x, y] pairs, the
         # costmaps' footprint format; Humble read a flat list of numbers.
         for poly in cm["polygons"]:

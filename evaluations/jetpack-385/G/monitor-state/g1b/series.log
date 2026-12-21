@@ -1,0 +1,4 @@
+== series 2026-12-20T21:43:35-06:00 rev 62f068be9 image vision-picar-ros:plan-3.385-mon house scaled_house firmware fork runs 1: bash /tmp/claude-1000/s/461058454603/scratchpad/chain.sh
+run 1 21:44:31 52 s rc=0: STATS {"applied": 696, "reversals": 4, "metres": 1.985814384395583, "monitor_stops": 0, "monitor_slows": 57, "since": 1797824618.8114014, "monitor_state": "none", "monitor_polygon": null}
+== series end 2026-12-20T21:44:31-06:00
+== torn down 21:44:35 CST; listeners left on our ports: []
