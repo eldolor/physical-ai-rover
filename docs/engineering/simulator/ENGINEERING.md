@@ -326,8 +326,12 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
   physics steps): a side's speed from whole encoder counts (660 a turn) on
   one wheel (`encoder_wheel`, the rear by default), a PID to a PWM of +/-255,
   the `THRESHOLD_PWM` deadband, the same PWM to both driven wheels of the
-  side. **Its gains are placeholders, not the firmware's**: `ugv_base_ros`'s
-  source is not in this repository.
+  side. Its gains are the firmware's since 3.402 (kp 20, ki 2000, kd 0,
+  `ugv_base_ros` @ `2e7df97` `ugv_config.h:315-317`, read 2026-12-06; B-2's
+  placeholders were kp 200, ki 2000, kd 0). The PID's form (the integral
+  clamped to keep the output within +/-255) is still ours, not read from the
+  firmware, and PID_v2's sample time is unverified: the firmware never calls
+  `SetSampleTime`, and the library's default has not been checked.
 * **`body.py`:** `MujocoBody(house, params=, pose=, visuals=, settle=)`:
   `set_wheel_velocity()` (a standing setpoint in rad/s), `step()` /
   `advance()`, and the ground truth: `pose_world()` / `pose_grid()` from the

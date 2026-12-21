@@ -48,7 +48,7 @@ def test_requirements_pin_the_version_a1_measured():
 def test_every_physical_value_without_a_source_is_a_placeholder():
     """A.1: one parameter file; a value with no CAD, BOM or code source is
     tagged [PLACEHOLDER] (none invented in code)."""
-    sourced = ("[V]", "fake_esp32.py", "THRESHOLD_PWM", "A1 round 2")
+    sourced = ("[V]", "fake_esp32.py", "THRESHOLD_PWM", "A1 round 2", "ugv_config.h")
     for line in PARAMS.read_text().splitlines():
         body = line.split("#", 1)[0].strip()
         if not body or body.endswith(":") or ":" not in body:

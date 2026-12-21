@@ -8,9 +8,13 @@ PWM of +/-255 with the `THRESHOLD_PWM` deadband, the same PWM to both
 driven wheels of the side. The PWM fraction drives `model.py`'s DC motors
 (stall torque and back-EMF inside every physics step).
 
-**The PID's gains are `[PLACEHOLDER]`s, not the firmware's** (params.yaml
-says why). Its form -- a textbook PID with the integral clamped so the
-output stays within +/-255 -- is this module's, not read from the firmware.
+The PID's gains are the firmware's (3.402): kp 20, ki 2000, kd 0, from
+`ugv_base_ros` @ `2e7df97` `ugv_config.h:315-317`, read 2026-12-06
+(params.yaml). Its form -- a textbook PID with the integral clamped so the
+output stays within +/-255 -- is still this module's, not read from the
+firmware. PID_v2's sample time is unverified: the firmware never calls
+`SetSampleTime`, and the library's default has not been checked; this loop
+computes every `board_loop_s`.
 The heartbeat is the host's setting (T:136) and is not modelled here: a
 library caller stops the wheels by commanding zero.
 """
