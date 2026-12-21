@@ -43,6 +43,9 @@ stopped until the user says so.
    alone on `dev` `838cbe927` (57.6 s, exclusive lock). Cause unknown. One
    thing to check, a guess and not a finding: a run of fixed length ending a
    hair short. The bar and the test are unchanged.
+   The diagnosis is not waiting for the Rover: it goes into the push gate
+   section 3.385's session opens next (the 3.385 orchestrator, December 20).
+   That session asks this scope before it edits the test.
 
 Blocked by another owner: 3.329.E waits on 3.329.D (rover); 3.329.F waits on
 3.329.E.
