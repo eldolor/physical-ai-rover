@@ -1235,8 +1235,12 @@ def run_timing_pass(py: str, root: str) -> bool:
         try:
             # `tools` is a package and pytest runs from the root: no
             # PYTHONPATH change, which the tests' own subprocesses would inherit.
-            extra = {"PICAR_TIMING_FAILED_OUT": out}
-            plugin = ["-p", "tools.timing_failed_ids"]
+            sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
+            # 3.396.E: the ROS-silence test's trace, a file in gate_dir() on a
+            # failure only. REMOVE by 2027-01-31 (its section).
+            extra = {"PICAR_TIMING_FAILED_OUT": out, "PICAR_SILENT_STOP_DIR": gate_dir(),
+                     "PICAR_SILENT_STOP_SHA": sha.replace("?", "unknown"), "PICAR_SILENT_STOP_TRY": "1st"}
+            plugin = ["-p", "tools.timing_failed_ids", "-p", "tools.silent_stop_trace"]
             rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
             if rc in (0, 5):
                 print(f"timing pass: passed (load after {_load()})", flush=True)
@@ -1252,12 +1256,12 @@ def run_timing_pass(py: str, root: str) -> bool:
             again = _load()
             print(f"timing pass: {len(failed)} failed (load {before}, now {again}); "
                   f"running them once more:\n  " + "\n  ".join(failed), flush=True)
-            rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen, extra)
+            rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen,
+                         {**extra, "PICAR_SILENT_STOP_TRY": "2nd"})
             verdict = {0: "passed on its retry", 4: "FAILED; the retry could not name them (exit 4)",
                        5: "FAILED; the retry collected nothing (exit 5)"}.get(rc, "FAILED twice")
             if rc:
                 said += _failure_lines(out, "2nd")
-            sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
             with open(os.path.join(gate_dir(), TIMING_LOG), "a", encoding="utf-8",
                       errors="replace") as f:
                 f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {sha} {verdict}; load "
