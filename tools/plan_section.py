@@ -849,6 +849,13 @@ def ui_helpers(root: str) -> set:
                 module(node.module)
                 for a in node.names:
                     module(f"{node.module}.{a.name}")
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+                parts = []                     # ROOT / "a" / "b.py"
+                while isinstance(node, ast.BinOp) and isinstance(node.right, ast.Constant):
+                    parts.insert(0, str(node.right.value))
+                    node = node.left
+                if len(parts) > 1 and parts[-1].endswith(".py"):
+                    found.add("/".join(parts))
             elif isinstance(node, ast.Constant) and isinstance(node.value, str):
                 app = re.fullmatch(r"([\w.]+):\w+", node.value)
                 if app:
@@ -862,7 +869,12 @@ def ui_tests_for(root: str, files) -> list:
     """The UI test files a range touching `files` must run (3.396.A); all of
     them when the range is unknown (None), and for any one trigger."""
     if files is not None:
-        named = {t for t in UI_TRIGGERS if not t.endswith("/")} | ui_helpers(root)
+        try:
+            helpers = ui_helpers(root)
+        except (SyntaxError, ValueError, OSError) as e:    # a file that cannot be read: run, and let pytest say so
+            print(f"UI tests: could not read what they import ({e}); running them all", flush=True)
+            return ui_files(root)
+        named = {t for t in UI_TRIGGERS if not t.endswith("/")} | helpers
         under = tuple(t for t in UI_TRIGGERS if t.endswith("/"))
         if not any(f in named or f.startswith(under)
                    or re.fullmatch(r"tests/(test_ui[^/]*|test_frame_source)\.py", f)

@@ -48,11 +48,19 @@ def test_the_helpers_are_read_from_the_files_in_every_form_an_import_takes(tmp_p
         "from tests.three import (a,\n    b)\nimport tests.four\n"
         "def f():\n    from brain import five\n"
         "    run('control.six:app')\n    load('evaluations/x-1/seven.py')\n"
+        "    load(ROOT / 'evaluations' / 'y-2' / 'nine.py')\n"
         "    note('see robot/eight.py for why')\n")
     got = ps.ui_helpers(str(tmp_path))
     assert {"tests/one.py", "tests/two.py", "tests/three.py", "tests/four.py", "brain/five.py",
-            "control/six.py", "evaluations/x-1/seven.py"} <= got
+            "control/six.py", "evaluations/x-1/seven.py", "evaluations/y-2/nine.py"} <= got
     assert not any("eight" in p for p in got)                   # prose is not a load
+
+
+def test_a_ui_file_that_does_not_parse_runs_them_all(tmp_path, capsys):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_ui_x.py").write_text("def broken(:\n")
+    assert ps.ui_tests_for(str(tmp_path), ["docs/a.py"]) == ["tests/test_ui_x.py"]
+    assert "running them all" in capsys.readouterr().out
 
 
 def test_every_named_trigger_exists():
