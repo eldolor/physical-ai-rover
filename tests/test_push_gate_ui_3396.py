@@ -21,7 +21,9 @@ import plan_section as ps  # noqa: E402
     "config/robot.yaml", "robot/server.py", "robot/safety.py", "control/brain_server.py",
     "control/mission_runner.py", "control/recording_routes.py", "tests/conftest.py",
     "tests/test_frame_source.py", "tests/test_ui.py", "tests/test_ui_not_there_any_more.py",
-    "tests/health_cases.py", "tests/twin_sources.py", "tests/room_cut_compare.py"])
+    "tests/health_cases.py", "tests/twin_sources.py", "tests/room_cut_compare.py",
+    "brain/what_i_saw.py", "control/inventory_store.py", "control/admin_server.py",
+    "robot/body.py", "release.py", "evaluations/ux-3132/measure.py"])
 def test_a_touched_trigger_runs_every_ui_file(path):
     ui = ps.ui_tests_for(ROOT, ["docs/x.md", path])
     assert ui == ps.ui_files(ROOT) and "tests/test_frame_source.py" in ui and len(ui) > 40
@@ -37,6 +39,20 @@ def test_an_untouched_trigger_runs_none(path):
 def test_nothing_touched_runs_none_and_an_unknown_range_runs_all():
     assert ps.ui_tests_for(ROOT, []) == [] and ps.ui_tests_for(ROOT, ()) == []
     assert ps.ui_tests_for(ROOT, None) == ps.ui_files(ROOT)
+
+
+def test_the_helpers_are_read_from_the_files_in_every_form_an_import_takes(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_ui_x.py").write_text(
+        "from tests import (one,\n                   two as t)\n"
+        "from tests.three import (a,\n    b)\nimport tests.four\n"
+        "def f():\n    from brain import five\n"
+        "    run('control.six:app')\n    load('evaluations/x-1/seven.py')\n"
+        "    note('see robot/eight.py for why')\n")
+    got = ps.ui_helpers(str(tmp_path))
+    assert {"tests/one.py", "tests/two.py", "tests/three.py", "tests/four.py", "brain/five.py",
+            "control/six.py", "evaluations/x-1/seven.py"} <= got
+    assert not any("eight" in p for p in got)                   # prose is not a load
 
 
 def test_every_named_trigger_exists():

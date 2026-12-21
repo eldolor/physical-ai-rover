@@ -805,7 +805,7 @@ def sweeps_for(files) -> list:
 
 # 3.396.A: the real-browser tests, which the fast tier leaves out, run when a
 # range touches what they load: the pages, the servers a UI test starts, and
-# the modules those tests import. Until then only the nightly had them, and
+# (`ui_helpers`) what the test files themselves import, start or load. Until then only the nightly had them, and
 # no nightly has run since 2026-11-12. A prefix ends in "/".
 UI_TRIGGERS = (
     "web-twin/", "web-shared/", "service/static/", "config/robot.yaml", "tests/conftest.py",
@@ -825,16 +825,37 @@ def ui_files(root: str) -> list:
 
 
 def ui_helpers(root: str) -> set:
-    """The tests/ modules the UI test files import, read from the files, so a
-    new helper is a trigger without a list to keep."""
-    names = set()
+    """The project files the UI test files name themselves: the modules they
+    import, the `package.module:app` servers they start and the .py paths they
+    load. Read from the files, so there is no list to keep. One step only:
+    what those modules import in turn is not followed (3.396.A). Each import
+    gives every path it could mean, existing or not, so a deleted module
+    still counts."""
+    import ast
+    found = set()
+
+    def module(name):
+        path = name.replace(".", "/")
+        found.update((f"{path}.py", f"{path}/__init__.py"))
+
     for f in ui_files(root):
         with open(os.path.join(root, f), encoding="utf-8") as fh:
             text = fh.read()
-        names |= set(re.findall(r"^\s*(?:from|import) tests\.(\w+)", text, re.M))
-        for group in re.findall(r"^\s*from tests import ([^#\n]+)", text, re.M):
-            names |= set(re.findall(r"(\w+)(?: as \w+)?", group))
-    return {f"tests/{n}.py" for n in names}
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    module(a.name)
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                module(node.module)
+                for a in node.names:
+                    module(f"{node.module}.{a.name}")
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                app = re.fullmatch(r"([\w.]+):\w+", node.value)
+                if app:
+                    module(app.group(1))
+                elif re.fullmatch(r"[\w./-]+/[\w.-]+\.py", node.value):
+                    found.add(node.value)
+    return found
 
 
 def ui_tests_for(root: str, files) -> list:

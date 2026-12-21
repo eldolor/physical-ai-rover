@@ -71,7 +71,7 @@ def pytest_sessionfinish(session, exitstatus):
         with open(path, "w") as f:
             f.writelines(n + "\n" for n in _failed)
         try:
-            with open(path + WHY, "w") as f:
+            with open(path + WHY, "w", encoding="utf-8", errors="replace") as f:
                 f.writelines(w + "\n" for w in _why)
         except (OSError, UnicodeError):
             pass                         # the ids above are what the gate needs
