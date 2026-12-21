@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork ____________
+
+lane = <tests.manual_contact_runs_3331.FakeStack object at 0x717e440517f0>
+tmp_path = PosixPath('/tmp/pytest-of-anshu/pytest-278/test_c1_a_run_of_every_type_ru0')
+
+    @pytest.mark.timing
+    def test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork(lane, tmp_path):
+        drv, log = fake_driver(lane, tmp_path, "c1")
+        assert drv.fork is True
+        conds = [pick("B1", "D1 HW 0.30"), pick("B1", "D3 HW 0.20 2.00m"), pick("B2", "D2 HW 90deg w5"),
+                 pick("B2", "D6s HW P 0.10 0.05m"), pick("B2", "D6 HW P s50"),
+                 pick("B5", "D4 EDGE-M 30deg 0.30"), pick("B6", "C5 EDGE-R 0deg 0.20 rev", "S")]
+        out = cr.run_block(drv, "C1", conds, once=True)
+        runs = [r for r in out if r["kind"] == "run"]
+        assert [r["outcome"] for r in runs] == ["done"] * len(conds), [(r["name"], r["outcome"], r["detail"]) for r in runs]
+        by = {r["condition"]: r for r in runs}
+        assert by["D1 HW 0.30"]["at_stop"]["odo_m"] == pytest.approx(1.0, abs=0.02)
+>       assert abs(by["D2 HW 90deg w5"]["wheel_angle_deg"]) >= 89.0
+E       assert 88.575 >= 89.0
+E        +  where 88.575 = abs(88.575)
+
+tests/test_contact_runs_3331.py:799: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_contact_runs_3331.py::test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork
+1 failed in 53.79s
