@@ -93,7 +93,7 @@ name, and every name is unique, so a search for a name still finds it.
 | [media/](media/) | Images the root README embeds (`twin-found.png`) |
 | [templates/](templates/) | The starting files for a new architecture or engineering spec |
 | [handoffs/](handoffs/) | Session handoffs, dated; the newest says what is open |
-| [archive/](archive/) | Older material moved out of `CLAUDE.md`, verbatim: `CLAUDE-history-2026-09.md` (the dated reversals) `CLAUDE-2026-10-06.md` (the whole file before its 2026-10-06 rewrite), `CLAUDE-2026-11-04.md` (the whole file before 3.149 cut section 3b to status lines), and the 2026-10-06 copies of `JETSON-BOM.md` and the root README's build journal |
+| [archive/](archive/) | Older material moved out of `CLAUDE.md`, verbatim: `CLAUDE-history-2026-09.md` (the dated reversals) `CLAUDE-2026-10-06.md` (the whole file before its 2026-10-06 rewrite), `CLAUDE-2026-11-04.md` (the whole file before 3.149 cut section 3b to status lines), `CLAUDE-2026-12-21.md` (the latest copy before a weekly trim), and the 2026-10-06 copies of `JETSON-BOM.md` and the root README's build journal |
 
 ## Decisions
 

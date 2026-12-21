@@ -420,16 +420,26 @@ never look like arrival).
   Guide) the run is meant to be a continuous decision readout, not a
   one-shot "you found it."
 - Put the phone on a wheeled rig at ~10-13cm, not held in the hand
-  (`CLAUDE.md` Stage 0 has why). A chest-height view isn't the robot's
+  (1.2.b has the recipe). A chest-height view isn't the robot's
   view, and the whole point of this mode is testing the vision policy on
   the actual geometry it will see.
 
 This sub-mode never writes anything and never touches `robot/server.py`
 or `control/` -- it's the cheapest, fastest go/no-go signal for "does the
 vision model navigate real rooms," which is Stage 0 of the build plan
-(`CLAUDE.md` section 5).
+(`docs/plans/ROADMAP.md`, "Stages before hardware day").
 
 #### 1.2.b "Record this walk"
+
+**How to record a Stage 0 walk** (moved from CLAUDE.md section 5, 2026-12-21):
+
+* Put the phone on a wheeled rig at floor height, about 10-13 cm, lens
+  forward and level. Push it with a broom handle; never hand-hold it.
+* Lock landscape orientation.
+* Put the rig height in the walk's note
+  (`PUT /recording/walks/{walk}/meta`).
+* `/navigate` runs Claude Opus 5.5 (since 3.382). Trust a walk's recorded `model_id`
+  over any prose.
 
 Saves every captured frame plus its `/navigate` reply to the **brain
 service** (not the vision service, and not a browser download -- 60
@@ -1485,7 +1495,7 @@ from the picker, Opus 4.5 included as the previous default; `/guidance` ->
 Claude Opus 5.5 too (`BEDROCK_GUIDANCE_MODEL_ID`; Amazon Nova Lite until
 3.382). Both send effort `low`. The user moved both on 2026-12-15, when AWS
 listed Opus 4.5 as legacy; Opus 4.5 had been chosen for `/navigate` by
-replaying one walk through every invokable model (`CLAUDE.md` section 5).
+replaying one walk through every invokable model (`docs/archive/CLAUDE-2026-10-06.md`).
 
 ### 6.1 History: the ECS layout (deleted 2026-09-05)
 

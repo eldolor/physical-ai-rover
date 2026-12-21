@@ -140,7 +140,7 @@ Built or designed; the next step is a measurement on the real robot.
 | Area | Work | Comes back when | Sections |
 |---|---|---|---|
 | Simulators | World models | enough logged Rover drives, and the physics simulator calibrated | "Two simulators, two jobs" |
-| Search and perception | A vision re-run on the lit renderer | not scheduled | CLAUDE.md section 5 |
+| Search and perception | A vision re-run on the lit renderer | not scheduled | "Stages before hardware day", stage 1 |
 | Search and perception | More training for the room ranker | the Rover's own data exists | 3.119 |
 | Search and perception | Explaining the detector's mistakes | mistakes on the Rover's frames | 3.74 |
 | Hardware | Further memory trims | the mission memory check shows a shortfall | 3.81.D |
@@ -157,6 +157,28 @@ Built or designed; the next step is a measurement on the real robot.
 Closed plans, kept as dated history: AR guidance, AWS cost redesign, brain
 relocation, guarded verbs, mapping (superseded in part), microduck
 transplants, onboard perception, sim hardening, teleop robot.
+
+## Stages before hardware day (moved from CLAUDE.md section 5, 2026-12-21)
+
+Each stage was independently useful; stopping after any of them left the
+project coherent. Their full narrative is in
+`docs/archive/CLAUDE-2026-10-06.md`.
+
+| Stage | State |
+|---|---|
+| 0. Validate on real photos (the go/no-go gate) | Rig walks exist (floor height, target on the floor, adjudicated `labels.json`). The 39-walk standing-height corpus was deleted 2026-09-07 as invalid. Next to record: two out-of-vocabulary searches plus one control under `policy: "tiered"`. |
+| 1. The vision path in Python | Built (S1, S2, S2b). Outstanding: a vision mission re-run against the lit renderer, with cost and wall-clock recorded. |
+| 2. The brain on the wire | Done (B0-B3). |
+| 3. The simulator honest about safety | Done (S4 time in the loop, S5 sensor noise). |
+| 4. The twin as an observer | Done (B4). Still owed against the car: B5. |
+| 5. Harden | S7 (chaos and soak) not started. A memory-trend soak on the Jetson is open. |
+| Hardware day | `HARDWARE-READINESS.md`'s arrival checklist, then `ROBOT_MODE=hardware ROBOT_SERIAL=/dev/picar-board` and the same measurements in the real house. |
+
+**Not on the critical path:**
+* The rule-based agent: keep it as the free, deterministic way to test
+  safety and memory, but do not extend it.
+* `control/manual_control.py`: skipped, because the twin's D-pad covers it.
+* S6's Ackermann half is retired by the differential-drive chassis.
 
 ## Keeping this page current
 

@@ -303,6 +303,13 @@ section's own file has the numbers, failed criteria and review rounds.
 
 ## The twin, consoles and tooling
 
+* **Deployed state** (moved from CLAUDE.md 3b, 2026-12-21; whoever deploys updates it here): the twin and Lab are live from `dev` `36df4a6a5` (2026-12-20, 3.387's Now button; under `v/<VERSION>-<sha12>/` since 3.310). The walks Lambda from `36df4a6a5` (2026-12-20 18:12 UTC, 3.387), the vision Lambda from `04b3907df` (2026-12-17 17:37 UTC; 3.382 with `NavigateModelId` on Opus 5.5); the recordings bucket's `expire-hw-now-old-versions` rule (2026-12-20, 3.387); the serverless template's retention schedule and `FLEET_ADMIN_SECRET` (2026-12-14, 3.380.E step 2).
+* **Carried from CLAUDE.md (trimmed 2026-12-21): the twin's deploy.** `assets.json` uploads modules, then `index.html`,
+  then `app.js` (3.132 2B); put the walks Lambda before the Lab page
+  (Stage 4); `sync.sh` must publish `ui.css` and `twin.css`. A new colour is
+  a token in `ui.css`. UI tests open in Engineer mode (`open_twin()`;
+  operator tests pass `engineer=False`) and seed a saved robot unless
+  `first_run=True`.
 * 3.275 (the user, 2026-12-01): the Drive tab shows "What the robot read" under the camera: `GET /mission/reading?have=<picture_id>`
   on the brain (read-only, no movement path), one reading per decided step, its picture in the same answer as its
   words (`brain/reading.py`); a poll unanswered in 8 s clears the panel; stale after 10 s, and a repeated frame keeps its first age. Not shown: the robot server's

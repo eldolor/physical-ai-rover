@@ -172,6 +172,17 @@ Continuing an existing section: work in its worktree
    push, and a pass named one commit, so each rebase onto another
    session's push started it over; two timing-sensitive tests then failed
    one run in two. The user called that too heavy (2026-10-09).
+   *Review records* (moved from CLAUDE.md section 6, 2026-12-21):
+   `python tools/plan_section.py reviewed [--thermos] [range]`,
+   after the review (range defaults to what is not yet on `dev`). The push
+   gate WARNS -- never blocks -- about code commits with no recorded review,
+   or a risky path with no Thermos pass (`RISKY_PREFIXES`). Records are keyed
+   by each commit's diff id (whitespace kept; `git patch-id` until
+   2026-10-14, so older records no longer match), so they survive a rebase or a merge from
+   `dev`. Merge commits are not checked: code written while resolving a
+   conflict by hand gets no warning, so review it as part of the branch. Added
+   2026-10-09 after a session pushed three commits unreviewed; the user's
+   call: warn first, block only if warnings are pushed past.
 7. **The desktop lock: timed runs alone, other heavy work together**
    (3.128, the user 2026-10-31). Every heavy job on this machine holds
    `.git/heavy-run.lock` for as long as it runs, one of two ways:

@@ -211,7 +211,7 @@ response: poll `GET /recording/walks/{walk}/replays`, never stack replays.
 
 **rig walk** -- a recording made with a phone on a wheeled rig at floor
 height (about 10-13 cm), lens forward and level, pushed with a broom handle;
-the rig height goes in the walk's note. *Defined:* `CLAUDE.md` section 5
+the rig height goes in the walk's note. *Defined:* `docs/guides/FEATURES.md` 1.2.b
 ("How to record a Stage 0 walk"); `docs/recordings/ARCHITECTURE.md`.
 
 **room_reached** -- a mission outcome (a goal): a room-only mission reached its
