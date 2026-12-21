@@ -1,37 +1,37 @@
 ---
 scope: ros-alignment
 kind: cloud
-session: session_01JbXvZq2g49hwuCMKmBUUSL (lineage 0 of 8)
-handoff: HANDOFF-2026-12-12b-ros-alignment-orchestrator.md
-slots: 0 (the user, 2026-12-12: "bring the number of workers down to 0 after 3.335.b gets done. And let's talk about it before you start another unit of work.")
-running: none
+session: session_01JbXvZtjjwEYmb5yi8tpods (lineage 1 of 8; took over from session_01JbXvZtaLeCYMBZTUE4gQes, 2026-12-21)
+handoff: HANDOFF-2026-12-21-ros-alignment-orchestrator.md
+slots: 1 (the user, 2026-12-21: "You have my approval to proceed with anything that you recommend. Reach out to me when it's about spending money."; no seven_day reading, so half the count at most; no other cloud step is claimable)
+running: the 3.331.C flaky pivot timing test fix (session_01JbXvZpdYmXBuaeKy2nEciK, started 2026-12-21 13:53 UTC)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-12 22:55
+updated: 2026-12-21 13:58
 ---
 
 # ros-alignment
 
 ## Queue
 
-Running with one worker (the user, 2026-12-12). After 3.335.B, no worker starts until the orchestrator and the user have talked it through (the user, 2026-12-12). In order:
+The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 
-**To the missions orchestrator (2026-12-12, on the user's instruction; send_message to the desktop was refused): 3.335.B landed at a9a60b980; claim/3.335.B released. robot/server.py, config/robot.yaml and the safety ENGINEERING.md are free.**
+1. Running: the flaky 3.331.C pivot timing test (`test_c1_a_run_of_every_type_runs_to_its_end_on_the_fork`, 88.975 against 89.0 under load; physics-sim queue item 4), session_01JbXvZpdYmXBuaeKy2nEciK. It makes and claims its own step.
 
-Empty. No step starts until the user and the orchestrator have talked (the user, 2026-12-12).
+Done 2026-12-20 to 12-21: 3.335.C (the joystick, and a person's `/wheels` ends a nav2 goal) on dev `c7a8f93b6`; 3.335.D and E wait on the Rover. 3.175.J: J2-J4 FAILED, not shipped (record `b6c64913a`, code on `plan/3.175-j-fade` and `scratch/3175j-ji`). 3.376.B (missions scope): record only on dev `2a71540a3` and `44e312e81`, criteria 1, 2, 3 any-step and 5 FAILED, code on `plan/3.376-reverse-refused`.
 
-3.335.B is done (2026-12-12, dev a9a60b980): criteria 1-8 MET in the simulator. The twin's Record switch is left for C or later; D measures the board.
-
-3.175.I is done (2026-12-12, record `4e28f0f4f`): I1 and I4 FAILED, the rule not shipped, its code kept on `plan/3.175-i-place-history` for 3.175.J.
-
-Not cloud work (the orchestrator, under the user's approval, 2026-12-12):
+Not cloud work (the orchestrator, under the user's approval, 2026-12-12 and 2026-12-21):
 3.91.C has only criterion 9 left, a live mission on the Rover; 3.260.J has
 only L-J left, a desktop live run; 3.360.A needs `WORLD_MODE=ros` (the ROS
-container, desktop); 3.308.C is not triggered, because A2 was met with B
+container, desktop); 3.228.C is the desktop half (the ROS container; no Docker
+daemon in a cloud session, checked 2026-12-21), then a Rover survey;
+3.116.D is on the Rover; 3.308.C is not triggered, because A2 was met with B
 (p90 1.78 s on the board), and E waits on the Rover.
 3.248.C (reversing on a clear lidar astern) is the missions queue's (item 7; the orchestrator, 2026-12-10).
 
 3.361.B to C are claimed by their own session. 3.307.C is HELD by the user (2026-12-12: "Hold 3.307.C for now"); do not ask about it again until the user raises it. It waits on the user's
 go-ahead on spending only (3.329.B is done).
+
+MuJoCo work and the physics-sim R1 sweeps wait on the replacement Rover, late January 2027 (the user, 2026-12-12).
 
 Blocked by another owner: 3.236.C waits on 3.236.B (rover); 3.360.B to E
 wait on the Rover.
