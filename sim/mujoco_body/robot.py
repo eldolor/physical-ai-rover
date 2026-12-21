@@ -344,6 +344,16 @@ class MujocoRobot(MockRobot):
         if dt > 0:
             self.step(dt)
 
+    def verb_plan(self, action: str, speed: int = 50, duration: float = 0.5,
+                  angle: int = 90) -> Optional[dict]:
+        """`MockRobot`'s plan, asking `carry_out_verb` for the stall windows
+        on simulated time (3.402.B): this body's wheels lag the command (the
+        board PID's integral must build past `THRESHOLD_PWM` before a wheel
+        turns), so a first step that moves nothing is a slow start, not a
+        stall."""
+        plan = super().verb_plan(action, speed=speed, duration=duration, angle=angle)
+        return None if plan is None else {**plan, "sim_stall_windows": True}
+
     def verb_done(self, action: str, plan: dict, outcome: dict, **kwargs) -> dict:
         """A verb's report, after the body has come to rest: in process
         nobody passes time between two verbs (the server's idle ticks do it

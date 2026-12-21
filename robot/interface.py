@@ -368,13 +368,25 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
     # 3.353.H: a plan may shorten its start window (the settle's floor-rate
     # corrections keep VERB_STALL_S: robot/safety.py `_settle`).
     start_window = float(plan.get("start_stall_s", VERB_START_STALL_S))
-    if periods and plan.get("wall_clock"):
+    wall = bool(plan.get("wall_clock"))
+    # 3.402.B: an in-process body whose wheels can lag the command (the
+    # MuJoCo body: a PID under the board's deadband moves nothing in a
+    # verb's first short step) asks for the wall clock's two windows on
+    # SIMULATED time, the sum of the advance() steps. Without it the sim's
+    # path keeps its exact check below.
+    sim_windows = not wall and bool(plan.get("sim_stall_windows"))
+    if periods and wall:
         # Room for the start window before the period count ends it.
         periods += int(math.ceil(start_window / VERB_PERIOD_S))
+    elif periods and sim_windows:
+        # The same room, counted in the shortest step a period advances.
+        step_min = VERB_PERIOD_S if straight else min(VERB_PERIOD_S, VERB_TURN_STEP_DEG / rate)
+        periods += int(math.ceil(start_window / step_min))
     # 3.35: on the wall clock a stall is time without progress -- the same
     # rule, and number, as robot/ros_drive.py's. The sim's clock is advance(),
-    # which detects it exactly below.
-    mark, mark_at = None, time.monotonic()
+    # which detects it exactly below, unless the plan asks for the windows.
+    sim_t = 0.0
+    mark, mark_at = None, (time.monotonic() if not sim_windows else sim_t)
     started = mark_at
     moved = False                 # 3.353.H: any encoder progress yet?
     budge = _VERB_STALL_M if straight else _VERB_STALL_DEG
@@ -388,9 +400,9 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
             if remaining <= (_VERB_DONE_M if straight else _VERB_DONE_DEG):
                 ended = "complete"
                 break
-            if plan.get("wall_clock"):
-                now = time.monotonic()
-                if now - started >= VERB_MAX_S:
+            if wall or sim_windows:
+                now = time.monotonic() if wall else sim_t
+                if wall and now - started >= VERB_MAX_S:
                     ended, reason = "timeout", VERB_MAX_REASON
                     break
                 if not moved:
@@ -432,8 +444,11 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 robot.set_wheel_velocity(0.0, 0.0)
                 ended, reason = "stopped", "stop() was called"
                 break
-            if plan.get("wall_clock"):
+            if wall:
                 time.sleep(step)
+            elif sim_windows:
+                robot.advance(step)
+                sim_t += step
             else:
                 robot.advance(step)
                 if abs(achieved() - done) <= 1e-12:

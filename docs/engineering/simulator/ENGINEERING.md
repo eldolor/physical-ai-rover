@@ -364,6 +364,12 @@ needs `requirements-mujoco.txt`; its tests and its contract row skip without it.
     odometers unchanged for 50 ms (at most 1 s; `rest_s` in the reply).
     Without it, the next verb's `carry_out_verb` counted the coast as
     progress (it measures |progress|).
+  * **A verb's start is a window, not one step** (3.402.B): `verb_plan()`
+    is `MockRobot`'s plus `sim_stall_windows: True`, so `carry_out_verb`
+    keeps the wall clock's start and stall windows on simulated time. At
+    the firmware's kp 20 the PID's first short step sits under
+    `THRESHOLD_PWM` and the wheels do not move; the exact one-step check
+    ended every pivot `stalled` there.
   * **Scan:** the D500, 450 points a revolution at 10 Hz, point k cast at
     t0 + k/4500 s from the `lidar` site in that step (one `mj_multiRay` a
     step), in the chassis' plane, terrain and obstacle groups seen, the

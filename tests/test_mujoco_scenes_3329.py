@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 C = ROOT / "evaluations" / "mujoco-3329" / "C"
 
 from sim.mujoco_body import model as M  # noqa: E402
+from tests.mujoco_records import recorded_gains  # noqa: E402,F401  (3.402)
 from sim.mujoco_body import scenes as SC  # noqa: E402
 
 ROWS = {"c1.json": 24, "c2_board.json": 15, "c3_edges.json": 540, "shag.json": 80, "corner.json": 10}
@@ -43,6 +44,15 @@ def _mod(name):
 @pytest.fixture(scope="module")
 def runs():
     return _mod("runs")
+
+
+@pytest.fixture
+def runs_as_recorded(runs, recorded_gains):
+    """`runs` with params.yaml as the C records read it (kp 200, 3.402):
+    `runs.params()` is cached, so it is cleared on the way in and out."""
+    runs.params.cache_clear()
+    yield runs
+    runs.params.cache_clear()
 
 
 def _rec(name):
@@ -265,12 +275,12 @@ def _shag_job(x):
     ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 0),
     ("corner.json", lambda x: ("corner", (x["speed_m_s"], x["i"])), 7),    # the wall on the right
 ])
-def test_a_prefix_of_each_record_reruns(runs, name, job_of, i):
+def test_a_prefix_of_each_record_reruns(runs_as_recorded, name, job_of, i):
     """The record's rows are this code's: re-run a few (a regression in the
     body or the scenes moves a prediction and fails here)."""
     rec = _rec(name)["rows"][i]
     kind, args = job_of(rec)
-    row = runs.run_job((kind, args))
+    row = runs_as_recorded.run_job((kind, args))
     _same(row, rec)
     assert row["placement"]["cell"] == rec["placement"]["cell"]
 
@@ -379,20 +389,30 @@ def test_the_c2_tables_cover_every_speed_five_times():
         assert {x["variant"] for x in rows} == {name.split("_")[-1][:-5]}
 
 
+@pytest.fixture
+def runs2_as_recorded(runs2, recorded_gains):
+    """`runs2` with params.yaml as the C2 and R1 records read it (kp 200,
+    3.402): its C module's `params()` is cached, so it is cleared on the way
+    in and out."""
+    runs2.C.params.cache_clear()
+    yield runs2
+    runs2.C.params.cache_clear()
+
+
 @pytest.mark.parametrize("name,i", [
     ("c2_board_rocked.json", 0), ("c2_board_rocked.json", 12),
     ("c2_board_rug.json", 1), ("c2_board_rug.json", 14),
 ])
-def test_c2_record_rows_rerun(runs2, name, i):
+def test_c2_record_rows_rerun(runs2_as_recorded, name, i):
     rec = _rec2(name)["rows"][i]
-    row = runs2.run_job(("c2v", (rec["speed_m_s"], rec["i"], rec["variant"])))
+    row = runs2_as_recorded.run_job(("c2v", (rec["speed_m_s"], rec["i"], rec["variant"])))
     _same(row, rec)
     assert row["placement"]["cell"] == rec["placement"]["cell"]
 
 
-def test_an_r1_row_reruns(runs2):
+def test_an_r1_row_reruns(runs2_as_recorded):
     rec = _rec2("r1_rest.json")["rows"][2]
-    row = runs2.run_job(("r1", (rec["scene"], rec["preferred_house"])))
+    row = runs2_as_recorded.run_job(("r1", (rec["scene"], rec["preferred_house"])))
     _same(row, rec)
 
 

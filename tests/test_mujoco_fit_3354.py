@@ -48,12 +48,14 @@ def test_the_fitted_set_holds_the_recorded_values():
 
 
 def test_the_defaults_did_not_move():
-    """The fit lives in its named set; params.yaml is what 3.329.C's
-    predictions, 3.329.J and 3.351 were run on."""
+    """The fit lives in its named set; params.yaml's mass and friction are
+    what 3.329.C's predictions, 3.329.J and 3.351 were run on. Its PID gains
+    are the firmware's since 3.402 (those runs used kp 200:
+    `tests/mujoco_records.py`)."""
     P = load_params()
     assert P.mass["whole_kg"] == 4.0
     assert P.tyre["friction"] == 0.7
-    assert (P.motor["pid_kp"], P.motor["pid_ki"], P.motor["pid_kd"]) == (200.0, 2000.0, 0.0)
+    assert (P.motor["pid_kp"], P.motor["pid_ki"], P.motor["pid_kd"]) == (20.0, 2000.0, 0.0)
 
 
 def test_the_loader_refuses_what_it_cannot_read(tmp_path, monkeypatch):

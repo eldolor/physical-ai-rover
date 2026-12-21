@@ -28,6 +28,7 @@ B1 = ROOT / "evaluations" / "mujoco-3329" / "B"
 from sim.mujoco_body import model as M  # noqa: E402
 from sim.mujoco_body.body import MujocoBody  # noqa: E402
 from sim.mujoco_body.params import PARAMS, load_params  # noqa: E402
+from tests.mujoco_records import recorded_gains  # noqa: E402,F401  (3.402)
 
 
 def _b1(name):
@@ -132,7 +133,7 @@ def test_b5_same_seed_same_trajectory():
     assert r["same"] == r["runs"] == 10
 
 
-def test_b2_scrub_fit_recorded():
+def test_b2_scrub_fit_recorded(recorded_gains):
     """B2's calibration pivot: the recorded fit (4.279, above 3: the
     amendment's finding), frozen before the 50 (amendment 7)."""
     bars = _b1("bars")
@@ -149,7 +150,7 @@ B2_RECORDED = {   # seed: (cm, deg) as bars.json recorded them at c942db422
 
 
 @pytest.mark.parametrize("seed", sorted(B2_RECORDED))
-def test_b2_sequences_recorded(seed):
+def test_b2_sequences_recorded(seed, recorded_gains):
     """Five of B2's 50 re-run and pinned (the whole 50 is bars.py's: 12 of 50
     within 2 cm and 2 degrees, NOT MET; pivots are where it fails)."""
     bars = _b1("bars")
@@ -384,10 +385,11 @@ def _b2(name):
     return mod
 
 
-def test_b1_not_met_numbers_recorded():
-    """B1's two contract failures, as recorded (the strict xfails in
-    tests/test_robot_contract.py): a turn_right(90) reads 120.4 once the
-    placeholder PID's wind-up has run out; a turn_left(90) adds 1.9 mm of path."""
+def test_b1_not_met_numbers_recorded(recorded_gains):
+    """B1's two contract failures, as recorded at kp 200 (`recorded_gains`):
+    a turn_right(90) reads 120.4 once the placeholder PID's wind-up has run
+    out; a turn_left(90) adds 1.9 mm of path. At the firmware's kp 20 see
+    test_the_default_body_turns_in_place_at_the_firmware_gains."""
     from sim.maps.starter_house import build_starter_world
     from sim.mujoco_body.robot import MujocoRobot
     bot = MujocoRobot(build_starter_world())
@@ -401,8 +403,28 @@ def test_b1_not_met_numbers_recorded():
 B3_RECORDED = {"starter_house": 0.9632, "scaled_house": 0.9220}   # home 0.8265, complex 0.8519
 
 
+
+def test_the_default_body_turns_in_place_at_the_firmware_gains():
+    """3.402: at kp 20 the board PID's first step sits under THRESHOLD_PWM,
+    so the verb's plan asks for the stall windows on simulated time
+    (3.402.B); before that the verb ended 'stalled' after one step. The turn
+    completes, the wheels winding up past it as at kp 200 (B1 still NOT MET:
+    the strict xfails in tests/test_robot_contract.py)."""
+    from sim.maps.starter_house import build_starter_world
+    from sim.mujoco_body.robot import MujocoRobot
+    bot = MujocoRobot(build_starter_world())
+    assert bot.P.motor["pid_kp"] == 20.0
+    assert bot.verb_plan("RIGHT", angle=90)["sim_stall_windows"] is True
+    out = bot.turn_right(90)
+    assert out.get("stopped_short") is None, out
+    assert bot.get_odometry()["heading_deg"] == pytest.approx(129.22, abs=3.0)
+    assert math.degrees(bot.body.pose_world()[2]) == pytest.approx(-35.1, abs=1.0)
+    bot = MujocoRobot(build_starter_world())
+    assert bot.turn_left(90).get("stopped_short") is None
+    assert bot.get_odometry()["distance_m"] == pytest.approx(0.0013, abs=0.001)
+
 @pytest.mark.parametrize("house", sorted(B3_RECORDED))
-def test_b3_scan_agreement_recorded(house):
+def test_b3_scan_agreement_recorded(house, recorded_gains):
     """B3 NOT MET (scaled, home, complex under 95 %): two of the four houses
     re-run and pinned; the raw points against the exact ray are 100 % here."""
     r = _b2("bars").scan_agreement(house)
@@ -490,7 +512,7 @@ B4_RECORDED = [   # (house, x, y, heading, dir, T_after_move cm), b4-runs-main@4
 
 
 @pytest.mark.parametrize("case", B4_RECORDED, ids=lambda c: f"{c[0]}-{c[3]}")
-def test_b4_worst_runs_recorded(case):
+def test_b4_worst_runs_recorded(case, recorded_gains):
     """B4 MET: the footprint sweep on this body (40 starts a house, 5,760
     runs) had no run under 18 cm of travel-to-contact after a move, no
     contact, no penetration, progress 98.4 %. Its two worst runs re-run and
@@ -518,7 +540,7 @@ def test_b4_the_instrument_sees_an_unvetted_run_fail():
     assert vetted["T_after_move"] >= fs.T_BAR_CM and vetted["contact_steps"] == 0
 
 
-def test_b4_lag_variant_not_met_recorded():
+def test_b4_lag_variant_not_met_recorded(recorded_gains):
     """The lagged variant (readings 3 periods old plus the scan's own age,
     ~250-350 ms from code, not 3.36 criterion 8's 150 ms): NOT MET,
     4 of 5,760 runs under 18 cm, all reverse, none touching. Its worst run
@@ -601,7 +623,7 @@ def test_b4lag_A_age_at_the_vet_recorded():
     assert s["runs"] == 200 and s["under_18"] == 0 and s["worst_T_after_move_cm"] == pytest.approx(18.19)
 
 
-def test_b4lag_A_worst_run_age_live():
+def test_b4lag_A_worst_run_age_live(recorded_gains):
     """B-3's worst lagged run re-run with the age recorded: 17.86 cm, and the
     vet that set it read a reading 300 ms old (150 ms of it the scan's own)."""
     lag = _b3("b4_lag")
@@ -624,7 +646,7 @@ def test_b4lag_L1_met_recorded():
     assert _b3("b4_lag").judge()["L1"]["met"]
 
 
-def test_b4lag_L_worst_run_live():
+def test_b4lag_L_worst_run_live(recorded_gains):
     """L's worst run re-run: the same start B-3's lagged setup took to
     17.86 cm holds 18.11 cm at 150 ms; L's worst (starter_house) 18.01 cm."""
     lag = _b3("b4_lag")

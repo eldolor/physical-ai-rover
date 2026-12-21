@@ -95,11 +95,12 @@ BACKENDS = ["mock", "replay", "teleop", "remote", "halt_gate", "hardware", "hard
 # Their numbers are pinned in tests/test_mujoco_body_3329.py.
 MUJOCO_B1_NOT_MET = {
     "test_odometry_heading_starts_at_zero_and_turns_clockwise_positive":
-        "3.329.B-2 B1 NOT MET: the placeholder board PID winds up in a pivot; the "
-        "wheels run on after the verb closes, heading 120 for a 90 (bar +-6)",
+        "3.329.B-2 B1 NOT MET: the board PID winds up in a pivot; the wheels run "
+        "on after the verb closes, heading 129 for a 90 at the firmware's kp 20 "
+        "(120 at B-2's kp 200; bar +-6; 3.402)",
     "test_turning_in_place_moves_the_heading_and_not_the_distance":
         "3.329.B-2 B1 NOT MET: the two 0.1 mm odometers' mean wobbles in a pivot; "
-        "path 1.9 mm, not 0",
+        "path 1.3 mm at kp 20 (1.9 at kp 200; 3.402), not 0",
 }
 
 
