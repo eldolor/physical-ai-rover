@@ -103,7 +103,7 @@ Continuing an existing section: work in its worktree
    lint and `test_plan_section.py` (which reads the real section files and
    index) and nothing else; the data under `docs/` is not docs, since tests
    read it. Any other push runs the **fast tier**: the whole suite
-   except the real-browser tests (`test_ui*.py`, `test_frame_source.py`),
+   except the real-browser tests (`test_ui*.py`, `test_frame_source.py`; below),
    the live-stack ones (`*_live.py`) and the measurement sweeps
    (`SLOW_FILES` in `tools/plan_section.py`, which held ~45 of the full
    run's 51 minutes), unless `ready` already recorded a pass for that
@@ -118,6 +118,13 @@ Continuing an existing section: work in its worktree
    `tests/test_walk_dist_sweep.py` and `tests/test_survey_sweep.py` (both in
    `SLOW_FILES`) after the fast tier and before the timing pass, about 6-8 min
    (`SWEEP_PIN_TRIGGERS`, `SWEEP_PINS` in `tools/plan_section.py`).
+   **UI tests (3.396.A).** When the range touches what the real-browser tests
+   load (`UI_TRIGGERS` in `tools/plan_section.py`: the twin, `web-shared/`,
+   `service/static/`, `config/robot.yaml`, the robot server and `safety.py`,
+   the brain server, `mission_runner.py`, `recording_routes.py`, and any
+   `tests/` module they import), or cannot be computed, `ready` and the gate
+   run all of them after the fast tier and before the timing pass, on 4
+   workers: about 8 min.
    **The timing pass (3.255).** Tests whose verdict is a wall-clock number
    (a stop within X s, a cost under X ms) carry the `timing` marker
    (listed in `tests/timing_tests.py`, or `@pytest.mark.timing` inline on a

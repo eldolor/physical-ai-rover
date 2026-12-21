@@ -800,25 +800,72 @@ SWEEP_PINS = ("tests/test_walk_dist_sweep.py", "tests/test_survey_sweep.py")
 
 def sweeps_for(files) -> list:
     """The sweep files a range touching `files` must run (3.305.F)."""
-    return list(SWEEP_PINS) if any(f in SWEEP_PIN_TRIGGERS for f in files) else []
+    return list(SWEEP_PINS) if any(f in SWEEP_PIN_TRIGGERS for f in files or ()) else []
 
 
-def range_files(root: str, base: str, sha: str) -> list:
+# 3.396.A: the real-browser tests, which the fast tier leaves out, run when a
+# range touches what they load: the pages, the servers a UI test starts, and
+# the modules those tests import. Until then only the nightly had them, and
+# no nightly has run since 2026-11-12. A prefix ends in "/".
+UI_TRIGGERS = (
+    "web-twin/", "web-shared/", "service/static/", "config/robot.yaml", "tests/conftest.py",
+    "robot/server.py", "robot/safety.py",
+    "control/brain_server.py", "control/mission_runner.py", "control/recording_routes.py",
+)
+# One run each on the desktop, 2026-12-21 (evaluations/push-gate-396/cost1):
+# 1 worker 1,798 s, 2 workers 903 s, 4 workers 464 s with a 3.1 GB peak.
+UI_WORKERS = 4
+
+
+def ui_files(root: str) -> list:
+    import glob
+    found = glob.glob(os.path.join(root, "tests", "test_ui*.py")) \
+        + glob.glob(os.path.join(root, "tests", "test_frame_source.py"))
+    return sorted(os.path.relpath(f, root).replace(os.sep, "/") for f in found)
+
+
+def ui_helpers(root: str) -> set:
+    """The tests/ modules the UI test files import, read from the files, so a
+    new helper is a trigger without a list to keep."""
+    names = set()
+    for f in ui_files(root):
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            text = fh.read()
+        names |= set(re.findall(r"^\s*(?:from|import) tests\.(\w+)", text, re.M))
+        for group in re.findall(r"^\s*from tests import ([^#\n]+)", text, re.M):
+            names |= set(re.findall(r"(\w+)(?: as \w+)?", group))
+    return {f"tests/{n}.py" for n in names}
+
+
+def ui_tests_for(root: str, files) -> list:
+    """The UI test files a range touching `files` must run (3.396.A); all of
+    them when the range is unknown (None), and for any one trigger."""
+    if files is not None:
+        named = {t for t in UI_TRIGGERS if not t.endswith("/")} | ui_helpers(root)
+        under = tuple(t for t in UI_TRIGGERS if t.endswith("/"))
+        if not any(f in named or f.startswith(under)
+                   or re.fullmatch(r"tests/(test_ui[^/]*|test_frame_source)\.py", f)
+                   for f in files):
+            return []
+    return ui_files(root)
+
+
+def range_files(root: str, base: str, sha: str):
     """Files the range base..sha touches (no rename detection, as the gate's docs-only test).
 
     3.305.G: when the range cannot be computed (empty base, failed diff) this
-    still returns [] -- nothing is blocked that was not -- but says so on
-    stderr, so the sweep pins are never skipped silently."""
+    returns None and says so on stderr, so the sweep pins are never skipped
+    silently. 3.396.A: None, not [], so the UI tests run on it."""
     if not base:
         print(f"WARNING: range base is empty (sha {sha}): sweep-pin check could not run",
               file=sys.stderr, flush=True)
-        return []
+        return None
     r = subprocess.run(["git", "diff", "--name-only", "--no-renames", base, sha],
                        capture_output=True, text=True, cwd=root)
     if r.returncode != 0:
         print(f"WARNING: git diff {base}..{sha} failed ({r.stderr.strip()}): "
               "sweep-pin check could not run", file=sys.stderr, flush=True)
-        return []
+        return None
     return r.stdout.strip().splitlines()
 
 
@@ -1207,6 +1254,23 @@ def _failure_lines(out: str, which: str) -> list:
         return []
 
 
+def _run_ui(py: str, root: str, ui: list, seen, extra_env) -> bool:
+    """3.396.A: the UI tests, after the fast tier and in its slot, under its
+    memory cap, on at most UI_WORKERS workers."""
+    # Without playwright every UI file skips itself and pytest exits 0.
+    if subprocess.run([py, "-c", "import playwright"], cwd=root, env=scrubbed_env(),
+                      capture_output=True).returncode:
+        print("UI tests: playwright is not installed, so they would all skip: "
+              "pip install -r requirements.txt", flush=True)
+        return False
+    par = parallel_args(py, root)
+    if par:
+        par[par.index("-n") + 1] = str(min(UI_WORKERS, int(par[par.index("-n") + 1])))
+    print(f"UI tests: the range touches what they load, or is unknown; running {len(ui)} files "
+          f"(about 8 min on {UI_WORKERS} workers)", flush=True)
+    return _pytest(py, root, [*ui, *par], seen, extra_env, capped=True) == 0
+
+
 def run_tests(root: str, full: bool, files=()) -> bool:
     """`_run_tests` inside a per-run pytest temp root on disk (3.391 D)."""
     with run_tmp():
@@ -1220,7 +1284,8 @@ def _run_tests(root: str, full: bool, files=()) -> bool:
     and not in the queue (3.129) -- less its `timing` tests, which then run
     alone (3.255, `run_timing_pass`). The fast tier first takes the
     suite slot and waits for free memory (3.326, `suite_slot`). `files` are the
-    range's touched files: after the fast tier, `sweeps_for(files)` run (3.305.F)."""
+    range's touched files, None when the range is unknown: after the fast tier,
+    `sweeps_for(files)` run (3.305.F), then `ui_tests_for(files)` (3.396.A)."""
     dl = _desktop_lock()
     py = venv_python(root)
     try:
@@ -1252,6 +1317,9 @@ def _run_tests(root: str, full: bool, files=()) -> bool:
                       f"running {', '.join(sweeps)} (6-8 min)", flush=True)
                 if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen, capped=True):
                     return False
+            ui = ui_tests_for(root, files)
+            if ui and not _run_ui(py, root, ui, seen, {dl.SLOT_ENV: slot} if slot else None):
+                return False
         return run_timing_pass(py, root)
     except dl.Nested as e:      # only acquiring raises it
         raise SystemExit(f"desktop lock: {e}")
@@ -1477,7 +1545,7 @@ def cmd_gate(base: str, sha: str) -> None:
                              "(commit, or remove, these first; or run `ready`)")
     # --no-renames: both sides, so a .py renamed to .md is not "docs only".
     files = git("diff", "--name-only", "--no-renames", base, sha,
-                cwd=root).splitlines() if base else []
+                cwd=root).splitlines() if base else None      # 3.396.A: unknown
     if docs_only(files):
         print("pre-push: docs only -- running the spec lint and the plan's tests", flush=True)
         if subprocess.run([venv_python(root), "-m", "pytest", *DOCS_TESTS,
@@ -1487,7 +1555,7 @@ def cmd_gate(base: str, sha: str) -> None:
         return
     print(f"pre-push: running the fast tier, then the timing pass, on {sha[:9]} ...", flush=True)
     if not run_tests(root, full=False, files=files):
-        raise SystemExit("pre-push: fast tier, sweep pins or timing pass failed")
+        raise SystemExit("pre-push: fast tier, sweep pins, UI tests or timing pass failed")
     for key in (sha, cid):
         if key:
             open(os.path.join(gate_dir(), key), "w").write("passed fast+timing\n")

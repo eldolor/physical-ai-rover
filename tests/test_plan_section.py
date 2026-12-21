@@ -744,12 +744,12 @@ def test_sweeps_for_selects_by_touched_file():
 
 
 def test_range_files_warns_when_it_cannot_compute_the_range(capsys):
-    """3.305.G (G1, G2): a missing base or empty base gives [] and a stderr
+    """3.305.G (G1, G2): a missing base or empty base gives None (3.396.A) and a stderr
     warning; a good range gives its files and no warning."""
-    assert ps.range_files(ROOT, "no-such-ref-3305g", "HEAD") == []
+    assert ps.range_files(ROOT, "no-such-ref-3305g", "HEAD") is None
     err = capsys.readouterr().err
     assert "no-such-ref-3305g" in err and "sweep-pin check could not run" in err
-    assert ps.range_files(ROOT, "", "abc123") == []
+    assert ps.range_files(ROOT, "", "abc123") is None
     err = capsys.readouterr().err
     assert "abc123" in err and "sweep-pin check could not run" in err
     assert ps.range_files(ROOT, "HEAD", "HEAD") == []
