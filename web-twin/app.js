@@ -2839,6 +2839,9 @@ import { createReading, readingView } from "./js/reading.js";
   // difference is only in how failure reads: an attempt the user didn't
   // ask for shouldn't greet them with a paragraph of CORS troubleshooting
   // on a tab they aren't looking at.
+  // One attempt counts, the newest: a slow answer (or failure) for an
+  // address since replaced changes nothing (3.398, review).
+  let connectGen = 0;
   async function connect(opts) {
     const silent = !!(opts && opts.silent);
     // 3.398: a reconnect the page makes itself goes where the last Connect
@@ -2857,6 +2860,7 @@ import { createReading, readingView } from "./js/reading.js";
       });
       return;
     }
+    const gen = ++connectGen;
     state.serverUrl = url;
     // 3.132 Stage 3 (review): another server's mode is unknown until its
     // /health answers -- the header must not name the last one's.
@@ -2907,6 +2911,7 @@ import { createReading, readingView } from "./js/reading.js";
     renderHeaderConnStatus();
     try {
       const frame = await fetchFrame();
+      if (gen !== connectGen) return;
       state.connected = true;
       state.robotQuiet = false;          // 3.232: it just answered
       state.robotMisses = 0;
@@ -2921,6 +2926,7 @@ import { createReading, readingView } from "./js/reading.js";
       render(frame);
       if (!connectingAll) firstRunDone();      // connectAll() closes it, and says how it went
     } catch (e) {
+      if (gen !== connectGen) return;
       state.connected = false;
       setControlsEnabled(false);
       const failure = connectFailure(url, e, silent);
@@ -2933,9 +2939,11 @@ import { createReading, readingView } from "./js/reading.js";
       if (!silent && !onCard && failure.toast) showToast(failure.toast, "err");
       firstRunRobotRefused(url, e);
     } finally {
-      state.connecting = false;
-      setButtonBusy(btn, false);
-      renderHeaderConnStatus();
+      if (gen === connectGen) {
+        state.connecting = false;
+        setButtonBusy(btn, false);
+        renderHeaderConnStatus();
+      }
     }
   }
 
@@ -3049,17 +3057,33 @@ import { createReading, readingView } from "./js/reading.js";
     connectingAll = true;
     try {
       const robot = connect({ silent: silent });
+      const gen = connectGen;
       const brain = same || !brainUrl ? null : connectBrain({ silent: silent, quiet: true });
       await robot;
+      if (gen !== connectGen) return;            // a newer Connect says how it went
       if (state.connected && brain) {
         await Promise.race([brain, new Promise(function (r) { setTimeout(r, BRAIN_ANSWER_MS); })]);
+        if (gen !== connectGen) return;
       }
     } finally { connectingAll = false; }
     if (!state.connected) return;
     firstRunDone();
     if (silent) return;
     if (state.brainConnected) showToast(t("connect.both"), "ok");
-    else showToast(t(state.brainRefused ? "connect.brainCode" : "connect.noBrain"), "warn");
+    else if (state.brainRefused) showToast(t("connect.brainCode"), "warn");
+    else noBrainToast = showToast(t("connect.noBrain"), "warn");
+  }
+
+  // The "didn't answer" toast, while it shows: an autopilot that answers
+  // after the wait replaces it with how it went.
+  let noBrainToast = null;
+  function correctNoBrainToast() {
+    const shown = noBrainToast && noBrainToast.isConnected;
+    if (shown) noBrainToast.remove();
+    noBrainToast = null;
+    if (!shown || !state.connected) return;
+    showToast(t(state.brainRefused ? "connect.brainCode" : "connect.both"),
+              state.brainRefused ? "warn" : "ok");
   }
 
   // Codes are masked: a screenshot of this page must not carry them.
@@ -6709,6 +6733,7 @@ import { createReading, readingView } from "./js/reading.js";
           t("brain.connectedDetail", {url: url, robot: health.robot_url}));
       });
       if (toasts) showToast(t("brain.connected"), "ok");
+      correctNoBrainToast();
       if (state.brainLost) {
         state.brainLost = false;
         showToast(t("brain.back"), "ok");
@@ -6731,6 +6756,7 @@ import { createReading, readingView } from "./js/reading.js";
       const said = e.message && e.message !== "HTTP " + e.status ? " (" + e.message + ")" : "";
       if (e.status === 401) {
         state.brainRefused = true;       // no use asking again until a person changes it
+        correctNoBrainToast();
         setVoicedConnStatus(statusEl, function () {
           setConnStatus(statusEl, "err", t(state.brainSecret ? "code.wrongLabel" : "code.neededLabel"),
             t("brain.codeDetail", {url: url}));
@@ -6828,6 +6854,7 @@ import { createReading, readingView } from "./js/reading.js";
   // What the vision service last answered, and at which address (`ok`: null
   // while asking). Record's header reads it; opening the tab asks again.
   const visionCheck = { url: "", ok: null, gen: 0 };
+  const VISION_ANSWER_MS = 8000;       // a hung request must not read "Checking" for ever
   async function checkVision(opts) {
     const silent = !!(opts && opts.silent);
     tidyAddress("vision");
@@ -6847,6 +6874,9 @@ import { createReading, readingView } from "./js/reading.js";
     if (visionCheck.url !== url) { visionCheck.url = url; visionCheck.ok = null; }
     let ok = false;
     setButtonBusy(btn, true, "Checking\u2026");
+    const ctl = new AbortController();
+    let late = false;
+    const timer = setTimeout(function () { late = true; ctl.abort(); }, VISION_ANSWER_MS);
     try {
       // /health is deliberately unauthenticated on this service (the ALB
       // health check cannot send custom headers), so it needs no secret and
@@ -6856,9 +6886,12 @@ import { createReading, readingView } from "./js/reading.js";
       // vision URL still sends none -- which keeps /health free of the
       // preflight that a custom header would otherwise force, and is the
       // whole reason this probe can answer when the real calls cannot.
-      const res = await fetch(url + "/health", { headers: tunnelHeaders(url, {}) });
+      const res = await fetch(url + "/health", { headers: tunnelHeaders(url, {}), signal: ctl.signal });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      const body = await res.json().catch(function () { return {}; });
+      const body = await res.json().catch(function (e) {
+        if (late) throw e;
+        return {};
+      });
       if (gen !== visionCheck.gen) return;         // another address was asked since
       ok = isVisionHealth(body) && !cross;
       if (!isVisionHealth(body)) {
@@ -6884,11 +6917,12 @@ import { createReading, readingView } from "./js/reading.js";
       if (gen !== visionCheck.gen) return;
       setVoicedConnStatus(statusEl, function () {
         setConnStatus(statusEl, "err", "Not reachable",
-          t("vision.unreachableDetail", {url: url, why: e.message,
+          t("vision.unreachableDetail", {url: url, why: late ? t("vision.noAnswer", {s: VISION_ANSWER_MS / 1000}) : e.message,
                                          cross: cross ? t("vision.crossNote") : ""}));
       });
       if (!silent) showToast(t("vision.unreachable"), "err");
     } finally {
+      clearTimeout(timer);
       if (gen === visionCheck.gen) {
         visionCheck.ok = ok;
         setButtonBusy(btn, false);

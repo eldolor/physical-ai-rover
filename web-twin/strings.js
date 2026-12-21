@@ -426,6 +426,7 @@
     "hint.brainCode": "The autopilot didn't accept the access code. Check it in Settings.",
     "vision.notHereLabel": "No cloud answers",
     "vision.notReadyLabel": "Not reachable",
+    "vision.noAnswer": "no answer in {s} seconds",
     "vision.cloudOnly": "Guide me and Robot view get their answers only on the cloud-hosted page: open this app at its web address, not from the robot. There is nothing to enter here.",
     "vision.noAddress": "Set the vision service's address in Settings, under Advanced, first.",
     "vision.noAddressDetail": "Type the vision service's address, then tap Connect.",

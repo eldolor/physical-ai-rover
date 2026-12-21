@@ -52,6 +52,7 @@ export function showToast(message, kind) {
     el.classList.add("leaving");
     setTimeout(function () { el.remove(); }, 220);
   }, kind === "err" || kind === "warn" ? 5200 : 3200);
+  return el;
 }
 
 // Buttons keep their label but gain a spinner and stop accepting input

@@ -482,3 +482,74 @@ def test_a_page_with_no_port_finds_its_autopilot_under_brain(phone, stack):
     page.click("#btn-wiz-connect")
     expect(page.locator("#first-run")).to_be_hidden(timeout=15000)
     p.green("brain-connection-status")
+
+
+# ---------- review of 3.398.A ----------
+
+# Holds the page's own requests to addresses that start with a prefix, for
+# `ms`, or until they are aborted (ms = null).
+SLOW = """(() => { const real = window.fetch, slow = %s;
+    window.fetch = function (url, opts) {
+        const hit = Object.keys(slow).find(p => String(url).startsWith(p)), args = arguments;
+        if (!hit) return real.apply(this, args);
+        return new Promise((ok, no) => {
+            const s = opts && opts.signal;
+            if (s) s.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')));
+            if (slow[hit] !== null) setTimeout(() => real.apply(window, args).then(ok, no), slow[hit]);
+        });
+    }; })();"""
+
+
+def test_a_slow_answer_for_an_old_address_never_wins(phone):
+    """Connect again with another address while the first is still asked: the
+    first's late answer read Connected and saved the old address."""
+    p = phone(seed=SAVED)
+    p.page.add_init_script(SLOW % _json({p.robot + "/frame": 2500}))
+    page = p.open()
+    p.settings()
+    page.fill("#cfg-server-url", "http://127.0.0.1:9")
+    page.press("#cfg-server-url", "Tab")
+    page.evaluate("() => document.getElementById('btn-connect').click()")
+    label = page.locator("#connection-status .conn-status-label")
+    expect(label).to_have_text("Not connected", timeout=2000)
+    page.wait_for_timeout(3500)                      # the old answer has landed
+    expect(label).to_have_text("Not connected")
+    assert p.saved("vp_server_url") != p.robot
+    assert page.evaluate("() => document.getElementById('btn-stop').disabled")
+
+
+def test_an_old_failure_does_not_undo_a_newer_connect(phone):
+    p = phone(seed=SAVED)
+    p.page.add_init_script(SLOW % _json({"http://127.0.0.1:9/": 2500}))
+    page = p.open()
+    page.fill("#cfg-server-url", "http://127.0.0.1:9")
+    page.click("#btn-connect")
+    page.fill("#cfg-server-url", p.robot)
+    page.fill("#cfg-server-secret", CODE)
+    page.evaluate("() => document.getElementById('btn-connect').click()")
+    p.green()
+    page.wait_for_timeout(3500)
+    assert page.evaluate(OK % "connection-status")
+    assert not page.evaluate("() => document.getElementById('btn-stop').disabled")
+
+
+def test_an_autopilot_that_answers_late_corrects_the_toast(phone):
+    p = phone(seed=SAVED)
+    p.page.add_init_script(SLOW % _json({p.guess + "/health": 6500}))
+    page = p.open()
+    p.settings()
+    stale = page.locator(".toast", has_text="autopilot did")
+    expect(stale).to_have_count(1, timeout=9000)
+    p.green("brain-connection-status")
+    expect(stale).to_have_count(0, timeout=500)
+    expect(page.locator(".toast").last).to_contain_text("robot and its autopilot")
+
+
+def test_a_vision_service_that_never_answers_is_said(phone):
+    p = phone(seed={"vp_active_tab": "home", "vp_server_url": "http://127.0.0.1:9"})
+    p.page.add_init_script("localStorage.setItem('vp_vision_url', '%s/vis');" % p.origin)
+    p.page.add_init_script(SLOW % _json({p.origin + "/vis": None}))
+    page = p.open()
+    page.click('.tab-btn[data-tab="record"]')
+    expect(page.locator("#header-conn-text")).to_have_text("Checking…")
+    expect(page.locator("#header-conn-text")).to_have_text("Not reachable", timeout=12000)
