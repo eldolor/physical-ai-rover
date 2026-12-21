@@ -21,16 +21,17 @@ rather than copying them.
 
 ### Inside the container (`service/slam/`)
 
-The container is one image, `FROM ros:humble-ros-base`, built by
-`service/slam/Dockerfile`. `service/slam/entrypoint.sh` sources three
-environments in order: `/opt/ros/$ROS_DISTRO`, then `/underlay/install` (tf2,
-tf2_ros and slam_toolbox, built from source; Humble only, and a Humble image
-without it refuses to start rather than run apt's deadlocking tf2), then
-`/ws/install`. It then `exec`s the command.
+The container is one image, `FROM ros:jazzy-ros-base` pinned by digest, built
+by `service/slam/Dockerfile` (the default since 3.385.F, 2026-12-20).
+`service/slam/entrypoint.sh` sources `/opt/ros/$ROS_DISTRO`, then
+`/underlay/install` if the image has one, then `/ws/install`. It then
+`exec`s the command.
 
-**The Jazzy image** (3.385.G, on trial until its criteria pass on the
-board): `service/slam/Dockerfile.jazzy`, `FROM ros:jazzy-ros-base` pinned by
-digest, the same packages from Jazzy's apt and no underlay. The same `src/`
+**The Humble image** is the way back: `service/slam/Dockerfile.humble`,
+`FROM ros:humble-ros-base` pinned by digest, the same packages from Humble's
+apt, and an underlay with tf2, tf2_ros and slam_toolbox built from source. A
+Humble image without the underlay refuses to start rather than run apt's
+deadlocking tf2. The same `src/`
 builds in both; the base image's `ROS_DISTRO` picks the differences at run
 time. `bridge.py` and `picar.launch.py` know `humble` and `jazzy` and refuse
 any other value, empty included; unset reads as Humble (the suite):
@@ -76,17 +77,17 @@ Jetson that read came after motion (the chain suite had begun driving, or
 a person drove the fallback through a container restart) and anchored
 SLAM's frame about 20 degrees off for the session.
 
-**Built from source** (the architecture's D10 says why source builds exist
-at all; these are today's):
+**Built from source, in the Humble image only** (the architecture's D10 says
+why source builds exist at all):
 
 | Component | Pinned at | Why | Drop it when |
 |---|---|---|---|
-| `tf2`, `tf2_ros` | 0.25.24, `GEOMETRY2_SHA` in `service/slam/Dockerfile` | An ABBA deadlock in Humble's packaged tf2 (0.25.23) froze nav2's costmap TF listeners, and the controller then "reached" every goal instantly. A debugger on the frozen process established the lock cycle, after an earlier explanation (scan stamps) was withdrawn (3.15). | apt ships 0.25.24 or later |
-| `slam_toolbox` | `SLAM_TOOLBOX_SHA` in `service/slam/Dockerfile` | The apt release lacks `restamp_tf`, so a robot at rest publishes an ever-older `map -> odom` until nav2 refuses it (3.15). | apt ships a release with `restamp_tf` |
+| `tf2`, `tf2_ros` | 0.25.24, `GEOMETRY2_SHA` in `service/slam/Dockerfile.humble` | An ABBA deadlock in Humble's packaged tf2 (0.25.23) froze nav2's costmap TF listeners, and the controller then "reached" every goal instantly. A debugger on the frozen process established the lock cycle, after an earlier explanation (scan stamps) was withdrawn (3.15). | apt ships 0.25.24 or later |
+| `slam_toolbox` | `SLAM_TOOLBOX_SHA` in `service/slam/Dockerfile.humble` | The apt release lacks `restamp_tf`, so a robot at rest publishes an ever-older `map -> odom` until nav2 refuses it (3.15). | apt ships a release with `restamp_tf` |
 
 Both conditions hold on Jazzy (3.385.G record): apt ships tf2 0.36.23,
 which carries the deadlock fix's backport (ros2/geometry2 #989), and
-slam_toolbox 2.8.5, which carries `restamp_tf` (#797). `Dockerfile.jazzy`
+slam_toolbox 2.8.5, which carries `restamp_tf` (#797). The default `Dockerfile`
 builds neither and fails its build if apt's tf2 is older than 0.36.23 or the
 installed slam_toolbox library lacks `restamp_tf`.
 
@@ -202,8 +203,8 @@ moment (3.40). Stamped with the newest `odom -> base_footprint` time instead
 taken at 1 rad/s were more than 1 deg off. With capture stamps that is 11%,
 and the effective skew falls from 21 ms to 7 ms (`evaluations/slam-340/skew_test.py`).
 A capture stamp runs a few ms ahead of the newest odom, so tf2 filters wait
-for it. That wait once deadlocked Humble's packaged tf2, and the pinned
-0.25.24 fixes it; R6's goals ran 6/6 on capture stamps. The newest odom time
+for it. That wait once deadlocked Humble's packaged tf2; Jazzy's 0.36.23 and the
+Humble image's pinned 0.25.24 carry the fix; R6's goals ran 6/6 on capture stamps. The newest odom time
 is the fallback when a scan has no `stamp_unix`, or when the two clocks
 differ by 0.5 s or more.
 
@@ -498,10 +499,10 @@ person's request still re-maps.
 | `BRIDGE_PORT` | 8090 | port | bridge | -- |
 | `BRIDGE_HOST` | `0.0.0.0` | address | bridge | 3.50.D4: the address the HTTP server binds. `127.0.0.1` under host networking on a laptop (the D3/D4 harnesses on Linux), so a run is not reachable from the LAN; the Jetson and Docker Desktop keep the default. |
 | `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | -- | image `ENV` | The architecture's D10. |
-| `BASE_IMAGE` (build arg) | `ros:humble-ros-base` | image | `service/slam/Dockerfile` | 3.189: the `FROM`. The default is the desktop's and the Jetson's build, unchanged (`tests/test_slam_dockerfile.py`). `service/slam/build-cloud.sh` overrides it with a local base that trusts the cloud session's HTTPS-only, TLS-intercepting proxy and takes ROS apt packages from the OSUOSL mirror (`packages.ros.org` is HTTP-only); the source-built tf2 and `slam_toolbox` are unchanged. |
+| `BASE_IMAGE` (build arg) | `ros:jazzy-ros-base@sha256:72ddfbf...` | image | `service/slam/Dockerfile` | 3.189: the `FROM`, the stock multi-arch index, pinned (created 2026-12-16); Jazzy since 3.385.F. The default is the desktop's and the Jetson's build. `tests/test_slam_dockerfile.py` checks the pin, that nothing is built from source, and that the cloud script's base is the same. `service/slam/build-cloud.sh` overrides it with a local base that trusts the cloud session's HTTPS-only, TLS-intercepting proxy and takes ROS apt packages from the OSUOSL mirror (`packages.ros.org` is HTTP-only). |
 | `HTTPS_PROXY` (required), `PROXY_CA`, `ROS_APT_MIRROR` | none; `/root/.ccr/agent-proxy-ca.crt`; `https://ftp.osuosl.org/pub/ros/packages.ros.org/ros2/ubuntu` | URL / path / URL | `service/slam/build-cloud.sh` | 3.189, a cloud session's image build only (the desktop and the Jetson run `docker build` and never read these). `HTTPS_PROXY` unset stops the script ("is this a cloud session?"); it is also passed as the `HTTPS_PROXY` build argument and written into the local base's apt config. `PROXY_CA` is the proxy CA copied into the base (a missing file stops the script); `ROS_APT_MIRROR` replaces `http://packages.ros.org/ros2/ubuntu` in the base's apt sources. The tag is the script's argument (default `vision-picar-ros:cloud`; a `:latest` tag is refused) |
-| `GEOMETRY2_SHA`, `SLAM_TOOLBOX_SHA` | `404b722...`, `1729c0f...` | git SHA | `service/slam/Dockerfile` | The tf2 0.25.24 ABBA deadlock fix; slam_toolbox with `restamp_tf`. |
-| `BASE_IMAGE` (build arg, Jazzy) | `ros:jazzy-ros-base@sha256:72ddfbf...` | image | `service/slam/Dockerfile.jazzy` | 3.385.G: the stock multi-arch index, pinned (created 2026-12-16); `tests/test_slam_dockerfile.py` checks the pin and that nothing is built from source. |
+| `GEOMETRY2_SHA`, `SLAM_TOOLBOX_SHA` | `404b722...`, `1729c0f...` | git SHA | `service/slam/Dockerfile.humble` | The tf2 0.25.24 ABBA deadlock fix; slam_toolbox with `restamp_tf`. |
+| `BASE_IMAGE` (build arg, Humble) | `ros:humble-ros-base@sha256:a18afd4...` | image | `service/slam/Dockerfile.humble` | The way back (3.385.F), pinned; `build-cloud.sh` does not build it. |
 | `SLAM_LIFECYCLE_TIMEOUT_S`, `SLAM_LIFECYCLE_CALL_S` | 60.0, 3.0 | s | `bridge.py` | 3.385.G, Jazzy only: the hang guard for slam_toolbox's configure and activate, and the time for one service call in it. |
 | `ROS_SILENCE_S` | 0.5 | s | `robot/server.py` | Ten missed 20 Hz posts: well past jitter, and inside the 1 s watchdog (G3). Also when a command ROS left standing is stopped (3.254). |
 | `WHEEL_LOOP_INTERVAL_S` | 0.05 | s | `robot/server.py` | 20 Hz, the rate nav2 emits at. Wall duplicate "control rate". |

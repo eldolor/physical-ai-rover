@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 set -e
-# ROS_DISTRO comes from the base image: humble (Dockerfile) or jazzy
-# (Dockerfile.jazzy, 3.385.G). Only the Humble image has a source underlay.
+# ROS_DISTRO comes from the base image: jazzy (Dockerfile) or humble
+# (Dockerfile.humble). Only the Humble image has a source underlay.
 source /opt/ros/${ROS_DISTRO:-humble}/setup.bash
 if [ -f /underlay/install/setup.bash ]; then
   source /underlay/install/setup.bash

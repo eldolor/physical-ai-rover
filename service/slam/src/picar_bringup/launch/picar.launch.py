@@ -27,7 +27,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
-# 3.385.G: Humble (service/slam/Dockerfile) or Jazzy (Dockerfile.jazzy); the
+# 3.385.G: Jazzy (service/slam/Dockerfile) or Humble (Dockerfile.humble); the
 # base image sets ROS_DISTRO. The yaml files are written for Humble and
 # _for_jazzy() rewrites the keys Jazzy renamed, so the two share one set of
 # numbers and cannot drift apart.

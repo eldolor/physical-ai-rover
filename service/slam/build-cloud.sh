@@ -6,14 +6,14 @@
 #
 #   bash service/slam/build-cloud.sh [TAG]       # default vision-picar-ros:cloud
 #
-# What it does: (1) builds a local base from ros:humble-ros-base that trusts
+# What it does: (1) builds a local base from ros:jazzy-ros-base that trusts
 # the proxy CA, sends apt through the proxy over HTTPS and takes the ROS
 # packages from the OSUOSL mirror; (2) builds service/slam/Dockerfile on it
 # with BASE_IMAGE. The CA is copied into a temporary directory and never
 # lands in the repo; the CA and the proxy URL (127.0.0.1:<port>, no
 # credentials in a cloud session) do end up inside the local-only image,
 # which must not be pushed or saved anywhere.
-# tf2 0.25.24 and the pinned slam_toolbox are still built from source.
+# Jazzy since 3.385.F; the Humble way back is not built here.
 set -euo pipefail
 
 TAG="${1:-vision-picar-ros:cloud}"
@@ -32,14 +32,14 @@ BASE="${TAG%%:*}-base:${TAG##*:}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp "$CA" "$TMP/proxy-ca.crt"
 cat > "$TMP/Dockerfile" <<DOCKER
-FROM ros:humble-ros-base@sha256:a18afd4a42ad603579d03b9012385dfeaf2e848423f0a6c41699766e7849c86c
+FROM ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
 COPY proxy-ca.crt /usr/local/share/ca-certificates/proxy-ca.crt
 RUN update-ca-certificates \\
  && printf 'Acquire::https::Proxy "%s";\\n' "$HTTPS_PROXY" > /etc/apt/apt.conf.d/99proxy \\
- && sed -i -E 's#http://(archive|security)\\.ubuntu\\.com#https://\\1.ubuntu.com#g' /etc/apt/sources.list \\
+ && sed -i -E 's#http://(archive|security)\\.ubuntu\\.com#https://\\1.ubuntu.com#g' /etc/apt/sources.list.d/ubuntu.sources \\
  && sed -i 's#http://packages.ros.org/ros2/ubuntu#$MIRROR#g' /etc/apt/sources.list.d/*.sources \\
  && grep -q '$MIRROR' /etc/apt/sources.list.d/*.sources \\
- && ! grep -q 'http://archive.ubuntu.com' /etc/apt/sources.list
+ && ! grep -rqE 'http://(archive|security)\.ubuntu\.com' /etc/apt/sources.list.d
 ENV GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
 DOCKER
 

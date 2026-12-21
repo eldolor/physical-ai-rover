@@ -56,7 +56,7 @@ section 6 are questions "for the user to decide" and so have no row: 10
 | "HARDWARE DECISION -- CLOSED 2026-09-19: the board is a JETSON, and the Hailo path is not being pursued." In `CLAUDE.md`: a Jetson Orin Nano Super; "The Hailo / Pi path is closed; do not reopen it or spend on Hailo runs." | 2026-09-19 | the user | stands | `CLAUDE.md` section 3c; the archive file above, "HARDWARE DECISION" |
 | The Jetson runs JetPack 6.2.1 on the NVMe at 15 W, "kept 2026-10-05" | 2026-10-05 | not stated | stands | `CLAUDE.md` section 3a, the Jetson row |
 | The host never sends the motor board's `T:0` (M2.8, "settled against the firmware source 2026-10-18") | 2026-10-18 | not stated | stands | `CLAUDE.md` section 3c |
-| Leaving Humble before its end of life: "the user agreed to plan it, not to start it"; not during hardware bring-up; target Q1 2027 | 2026-10-06 | the user | open | `docs/plans/PLAN-ros-alignment.md` section 6, question 12 |
+| Leaving Humble before its end of life: "the user agreed to plan it, not to start it"; not during hardware bring-up; target Q1 2027 | 2026-10-06; decided 2026-12-20: JetPack 7.2.1 with Jazzy | the user | decided | `docs/plans/PLAN-ros-alignment.md` section 6, question 12; 3.385.F |
 
 ### ROS scope
 

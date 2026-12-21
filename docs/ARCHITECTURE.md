@@ -341,7 +341,7 @@ motor board's heartbeat after that.
 
 ```mermaid
 flowchart TB
-    subgraph container["ROS 2 container (Humble)"]
+    subgraph container["ROS 2 container (Jazzy)"]
         bridge["picar_bridge<br/>HTTP in and out"]
         teleop["/cmd_vel/teleop<br/>priority 100"]
         brainv["/cmd_vel/brain<br/>priority 50"]

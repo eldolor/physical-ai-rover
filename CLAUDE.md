@@ -173,7 +173,7 @@ Phase IDs: `R*`/`3.*` = `PLAN-ros-alignment.md` (the governing plan since
 | ROS stack | URDF/TF (R3, Rover CAD geometry since 3.27); `ros2_control` + `twist_mux` (R4); `slam_toolbox` (R5); nav2 + `collision_monitor` (R6). Off by default (`ROBOT_DRIVE=ros`, `WORLD_MODE=ros`). `drive: ros` gates G1-G4 all met (G4 on the Jetson, 2026-10-05). | `service/slam/README.md`, `docs/ros/` |
 | Lidar | `robot/lidar_ld19.py` reads the D500 (LD19 protocol) in the robot server, not ROS; `sim/fake_lidar.py` fakes it on a pty (`SIM_LIDAR=fake`). Ground-truth safety holds under its real timing after two fixes. On the Jetson: 18/18. Nav smoothness on the laptop sits at its bar (3.42) | `docs/plans/PLAN-ros-alignment.md` 3.42 |
 | Motor board | `robot/hardware_robot.py` over the ESP32's JSON serial protocol (R7). `sim/fake_esp32.py` copies the Rover's firmware from source (3.25). Our GPL-3.0 firmware fork adds 0.1 mm odometers and a timestamp; compiled, not flashed (3.28-3.29). | `firmware/`, `docs/motor-board/` |
-| Jetson | JetPack 6.2.1 on the NVMe, 15 W, kept 2026-10-05. The suite, G4 and headroom all pass there (0 late wheel-loop ticks in 14,289). | 3.33-3.37, `tools/jetson/README.md` |
+| Jetson | JetPack 7.2.1 on the NVMe, 15 W, ROS on Jazzy (the user, 2026-12-20). The suite, G4 and headroom pass there; the local VLM is off (criterion 8 FAILED, accepted). | 3.385, `tools/jetson/README.md` |
 | Cloud | The twin and console are static on S3 + CloudFront. `/navigate` (Opus 5.5) and the walks API run on Lambda (`cloudformation/serverless.yaml`). The robot and brain run locally, reached through `service/tunnel/`. | `docs/cloud-vision/`, `docs/operations/` |
 | Twin | `web-twin/`: Home (Find or Survey, mission card), Drive (D-pad, map, depth strip), Record (Robot view, Guide me, Drive via brain), Settings; a STOP bar on every tab (3.132 Stage 3). | `docs/guides/FEATURES.md` |
 | Recorded walks | S3 storage, scorecard (`walk_eval`), replay under another model (`walk_replay`), corpus scoring (`perception_eval`), labelling help (`label_assist`). | `docs/recordings/` |
@@ -352,7 +352,7 @@ control/      the brain as a service; robot reachable only over HTTP
   walk_eval.py, walk_replay.py, perception_eval.py, label_assist.py, target_probe.py
   walk_store.py, recording_routes.py, admin_*, metrics_*   recorded walks and the console
 service/
-  slam/             the ROS 2 Humble container: the only place ROS exists
+  slam/             the ROS 2 Jazzy container: the only place ROS exists
   vision_analyze/   the cloud vision service (Bedrock), its own copies of vision/rooms code, its own tests
   lambda/, static/  build and sync for the serverless deployment
   local_vlm/        the local VLM tier as its own process (3.80.B)

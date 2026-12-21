@@ -38,7 +38,7 @@ whatever licence they hold for this project's code.
 | OpenCLIP, OpenAI CLIP RN50 weights | MIT |
 | PyTorch, torchvision | BSD-3-Clause |
 | Hugging Face Transformers | Apache-2.0 |
-| ROS 2 Humble, nav2, `ros2_control`, `twist_mux` | Apache-2.0 |
+| ROS 2 Jazzy (Humble as the way back), nav2, `ros2_control`, `twist_mux` | Apache-2.0 |
 | `slam_toolbox` | LGPL-2.1 |
 | py_trees | BSD-3-Clause |
 | FastAPI, Uvicorn, Pydantic, HTTPX | MIT / BSD-3-Clause |

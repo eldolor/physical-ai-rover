@@ -159,7 +159,7 @@ unless tagged):
 | Perception budget | 250 ms a frame (4 Hz) at 15 W | 3.33 criterion 3 | Confirmed by the user 2026-10-02. Measured on the board 2026-10-04: median 60.6 ms, p90 109.9 ms (GPU 44.4, CPU handling 18.6) |
 | Safety-loop headroom | 0 late ticks at 20 Hz over a 10-minute nav2 run | 3.33 criterion 6, `/health` `wheel_loop` | Safety must not depend on load. Met (3.33): 0 late in 14,289 moving ticks |
 | Free memory under full load | at least 1 GB (3.33 criterion 6); the standing floor is 0.5 GB with the local VLM killed first (the user, 2026-10-14, 3.78) | 3.33 criterion 6 | Met with 3.37: MemAvailable min 4253 MB; max 52 C, no throttling |
-| JetPack | 6.2.1 (L4T R36, Ubuntu 22.04); 6.2.2 optional via `apt upgrade`. 7.2.1 (L4T 39.2.1) under 3.385, never 7.2.2 | `tools/jetson/setup.sh` checks `R36` or `39.2.1` | Matches the Humble container; 7.2.2 ships TensorRT 11, which Edge-LLM does not support on Orin |
+| JetPack | 7.2.1 (L4T 39.2.1, Ubuntu 24.04) since 3.385.F, never 7.2.2. The way back: 6.2.1 (L4T R36, Ubuntu 22.04) | `tools/jetson/setup.sh` checks `R36` or `39.2.1` | Matches the Jazzy container; 7.2.2 ships TensorRT 11, which Edge-LLM does not support on Orin |
 | Devkit firmware | UEFI 36.0 or newer | `HARDWARE-BOM.md` 5.1 | Older cannot boot JetPack 6 |
 | Python on the board | 3.10 (JetPack 6); 3.12 (JetPack 7.2.1) | `tools/jetson/setup.sh` | NVIDIA's JetPack 6 CUDA torch exists only for cp310; 3.12 is Ubuntu 24.04's |
 | torch / torchvision | 2.8.0 / 0.23.0 from `pypi.jetson-ai-lab.io/jp6/cu126`, plus `libcusolver-12-6`. On JetPack 7.2.1: 2.12.0 / 0.27.0 from `download.pytorch.org/whl/cu132` | `tools/jetson/setup.sh` | A plain `pip install torch` gets a CPU build on aarch64; PyPI's cu126 wheels fail with "no kernel image is available" |
@@ -337,8 +337,9 @@ Jetson, MPS on a Mac), the deleted ECS stacks' files (`service/admin`,
 `brain`, `twin`), and `.claude/hooks/session-start.sh`, which keeps
 `pip install -r requirements.txt` because it installs Playwright by version
 fallback; the lock is for a reproducible install by hand or in CI.
-Base images (`python:3.12-slim`, `ros:humble-ros-base`) carry `@sha256:`,
-the multi-arch index digest the tag resolved to on 2026-12-02, read from
+Base images (`python:3.12-slim`, `ros:humble-ros-base`,
+`ros:jazzy-ros-base`) carry `@sha256:`, the multi-arch index digest the tag
+resolved to on 2026-12-02 (Jazzy's: created 2026-12-16), read from
 the Docker Hub registry API (`HEAD /v2/library/<name>/manifests/<tag>` with
 the index Accept types, header `Docker-Content-Digest`). To move one,
 repeat that read and edit every `FROM` and `ARG BASE_IMAGE=` that names it.

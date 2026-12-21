@@ -103,8 +103,8 @@ from picar_bridge import (brain_view, convert, keepout, mapstore, mapversion, re
                           slam_process)
 from picar_bridge.keepalive import KeepAliveClient
 
-# 3.385.G: the container runs Humble (service/slam/Dockerfile) or Jazzy
-# (Dockerfile.jazzy); ROS_DISTRO comes from the base image. On Jazzy,
+# 3.385.G: the container runs Jazzy (service/slam/Dockerfile) or Humble
+# (Dockerfile.humble); ROS_DISTRO comes from the base image. On Jazzy,
 # diff_drive_controller takes only TwistStamped, so twist_mux, nav2 and
 # collision_monitor run stamped end to end (picar.launch.py), and
 # slam_toolbox is a lifecycle node the bridge configures and activates.

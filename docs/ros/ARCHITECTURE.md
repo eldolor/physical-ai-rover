@@ -270,24 +270,27 @@ banned outright, because they are how the wall becomes "a thin copy of ROS".
 
 **Trade-off.** New capability on the wall costs a deliberate budget change.
 
-### D10. One container, ROS 2 Humble, Cyclone DDS
+### D10. One container, ROS 2 Jazzy, Cyclone DDS
 
-**Humble.** The car's JetPack 6 is Ubuntu 22.04, Humble's platform. Jazzy
-would have meant JetPack 7.
+**Jazzy** (the user, 2026-12-20; 3.385.F). The car's JetPack 7 is Ubuntu
+24.04, Jazzy's platform. Jazzy's packages carry the two fixes Humble needed
+source builds for, and Humble's end of life is May 2027. It ran Humble on
+JetPack 6 until then, and the Humble image stays buildable as the way back.
 
 **One container.** All the nodes run in one container, so the middleware's
 discovery stays inside it. Nothing multicasts across Docker's network.
 
-**Cyclone DDS over the default Fast DDS.** Nav2 recommends it for Humble. It
-replaced Fast DDS during R6's freezes.
+**Cyclone DDS over the default Fast DDS.** It replaced Fast DDS during R6's
+freezes, on Humble. Jazzy keeps it, because it is what Jazzy was proved on.
 
 **Distro defects are fixed by building from source, not by working around
 them.** Where the distro's packaged release has a defect that breaks the
-stack, the fixed upstream source is built into the image. Which components,
+stack, the fixed upstream source is built into the image. Jazzy needs none
+today; the Humble image does. Which components,
 at which versions, and why, are in the
 [engineering spec](../engineering/ros/ENGINEERING.md) (3.15).
 
-**Trade-off.** Image builds are long, and each source build is temporary: it
+**Trade-off.** A source build makes the image build long, and is temporary: it
 is dropped when the distro's packages catch up.
 
 ### D11. ROS tools see the brain through a read-only window
