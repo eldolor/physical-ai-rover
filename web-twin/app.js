@@ -2974,6 +2974,11 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.398: a reconnect the page makes itself goes where the last Connect
     // went, never to an address half typed in the field.
     const retry = !!(opts && opts.retry && state.serverUrl);
+    // 3.399.B: robotHeard()'s own try for a robot that was off. It never
+    // puts vaguer words over what the last Connect said: no "Reconnecting",
+    // and a try nothing answered leaves the status as it was. One the robot
+    // answered says what it said, as any connect does.
+    const auto = !!(opts && opts.auto);
     if (!retry) {
       tidyAddress("robot");
       dropMovedCode("robot");
@@ -3035,7 +3040,7 @@ import { createReading, readingView } from "./js/reading.js";
     state.connecting = true;
     state.robotRefused = false;          // 3.399.B: the last code's refusal is not this one's
     setButtonBusy(btn, true, "Connecting\u2026");
-    setConnStatus(statusEl, "busy", silent ? "Reconnecting\u2026" : "Connecting\u2026", url);
+    if (!auto) setConnStatus(statusEl, "busy", silent ? "Reconnecting\u2026" : "Connecting\u2026", url);
     renderHeaderConnStatus();
     renderStartState();                  // 3.399.B: "Connecting..." on the card
     try {
@@ -3063,7 +3068,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.robotRefused = e.status === 401;    // 3.399.B: the card says which
       setControlsEnabled(false);
       const failure = connectFailure(url, e, silent);
-      setVoicedConnStatus(statusEl, function () {
+      if (!(auto && !e.status)) setVoicedConnStatus(statusEl, function () {
         const f = connectFailure(url, e, silent);
         setConnStatus(statusEl, f.state, f.label, f.detail);
       });
@@ -4208,7 +4213,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (!state.connected && !state.connecting && !state.robotRefused
           && Date.now() - robotRetryAt >= ROBOT_RETRY_MS) {
         robotRetryAt = Date.now();
-        connect({ silent: true, retry: true });
+        connect({ silent: true, retry: true, auto: true });
       }
       return;
     }

@@ -15,6 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 APP, CSS, STR = "web-twin/app.js", "web-twin/twin.css", "web-twin/strings.js"
 T = "tests/test_ui_twin_status_3399.py"
 LS = "tests/test_ui_last_seen.py"
+UI = "tests/test_ui.py"
 MUTANTS = {
     # ---- criterion 1: the card agrees with Start ----
     "card-ignores-the-block": (APP, "const block = state.brainMissionRunning ? null : startBlock();",
@@ -73,6 +74,11 @@ MUTANTS = {
                                      "", T, "says_connecting"),
     "r6-switch-it-back-on": (STR, "To search again, restart the Rover; this page reconnects by itself.",
                              "Switch the Rover back on to search again; this page reconnects by itself.", T, "shut_down"),
+    # ---- the whole UI set's one failure ----
+    "r7-auto-try-overwrites-connects-words": (APP, "if (!(auto && !e.status)) setVoicedConnStatus(",
+                                              "setVoicedConnStatus(", UI, "network_advice"),
+    "r7-auto-try-says-reconnecting": (APP, 'if (!auto) setConnStatus(statusEl, "busy"', 'setConnStatus(statusEl, "busy"',
+                                      UI, "network_advice"),
 }
 
 

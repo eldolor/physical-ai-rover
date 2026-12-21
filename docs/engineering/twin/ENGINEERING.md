@@ -55,7 +55,9 @@ on; Go check's button and handler read `startBlocked()` too; a Start waiting
 out a person's hold is never turned off by it, and `.is-waiting` keeps its
 busy button tappable. `robotHeard(true)` connects a robot that is not
 connected (off at load), not over a Connect in flight nor a refused code, at
-most every `ROBOT_RETRY_MS`) · the mission
+most every `ROBOT_RETRY_MS`, as `connect({auto})`: it writes no
+"Reconnecting", and a try nothing answered leaves the last Connect's words; one
+the robot answered says what it said) · the mission
 card (`missionCardText()`; its words in `#mission-card-text`, its one fix
 `#btn-card-fix`) · what the last mission saw
 (3.162; `renderMissionCard()` follows it, before P2) · P2 tier readouts · M5 health line · brain liveness · the STOP bar
