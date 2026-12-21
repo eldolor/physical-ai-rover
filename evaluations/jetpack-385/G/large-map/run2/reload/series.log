@@ -1,0 +1,8 @@
+== series 2026-12-20T21:04:34-06:00 rev b673f8f52 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house complex_house firmware fork runs 5: /home/picar/bench-385LM/large_map_live.py reload
+run 1 21:04:50 3 s rc=0: {"t_s": 2.3, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 2.98, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}
+run 2 21:05:07 2 s rc=0: {"t_s": 2.3, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 3.12, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}
+run 3 21:05:25 3 s rc=0: {"t_s": 2.3, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 3.09, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}
+run 4 21:05:42 3 s rc=0: {"t_s": 2.3, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 3.12, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}
+run 5 21:05:59 3 s rc=0: {"t_s": 2.5, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 3.11, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}
+== series end 2026-12-20T21:05:59-06:00
+== torn down 21:06:05; desktop active; stack active ngrok active vlm inactive

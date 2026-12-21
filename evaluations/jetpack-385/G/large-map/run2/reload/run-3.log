@@ -1,0 +1,4 @@
+{"t_s": 0.0, "state": "checking", "mode": null, "reload": "checking"}
+{"t_s": 1.4, "state": "checking", "mode": "localisation", "reload": "checking"}
+{"t_s": 2.3, "state": "ready", "mode": "localisation", "reload": "matched"}
+{"t_s": 2.3, "phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-a0e72f81", "version": 1, "took_s": 3.09, "agreement": 1.0, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}}

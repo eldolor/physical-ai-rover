@@ -314,6 +314,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-20, `slam_toolbox` on a large map, Jazzy, JetPack 7.2.1, `b673f8f52` (3.385.G; run 1 VOID, run 2 VALID; MET)
+
+`~/bench-385EG2/repo` at `b673f8f52`, image `vision-picar-ros:plan-3.385-jazzy`, `complex_house`, fork firmware, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found. Run 1, 19:45 to 19:59 CST: VOID, one 843 s mission saved a 28.6 MB `graph.posegraph` against the 76 MB it takes to count, so no reload ran; 0 late ticks of 12,717, MemAvailable at least 5,685 MB. Run 2, 20:05 to 21:06 CST: one 3,526 s mission, 385 m, `graph.posegraph` 103.6 MB; 5 of 5 reloads `matched`, 2.98 to 3.12 s each, configure to activate 1.9 to 2.0 s, dock error 0.0 m (standing on the dock, no odometry drift), 0 late ticks of 54,512 in the mission (the reloads do not move), MemAvailable at least 5,644 MB, 0 OOM kills. No Humble run beside it. Records: `evaluations/jetpack-385/G/large-map/`; the maps stay on the board.
+
 ### 2026-12-20, the second joint board suite on the Jazzy image, JetPack 7.2.1, `b673f8f52` (3.385.E criterion 9 and 3.385.G; VALID; MET)
 
 A fresh bundle checkout of `b673f8f52` at `~/bench-385EG2/repo` with `origin/dev` and a local git identity set (the board's `.venv`, weights and bench walks linked in; `~/vision-picar` untouched), `PICAR_ROS_IMAGE=vision-picar-ros:plan-3.385-jazzy` (one container start in the run, from that tag), the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found, 09:04 to 14:53 CST. Serial `pytest tests/ -q -rs`: 10,662 passed, 0 failed, 0 errors, 189 skipped (every one named), 5 xfailed in 20,927 s (first joint run, `c0128cea1`: 10,563 passed, 13 failed, 188 skipped in 20,752 s). The desktop restarted twice during the run; the board did not. Records: `evaluations/jetpack-385/EG/suite2/`, the plan's "The second joint board suite on the Jazzy image: result".

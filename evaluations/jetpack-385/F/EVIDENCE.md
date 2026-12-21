@@ -54,16 +54,15 @@ The cutoff is 2027-01-15, and the replacement Rover is due late January 2027.
 * The push gate's two gaps: no UI tests, and nothing run serially or on the board.
 * Pinning Playwright.
 * The bridge's `monitor_slows` tally: count the monitor's own state.
-* `slam_toolbox` bring-up on a large map.
+* `slam_toolbox` bring-up on a large map. (Measured after the verdict, on
+  December 20: met, 5 of 5 reloads of a 103.6 MB map, about 2 s each.)
 * `test_covered_floor`'s 1 ms bar for 3.248.
 * The tests that leak state.
 * Board cleanup after F (`~/bench-385*`, the D engines, the Jazzy image), asked first.
 
-## The services installer turns the local VLM back on
+## The services installer and the local VLM
 
-Read on December 20, 2026: `tools/jetson/install_services.sh` enables and
-restarts `picar-local-vlm` whenever `~/.vision-picar-local-vlm.env` exists, and
-that file is on the board. The unit is disabled there, because the user
-accepted 7.2.1 with the local VLM off (criterion 8). So a plain re-run of the
-installer undoes that. Until it is fixed, disable the unit again after any
-install.
+Until December 20, 2026, a plain re-run of `tools/jetson/install_services.sh`
+turned `picar-local-vlm` back on, because its env file is still on the board.
+Fixed the same day: the installer leaves the unit as found, and only
+`PICAR_LOCAL_VLM=1` enables and starts it.
