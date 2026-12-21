@@ -19,7 +19,7 @@ pytest.importorskip("playwright")
 from playwright import sync_api  # noqa: E402
 
 from tests.test_ui import _json, browser, private_twin_server  # noqa: F401,E402
-from tests.test_ui_dpad_hold import _moving, _until_moving, _until_zero  # noqa: E402
+from tests.test_ui_dpad_hold import _moving, _posts, _record, _until_moving, _until_zero  # noqa: E402
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
 
 expect = sync_api.expect
@@ -526,6 +526,77 @@ def test_a_layout_change_mid_hold_is_no_new_command(drive, size, change):
     assert page.evaluate(BOX, PAD) == settled
 
 
+# ---- 20, 21: what ends a hold ----
+
+# A finger on LEFT. A mouse gets a pointerleave when the button moves away from
+# under it, which ends the hold by itself; a finger lying still does not.
+FINGER = """types => types.forEach(type => document.getElementById('btn-left').dispatchEvent(new PointerEvent(type,
+    {pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, detail: type === 'click' ? 1 : 0,
+     bubbles: true, cancelable: true})))"""
+
+
+@pytest.mark.parametrize("control", ["pad", "buttons"])
+@pytest.mark.parametrize("quick", [False, True])
+def test_turning_the_phone_ends_the_hold(drive, control, quick):
+    page, _, url = drive((430, 932), engineer=control == "buttons", control=control)
+    _record(page)
+
+    def press():
+        if control == "pad":
+            _hold_left(page)
+            return
+        page.evaluate(FINGER, ["pointerdown"])
+    press()
+    if not quick:                          # quick: turned before the press has driven
+        page.wait_for_timeout(700)         # its posts pass through this test's own route
+        assert _until_moving(url)
+    page.set_viewport_size({"width": 932, "height": 430})
+    assert _until_zero(url, time.monotonic(), page=page) < 1.5
+    page.wait_for_timeout(300)
+    posts = _posts(page)
+    if posts:
+        assert posts[-1]["route"] == "/wheels" and not any(posts[-1]["body"].values()), posts[-1]
+    # The finger is still down, moves, and is lifted: nothing more is sent.
+    x, y = page.evaluate("() => [innerWidth / 2, innerHeight / 2]")
+    page.mouse.move(x, y, steps=4)
+    page.wait_for_timeout(600)
+    if control == "pad":
+        page.mouse.up()
+    else:
+        page.evaluate(FINGER, ["pointerup", "click"])
+    page.wait_for_timeout(300)
+    assert len(_posts(page)) == len(posts), _posts(page)[len(posts):]
+    page.evaluate("() => window.scrollTo(0, 0)")
+    press()
+    page.wait_for_timeout(700)
+    assert _until_moving(url), "a new press does not drive"
+    if control == "buttons":
+        page.evaluate(FINGER, ["pointerup"])
+
+
+@pytest.mark.parametrize("to", ["same", "another"])
+@pytest.mark.parametrize("wheels", [500, None])
+def test_only_another_address_ends_a_hold_when_the_wheels_do_not_answer(drive, to, wheels):
+    page, robot, url = drive()
+    other = url.replace("127.0.0.1", "localhost")
+    page.route(other + "/wheels", robot._wheels)
+    _hold_left(page)
+    assert _until_moving(url)
+    robot.wheels = wheels
+    page.evaluate("""u => { document.getElementById('cfg-server-url').value = u;
+        document.getElementById('btn-connect').click(); }""", url if to == "same" else other)
+    page.wait_for_timeout(4500)
+    held = "holding" in page.get_attribute(PAD, "class")
+    assert held == (to == "same")
+    if to == "same":
+        assert _moving(url) and page.locator(PAD).is_visible()
+        # Lost, it ends.
+        page.route(url + "/frame*", lambda r: r.abort())
+        page.evaluate("() => document.getElementById('btn-connect').click()")
+        page.wait_for_function("() => !document.getElementById('joystick').classList.contains('holding')", timeout=5000)
+    assert _until_zero(url, time.monotonic(), page=page) < 1.5
+
+
 # ---- 13-16: the reads behind the view ----
 
 # window.__net.late[path] = ms: asked at once, answered that much later.
@@ -617,6 +688,29 @@ def test_an_older_frame_never_draws_over_a_newer_one(drive):
     assert page.evaluate(shot) == turned, "the older picture came back"
 
 
+def test_a_late_frame_is_not_a_second_sighting(drive):
+    page, _, url = drive(engineer=True, control="buttons")
+
+    def with_a_mug(route):
+        with contextlib.suppress(sync_api.Error):
+            r = route.fetch()
+            route.fulfill(response=r, body=json.dumps({**r.json(), "objects_visible": ["mug"]}))
+    page.route(url + "/frame", with_a_mug)
+    page.evaluate(NET)
+    seen = "async () => (await import('./js/state.js')).state.sightings.length"
+    before = page.evaluate(seen)
+    page.evaluate(LATE, ["/frame", 2000])
+    page.evaluate("() => document.getElementById('btn-connect').click()")        # its frame comes last
+    page.evaluate(LATE, ["/frame", 0])
+    page.click("#btn-left")
+    page.wait_for_function("() => window.__net.asked['/frame'] === 2 && window.__net.out['/frame'] === 1")
+    page.wait_for_function("() => window.__net.out['/frame'] === 0")
+    page.wait_for_timeout(300)
+    assert page.evaluate(seen) - before == 1
+    # The connect that got it still connects.
+    assert page.evaluate("() => document.getElementById('connection-status').classList.contains('is-ok')")
+
+
 def test_another_robots_late_pose_is_not_drawn(drive):
     page, _, url = drive(engineer=True, control="buttons")
     other = url.replace("127.0.0.1", "localhost")
@@ -659,7 +753,7 @@ def test_the_inset_goes_when_the_robot_does(drive):
 
 def test_a_pose_with_no_heading_draws_no_arrow(drive):
     page, robot, _ = drive(engineer=True, control="buttons")
-    shot = "() => document.getElementById('map-inset').toDataURL()"
+    shot = "() => ['map-inset', 'world-map'].map(id => document.getElementById(id).toDataURL())"
     shots = {}
     for heading in (0.0, 90.0, None, "missing"):
         robot.pose = {"heading_deg": heading}
@@ -668,4 +762,18 @@ def test_a_pose_with_no_heading_draws_no_arrow(drive):
         assert page.locator("#map-inset").is_visible()
         shots[heading] = page.evaluate(shot)
     assert shots[None] == shots["missing"]
-    assert shots[None] not in (shots[0.0], shots[90.0]), "no heading was drawn as one"
+    for i, where in enumerate(("the inset", "the map")):
+        assert shots[None][i] not in (shots[0.0][i], shots[90.0][i]), "no heading was drawn as one on " + where
+
+
+@pytest.mark.parametrize("odometry", [{"usable": True, "distance_m": 1.5}, {"usable": True, "distance_m": 1.5, "heading_deg": None},
+                                      {"usable": True, "heading_deg": 90.0}])
+def test_the_odometry_line_never_says_nan(drive, odometry):
+    page, _, url = drive(engineer=True, control="buttons")
+    page.route(url + "/odometry", lambda r: r.fulfill(
+        status=200, content_type="application/json", body=_json(odometry)))
+    page.click("#btn-look-center")
+    line = page.locator("#odometry-readout")
+    expect(line).to_contain_text("not reported", timeout=5000)
+    said = line.inner_text()
+    assert "NaN" not in said and "undefined" not in said, said

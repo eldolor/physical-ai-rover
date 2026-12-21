@@ -350,7 +350,7 @@ import { createReading, readingView } from "./js/reading.js";
       renderPanBadge(null);
       throw e;
     }
-    if (late()) return state.lastFrame;
+    if (late()) return null;           // nothing new to record; render(null) redraws the newest
     frameShown = n;
     // No facing / free-cells / doorway / position any more: the server
     // stopped sending them with the cell layer (PLAN-ros-alignment.md). The
@@ -477,9 +477,9 @@ import { createReading, readingView } from "./js/reading.js";
         + " \u2014 pacing falls back to frame count</span>";
       return;
     }
-    el.innerHTML = "odometry: <strong>" + o.distance_m.toFixed(2)
-      + "m</strong> travelled \u00b7 heading " + Math.round(o.heading_deg)
-      + "\u00b0 <span class=\"src\">(path length, not displacement)</span>";
+    el.innerHTML = "odometry: <strong>" + (Number.isFinite(o.distance_m) ? o.distance_m.toFixed(2) + "m" : "distance not reported")
+      + "</strong> travelled \u00b7 heading " + (Number.isFinite(o.heading_deg) ? Math.round(o.heading_deg) + "\u00b0" : "not reported")
+      + " <span class=\"src\">(path length, not displacement)</span>";
   }
 
   // Range zones ramp from alert (close) to safe (far), so the strip reads
@@ -1822,12 +1822,14 @@ import { createReading, readingView } from "./js/reading.js";
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(rad);
     ctx.beginPath();
-    ctx.moveTo(r, 0);
-    ctx.lineTo(-r * 0.7, r * 0.6);
-    ctx.lineTo(-r * 0.7, -r * 0.6);
-    ctx.closePath();
+    if (Number.isFinite(pose.heading_deg)) {
+      ctx.rotate(rad);
+      ctx.moveTo(r, 0);
+      ctx.lineTo(-r * 0.7, r * 0.6);
+      ctx.lineTo(-r * 0.7, -r * 0.6);
+      ctx.closePath();
+    } else ctx.arc(0, 0, r * 0.7, 0, 2 * Math.PI);      // no heading: a dot, no arrow
     var css = getComputedStyle(document.documentElement);
     if (style === "ghost") {
       ctx.lineWidth = Math.max(1.5, scale * 0.15);
@@ -1929,6 +1931,7 @@ import { createReading, readingView } from "./js/reading.js";
   }
 
   function recordObservation(frame) {
+    if (!frame) return;                // a late answer (fetchFrame())
     if (frame.room !== "unknown") {
       state.searchedRooms.add(frame.room);
     }
@@ -2273,8 +2276,20 @@ import { createReading, readingView } from "./js/reading.js";
     hold.refresh = setInterval(function () { holdPost(gen, body); }, HOLD_REFRESH_MS);
   }
 
+  // 3.398.B: a phone turned under a press moves the controls and the finger's
+  // own place at once, so what is under it is no longer what was pressed. It
+  // ends as a release does, and driving needs a new press.
+  const UPRIGHT = window.matchMedia("(orientation: portrait)");
+  function phoneUpright() { return UPRIGHT.matches; }
+  function phoneTurned() {
+    if (!hold.action || hold.action in CAMERA_HOLD) return;
+    if (hold.action !== JOYSTICK) hold.swallowBtn = hold.btn;     // its click is no tap either
+    holdEnd("turned");
+  }
+  UPRIGHT.addEventListener("change", phoneTurned);
+
   // Ends a press, held or not. `why`: release, cancel, leave, hidden, blur,
-  // pagehide, stop, refused, failed, replaced, disconnected.
+  // pagehide, turned, stop, refused, failed, replaced, disconnected.
   function holdEnd(why) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
@@ -2464,6 +2479,7 @@ import { createReading, readingView } from "./js/reading.js";
     geometry: null,                   // { r, track } from the robot's GET /wheels
     enabled: false, lastPostAt: 0, moveTimer: null,
     idle: true,                       // in the deadzone: posts nothing
+    geometryFor: null,                // the robot `geometry` is of
     pin: null,                        // where the pad was pressed, until release (3.398.B)
     standIn: null, standInFor: null,  // 3.398.B: why the buttons stand in, and at which robot
     askedAt: -Infinity,
@@ -2517,7 +2533,7 @@ import { createReading, readingView } from "./js/reading.js";
   function pinPad() {
     const pad = joy.el.getBoundingClientRect();
     const top = document.getElementById("drive-controls").getBoundingClientRect().top;
-    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W };
+    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W, upright: phoneUpright() };
   }
   function padMoved() {
     const pad = joy.el.getBoundingClientRect();
@@ -2560,6 +2576,7 @@ import { createReading, readingView } from "./js/reading.js";
   }
 
   function joyMove(e) {
+    if (joy.pin && joy.pin.upright !== phoneUpright()) { phoneTurned(); return; }
     keepPadStill();                   // before it is measured: the observer runs once a frame
     const rect = joy.el.getBoundingClientRect();
     const radius = rect.width / 2;
@@ -2644,7 +2661,12 @@ import { createReading, readingView } from "./js/reading.js";
       if (!said.hidden && !joy.standIn) said.textContent = t("joystick.asking");     // not "Connect to the robot" any more
       const g = await holdGeometry();
       if (url !== state.serverUrl || !state.connected) return;     // reconnected while it was read
+      // 3.398: read again while the pad is held (a reconnect to the same robot)
+      // and not answered: the last good geometry holds until the release.
+      if (!g && !hold.geometryAnswered && joy.geometryFor === url && hold.action === JOYSTICK
+          && !holdRefusedHere()) return;
       joy.geometry = g;
+      joy.geometryFor = g ? url : null;
       if (holdRefusedHere()) why = "joystick.rosDrive";
       else if (!g) why = hold.geometryAnswered ? "joystick.noWheels" : "joystick.noAnswer";
       joy.standIn = why;

@@ -751,7 +751,7 @@ finished map at mission start; N1's discovered map replaced it.)
   the tab bar on a phone, upright or on its side. The view takes the height
   the controls leave; a battery or tilt banner shrinks it, or folds it away on a
   small phone. The control and STOP do not move when a banner or the page's STOP
-  bar comes up. On its side, the control stays at the right while the rest
+  bar comes up. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
   scrolls. The picture and
   the map follow a held drive. The look, tilt and turn buttons, the log and
   the full map are below.
@@ -1258,6 +1258,7 @@ any mission.
     deployed page, which CloudFront serves, has no marker: type the tunnel or
     tailnet address (`https://<domain>`). An address typed with no `http://`
     gets one.
+  - A public or tailnet address typed with no scheme is taken as `https://`.
   - The autopilot's address is guessed from the robot's: the same host's
     `:8001`, or `/brain` when the robot's address has no port (the tunnel,
     the tailnet). Its code is the robot's.
