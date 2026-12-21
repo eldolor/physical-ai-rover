@@ -64,6 +64,37 @@ OPEN_SCAN = {"usable": True, "angle_min_deg": -180.0, "angle_increment_deg": 1.0
              "ranges_m": [math.inf] * 360}
 
 
+class SeqMatcher:
+    """Pairs frames of several streams by sequence number. A set is handed out
+    once every stream holds that number; a number older than the one handed
+    out, or pushed out of a full buffer, is dropped and counted (`dropped`):
+    a confidence map fitted on a depth frame one frame off is worse than none."""
+
+    MAX_PENDING = 16
+
+    def __init__(self, names):
+        self.names = tuple(names)
+        self._buf = {}                 # seq -> {name: frame}
+        self.dropped = 0               # sequence numbers abandoned without all partners
+
+    def push(self, name, seq, frame):
+        self._buf.setdefault(seq, {})[name] = frame
+        while len(self._buf) > self.MAX_PENDING:
+            self._buf.pop(min(self._buf))
+            self.dropped += 1
+
+    def pop(self):
+        done = sorted(q for q, f in self._buf.items() if len(f) == len(self.names))
+        if not done:
+            return None
+        seq = done[0]
+        for old in [q for q in self._buf if q < seq]:     # older, still incomplete: gone
+            del self._buf[old]
+            self.dropped += 1
+        got = self._buf.pop(seq)
+        return tuple(got[n] for n in self.names)
+
+
 class _MonoSource:
     """OakdSource's depth pipeline plus the right mono camera's frames, for
     exposure and ISO (`--exposure`, `--still`) and a preset choice. Not yet
@@ -111,32 +142,32 @@ class _MonoSource:
         self._qc = self._device.getOutputQueue("conf", maxSize=4, blocking=True)
         self.last_right = None
         self.confidence = []          # per frame, saved beside the depth (`--save`)
+        self._match = SeqMatcher(("depth", "right", "conf"))
 
     def intrinsics(self):
         return self._intr
 
-    @staticmethod
-    def _wait(q, timeout_s: float = 1.0):
-        end = time.monotonic() + timeout_s
-        while time.monotonic() < end:
-            f = q.tryGet()
-            if f is not None:
-                return f
-            time.sleep(0.002)
-        return None
-
     def read(self):
-        d = self._qd.tryGet()           # a stall returns None, so run()'s 5 s guard can fire
-        if d is None:
+        """One depth frame with its right-mono and confidence partners, matched
+        by sequence number, never by arrival order. None until a full set
+        exists, so run()'s 5 s guard can fire on a stall."""
+        for name, q in (("depth", self._qd), ("right", self._qr), ("conf", self._qc)):
+            f = q.tryGet()
+            while f is not None:
+                self._match.push(name, f.getSequenceNum(), f)
+                f = q.tryGet()
+        got = self._match.pop()
+        if got is None:
             return None
-        r = self._wait(self._qr)
-        c = self._wait(self._qc)
-        if r is None or c is None:
-            return None
+        d, r, c = got
         self.last_right = r
         self.confidence.append(c.getFrame().copy())
         return d.getFrame(), {"exposure_us": r.getExposureTime().total_seconds() * 1e6,
                               "iso": r.getSensitivity()}
+
+    @property
+    def unmatched_dropped(self) -> int:
+        return self._match.dropped
 
     def close(self):
         self._device.close()
@@ -437,6 +468,9 @@ def run(a, make_source=_make_source, make_lights=open_lights,
             summary["by_lights"] = arms
         if a.sock_cm is not None:
             summary["sock_marked_share"] = round(sum(r["sock_marked"] for r in rows) / len(rows), 3)
+        dropped = getattr(src, "unmatched_dropped", None)
+        if dropped is not None:
+            summary["unmatched_frames_dropped"] = dropped
         out(json.dumps(summary))
         return summary
     finally:

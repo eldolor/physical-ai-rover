@@ -443,20 +443,79 @@ def test_http_close_flushes_before_dropping_the_queue():
     assert [c[0] for c in h._h.method_calls] == ["flush", "close"]
 
 
-def test_mono_read_returns_none_on_a_stall_so_the_guard_can_fire():
+class _Q:
+    """A depthai output queue's tryGet over a scripted list of frames."""
+
+    def __init__(self, seqs, tag):
+        self.items = [_F(q, tag) for q in seqs]
+
+    def tryGet(self):
+        return self.items.pop(0) if self.items else None
+
+
+class _F:
+    def __init__(self, seq, tag):
+        self.seq, self.tag = seq, tag
+
+    def getSequenceNum(self):
+        return self.seq
+
+    def getFrame(self):
+        return np.full((4, 4), self.seq, np.uint16)
+
+    def getExposureTime(self):
+        return types.SimpleNamespace(total_seconds=lambda: 0.008)
+
+    def getSensitivity(self):
+        return 400
+
+
+def _mono(depth, right, conf):
     dai = _fake_dai()
     with mock.patch.dict(sys.modules, {"depthai": dai}):
         src = nb._MonoSource("high_density")
-    src._qd, src._qr, src._qc = (mock.MagicMock() for _ in range(3))
-    src._qd.tryGet.return_value = None
-    assert src.read() is None
-    src._qd.tryGet.return_value = mock.MagicMock()
-    src._qr.tryGet.return_value = None
-    clock = [0.0]
-    fake_time = types.SimpleNamespace(monotonic=lambda: clock[0],
-                                      sleep=lambda s: clock.__setitem__(0, clock[0] + 0.5))
-    with mock.patch.object(nb, "time", fake_time):
-        assert src.read() is None
+    src._qd, src._qr, src._qc = _Q(depth, "d"), _Q(right, "r"), _Q(conf, "c")
+    return src
+
+
+def test_mono_read_returns_none_on_a_stall_so_the_guard_can_fire():
+    assert _mono([], [], []).read() is None
+    assert _mono([1], [1], []).read() is None            # a partner missing: not a set
+
+
+def test_frames_are_matched_by_sequence_number_not_arrival_order():
+    # right is one frame ahead, conf one behind: arrival order would pair 1 with 2 with 0
+    src = _mono(depth=[1, 2, 3], right=[0, 1, 2, 3], conf=[1, 2, 3])
+    got = [src.read() for _ in range(3)]
+    assert all(g is not None for g in got)
+    assert [int(g[0][0, 0]) for g in got] == [1, 2, 3]
+    assert [int(c[0, 0]) for c in src.confidence] == [1, 2, 3]       # each conf is its depth's
+    assert src.last_right.seq == 3
+    assert src.unmatched_dropped == 1                    # right 0 never had partners
+
+
+def test_a_frame_missing_a_partner_is_dropped_and_counted():
+    src = _mono(depth=[1, 2, 3], right=[1, 3], conf=[1, 2, 3])        # right 2 never came
+    seen = [src.read() for _ in range(3)]
+    assert [int(g[0][0, 0]) for g in seen if g is not None] == [1, 3]
+    assert [int(c[0, 0]) for c in src.confidence] == [1, 3]
+    assert src.unmatched_dropped == 1
+
+
+def test_matcher_buffer_is_capped():
+    m = nb.SeqMatcher(("a", "b"))
+    for q in range(nb.SeqMatcher.MAX_PENDING + 5):
+        m.push("a", q, object())
+    assert m.dropped == 5 and m.pop() is None
+
+
+def test_summary_reports_the_dropped_count():
+    src = FakeSource(open_floor(3))
+    src.unmatched_dropped = 7
+    s, lines, _ = run(["--open-floor", "--frames", "3"], source=src)
+    assert s["unmatched_frames_dropped"] == 7 and json.loads(lines[-1])["unmatched_frames_dropped"] == 7
+    s2, _, _ = run(["--open-floor", "--frames", "3"], open_floor(3))
+    assert "unmatched_frames_dropped" not in s2
 
 
 def test_rows_are_flushed_by_default(capsys):
