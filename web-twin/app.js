@@ -3112,7 +3112,8 @@ import { createReading, readingView } from "./js/reading.js";
   // Read through URL, which is how fetch() will: "134744072" is 8.8.8.8.
   function isNearbyHost(v) {
     let host;
-    try { host = new URL("http://" + v).hostname; } catch (e) { return false; }
+    const parsed = "http://" + v;      // only read, never fetched
+    try { host = new URL(parsed).hostname; } catch (e) { return false; }
     if (host[0] === "[") return /^\[(::1\]|f[cd]|fe[89ab])/.test(host);
     const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
     if (!ip) return host.indexOf(".") < 0 || /\.(local|localhost)$/.test(host);
