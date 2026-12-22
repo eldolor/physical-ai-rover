@@ -931,6 +931,8 @@ class _BandHold:
                                 if abs(pose[0] - w0) <= BAND_HOLD_CM}
             out = set()
             for c in self._recent:
+                if not 0 <= c < len(zones):
+                    continue                 # a band with fewer columns now
                 for n in (c - 1, c, c + 1):
                     z = zones[n] if 0 <= n < len(zones) else None
                     if isinstance(z, dict) and z.get("status") == ZONE_UNUSABLE:
@@ -964,13 +966,17 @@ class _BandHold:
         # names the pose it was taken at, never this one, so it is never
         # recorded again. Its answer stands for BAND_HOLD_STALE_CM of travel
         # (a camera slower than the vets), then everything held is void.
+        # Nor after a void: the image keeps its pose until the band changes.
         image = tuple((z.get("status"), z.get("distance_cm")) if isinstance(z, dict) else None
                       for z in zones)
-        if self._image is not None and self._image[0] == image and self._frames:
-            if abs(w - self._image[1]) > BAND_HOLD_STALE_CM:
+        if self._image is not None and self._image[0] == image:
+            moved = abs(w - self._image[1])
+            if moved > BAND_HOLD_STALE_CM and self._frames:
                 self._void("stale_grid")
                 return frozenset()
-            if abs(w - self._image[1]) >= BAND_HOLD_MERGE_CM:
+            if moved >= BAND_HOLD_MERGE_CM:
+                if not self._frames:
+                    return frozenset()
                 return self.last_passed & frozenset(c[0] for c in cands)
         else:
             self._image = (image, w)
@@ -1693,24 +1699,22 @@ class SafetyController:
             # unusable binds at the edge itself.
             centres = _zone_bearings_deg(len(zones), fov)
             try:
-                min_cm = float(band.get("min_range_cm") or 0.0)
+                min_cm = float(band["min_range_cm"])     # missing: no edge known (bug pass)
                 max_cm = float(band.get("max_range_cm") or math.inf)
                 if not (math.isfinite(min_cm) and min_cm >= 0.0):
                     raise ValueError(min_cm)
-            except (TypeError, ValueError, OverflowError):
+            except (KeyError, TypeError, ValueError, OverflowError):
                 min_cm, max_cm = None, None
 
             def edge(bdeg: float) -> Optional[float]:
                 if min_cm is None:
-                    return 0.0               # no edge known: nothing gained
+                    return None              # no edge known: a zone binds at its own reading
                 r = math.radians(bdeg)
                 return _corridor_room(origin + min_cm * math.cos(r), abs(min_cm * math.sin(r)),
                                       self.geometry)
             passed, blind = frozenset(cands and [c[0] for c in cands]) if defer else frozenset(), frozenset()
-            if hold is not None:
+            if hold is not None and min_cm is not None:     # no edge known: nothing passes
                 try:
-                    if min_cm is None:
-                        raise ValueError("band ranges unreadable")
                     passed = hold.judge(self.robot, (len(zones), fov, pan, origin, min_cm, max_cm),
                                         zones, [c[:3] for c in cands],
                                         self.geometry.lidar_x_m * 100.0)
@@ -1724,6 +1728,8 @@ class SafetyController:
                     room = room if e is None else max(room, e + CREEP_MARGIN_CM)
                 best = room if best is None else min(best, room)
             for col in blind:
+                if not 0 <= col < len(centres):
+                    continue
                 e = edge(centres[col] + pan)
                 if e is not None:
                     seen = True

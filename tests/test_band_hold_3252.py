@@ -476,9 +476,12 @@ def test_a_thing_put_down_at_the_phantoms_range_is_never_driven_into(gap_cm, y, 
     """Thermos: the robot creeps (the hold has its travel) and parks; a sock
     is put down at the phantoms' ranges, where no earlier frame could have
     seen it. The hold may pass it, but a passed zone binds at the band's
-    blind edge plus the creep margin, and once the sock goes inside the
-    band's minimum range it binds at the edge. FORWARDs at 35 (a bar under
-    that bound) and at 50: never a contact, on ground truth."""
+    blind edge plus the creep margin. FORWARDs at 35 (a bar under that
+    bound) and at 50: never a contact, on ground truth. In these 15 the
+    robot never moves after the sock appears: the phantoms beside it that
+    project back onto the sock are refused and bind at their readings
+    (the second bug pass). So the sock never goes blind here; that half is
+    the synthetic test below."""
     _env(monkeypatch, "0.6")
     agent, world, robot = _agent(n=14)
     sock = (8, 3)
@@ -557,3 +560,36 @@ def test_a_passed_thing_binds_at_the_blind_edge_and_once_blind_at_the_edge():
         assert source == "floor_band", (d, room, source)
         bound = edge_ahead if d < 20.0 else edge_ahead + rs.CREEP_MARGIN_CM
         assert room <= bound + 0.05, (d, room, bound)
+
+
+# ---------------- H1's sweep and H2's in-process half (recorded) ----------------
+
+def test_h1_sweep_met_and_h2_in_process_failed_as_recorded():
+    """`sweep.py h-before C P` on dev 5ca330725, `h-after C P` on 512ff485d,
+    then `judge-h` (2026-12-22, the simulator). H1's contacts met; H2's
+    in-process half FAILED: the blind-edge bound leaves less room than
+    speed 50's bar, so a passed phantom still clamps explore's moves."""
+    import json
+    j = json.loads((ROOT / "evaluations/near-field-3252/results/judge-h.json").read_text())
+    assert j["H1_contacts"]["low"] == {"C-after": 36, "P-after": 3, "C-before": 36}
+    assert j["H1_contacts"]["walls_and_solids"] == {"C-after": 0, "P-after": 0}
+    assert j["H1_contacts"]["met"] is True
+    assert j["H2_in_process"] == {"P-after": 0.2644, "C-before": 0.5642, "bar": 0.5142, "met": False}
+
+
+def test_a_band_without_its_minimum_range_passes_nothing():
+    """The second bug pass: a band with no `min_range_cm` has no blind
+    edge, so the hold passes nothing and a brain-side zone binds at its own
+    reading (once read as 0.0, which let a passed zone out to 3 cm)."""
+    zones = [{"status": rs.ZONE_RANGE, "distance_cm": 20.5}] * 96
+    grid = {"floor": {"cols": 96, "fov_deg": 73.0, "origin_x_cm": 6.5, "max_range_cm": 150.0,
+                      "zones": zones}}
+
+    class Remote:
+        def vets_moves_on_server(self):
+            return True
+
+    sc = SafetyController(Remote(), band_hold=True)
+    room, why = sc.floor_clearance(grid)
+    sc_off = SafetyController(Remote(), band_hold=False)
+    assert (room, why) == sc_off.floor_clearance(grid)

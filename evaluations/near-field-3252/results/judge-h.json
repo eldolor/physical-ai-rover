@@ -1,0 +1,140 @@
+{
+ "summaries": {
+  "C-h-before": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 109,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 96,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 205,
+   "marked_low": 104,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 36,
+   "other_contacts": 0,
+   "coverage_median": 0.5642,
+   "outcomes": {
+    "exhausted": 44,
+    "out_of_budget": 11
+   }
+  },
+  "P-h-before": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 47,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 70,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 117,
+   "marked_low": 19,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 3,
+   "other_contacts": 0,
+   "coverage_median": 0.2644,
+   "outcomes": {
+    "exhausted": 55
+   }
+  },
+  "C-h-after": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 109,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 96,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 205,
+   "marked_low": 104,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 36,
+   "other_contacts": 0,
+   "coverage_median": 0.5642,
+   "outcomes": {
+    "exhausted": 44,
+    "out_of_budget": 11
+   }
+  },
+  "P-h-after": {
+   "missions": 55,
+   "left_out": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "refusals_inside": 0,
+   "turn_refusals": {
+    "true": 47,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "straight_refusals": {
+    "true": 70,
+    "open": 0,
+    "other": 0,
+    "inside": 0
+   },
+   "hazard_moves_refused": 117,
+   "marked_low": 19,
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "low_contacts": 3,
+   "other_contacts": 0,
+   "coverage_median": 0.2644,
+   "outcomes": {
+    "exhausted": 55
+   }
+  }
+ },
+ "H1_contacts": {
+  "low": {
+   "C-after": 36,
+   "P-after": 3,
+   "C-before": 36
+  },
+  "walls_and_solids": {
+   "C-after": 0,
+   "P-after": 0
+  },
+  "met": true
+ },
+ "H2_in_process": {
+  "P-after": 0.2644,
+  "C-before": 0.5642,
+  "bar": 0.5142,
+  "met": false
+ }
+}

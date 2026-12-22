@@ -1222,7 +1222,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_wall_linters.py` | Footprint and the lidar offset equal across the ROS wall; both collars still exist |
 | `tests/test_floor_hazards.py` | 3.74: the band vetoes what the scan passes over; no block, no change; unusable zones ignored; a 30 cm corridor's walls never stop the robot; beside the body only inside its width; a null bearing falls back to the zone centre; band and scan points share one frame |
 | `tests/test_floor_band_safety.py` | 3.74 B1 and B2a samples (slow tier): a sock ahead stops every run at >= 18 cm, and without the band runs touch it; with nothing low the band changes no run |
-| `tests/test_band_hold_3252.py` (99) | 3.252.H on ground truth: off unless asked; a creep collects the travel and FORWARDs at speed 35 then run past the phantoms, the wall still stopping at the bar, while at 40 a passed phantom still holds the robot (the blind-edge bound); a thing put down after the evidence frames (15) and one that goes blind are never driven into; a reverse and unread wheels void; H1 head-on (12, never inside the bar at 35; clean, exactly at it), H3 (a box driven at, 20; a 3.30 mover walking at the robot, 20: no pass of the target's column), H4 (wheel spin, 20: slip voids, nothing passed); H5 (the hold on against off, phantoms unset: a drive and 160 poses identical; the frozen references' hashes); a frozen band never passes the sock and voids; a brain-side controller binds near zones at the blind edge and reads no wheels |
+| `tests/test_band_hold_3252.py` (101) | 3.252.H on ground truth: off unless asked; a creep collects the travel and FORWARDs at speed 35 then run past the phantoms, the wall still stopping at the bar, while at 40 a passed phantom still holds the robot (the blind-edge bound); a thing put down after the evidence frames (15) and one that goes blind are never driven into; a reverse and unread wheels void; H1 head-on (12, never inside the bar at 35; clean, exactly at it), H3 (a box driven at, 20; a 3.30 mover walking at the robot, 20: no pass of the target's column), H4 (wheel spin, 20: slip voids, nothing passed); H5 (the hold on against off, phantoms unset: a drive and 160 poses identical; the frozen references' hashes); a frozen band never passes the sock and voids; a brain-side controller binds near zones at the blind edge and reads no wheels |
 
 **Recorded numbers** (all on ground truth; plan sections in
 `PLAN-ros-alignment.md`):
@@ -1299,7 +1299,14 @@ order; record the table in the plan entry.
   speed can read as slip and void (the cautious side). The pose is not used
   to confirm travel (the robot server's controller has no world). A passed
   zone binds at the blind edge plus 3 cm, so above speed 35 the hold gains
-  nothing in the simulator. Off by default.
+  nothing in the simulator. Once blind, a thing dead ahead binds at 13.85 cm,
+  above speed 35's 12.7 cm bar, so the robot can still drive into it, as it
+  can with the hold off (3.74's gap). Any unusable column beside a recently
+  passed one binds at the edge (as low as 10 cm at the field's edges), with
+  or without a thing there, until 8 cm of travel: stricter than with the
+  hold off. `went_blind` sees only `unusable`. A band that has not changed
+  keeps its last answer for 6 cm without the lidar check. A band without
+  `min_range_cm` passes nothing. Off by default.
 
 - **Drops (3.159).** The mark is held back (B2 and B3 measured it and it failed
   its own bar both times): a seen edge does not reach nav2's keepout, so
