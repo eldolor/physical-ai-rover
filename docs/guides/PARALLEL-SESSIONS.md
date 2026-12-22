@@ -203,6 +203,11 @@ Continuing an existing section: work in its worktree
    python tools/desktop_lock.py shared --why "<what>" -- <command>
    python tools/desktop_lock.py exclusive --why "<what>" -- <command>
    ```
+   Since 3.403 the queue goes by priority: `--priority high|normal|low`
+   (exclusive defaults to high, shared to normal; `PICAR_LOCK_PRIORITY`
+   for a whole tree). Same level, first come first served; a waiter moves
+   up a level each minute it waits; a holder is never pre-empted. `status`
+   lists the queue in serving order.
    Light work (git, docs, reading, one test file) needs no lock. A
    request under a holder passes through (its children see
    `PICAR_DESKTOP_LOCK`; on Linux a parent's `flock` on the file counts
@@ -251,6 +256,9 @@ Continuing an existing section: work in its worktree
    eval "$(python tools/jetson/board_lock.py env)"           # PICAR_BOARD_TOKEN
    python tools/jetson/board_lock.py release
    ```
+   * Waiting (`--wait S`) goes by priority since 3.403: `--priority
+     high|normal|low` on `run` and `hold`, default normal, the same rules
+     as the desktop lock. `status` lists the board's queue.
    * Busy: the tool exits 75 and prints the holder's line (`--wait S` waits
      instead). Exit 1 means the board could not be reached. A hold ends by
      itself when its session dies, when the network goes silent for 90 s,

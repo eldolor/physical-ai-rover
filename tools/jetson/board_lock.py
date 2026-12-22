@@ -22,6 +22,14 @@ as long as it runs, so a bench outliving its session still keeps the board.
     eval "$(python tools/jetson/board_lock.py env)"    # PICAR_BOARD_TOKEN
     python tools/jetson/board_lock.py release
 
+3.403: waiters are served by priority (`tools/lock_queue.py`, sent to the
+board with the holder): `--priority high|normal|low` on `run` and `hold`,
+default normal, or PICAR_LOCK_PRIORITY. Same level: first come, first
+served; a waiter moves up one level for each minute it waits. Each waiter
+keeps a ticket in `~/.picar-board.queue` on the board, and only the head of
+the queue tries the lock. A hold taken by hand ignores the queue. `status`
+lists the queue in serving order.
+
 Exit codes: 75 when another session holds the board (its owner's line is
 printed; `--wait S` waits instead), 1 when the board could not be reached.
 The command under `run`, and anything that reads `env` after `hold`, gets
@@ -59,15 +67,23 @@ SSH = ("ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 "
 # A probe (`status`, the bench check) takes the lock for microseconds: an
 # acquirer retries this long before it calls the board busy.
 GRACE_S = 1.5
+LEVELS = ("high", "normal", "low")
+# 3.403: the queue's code, run on the board ahead of HOLDER and STATUS.
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "lock_queue.py")) as _f:
+    QUEUE_SRC = _f.read()
 
-# Runs on the board (python3 -c). argv: lock, owner, base line, token, wait_s,
-# max_s, silence_s. The line's `until` is written here, on the board's clock,
+# Runs on the board (python3 -c), after QUEUE_SRC. argv: lock, owner, base
+# line, token, wait_s, max_s, silence_s, level, age_s (3.403). The line's `until` is written here, on the board's clock,
 # because the bench check compares it with the board's clock.
 HOLDER = r"""
 import datetime, fcntl, os, select, sys, time
 lock, owner = (os.path.expanduser(a) for a in sys.argv[1:3])
 base, token = sys.argv[3], sys.argv[4]
 wait_s, max_s, silence_s = (float(a) for a in sys.argv[5:8])
+level = sys.argv[8]
+os.environ["PICAR_LOCK_AGE_S"] = sys.argv[9]
+qdir = os.path.join(os.path.dirname(lock), ".picar-board.queue")
 fd = sys.stdin.fileno()
 f = open(lock, "a")
 
@@ -78,21 +94,37 @@ def who():
     except OSError:
         return ""
 
-end, said = time.monotonic() + max(wait_s, %(grace)r), False
+end, said, q = time.monotonic() + max(wait_s, %(grace)r), False, None
+# 3.403: only the head of the queue tries the lock. A caller that does not
+# wait never queues: it is BUSY while anyone ranked ahead of it waits.
 while True:
-    try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        break
-    except BlockingIOError:
-        if time.monotonic() >= end:
-            print("BUSY " + (who() or "held, no owner line"), flush=True)
-            sys.exit(75)
-        if wait_s > %(grace)r and not said:
-            print("WAITING " + (who() or "held, no owner line"), flush=True)
-            said = True
-        r, _, _ = select.select([fd], [], [], 0.2)
-        if r and not os.read(fd, 4096):
-            sys.exit(0)                       # given up while waiting
+    head = q.is_head() if q else not ahead_of(qdir, level)
+    if head:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            pass
+    if time.monotonic() >= end:
+        if q:
+            q.close()
+        print("BUSY " + (who() or ("queued jobs ahead" if not head else "held, no owner line")),
+              flush=True)
+        sys.exit(75)
+    if wait_s > %(grace)r and q is None:
+        q = Ticket(qdir, level, "", base)
+    if wait_s > %(grace)r and not said:
+        print("WAITING " + (who() or "held, no owner line") if head else
+              "WAITING %%d queued ahead of this %%s job" %% (len(ahead_of(qdir, level, q.arrival_ns, q.name)), level),
+              flush=True)
+        said = True
+    r, _, _ = select.select([fd], [], [], 0.1)
+    if r and not os.read(fd, 4096):
+        if q:
+            q.close()
+        sys.exit(0)                           # given up while waiting
+if q:
+    q.close()
 until = datetime.datetime.fromtimestamp(time.time() + max_s).astimezone()
 line = f"{base}, until {until.isoformat(timespec='seconds')}, token {token}"
 tmp = owner + ".tmp"
@@ -123,6 +155,7 @@ try:
 except Exception:
     pass
 """ % {"grace": GRACE_S}
+HOLDER = QUEUE_SRC + "\n" + HOLDER
 
 # Runs on the board: FREE, or HELD and the owner's line.
 STATUS = r"""
@@ -139,7 +172,13 @@ except BlockingIOError:
     except OSError:
         line = ""
     print("HELD " + (line or "no owner line"))
+queue = describe(os.path.join(os.path.dirname(lock), ".picar-board.queue"))
+if queue:
+    print("queue, in serving order:")
+    for row in queue:
+        print("  " + row)
 """
+STATUS = QUEUE_SRC + "\n" + STATUS
 
 
 def paths():
@@ -178,7 +217,7 @@ def owner_line(why: str) -> str:
 class Hold:
     """One holder on the board, kept while this object's process lives."""
 
-    def __init__(self, why: str, wait_s: float, max_s: float):
+    def __init__(self, why: str, wait_s: float, max_s: float, level: str = "normal"):
         self.token = secrets.token_hex(8)
         self.line = owner_line(why)       # the board's full line once HELD
         lock, owner = paths()
@@ -186,7 +225,8 @@ class Hold:
         # Its own session: a Ctrl-C, a closed terminal or `timeout` signalling
         # the foreground group must not end the hold before the command.
         self.proc = subprocess.Popen(
-            remote(HOLDER, lock, owner, self.line, self.token, wait_s, max_s, silence),
+            remote(HOLDER, lock, owner, self.line, self.token, wait_s, max_s, silence, level,
+                   os.environ.get("PICAR_LOCK_AGE_S", "60")),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
         self._reader = None
         self.busy_line = ""
@@ -342,14 +382,14 @@ def cmd_status(_):
     except subprocess.TimeoutExpired:
         out = "status failed: the board did not answer in 30 s"
     print(out)
-    return 0 if out == "FREE" else BUSY if out.startswith("HELD") else UNREACHABLE
+    return 0 if out.split("\n")[0] == "FREE" else BUSY if out.startswith("HELD") else UNREACHABLE
 
 
 def cmd_run(a):
     if not a.cmd:
         print("run: give a command after --", file=sys.stderr)
         return 2
-    h = Hold(a.why, a.wait, a.max)
+    h = Hold(a.why, a.wait, a.max, a.priority)
     try:
         held = h.acquire()
     except KeyboardInterrupt:
@@ -430,7 +470,7 @@ def cmd_run(a):
 
 def cmd_keep(a):
     """The detached child behind `hold`: holds until SIGTERM or the holder ends."""
-    h = Hold(a.why, a.wait, a.max)
+    h = Hold(a.why, a.wait, a.max, a.priority)
     stop = threading.Event()
 
     def on_term(*_):
@@ -478,7 +518,8 @@ def cmd_hold(a):
     if os.path.exists(path):
         os.remove(path)
     args = [sys.executable, os.path.abspath(__file__), "_keep", "--state", path,
-            "--why", a.why, "--wait", str(a.wait), "--max", str(a.max)]
+            "--why", a.why, "--wait", str(a.wait), "--max", str(a.max),
+            "--priority", a.priority]
     log = open(path + ".log", "w")
     keeper = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                               start_new_session=True,
@@ -559,6 +600,8 @@ def main(argv=None):
         s.add_argument("--why", default="bench")
         s.add_argument("--wait", type=float, default=0.0, help="seconds to wait for a busy board")
         s.add_argument("--max", type=float, default=4 * 3600.0, help="the hold ends by itself after this")
+        s.add_argument("--priority", choices=LEVELS, default=None,
+                       help="place in the queue (3.403); default normal, or PICAR_LOCK_PRIORITY")
         if name == "run":
             s.add_argument("cmd", nargs=argparse.REMAINDER)
         if name == "_keep":
@@ -566,6 +609,10 @@ def main(argv=None):
     sub.add_parser("release")
     sub.add_parser("env")
     a = p.parse_args(argv)
+    if hasattr(a, "priority") and a.priority is None:
+        a.priority = os.environ.get("PICAR_LOCK_PRIORITY") or "normal"
+        if a.priority not in LEVELS:
+            p.error(f"PICAR_LOCK_PRIORITY must be one of {', '.join(LEVELS)}, not {a.priority!r}")
     if a.verb == "run" and a.cmd[:1] == ["--"]:
         a.cmd = a.cmd[1:]
     return {"status": cmd_status, "run": cmd_run, "hold": cmd_hold, "_keep": cmd_keep,

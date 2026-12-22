@@ -67,6 +67,7 @@ def nightly(tmp_path, monkeypatch):
     # 3.129: dev carries the desktop lock the nightly takes; in a lock
     # directory of this test's own (`base` below drops the suite's token).
     shutil.copy(os.path.join(TOOLS, "desktop_lock.py"), main / "tools" / "desktop_lock.py")
+    shutil.copy(os.path.join(TOOLS, "lock_queue.py"), main / "tools" / "lock_queue.py")  # 3.403
     (main / "tests").mkdir()
     (main / "tests" / "f.txt").write_text("one\n")
     (main / ".gitignore").write_text(".venv/\n")

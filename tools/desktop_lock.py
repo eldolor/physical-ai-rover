@@ -32,6 +32,14 @@ excludes and is excluded.
     python tools/desktop_lock.py shared --why "3.125 sweep" -- <command...>
     python tools/desktop_lock.py exclusive --why "3.126 live run" -- <command...>
 
+3.403: waiters are served by priority (`tools/lock_queue.py`): `--priority
+high|normal|low`, default high for exclusive and normal for shared, or
+PICAR_LOCK_PRIORITY for a whole command tree. Same level: first come, first
+served. A waiter moves up one level for each minute it waits. Each waiter
+holds a ticket in `.git/heavy-run.queue`, and only the head of the queue
+goes for the gate and the lock, so the gate's order above is now the
+queue's. `status` lists the queue in serving order.
+
 3.326: the fast tier also takes the one suite slot (`suite_slot()`)
 and waits for 6 GB of free memory; every command this tool runs, and every
 pytest `plan_section.py` starts, runs in a systemd user scope of its own
@@ -56,11 +64,23 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
+import importlib.util as _ilu
+
+_spec = _ilu.spec_from_file_location(
+    "lock_queue", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lock_queue.py"))
+lock_queue = sys.modules.get("lock_queue")
+if lock_queue is None:
+    lock_queue = _ilu.module_from_spec(_spec)
+    sys.modules["lock_queue"] = lock_queue
+    _spec.loader.exec_module(lock_queue)
 
 BUSY = 75
 ENV = "PICAR_DESKTOP_LOCK"
 MODES = ("shared", "exclusive")
 LOCK, GATE, NOTES = "heavy-run.lock", "heavy-run.gate", "heavy-run.d"
+QUEUE = "heavy-run.queue"          # 3.403: one ticket per waiter
+# How often a queued waiter checks whether it is the head of the queue.
+POLL_S = 0.05
 # A probe (`status`) or another acquirer passing the gate holds a lock for
 # microseconds: --no-wait retries this long before it calls the lock busy.
 GRACE_S = 1.5
@@ -274,31 +294,78 @@ def _take(fd: int, op: int, d: str, wait: bool, out, until=None, stop=None) -> N
     fcntl.flock(fd, op)
 
 
+def default_level(mode: str, priority=None) -> str:
+    """3.403: the caller's level, PICAR_LOCK_PRIORITY's, or the mode's
+    default (high for exclusive: live runs and wall-clock bars)."""
+    return lock_queue.level_of(priority, "high" if mode == "exclusive" else "normal")
+
+
 def _queue_and_take(fd: int, mode: str, d: str, wait: bool, out, queue: bool = True,
-                    until=None, stop=None) -> None:
-    """The one protocol: through the gate (unless a shared job skips the
-    queue), then the lock; the gate is let go either way. An exclusive
-    acquirer holds the gate for its whole wait, so shared ones queue behind
-    it and `step_aside()` sees it."""
+                    until=None, stop=None, level: str = "normal", why: str = "") -> None:
+    """The one protocol (3.403): wait in the priority queue, and only at its
+    head go through the gate, then the lock. The head keeps the gate while
+    it waits, so code that predates the queue still lines up behind it and
+    `step_aside()` sees it; it lets the gate go if a higher waiter arrives.
+    A shared job with `queue=False` skips both, as before. A `--no-wait`
+    caller never queues: it is Busy while anyone ranked ahead of it waits."""
+    op = fcntl.LOCK_EX if mode == "exclusive" else fcntl.LOCK_SH
+    if not queue and mode == "shared":
+        _take(fd, op, d, wait, out, until, stop)
+        return
+    qdir = os.path.join(d, QUEUE)
     gate = os.open(os.path.join(d, GATE), os.O_CREAT | os.O_RDWR, 0o644)
+    ticket, have_gate, told = None, False, False
+    end = time.monotonic() + GRACE_S
     try:
-        if queue or mode == "exclusive":
-            if gate_waiting(d) and wait:
-                print(f"{WAIT_LINE} ({os.path.join(d, LOCK)}): another job is queued "
-                      f"ahead; holding now: {_describe(d)}", file=out, flush=True)
-            _take(gate, fcntl.LOCK_EX, d, wait, out, until, stop)
-        _take(fd, fcntl.LOCK_EX if mode == "exclusive" else fcntl.LOCK_SH, d, wait, out,
-              until, stop)
+        while True:
+            head = ticket.is_head() if ticket else not lock_queue.ahead_of(qdir, level)
+            if head:
+                if not have_gate:
+                    try:
+                        fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        have_gate = True
+                    except BlockingIOError:
+                        pass
+                if have_gate:
+                    try:
+                        fcntl.flock(fd, op | fcntl.LOCK_NB)
+                        return
+                    except BlockingIOError:
+                        pass
+            elif have_gate:
+                fcntl.flock(gate, fcntl.LOCK_UN)
+                have_gate = False
+            if not wait:
+                if time.monotonic() >= end:
+                    n = len(lock_queue.ahead_of(qdir, level))
+                    raise Busy(f"{n} queued ahead of this {level} job; holding: {_describe(d)}"
+                               if n else _describe(d))
+            else:
+                if stop is not None and stop():
+                    raise Busy("stopped while waiting")
+                if until is not None and time.monotonic() >= until:
+                    raise Busy(_describe(d))
+                if ticket is None:
+                    ticket = lock_queue.Ticket(qdir, level, mode, why)
+                if not told:
+                    n = len(lock_queue.ahead_of(qdir, level, ticket.arrival_ns, ticket.name))
+                    ahead = f"; {n} queued ahead of this {level} job" if n else ""
+                    print(f"{WAIT_LINE} ({os.path.join(d, LOCK)}): {_describe(d)}{ahead}",
+                          file=out, flush=True)
+                    told = True
+            time.sleep(POLL_S)
     finally:
+        if ticket is not None:
+            ticket.close()
         os.close(gate)                  # closing lets the gate go
 
 
 class Hold:
     """One hold, released by `release()` or when the process exits."""
 
-    def __init__(self, mode, fd, note, path, line=""):
+    def __init__(self, mode, fd, note, path, line="", level="normal", why=""):
         self.mode, self._fd, self._note, self._path = mode, fd, note, path
-        self._line = line
+        self._line, self.level, self._why = line, level, why
 
     def step_aside(self, out=None) -> bool:
         """3.129: for a long shared job, between its steps. If an exclusive
@@ -309,7 +376,7 @@ class Hold:
         stops them computing (between `ex.map` calls, never with jobs in
         flight)."""
         d = os.path.dirname(self._path)
-        if self._fd is None or self.mode != "shared" or not exclusive_queued(d):
+        if self._fd is None or self.mode != "shared" or not exclusive_queued(d, self.level):
             return False
         out = out or sys.stderr
         print(f"desktop lock: an exclusive job is queued; stepping aside "
@@ -320,12 +387,14 @@ class Hold:
             pass
         fcntl.flock(self._fd, fcntl.LOCK_UN)
         try:
-            _queue_and_take(self._fd, "shared", d, True, out)
+            _queue_and_take(self._fd, "shared", d, True, out, level=self.level,
+                            why=self._why)
         except BaseException:           # holding nothing now: say so, never pretend
             os.close(self._fd)
             self._fd = None
             raise
-        self._line = self._line.split(" since ")[0] + f" since {time.ctime()} (resumed)"
+        self._line = (f"{self.mode} pid {os.getpid()} {self._why} "
+                      f"since {time.ctime()} (resumed)")
         with open(self._note, "w") as f:
             f.write(self._line + "\n")
         print(f"desktop lock: resumed ({time.strftime('%H:%M:%S')})", file=out, flush=True)
@@ -349,7 +418,7 @@ _seq = 0
 
 
 def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool = True,
-            until=None, stop=None):
+            until=None, stop=None, priority=None):
     """A Hold, or None when an ancestor's hold already covers `mode` (or
     PICAR_HEAVY_LOCK=0). Raises Busy (wait=False) or Nested.
 
@@ -359,7 +428,8 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
     training run). Still never beside an exclusive holder; the queued job
     starts a few minutes later at most, and pushes are too rare to starve
     it. `until` / `stop`: wait in the queue by polling, giving up (Busy) at
-    a monotonic deadline or when `stop()` says so."""
+    a monotonic deadline or when `stop()` says so. `priority` (3.403):
+    high, normal or low; None takes `default_level()`."""
     global _seq
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
@@ -372,14 +442,23 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
     open(path, "a").close()
     if inherited(mode, path):
         return None
+    try:
+        level = default_level(mode, priority)
+    except ValueError:
+        if priority:                    # the caller's own word: refuse it
+            raise
+        level = default_level(mode, "high" if mode == "exclusive" else "normal")
+        print(f"desktop lock: {lock_queue.PRIORITY_ENV}="
+              f"{os.environ.get(lock_queue.PRIORITY_ENV)!r} is not a level "
+              f"({', '.join(lock_queue.LEVELS)}); using {level}", file=out, flush=True)
     fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o644)
     try:
-        _queue_and_take(fd, mode, d, wait, out, queue, until, stop)
+        what = why or ' '.join(sys.argv)[:200]
+        _queue_and_take(fd, mode, d, wait, out, queue, until, stop, level, what)
         _seq += 1
-        line = (f"{mode} pid {os.getpid()} {why or ' '.join(sys.argv)[:200]} "
-                f"since {time.ctime()}")
+        line = f"{mode} pid {os.getpid()} {what} since {time.ctime()}"
         note = os.path.join(d, NOTES, f"{os.getpid()}.{_seq}")
-        h = Hold(mode, fd, note, path, line)
+        h = Hold(mode, fd, note, path, line, level, what)
         with open(note, "w") as f:
             f.write(line + "\n")
         if mode == "exclusive":         # for readers that predate 3.128
@@ -396,11 +475,11 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
 
 
 @contextmanager
-def held(mode: str, why: str = "", wait: bool = True, queue: bool = True):
+def held(mode: str, why: str = "", wait: bool = True, queue: bool = True, priority=None):
     """Hold the lock for a block; yields PICAR_DESKTOP_LOCK's value for
     children: this hold's token, the inherited value, or None when nothing
     is held (PICAR_HEAVY_LOCK=0)."""
-    h = acquire(mode, why, wait, queue=queue)
+    h = acquire(mode, why, wait, queue=queue, priority=priority)
     try:
         yield token(mode) if h is not None else os.environ.get(ENV)
     finally:
@@ -411,14 +490,16 @@ def held(mode: str, why: str = "", wait: bool = True, queue: bool = True):
 _LIFE = []
 
 
-def hold_for_life(mode: str, why: str = "") -> None:
+def hold_for_life(mode: str, why: str = "", priority=None) -> None:
     """Hold until this process exits, and tell its children (heavy_lock())."""
     if _LIFE and (_LIFE[0] == "exclusive" or mode == "shared"):
         return
-    h = acquire(mode, why)
+    h = acquire(mode, why, priority=priority)
     _LIFE[:] = [mode, h]
     if h is not None:
         os.environ[ENV] = token(mode)
+        # 3.403: a board lock its children take waits at this hold's level.
+        os.environ[lock_queue.PRIORITY_ENV] = h.level
         atexit.register(h.release)     # its note, and the main file's line
 
 
@@ -758,8 +839,12 @@ def state(d: str) -> str:
         os.close(fd)
 
 
-def exclusive_queued(d: str) -> bool:
-    """For a shared holder: an exclusive job is waiting. With a shared hold
+def exclusive_queued(d: str, level: str = "low") -> bool:
+    """For a shared holder: an exclusive job is waiting. 3.403: when the
+    queue holds an exclusive ticket, only one that ranks at `level` or above
+    counts, so a high shared job never steps aside for a low exclusive one;
+    with none there, the gate probe below finds a waiter that predates the
+    queue. With a shared hold
     in place no shared acquirer waits at the gate; one passing through
     holds it for microseconds and a `--no-wait` one for at most GRACE_S. So
     a gate held at probes spanning longer than that is an exclusive job
@@ -768,6 +853,9 @@ def exclusive_queued(d: str) -> bool:
     after the first gave up -- leave the gate free only for a process's
     start-up, and probes 0.3 s apart missed that gap, so a shared job stepped
     aside for a job that was never queued (found 2026-10-31, 3.50.D5's gate)."""
+    ex = [t for t in lock_queue.waiters(os.path.join(d, QUEUE)) if t.get("mode") == "exclusive"]
+    if ex:
+        return any(t["eff"] <= lock_queue.LEVELS.index(level) for t in ex)
     span, step = GRACE_S + 0.3, QUEUE_PROBE_S
     end = time.monotonic() + span
     while True:
@@ -803,14 +891,22 @@ def cmd_status() -> int:
     if s != "FREE":
         for line in lines or [_describe(d)]:
             print(f"  {line}")
-    if gate_waiting(d):
+    queue = lock_queue.describe(os.path.join(d, QUEUE))
+    if queue:
+        print("queue, in serving order:")
+        for line in queue:
+            print(f"  {line}")
+    elif gate_waiting(d):
         print("  a job is queued (holding the gate); new jobs wait behind it")
     return 0
 
 
-def cmd_run(mode: str, why: str, cmd: list, wait: bool) -> int:
+def cmd_run(mode: str, why: str, cmd: list, wait: bool, priority=None) -> int:
     try:
-        h = acquire(mode, why, wait)
+        h = acquire(mode, why, wait, priority=priority)
+    except ValueError as e:             # a bad PICAR_LOCK_PRIORITY (3.403)
+        print(f"desktop lock: {e}", file=sys.stderr)
+        return 2
     except Busy as e:
         print(f"desktop lock busy: {e}", file=sys.stderr)
         return BUSY
@@ -820,6 +916,10 @@ def cmd_run(mode: str, why: str, cmd: list, wait: bool) -> int:
     env = dict(os.environ)
     if h is not None:
         env[ENV] = token(mode)
+        # 3.403: a board lock the command takes waits at this hold's level,
+        # so a high live run is not stuck behind normal board waiters
+        # while it holds the desktop.
+        env[lock_queue.PRIORITY_ENV] = h.level
     try:
         p = subprocess.Popen(own_scope(cmd), env=env, preexec_fn=oom_first)   # 3.326
         signal.signal(signal.SIGTERM, lambda *_: p.send_signal(signal.SIGTERM))
@@ -842,6 +942,9 @@ def main(argv=None) -> int:
         p = sub.add_parser(m)
         p.add_argument("--why", default="")
         p.add_argument("--no-wait", action="store_true")
+        p.add_argument("--priority", choices=lock_queue.LEVELS, default=None,
+                       help="place in the queue (3.403); default high for exclusive, "
+                            "normal for shared, or PICAR_LOCK_PRIORITY")
         p.add_argument("command", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
     if a.cmd == "status":
@@ -849,7 +952,7 @@ def main(argv=None) -> int:
     cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
     if not cmd:
         ap.error("give a command after --")
-    return cmd_run(a.cmd, a.why, cmd, not a.no_wait)
+    return cmd_run(a.cmd, a.why, cmd, not a.no_wait, a.priority)
 
 
 if __name__ == "__main__":

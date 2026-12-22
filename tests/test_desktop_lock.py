@@ -760,3 +760,141 @@ def test_oomd_takes_a_suite_scope_past_its_own_pressure_limit(monkeypatch):
     rc = subprocess.run(cmd, capture_output=True, timeout=60).returncode
     who, _ = dl.scope_oom_kill(unit, wait_s=10)
     assert rc != 0 and who == "systemd-oomd", (rc, who)
+
+
+# ---------- 3.403: the priority queue ----------
+
+def queued(box, n):
+    """`n` live tickets in the queue."""
+    import lock_queue
+    return len(lock_queue.waiters(str(box / "git" / dl.QUEUE))) == n
+
+
+def test_3403_waiters_are_served_high_normal_low(box):
+    """Criterion 1: queued low, normal, high behind a holder, served high,
+    normal, low; same level, first come first served."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    procs = []
+    for i, (name, level) in enumerate([("L", "low"), ("N1", "normal"), ("H", "high"),
+                                       ("N2", "normal")], 1):
+        procs.append(start(box, "exclusive", name, extra=("--priority", level)))
+        until(lambda i=i: queued(box, i))
+    release(box, "g0")
+    finish(e0, *procs)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "H", "N1", "N2", "L"], starts
+
+
+def test_3403_a_low_waiter_moves_up_as_it_waits(box, monkeypatch):
+    """Criterion 2: after one aging step a low waiter ranks as normal and
+    goes before a normal waiter that came after it."""
+    monkeypatch.setenv("PICAR_LOCK_AGE_S", "1.0")
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    lo = start(box, "exclusive", "L", extra=("--priority", "low"))
+    until(lambda: queued(box, 1))
+    time.sleep(1.3)
+    n = start(box, "exclusive", "N", extra=("--priority", "normal"))
+    until(lambda: queued(box, 2))
+    release(box, "g0")
+    finish(e0, lo, n)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "L", "N"], starts
+
+
+def test_3403_a_higher_shared_job_passes_a_queued_exclusive_and_a_lower_one_does_not(box):
+    """Criterion 3: no shared job passes a queued exclusive one of the same
+    or lower priority; a higher one goes first."""
+    s1 = start(box, "shared", "S1", "g1")
+    until(lambda: "S1 start" in log(box))
+    e = start(box, "exclusive", "E", extra=("--priority", "normal"))
+    until(lambda: queued(box, 1))
+    lo = start(box, "shared", "SL", extra=("--priority", "low"))
+    hi = start(box, "shared", "SH", extra=("--priority", "high"))
+    until(lambda: "SH start" in log(box))
+    time.sleep(0.5)
+    assert "SL start" not in log(box), "a low shared job passed a queued normal exclusive"
+    release(box, "g1")
+    finish(s1, e, lo, hi)
+    L = log(box)
+    assert L.index("SH start") < L.index("E start") < L.index("E end") < L.index("SL start")
+
+
+def test_3403_a_killed_waiter_leaves_the_queue(box):
+    """Criterion 3: a waiter killed with SIGKILL blocks no one."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    k = start(box, "exclusive", "K", extra=("--priority", "high"))
+    until(lambda: queued(box, 1))
+    n = start(box, "exclusive", "N", extra=("--priority", "low"))
+    until(lambda: queued(box, 2))
+    k.kill()
+    k.wait(timeout=10)
+    until(lambda: queued(box, 1))
+    release(box, "g0")
+    finish(e0, n)
+    assert "K start" not in log(box) and "N start" in log(box)
+
+
+def test_3403_no_wait_is_busy_behind_a_queue_and_leaves_no_ticket(box):
+    """Criterion 3: `--no-wait` exits 75 while jobs wait, and never queues."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    r = subprocess.run([sys.executable, TOOL, "shared", "--no-wait", "--priority", "high",
+                        "--", "true"], env=env(), capture_output=True, timeout=20)
+    assert r.returncode == dl.BUSY
+    assert queued(box, 0)
+    release(box, "g0")
+    finish(e0)
+
+
+def test_3403_status_lists_the_queue_in_serving_order(box):
+    """Criterion 5."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    lo = start(box, "shared", "slow-sweep", extra=("--priority", "low"))
+    until(lambda: queued(box, 1))
+    hi = start(box, "exclusive", "live-run", extra=("--priority", "high"))
+    until(lambda: queued(box, 2))
+    out = subprocess.run([sys.executable, TOOL, "status"], env=env(), capture_output=True,
+                         text=True, timeout=20).stdout
+    assert out.index("1. high: exclusive") < out.index("live-run") < out.index("2. low: shared")
+    assert out.index("2. low: shared") < out.index("slow-sweep")
+    assert "waiting" in out
+    release(box, "g0")
+    finish(e0, lo, hi)
+
+
+def test_3403_a_bad_priority_is_refused(box):
+    r = subprocess.run([sys.executable, TOOL, "shared", "--priority", "urgent", "--", "true"],
+                       env=env(), capture_output=True, text=True, timeout=20)
+    assert r.returncode != 0 and "priority" in r.stderr
+
+
+def test_3403_the_order_never_flips_as_tickets_age():
+    """Bug pass: a low ticket and a later normal one keep one order at
+    every moment (the rank is a virtual arrival, not a level that ages)."""
+    import lock_queue
+    lo = lock_queue.rank("low", 0, 60.0)
+    no = lock_queue.rank("normal", 30 * 10**9, 60.0)
+    hi = lock_queue.rank("high", 125 * 10**9, 60.0)
+    assert no < lo < hi
+    assert lock_queue.rank("normal", 0, 60.0) < lock_queue.rank("normal", 1, 60.0)
+    assert [lock_queue.effective("low", 0, s, 60.0) for s in (0, 59, 60, 120, 999)] == [2, 2, 1, 0, 0]
+
+
+def test_3403_a_hold_passes_its_level_to_the_command(box):
+    """Bug pass: a board lock taken under a high desktop hold waits at high."""
+    r = subprocess.run([sys.executable, TOOL, "exclusive", "--", sys.executable, "-c",
+                        "import os; print(os.environ['PICAR_LOCK_PRIORITY'])"],
+                       env=env(), capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and r.stdout.strip() == "high", r.stderr
+
+
+def test_3403_a_bad_priority_in_the_environment_warns_and_runs(box, monkeypatch):
+    """Bug pass: a stray PICAR_LOCK_PRIORITY never stops the nightly or ready."""
+    monkeypatch.setenv("PICAR_LOCK_PRIORITY", "urgent")
+    r = subprocess.run([sys.executable, TOOL, "shared", "--", "true"], env=env(),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and "is not a level" in r.stderr
