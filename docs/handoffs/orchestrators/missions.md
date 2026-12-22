@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: none; handed over by local_a043e99b 2026-12-22, the user starts the successor
+session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: none; next the 3.376.B follow-up (brief written)
+running: 3.376.C (why 3.376.B failed, and the next fix proposed; docs only), starting 2026-12-22 11:34 UTC
 paused: no
-updated: 2026-12-22
+updated: 2026-12-22 11:34
 ---
 
 # missions
