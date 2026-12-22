@@ -267,6 +267,8 @@ section's own file has the numbers, failed criteria and review rounds.
 
 * 3.364 (deployed, `d39bc03fe`): the twin's Find runs the explore policy by default (the picker stays in Engineer mode, Explore selected); a phone that never picked a policy gets the rule-based search only when the robot server answers 501 on `GET /world/goal`, and the start's toast says so. A saved policy is kept.
 
+* 3.373.B (merged `74a8a0562`, the brain not updated on the board): every mission and survey is recorded like a walk, on by default (`brain.mission_record`, `MISSION_RECORD`; per mission `record: false`). The brain's `MissionRecorder` writes each decided tick's own JPEG with its row, the trace, explore events, cloud answers, map snapshots and an end row under `recordings/missions/<mission id>/`; the robot server's `MissionFiles` adds its refusals and scans only into a record the brain opened. A free-disk floor (1024 MB) stops the recording, never the mission. C1 met (desktop simulator, 25 runs, 16,217 ticks, each with its row and frame); C2 met (the Jetson board, tick p90 +6.3%, 0 late wheel ticks, 1.29 to 1.36 MB a minute). Open: `get_scan()` from MissionFiles' thread on hardware; the two servers share the directory only from the same working directory.
+
 ## ROS and maps
 
 * 3.38-3.40: smear 0.03 m. 3.67: inflation 0.35 m.
