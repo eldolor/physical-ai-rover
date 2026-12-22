@@ -32,6 +32,15 @@
 version: 1
 battery_floor_v: 11.2          # [PLACEHOLDER] until 3.137.E (RUNBOOK.md section 8)
 stop_distance_m: 1.00
+# 3.401: the coast a fork pivot's stop rule allows for, in seconds at the
+# commanded rate (2 w r / track): the pivot aims that many degrees short.
+# fake: the fake stack's median coast in 3.401's before arm (rest less the
+# board at the stop's send, 150 loaded D2 HW 90deg w5 pivots, the frame
+# log's odometers), used only where /health names a simulator house. The
+# fake answers a stop when it arrives, up to one 10 ms loop before the
+# firmware, so it is not the board's. board: 3.401.B, from 3.236's braking
+# data; null until then (no allowance on the Rover).
+pivot_coast_s: {fake: null, board: null}
 # Section 8's per-run estimates (seconds, a person carrying the Rover back
 # included), against which the driver's real per-run times are recorded (C7).
 estimates_s: {stop: 50, drift: 50, pivot: 25, shag_straight: 45, edge: 50, press: 50,
