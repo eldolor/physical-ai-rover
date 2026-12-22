@@ -692,7 +692,7 @@ def test_at_send_carries_each_reading_from_its_answer():
 
 # The fake's measured median coast, 3.401's before arm (the section file):
 # the rest less the board at the stop's send, over w 5's commanded rate.
-FAKE_COAST_S = None   # pinned from the before arm in the next commit
+FAKE_COAST_S = 0.0017
 
 
 def test_3401_the_coast_is_one_figure_in_config_and_the_boards_is_unset():
