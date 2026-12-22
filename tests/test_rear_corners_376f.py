@@ -360,3 +360,64 @@ def test_each_stop_rule_stops(again):
                       ("slip", _arm(again, drops={"unwatched motion": 1})),
                       ("grip", moved), ("grip", _arm(again)[:39])):
         assert again.stops({arm: rows}), arm
+
+
+# ---------------- as recorded: the simulator, 2026-12-22 ----------------
+
+@pytest.fixture(scope="module")
+def rec():
+    return json.loads((EVAL / "rear-376f.json").read_text())
+
+
+def test_part_1_as_recorded(again, rec):
+    part = rec["part_1"]
+    assert part["stops"] == [] and part["verdict"] == "real"
+    assert part["lines"] == {
+        "slip": {"runs": 40, "runs_with_a_rear_contact": 9, "runs_that_needed_the_guard": 25,
+                 "runs_with_a_rear_corner_under_the_bar": 19, "verdict": "real"},
+        "grip": {"runs": 40, "runs_with_a_rear_contact": 24, "runs_that_needed_the_guard": 34,
+                 "runs_with_a_rear_corner_under_the_bar": 32, "verdict": "real"}}
+    arms = part["arms"]
+    assert {a: (v["starts_of_contact"], v["rear_starts"]) for a, v in arms.items()} == {
+        "slip": (14, 14), "grip": (35, 35), "slip_nomast": (0, 0), "grip_nomast": (0, 0)}
+    for a in again.JUDGED:
+        per_run = arms[a]["rear_starts_per_run"]
+        assert len(per_run) == 40 and sum(n > 0 for n in per_run) == part["lines"][a]["runs_with_a_rear_contact"]
+    assert [arms[f"{a}_nomast"]["least_gap_cm"] for a in again.JUDGED] == [1.17, 1.17]
+    # Shallow: with the recorded slip none survives an outline 0.75 cm smaller.
+    left = arms["slip"]["still_touch_starts_and_runs"]
+    assert [left[f"{m} cm smaller"] for m in (0.25, 0.5, 0.75)] == [[7, 6], [3, 3], [0, 0]]
+
+
+def test_part_2_as_recorded_picks_nothing(again, rec):
+    part = rec["part_2"]
+    assert part["judged_in"] == ["slip", "grip"] and part["pick"] is None
+    assert part["pick"] == again.pick(part["rules"], part["judged_in"])
+    assert part["causes"] == {
+        "slip": {"2 guard spoke": 9, "5 hidden, seen to 10 s before": 5},
+        "grip": {"2 guard spoke": 26, "5 hidden, seen to 10 s before": 9}}
+    for a, slip in (("slip", again.SLIP), ("grip", 1.0)):
+        rules = part["rules"][a]
+        assert not any(r["passes"] for r in rules.values())
+        # Every one of them fails the way-out line; the contacts are not why.
+        assert all(r["left_no_way_to_turn"] > 0 for r in rules.values())
+        assert all(rules[again.m_key(w, e)]["contact_turns_left"] == 0
+                   for w in again.WINDOWS_S for e in (1.0, slip, *again.SPREAD))
+        assert all(rules[again.m_key(w, 1.0)]["stopped_share"] <= again.STOPPED_SHARE
+                   for w in again.WINDOWS_S)
+    key = again.m_key(5.0, 1.0)
+    assert [part["rules"][a][key]["left_no_way_to_turn"] for a in ("slip", "grip")] == [137, 190]
+    wheels = part["rules"]["slip"]
+    assert min(wheels[again.m_key(w, again.SLIP)]["stopped_share"] for w in again.WINDOWS_S) == 0.097
+    began = rec["added_after_part_2_was_read"]["stuck_turns_began_at"][key]
+    assert [began[a]["began_at_the_bar_or_more"] for a in again.JUDGED] == [27, 55]
+    assert [began[f"{a}_nomast"]["turns"] for a in again.JUDGED] == [0, 0]
+
+
+def test_the_record_holds_no_place(rec):
+    # Counts and body-frame numbers only: no map, no scan, no pose.
+    def keys(x):
+        for k, v in (x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else ()):
+            yield str(k)
+            yield from keys(v)
+    assert not {"start", "from", "ranges_m", "layout", "goal", "x", "y"} & set(keys(rec))

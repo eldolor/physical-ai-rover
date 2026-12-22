@@ -9,13 +9,15 @@ touch with the body nearest the car
     python evaluations/reverse-refused-376/rear_again.py check <dir> <arm>...
     python evaluations/reverse-refused-376/rear_again.py judge <dir> <out.json>
     python evaluations/reverse-refused-376/rear_again.py part2 <dir> <out.json>
+    python evaluations/reverse-refused-376/rear_again.py after <dir> <out.json>
 
 `run` drives `sweep.py`'s explore finds, today's code, on 40 fresh starts, and
 writes `<dir>/<arm>.json`. Each run's row is kept in `<dir>/<arm>.rows.jsonl` as
 it finishes, and the same command goes on from there. `check` prints what would
 stop the step in the arms named, and nothing else. `judge` reads the four arms and writes part 1 and its
 verdict. `part2` adds the rules' counts to that file, and refuses unless the
-verdict is "real". Every line it judges by is in the section file, written
+verdict is "real". `after` adds a count made once part 2 was read, which judges
+nothing. Every line it judges by is in the section file, written
 before the first run; the constants below are those lines.
 
 What is the car's here and not the simulator's (`Car`):
@@ -660,6 +662,16 @@ def part_2(arms, part_1):
             "rules": table, "pick": pick(table, real)}
 
 
+def stuck_from(rows, key):
+    """Added after part 2 was read: the gap the turns a rule left with no way
+    out began at. No rule steered these runs, so a rule that would have stopped
+    the body sooner is also asked where it would never have let the body go."""
+    gaps = [t["gap0_cm"] for r in rows for t in r["turns"] if t["rules"].get(key, {}).get("stuck")]
+    return {"turns": len(gaps), "began_in_contact": sum(g <= 0.0 for g in gaps),
+            "began_under_the_bar": sum(0.0 < g < G_BAR_CM for g in gaps),
+            "began_at_the_bar_or_more": sum(g >= G_BAR_CM for g in gaps)}
+
+
 def code_mark():
     """Everything a run is made of, so that an arm goes on only from rows of its
     own and the arms are compared only on one body of code."""
@@ -714,7 +726,7 @@ def read_arms(folder, names):
 
 
 def main(argv):
-    if len(argv) < 4 or argv[1] not in ("run", "check", "judge", "part2"):
+    if len(argv) < 4 or argv[1] not in ("run", "check", "judge", "part2", "after"):
         raise SystemExit(__doc__)
     if argv[1] == "run":
         run_arm(argv[2], Path(argv[3]), int(argv[4]) if len(argv) > 4 else 1)
@@ -730,9 +742,16 @@ def main(argv):
         print(json.dumps({k: part_1.get(k) for k in ("stops", "lines", "verdict")}, indent=1))
     else:
         rec = json.loads(out.read_text())
+        if argv[1] == "after" and "part_2" not in rec:
+            raise SystemExit("part 2 first")
         if json.loads(json.dumps(judge(arms))) != rec["part_1"]:
             raise SystemExit(f"{out} was judged on other rows than {argv[2]}'s")
-        rec["part_2"] = part_2(arms, rec["part_1"])
+        if argv[1] == "after":
+            rec["added_after_part_2_was_read"] = {"stuck_turns_began_at": {
+                k: {a: stuck_from(rows, k) for a, rows in arms.items()}
+                for k in (m_key(w, 1.0) for w in WINDOWS_S)}}
+        else:
+            rec["part_2"] = part_2(arms, rec["part_1"])
         out.write_text(json.dumps(rec, indent=1) + "\n")
         print(json.dumps(rec["part_2"]["pick"]))
 
