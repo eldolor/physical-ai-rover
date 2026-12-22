@@ -567,14 +567,22 @@ def test_a_passed_thing_binds_at_the_blind_edge_and_once_blind_at_the_edge():
 def test_h1_sweep_met_and_h2_in_process_failed_as_recorded():
     """`sweep.py h-before C P` on dev 5ca330725, `h-after C P` on 512ff485d,
     then `judge-h` (2026-12-22, the simulator). H1's contacts met; H2's
-    in-process half FAILED: the blind-edge bound leaves less room than
-    speed 50's bar, so a passed phantom still clamps explore's moves."""
+    in-process half FAILED: the hold changed no move, and the rule without
+    the blind-edge bound (d9334b266) gives the same P arm, mission by
+    mission."""
     import json
     j = json.loads((ROOT / "evaluations/near-field-3252/results/judge-h.json").read_text())
     assert j["H1_contacts"]["low"] == {"C-after": 36, "P-after": 3, "C-before": 36}
     assert j["H1_contacts"]["walls_and_solids"] == {"C-after": 0, "P-after": 0}
     assert j["H1_contacts"]["met"] is True
     assert j["H2_in_process"] == {"P-after": 0.2644, "C-before": 0.5642, "bar": 0.5142, "met": False}
+    res = ROOT / "evaluations/near-field-3252/results"
+    rows = {t: [json.loads(x) for x in (res / t / "P.jsonl").read_text().splitlines()]
+            for t in ("h-before", "h-after", "h-after-unbounded")}
+    key = lambda r: (r["house"], r["x"], r["y"], r["coverage"], r["refusals_floor_band"])  # noqa: E731
+    assert [key(r) for r in rows["h-after"]] == [key(r) for r in rows["h-before"]]
+    assert [key(r) for r in rows["h-after-unbounded"]] == [key(r) for r in rows["h-before"]]
+    assert sum(r["band_hold"]["passed"] for r in rows["h-after"]) == 280527
 
 
 def test_a_band_without_its_minimum_range_passes_nothing():
