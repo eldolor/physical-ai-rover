@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZpDB4iQrghsxTJieLM (took over from session_01JbXvZrp9Ye1CJN6nMmxtx9, 2026-12-22 ~18:10 UTC; lineage 2 of 8)
-handoff: HANDOFF-2026-12-22a-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+handoff: HANDOFF-2026-12-22b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
-running: 3.252.L (session_01JbXvZsXMn9cERegJzFFCou, claude-opus-5-5, started 2026-12-22 19:24 UTC)
+running: none (3.252.L on dev at 7cf096aae; H next, started by the successor)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-22 19:25 (session_01JbXvZpDB4iQrghsxTJieLM)
+updated: 2026-12-22 22:25 (session_01JbXvZpDB4iQrghsxTJieLM, handing over)
 ---
 
 # depth-camera
@@ -35,7 +35,7 @@ Cloud sessions, now (no Rover until late January 2027):
 1. 3.252.D: the front lights (`T:132`) and the speakers through the robot
    server, simulator and fakes first.
 2. 3.252.E: done, on dev at `5d437d8e4` (2026-12-22). Then, by the user's
-   order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L (running), then H.
+   order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L: done, on dev at `7cf096aae` (2026-12-22; L1 met, L2 and L3 FAILED by L-mirror); then H.
 3. 3.252.H, beside D and E: the veto passes a floor-band thing that keeps
    its range while the body drives. A veto change: `/code-review` and the
    Thermos pass, judged on ground truth; H2 needs a session with the ROS

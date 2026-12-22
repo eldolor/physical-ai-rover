@@ -37,6 +37,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 ## Open requests
 
 **(cloud depth-camera orchestrator session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-stereo-filter-flags`, `plan/3.252-stereo-filter-flags-r2`, `plan/3.252-stereo-filter-flags-r3` and `claim/3.252.K` (released; 3.252.K is on `dev` at `3528a02d5`; all their content is in `dev`).
+* (cloud depth-camera orchestrator, 2026-12-22) Also `plan/3.252-glare-replay` and `claim/3.252.L` (released; 3.252.L is on `dev` at `7cf096aae`; all its content is in `dev`).
 
 **(cloud data-retention orchestrator session_01JbXvZpKXJJA3cXDxDLkSDz, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.407-shelf-single-flight` (pre-rebase copy; 3.407 is on `dev` at `529c10baf`) and `claim/3.407` (released).
 
