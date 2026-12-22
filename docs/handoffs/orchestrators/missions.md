@@ -4,7 +4,7 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.H next (the tick-time race in `MissionRunner`), a background agent of this session
+running: none; 3.373.D (the mission and survey scorecard) is next
 paused: no
 updated: 2026-12-22
 ---
@@ -34,7 +34,8 @@ updated: 2026-12-22
   until the car's rear corners are measured (`HARDWARE-READINESS.md`, "Rover queue").
 * The app refuses a new session on a turn the user's message did not begin, so steps
   run as background agents of this session. If this session dies, so do they.
-* 3.373.H is next after F: a race on dev failed `ready` 2 times in 4 for 3.376.E.
+* 3.373.H done: the race had failed 3 of 5 `ready` runs on the desktop. It went in
+  first, with 3.376.F on top, under one `ready`.
 * Then 3.373.D and 3.373.F; 3.373.C waits on 3.401.A's claim of `tools/rover/`.
 * The user, 2026-12-22: "You have my approval to proceed with your
   recommendations. Ask for my permission if it is about spending money".
@@ -65,8 +66,8 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    asked (the one-shot token stays), and the twin shows the tilt guard's
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
-3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E and 3.376.F done 2026-12-22. Next
-   3.373.H, then 3.373.D.
+3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E and 3.376.F and 3.373.H done 2026-12-22.
+   Next 3.373.D.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
 5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
