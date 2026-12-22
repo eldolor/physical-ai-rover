@@ -64,5 +64,5 @@ No reading this run (`get_session` showed none). 19% of the week at the
 
 * Messages to a busy worker queue until its turn ends; two of mine arrived
   late and the worker asked again. Resend a short answer when asked twice.
-* The nightly on dev `b682af1d5` (12-22) failed 2 tests; not missions' tests
-  as far as I checked. The successor should look before its first push gate.
+* The nightly on dev `b682af1d5` (12-22) failed 2 tests; I did not check which
+  The successor should look before its first push gate.
