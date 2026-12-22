@@ -121,14 +121,21 @@ def test_an_error_in_the_trace_changes_no_verdict(run, what, fails, verdict):
 
 
 def test_a_folder_that_cannot_be_written_changes_no_verdict(run, monkeypatch):
-    run.gate.chmod(0o500)
+    # 3.404: the folder sits under a regular file, which no user can make a
+    # folder of (ENOTDIR), root included; a chmod'd folder is writable to root.
+    blocker = run.root / "a-file"
+    blocker.write_text("x")
+    folder = blocker / "gate"
+    with pytest.raises(OSError):
+        os.makedirs(folder)
+    monkeypatch.setattr(ps, "gate_dir", lambda: str(folder))
     log = run.root / "elsewhere"
     log.mkdir()
     monkeypatch.setattr(ps, "TIMING_LOG", str(log / "log"))
-    try:
-        assert run(fails=1) == (True, [])
-    finally:
-        run.gate.chmod(0o700)
+    assert run(fails=1) == (True, [])
+    assert "passed on its retry" in (log / "log").read_text()       # the run reached the trace
+    assert blocker.read_text() == "x"
+    assert not list(run.root.rglob("silent-stop-trace-*")) and not list(run.gate.iterdir())
 
 
 def test_only_the_newest_twenty_are_kept(run):
