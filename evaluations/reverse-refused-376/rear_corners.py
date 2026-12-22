@@ -298,6 +298,8 @@ def touch_point(world, pose):
 class Observer:
     """Told of every step by `sweep.py`; changes nothing."""
 
+    new_memory = Memory         # 3.376.F's observer keeps more heading frames
+
     def __init__(self):
         self.turns, self.starts = [], []
         self.turn = self.vet = self.action = None
@@ -305,7 +307,7 @@ class Observer:
 
     def attach(self, grid, robot, nav):
         self.grid, self.robot, self.nav, self.server = grid, robot, nav, nav.safety
-        self.memory = Memory()
+        self.memory = self.new_memory()
         self.hint_m = self.server.scan_hint_m()
         from robot.safety import SAFETY_SCAN_RANGE_M
         self.hint_m = max(SAFETY_SCAN_RANGE_M, self.hint_m)

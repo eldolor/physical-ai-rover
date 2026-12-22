@@ -43,6 +43,13 @@ were (`rear_corners.py` turns them on):
   box, but its scan sees everything astern.
 * `clock="sim"`: the retrace track and the legs' budget run on simulated time.
 
+3.376.F adds three more, off by default too (`rear_again.py` turns them on):
+* `car`: an object that makes the body the car's in what the simulator does not
+  model: `body(cls)` returns the robot class to use, `world(grid)` changes the
+  grid before the first move, `gap_cm(grid)` is the true gap instead of
+  `tests/footprint_sweep.py`'s rectangle's.
+* `limit_s` and `tick_cap`, instead of `LIMIT_S` and `TICK_CAP`.
+
 Every reverse is logged: nav2's BackUp twists one by one and as episodes,
 explore's REVERSE verbs, each with the room the server read, the ground
 truth free travel straight back (`tests/footprint_sweep.py`'s `truth`,
@@ -400,7 +407,8 @@ def _quiet():
 
 def run_one(args, observer=None):
     """One run: `(seed, start[, options])`, options `mast` (None, "full" or
-    "recorded") and `clock` ("wall" or "sim"). An `observer` is attached to
+    "recorded"), `clock` ("wall" or "sim"), `car`, `limit_s` and `tick_cap`
+    (module docstring). An `observer` is attached to
     the run and told of every step; it may only look (`rear_corners.py`)."""
     options = args[2] if len(args) > 2 else {}
     if options.get("clock", "wall") not in ("wall", "sim"):
@@ -409,21 +417,26 @@ def run_one(args, observer=None):
     on = (sim_time_in_safety(lambda: now["grid"].sim_time)
           if options.get("clock") == "sim" else contextlib.nullcontext())
     with on:
-        return _run_one(args[0], args[1], options.get("mast"), now, observer)
+        return _run_one(args[0], args[1], options, now, observer)
 
 
-def _run_one(seed, start, mast, now, observer):
+def _run_one(seed, start, options, now, observer):
     from control.mission_runner import MissionRunner
     from robot.safety import SafetyViolation
     from sim.maps import build_world
     from sim.mock_world import MockWorld
     from tests.footprint_sweep import truth
     from tests.tight_home_sweep import ServerBody, rover_mock_class
+    mast, car = options.get("mast"), options.get("car")
+    limit_s, tick_cap = options.get("limit_s", LIMIT_S), options.get("tick_cap", TICK_CAP)
     x, y, heading, target = start
     grid = now["grid"] = build_world(HOUSE)
     grid.x, grid.y = x, y
     grid.theta = math.radians(heading - 90)
     body_cls = shadowed_rover_class(mast) if mast else rover_mock_class()
+    if car is not None:
+        car.world(grid)
+        body_cls = car.body(body_cls)
     robot = body_cls(grid, render=False, exact_verbs=True)
     headings = []                                   # (t, theta)
     state = {"metres": 0.0, "last": (grid.x, grid.y), "min_gap_cm": math.inf,
@@ -469,7 +482,7 @@ def _run_one(seed, start, mast, now, observer):
         lx, ly = state["last"]
         state["metres"] += math.hypot(grid.x - lx, grid.y - ly) * CELL
         state["last"] = (grid.x, grid.y)
-        g = truth(grid)[1]
+        g = truth(grid)[1] if car is None else car.gap_cm(grid)
         state["min_gap_cm"] = min(state["min_gap_cm"], g)
         touching = g <= 0.0
         state["contact_steps"] += touching
@@ -515,11 +528,11 @@ def _run_one(seed, start, mast, now, observer):
     if observer is not None:
         observer.attach(grid, robot, nav)
     runner = MissionRunner(body, target_object=target, policy="explore", navigator=nav,
-                           world=MockWorld(grid), mission_time_limit_s=LIMIT_S,
+                           world=MockWorld(grid), mission_time_limit_s=limit_s,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     runner.start()
     ticks = 0
-    while runner.tick() and ticks < TICK_CAP:
+    while runner.tick() and ticks < tick_cap:
         ticks += 1
     for t in threading.enumerate():          # the runner's end thread (review)
         if t.name == "mission-goal-end":
@@ -529,7 +542,7 @@ def _run_one(seed, start, mast, now, observer):
     s = runner.status()
     return {"seed": seed, "start": [x, y, heading], "target": target,
             "outcome": s.get("outcome"), "end_reason": (s.get("end_reason") or "")[:120],
-            "sim_s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
+            "sim_s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= tick_cap,
             "metres": round(state["metres"], 2),
             "min_gap_cm": round(state["min_gap_cm"], 2) if math.isfinite(state["min_gap_cm"]) else None,
             "track_drops": state["drops"],
