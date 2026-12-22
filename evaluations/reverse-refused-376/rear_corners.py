@@ -503,7 +503,8 @@ def close_turn(t):
     kind = ("contact" if t["contact"] else "began in contact" if t["gap0"] <= 0.0
             else "contact-free")
     out = {"mover": t["mover"], "kind": kind, "deg": round(t["deg"], 2),
-           "s": round(t["t"] - t["t0"], 4), "gap0_cm": round(t["gap0"], 2), "min_gap_cm": round(min(s[1] for s in steps), 2),
+           "s": round(t["t"] - t["t0"], 4), "gap0_cm": round(t["gap0"], 2),
+           "min_gap_cm": round(min(s[1] for s in steps), 2),
            "rules": {}}
     for k in RULES:
         i = next((j for j, s in enumerate(steps) if k in s[3]), None)
