@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpDB4iQrghsxTJieLM (took over from session_01JbXvZrp9Ye1CJN6nMmxtx9, 2026-12-22 ~18:10 UTC; lineage 2 of 8)
+session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
 handoff: HANDOFF-2026-12-22b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
-running: none (3.252.L on dev at 7cf096aae; H next, started by the successor)
+running: 3.252.H (claude-opus-5-5, session_01JbXvZqPsmQCbNLfVXnaUNE, started 2026-12-22 22:23 UTC; H2 goes to the desktop queue, no Docker in the cloud)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-22 22:25 (session_01JbXvZpDB4iQrghsxTJieLM, handing over)
+updated: 2026-12-22 22:23 (session_01JbXvZpJdyFDHHkoDsbho3B)
 ---
 
 # depth-camera
