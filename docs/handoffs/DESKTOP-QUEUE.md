@@ -34,6 +34,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud ros-alignment orchestrator session_01JbXvZr1Pgyu2fGVnN9Lq6z, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `claim/3.404` once released (no `plan/3.404` branch is on origin) (3.404 is on `dev` at `bd6cdc084`), and `backup/3.397-rebased`, `backup/3.397-rebased-2` (superseded by `backup/3.397-rebased-3`, which holds 3.397's live head; keep that one and `plan/3.397-c1-pivot-short` until 3.397 is on `dev`).
+
 **(cloud depth-camera orchestrator session_01JbXvZphzfV2XRwTyzZK6AR, 2026-12-21, on the user's go): for 3.252 amendment 6 (K1 and M), please check two things. Read only: no motion, no camera, nothing changed on the board.**
 1. Did the saved OAK-D frames of 2026-11-29 survive the JetPack 7.2 flash of December 18? They were in `~/oakd-3222-runs/` on the board: `hardwood-frames.npz`, `a7-live-frames.npz`, `a7-recheck-frames.npz`, `a7-recheck-rgb.npz`, `a7-recheck.log`. Look on the board and in the desktop's copy of the board's roots. For each file found: where it is, its size, its SHA-256, and each array's key, shape and dtype (`numpy.load` names only). Say plainly which are missing. The frames show the home: they stay where they are, and only these lines come back here.
 2. The board's depthai version (`python -c 'import depthai; print(depthai.__version__)'` in the environment `robot/oakd_depth.py` runs in), and whether depthai 2.x is still installed after the flash.

@@ -2,11 +2,11 @@
 scope: ros-alignment
 kind: cloud
 session: session_01JbXvZr1Pgyu2fGVnN9Lq6z (lineage 0 of 8, started by the user; took over from session_01JbXvZtjjwEYmb5yi8tpods, 2026-12-21)
-handoff: HANDOFF-2026-12-21b-ros-alignment-orchestrator.md
+handoff: HANDOFF-2026-12-22-ros-alignment-orchestrator.md
 slots: 1 (the user, 2026-12-21: "You have my approval to proceed with anything that you recommend. Reach out to me when it's about spending money."; no seven_day reading, so half the count at most; no other cloud step is claimable)
-running: 3.397, the flaky 3.331.C pivot test (session_01JbXvZpdYmXBuaeKy2nEciK): criteria 1, 2 met, 3 FAILED; cleared to push both fixes with 3.397 left open (second opinion agreed, 2026-12-21); holding at 409165aa6 for the 3.396 owner's root fix (DESKTOP-QUEUE 8130096a)
+running: 3.397 moves to a fresh worker (the first worker's container kept a 1 ms timing test over its bar); branch head on backup/3.397-rebased-3. 3.404 on dev bd6cdc084
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-21 18:55
+updated: 2026-12-22 06:00
 ---
 
 # ros-alignment
@@ -15,7 +15,7 @@ updated: 2026-12-21 18:55
 
 The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 
-1. Running: 3.397 (the flaky 3.331.C pivot timing test; it made and claimed 3.397 itself). Fix 1 `717f2f7c2` (robot/hardware_robot.py, the odometers' speed carried between frames on the fork) and fix 2 `282704407` (sim/fake_esp32.py, the old speed up to each command). Fake stack, 150 loaded pivots: under 89.0 35, then 9, then 0 (criterion 1 met); criterion 2 met; above 91.5 0, then 0, then 4 at four loops (21 at seven), criterion 3 FAILED, not amended. The orchestrator, under the user's approval (2026-12-21), after a second opinion: push both, 3.397 stays open. Blocked by `tests/test_silent_stop_trace_3396.py::test_a_folder_that_cannot_be_written_changes_no_verdict`, which fails as root in every cloud session (3.396.E, the desktop's; queued for it 2026-12-21).
+1. Running: 3.397 (the flaky 3.331.C pivot timing test; it made and claimed 3.397 itself). Fix 1 `717f2f7c2` (robot/hardware_robot.py, the odometers' speed carried between frames on the fork) and fix 2 `282704407` (sim/fake_esp32.py, the old speed up to each command). Fake stack, 150 loaded pivots: under 89.0 35, then 9, then 0 (criterion 1 met); criterion 2 met; above 91.5 0, then 0, then 4 at four loops (21 at seven), criterion 3 FAILED, not amended. The orchestrator, under the user's approval (2026-12-21), after a second opinion: push both, 3.397 stays open. The root failure in `tests/test_silent_stop_trace_3396.py` is fixed by 3.404 (`bd6cdc084`, 2026-12-22). Left: a container where `test_covered_floor.py::test_criterion_6_the_update_is_cheap` passes, the reviews redone, `ready`, push.
 2. 3.401 (pivot-coast-lead): a coast allowance in the pivot stop rule, criteria written by 3.397's worker, not built; its real-board data waits on 3.236.
 
 Done 2026-12-20 to 12-21: 3.335.C (the joystick, and a person's `/wheels` ends a nav2 goal) on dev `c7a8f93b6`; 3.335.D and E wait on the Rover. 3.175.J: J2-J4 FAILED, not shipped (record `b6c64913a`, code on `plan/3.175-j-fade` and `scratch/3175j-ji`). 3.376.B (missions scope): record only on dev `2a71540a3` and `44e312e81`, criteria 1, 2, 3 any-step and 5 FAILED, code on `plan/3.376-reverse-refused`.
