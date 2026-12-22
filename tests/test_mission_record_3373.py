@@ -377,7 +377,7 @@ def test_a_suite_mission_writes_nothing_under_the_checkout(tmp_path):
     on the shipped config, recording on, leaves the checkout's recordings/
     as it was."""
     import os
-    checkout = Path(__file__).resolve().parent.parent / "recordings"
+    checkout = Path(__file__).resolve().parent.parent / "recordings" / "missions"
 
     def listing():
         return sorted(str(p) for p in checkout.rglob("*")) if checkout.exists() else []

@@ -474,6 +474,9 @@ class MissionRecorder:
         self._stop.set()
         if self._thread.is_alive():
             self._thread.join(timeout=10.0)
+            if self._thread.is_alive():
+                logger.warning("mission recorder: %s still writing after 10 s; its meta.json "
+                               "may land over start_failed", self.walk)
         try:
             finish_walk_meta(self.store, self.walk, source="mission", unfinished=False,
                              start_failed=why, steps=self.steps)
