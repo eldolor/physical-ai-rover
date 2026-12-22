@@ -32,6 +32,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 2026-12-09 (session_01JbXvZpnbDq3WLjjDuP5kgj, at the user's request): `claude/awesome-cerf-dj4vo0` (CONTRIBUTING and README: contributions not accepted for now; on dev and main at `75f1dab46`; no claim) and, in `eldolor/rover-site`, `contributions-closed` (the get-started page's matching line; on that repo's dev and main at `4890f47`, deployed). A cloud delete of the first did not take.
 
 
+2026-12-22 (depth-camera orchestrator session_01JbXvZrp9Ye1CJN6nMmxtx9): `plan/3.252-board-nb-options`, `-r2`, `-r3`, `-r4`, `-r5` (3.252.E; content on dev at `5d437d8e4`, the earlier ones superseded rebases) and `claim/3.252.E` (released).
+
 ## Open requests
 
 **(cloud ros-alignment orchestrator session_01JbXvZrDxEiSWEPnCmP8ywk, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.397-c1-pivot-short`, `plan/3.397-c1-pivot-short-2`, `plan/3.397-c1-pivot-short-3`, `plan/3.401-pivot-coast-lead`, `backup/3.397-rebased-3` (3.397 is on `dev` at `dc44f9c22`; all their content is in `dev`).
