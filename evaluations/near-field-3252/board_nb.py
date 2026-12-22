@@ -36,7 +36,7 @@ config is what it was (the defaults are in the section's K log). Each sets only
 the filter's enable or limits; its other values stay the preset's:
     --brightness MIN,MAX   brightness filter (0-256): depth dropped where the mono pixel is outside
     --spatial on|off       spatial (edge-preserving, hole-filling) filter
-    --temporal on|off      temporal filter (holds values across frames, so it also blurs --blocks)
+    --temporal on|off      temporal filter (holds values across frames: `on` is refused with --blocks)
     --speckle on|off       speckle filter
     --range-mm MIN,MAX     threshold filter: depth outside (mm, 0-65535) is dropped
 
@@ -48,9 +48,11 @@ order.
 
 The mount defaults are D-4's (13.6 cm, 2.3 deg, 9.5 cm ahead): pass the
 plane fit's. Frames stay on the board (a home's floor). `--exposure`,
-`--preset` and `--still` build their own pipeline (OakdSource's settings plus
-the right mono out) and have NOT run on the board yet: if one fails, run
-without it and record that.
+`--preset`, `--still`, `--confidence`, `--exposure-us`, `--align` and the five
+filter flags build their own pipeline (OakdSource's settings plus the right
+mono and confidence outs) and have NOT run on the board yet: if one fails, run
+without it and record that. A control arm compared with one of them takes
+`--exposure`, so both arms run that pipeline.
 """
 
 import argparse
@@ -59,6 +61,7 @@ import math
 import os
 import sys
 import time
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -153,8 +156,11 @@ class _MonoSource:
         self._device = dai.Device(p)
         calib = self._device.readCalibration()
         m = calib.getCameraIntrinsics(socket, 640, 480)
+        # the driver's rule for the baseline (the blind wedge), so the two pipelines
+        # differ by the options asked and not by the geometry
+        baseline = OakdSource._baseline_cm(SimpleNamespace(_dai=dai), calib)
         self._intr = Intrinsics(width=640, height=480, fx=m[0][0], fy=m[1][1], cx=m[0][2],
-                                cy=m[1][2], baseline_cm=7.5)
+                                cy=m[1][2], baseline_cm=baseline)
         self._qd = self._device.getOutputQueue("depth", maxSize=4, blocking=True)
         self._qr = self._device.getOutputQueue("right", maxSize=4, blocking=True)
         self._qc = self._device.getOutputQueue("conf", maxSize=4, blocking=True)
@@ -409,6 +415,9 @@ def check_args(a):
     if a.blocks is not None and (not a.lights or a.blocks <= LIGHT_SETTLE):
         raise SystemExit(f"--blocks N needs --lights and N > {LIGHT_SETTLE} (the frames after a "
                          "toggle that may predate it are left out of each arm)")
+    if a.blocks is not None and a.temporal == "on":
+        raise SystemExit("--temporal on with --blocks would carry depth from one lamp state "
+                         "into the other; run the temporal filter with the lamps steady")
     live_only = {"--lights": a.lights, "--confidence": a.confidence, "--exposure-us": a.exposure_us,
                  "--align": a.align != "right"}
     live_only.update({"--" + k.replace("_", "-"): True for k in filter_options(a)})

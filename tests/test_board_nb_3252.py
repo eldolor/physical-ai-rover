@@ -281,6 +281,8 @@ def test_serial_route_writes_a_json_line():
 def _fake_dai():
     dai = mock.MagicMock()
     dai.CameraBoardSocket.CAM_A, dai.CameraBoardSocket.CAM_B, dai.CameraBoardSocket.CAM_C = "A", "B", "C"
+    dai.MedianFilter.KERNEL_7x7 = "7x7"
+    dai.node.StereoDepth.PresetMode.HIGH_DENSITY = "high_density"
     dai.Device.return_value.readCalibration.return_value.getCameraIntrinsics.return_value = [
         [459.6, 0, 348.5], [0, 459.3, 230.2], [0, 0, 1]]
     return dai
@@ -634,20 +636,18 @@ def _changed(*argv):
     today = _flat(_config_from("--open-floor").initialConfig.raw)
     got = _flat(_config_from("--open-floor", *argv).initialConfig.raw)
     assert got.keys() == today.keys()
-    return {k: v for k, v in got.items()
-            if k != "postProcessing.median" and v != today[k]}
+    return {k: v for k, v in got.items() if v != today[k]}
 
 
 def test_with_no_flag_the_config_is_the_drivers_field_for_field():
     plain, script = _config_from("--open-floor"), _config_from("--open-floor", "--exposure")
     for name in ("setDefaultProfilePreset", "setDepthAlign", "setOutputSize"):
-        assert getattr(plain, name).call_count == getattr(script, name).call_count, name
-    assert plain.setDefaultProfilePreset.call_count == 1
+        assert getattr(plain, name).call_args_list == getattr(script, name).call_args_list, name
+    plain.setDefaultProfilePreset.assert_called_once_with("high_density")
     driver, own = plain.initialConfig, script.initialConfig
     assert driver.sets == own.sets == 0
     a, b = _flat(driver.raw), _flat(own.raw)
-    assert a.pop("postProcessing.median") is not None and b.pop("postProcessing.median") is not None
-    assert a == b
+    assert a["postProcessing.median"] == "7x7" and a == b
     assert a["algorithmControl.enableExtended"] and a["algorithmControl.enableLeftRightCheck"]
 
 
@@ -682,6 +682,20 @@ def test_all_five_together_keep_the_confidence_threshold():
                        "postProcessing.temporalFilter.enable": True,
                        "postProcessing.speckleFilter.enable": True,
                        "postProcessing.thresholdFilter.maxRange": 1000}
+
+
+def test_the_scripts_pipeline_takes_the_calibrated_baseline_as_the_driver_does():
+    dai = _fake_dai()
+    dai.Device.return_value.readCalibration.return_value.getBaselineDistance.return_value = 7.9
+    with mock.patch.dict(sys.modules, {"depthai": dai}):
+        assert nb._MonoSource("high_density").intrinsics().baseline_cm == 7.9
+
+
+def test_temporal_on_is_refused_with_blocks_only():
+    with pytest.raises(SystemExit, match="temporal on with --blocks"):
+        nb.check_args(_args("--open-floor", "--lights", "1,1", "--blocks", "15", "--temporal", "on"))
+    nb.check_args(_args("--open-floor", "--lights", "1,1", "--temporal", "on"))
+    nb.check_args(_args("--open-floor", "--lights", "1,1", "--blocks", "15", "--temporal", "off"))
 
 
 def test_the_summary_records_the_filter_flags():
