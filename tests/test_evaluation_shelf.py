@@ -466,6 +466,7 @@ def no_leftover_workers():
         t.join(10)
 
 
+@pytest.mark.timing
 def test_ten_concurrent_calls_share_one_worker(no_leftover_workers):
     fake = GatedS3()
     shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=5)
@@ -480,6 +481,7 @@ def test_ten_concurrent_calls_share_one_worker(no_leftover_workers):
     assert fake.pages_asked == 2                    # two pages, read once
 
 
+@pytest.mark.timing
 def test_ten_calls_on_a_stalled_page_share_the_deadline_answer(no_leftover_workers):
     fake = GatedS3()
     shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=0.4)
@@ -498,6 +500,7 @@ def test_ten_calls_on_a_stalled_page_share_the_deadline_answer(no_leftover_worke
     fake.gate.set()
 
 
+@pytest.mark.timing
 def test_a_call_after_an_expired_listing_waits_for_it_then_lists_afresh(no_leftover_workers):
     import threading
     fake = GatedS3()
@@ -518,6 +521,7 @@ def test_nothing_is_kept_after_a_listing_ends():
     assert len(shelf.list()["objects"]) == 4
 
 
+@pytest.mark.timing
 def test_a_listing_error_reaches_every_waiter_and_the_next_call_lists_again(
         no_leftover_workers):
     fake = GatedS3(fail=True)
@@ -543,3 +547,42 @@ def test_the_links_are_signed_with_s3v4(monkeypatch):
     assert config.signature_version == "s3v4"
     assert (config.connect_timeout, config.read_timeout) == (3, 10)
     assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in shelf.url("evaluations/a/b.png")
+
+
+class PacedS3(FakeS3Dated):
+    """The first page call waits on `gate`; each later one takes 0.2 s."""
+
+    def __init__(self):
+        super().__init__()
+        import threading
+        self.gate, self.pages_asked = threading.Event(), 0
+        for i in range(3):
+            self.objects[f"evaluations/a/f{i}.png"] = b"x"
+
+    def list_objects_v2(self, **kw):
+        self.pages_asked += 1
+        if self.pages_asked == 1:
+            self.gate.wait(10)
+        else:
+            time.sleep(0.2)
+        return FakeS3.list_objects_v2(self, **kw)
+
+
+@pytest.mark.timing
+def test_a_late_refresh_with_little_time_left_does_not_cut_short_the_next(
+        no_leftover_workers):
+    """Review 3.407: the new listing inherited its starter's leftover time."""
+    import threading
+    fake = PacedS3()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=1.0)
+    with pytest.raises(es.EvaluationShelfError):
+        shelf.list()                          # t=1.0
+    time.sleep(0.2)
+    early, out = _call_together(shelf, 1)     # t=1.2, waits for the old worker
+    time.sleep(0.8)
+    fake.gate.set()                           # t=2.0: `early` has 0.2 s left
+    time.sleep(0.1)
+    listing = shelf.list()                    # joins the listing `early` started
+    early[0].join(10)
+    assert len(listing["objects"]) == 3 and listing["deadline_hit"] is False
+    assert out[0][1] is not None              # its own time ran out first

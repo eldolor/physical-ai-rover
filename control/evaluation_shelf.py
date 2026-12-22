@@ -141,7 +141,7 @@ class _Flight:
     share (3.407)."""
 
     def __init__(self, until: float):
-        self.until = until                # monotonic: when its callers stop waiting
+        self.until = until                # monotonic: the listing's deadline
         self.stop, self.done = threading.Event(), threading.Event()
         self.found: list = []
         self.skipped, self.pages, self.scanned_all = 0, 0, False
@@ -180,17 +180,19 @@ class S3EvaluationShelf(EvaluationShelf):
         after its current call.
 
         One worker at a time (3.407): a call made while a listing is in
-        flight waits for it and gets its answer. One made after that
+        flight waits for it and shares its answer. One made after that
         listing's deadline, its worker still blocked, waits for the worker to
-        end and then lists afresh, inside its own `deadline_s`. Nothing is
-        kept once the worker has ended."""
+        end and then lists afresh. A listing has its own `deadline_s` from
+        when it starts; a caller whose time ends sooner takes what has been
+        read without stopping it. Nothing is kept once the worker has
+        ended."""
         until = time.monotonic() + self.deadline_s
         while True:
             with self._lock:
                 flight = self._flight
                 if flight is None or flight.done.is_set():
-                    flight = self._start(until)
-                expired = flight.answer is not None and not flight.done.is_set()
+                    flight = self._start()
+                expired = not flight.done.is_set() and time.monotonic() >= flight.until
             if not expired:
                 break
             if not flight.done.wait(max(0.0, until - time.monotonic())):
@@ -202,9 +204,9 @@ class S3EvaluationShelf(EvaluationShelf):
             raise EvaluationShelfError(str(error)) from error
         return dict(out)
 
-    def _start(self, until: float) -> "_Flight":
+    def _start(self) -> "_Flight":
         """A new listing and its worker. Called with the lock held."""
-        flight = _Flight(until)
+        flight = _Flight(time.monotonic() + self.deadline_s)
         threading.Thread(target=self._read_pages, args=(flight,), daemon=True,
                          name="evaluation-shelf-list").start()
         self._flight = flight             # only once a worker is there to end it
@@ -248,25 +250,31 @@ class S3EvaluationShelf(EvaluationShelf):
             flight.done.set()
 
     def _answer(self, flight: "_Flight") -> tuple:
-        """(listing, error) for one flight, worked out once: the first caller
-        to get here fixes it for every caller of that flight."""
+        """(listing, error) for one flight. Once the worker has ended or the
+        flight's deadline has passed, it is worked out once, for every caller,
+        and the worker is told to stop. A caller out of time before that gets
+        a snapshot of its own and leaves the flight running."""
         with self._lock:
-            if flight.answer is None:
+            if flight.answer is not None:
+                return flight.answer
+            # A worker that ended just after the wait still counts.
+            in_time = flight.done.is_set()
+            final = in_time or time.monotonic() >= flight.until - 0.01   # timer grain
+            if in_time and flight.error is not None:
+                answer = (None, flight.error)
+            elif not in_time and flight.pages == 0:
+                answer = (None, EvaluationShelfError(
+                    f"S3 listing timed out after {self.deadline_s:g} s"))
+            else:
+                out = _finish(list(flight.found), flight.skipped,
+                              in_time and flight.scanned_all,
+                              f"s3://{self.bucket}/{PREFIX}/")
+                out["deadline_hit"] = not in_time
+                answer = (out, None)
+            if final:
                 flight.stop.set()
-                # A worker that ended just after the wait still counts.
-                in_time = flight.done.is_set()
-                location = f"s3://{self.bucket}/{PREFIX}/"
-                if in_time and flight.error is not None:
-                    flight.answer = (None, flight.error)
-                elif not in_time and flight.pages == 0:
-                    flight.answer = (None, EvaluationShelfError(
-                        f"S3 listing timed out after {self.deadline_s:g} s"))
-                else:
-                    out = _finish(list(flight.found), flight.skipped,
-                                  in_time and flight.scanned_all, location)
-                    out["deadline_hit"] = not in_time
-                    flight.answer = (out, None)
-            return flight.answer
+                flight.answer = answer
+            return answer
 
     def url(self, key: str) -> str:
         check_key(key)
