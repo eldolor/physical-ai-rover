@@ -1,10 +1,10 @@
 ---
 scope: missions
 kind: desktop
-session: local_a043e99b-84a2-45f2-bd9b-6129e8160478 (took over from relaxed-solomon-7d2456, 2026-12-20)
-handoff: HANDOFF-2026-12-20-missions-orchestrator.md
+session: none; handed over by local_a043e99b 2026-12-22, the user starts the successor
+handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: none; 3.373.B landed 2026-12-22 (dev 74a8a0562). Next: 3.376.B follow-up (record its failure on dev, find the cause, propose 3.376.C), waiting for the user to start the worker
+running: none; next the 3.376.B follow-up (brief written)
 paused: no
 updated: 2026-12-22
 ---
