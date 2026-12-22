@@ -60,6 +60,13 @@ HL, HW, LIDAR_X = 12.65, 11.55, 4.0     # cm: checked against bodies/rover/body.
 MAST_DEG = 134.0
 CAPS_DEG = (15, 30, 45, 90)
 SLOW_RAD_S = 0.3
+# Added after part 1's outline test fired. The Rover's plan view in its CAD
+# (`evaluations/rover-cad-sim/`: the convex hull of every mesh, wheels
+# included), cm about the middle of the axles. Its corners are the outer
+# wheels', 16.59 cm out; the 253 x 231 mm rectangle's are 17.13.
+CAD_OUTLINE_CM = ((12.55, 10.85), (10.78, 11.52), (-10.70, 11.52), (-12.55, 10.85),
+                  (-12.55, -10.85), (-10.70, -11.52), (10.78, -11.52), (12.55, -10.85))
+SMALLER_BY_CM = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0)
 
 
 def label(prefix, w):
@@ -227,19 +234,24 @@ class Memory:
 
 # ---------------- ground truth beside the run ----------------
 
-def gap_cm(world, x, y, theta, half=None):
-    """The true gap at a pose (grid cells and grid heading), the outline's
-    half sizes in cells changed when `half` says so."""
+def smaller_by(cm):
+    """`tests/footprint_sweep.py`'s rectangle, `cm` smaller on every side."""
     import tests.footprint_sweep as fs
-    hl, hw = half or (fs.HALF_LENGTH, fs.HALF_WIDTH)
+    hl, hw = fs.HALF_LENGTH - cm / CELL_CM, fs.HALF_WIDTH - cm / CELL_CM
+    return ((hl, hw), (-hl, hw), (-hl, -hw), (hl, -hw))
+
+
+def gap_cm(world, x, y, theta, outline=None):
+    """The true gap at a pose (grid cells and grid heading). `outline`: other
+    corners than the rectangle's, body frame, in cells, in order."""
+    import tests.footprint_sweep as fs
     ux, uy = math.cos(theta), math.sin(theta)
-    A = [(x + ux * a - uy * b, y + uy * a + ux * b)
-         for a, b in ((hl, hw), (hl, -hw), (-hl, -hw), (-hl, hw))]
+    A = [(x + ux * a - uy * b, y + uy * a + ux * b) for a, b in outline or smaller_by(0.0)]
     return min((fs.gap(A, B) for B in fs.occupied_near(world, x, y, 1.5)),
                default=math.inf) * CELL_CM
 
 
-def sweep_touches(world, pose, turn_cw_rad, half=None, pivot_ahead_cm=0.0, bar_cm=0.0):
+def sweep_touches(world, pose, turn_cw_rad, outline=None, pivot_ahead_cm=0.0, bar_cm=0.0):
     """Does the outline come to `bar_cm` or less of anything while the body
     turns `turn_cw_rad` (grid sense) from `pose` about a point
     `pivot_ahead_cm` ahead of its center? In steps of half a degree or less."""
@@ -249,7 +261,7 @@ def sweep_touches(world, pose, turn_cw_rad, half=None, pivot_ahead_cm=0.0, bar_c
     n = max(1, math.ceil(abs(math.degrees(turn_cw_rad)) / 0.5))
     for k in range(1, n + 1):
         a = th + turn_cw_rad * k / n
-        if gap_cm(world, px - p * math.cos(a), py - p * math.sin(a), a, half) <= bar_cm:
+        if gap_cm(world, px - p * math.cos(a), py - p * math.sin(a), a, outline) <= bar_cm:
             return True
     return False
 
@@ -422,18 +434,20 @@ class Observer:
         self.starts.append(row)
 
     def _counterfactuals(self, before, turned_cw, t):
-        import tests.footprint_sweep as fs
         g = self.grid
         done = abs(math.degrees(turned_cw))
         way = -t["sign"]                                      # grid sense: CW positive
         before_deg = t["deg"] - done
         left = max(self._asked_left(t["mover"], before_deg), 1.0)
         whole = before_deg + left
-        small = (fs.HALF_LENGTH - 1 / CELL_CM, fs.HALF_WIDTH - 1 / CELL_CM)
+        cad = [(a / CELL_CM, b / CELL_CM) for a, b in CAD_OUTLINE_CM]
         r = math.radians
         other = 90.0 if t["mover"] == "spin" else max(0.0, 360.0 - whole)
         return {"asked_left_deg": round(left, 1),
-                "touches_1cm_smaller": sweep_touches(g, before, way * r(left), small),
+                "touches_1cm_smaller": sweep_touches(g, before, way * r(left), smaller_by(1.0)),
+                "touches_cad_outline": sweep_touches(g, before, way * r(left), cad),
+                "touches_smaller_by_cm": max([cm for cm in SMALLER_BY_CM if sweep_touches(
+                    g, before, way * r(left), smaller_by(cm))], default=0.0),
                 "touches_pivot_2cm_ahead": sweep_touches(g, before, way * r(left), None, 2.0),
                 "touches_pivot_2cm_behind": sweep_touches(g, before, way * r(left), None, -2.0),
                 "whole_turn_touches_pivot_2cm_ahead":

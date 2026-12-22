@@ -147,6 +147,44 @@ def test_a_remembered_return_would_have_stopped_it(rear, side):
     assert not turning_back             # the turn that opens the gap goes on
 
 
+@pytest.mark.parametrize("center_cm, whole, smaller", ((15.0, True, True), (16.4, True, False),
+                                                       (17.3, False, False)))
+def test_how_deep_a_corner_goes_is_judged_on_the_corners_radius(rear, center_cm, whole, smaller):
+    # Part 1's outline test, checked against arithmetic. The corners turn at
+    # 17.13 cm from the center; with the outline 1 cm smaller on every side,
+    # at 15.72 cm. A wall between the two is touched by the first only.
+    world = _beside_a_wall(1)
+    pose = (1.0 + center_cm / 30.0, 10.0, world.theta)
+    for way in (1.0, -1.0):
+        turn = way * math.radians(90)
+        assert rear.sweep_touches(world, pose, turn) is whole
+        assert rear.sweep_touches(world, pose, turn, rear.smaller_by(1.0)) is smaller
+
+
+def test_the_cads_corners_are_nearer_than_the_rectangles(rear):
+    # Read off the committed meshes again, so the numbers cannot drift.
+    import struct
+
+    import numpy as np
+    meshes = ROOT / "evaluations" / "rover-cad-sim" / "meshes"
+
+    def points(name):
+        raw = (meshes / name).read_bytes()
+        n = struct.unpack("<I", raw[80:84])[0]
+        rows = np.frombuffer(raw[84:84 + 50 * n],
+                             dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))
+        return rows["v"].reshape(-1, 3) * 100.0
+
+    outline = np.array(rear.CAD_OUTLINE_CM)
+    assert np.hypot(*outline.T).max() == pytest.approx(16.59, abs=0.01)
+    assert math.hypot(rear.HL, rear.HW) == pytest.approx(17.13, abs=0.01)
+    shell = np.ptp(points("base_link.stl"), axis=0)
+    # The widest and longest of the shell; the wheels reach a little further back.
+    assert sorted(shell)[1:] == pytest.approx([23.04, 24.52], abs=0.05)
+    assert np.ptp(outline[:, 1]) == pytest.approx(23.04, abs=0.05)
+    assert np.ptp(outline[:, 0]) == pytest.approx(25.1, abs=0.05)
+
+
 def test_the_clock_switch_puts_the_real_clock_back():
     import time
 
