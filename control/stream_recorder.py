@@ -688,7 +688,7 @@ class MissionRecorder:
                 "elapsed_s": budget.get("elapsed_s"), "paused_s": budget.get("paused_s"),
                 "time_limit_s": budget.get("time_limit_s"),
                 "cloud_calls": budget.get("cloud_calls"),
-                "holds": st.get("holds"),
+                "holds": st.get("holds"), "tick_time_s": st.get("tick_time_s"),
                 # 3.91 A: cloud answers that landed after the last decision.
                 "cloud_answers_after_last_step": (
                     list(getattr(self.runner, "unfiled_cloud_answers", None) or []) or None)}

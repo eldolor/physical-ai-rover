@@ -188,6 +188,10 @@ def test_a_sim_mission_is_recorded_whole(record_config, monkeypatch):
     assert meta["brain_config"]["mission_record"] == "on"
     assert meta["kind"] == "find" and meta["body"] and meta["outcome"] == st["outcome"]
     assert trace[0]["kind"] == "start" and trace[-1]["kind"] == "end"
+    # C2's measure, read the same way with recording on or off.
+    tt = st["tick_time_s"]
+    assert tt["n"] >= st["ticks"] and 0 <= tt["p50"] <= tt["p90"] <= tt["max"]
+    assert meta["tick_time_s"]["n"] == tt["n"]
     # Named by the id every hop carries, so the robot server finds it: a name
     # from the report's own slug left robot.jsonl and the scan nowhere.
     assert d.name == record_name(meta["mission_id"]) and meta["report_id"] == st["mission_id"]

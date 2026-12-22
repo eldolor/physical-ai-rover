@@ -114,6 +114,8 @@ ARRIVAL_SCAN_RANGE_M = ARRIVAL_RADIUS_M + 0.5
 SEED_EVERY_S = 2.0
 # 3.70 M1: reads made only to name the map stop after this much mission time.
 NOTE_GIVE_UP_S = 120.0
+# 3.373.B C2: the ticks whose times the status summarises.
+TICK_TIMES_KEPT = 5000
 
 # Deliberately NOT 30.0, which is exactly one grid cell.
 #
@@ -1736,6 +1738,7 @@ class MissionRunner:
         # alive, so an id is never reused while it is here (review: the
         # agent trims its own list, which lost the last-recorded marker).
         self._record_events: list = []
+        self._tick_times: collections.deque = collections.deque(maxlen=TICK_TIMES_KEPT)
         self._log: list = []
         self._camera_centred = False
 
@@ -1957,6 +1960,10 @@ class MissionRunner:
             return self._tick_body()
         finally:
             self._db_spend(phase)
+            # 3.373.B C2: each tick's own time, recording on or off.
+            times = getattr(self, "_tick_times", None)
+            if times is not None:
+                times.append(time.monotonic() - self._tick_began)
 
     def _tick_body(self) -> bool:
         if self._charging is not None:
@@ -3082,6 +3089,15 @@ class MissionRunner:
             last = self._last_decided
         return last is not None and last[0] == boot_id and last[1] >= seq
 
+    def _tick_time_summary(self) -> Optional[dict]:
+        """The last TICK_TIMES_KEPT ticks' times: n, p50, p90, max, in s."""
+        times = sorted(getattr(self, "_tick_times", ()) or ())
+        if not times:
+            return None
+        def q(f):
+            return round(times[min(len(times) - 1, int(f * len(times)))], 4)
+        return {"n": len(times), "p50": q(0.5), "p90": q(0.9), "max": round(times[-1], 4)}
+
     @property
     def last_frame_seq(self) -> Optional[int]:
         return self._last_frame_seq
@@ -3229,6 +3245,8 @@ class MissionRunner:
                     if self._last_tick_at is not None else None
                 ),
                 "tick_rate_hz": self._tick_rate_hz(),
+                # 3.373.B C2: how long a tick takes (description only).
+                "tick_time_s": self._tick_time_summary(),
                 "sighting": self._sighting_dict(),
                 # 3.31. The retry rule's state, and the explore policy's
                 # goal counts -- absent (None) for a policy with no goals.
