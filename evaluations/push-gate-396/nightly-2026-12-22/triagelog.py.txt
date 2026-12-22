@@ -1,0 +1,25 @@
+"""pytest plugin: logs every turn error list and every timed carry_out_verb, to TRIAGE_LOG (jsonl). Read-only on the tests."""
+import json, os, time, functools
+LOG = os.environ["TRIAGE_LOG"]
+def _w(rec):
+    with open(LOG, "a") as f: f.write(json.dumps(rec) + "\n")
+def pytest_collection_modifyitems(session, config, items):
+    mods = {it.module for it in items}
+    for m in mods:
+        name = m.__name__
+        if name.endswith("test_ros_driver_board") and hasattr(m, "turn_errors"):
+            orig = m.turn_errors
+            @functools.wraps(orig)
+            def te(hardware, angle, n=5, _o=orig):
+                e = _o(hardware, angle, n=n); _w({"kind": "turn", "angle": angle, "n": n, "errs": e, "mean": round(sum(e)/len(e), 3)}); return e
+            m.turn_errors = te
+        if name.endswith("test_stall_start_3353h") and hasattr(m, "carry_out_verb"):
+            orig2 = m.carry_out_verb
+            def cv(body, plan, *a, _o=orig2, **k):
+                t = time.monotonic(); out = _o(body, plan, *a, **k)
+                _w({"kind": "verb", "start_stall_s": plan.get("start_stall_s"), "took": round(time.monotonic()-t, 4), "ended": out.get("ended") if isinstance(out, dict) else None}); return out
+            m.carry_out_verb = cv
+_cur = {}
+def pytest_runtest_setup(item): _w({"kind": "start", "id": item.nodeid, "t": time.time()})
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.outcome != "passed": _w({"kind": "result", "id": report.nodeid, "when": report.when, "outcome": report.outcome})

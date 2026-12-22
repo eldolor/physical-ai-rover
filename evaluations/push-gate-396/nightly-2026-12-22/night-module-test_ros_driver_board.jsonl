@@ -1,0 +1,54 @@
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_the_base_frame_has_the_ros_driver_s_keys", "t": 1797954310.684177}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_the_base_frame_has_the_ros_driver_s_keys", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_odometers_are_whole_centimetres_truncated_toward_zero", "t": 1797954311.0880136}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_odometers_are_whole_centimetres_truncated_toward_zero", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_counts_are_whole_edges_of_the_body_s_wheels", "t": 1797954312.2403722}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_counts_are_whole_edges_of_the_body_s_wheels", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_speeds_are_measured_from_count_deltas", "t": 1797954312.9924006}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_speeds_are_measured_from_count_deltas", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t1_in_the_rovers_main_type_is_closed_loop", "t": 1797954313.5949705}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t1_in_the_rovers_main_type_is_closed_loop", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t13_does_not_feed_the_heartbeat", "t": 1797954313.696597}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t13_does_not_feed_the_heartbeat", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_feedback_streams_at_most_every_50_ms", "t": 1797954314.4498732}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_feedback_streams_at_most_every_50_ms", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t142_sets_the_feedback_interval", "t": 1797954315.552404}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t142_sets_the_feedback_interval", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[1-constants0]", "t": 1797954316.9560595}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[1-constants0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[2-constants1]", "t": 1797954317.0581558}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[2-constants1]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[3-constants2]", "t": 1797954317.160014}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_1_t900_loads_the_main_type_s_constants[3-constants2]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_2_one_encoder_constant_and_it_is_660", "t": 1797954317.2617276}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_2_one_encoder_constant_and_it_is_660", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_3_the_odometer_bounds_the_error_to_its_centimetre", "t": 1797954317.2626662}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_3_the_odometer_bounds_the_error_to_its_centimetre", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_3_without_the_anchor_the_same_drive_exceeds_it", "t": 1797954347.8903656}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_3_without_the_anchor_the_same_drive_exceeds_it", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_4_a_board_reboot_is_not_a_jump", "t": 1797954347.89377}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_4_a_board_reboot_is_not_a_jump", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_4_a_far_odometer_away_from_zero_is_drift_not_a_reboot", "t": 1797954365.8402069}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_4_a_far_odometer_away_from_zero_is_drift_not_a_reboot", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_4_the_host_re_sends_its_set_up_after_a_reboot", "t": 1797954366.2423909}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_4_the_host_re_sends_its_set_up_after_a_reboot", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_a_clear_forward_covers_a_cell", "t": 1797954366.2432628}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_a_clear_forward_covers_a_cell", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[15]", "t": 1797954378.0449927}
+{"kind": "turn", "angle": 15, "n": 5, "errs": [-1.71, -0.35, 0.34, 0.34, 0.47], "mean": -0.182}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[15]", "when": "call", "outcome": "skipped"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[45]", "t": 1797954380.19604}
+{"kind": "turn", "angle": 45, "n": 5, "errs": [-0.11, 0.42, 1.19, 0.5, -1.44], "mean": 0.112}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[45]", "when": "call", "outcome": "skipped"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[90]", "t": 1797954384.5363855}
+{"kind": "turn", "angle": 90, "n": 5, "errs": [1.08, 0.91, -0.8, -3.41, 0.23], "mean": -0.398}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_a_clear_turn_lands_on_its_angle[90]", "when": "call", "outcome": "skipped"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[15]", "t": 1797954392.1207032}
+{"kind": "turn", "angle": 15, "n": 10, "errs": [-1.06, -1.59, 0.34, 1.74, 0.44, -1.06, -1.05, -1.06, -1.75, 0.34], "mean": -0.471}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[15]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[45]", "t": 1797954396.0301669}
+{"kind": "turn", "angle": 45, "n": 10, "errs": [0.72, 0.32, -1.06, -2.27, -0.76, -0.06, 0.33, -0.27, -0.28, -0.99], "mean": -0.432}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[45]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797954404.3170311}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [2.08, 0.23, 0.73, 0.97, 0.99, 0.7, 1.09, 1.84, -1.87, -2.58], "mean": 0.418}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
