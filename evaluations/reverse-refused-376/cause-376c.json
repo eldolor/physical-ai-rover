@@ -140,7 +140,21 @@
     "90": 125,
     "120": 122
    },
-   "unexplained_with_true_free_under_26cm": 12
+   "unexplained_with_true_free_under_26cm": 12,
+   "reverses_with_30cm_truly_free": {
+    "of": 397,
+    "how": "REVERSEs with true_free_cm >= 30 in C-376b.json: 410 over 40 rows, less 13 in the dropped start 32",
+    "refused_astern": 280,
+    "refused_how": "291 over 40 rows, less 11 in start 32",
+    "creep_preference_left_out_of_the_window_counts": 9,
+    "still_refused_by_window_s_bar_20": {
+     "10": 271,
+     "20": 117,
+     "30": 107,
+     "45": 94,
+     "120": 84
+    }
+   }
   }
  },
  "criterion_3": {
