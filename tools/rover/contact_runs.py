@@ -1016,13 +1016,21 @@ def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[floa
 
 
 def pivot_coast(meta: dict, health: dict):
-    """(seconds or None, "fake" or "board"): the coast a pivot's stop rule
-    allows for (conditions.yaml `pivot_coast_s`, 3.401). The fake's figure
-    only where `/health` names a simulator house (the test `fakes_only()`
-    uses): the fake answers a stop when it arrives, up to one 10 ms loop
-    before the firmware would, so its coast is not the board's. Anywhere
-    else the board's figure, unset until 3.401.B: no allowance."""
-    source = "fake" if (health or {}).get("sim_map") else "board"
+    """(seconds or None, "fake", "board" or "sim"): the coast a pivot's stop
+    rule allows for (conditions.yaml `pivot_coast_s`, 3.401). The fake's
+    figure only on the fake board: `/health` `mode` "hardware" with a
+    simulator house (`sim_map`) behind it. The fake answers a stop when it
+    arrives, up to one 10 ms loop before the firmware would, so its coast is
+    not the board's. No house: the board's figure, unset until 3.401.B (no
+    allowance). A house under another mode (sim, mujoco): a body the figure
+    was not measured on, no allowance."""
+    h = health or {}
+    if not h.get("sim_map"):
+        source = "board"
+    elif h.get("mode") == "hardware":
+        source = "fake"
+    else:
+        return None, "sim"
     val = (meta.get("pivot_coast_s") or {}).get(source)
     return (None if val is None else float(val)), source
 
