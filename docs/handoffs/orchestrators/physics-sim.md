@@ -48,6 +48,14 @@ stopped until the user says so.
    the test fails about 1 run in 16 (5 of 80), so a single retry is expected.
    The real Rover is unmeasured. The test, its bar and the driver are
    unchanged. Evidence and the raw traces' path: 3.331, "H's evidence".
+6. **3.25.A, open, waits on the user like 3.331.H** (the jetson-firmware-update
+   orchestrator, December 22, 2026): the 90-degree turn band
+   (`test_5_turns_are_unbiased_and_within_the_measured_band`) flakes on the fake
+   board. It failed the first nightly. After 3.397's fake-board change
+   (`eda85b5b3`), the spread of the means grew from sd 0.60 to 0.92, and one turn
+   missed the 6.0 single-turn bar in 1 of 10 runs alone. Examine 3.397 first.
+   That is 10 runs each, so it is not proven. The test and its bars are
+   unchanged. Evidence: 3.25, "The nightly of December 22, 2026".
 
 Blocked by another owner: 3.329.E waits on 3.329.D (rover); 3.329.F waits on
 3.329.E.
