@@ -5,6 +5,7 @@ options on synthetic frames (`tests/drop_evidence_synth.py`'s kind) and fakes.
 No device: the OAK-D is a fake source or a fake `depthai`, the board's route
 is a recorder, a local HTTP server or a pty."""
 
+import copy
 import http.server
 import importlib.util
 import json
@@ -557,3 +558,152 @@ def test_stall_message_names_unmatched_seqs():
         with pytest.raises(SystemExit, match="9 sequence numbers dropped"):
             nb.run(_args("--open-floor", "--frames", "3"), make_source=lambda _a: Dead([]),
                    out=lambda s: None)
+
+
+# ---- 3.252.K: the stereo filter flags, on a fake depthai whose config holds state ----
+
+def _raw_config():
+    """depthai 2.33's RawStereoDepthConfig as far as these flags and the two
+    pipelines touch it, with that version's HIGH_DENSITY values (K1)."""
+    ns = types.SimpleNamespace
+    return ns(
+        costMatching=ns(confidenceThreshold=245),
+        algorithmControl=ns(enableLeftRightCheck=False, enableExtended=False, enableSubpixel=False,
+                            leftRightCheckThreshold=10),
+        postProcessing=ns(
+            median=None,
+            spatialFilter=ns(enable=False, holeFillingRadius=2, alpha=0.5, delta=0, numIterations=1),
+            temporalFilter=ns(enable=False, alpha=0.4, delta=0),
+            speckleFilter=ns(enable=False, speckleRange=50, differenceThreshold=2),
+            thresholdFilter=ns(minRange=0, maxRange=65535),
+            brightnessFilter=ns(minBrightness=0, maxBrightness=256)))
+
+
+class _Config:
+    """`initialConfig`: get() hands out a copy, set() replaces, as depthai does,
+    so a change that is never set() back does not reach the pipeline."""
+
+    def __init__(self):
+        self.raw, self.sets = _raw_config(), 0
+
+    def get(self):
+        return copy.deepcopy(self.raw)
+
+    def set(self, cfg):
+        self.raw, self.sets = copy.deepcopy(cfg), self.sets + 1
+
+    def setConfidenceThreshold(self, v):
+        self.raw.costMatching.confidenceThreshold = v
+
+    def setMedianFilter(self, v):
+        self.raw.postProcessing.median = v
+
+
+def _stateful_dai():
+    dai = _fake_dai()
+    stereo = mock.MagicMock()
+    stereo.initialConfig = _Config()
+    a = lambda: stereo.initialConfig.raw.algorithmControl
+    stereo.setExtendedDisparity.side_effect = lambda v: setattr(a(), "enableExtended", v)
+    stereo.setLeftRightCheck.side_effect = lambda v: setattr(a(), "enableLeftRightCheck", v)
+    stereo.setSubpixel.side_effect = lambda v: setattr(a(), "enableSubpixel", v)
+    other = mock.MagicMock()
+    other.getResolutionWidth.return_value, other.getResolutionHeight.return_value = 640, 480
+    dai.Pipeline.return_value.create.side_effect = (
+        lambda kind: stereo if kind is dai.node.StereoDepth else other)
+    return dai, stereo
+
+
+def _config_from(*argv):
+    """The stereo config `_make_source` builds for this command line."""
+    dai, stereo = _stateful_dai()
+    with mock.patch.dict(sys.modules, {"depthai": dai}), \
+            mock.patch("robot.oakd_depth.OakdSource._baseline_cm", return_value=7.5):
+        nb._make_source(_args(*argv))
+    return stereo
+
+
+def _flat(o, prefix=""):
+    if isinstance(o, types.SimpleNamespace):
+        return {k2: v2 for k, v in vars(o).items() for k2, v2 in _flat(v, f"{prefix}{k}.").items()}
+    return {prefix[:-1]: o}
+
+
+def _changed(*argv):
+    """What these flags change from today's config (the driver's, OakdSource)."""
+    today = _flat(_config_from("--open-floor").initialConfig.raw)
+    got = _flat(_config_from("--open-floor", *argv).initialConfig.raw)
+    assert got.keys() == today.keys()
+    return {k: v for k, v in got.items()
+            if k != "postProcessing.median" and v != today[k]}
+
+
+def test_with_no_flag_the_config_is_the_drivers_field_for_field():
+    plain, script = _config_from("--open-floor"), _config_from("--open-floor", "--exposure")
+    for name in ("setDefaultProfilePreset", "setDepthAlign", "setOutputSize"):
+        assert getattr(plain, name).call_count == getattr(script, name).call_count, name
+    assert plain.setDefaultProfilePreset.call_count == 1
+    driver, own = plain.initialConfig, script.initialConfig
+    assert driver.sets == own.sets == 0
+    a, b = _flat(driver.raw), _flat(own.raw)
+    assert a.pop("postProcessing.median") is not None and b.pop("postProcessing.median") is not None
+    assert a == b
+    assert a["algorithmControl.enableExtended"] and a["algorithmControl.enableLeftRightCheck"]
+
+
+@pytest.mark.parametrize("argv,changed", [
+    (["--brightness", "10,240"], {"postProcessing.brightnessFilter.minBrightness": 10,
+                                  "postProcessing.brightnessFilter.maxBrightness": 240}),
+    (["--spatial", "on"], {"postProcessing.spatialFilter.enable": True}),
+    (["--temporal", "on"], {"postProcessing.temporalFilter.enable": True}),
+    (["--speckle", "on"], {"postProcessing.speckleFilter.enable": True}),
+    (["--range-mm", "200,1500"], {"postProcessing.thresholdFilter.minRange": 200,
+                                  "postProcessing.thresholdFilter.maxRange": 1500}),
+    (["--spatial", "off"], {}), (["--temporal", "off"], {}), (["--speckle", "off"], {}),
+])
+def test_each_filter_flag_reaches_the_pipeline_config(argv, changed):
+    assert _changed(*argv) == changed
+    assert _config_from("--open-floor", *argv).initialConfig.sets == 1
+
+
+def test_off_overrides_a_preset_that_has_the_filter_on():
+    cfg = _Config()
+    cfg.raw.postProcessing.spatialFilter.enable = True
+    nb.apply_filters(types.SimpleNamespace(initialConfig=cfg), {"spatial": False})
+    assert cfg.raw.postProcessing.spatialFilter.enable is False and cfg.sets == 1
+
+
+def test_all_five_together_keep_the_confidence_threshold():
+    changed = _changed("--confidence", "150", "--brightness", "0,200", "--spatial", "on",
+                       "--temporal", "on", "--speckle", "on", "--range-mm", "0,1000")
+    assert changed == {"costMatching.confidenceThreshold": 150,
+                       "postProcessing.brightnessFilter.maxBrightness": 200,
+                       "postProcessing.spatialFilter.enable": True,
+                       "postProcessing.temporalFilter.enable": True,
+                       "postProcessing.speckleFilter.enable": True,
+                       "postProcessing.thresholdFilter.maxRange": 1000}
+
+
+def test_the_summary_records_the_filter_flags():
+    s, _, _ = run(["--open-floor", "--frames", "3", "--spatial", "off", "--range-mm", "200,900"],
+                  open_floor(3))
+    assert s["options"] == {"spatial": False, "range_mm": (200, 900)}
+
+
+@pytest.mark.parametrize("argv,msg", [
+    (["--open-floor", "--brightness", "10"], "MIN,MAX"),
+    (["--open-floor", "--brightness", "a,b"], "MIN,MAX"),
+    (["--open-floor", "--brightness", "0,257"], "0 <= MIN < MAX <= 256"),
+    (["--open-floor", "--brightness", "200,100"], "MIN < MAX"),
+    (["--open-floor", "--range-mm=-1,500"], "MIN < MAX"),
+    (["--open-floor", "--range-mm", "500,500"], "MIN < MAX"),
+    (["--open-floor", "--range-mm", "0,70000"], "65535"),
+    (["--replay", "x.npz", "--brightness", "0,200"], "--brightness need the device"),
+    (["--replay", "x.npz", "--spatial", "off"], "--spatial need the device"),
+    (["--replay", "x.npz", "--temporal", "on"], "--temporal need the device"),
+    (["--replay", "x.npz", "--speckle", "on"], "--speckle need the device"),
+    (["--replay", "x.npz", "--range-mm", "0,500"], "--range-mm need the device"),
+])
+def test_refused_filter_values(argv, msg):
+    with pytest.raises(SystemExit, match=msg):
+        nb.check_args(_args(*argv))

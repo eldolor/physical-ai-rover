@@ -31,6 +31,15 @@ them. Per frame, from the device's open:
     --align cam_a          depth aligned to the centre camera (this script only)
     phantom_share          in the summary: band columns holding a thing at 20-35 cm, frames 10 on
 
+3.252.K (amendment 6), the stereo's own filters, live only; with none given the
+config is what it was (the defaults are in the section's K log). Each sets only
+the filter's enable or limits; its other values stay the preset's:
+    --brightness MIN,MAX   brightness filter (0-256): depth dropped where the mono pixel is outside
+    --spatial on|off       spatial (edge-preserving, hole-filling) filter
+    --temporal on|off      temporal filter (holds values across frames, so it also blurs --blocks)
+    --speckle on|off       speckle filter
+    --range-mm MIN,MAX     threshold filter: depth outside (mm, 0-65535) is dropped
+
 Before it (CLAUDE.md 3c, 6): `python tools/jetson/board_lock.py hold --why
 "3.252 N-B"`, `sudo systemctl stop picar-stack picar-ngrok` (the stack holds
 the OAK-D), the local VLM held with `tools/jetson/vlm_hold.sh`; after, all
@@ -108,7 +117,7 @@ class _MonoSource:
     run on the board."""
 
     def __init__(self, preset: str, fps: float = 15.0, confidence=None, exposure_us=None,
-                 iso=None, align: str = "right"):
+                 iso=None, align: str = "right", filters=None):
         import depthai as dai
         p = dai.Pipeline()
         left, right = p.create(dai.node.MonoCamera), p.create(dai.node.MonoCamera)
@@ -132,6 +141,8 @@ class _MonoSource:
             stereo.setOutputSize(640, 480)
         if confidence is not None:
             stereo.initialConfig.setConfidenceThreshold(int(confidence))
+        if filters:
+            apply_filters(stereo, filters)
         left.out.link(stereo.left)
         right.out.link(stereo.right)
         for name, src in (("depth", stereo.depth), ("right", stereo.syncedRight),
@@ -183,6 +194,46 @@ class _MonoSource:
 
     def close(self):
         self._device.close()
+
+
+def parse_pair(flag: str, text: str, top: int):
+    try:
+        lo, hi = (int(x) for x in text.split(","))
+    except ValueError:
+        raise SystemExit(f"{flag} wants MIN,MAX, got {text!r}") from None
+    if not 0 <= lo < hi <= top:
+        raise SystemExit(f"{flag} wants 0 <= MIN < MAX <= {top}, got {text!r}")
+    return lo, hi
+
+
+def filter_options(a) -> dict:
+    """The 3.252.K filter flags given, keyed as `apply_filters` takes them."""
+    out = {}
+    for name in ("spatial", "temporal", "speckle"):
+        v = getattr(a, name)
+        if v is not None:
+            out[name] = v == "on"
+    if a.brightness is not None:
+        out["brightness"] = parse_pair("--brightness", a.brightness, 256)
+    if a.range_mm is not None:
+        out["range_mm"] = parse_pair("--range-mm", a.range_mm, 65535)
+    return out
+
+
+def apply_filters(stereo, filters: dict) -> None:
+    """Read the stereo node's config, change only what was asked, write it back
+    (depthai 2.x's way to reach the post-processing filters, as OakdSource does
+    for decimation). Call it after the preset and the other setters."""
+    cfg = stereo.initialConfig.get()
+    pp = cfg.postProcessing
+    for name, value in filters.items():
+        if name == "brightness":
+            pp.brightnessFilter.minBrightness, pp.brightnessFilter.maxBrightness = value
+        elif name == "range_mm":
+            pp.thresholdFilter.minRange, pp.thresholdFilter.maxRange = value
+        else:
+            getattr(pp, f"{name}Filter").enable = value
+    stereo.initialConfig.set(cfg)
 
 
 class _SerialLights:
@@ -334,6 +385,11 @@ def build_parser():
     ap.add_argument("--crop-bottom", type=int, help="replay only: bottom rows read as no return")
     ap.add_argument("--align", default="right", choices=("right", "cam_a"),
                     help="cam_a: depth aligned to the centre camera (this script only)")
+    ap.add_argument("--brightness", help="MIN,MAX (0-256): the stereo brightness filter")
+    ap.add_argument("--spatial", choices=("on", "off"), help="the stereo spatial filter")
+    ap.add_argument("--temporal", choices=("on", "off"), help="the stereo temporal filter")
+    ap.add_argument("--speckle", choices=("on", "off"), help="the stereo speckle filter")
+    ap.add_argument("--range-mm", help="MIN,MAX in mm: the stereo threshold filter")
     return ap
 
 
@@ -355,6 +411,7 @@ def check_args(a):
                          "toggle that may predate it are left out of each arm)")
     live_only = {"--lights": a.lights, "--confidence": a.confidence, "--exposure-us": a.exposure_us,
                  "--align": a.align != "right"}
+    live_only.update({"--" + k.replace("_", "-"): True for k in filter_options(a)})
     if a.replay:
         live_only.update({"--preset": a.preset != "high_density", "--exposure": a.exposure,
                           "--still": a.still, "--save": a.save})
@@ -367,10 +424,11 @@ def check_args(a):
 
 def _make_source(a):
     own = (a.exposure or a.still or a.preset != "high_density" or a.confidence is not None
-           or a.exposure_us is not None or a.align != "right")
+           or a.exposure_us is not None or a.align != "right" or filter_options(a))
     if own:
+        extra = {"filters": filter_options(a)} if filter_options(a) else {}
         return _MonoSource(a.preset, confidence=a.confidence, exposure_us=a.exposure_us,
-                           iso=a.iso, align=a.align)
+                           iso=a.iso, align=a.align, **extra)
     return OakdSource(fps=15.0)
 
 
@@ -468,6 +526,7 @@ def run(a, make_source=_make_source, make_lights=open_lights,
                                   ("lights", a.lights), ("blocks", a.blocks),
                                   ("align", a.align if a.align != "right" else None))
                 if v is not None}
+        opts.update(filter_options(a))
         if opts:
             summary["options"] = opts
         if a.lights:
