@@ -1949,7 +1949,7 @@ class MissionRunner:
         the step, not taken from the path that decided the end."""
         if not self._running:
             return False
-        self._tick_began = time.monotonic()
+        self._tick_began = began = time.monotonic()
         # 3.359: what this tick is, read before it runs, for the time buckets.
         phase = (debrief_mod.CHARGING if self._charging is not None
                  else debrief_mod.RETURNING if self._pending_end is not None
@@ -1960,10 +1960,12 @@ class MissionRunner:
             return self._tick_body()
         finally:
             self._db_spend(phase)
-            # 3.373.B C2: each tick's own time, recording on or off.
+            # 3.373.B C2: each tick's own time, recording on or off: every
+            # tick (a hold's or a charge's too), from its own start, so a
+            # tick abandoned as hung that returns late times itself (review).
             times = getattr(self, "_tick_times", None)
             if times is not None:
-                times.append(time.monotonic() - self._tick_began)
+                times.append(time.monotonic() - began)
 
     def _tick_body(self) -> bool:
         if self._charging is not None:
