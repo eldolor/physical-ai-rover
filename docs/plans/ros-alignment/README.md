@@ -399,14 +399,12 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
+| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
 | [3.398](3.398-one-connect.md) | One address, one access code, one Connect |
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
-| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
-| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
-| [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
-| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 | [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 <!-- /sections -->
 
 ## By category
