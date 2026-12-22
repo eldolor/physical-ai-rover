@@ -54,11 +54,11 @@ def outline_left(rows):
     """Of a run set's starts, how many still touch with a smaller outline:
     `[starts, runs]` each."""
     def n(ok):
-        return [sum(ok(s) for s in starts_of(rows)), sum(any(ok(s) for s in r["starts"]) for r in rows)]
+        return [sum(bool(ok(s)) for s in starts_of(rows)), sum(any(ok(s) for s in r["starts"]) for r in rows)]
     margins = sorted({0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0})
-    return {"all": n(lambda s: True), "cad_plan_view": n(lambda s: s["touches_cad_outline"]),
+    return {"all": n(lambda s: True), "cad_plan_view": n(lambda s: s.get("touches_cad_outline")),
             "smaller_on_every_side_by_cm":
-                {str(m): n(lambda s, m=m: s["touches_smaller_by_cm"] >= m) for m in margins}}
+                {str(m): n(lambda s, m=m: s.get("touches_smaller_by_cm", 0.0) >= m) for m in margins}}
 
 
 def part_1(arms, partly_hit):
@@ -83,7 +83,8 @@ def part_1(arms, partly_hit):
         "4_whole_turn_touches_with_the_pivot_2cm_ahead_behind":
             [sum(bool(s.get(f"whole_turn_touches_pivot_2cm_{w}")) for s in starts)
              for w in ("ahead", "behind")],
-        "5_not_vetted": sum(not s["vetted"] for s in starts),
+        "4_control_touch_with_the_outline_as_it_is": sum(bool(s.get("touches_itself")) for s in starts),
+        "5_not_vetted": sum(s["turning"] and not s["vetted"] for s in starts),
         "6_nav2_stand_in": verbs < 10, "6_starts_by_the_brains_verbs": verbs,
         "starts": len(starts) if len(starts) == n["today"] else "MISMATCH",
         "runs": len(today)}
@@ -130,15 +131,21 @@ def smaller_turns(rows, cap):
 
 
 def slower_turns(rows, slow_rad_s, corner_cm=math.hypot(12.65, 11.55)):
-    starts = [s for s in starts_of(rows) if "asked_rad_s" in s]
-    deg = sum(t["deg"] for r in rows for t in r["turns"])
-    rate = statistics.median(abs(s["asked_rad_s"]) for s in starts) if starts else None
-    return {"prevented": 0, "asked_rad_s": spread([abs(s["asked_rad_s"]) for s in starts]),
-            "corner_speed_cm_s_now": round(rate * corner_cm, 1) if rate else None,
-            "corner_speed_cm_s_slow": round(slow_rad_s * corner_cm, 1),
-            "turned_deg_all_runs": round(deg),
-            "seconds_turning_at_that_speed": round(math.radians(deg) / rate) if rate else None,
-            "seconds_turning_slow": round(math.radians(deg) / slow_rad_s),
+    """What `slow_rad_s` would cost: the time every turn took against the time
+    it would take, and how fast the corner moves at each. The brain's verbs
+    turn far faster in the simulator than nav2 asks, so they are apart."""
+    starts, turns = starts_of(rows), [t for r in rows for t in r["turns"]]
+    slow_deg_s = math.degrees(slow_rad_s)
+
+    def one(verbs):
+        ts = [t for t in turns if (t["mover"].startswith("verb") or t["mover"] == "line-up") == verbs]
+        ss = [abs(s["turn_rad_s"]) for s in starts if s["mover"].startswith("verb") == verbs]
+        return {"starts": len(ss), "turn_rad_s": spread(ss),
+                "corner_cm_s": spread([round(w * corner_cm, 1) for w in ss]),
+                "seconds_turning": round(sum(t["s"] for t in ts)),
+                "seconds_turning_slow": round(sum(max(t["s"], t["deg"] / slow_deg_s) for t in ts))}
+    return {"prevented": 0, "corner_cm_s_slow": round(slow_rad_s * corner_cm, 1),
+            "nav2": one(False), "verbs": one(True),
             "simulated_seconds_all_runs": round(sum(r["sim_s"] for r in rows))}
 
 
@@ -148,8 +155,7 @@ def other_way(rows):
     return {"turns": len(starts), "clear_the_other_way": len(ok),
             "by_mover": {m: [sum(s["mover"] == m for s in ok), n]
                          for m, n in counts(s["mover"] for s in starts).items()},
-            "extra_deg_when_clear": spread([round(s["other_way_deg"] - s["turned_deg"]
-                                                  - s["asked_left_deg"], 1) for s in ok])}
+            "extra_deg_when_clear": spread([round(s["other_way_deg"] - s["whole_turn_deg"], 1) for s in ok])}
 
 
 def noise(a, b, f):
@@ -164,8 +170,12 @@ def noise(a, b, f):
 
 
 def report(folder):
+    from sweep import RUNS
     from rear_corners import (CAPS_DEG, HERE, MN_KEYS, M_KEYS, N_KEYS, RULES, SLOW_RAD_S)
     arms = {a: json.loads((folder / f"{a}.json").read_text())["rows"] for a in ARMS}
+    for a, arm_rows in arms.items():
+        if [r["seed"] for r in arm_rows] != list(range(RUNS)):
+            raise SystemExit(f"{a}.json: not starts 0 to {RUNS - 1}")
     rec = json.loads((HERE.parent / "lidar-self-box-3218" / "selfhits-20261126.json").read_text())
     whole = {int(k) for k, v in rec["under_30cm"].items() if v["n"] == rec["scans"]}
     partly = {b for b in range(-180, 181) if abs(b) >= 134} - whole - {180}
@@ -179,7 +189,6 @@ def report(folder):
         "starts_at": counts(f"{'left' if s['left_cm'] > 0 else 'right'} rear corner"
                             if s["ahead_cm"] < -12 and abs(s["left_cm"]) > 11
                             else "elsewhere" for s in starts),
-        "asked_rad_s": spread([abs(s["asked_rad_s"]) for s in starts if "asked_rad_s" in s]),
         "granted": counts(s.get("granted") for s in starts),
         "corner_gap_at_turn_start_cm": spread([s.get("corner_gap_at_turn_start_cm") for s in starts]),
         "outline_gap_at_turn_start_cm": spread([s.get("gap_at_turn_start_cm") for s in starts]),

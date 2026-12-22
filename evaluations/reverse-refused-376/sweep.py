@@ -460,7 +460,7 @@ def _run_one(seed, start, mast, now, observer):
     step = robot.step
 
     def watched(dt):
-        before = (grid.x, grid.y, grid.theta)
+        before, t0 = (grid.x, grid.y, grid.theta), grid.sim_time
         r = step(dt)
         nav.safety._retrace_sample()                # the server's 20 Hz wheel loop
         headings.append((grid.sim_time, grid.theta))
@@ -475,7 +475,7 @@ def _run_one(seed, start, mast, now, observer):
         state["contact_steps"] += touching
         state["contact_starts"] += touching and not state["touching"]
         if observer is not None:
-            observer.stepped(before, g, touching and not state["touching"])
+            observer.stepped(before, t0, g, touching and not state["touching"])
         state["touching"] = touching
         _count_drops()
         return r
@@ -487,7 +487,7 @@ def _run_one(seed, start, mast, now, observer):
         def _do(self, action, **kw):
             if observer is None:
                 return super()._do(action, **kw)
-            with observer.verb(action, kw):
+            with observer.verb(action):
                 return super()._do(action, **kw)
 
         def reverse(self, speed=50, duration=0.5):

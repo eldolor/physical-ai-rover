@@ -295,7 +295,7 @@ class Observer:
     def __init__(self):
         self.turns, self.starts = [], []
         self.turn = self.vet = self.action = None
-        self.speed_deg = 0.0
+        self.verb_angle = self.verb_done = 0.0
 
     def attach(self, grid, robot, nav):
         self.grid, self.robot, self.nav, self.server = grid, robot, nav, nav.safety
@@ -309,15 +309,21 @@ class Observer:
         def pivot_scale(omega, scan=None):
             scan = self.server._scan() if scan is None else scan
             out = ask(omega, scan)
-            if omega:
-                self.vet = (omega, out[0], out[1], scan)
+            self.vet = (omega, out[0], scan) if omega else None
             return out
         self.server.pivot_scale = pivot_scale
+        carry_out = self.server.run_verb
+
+        def run_verb(plan):
+            # A new verb, a line-up's turn included, is a new turn.
+            self.turn, self.verb_done = None, 0.0
+            self.verb_angle = plan["target"] if plan["kind"] == "turn" else 0.0
+            return carry_out(plan)
+        self.server.run_verb = run_verb
 
     @contextlib.contextmanager
-    def verb(self, action, kw):
-        self.action, self.angle = action, float(kw.get("angle") or 0.0)
-        self.turn = None                       # a new verb is a new turn
+    def verb(self, action):
+        self.action, self.turn = action, None
         try:
             yield
         finally:
@@ -342,73 +348,75 @@ class Observer:
             return "spin"
         return "follow arc" if abs(v) > 1e-9 else "follow in place"
 
-    def _asked_left(self, mover, turned):
-        """Degrees this turn still had to go."""
-        if mover.startswith("verb"):
-            return max(0.0, self.angle - turned)
+    def _asked_left(self, mover):
+        """Degrees this turn still had to go before the step just made, over
+        every pause in it."""
+        if mover.startswith("verb") or mover == "line-up":
+            return max(0.0, self.verb_angle - self.verb_done)
         if mover == "spin":
-            return max(0.0, 90.0 - turned)
+            return max(0.0, 90.0 - math.degrees(self.nav.ph["turned"]))
         err = abs(math.degrees(self.nav.err))
         return max(0.0, err - 30.0) if mover == "follow in place" else err
 
-    def stepped(self, before, gap, first_touch):
-        """After every step: `before` the pose (grid) it began at."""
-        from sweep import CELL
-        g, vet = self.grid, self.vet
-        self.vet = None
+    def stepped(self, before, t0, gap, first_touch):
+        """After every step: the pose (grid) and the simulated time it began
+        at, the true gap it ended with."""
+        g = self.grid
         turned_cw = (g.theta - before[2] + math.pi) % (2 * math.pi) - math.pi
         w = self.robot.get_wheel_state()
-        v = ((w["left"]["velocity_rad_s"] + w["right"]["velocity_rad_s"]) / 2.0
-             * w["wheel_radius_m"])
-        asked = vet is not None
-        rotating = abs(turned_cw) > 1e-9
-        flags = None
-        if rotating or (first_touch and asked):
-            now = self.memory.last_scan_t
-            omega = vet[0] if asked else -turned_cw / 0.05
-            flags = self.memory.blocks(omega, now)
-            flags.update(self.memory.unseen(omega, now))
-            for w_, key in zip(NEVER_SEEN_WINDOWS_S, MN_KEYS):
-                flags[key] = flags[label("M", w_)] or flags[label("N", w_)]
-            self._turning(before, turned_cw, omega, gap, v, flags)
-        elif self.turn is not None and g.sim_time - self.turn["t"] > TURN_GAP_S:
-            self.turn = None
+        left, right = (w[k]["velocity_rad_s"] * w["wheel_radius_m"] for k in ("left", "right"))
+        v, yaw = (left + right) / 2.0, (right - left) / w["track_width_m"]
+        # A vet belongs to this step only when the step was told to turn: a
+        # line-up also asks the guard about turns it then does not make.
+        told_to_turn = abs(yaw) > 1e-9
+        vet, self.vet = (self.vet if told_to_turn else None), None
+        turn = None
+        if told_to_turn:
+            omega = vet[0] if vet is not None else yaw
+            turn = self._turning(before, t0, turned_cw, omega, gap, v, self._rules(omega, t0))
         if first_touch:
-            self._touched(before, turned_cw, v, vet, flags)
+            self._touched(before, t0, turned_cw, v, yaw, vet, turn)
+        self.verb_done += abs(math.degrees(turned_cw))
         self._look()
 
-    def _turning(self, before, turned_cw, omega, gap, v, flags):
-        g = self.grid
+    def _rules(self, omega, now):
+        flags = {**self.memory.blocks(omega, now), **self.memory.unseen(omega, now)}
+        for w, key in zip(NEVER_SEEN_WINDOWS_S, MN_KEYS):
+            flags[key] = flags[label("M", w)] or flags[label("N", w)]
+        return frozenset(k for k in RULES if flags[k])
+
+    def _turning(self, before, t0, turned_cw, omega, gap, v, said):
         mover, sign = self._mover(v), math.copysign(1.0, omega)
         t = self.turn
         if (t is None or t["mover"] != mover or t["sign"] != sign
-                or g.sim_time - t["t"] > TURN_GAP_S + 0.05):
-            t = self.turn = {"mover": mover, "sign": sign, "t0": g.sim_time, "from": before,
-                             "gap0": gap_cm(g, *before), "deg": 0.0, "steps": [], "contact": False,
-                             "asked": self._asked_left(mover, 0.0)}
+                or t0 - t["t"] > TURN_GAP_S):
+            t = self.turn = {"mover": mover, "sign": sign, "t0": t0, "from": before,
+                             "gap0": gap_cm(self.grid, *before), "deg": 0.0, "steps": [],
+                             "contact": False}
             self.turns.append(t)
         # A rule is asked before the step it would have stopped.
         before_gap = t["steps"][-1][1] if t["steps"] else t["gap0"]
-        t["steps"].append((t["deg"], gap, before_gap, frozenset(k for k in RULES if flags[k])))
+        t["steps"].append((t["deg"], gap, before_gap, said))
         t["deg"] += abs(math.degrees(turned_cw))
-        t["t"] = g.sim_time
+        t["t"] = self.grid.sim_time
+        return t
 
-    def _touched(self, before, turned_cw, v, vet, flags):
+    def _touched(self, before, t0, turned_cw, v, yaw, vet, t):
         import tests.footprint_sweep as fs
-        g, t = self.grid, self.turn
+        g = self.grid
         body, wall = touch_point(g, (g.x, g.y, g.theta))
         bearing = math.degrees(math.atan2(body[1], body[0] - LIDAR_X))
         store = self.memory.stores[0]
         i = store.near(wall[0] * CELL_CM, -wall[1] * CELL_CM, SEEN_NEAR_CM)
-        now = g.sim_time
         seen_t = float(store.t[i].max()) if len(i) else None
-        row = {"mover": self._mover(v), "bearing_deg": round(-bearing, 1),
+        row = {"mover": self._mover(v), "turning": t is not None, "turn_rad_s": round(yaw, 2),
+               "bearing_deg": round(-bearing, 1),
                "ahead_cm": round(body[0], 1), "left_cm": round(body[1], 1),
                "vetted": vet is not None,
-               "seen_age_s": None if seen_t is None else round(now - seen_t, 2)}
+               "seen_age_s": None if seen_t is None else round(t0 - seen_t, 2)}
         if vet is not None:
-            omega, scale, _why, scan = vet
-            row.update(asked_rad_s=round(omega, 3), granted=round(scale, 3))
+            omega, scale, scan = vet
+            row.update(granted=round(scale, 3))
             bare, _ = type(self.server).pivot_scale(
                 self.server, omega, {**scan, "ranges_m": scan.get("ranges_bare_m", scan["ranges_m"])})
             row["granted_with_no_mast"] = round(bare, 3)
@@ -420,30 +428,34 @@ class Observer:
             Y = y0 + a * math.sin(h0) + b * math.cos(h0)
             dist = min(fs._point_square(X, Y, q) for q in fs.occupied_near(g, X, Y, 1.5)) * CELL_CM
             t["contact"] = True
-            row.update(turned_deg=round(t["deg"], 1), turn_s=round(now - t["t0"], 2),
+            row.update(turned_deg=round(t["deg"], 1), turn_s=round(g.sim_time - t["t0"], 2),
                        corner_gap_at_turn_start_cm=round(dist, 1),
                        gap_at_turn_start_cm=round(t["gap0"], 1),
-                       seen_before_this_turn=seen_t is not None and seen_t < t["t0"] - 0.05,
+                       seen_before_this_turn=seen_t is not None and seen_t < t["t0"] - 1e-6,
                        rules={k: any(k in s[3] for s in t["steps"]) for k in RULES})
-            row.update(self._counterfactuals(before, turned_cw, t))
+            row.update(self._counterfactuals(before, turned_cw, yaw, t))
         # The same step with its rotation taken out.
-        step = v * 0.05 / (CELL_CM / 100.0)
+        step = v * (g.sim_time - t0) / (CELL_CM / 100.0)
         row["touches_without_the_turn"] = gap_cm(
             g, before[0] + step * math.cos(th), before[1] + step * math.sin(th), th) <= 0.0
         row["cause"] = cause(row)
         self.starts.append(row)
 
-    def _counterfactuals(self, before, turned_cw, t):
+    def _counterfactuals(self, before, turned_cw, yaw, t):
         g = self.grid
         done = abs(math.degrees(turned_cw))
         way = -t["sign"]                                      # grid sense: CW positive
         before_deg = t["deg"] - done
-        left = max(self._asked_left(t["mover"], before_deg), 1.0)
+        # The step that touched counts whole, not cut where it touched: nav2's
+        # in-place turn may ask for less than the step it makes.
+        left = max(self._asked_left(t["mover"]), math.degrees(abs(yaw)) * 0.05
+                   if self.action is None else 0.0, done)
         whole = before_deg + left
         cad = [(a / CELL_CM, b / CELL_CM) for a, b in CAD_OUTLINE_CM]
         r = math.radians
         other = 90.0 if t["mover"] == "spin" else max(0.0, 360.0 - whole)
-        return {"asked_left_deg": round(left, 1),
+        return {"asked_left_deg": round(left, 1), "whole_turn_deg": round(whole, 1),
+                "touches_itself": sweep_touches(g, before, way * r(left)),
                 "touches_1cm_smaller": sweep_touches(g, before, way * r(left), smaller_by(1.0)),
                 "touches_cad_outline": sweep_touches(g, before, way * r(left), cad),
                 "touches_smaller_by_cm": max([cm for cm in SMALLER_BY_CM if sweep_touches(
@@ -466,6 +478,8 @@ class Observer:
 
 def cause(row):
     """The section's causes, in its order."""
+    if not row["turning"]:
+        return "3 not the turn"
     if not row["vetted"]:
         return "1 not vetted"
     if row["granted"] < 1.0:
@@ -489,7 +503,7 @@ def close_turn(t):
     kind = ("contact" if t["contact"] else "began in contact" if t["gap0"] <= 0.0
             else "contact-free")
     out = {"mover": t["mover"], "kind": kind, "deg": round(t["deg"], 2),
-           "gap0_cm": round(t["gap0"], 2), "min_gap_cm": round(min(s[1] for s in steps), 2),
+           "s": round(t["t"] - t["t0"], 4), "gap0_cm": round(t["gap0"], 2), "min_gap_cm": round(min(s[1] for s in steps), 2),
            "rules": {}}
     for k in RULES:
         i = next((j for j, s in enumerate(steps) if k in s[3]), None)
