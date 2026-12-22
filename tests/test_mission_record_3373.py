@@ -370,3 +370,35 @@ def test_maps_are_capped_and_kept_beside_the_frames(tmp_path, monkeypatch):
     assert meta["maps"] == 2 and meta["maps_skipped"] >= 1
     assert sorted(p.name for p in (tmp_path / "m7" / "sensors").iterdir()) == \
         ["map-0000.json", "map-0001.json"]
+
+
+def test_a_suite_mission_writes_nothing_under_the_checkout(tmp_path):
+    """conftest points MISSION_RECORD_DIR at a temporary directory: a mission
+    on the shipped config, recording on, leaves the checkout's recordings/
+    as it was."""
+    import os
+    checkout = Path(__file__).resolve().parent.parent / "recordings"
+
+    def listing():
+        return sorted(str(p) for p in checkout.rglob("*")) if checkout.exists() else []
+    before = listing()
+    suite_dir = Path(os.environ["MISSION_RECORD_DIR"]).resolve()
+    assert checkout.resolve() not in suite_dir.parents
+    config = tmp_path / "robot.yaml"
+    config.write_text("brain:\n  tick_interval_s: 0.0\n")     # only the pace changed
+    app = create_app(config_path=str(config),
+                     robot_factory=lambda: RecordingRobot(fresh_mock_robot()))
+    with TestClient(app) as client:
+        st = _run(client, max_steps=10)
+        meta = _finished(st)
+    assert meta["brain_config"]["mission_record"] == "on"
+    assert Path(st["record"]["dir"]).parent == suite_dir
+    assert listing() == before
+
+
+def test_abandon_after_the_writer_started_is_the_last_word(tmp_path):
+    runner = FakeRunner()
+    rec = MissionRecorder(LocalWalkStore(tmp_path), "m8", runner, poll_s=0.01).open().start()
+    rec.abandon("the start failed")
+    meta = json.loads((tmp_path / "m8" / "meta.json").read_text())
+    assert meta["start_failed"] == "the start failed" and meta["unfinished"] is False

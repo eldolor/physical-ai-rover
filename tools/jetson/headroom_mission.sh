@@ -240,7 +240,8 @@ with open(f"{out}/status.log", "w") as f, open(f"{out}/arrivals.jsonl", "w") as 
         if not s.get("running") and s.get("outcome") not in (None, "idle", "running"):
             break
         time.sleep(0.5)
-end = {k: s.get(k) for k in ("running", "outcome", "step", "end_reason", "arrival", "tier", "error")}
+end = {k: s.get(k) for k in ("running", "outcome", "step", "end_reason", "arrival", "tier", "error",
+                             "tick_time_s", "ticks", "record")}   # 3.373.B C2
 json.dump(end, open(f"{out}/mission_end.json", "w"))
 print("mission end", json.dumps({k: s.get(k) for k in ("outcome", "step", "report")})[:600], flush=True)
 if s.get("running"):

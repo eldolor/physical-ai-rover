@@ -468,8 +468,12 @@ class MissionRecorder:
 
     def abandon(self, why: str) -> None:
         """A start that failed after `open()`: the writer never ran. Its
-        meta.json says so (`start_failed`), never a kill's `unfinished`."""
+        meta.json says so (`start_failed`), never a kill's `unfinished`. A
+        writer already started finishes first, so its meta.json write never
+        lands over this one (review)."""
         self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=10.0)
         try:
             finish_walk_meta(self.store, self.walk, source="mission", unfinished=False,
                              start_failed=why, steps=self.steps)
