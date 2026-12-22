@@ -741,7 +741,7 @@ def test_3401_the_fakes_figure_only_on_the_fake_board():
     both = {"pivot_coast_s": {"fake": 0.002, "board": 0.011}}
     assert cr.pivot_coast(both, {"mode": "hardware"}) == (0.011, "board")
     # Bodies neither figure was measured on, and an unread /health: no allowance,
-    # even once the board's figure is set (the code review of 608e61818).
+    # even once the board's figure is set (3.401.A's second code review).
     for mode in ("sim", "mujoco", "teleop"):
         for house in ("scaled_house", None):
             assert cr.pivot_coast(both, {"mode": mode, "sim_map": house}) == (None, mode)
