@@ -136,6 +136,19 @@ class EvaluationShelf(ABC):
         """A link that fetches one listed object."""
 
 
+class _Flight:
+    """One S3 listing: what its worker has read, and the answer its callers
+    share (3.407)."""
+
+    def __init__(self, until: float):
+        self.until = until                # monotonic: when its callers stop waiting
+        self.stop, self.done = threading.Event(), threading.Event()
+        self.found: list = []
+        self.skipped, self.pages, self.scanned_all = 0, 0, False
+        self.error: Optional[Exception] = None
+        self.answer: Optional[tuple] = None
+
+
 class S3EvaluationShelf(EvaluationShelf):
     def __init__(self, bucket: str, client=None, deadline_s: float = LIST_DEADLINE_S):
         if not bucket:
@@ -143,84 +156,117 @@ class S3EvaluationShelf(EvaluationShelf):
         self.bucket = bucket
         self._client = client
         self.deadline_s = deadline_s
+        self._lock = threading.Lock()     # guards the flight and the client
+        self._flight: Optional[_Flight] = None
 
     @property
     def client(self):
-        if self._client is None:  # pragma: no cover - needs real creds
-            from control.walk_store import make_s3_client
+        if self._client is None:
+            with self._lock:              # two first callers build one client
+                if self._client is None:
+                    from control.walk_store import make_s3_client
 
-            self._client = make_s3_client()   # bounded: 3 s connect, 10 s read, 3 tries (3.389)
+                    # bounded: 3 s connect, 10 s read, 3 tries (3.389).
+                    # s3v4 by name (3.407): a default client can presign SigV2.
+                    self._client = make_s3_client({"signature_version": "s3v4"})
         return self._client
 
     def list(self) -> dict:
-        """Pages are read on a worker thread and the caller waits at most
-        `deadline_s` for the whole listing (3.395). A blocked boto call
-        cannot be interrupted, so at the deadline the caller takes what whole
-        pages were read (`truncated` and `deadline_hit` true), or raises
-        EvaluationShelfError when there are none; the worker asks for no
-        further page and ends after its current call."""
-        state = {"found": [], "skipped": 0, "pages": 0, "all": False, "error": None}
-        lock = threading.Lock()
-        stop = threading.Event()
-        done = threading.Event()
+        """Pages are read on a worker thread and a caller waits at most
+        `deadline_s` (3.395). A blocked boto call cannot be interrupted, so
+        at the deadline the caller takes what whole pages were read
+        (`truncated` and `deadline_hit` true), or raises EvaluationShelfError
+        when there are none; the worker asks for no further page and ends
+        after its current call.
 
-        def work():
-            found, skipped, scanned, token = [], 0, 0, None
-            try:
-                while scanned < MAX_SCAN and not stop.is_set():
-                    kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
-                    if token:
-                        kwargs["ContinuationToken"] = token
-                    page = self.client.list_objects_v2(**kwargs)
-                    for o in page.get("Contents", []):
-                        scanned += 1
-                        key = o["Key"]
-                        if key.endswith("/"):
-                            continue          # a console-made "folder" marker
-                        try:
-                            check_key(key)
-                        except EvaluationShelfError:
-                            skipped += 1      # an odd name: counted, not offered
-                            continue
-                        lm = o.get("LastModified")
-                        found.append(_entry(key, int(o.get("Size", 0)),
-                                            lm.timestamp() if hasattr(lm, "timestamp") else None))
-                    token = page.get("NextContinuationToken")
-                    finished = not page.get("IsTruncated") or not token
-                    with lock:
-                        state["found"], state["skipped"] = list(found), skipped
-                        state["pages"] += 1
-                        state["all"] = finished
-                    if finished:
-                        break
-            except EvaluationShelfError as e:
-                state["error"] = e
-            except Exception as e:            # botocore: AccessDenied, throttling, no bucket
-                state["error"] = EvaluationShelfError(f"S3 listing failed: {type(e).__name__}")
-                state["error"].__cause__ = e
-            finally:
-                done.set()
+        One worker at a time (3.407): a call made while a listing is in
+        flight waits for it and gets its answer. One made after that
+        listing's deadline, its worker still blocked, waits for the worker to
+        end and then lists afresh, inside its own `deadline_s`. Nothing is
+        kept once the worker has ended."""
+        until = time.monotonic() + self.deadline_s
+        while True:
+            with self._lock:
+                flight = self._flight
+                if flight is None or flight.done.is_set():
+                    flight = self._start(until)
+                expired = flight.answer is not None and not flight.done.is_set()
+            if not expired:
+                break
+            if not flight.done.wait(max(0.0, until - time.monotonic())):
+                break                     # still blocked: that listing's answer
+        flight.done.wait(max(0.0, min(until, flight.until) - time.monotonic()))
+        out, error = self._answer(flight)
+        if error is not None:
+            # A new instance per caller: threads must not share a traceback.
+            raise EvaluationShelfError(str(error)) from error
+        return dict(out)
 
-        threading.Thread(target=work, daemon=True, name="evaluation-shelf-list").start()
-        done.wait(self.deadline_s)
-        stop.set()
-        with lock:
-            finished_in_time = done.is_set()   # a worker that ended just after the wait still counts
-            err, pages = state["error"], state["pages"]
-            found, skipped, scanned_all = list(state["found"]), state["skipped"], state["all"]
-        if finished_in_time and err is not None:
-            raise err
-        location = f"s3://{self.bucket}/{PREFIX}/"
-        if not finished_in_time:
-            if pages == 0:
-                raise EvaluationShelfError(
-                    f"S3 listing timed out after {self.deadline_s:g} s")
-            out = _finish(found, skipped, False, location)
-            out["deadline_hit"] = True
-            return out
-        out = _finish(found, skipped, scanned_all, location)
-        out["deadline_hit"] = False
-        return out
+    def _start(self, until: float) -> "_Flight":
+        """A new listing and its worker. Called with the lock held."""
+        flight = _Flight(until)
+        threading.Thread(target=self._read_pages, args=(flight,), daemon=True,
+                         name="evaluation-shelf-list").start()
+        self._flight = flight             # only once a worker is there to end it
+        return flight
+
+    def _read_pages(self, flight: "_Flight") -> None:
+        found, skipped, scanned, token = [], 0, 0, None
+        try:
+            while scanned < MAX_SCAN and not flight.stop.is_set():
+                kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
+                if token:
+                    kwargs["ContinuationToken"] = token
+                page = self.client.list_objects_v2(**kwargs)
+                for o in page.get("Contents", []):
+                    scanned += 1
+                    key = o["Key"]
+                    if key.endswith("/"):
+                        continue          # a console-made "folder" marker
+                    try:
+                        check_key(key)
+                    except EvaluationShelfError:
+                        skipped += 1      # an odd name: counted, not offered
+                        continue
+                    lm = o.get("LastModified")
+                    found.append(_entry(key, int(o.get("Size", 0)),
+                                        lm.timestamp() if hasattr(lm, "timestamp") else None))
+                token = page.get("NextContinuationToken")
+                finished = not page.get("IsTruncated") or not token
+                with self._lock:
+                    flight.found, flight.skipped = list(found), skipped
+                    flight.pages += 1
+                    flight.scanned_all = finished
+                if finished:
+                    break
+        except EvaluationShelfError as e:
+            flight.error = e
+        except Exception as e:            # botocore: AccessDenied, throttling, no bucket
+            flight.error = EvaluationShelfError(f"S3 listing failed: {type(e).__name__}")
+            flight.error.__cause__ = e
+        finally:
+            flight.done.set()
+
+    def _answer(self, flight: "_Flight") -> tuple:
+        """(listing, error) for one flight, worked out once: the first caller
+        to get here fixes it for every caller of that flight."""
+        with self._lock:
+            if flight.answer is None:
+                flight.stop.set()
+                # A worker that ended just after the wait still counts.
+                in_time = flight.done.is_set()
+                location = f"s3://{self.bucket}/{PREFIX}/"
+                if in_time and flight.error is not None:
+                    flight.answer = (None, flight.error)
+                elif not in_time and flight.pages == 0:
+                    flight.answer = (None, EvaluationShelfError(
+                        f"S3 listing timed out after {self.deadline_s:g} s"))
+                else:
+                    out = _finish(list(flight.found), flight.skipped,
+                                  in_time and flight.scanned_all, location)
+                    out["deadline_hit"] = not in_time
+                    flight.answer = (out, None)
+            return flight.answer
 
     def url(self, key: str) -> str:
         check_key(key)
