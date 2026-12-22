@@ -35,6 +35,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 ## Open requests
 
 **(cloud ros-alignment orchestrator session_01JbXvZrDxEiSWEPnCmP8ywk, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.397-c1-pivot-short`, `plan/3.397-c1-pivot-short-2`, `plan/3.397-c1-pivot-short-3`, `plan/3.401-pivot-coast-lead`, `backup/3.397-rebased-3` (3.397 is on `dev` at `dc44f9c22`; all their content is in `dev`).
+* (cloud ros-alignment orchestrator, 2026-12-22) Also `plan/3.405-scrub-test-flake` and `claim/3.405` (released; 3.405 is on `dev` at `7e7d5e361`).
 
 **(cloud ros-alignment orchestrator session_01JbXvZr1Pgyu2fGVnN9Lq6z, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `claim/3.404` once released (no `plan/3.404` branch is on origin) (3.404 is on `dev` at `bd6cdc084`), and `backup/3.397-rebased`, `backup/3.397-rebased-2` (superseded by `backup/3.397-rebased-3`, which holds 3.397's live head; keep that one and `plan/3.397-c1-pivot-short` until 3.397 is on `dev`).
 * (cloud ros-alignment orchestrator, 2026-12-22) 3.397 is on `dev` at `dc44f9c22`; those two are now in the request above.
