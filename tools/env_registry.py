@@ -534,6 +534,9 @@ ROWS = {
     "ROBOT_DEPTH": ("The depth camera driver (`oakd`)", "hardware.depth"),
     "ROBOT_DEPTH_DROP": ("on/off/evidence: the OAK-D's drop block (amendment 8: env only; "
                          "`hardware.depth_drop` is refused by name since 3.269)", NO_YAML_TWIN),
+    "ROBOT_BAND_HOLD": ("3.252.H: `1` on: the floor band passes a near thing that keeps its "
+                        "range over lidar-confirmed travel (off unless 1; a brain-side "
+                        "controller defers those zones to the robot server)", NO_YAML_TWIN),
     "ROBOT_TILT_RECORD": ("3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a "
                           "one-shot token, set only by `test_day board --tilt-record` or `test_day "
                           "restart --tilt-record` (3.390), spent "
@@ -591,6 +594,8 @@ ROWS = {
     "SIM_LOW_SCATTER": ("`<n>:<seed>`: low things scattered on the floor (3.237.A)",
                         NO_YAML_TWIN),
     "SIM_SLIP_LOW": ("`1`: wheels slip on low things", NO_YAML_TWIN),
+    "SIM_WHEEL_SPIN": ("`1`: the wheels turn and the body does not move, anywhere (3.252.H)",
+                       NO_YAML_TWIN),
     "SIM_IMU_NOISE": ("`1`: IMU noise on", NO_YAML_TWIN),
     "SIM_START_TURN_DEG": ("Turn the start pose by this much (against the costmap's lattice)",
                            NO_YAML_TWIN),

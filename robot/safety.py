@@ -765,6 +765,7 @@ BAND_HOLD_MERGE_DEG = 1.0
 BAND_HOLD_MAX_FRAMES = 256
 BAND_HOLD_MAX_READINGS = 6         # per column per frame
 BAND_HOLD_LOG_S = 10.0             # the INFO summary's period
+BAND_HOLD_STALE_CM = 6.0           # the same band this far of travel: a stale grid, void
 
 
 def band_hold_setting(value=None) -> bool:
@@ -808,6 +809,8 @@ class _BandHold:
         self.voids = {}                  # reason -> count
         self.last_passed = frozenset()   # the columns passed on the latest vet
         self._logged = (time.monotonic(), 0, {})     # (when, passed, voids) at the last summary
+        self._image = None               # (the band's contents, wheel travel when first read)
+        self._recent = {}                # column -> wheel travel when it was last passed
 
     # -- state --
     def _void(self, why: str) -> None:
@@ -912,6 +915,28 @@ class _BandHold:
             self._summary()
             return out
 
+    def went_blind(self, robot, zones: list) -> frozenset:
+        """The columns passed within the last BAND_HOLD_CM of travel (by the
+        wheels, either way) that, or a neighbour of which, now read
+        unusable: a passed thing that came inside the band's minimum range.
+        They bind at the band's blind edge (Thermos: a thing that arrived
+        at the phantoms' ranges is passed until it goes blind). Unread
+        wheels: every recent column."""
+        with self._lock:
+            if not self._recent:
+                return frozenset()
+            pose = self._pose(robot)
+            if pose is not None:
+                self._recent = {c: w0 for c, w0 in self._recent.items()
+                                if abs(pose[0] - w0) <= BAND_HOLD_CM}
+            out = set()
+            for c in self._recent:
+                for n in (c - 1, c, c + 1):
+                    z = zones[n] if 0 <= n < len(zones) else None
+                    if isinstance(z, dict) and z.get("status") == ZONE_UNUSABLE:
+                        out.add(c)
+            return frozenset(out)
+
     def _summary(self) -> None:
         """At most every BAND_HOLD_LOG_S, and only when something changed:
         the zones passed and the voids since the last line (INFO)."""
@@ -935,6 +960,20 @@ class _BandHold:
         w, heading = pose
         if self._w_max is not None and w < self._w_max - BAND_HOLD_BACK_CM:
             self._void("reverse")
+        # The same band again (code review): a grid that has not updated
+        # names the pose it was taken at, never this one, so it is never
+        # recorded again. Its answer stands for BAND_HOLD_STALE_CM of travel
+        # (a camera slower than the vets), then everything held is void.
+        image = tuple((z.get("status"), z.get("distance_cm")) if isinstance(z, dict) else None
+                      for z in zones)
+        if self._image is not None and self._image[0] == image and self._frames:
+            if abs(w - self._image[1]) > BAND_HOLD_STALE_CM:
+                self._void("stale_grid")
+                return frozenset()
+            if abs(w - self._image[1]) >= BAND_HOLD_MERGE_CM:
+                return self.last_passed & frozenset(c[0] for c in cands)
+        else:
+            self._image = (image, w)
         last = self._frames[-1] if self._frames else None
         if last is not None:
             dh = (heading - last.h + 180.0) % 360.0 - 180.0
@@ -967,8 +1006,9 @@ class _BandHold:
                     continue
                 if math.isfinite(d):
                     got = frame.ranges.setdefault(i, [])
-                    if len(got) < BAND_HOLD_MAX_READINGS:
-                        got.append(d)
+                    got.append(d)
+                    if len(got) > BAND_HOLD_MAX_READINGS:
+                        del got[0]           # the latest kept (Thermos: a thing that came later)
         # Keep the window (and the frame just before it), at most MAX frames.
         floor_w = w - BAND_HOLD_CM - BAND_HOLD_SLACK_CM
         keep = [f for f in self._frames if f.w >= floor_w]
@@ -1006,6 +1046,7 @@ class _BandHold:
         for col, d, bdeg in cands:
             if self._passes(keep, here, col, d, bdeg, band, confirmed):
                 out.add(col)
+                self._recent[col] = w
         return frozenset(out)
 
     def _passes(self, keep, here, col, d, bdeg, band, confirmed) -> bool:
@@ -1039,14 +1080,17 @@ class _BandHold:
             c = int(math.floor((bk + fov / 2.0) / fov * cols))
             if not (0 <= c < cols) or not (min_cm <= dk <= max_cm):
                 continue                 # it could not have been seen there
-            seen_past = False
+            past = {}
             for n in (c - 1, c, c + 1):
                 got = f.ranges.get(n, ())
                 if any(abs(r - dk) <= BAND_HOLD_EVIDENCE_TOL_CM for r in got):
                     return False         # seen there: world-fixed
-                if n in f.absent or any(r > dk + BAND_HOLD_EVIDENCE_TOL_CM for r in got):
-                    seen_past = True
-            absent += seen_past
+                past[n] = n in f.absent or any(r > dk + BAND_HOLD_EVIDENCE_TOL_CM for r in got)
+            # Seen past by the column itself; or, where only a nearer reading
+            # hid it there, by both neighbours. An unusable or unread column
+            # is no evidence (Thermos).
+            hidden = bool(f.ranges.get(c)) and not past[c]
+            absent += past[c] or (hidden and past[c - 1] and past[c + 1])
         return absent >= BAND_HOLD_ABSENT_MIN
 
 
@@ -1076,7 +1120,13 @@ class SafetyController:
         # 3.252.H: the floor band passes a near thing that keeps its range
         # while the body drives (`_BandHold`). None reads ROBOT_BAND_HOLD
         # (off unless "1"); a bad value raises here, at start.
-        self._band_hold = _BandHold() if band_hold_setting(band_hold) else None
+        # A controller whose body vets every move again on the robot server
+        # (`RemoteRobot`, the brain's) keeps no hold: it defers those zones
+        # to the server's, which has the last word (rule 4), and reads
+        # nothing more over HTTP (code review).
+        hold_on = band_hold_setting(band_hold)
+        self._band_defer = hold_on and _body_vets_moves(robot)
+        self._band_hold = _BandHold() if hold_on and not self._band_defer else None
         # Y8 (3.278): the body this controller judges by -- its robot's
         # `describe()` (in the brain, `RemoteRobot`'s `GET /body`), read on
         # first use and kept (`body` / `geometry` below); `body=` names one.
@@ -1607,6 +1657,7 @@ class SafetyController:
         # the corridor waits for the hold's answer; every other zone binds
         # as before.
         hold = getattr(self, "_band_hold", None)
+        defer = getattr(self, "_band_defer", False)
         cands = []
         for col, (zone, centre) in enumerate(zip(zones, _zone_bearings_deg(len(zones), fov))):
             if not isinstance(zone, dict):
@@ -1629,22 +1680,54 @@ class SafetyController:
                 continue
             seen = True
             room = _corridor_room(origin + d * math.cos(b), abs(d * math.sin(b)), self.geometry)
-            if room is not None and hold is not None and d < BAND_HOLD_NEAR_CM:
+            if room is not None and (defer or hold is not None) and d < BAND_HOLD_NEAR_CM:
                 cands.append((col, d, math.degrees(b), room))
             elif room is not None:
                 best = room if best is None else min(best, room)
-        if hold is not None:
+        if hold is not None or defer:
+            # 3.252.H: a passed zone (or, in a controller that defers, every
+            # such zone) binds at the band's blind edge along its bearing plus
+            # the creep margin, never at nothing: a real thing taken for a
+            # phantom is next seen there, going unusable, and the robot must
+            # stop inside that (Thermos). A recently passed column that went
+            # unusable binds at the edge itself.
+            centres = _zone_bearings_deg(len(zones), fov)
             try:
-                geom = (len(zones), fov, pan, origin, float(band.get("min_range_cm") or 0.0),
-                        float(band.get("max_range_cm") or math.inf))
-                passed = hold.judge(self.robot, geom, zones, [c[:3] for c in cands],
-                                    self.geometry.lidar_x_m * 100.0)
-            except Exception:  # noqa: BLE001 -- the hold only passes: failing, it passes nothing
-                logger.exception("band hold failed")
-                passed = frozenset()
-            for col, _d, _b, room in cands:
-                if col not in passed:
-                    best = room if best is None else min(best, room)
+                min_cm = float(band.get("min_range_cm") or 0.0)
+                max_cm = float(band.get("max_range_cm") or math.inf)
+                if not (math.isfinite(min_cm) and min_cm >= 0.0):
+                    raise ValueError(min_cm)
+            except (TypeError, ValueError, OverflowError):
+                min_cm, max_cm = None, None
+
+            def edge(bdeg: float) -> Optional[float]:
+                if min_cm is None:
+                    return 0.0               # no edge known: nothing gained
+                r = math.radians(bdeg)
+                return _corridor_room(origin + min_cm * math.cos(r), abs(min_cm * math.sin(r)),
+                                      self.geometry)
+            passed, blind = frozenset(cands and [c[0] for c in cands]) if defer else frozenset(), frozenset()
+            if hold is not None:
+                try:
+                    if min_cm is None:
+                        raise ValueError("band ranges unreadable")
+                    passed = hold.judge(self.robot, (len(zones), fov, pan, origin, min_cm, max_cm),
+                                        zones, [c[:3] for c in cands],
+                                        self.geometry.lidar_x_m * 100.0)
+                    blind = hold.went_blind(self.robot, zones)
+                except Exception:  # noqa: BLE001 -- the hold only passes: failing, it passes nothing
+                    logger.exception("band hold failed")
+                    passed = frozenset()
+            for col, _d, bdeg, room in cands:
+                if col in passed:
+                    e = edge(bdeg)
+                    room = room if e is None else max(room, e + CREEP_MARGIN_CM)
+                best = room if best is None else min(best, room)
+            for col in blind:
+                e = edge(centres[col] + pan)
+                if e is not None:
+                    seen = True
+                    best = e if best is None else min(best, e)
         if not seen:
             return None, "floor_band_unusable"      # blind, which is not clear (K1)
         if best is None:

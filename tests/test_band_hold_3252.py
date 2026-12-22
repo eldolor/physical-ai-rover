@@ -156,17 +156,20 @@ def test_the_truth_cast_matches_the_clean_band(monkeypatch):
 
 def test_phantoms_are_passed_after_a_creep_and_the_robot_drives(monkeypatch):
     """With the phantoms the veto clamps every FORWARD at speed (D-4).
-    One creep collects the travel; then FORWARDs at speed run, and the
-    wall still stops the robot at the veto's bar."""
+    One creep collects the travel; then FORWARDs at 35 run (its bar, 12.7 cm,
+    under the band's blind edge plus the creep margin, which a passed zone
+    binds at), at 50 (19.5 cm) they stay clamped, and the wall still stops
+    the robot at the veto's bar."""
     _env(monkeypatch, "0.6")
     agent, world, robot = _agent()
-    assert not _forward(agent, robot, 40)                 # the clamp, before any travel
+    assert not _forward(agent, robot, 35)                 # the clamp, before any travel
     assert _forward(agent, robot, 5)                      # today's creep
     x0 = world.x
-    assert _forward(agent, robot, 40)
+    assert _forward(agent, robot, 35)
     assert (world.x - x0) * CELL_CM > 20.0
+    assert not _forward(agent, robot, 50)                 # the blind edge bounds the speed
     for _ in range(30):
-        _forward(agent, robot, 40)
+        _forward(agent, robot, 35)
     wall_cm = (19 - world.x) * CELL_CM - FOOTPRINT_LENGTH_M * 50.0
     assert wall_cm >= 19.5
     assert agent.safety._band_hold.passed > 0
@@ -261,7 +264,8 @@ FROZEN = {'frontier_reference.py': '7f72ab25abd4ba4c', 'goal_features_reference.
 
 def _h1_approach(start_gap_m, phantom, monkeypatch):
     """N3a's sock on the centre line, the wall behind it; one creep (the
-    travel the hold needs), then FORWARDs at speed 40 until four refusals.
+    travel the hold needs), then FORWARDs at speed 35 until four refusals
+    (the fastest the band's blind edge lets past the phantoms).
     The sock's gap past the bumper at the end (ground truth), and the
     hold's passes of a column whose reading is the sock's."""
     _env(monkeypatch, phantom)
@@ -275,16 +279,17 @@ def _h1_approach(start_gap_m, phantom, monkeypatch):
     _forward(agent, robot, 5)
     refused = 0
     for _ in range(60):
-        refused = 0 if _forward(agent, robot, 40) else refused + 1
+        refused = 0 if _forward(agent, robot, H1_SPEED) else refused + 1
         least = min(least, gap())
         if refused >= 4:
             break
     bar_m = agent.safety.required_clearance_cm(
-        rs.verb_speed_m_s(40, agent.safety.geometry.step_m)) / 100.0
+        rs.verb_speed_m_s(H1_SPEED, agent.safety.geometry.step_m)) / 100.0
     return least, bar_m, stats, None
 
 
-H1_PHANTOM_STOP_M = (0.255, 0.28)     # measured 0.264-0.272 (2026-12-22); the bar 0.148
+H1_SPEED = 35                         # bar 12.7 cm; the blind edge plus the creep margin is about 12.9
+H1_PHANTOM_STOP_M = (0.235, 0.265)    # measured 0.240-0.255 (2026-12-22); the bar 0.127
 
 
 @pytest.mark.parametrize("phantom", [None, "0.6"])
@@ -302,6 +307,22 @@ def test_h1_a_low_thing_head_on_is_stopped_at_the_vetos_bar(start, phantom, monk
         # that projects back onto the sock is refused, and clamps (pinned).
         assert bar_m - 0.005 <= least <= H1_PHANTOM_STOP_M[1], (least, bar_m)
         assert least >= H1_PHANTOM_STOP_M[0]
+
+
+def test_h1_above_the_blind_edge_a_passed_phantom_still_holds_the_robot(monkeypatch):
+    """The trade-off the Thermos pass bought (finding 1): a passed column
+    binds at the blind edge plus the creep margin, so at speed 40 (bar
+    14.8 cm) the phantoms hold the robot where its creep left it."""
+    _env(monkeypatch, "0.6")
+    sock = (10, 3)
+    agent, world, robot = _agent(objects={sock: "sock"}, heights={"sock": 0.03}, n=12)
+    face_m = sock[0] * 0.3
+    world.x = (face_m - 1.2 - FOOTPRINT_LENGTH_M / 2) / 0.3
+    _forward(agent, robot, 5)
+    after_creep = world.x
+    moved = sum(bool(_forward(agent, robot, 40)) for _ in range(8))
+    assert moved == 0 and world.x == after_creep
+    assert agent.safety._band_hold.passed > 0
 
 
 # ---------------- H3: a thing that closes is never passed ----------------
@@ -393,3 +414,146 @@ def test_h4_spinning_wheels_never_pass_a_real_thing(gap0, monkeypatch):
           dict(agent.safety._band_hold.voids))
     assert world.x == x0 and spun > 0.05          # the wheels turned; the body did not
     assert stats["violations"] == 0
+
+
+# ---------------- the code review's fixes ----------------
+
+def test_a_band_that_stopped_updating_is_never_recorded_again_and_voids(monkeypatch):
+    """Code review: a frozen grid names the pose it was taken at. A sock
+    ahead, the band frozen on its first image while the robot creeps: the
+    sock is never passed, and past BAND_HOLD_STALE_CM the hold voids."""
+    _env(monkeypatch, "0.6")
+    sock = (9, 3)
+    agent, world, robot = _agent(objects={sock: "sock"}, heights={"sock": 0.03}, n=12)
+    world.x = 5.2
+    frozen = robot.get_depth_grid()
+    monkeypatch.setattr(robot, "get_depth_grid", lambda: frozen)
+    stats = _watch(agent.safety, world, lambda: [sock])
+    for _ in range(3):
+        _forward(agent, robot, 5)
+    assert stats["violations"] == 0
+    assert agent.safety._band_hold.voids.get("stale_grid", 0) >= 1
+
+
+def test_a_brain_side_controller_defers_the_near_band_to_the_server(monkeypatch):
+    """Code review: a controller whose body re-vets on the robot server
+    keeps no hold and reads nothing more; a near band zone binds there only
+    at the band's blind edge plus the creep margin (the most the server's
+    hold could grant), a far one as before."""
+    _env(monkeypatch, None)
+
+    class Remote:
+        def __init__(self, d):
+            self.d = d
+
+        @staticmethod
+        def vets_moves_on_server():
+            return True
+
+        def get_depth_grid(self):
+            return {"floor": {"cols": 1, "fov_deg": 73.0, "pan_deg": 0.0, "origin_x_cm": 6.5,
+                              "min_range_cm": 20.0, "max_range_cm": 150.0, "zones": [{"status": "range", "distance_cm": self.d,
+                                         "bearing_deg": 0.0}]}}
+
+        def get_wheel_state(self):
+            raise AssertionError("a deferring controller reads no wheels")
+
+    near, far = SafetyController(Remote(22.0), band_hold=True), SafetyController(Remote(60.0), band_hold=True)
+    assert near._band_hold is None and near._band_defer
+    half = near.geometry.half_len_cm
+    room, source = near.floor_clearance()
+    assert source == "floor_band" and room == pytest.approx(6.5 + 20.0 - half + rs.CREEP_MARGIN_CM, abs=0.06)
+    assert far.floor_clearance() == (round(6.5 + 60.0 - half, 1), "floor_band")
+    assert SafetyController(Remote(22.0), band_hold=False).floor_clearance() == (
+        round(6.5 + 22.0 - half, 1), "floor_band")
+
+
+# ---------------- the Thermos pass's fix ----------------
+
+@pytest.mark.parametrize("gap_cm", [14.0, 15.0, 16.0, 17.0, 18.0])
+@pytest.mark.parametrize("y", [3.5, 3.2, 3.8])
+def test_a_thing_put_down_at_the_phantoms_range_is_never_driven_into(gap_cm, y, monkeypatch):
+    """Thermos: the robot creeps (the hold has its travel) and parks; a sock
+    is put down at the phantoms' ranges, where no earlier frame could have
+    seen it. The hold may pass it, but a passed zone binds at the band's
+    blind edge plus the creep margin, and once the sock goes inside the
+    band's minimum range it binds at the edge. FORWARDs at 35 (a bar under
+    that bound) and at 50: never a contact, on ground truth."""
+    _env(monkeypatch, "0.6")
+    agent, world, robot = _agent(n=14)
+    sock = (8, 3)
+    world.y = y
+    world.x = (sock[0] * 0.3 - gap_cm / 100.0 - FOOTPRINT_LENGTH_M / 2 - 0.30) / 0.3
+    gap = lambda: sock[0] * 0.3 - (world.x * 0.3 + FOOTPRINT_LENGTH_M / 2)  # noqa: E731
+    assert _forward(agent, robot, 5)              # one creep: 30 cm, the hold's travel
+    for _ in range(4):
+        agent.safety.floor_clearance()
+        robot.pass_time(0.5)
+    assert gap() == pytest.approx(gap_cm / 100.0, abs=0.002)
+    passed0 = agent.safety._band_hold.passed
+    world.objects[sock] = "sock"                  # put down now, unseen by any earlier frame
+    world.object_heights["sock"] = 0.03
+    stats = _watch(agent.safety, world, lambda: [sock])
+    least = gap()
+    for speed in (35,) * 12 + (50,) * 6:
+        _forward(agent, robot, speed)
+        least = min(least, gap())
+    print("\nput-down", gap_cm, y, round(least, 4), agent.safety._band_hold.passed - passed0,
+          stats["violations"])
+    assert passed0 > 0                            # the hold was passing the phantoms
+    assert least > 0.0
+
+
+def test_a_passed_thing_binds_at_the_blind_edge_and_once_blind_at_the_edge():
+    """Thermos's repro, pinned: 30 cm of confirmed travel among phantoms,
+    then a sock put down dead ahead at 21.5 cm, driven at. While the hold
+    passes it, the band answers no more than the blind edge plus the creep
+    margin; once it is inside the minimum range (unusable), no more than
+    the edge itself. Before the fix the band answered 'no target'."""
+    import random
+
+    class Body:
+        travel_cm = 0.0
+
+        def get_wheel_state(self):
+            r = 0.04
+            pos = self.travel_cm / 100.0 / r
+            return {"usable": True, "left": {"position_rad": pos}, "right": {"position_rad": pos},
+                    "wheel_radius_m": r, "track_width_m": 0.17}
+
+        def get_odometry(self):
+            return {"usable": True, "heading_deg": 0.0}
+
+        def get_scan(self, max_range_m=None):
+            return {"usable": True, "angle_min_deg": -10.0, "angle_increment_deg": 1.0,
+                    "ranges_m": [2.0 - self.travel_cm / 100.0] * 21}
+
+    def grid(rng, sock=None):
+        zones = []
+        for i in range(96):
+            if sock is not None and 40 <= i < 56:
+                zones.append({"status": "range", "distance_cm": sock} if sock >= 20.0
+                             else {"status": "unusable", "distance_cm": None})
+            elif rng.random() < 0.6:
+                zones.append({"status": "range", "distance_cm": round(rng.uniform(20.0, 23.5), 1)})
+            else:
+                zones.append({"status": "no_target", "distance_cm": None})
+        return {"floor": {"cols": 96, "fov_deg": 73.0, "pan_deg": 0.0, "origin_x_cm": 6.5,
+                          "min_range_cm": 20.0, "max_range_cm": 150.0, "zones": zones}}
+
+    rng, body = random.Random(1), Body()
+    s = SafetyController(body, band_hold=True)
+    for k in range(60):
+        body.travel_cm = k * 0.5
+        s.floor_clearance(grid(rng))
+    edge_ahead = 6.5 + 20.0 - s.geometry.half_len_cm            # the blind edge, dead ahead
+    room, source = s.floor_clearance(grid(rng, 21.5))
+    assert source == "floor_band" and room <= edge_ahead + rs.CREEP_MARGIN_CM + 0.05
+    w0 = body.travel_cm
+    for k in range(1, 25):
+        body.travel_cm = w0 + k * 0.5
+        d = 21.5 - k * 0.5
+        room, source = s.floor_clearance(grid(rng, d))
+        assert source == "floor_band", (d, room, source)
+        bound = edge_ahead if d < 20.0 else edge_ahead + rs.CREEP_MARGIN_CM
+        assert room <= bound + 0.05, (d, room, bound)
