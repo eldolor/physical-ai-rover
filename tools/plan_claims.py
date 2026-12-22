@@ -1012,7 +1012,8 @@ def assess(step: dict, steps: list, live: list, me, branches: dict, here_branch:
         hits = overlap(step["touches"], c.get("touches", []))
         if hits:
             return "conflict", (f"touches {hits[0][0]} -- claimed by {c['step']} ({who(c)}); "
-                                f"on the user's yes in chat: {allow_cmd(c['step'], me)}")
+                                f"on the user's own yes in chat (never another session's): "
+                                f"{allow_cmd(c['step'], me)}")
     for sec, bs in act.items():
         if (sec == step["section"] or here_branch in bs
                 or any(claim_section(c) == sec for c in live)):

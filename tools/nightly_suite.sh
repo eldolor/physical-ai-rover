@@ -450,7 +450,12 @@ except ImportError:
     print("desktop lock: none in this commit; the suite runs without it", flush=True)
 if desktop_lock is not None:
     try:
-        hold = desktop_lock.acquire("exclusive", "nightly full suite", default="low",  # 3.403
+        # 3.403: the nightly asks for low. A commit from before 3.403 has no
+        # levels (its acquire takes no `default`), so it is asked without one.
+        import inspect
+        lvl = ({"default": "low"} if "default" in inspect.signature(desktop_lock.acquire).parameters
+               else {})
+        hold = desktop_lock.acquire("exclusive", "nightly full suite", **lvl,
                                     until=time.monotonic() + lock_wait,
                                     stop=lambda: stop["sig"] is not None)
     except desktop_lock.Busy as e:

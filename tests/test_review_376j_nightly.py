@@ -855,3 +855,19 @@ def test_r24_a_stop_during_the_wrappers_mail_ends_it_soon(nightly, tmp_path):
     assert time.monotonic() - t0 < 12, time.monotonic() - t0
     assert "email failed" in p["latest"].read_text()
 
+
+
+def test_3403_a_commit_whose_lock_has_no_levels_still_runs(nightly):
+    """Thermos 2026-12-22: the nightly passes `default="low"` to acquire();
+    a commit from before 3.403 has an acquire with no such argument, and the
+    TypeError killed the night before pytest started."""
+    run, push, p = nightly
+    path = p["main"] / "tools" / "desktop_lock.py"
+    src = path.read_text()
+    sig = "until=None, stop=None, priority=None, default=None):"
+    assert src.count(sig) == 1
+    path.write_text(src.replace(sig, "until=None, stop=None, priority=None):\n    default = \"normal\""))
+    new = push("old lock\n")
+    r, latest, ran = run()
+    assert ran == new, (r.stdout, r.stderr)
+    assert "PASS" in latest, (latest, r.stdout, r.stderr)

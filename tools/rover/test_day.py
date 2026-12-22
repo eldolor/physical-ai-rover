@@ -770,7 +770,7 @@ def rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=Non
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import desktop_lock
 
-    with desktop_lock.held("shared", "3.240 rehearsal"):
+    with desktop_lock.held("shared", "3.240 rehearsal", default="normal"):   # 3.403
         return _rehearse(keys, notes, seconds, policy, ros_image)
 
 

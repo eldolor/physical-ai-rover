@@ -8,6 +8,7 @@ first and released last, a failure putting the board back) and that
 tests/test_rover_rehearsal_live.py."""
 
 import json
+import os
 
 import pytest
 
@@ -830,3 +831,22 @@ def test_restart_under_ros_drive_waits_for_the_bridge(locks, can_record, tmp_pat
 def test_have_commit_reads_this_checkout():
     assert td.have_commit("HEAD") is True
     assert td.have_commit("0" * 40) is False
+
+
+def test_3403_the_rehearsal_names_its_own_level(monkeypatch):
+    # Thermos 2026-12-22: rehearse() took the desktop lock with no level, so
+    # with no PICAR_LOCK_PRIORITY it was refused before it started.
+    import contextlib
+    monkeypatch.syspath_prepend(os.path.join(td.ROOT, "tools"))
+    import desktop_lock
+    seen = {}
+
+    @contextlib.contextmanager
+    def held(mode, why="", **kw):
+        seen.update(kw, mode=mode)
+        yield None
+    monkeypatch.setattr(desktop_lock, "held", held)
+    monkeypatch.setattr(td, "_rehearse", lambda *a, **k: 0)
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    assert td.rehearse({}, [], 1.0, "explore") == 0
+    assert seen == {"mode": "shared", "default": "normal"}

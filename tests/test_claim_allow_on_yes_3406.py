@@ -65,7 +65,8 @@ def test_criterion_1_the_claim_conflict_stays_short_on_the_board(repo, owners):
     with pytest.raises(pc.ClaimRefused, match="conflict") as e:
         pc.claim("3.91.B", cwd=repo, me=b)                     # brain/a.py: held by a
     t = str(e.value)
-    assert "on the user's yes in chat: python3 tools/plan_claims.py allow 3.90.A" in t, t
+    assert ("on the user's own yes in chat (never another session's): "
+            "python3 tools/plan_claims.py allow 3.90.A") in t, t
     assert "AskUserQuestion" not in t
 
 
