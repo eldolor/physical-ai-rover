@@ -724,7 +724,7 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
 
 Verbatim from CLAUDE.md 3b.
 
-* Next Rover session (the user present): 3.248.C first (trust the lidar astern; 3.376.B built it as "seen floor" in the simulator 12-20, criteria FAILED, not merged: branch `plan/3.376-reverse-refused`), then 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
+* Next Rover session (the user present): 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off. 3.248.C (trust the lidar astern) dropped 12-22, the user; not merged.
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),

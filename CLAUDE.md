@@ -206,7 +206,7 @@ met; returned Sat 2026-12-12, the user 2026-12-08; the replacement is due late J
 * **On arrival:** `HARDWARE-READINESS.md` section 5, "Arrival checklist (moved from
   CLAUDE.md 2026-12-01)": criterion 8 first, disable Waveshare's stock app (it bypasses
   safety), serial route, lidar on the D500, 15 W stress, charger and battery ladder, `[PLACEHOLDER]`s, B5, 3.81.F.
-* Next Rover session (the user present): 3.248.C first, then 3.248.B/3.253.B again, 3.252.B (no motion), D-2's items;
+* Next Rover session (the user present): 3.248.B/3.253.B again, 3.252.B (no motion), D-2's items;
   D6 stays off (3.249.B FAILED) and `ROBOT_GIMBAL` stays off (3.223). The full list, and what waits on its data:
   `HARDWARE-READINESS.md`, "Rover queue (moved from CLAUDE.md 2026-12-21)".
 

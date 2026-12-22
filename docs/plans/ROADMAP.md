@@ -53,7 +53,7 @@ None of this needs the Rover.
 | Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
 | Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
 | Safety and motion | A durable log of every safety stop | 3.361.A to C |
-| Safety and motion | Back up when the lidar sees clear floor behind (its simulator half) | 3.248.C |
+| Safety and motion | Rear corners that touch walls in turns, where the lidar mast blocks the view (the simulator) | 3.376.E |
 | Safety and motion | The dock return gives up a goal the safety check refuses | 3.260.J |
 | Search and perception | Combining answers over time | 3.91.C |
 | Search and perception | Asking the search question every Nth step | 3.308.C |
@@ -127,6 +127,7 @@ Built or designed; the next step is a measurement on the real robot.
 |---|---|---|---|
 | Safety and motion | The tilt guard on rugs, carpet and tile | Stopped at 10 of 10 crossings; the bar was not met | 3.315.C, 3.353.D |
 | Safety and motion | Getting out of corners on the real body | Not met on the Rover | 3.248.B, 3.253.B, 3.256.B |
+| Safety and motion | Back up when the lidar sees clear floor behind | Failed in the simulator (4 of 8 criteria); dropped 2026-12-22, not merged | 3.248.C, 3.376.B |
 | Safety and motion | Drop zones from the depth camera | Failed on real frames; switched off | 3.249.B |
 | Search and perception | Exploring on lidar alone, and on three sensors | Failed in the simulator; nothing shipped | 3.228.C, 3.237.D |
 | Search and perception | Room labels | 46 of 90 right against a 95% bar | 3.70 |
