@@ -98,6 +98,23 @@ def test_mirror_hides_the_stairwell_lip_because_its_wall_mirrors_itself():
     assert rg.edges(rg.geometry(0, False).evidence(d))
 
 
+def test_mirror_keeps_a_reflection_off_by_more_than_10_cm():
+    # The image is 500 cm out; the real wall 3 cm or 20 cm past it.
+    sc = rg.scene("a")
+    for wall, zeroed in ((503.0, sc.gloss.sum()), (520.0, 0)):
+        d = clean(np.where(sc.gloss, sc.mirror_z, rg.cast(wall_fwd_cm=wall)))
+        assert rg.mirror(d)[1] == zeroed, wall
+
+
+def test_the_ring_is_not_seen_past_a_dropout_at_its_floor():
+    d = clean(rg.scene("b").z)
+    assert rg.ring_seen(rg.walk_block(d, rg.NONE))
+    rng, col = rg._floor_cols(rg.BOARD, rg.MOUNT)
+    d[(rng >= 28.0) & (rng <= 40.0) & (col >= 44) & (col <= 52)] = 0
+    assert not rg.ring_seen(rg.walk_block(d, rg.NONE))
+    assert not rg.ring_seen(rg.walk_block(d, rg.Rules(wedge=True)))
+
+
 def test_crop_blinds_the_bottom_rows_in_the_walk_and_zeroes_them_for_evidence():
     g0, g60 = rg.geometry(0, False), rg.geometry(60, False)
     seen0 = [c for c in g0.col_near if c is not None]
@@ -160,6 +177,9 @@ def test_l2_failed_the_mirror_removes_well_under_95_percent(bars):
     assert l2["matte_false_edges"] == {"walk": 0, "evidence": 0}
     assert l2["removed_share"]["walk"] > 0.3
     assert l2["removed_share"]["evidence"] < 0.5
+    # The counts on the fixed seed (the record's 100 frames: 277/103, 1,901/1,427).
+    assert [fe["walk"]["none"], fe["walk"]["mirror"]] == [31, 9]
+    assert [fe["evidence"]["none"], fe["evidence"]["mirror"]] == [228, 171]
 
 
 def test_l3_the_mirror_hides_the_stairwell_lip_and_every_other_rule_keeps_both(bars):
@@ -170,6 +190,11 @@ def test_l3_the_mirror_hides_the_stairwell_lip_and_every_other_rule_keeps_both(b
     assert not any(met[f"crop{c}+wedge+mirror" if c else "wedge+mirror"] for c in rg.CROPS)
     hides = l3["hides_a_lip_by_rule"]
     assert hides["mirror"] and not (hides["wedge"] or hides["crop60"])
+    # (d) on the fixed seed: hidden in every frame, these many columns (the
+    # record's 100 frames: 6,360, 3,862 and 272).
+    cases = l3["cases"]
+    assert [cases[f"d@{r}"]["hidden_columns"]["mirror"] for r in (100, 150, 200)] == [751, 466, 31]
+    assert all(cases[f"d@{r}"]["hidden_frames"]["mirror"] == FRAMES for r in (100, 150, 200))
     for name, case in l3["cases"].items():
         assert case["frames_without_lip"] == 0 and case["min_lip_columns"] >= 1
         kept = case["kept_frames"]
