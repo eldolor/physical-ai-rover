@@ -53,7 +53,7 @@ None of this needs the Rover.
 | Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
 | Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
 | Safety and motion | A durable log of every safety stop | 3.361.A to C |
-| Safety and motion | Rear corners that touch walls in turns, where the lidar mast blocks the view (the simulator) | 3.376.E |
+| Safety and motion | Rear corners that touch walls in turns, where the lidar mast blocks the view (the simulator) | 3.376.F |
 | Safety and motion | The dock return gives up a goal the safety check refuses | 3.260.J |
 | Search and perception | Combining answers over time | 3.91.C |
 | Search and perception | Asking the search question every Nth step | 3.308.C |

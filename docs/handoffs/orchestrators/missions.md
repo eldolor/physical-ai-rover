@@ -4,9 +4,9 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.376.E (rear corners touch walls in turns: diagnosis and proposal, nothing built in robot/), a background agent of this session in its own worktree, started 2026-12-22 12:51 UTC
+running: 3.376.F (do the rear corners touch with the body nearest the car; nothing built in robot/), a background agent of this session in its own worktree, started 2026-12-22; it stops after its criteria are committed, for my check
 paused: no
-updated: 2026-12-22 12:51
+updated: 2026-12-22
 ---
 
 # missions
@@ -21,11 +21,18 @@ updated: 2026-12-22 12:51
 * 3.376.C on dev `5bacebcf5`: most refusals are floor seen over 10 s earlier.
   3.248.C and 3.376.D dropped (the user, by pop-up, 2026-12-22; the second
   opinion said the same). The code stays on `plan/3.376-reverse-refused`.
-* 3.376.E runs as a background agent (own worktree) of this session: the app
-  refused a new session on a turn the user's message did not begin, and the
-  3.376.C worker's context was at 276K. If this session dies, so does the agent;
-  its branch is `plan/3.376-e-rear-corners`. It proposes 3.376.F, which gets a
-  second opinion before any build.
+* 3.376.E on dev `1a88ebe31`: stopped at part 1, its outline test FIRED (simulator:
+  15 of 50 starts of contact survive an outline 1 cm smaller, the line was 25; 0
+  contacts with no mast). A second opinion said the counts are sound and the test
+  shows sensitivity to the outline, not that the contacts are the harness's. Decided
+  by the orchestrator, under the user's approval (2026-12-03): 3.376.F asks again
+  with the CAD's outline, the recorded mast bins, the Rover's recorded turn rate and
+  fresh starts. The user, 2026-12-22: "start 3.376.F once 3.376.E is on dev".
+* 3.376.F runs as a background agent (own worktree) of this session: the app
+  refuses a new session on a turn the user's message did not begin. If this
+  session dies, so does the agent; its branch is `plan/3.376-f-rear-corners`. A fix
+  it proposes gets a second opinion before any build.
+* 3.373.H is next after F: a race on dev failed `ready` 2 times in 4 for 3.376.E.
 * Then 3.373.D and 3.373.F; 3.373.C waits on 3.401.A's claim of `tools/rover/`.
 * The user, 2026-12-22: "You have my approval to proceed with your
   recommendations. Ask for my permission if it is about spending money".
@@ -56,7 +63,8 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    asked (the one-shot token stays), and the twin shows the tilt guard's
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
-3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. Next 3.376.E, then F.
+3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E done 2026-12-22. Next 3.376.F, then
+   3.373.H, then 3.373.D.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
 5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
