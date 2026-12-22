@@ -404,9 +404,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 | [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
+| [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
 | [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 | [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
-| [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
 <!-- /sections -->
 
 ## By category
@@ -876,6 +876,6 @@ board --category <name>` lists one category's open steps.
 | [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
 | [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
-| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 | [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 <!-- /categories -->
