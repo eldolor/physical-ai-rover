@@ -213,20 +213,44 @@ def test_part_1_as_recorded():
     left = rec["4_added_afterwards_starts_and_runs_left"]
     assert left["today"]["cad_plan_view"] == [30, 12]
     assert left["recorded"]["cad_plan_view"] == [19, 10]
+    rows = ("0.5", "1.0", "1.5", "2.0")
+    assert [left["today"]["smaller_on_every_side_by_cm"][k] for k in rows] == [
+        [28, 12], [15, 9], [8, 5], [0, 0]]
+    assert [left["recorded"]["smaller_on_every_side_by_cm"][k] for k in rows] == [
+        [15, 10], [4, 4], [1, 1], [0, 0]]
+    assert rec["4_touch_with_the_pivot_2cm_ahead_behind"] == [50, 45]
 
 
-def test_todays_count_on_one_start_of_the_sweep(monkeypatch):
+def test_an_arc_with_its_forward_part_refused_is_still_an_arc(rear):
+    # One recorded start was swept 2.9 degrees where about 29 were left.
+    from types import SimpleNamespace
+    obs = rear.Observer()
+    for err_deg, mover, left in ((29.0, "follow arc", 29.0), (-29.0, "follow arc", 29.0),
+                                 (50.0, "follow in place", 20.0)):
+        obs.nav = SimpleNamespace(phase="follow", err=math.radians(err_deg))
+        assert obs._mover() == mover
+        assert obs._asked_left(mover) == pytest.approx(left)
+
+
+def test_todays_count_on_one_start_of_the_sweep(rear, monkeypatch):
     # Start 19's first 60 s, run again: three starts of contact with the mast
     # cast, none without it. A fix must bring the 3 to 0, and change this.
+    # The observer rides along, so its bookkeeping is checked too.
     import logging
     sweep = _sweep()
     monkeypatch.setattr(sweep, "LIMIT_S", 60.0)
     start = sweep.starts(40)[19]
     logging.disable(logging.WARNING)
     try:
-        cast = sweep.run_one((19, start, {"mast": "full", "clock": "sim"}))
+        cast = rear.run_case((19, start, "today"))
         bare = sweep.run_one((19, start, {"clock": "sim"}))
     finally:
         logging.disable(logging.NOTSET)
     assert (cast["contact_starts"], cast["contact_steps"]) == (3, 6)
     assert (bare["contact_starts"], bare["contact_steps"]) == (0, 0)
+    seen = cast["starts"]
+    assert [s["mover"] for s in seen] == ["verb RIGHT"] * 3
+    assert all(s["vetted"] and s["turning"] and s["touches_itself"] for s in seen)
+    assert [s["whole_turn_deg"] for s in seen] == [90.0] * 3
+    assert [s["granted"] for s in seen] == [0.641, 1.0, 1.0]
+    assert [s["touches_1cm_smaller"] for s in seen] == [True, False, False]

@@ -134,12 +134,13 @@ def slower_turns(rows, slow_rad_s, corner_cm=math.hypot(12.65, 11.55)):
     """What `slow_rad_s` would cost: the time every turn took against the time
     it would take, and how fast the corner moves at each. The brain's verbs
     turn far faster in the simulator than nav2 asks, so they are apart."""
+    from rear_corners import is_verb
     starts, turns = starts_of(rows), [t for r in rows for t in r["turns"]]
     slow_deg_s = math.degrees(slow_rad_s)
 
     def one(verbs):
-        ts = [t for t in turns if (t["mover"].startswith("verb") or t["mover"] == "line-up") == verbs]
-        ss = [abs(s["turn_rad_s"]) for s in starts if s["mover"].startswith("verb") == verbs]
+        ts = [t for t in turns if is_verb(t["mover"]) == verbs]
+        ss = [abs(s["turn_rad_s"]) for s in starts if is_verb(s["mover"]) == verbs]
         return {"starts": len(ss), "turn_rad_s": spread(ss),
                 "corner_cm_s": spread([round(w * corner_cm, 1) for w in ss]),
                 "seconds_turning": round(sum(t["s"] for t in ts)),

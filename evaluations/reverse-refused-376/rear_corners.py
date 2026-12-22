@@ -60,6 +60,7 @@ HL, HW, LIDAR_X = 12.65, 11.55, 4.0     # cm: checked against bodies/rover/body.
 MAST_DEG = 134.0
 CAPS_DEG = (15, 30, 45, 90)
 SLOW_RAD_S = 0.3
+IN_PLACE_DEG = 30.0         # `sweep.py`'s follow turns in place above this error
 # Added after part 1's outline test fired. The Rover's plan view in its CAD
 # (`evaluations/rover-cad-sim/`: the convex hull of every mesh, wheels
 # included), cm about the middle of the axles. Its corners are the outer
@@ -103,6 +104,11 @@ class Returns:
         """Indices of the returns within `reach` cm of (x, y)."""
         dx, dy = self.x[:self.n] - x, self.y[:self.n] - y
         return np.flatnonzero(dx * dx + dy * dy <= reach * reach)
+
+
+def is_verb(mover):
+    """A turn the server's own verbs make, a line-up's included."""
+    return mover.startswith("verb") or mover == "line-up"
 
 
 def outline_dist(x, y):
@@ -339,24 +345,26 @@ class Observer:
             self.memory.scan(self.robot.get_scan(max_range_m=self.hint_m),
                              self.hint_m * 100.0, self.grid.sim_time)
 
-    def _mover(self, v):
+    def _mover(self):
         if self.action in ("LEFT", "RIGHT"):
             return f"verb {self.action}"
         if self.action is not None:
             return "line-up"
         if self.nav.phase == "spin":
             return "spin"
-        return "follow arc" if abs(v) > 1e-9 else "follow in place"
+        # By what nav2 asked: a guard that refuses an arc's forward part leaves
+        # an arc, and its turn still has the whole error to go.
+        return "follow in place" if abs(self.nav.err) > math.radians(IN_PLACE_DEG) else "follow arc"
 
     def _asked_left(self, mover):
         """Degrees this turn still had to go before the step just made, over
         every pause in it."""
-        if mover.startswith("verb") or mover == "line-up":
+        if is_verb(mover):
             return max(0.0, self.verb_angle - self.verb_done)
         if mover == "spin":
             return max(0.0, 90.0 - math.degrees(self.nav.ph["turned"]))
         err = abs(math.degrees(self.nav.err))
-        return max(0.0, err - 30.0) if mover == "follow in place" else err
+        return max(0.0, err - IN_PLACE_DEG) if mover == "follow in place" else err
 
     def stepped(self, before, t0, gap, first_touch):
         """After every step: the pose (grid) and the simulated time it began
@@ -373,7 +381,7 @@ class Observer:
         turn = None
         if told_to_turn:
             omega = vet[0] if vet is not None else yaw
-            turn = self._turning(before, t0, turned_cw, omega, gap, v, self._rules(omega, t0))
+            turn = self._turning(before, t0, turned_cw, omega, gap, self._rules(omega, t0))
         if first_touch:
             self._touched(before, t0, turned_cw, v, yaw, vet, turn)
         self.verb_done += abs(math.degrees(turned_cw))
@@ -385,8 +393,8 @@ class Observer:
             flags[key] = flags[label("M", w)] or flags[label("N", w)]
         return frozenset(k for k in RULES if flags[k])
 
-    def _turning(self, before, t0, turned_cw, omega, gap, v, said):
-        mover, sign = self._mover(v), math.copysign(1.0, omega)
+    def _turning(self, before, t0, turned_cw, omega, gap, said):
+        mover, sign = self._mover(), math.copysign(1.0, omega)
         t = self.turn
         if (t is None or t["mover"] != mover or t["sign"] != sign
                 or t0 - t["t"] > TURN_GAP_S):
@@ -409,14 +417,16 @@ class Observer:
         store = self.memory.stores[0]
         i = store.near(wall[0] * CELL_CM, -wall[1] * CELL_CM, SEEN_NEAR_CM)
         seen_t = float(store.t[i].max()) if len(i) else None
-        row = {"mover": self._mover(v), "turning": t is not None, "turn_rad_s": round(yaw, 2),
+        row = {"mover": self._mover(), "turning": t is not None, "turn_rad_s": round(yaw, 2),
                "bearing_deg": round(-bearing, 1),
                "ahead_cm": round(body[0], 1), "left_cm": round(body[1], 1),
                "vetted": vet is not None,
                "seen_age_s": None if seen_t is None else round(t0 - seen_t, 2)}
         if vet is not None:
             omega, scale, scan = vet
-            row.update(granted=round(scale, 3))
+            # A verb's vet asks about a whole step's look-ahead, not its speed.
+            row.update(granted=round(scale, 3),
+                       asked_rad_s=round(yaw if is_verb(row["mover"]) else omega, 3))
             bare, _ = type(self.server).pivot_scale(
                 self.server, omega, {**scan, "ranges_m": scan.get("ranges_bare_m", scan["ranges_m"])})
             row["granted_with_no_mast"] = round(bare, 3)
