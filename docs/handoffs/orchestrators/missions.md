@@ -4,9 +4,9 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.376.E (rear corners touch walls in turns: diagnosis and proposal, nothing built in robot/), local_6907e102, given 2026-12-22 12:50 UTC
+running: 3.376.E (rear corners touch walls in turns: diagnosis and proposal, nothing built in robot/), a background agent of this session in its own worktree, started 2026-12-22 12:51 UTC
 paused: no
-updated: 2026-12-22 12:50
+updated: 2026-12-22 12:51
 ---
 
 # missions
@@ -21,8 +21,10 @@ updated: 2026-12-22 12:50
 * 3.376.C on dev `5bacebcf5`: most refusals are floor seen over 10 s earlier.
   3.248.C and 3.376.D dropped (the user, by pop-up, 2026-12-22; the second
   opinion said the same). The code stays on `plan/3.376-reverse-refused`.
-* 3.376.E went to the 3.376.C worker by message: the app refused a new session
-  on a turn the user's message did not begin. It proposes 3.376.F, which gets a
+* 3.376.E runs as a background agent (own worktree) of this session: the app
+  refused a new session on a turn the user's message did not begin, and the
+  3.376.C worker's context was at 276K. If this session dies, so does the agent;
+  its branch is `plan/3.376-e-rear-corners`. It proposes 3.376.F, which gets a
   second opinion before any build.
 * Then 3.373.D and 3.373.F; 3.373.C waits on 3.401.A's claim of `tools/rover/`.
 * The user, 2026-12-22: "You have my approval to proceed with your
