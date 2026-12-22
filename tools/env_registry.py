@@ -396,6 +396,10 @@ ROWS = {
                    "by brain/navigate.py's direct client", "brain.vision_url"),
     "LOCAL_VLM_URL": ("The local VLM tier's service (3.80.B)", "brain.tier_local_vlm_url"),
     "LOCAL_VLM_SECRET": ("The secret sent to the local VLM", NO_YAML_TWIN),
+    "MISSION_RECORD": ("Records every mission and survey like a walk, on or off (3.373.B); "
+                       "read by the brain and the robot server", "brain.mission_record"),
+    "MISSION_RECORD_DIR": ("Where mission records go; the robot server writes its rows "
+                           "into the same directory (3.373.B)", "brain.mission_record_dir"),
     "HW_METRICS_LATEST": ("The board metrics file `GET /brain/metrics` serves to the twin "
                           "(3.366.D; written by tools/jetson/hw_metrics.py); unset or \"\": "
                           "no logger, `configured: false`", NO_YAML_TWIN),

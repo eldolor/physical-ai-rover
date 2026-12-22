@@ -60,6 +60,8 @@ their own variables and are not listed here.
 | `LOG_FORMAT` | `json`: the servers log one JSON object a line (Y18); else the text line | no yaml twin | unset | `robot/identity.py` |
 | `METRICS_SECRET` | The metrics service's secret | `brain.metrics_secret` | unset | `control/brain_config.py` |
 | `METRICS_URL` | Where a mission's metrics row is sent | `brain.metrics_url` | unset | `control/brain_config.py` |
+| `MISSION_RECORD` | Records every mission and survey like a walk, on or off (3.373.B); read by the brain and the robot server | `brain.mission_record` | unset | `control/brain_config.py`, `robot/server.py` |
+| `MISSION_RECORD_DIR` | Where mission records go; the robot server writes its rows into the same directory (3.373.B) | `brain.mission_record_dir` | unset | `control/brain_config.py`, `robot/server.py` |
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
