@@ -4,9 +4,9 @@ kind: desktop
 session: the 3.392 session (desktop), started as orchestrator by the user, 2026-12-21
 handoff: none yet; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (the orchestrator, 2026-12-21: weekly quota ahead of pace, one agent at a time)
-running: none; 3.399.B next
+running: 3.399.C (builder, Opus)
 paused: no
-updated: 2026-12-21 15:11
+updated: 2026-12-22 09:20
 ---
 
 # twin-ux
@@ -23,4 +23,5 @@ screen, and an Engineer mode that says what went wrong.
    user was recommended first.
 3. 3.399.I's first half: WebKit on the desktop, then the user's phone. The
    board's copy of the twin is updated on the user's word.
+   3.399.B done, on `dev` `05d064209`; on the Jetson and the cloud page.
 4. 3.399.F, G, H in order, then 3.399.I's second half.
