@@ -404,11 +404,11 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
 | [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
+| [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
 | [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
 | [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 | [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
 | [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
-| [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
 <!-- /sections -->
 
 ## By category
@@ -714,8 +714,8 @@ board --category <name>` lists one category's open steps.
 | [3.352](3.352-rover-d-fit.md) | 3.329.D early: fit-only Rover runs (D7, D1, D3, D2 on hardwood) |
 | [3.354](3.354-rover-e-fit.md) | 3.329.E's fit-only slice: MuJoCo fitted to 3.352's hardwood runs |
 | [3.355](3.355-rover-pivot-structure.md) | The MuJoCo body's pivot structure: close 3.354's FAILED pivots without a non-physical friction |
-| [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
 | [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
+| [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
 
 ### `body-agnostic`: PLAN-body-agnostic.md's Y items and their follow-ups
 
