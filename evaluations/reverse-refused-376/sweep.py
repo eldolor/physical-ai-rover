@@ -34,12 +34,22 @@ wall-clock gap over `GAP_S` between two samples would drop the track, which
 would be the harness's doing: every run counts its drops by reason
 (`track_drops`), and a result is read only with none (review).
 
+3.376.E adds two switches, both off by default, so step A's runs stay as they
+were (`rear_corners.py` turns them on):
+* `mast`: the lidar's mast hides the room behind it, as on the Rover. `full`:
+  every beam from 134 to 180 degrees either side returns the mast at its
+  recorded median range (3.218's 40 scans, the partly hit bins included).
+  `recorded`: only the bins all 40 scans hit. Step A's body reports the self
+  box, but its scan sees everything astern.
+* `clock="sim"`: the retrace track and the legs' budget run on simulated time.
+
 Every reverse is logged: nav2's BackUp twists one by one and as episodes,
 explore's REVERSE verbs, each with the room the server read, the ground
 truth free travel straight back (`tests/footprint_sweep.py`'s `truth`,
 capped at 75 cm) and the turn in the 10 s before it.
 """
 
+import contextlib
 import json
 import math
 import random
@@ -71,6 +81,63 @@ TURN_WINDOW_S = 10.0
 TURN_BAR_DEG = 10.0
 FREE_BAR_CM = 20.0
 STALL_CLOSED_M = 0.05
+SELFHITS = ROOT / "evaluations" / "lidar-self-box-3218" / "selfhits-20261126.json"
+MAST_FROM_DEG = 134       # 3.218: the mast's arc, either side, to 180
+
+
+def mast_bins(kind="full") -> dict:
+    """3.218's recorded mast returns: bearing in whole degrees (-180..179,
+    right positive, as the scan's) -> median range in m. `full`: every bin
+    from 134 to 180 degrees either side, a bin with no record at its nearest
+    neighbor's range. `recorded`: only the bins hit in all 40 scans."""
+    if kind not in ("full", "recorded"):
+        raise ValueError(f"mast {kind!r}: full or recorded")
+    rec = json.loads(SELFHITS.read_text())
+    out = {int(k): v["median_cm"] / 100.0 for k, v in rec["under_30cm"].items()
+           if abs(int(k)) >= MAST_FROM_DEG and (kind == "full" or v["n"] == rec["scans"])}
+    if kind == "full":
+        hit = dict(out)
+        for b in list(range(MAST_FROM_DEG, 180)) + list(range(-180, -MAST_FROM_DEG + 1)):
+            if b not in hit:
+                out[b] = hit[min(hit, key=lambda k: min(abs(k - b), 360 - abs(k - b)))]
+    return out
+
+
+def shadowed_rover_class(kind="full"):
+    """`tests/tight_home_sweep.py`'s Rover body with the mast in its scan.
+    `ranges_bare_m` keeps what the beams would read with no mast: a probe may
+    look at it, nothing in `robot/` does."""
+    from tests.tight_home_sweep import rover_mock_class
+    base = rover_mock_class()
+    bins = mast_bins(kind)
+
+    class ShadowedRover(base):
+        def get_scan(self, max_range_m=None):
+            scan = super().get_scan(max_range_m)
+            if not scan.get("usable"):
+                return scan
+            a0, inc = scan["angle_min_deg"], scan["angle_increment_deg"]
+            ranges = [bins.get(int(round((a0 + i * inc + 180.0) % 360.0 - 180.0)), r)
+                      for i, r in enumerate(scan["ranges_m"])]
+            return {**scan, "ranges_m": ranges, "ranges_bare_m": scan["ranges_m"]}
+
+    return ShadowedRover
+
+
+@contextlib.contextmanager
+def sim_time_in_safety(clock):
+    """`robot/safety.py`'s monotonic clock is `clock` inside: the retrace
+    track's windows and the legs' budget mean simulated seconds."""
+    import time
+    import types
+
+    import robot.safety as rs
+    saved = rs.time
+    rs.time = types.SimpleNamespace(monotonic=clock, sleep=time.sleep, time=time.time)
+    try:
+        yield
+    finally:
+        rs.time = saved
 
 
 def astern_tag(reason) -> bool:
@@ -101,6 +168,7 @@ def recovery_nav_class():
             self.outer, self.rr = 0, 0
             self.ph = {}
             self.follow_t0 = None
+            self.err = 0.0                # the heading error being followed, rad
 
         def _close_goal(self, how):
             if self.goals and self.goals[-1]["end"] is None:
@@ -275,6 +343,7 @@ def recovery_nav_class():
                 wx, wy = p[min(2, len(p) - 1)]
                 wx, wy = (tx, ty) if len(p) <= 2 else (wx + 0.5, wy + 0.5)
                 err = (math.atan2(wy - g.y, wx - g.x) - g.theta + math.pi) % (2 * math.pi) - math.pi
+                self.err = err
                 if abs(err) > math.radians(30):
                     v, omega = 0.0, -math.copysign(1.0, err)
                 else:
@@ -329,21 +398,37 @@ def _quiet():
     logging.disable(logging.WARNING)
 
 
-def run_one(args):
+def run_one(args, observer=None):
+    """One run: `(seed, start[, options])`, options `mast` (None, "full" or
+    "recorded") and `clock` ("wall" or "sim"). An `observer` is attached to
+    the run and told of every step; it may only look (`rear_corners.py`)."""
+    options = args[2] if len(args) > 2 else {}
+    if options.get("clock", "wall") not in ("wall", "sim"):
+        raise ValueError(f"clock {options['clock']!r}: wall or sim")
+    now = {}
+    on = (sim_time_in_safety(lambda: now["grid"].sim_time)
+          if options.get("clock") == "sim" else contextlib.nullcontext())
+    with on:
+        return _run_one(args[0], args[1], options.get("mast"), now, observer)
+
+
+def _run_one(seed, start, mast, now, observer):
     from control.mission_runner import MissionRunner
     from robot.safety import SafetyViolation
     from sim.maps import build_world
     from sim.mock_world import MockWorld
     from tests.footprint_sweep import truth
     from tests.tight_home_sweep import ServerBody, rover_mock_class
-    seed, (x, y, heading, target) = args
-    grid = build_world(HOUSE)
+    x, y, heading, target = start
+    grid = now["grid"] = build_world(HOUSE)
     grid.x, grid.y = x, y
     grid.theta = math.radians(heading - 90)
-    robot = rover_mock_class()(grid, render=False, exact_verbs=True)
+    body_cls = shadowed_rover_class(mast) if mast else rover_mock_class()
+    robot = body_cls(grid, render=False, exact_verbs=True)
     headings = []                                   # (t, theta)
     state = {"metres": 0.0, "last": (grid.x, grid.y), "min_gap_cm": math.inf,
-             "drops": {}, "drops_seen": 0}
+             "drops": {}, "drops_seen": 0, "contact_steps": 0, "contact_starts": 0,
+             "touching": False}
 
     def turned_deg(window=TURN_WINDOW_S):
         t = grid.sim_time
@@ -375,6 +460,7 @@ def run_one(args):
     step = robot.step
 
     def watched(dt):
+        before = (grid.x, grid.y, grid.theta)
         r = step(dt)
         nav.safety._retrace_sample()                # the server's 20 Hz wheel loop
         headings.append((grid.sim_time, grid.theta))
@@ -383,13 +469,26 @@ def run_one(args):
         lx, ly = state["last"]
         state["metres"] += math.hypot(grid.x - lx, grid.y - ly) * CELL
         state["last"] = (grid.x, grid.y)
-        state["min_gap_cm"] = min(state["min_gap_cm"], truth(grid)[1])
+        g = truth(grid)[1]
+        state["min_gap_cm"] = min(state["min_gap_cm"], g)
+        touching = g <= 0.0
+        state["contact_steps"] += touching
+        state["contact_starts"] += touching and not state["touching"]
+        if observer is not None:
+            observer.stepped(before, g, touching and not state["touching"])
+        state["touching"] = touching
         _count_drops()
         return r
     robot.step = watched
 
     class Body(ServerBody):
         verbs = []
+
+        def _do(self, action, **kw):
+            if observer is None:
+                return super()._do(action, **kw)
+            with observer.verb(action, kw):
+                return super()._do(action, **kw)
 
         def reverse(self, speed=50, duration=0.5):
             _count_drops()
@@ -413,6 +512,8 @@ def run_one(args):
 
     body = Body(robot, nav.safety, vets=True)
     body.verbs = []
+    if observer is not None:
+        observer.attach(grid, robot, nav)
     runner = MissionRunner(body, target_object=target, policy="explore", navigator=nav,
                            world=MockWorld(grid), mission_time_limit_s=LIMIT_S,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
@@ -432,6 +533,7 @@ def run_one(args):
             "metres": round(state["metres"], 2),
             "min_gap_cm": round(state["min_gap_cm"], 2) if math.isfinite(state["min_gap_cm"]) else None,
             "track_drops": state["drops"],
+            "contact_steps": state["contact_steps"], "contact_starts": state["contact_starts"],
             "twists": len(nav.twists), "twists_refused": sum(r for r, _ in nav.twists),
             "twists_astern": sum(t for _, t in nav.twists),
             "episodes": nav.episodes, "recoveries": nav.recoveries, "goals": nav.goals,

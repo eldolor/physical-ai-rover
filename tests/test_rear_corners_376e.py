@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.376.E: a rear corner the lidar's mast hides touches a wall in a turn
+(`docs/plans/ros-alignment/3.376-reverse-refused.md`, "Step E").
+
+One contact on an open floor beside one wall, through the server's own vet,
+with the mast cast as 3.218 recorded it; the same turn with no mast stops
+short of the wall. Then the recorded sweep, its counts pinned, so a later fix
+has to change them. Ground truth is `tests/footprint_sweep.py`'s.
+"""
+
+import importlib.util
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+EVAL = ROOT / "evaluations" / "reverse-refused-376"
+PERIOD_S = 0.05
+TRACK_M = 0.172
+
+
+def _load(name, file):
+    """An evaluation module under a name of its own (many folders ship a
+    `sweep.py`)."""
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, EVAL / file)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
+def _sweep():
+    return _load("sweep_376", "sweep.py")
+
+
+@pytest.fixture
+def rear(monkeypatch):
+    """`rear_corners.py`, which imports its neighbor as `sweep`: that name is
+    lent for the test only, as its folder on the path is."""
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(sys.modules, "sweep", _sweep())
+    return _load("rear_corners_376", "rear_corners.py")
+
+
+def _beside_a_wall(side):
+    """The body along a wall, its center 15 cm from it: clear by 3.4 cm, and
+    inside the 17.1 cm its corners need to turn. `side` 1: the wall is on the
+    left."""
+    from tests.drop_sweep import world_of
+    layout = ["#" * 20] + ["#" + "." * 18 + "#" for _ in range(18)] + ["#" * 20]
+    return world_of(layout, 1.5, 10.0, math.radians(-90.0 * side))
+
+
+def _turn(world, mast, omega, seconds=1.5, each=None):
+    """A turn in place through the wheel loop's two calls. The least true gap
+    in cm, and the degrees turned."""
+    from robot.safety import SafetyController
+    from sim.mock_robot import WHEEL_RADIUS_M
+    from tests.footprint_sweep import truth
+    from tests.tight_home_sweep import rover_mock_class
+    cls = _sweep().shadowed_rover_class(mast) if mast else rover_mock_class()
+    robot = cls(world, render=False, exact_verbs=True)
+    safety = SafetyController(robot, 20.0)
+    wheel = omega * TRACK_M / 2.0 / WHEEL_RADIUS_M
+    least, turned = truth(world)[1], 0.0
+    for _ in range(int(seconds / PERIOD_S)):
+        if each is not None:
+            each(robot, least)
+        left, right, _ = safety.vet_wheel_velocity(-wheel, wheel)
+        robot.set_wheel_velocity(left, right)
+        th = world.theta
+        robot.advance(PERIOD_S)
+        turned += math.degrees(abs((world.theta - th + math.pi) % (2 * math.pi) - math.pi))
+        least = min(least, truth(world)[1])
+    return least, turned
+
+
+@pytest.mark.parametrize("side", (1, -1))
+def test_today_a_hidden_rear_corner_touches_the_wall(side):
+    # A fix has to change this one: the gap must then stay at 1.0 cm or more.
+    # Turning away from a wall beside it swings the rear corner into it.
+    least, _ = _turn(_beside_a_wall(side), "full", -1.0 * side)
+    assert least == 0.0
+
+
+def test_only_the_bins_every_scan_hit_are_enough_to_hide_it():
+    # On the right the recorded mast starts at 137 degrees, not 134, and the
+    # guard sees the wall just in time to stop at 0.28 cm. On the left it
+    # touches. Both are under the guard's own 1.0 cm bar.
+    left, _ = _turn(_beside_a_wall(1), "recorded", -1.0)
+    right, _ = _turn(_beside_a_wall(-1), "recorded", 1.0)
+    assert left == 0.0
+    assert 0.0 < right < 1.0
+
+
+@pytest.mark.parametrize("side", (1, -1))
+def test_the_same_turn_stops_short_when_no_mast_hides_the_corner(side):
+    least, turned = _turn(_beside_a_wall(side), None, -1.0 * side)
+    assert least >= 1.0
+    assert turned >= 5.0
+
+
+def test_the_mast_is_the_recorded_one():
+    full, recorded = _sweep().mast_bins("full"), _sweep().mast_bins("recorded")
+    arc = {b for b in range(-180, 180) if abs(b) >= 134}
+    assert set(full) == arc
+    assert set(recorded) < arc
+    # Every bearing a rear corner (145.3 degrees) came to touch at is a bin
+    # all 40 recorded scans hit, both sides.
+    assert all(s * b in recorded for b in range(139, 149) for s in (1, -1))
+
+
+def test_the_outline_is_the_rovers(rear):
+    import tests.footprint_sweep as fs
+    from robot.body import load_body
+    body = load_body("rover")
+    assert (rear.HL, rear.HW) == (body.footprint.length_m * 50, body.footprint.width_m * 50)
+    assert rear.HL == pytest.approx(fs.HALF_LENGTH * 30) and rear.HW == pytest.approx(fs.HALF_WIDTH * 30)
+    assert rear.LIDAR_X == pytest.approx(body.lidar.x_m * 100)
+
+
+@pytest.mark.parametrize("side", (1, -1))
+def test_a_remembered_return_would_have_stopped_it(rear, side):
+    # Rule M as the recount asks it: before the touch, on returns this same
+    # turn saw. The memory's frames and signs, checked on both sides.
+    world = _beside_a_wall(side)
+    memory, said = rear.Memory(), []
+    t = {"now": 0.0}
+
+    def each(robot, least):
+        g = robot.world
+        memory.move((g.x * 30.0, -g.y * 30.0, -g.theta))
+        memory.scan(robot.get_scan(max_range_m=0.6), 60.0, t["now"])
+        t["now"] += PERIOD_S
+        said.append((least, memory.blocks(-1.0 * side, t["now"])["M_10s"],
+                     memory.blocks(1.0 * side, t["now"])["M_10s"]))
+    least, _ = _turn(world, "full", -1.0 * side, each=each)
+    assert least == 0.0
+    gap, _, turning_back = next(row for row in said if row[1])
+    assert gap >= 1.0, gap              # it speaks with the true gap still open
+    assert not said[0][1]               # and lets the turn begin
+    assert not turning_back             # the turn that opens the gap goes on
+
+
+def test_the_clock_switch_puts_the_real_clock_back():
+    import time
+
+    import robot.safety as rs
+    with _sweep().sim_time_in_safety(lambda: 7.0):
+        assert rs.time.monotonic() == 7.0 and rs.SafetyController.legs_clock() == 7.0
+    assert rs.time is time
