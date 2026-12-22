@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpzijVYaxLPZLhfhzg (lineage 0 of 8; took over from session_01JbXvZpKXJJA3cXDxDLkSDz, 2026-12-22 18:28 UTC)
 handoff: HANDOFF-2026-12-22b-data-retention-orchestrator.md
 slots: 0 (2026-12-22: no cloud step left; the user's standing count is 1)
-running: none (3.407 on dev 529c10baf, 2026-12-22 18:20 UTC); no cloud step left in the queue. Item 12 (walks Lambda deploy and the twin's sync) queued for the desktop. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
+running: none (3.407 on dev 529c10baf, 2026-12-22 18:20 UTC); no cloud step left in the queue. Item 12 (walks Lambda deploy and the twin's sync) queued for the desktop. 3.380.E is the desktop's, claim released (dev `2f71718d9`): criteria 6, 7, 16 and 10's isolation on AWS recorded, the Backups tab at 390 px done; open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's snapshot and restore check), a second real rover for criterion 10
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-22 18:28 (session_01JbXvZpzijVYaxLPZLhfhzg)
+updated: 2026-12-22 19:19 (session_01JbXvZpzijVYaxLPZLhfhzg)
 ---
 
 # data-retention
@@ -65,5 +65,5 @@ Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
 the template changes are E's, the user's yes for each.
 
-Handed to another owner: 3.380.E (desktop) waits on I, J and K and on the
-user.
+Handed to another owner: 3.380.E (desktop). I to M are done; what is open is in
+`running` above and in the desktop's scope file.
