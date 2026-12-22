@@ -3,10 +3,10 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZt3uK19GzkVedNpV1U (lineage 2 of 8; took over from session_01JbXvZrDxEiSWEPnCmP8ywk, 2026-12-22 ~09:45 UTC)
 handoff: HANDOFF-2026-12-22b-ros-alignment-orchestrator.md
-slots: 1 (the user, 2026-12-21: "You have my approval to proceed with anything that you recommend. Reach out to me when it's about spending money."; no seven_day reading, so half the count at most; no other cloud step is claimable)
-running: session_01JbXvZsHgFqkcXRrKAGTscN (3.401.A, started 2026-12-22 09:33 UTC). 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
+slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
+running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-22 09:45 (session_01JbXvZt3uK19GzkVedNpV1U, took over)
+updated: 2026-12-22 13:45 (session_01JbXvZt3uK19GzkVedNpV1U)
 ---
 
 # ros-alignment
@@ -15,7 +15,7 @@ updated: 2026-12-22 09:45 (session_01JbXvZt3uK19GzkVedNpV1U, took over)
 
 The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 
-1. Running: 3.401.A, the coast allowance in `reached()` for pivots on the fake stack, by session_01JbXvZsHgFqkcXRrKAGTscN; a second opinion before its push (motion path). 3.401.B waits on 3.236's braking data.
+1. 3.401.A: on dev `29a678a46` (2026-12-22), criteria 1, 2, 3 and 5 met on the fake stack; the before arm already met 1 and 2. 3.401.B waits on 3.236's braking data (rover).
 2. 3.397: on dev `dc44f9c22` (2026-12-22), criteria 1, 2 and 4 met, 3 FAILED (4 of 150 above 91.5), not amended; open. The fake applies a wheel command up to one loop before the firmware, so criterion 3 reads low there.
 
 Done 2026-12-20 to 12-21: 3.335.C (the joystick, and a person's `/wheels` ends a nav2 goal) on dev `c7a8f93b6`; 3.335.D and E wait on the Rover. 3.175.J: J2-J4 FAILED, not shipped (record `b6c64913a`, code on `plan/3.175-j-fade` and `scratch/3175j-ji`). 3.376.B (missions scope): record only on dev `2a71540a3` and `44e312e81`, criteria 1, 2, 3 any-step and 5 FAILED, code on `plan/3.376-reverse-refused`. 3.405 (the scrub-test flake) on dev `7e7d5e361`, 2026-12-22, bars 1 to 5 met.
