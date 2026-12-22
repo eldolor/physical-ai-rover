@@ -425,3 +425,21 @@ def test_c2_the_boards_cost_is_pinned():
         assert r["frames"] == r["steps"] == r["ticks"]
         assert r["frames_failed"] == 0 and r["rows_dropped"] == 0
     assert max(c2["mb_per_min"]) == pytest.approx(1.364, abs=0.001)
+
+
+def test_c1_every_decided_tick_has_its_row_and_frame():
+    """C1 (the desktop simulator, 2026-12-21 to 22): 20 missions and 5
+    surveys, through the live local stack, every one whole."""
+    rows = [json.loads(line) for line in (EVAL / "c1.jsonl").read_text().splitlines() if line.strip()]
+    kinds = [(r["kind"], r["house"]) for r in rows]
+    for kind in ("tiered", "explore"):
+        for house in ("scaled_house", "home_first_floor"):
+            assert kinds.count((kind, house)) == 5
+    assert sum(r["kind"] == "survey" for r in rows) == 5
+    for r in rows:
+        assert r["whole"] and not r["unfinished"]
+        assert r["ticks"] == r["step_rows"] == r["walk_rows"] == r["frames"] == r["meta_frames"]
+        assert r["frames_failed"] == r["frames_without_rows"] == r["rows_dropped"] == 0
+        assert r["steps_without_frame"] == r["steps_unrecorded"] == 0
+        assert r["git_revision"] and r["dirty"] is False and r["config_keys"] > 0
+    assert sum(r["ticks"] for r in rows) == 16217
