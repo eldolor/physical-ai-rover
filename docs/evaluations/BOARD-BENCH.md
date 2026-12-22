@@ -315,6 +315,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 
 ## Runs
 
+### 2026-12-21, mission recording on against off, JetPack 7.2.1, `91bd7e6e8` (3.373.B C2; VALID; MET)
+
+`tools/jetson/headroom_mission.sh` from `~/vision-picar-3373`, image `vision-picar-ros:latest`, simulated body, explore, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 18:56 to 20:07 Central, six runs alternating on, off; `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found. All six `found`. Tick p90: on 0.763, 0.748, 0.777 s; off 0.722, 0.718, 0.712 s; mean rise 6.3% (bar 10%). Late wheel ticks 0 in every run (8,403 to 13,863 moving). Disk 1.29 to 1.36 MB a minute; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 5,298 MB. Counts: `evaluations/mission-record-3373/c2.json`; the plan's "C2 result".
+
 ### 2026-12-21, where the local VLM's round trip goes: four arms, JetPack 7.2.1, `c000d59fc` (3.377.A; VALID)
 
 `evaluations/ve-p90-3377/run.py arms` from `~/bench-3377`, the Jetson at 15 W, 10:22 to 10:55 CST: desktop off, `picar-stack` and `picar-ngrok` stopped and put back, `picar-local-vlm` inactive and disabled as found, `tailscaled` running, VE's engines from 3.385.D's retry on Edge-LLM v0.12.1. HTTP round trip p50 / p90 of 299 calls: alone 0.842 / 0.956 s; with perception at 4 Hz 1.062 / 1.200 s; with a second client asking 1.322 / 1.436 s; with both 1.631 / 1.783 s. The wait for the other client is 0.480 s p50, 0.571 s with perception. The vision encoder is 44% of a quiet 640x480 decision (0.357 of 0.803 s). 0 flips, 0 unanswered, 0 OOM kills, GPU cap 612 MHz throughout, tj at most 59.5 C, `MemAvailable` minimum 453 MB. Records: `evaluations/ve-p90-3377/board/arms-20261221-1022/`; the plan's "3.377.A result".

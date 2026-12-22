@@ -1,0 +1,138 @@
+{
+ "rev": "91bd7e6e8",
+ "source": "the Jetson board on the bench, 15 W, simulated body, explore, CLOUD=off, VLM=none",
+ "p90_on_mean": 0.7624,
+ "p90_off_mean": 0.7172,
+ "p90_rise_pct": 6.3,
+ "late_ticks_added": 0,
+ "mb_per_min": [
+  1.34,
+  1.29,
+  1.364
+ ],
+ "runs": [
+  {
+   "run": 1,
+   "record": "on",
+   "outcome": "found",
+   "ticks": 489,
+   "tick_time_s": {
+    "n": 596,
+    "p50": 0.6081,
+    "p90": 0.7629,
+    "max": 3.8196
+   },
+   "wheel_moving_ticks": 8715,
+   "wheel_late_ticks": 0,
+   "window_s": 534,
+   "oom_events": 0,
+   "mem_min_mb": 5425,
+   "dir_bytes": 11893232,
+   "elapsed_s": 532.4,
+   "frames": 489,
+   "steps": 489,
+   "frames_failed": 0,
+   "rows_dropped": 0,
+   "mb_per_min": 1.34
+  },
+  {
+   "run": 2,
+   "record": "off",
+   "outcome": "found",
+   "ticks": 943,
+   "tick_time_s": {
+    "n": 1049,
+    "p50": 0.5601,
+    "p90": 0.722,
+    "max": 7.6928
+   },
+   "wheel_moving_ticks": 13863,
+   "wheel_late_ticks": 0,
+   "window_s": 963,
+   "oom_events": 0,
+   "mem_min_mb": 5298
+  },
+  {
+   "run": 3,
+   "record": "on",
+   "outcome": "found",
+   "ticks": 484,
+   "tick_time_s": {
+    "n": 592,
+    "p50": 0.5871,
+    "p90": 0.7477,
+    "max": 4.7308
+   },
+   "wheel_moving_ticks": 8403,
+   "wheel_late_ticks": 0,
+   "window_s": 526,
+   "oom_events": 0,
+   "mem_min_mb": 5439,
+   "dir_bytes": 11304405,
+   "elapsed_s": 525.8,
+   "frames": 484,
+   "steps": 484,
+   "frames_failed": 0,
+   "rows_dropped": 0,
+   "mb_per_min": 1.29
+  },
+  {
+   "run": 4,
+   "record": "off",
+   "outcome": "found",
+   "ticks": 509,
+   "tick_time_s": {
+    "n": 615,
+    "p50": 0.5626,
+    "p90": 0.7175,
+    "max": 7.3887
+   },
+   "wheel_moving_ticks": 8504,
+   "wheel_late_ticks": 0,
+   "window_s": 565,
+   "oom_events": 0,
+   "mem_min_mb": 5463
+  },
+  {
+   "run": 5,
+   "record": "on",
+   "outcome": "found",
+   "ticks": 570,
+   "tick_time_s": {
+    "n": 676,
+    "p50": 0.5927,
+    "p90": 0.7767,
+    "max": 4.0975
+   },
+   "wheel_moving_ticks": 9140,
+   "wheel_late_ticks": 0,
+   "window_s": 614,
+   "oom_events": 0,
+   "mem_min_mb": 5438,
+   "dir_bytes": 13928555,
+   "elapsed_s": 612.7,
+   "frames": 570,
+   "steps": 570,
+   "frames_failed": 0,
+   "rows_dropped": 0,
+   "mb_per_min": 1.364
+  },
+  {
+   "run": 6,
+   "record": "off",
+   "outcome": "found",
+   "ticks": 517,
+   "tick_time_s": {
+    "n": 623,
+    "p50": 0.5724,
+    "p90": 0.7121,
+    "max": 5.5554
+   },
+   "wheel_moving_ticks": 8729,
+   "wheel_late_ticks": 0,
+   "window_s": 550,
+   "oom_events": 0,
+   "mem_min_mb": 5454
+  }
+ ]
+}

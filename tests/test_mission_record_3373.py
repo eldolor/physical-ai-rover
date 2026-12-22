@@ -402,3 +402,26 @@ def test_abandon_after_the_writer_started_is_the_last_word(tmp_path):
     rec.abandon("the start failed")
     meta = json.loads((tmp_path / "m8" / "meta.json").read_text())
     assert meta["start_failed"] == "the start failed" and meta["unfinished"] is False
+
+
+EVAL = Path(__file__).resolve().parent.parent / "evaluations" / "mission-record-3373"
+
+
+def test_c2_the_boards_cost_is_pinned():
+    """C2 (the Jetson board, 2026-12-21, `91bd7e6e8`): recording on against
+    off over 3 explore missions each. Tick p90 rises at most 10%, and no late
+    wheel-loop ticks are added; disk a minute is recorded."""
+    c2 = json.loads((EVAL / "c2.json").read_text())
+    on = [r for r in c2["runs"] if r["record"] == "on"]
+    off = [r for r in c2["runs"] if r["record"] == "off"]
+    assert len(on) == 3 and len(off) == 3
+    p90_on = sum(r["tick_time_s"]["p90"] for r in on) / 3
+    p90_off = sum(r["tick_time_s"]["p90"] for r in off) / 3
+    assert p90_on / p90_off - 1 <= 0.10
+    assert c2["p90_rise_pct"] == pytest.approx(6.3, abs=0.05)
+    assert all(r["wheel_late_ticks"] == 0 for r in c2["runs"])
+    assert c2["late_ticks_added"] == 0
+    for r in on:
+        assert r["frames"] == r["steps"] == r["ticks"]
+        assert r["frames_failed"] == 0 and r["rows_dropped"] == 0
+    assert max(c2["mb_per_min"]) == pytest.approx(1.364, abs=0.001)
