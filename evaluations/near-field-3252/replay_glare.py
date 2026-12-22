@@ -352,10 +352,13 @@ def check_wedge(geom: DepthGeometry) -> float:
 # -- the bars -----------------------------------------------------------------
 
 def l1(frames: int = FRAMES, seed: int = SEED) -> dict:
-    """(b): the ring per frame, no rule, L-wedge, and every rule (each crop)."""
+    """(b): the ring per frame, no rule, L-wedge, each cut alone and with the
+    wedge, and every rule (each crop)."""
     worst_gap = check_wedge(geometry(0, True))
     sc, rng = scene("b"), np.random.default_rng(seed)
-    variants = [NONE, Rules(wedge=True)] + [Rules(crop=c, wedge=True, mirror=True) for c in CROPS]
+    variants = ([NONE, Rules(wedge=True)] + [Rules(crop=c) for c in CROPS if c]
+                + [Rules(crop=c, wedge=True) for c in CROPS if c]
+                + [Rules(crop=c, wedge=True, mirror=True) for c in CROPS])
     seen = {r.label: 0 for r in variants}
     for _ in range(frames):
         d = frame(sc, rng)
@@ -381,14 +384,34 @@ def l2(frames: int = FRAMES, seed: int = SEED + 1) -> dict:
     for m, c in counts.items():
         base = c[NONE.label]
         share[m] = round(1.0 - c[Rules(mirror=True).label] / base, 4) if base else None
+    # (b), the same floor matte, on the same seed: the edges the stereo noise
+    # makes without any glare, which no mirror rule could remove (review).
+    matte, rng = scene("b"), np.random.default_rng(seed)
+    noise = {"walk": 0, "evidence": 0}
+    for _ in range(frames):
+        d = frame(matte, rng)
+        noise["walk"] += len(edges(walk_block(d, NONE)))
+        noise["evidence"] += len(edges(evidence_block(d, NONE)))
     return {"frames": frames, "false_edges": counts, "removed_share": share,
+            "matte_false_edges": noise,
             "mirror_pixels_zeroed_a_frame": round(removed / frames, 1),
             "met": all(v is not None and v >= 0.95 for v in share.values())}
 
 
-def l3(frames: int = FRAMES, seed: int = SEED + 2, lips=LIPS_FROM_CENTRE_CM) -> dict:
-    """(c) and (d): the lip's evidence kept, frame by frame, under each rule
-    alone and every rule (each crop)."""
+# A record beside L3 (review): the evidence block never reads the walk's blind
+# set, so L3 cannot see L-wedge or the crop's blind rows. The walk can, but it
+# ends 70 cm from the lens, short of L3's lips; these are inside it.
+WALK_LIPS_FROM_CENTRE_CM = (45.0, 60.0)
+
+
+def l3(frames: int = FRAMES, seed: int = SEED + 2, lips=LIPS_FROM_CENTRE_CM,
+       mode: str = "evidence") -> dict:
+    """(c) and (d): the lip's edges kept, frame by frame, under each rule
+    alone and every rule (each crop). `mode` "evidence" is the bar; "walk"
+    the record at `WALK_LIPS_FROM_CENTRE_CM`."""
+    if mode not in ("evidence", "walk"):
+        raise ValueError(f"unknown mode {mode!r}")
+    read = evidence_block if mode == "evidence" else walk_block
     variants = ([Rules(wedge=True), Rules(mirror=True)] + [Rules(crop=c) for c in CROPS if c]
                 + [Rules(crop=c, wedge=True, mirror=True) for c in CROPS])
     out = {}
@@ -399,28 +422,40 @@ def l3(frames: int = FRAMES, seed: int = SEED + 2, lips=LIPS_FROM_CENTRE_CM) -> 
             g0 = geometry(0, False)
             kept = {r.label: 0 for r in variants}
             lost_cols = {r.label: 0 for r in variants}
+            # Of the lost: still an edge, nearer than a row step (safer), and
+            # hidden (no edge, or one farther than a row step): the safety half.
+            nearer_cols = {r.label: 0 for r in variants}
+            hidden_cols = {r.label: 0 for r in variants}
+            hidden_frames = {r.label: 0 for r in variants}
             min_cols, empty = 10 ** 6, 0
             for _ in range(frames):
                 d = frame(sc, rng)
-                base = edges(g0.evidence(d))
+                base = edges(read(d, NONE))
                 min_cols = min(min_cols, len(base))
                 if not base:
                     empty += 1
                     continue
                 for r in variants:
-                    got = edges(evidence_block(d, r))
+                    got = edges(read(d, r))
                     lost = [k for k, c in base.items()
                             if k not in got or abs(got[k] - c) > row_step(g0, c)]
+                    hidden = [k for k in lost if k not in got or got[k] > base[k]]
                     kept[r.label] += not lost
                     lost_cols[r.label] += len(lost)
+                    hidden_cols[r.label] += len(hidden)
+                    nearer_cols[r.label] += len(lost) - len(hidden)
+                    hidden_frames[r.label] += bool(hidden)
             out[sc.name] = {"frames": frames, "frames_without_lip": empty,
                             "min_lip_columns": min_cols, "kept_frames": kept,
-                            "lost_columns": lost_cols}
+                            "lost_columns": lost_cols, "nearer_columns": nearer_cols,
+                            "hidden_columns": hidden_cols, "hidden_frames": hidden_frames}
     met = {}
     for r in variants:
         met[r.label] = all(v["frames_without_lip"] == 0 and v["kept_frames"][r.label] == frames
                            for v in out.values())
-    return {"cases": out, "met_by_rule": met}
+    hides = {r.label: any(v["frames_without_lip"] or v["hidden_frames"][r.label]
+                          for v in out.values()) for r in variants}
+    return {"cases": out, "met_by_rule": met, "hides_a_lip_by_rule": hides}
 
 
 MIRROR_1PX = Rules(mirror=True, mirror_px=1.0)
@@ -453,19 +488,26 @@ def mirror_px_record(frames: int = FRAMES) -> dict:
 
 
 def crop_record() -> dict:
-    """L-crop: the band's nearest seen floor per column, for each row cut
-    (geometry: the nearest floor crossing of each column's rows left)."""
-    rng, col = _floor_cols(BOARD, MOUNT)
-    rows = np.arange(BOARD.height)[:, None] * np.ones((1, BOARD.width), dtype=int)
+    """L-crop: the nearest floor each walk column sees, for each row cut,
+    with the driver's wedge and with L-wedge: the walk's own `col_near`
+    (review: the raw floor crossings ignored the block's near and the
+    wedge). `corridor_max_cm`: the farthest of the columns the guard judges
+    the ring on; `max_cm`: of all columns that see floor."""
+    reach = GUARD_DIMS[1] + GUARD_DIMS[2]
     out = {}
-    for c in CROPS:
-        ok = (col >= 0) & (rng >= 20.0) & (rows < BOARD.height - c)
-        near = np.full(COLS, np.inf)
-        np.minimum.at(near, col[ok], rng[ok])
-        vals = [round(float(v), 1) if np.isfinite(v) else None for v in near]
-        seen = [v for v in vals if v is not None]
-        out[str(c)] = {"centre_cm": vals[COLS // 2], "min_cm": min(seen), "max_cm": max(seen),
-                       "per_column_cm": vals}
+    for wedge in (False, True):
+        for c in CROPS:
+            g = geometry(c, wedge)
+            vals = list(g.col_near)
+            seen = [v for v in vals if v is not None]
+            corridor = []
+            for k, v in enumerate(vals):
+                b = math.radians(-g.fov_deg / 2.0 + g.fov_deg * (k + 0.5) / g.cols)
+                if v is not None and v * abs(math.sin(b)) <= reach:
+                    corridor.append(v)
+            out[f"{'wedge' if wedge else 'driver'}_crop{c}"] = {
+                "centre_cm": vals[COLS // 2], "corridor_max_cm": max(corridor),
+                "max_cm": max(seen), "columns_seeing_floor": len(seen), "per_column_cm": vals}
     return out
 
 
@@ -478,7 +520,9 @@ def main(argv=None) -> int:
         p.error("--frames must be at least 1")
     t0 = time.time()
     rec = {"mount": {"height_cm": MOUNT.height_cm, "pitch_deg": MOUNT.pitch_deg},
-           "l1": l1(a.frames), "l2": l2(a.frames), "l3": l3(a.frames), "crop": crop_record(),
+           "l1": l1(a.frames), "l2": l2(a.frames), "l3": l3(a.frames),
+           "record_l3_walk": l3(a.frames, lips=WALK_LIPS_FROM_CENTRE_CM, mode="walk"),
+           "crop": crop_record(),
            "record_mirror_1px": mirror_px_record(a.frames)}
     rec["seconds"] = round(time.time() - t0, 1)
     if a.json:

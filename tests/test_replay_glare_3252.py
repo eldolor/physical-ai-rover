@@ -109,11 +109,17 @@ def test_crop_blinds_the_bottom_rows_in_the_walk_and_zeroes_them_for_evidence():
     assert not out[-60:].any() and (out[:-60] == d[:-60]).all()
 
 
-def test_the_crop_record_moves_the_nearest_floor_outward():
+def test_the_crop_record_is_the_walks_own_nearest_floor():
+    # The walk starts at the block's near (28.8 cm), so only the 60-row cut
+    # moves the centre column; the wedge columns reach 62.5 cm (the driver's
+    # 32 px) or 69.8 (20 px) (review: the raw crossings said 23.2-30.2).
     rec = rg.crop_record()
-    centre = [rec[str(c)]["centre_cm"] for c in rg.CROPS]
-    assert centre == [23.2, 25.2, 27.5, 30.2]
-    assert [rec[str(c)]["max_cm"] for c in rg.CROPS] == [28.6, 31.1, 33.9, 37.3]
+    for w in ("driver", "wedge"):
+        assert [rec[f"{w}_crop{c}"]["centre_cm"] for c in rg.CROPS] == [28.9, 28.9, 28.9, 30.4]
+        for c in rg.CROPS:
+            assert rec[f"{w}_crop{c}"]["per_column_cm"] == list(rg.geometry(c, w == "wedge").col_near)
+    assert rec["driver_crop0"]["corridor_max_cm"] == 38.0 and rec["driver_crop0"]["max_cm"] == 62.5
+    assert rec["wedge_crop0"]["corridor_max_cm"] == 36.9 and rec["wedge_crop0"]["max_cm"] == 69.8
 
 
 def test_the_20_px_wedge_blinds_less_than_the_drivers_32_px_margin():
@@ -150,6 +156,8 @@ def test_l2_failed_the_mirror_removes_well_under_95_percent(bars):
         assert fe[mode]["none"] >= FRAMES                 # the glossy floor makes edges
         assert fe[mode]["mirror"] < fe[mode]["none"]      # the rule removes some
         assert l2["removed_share"][mode] < 0.95
+    # The matte floor makes none, so every edge on (a) is the glare's.
+    assert l2["matte_false_edges"] == {"walk": 0, "evidence": 0}
     assert l2["removed_share"]["walk"] > 0.3
     assert l2["removed_share"]["evidence"] < 0.5
 
@@ -160,6 +168,8 @@ def test_l3_the_mirror_hides_the_stairwell_lip_and_every_other_rule_keeps_both(b
     assert met["wedge"] and met["crop20"] and met["crop40"] and met["crop60"]
     assert not met["mirror"]
     assert not any(met[f"crop{c}+wedge+mirror" if c else "wedge+mirror"] for c in rg.CROPS)
+    hides = l3["hides_a_lip_by_rule"]
+    assert hides["mirror"] and not (hides["wedge"] or hides["crop60"])
     for name, case in l3["cases"].items():
         assert case["frames_without_lip"] == 0 and case["min_lip_columns"] >= 1
         kept = case["kept_frames"]
@@ -167,11 +177,31 @@ def test_l3_the_mirror_hides_the_stairwell_lip_and_every_other_rule_keeps_both(b
         assert kept["wedge"] == kept["crop60"] == FRAMES, name
 
 
+def test_the_walk_record_l_wedge_reads_wedge_columns_nearer_and_hides_none():
+    # The evidence block never reads the walk's blind set, so L3 cannot see
+    # L-wedge; the walk can, inside its 70 cm (review).
+    r = rg.l3(FRAMES, lips=(45.0,), mode="walk")
+    hides = r["hides_a_lip_by_rule"]
+    assert not hides["wedge"] and not hides["crop20"] and not hides["crop60"]
+    assert hides["mirror"]                                   # the stairwell again
+    for name, case in r["cases"].items():
+        assert case["min_lip_columns"] >= 50, name
+        assert case["hidden_columns"]["wedge"] == 0, name
+        assert case["nearer_columns"]["wedge"] > 0, name    # past-the-lip wedge columns
+        assert case["kept_frames"]["crop60"] == FRAMES, name
+
+
+def test_l3_refuses_an_unknown_mode():
+    with pytest.raises(ValueError):
+        rg.l3(1, mode="band")
+
+
 def test_l3_counts_a_case_with_no_lip_as_not_kept():
     # A lip past the evidence block's reach: nothing to keep, never "met".
     r = rg.l3(2, lips=(400.0,))
     assert all(c["frames_without_lip"] == 2 for c in r["cases"].values())
     assert not any(r["met_by_rule"].values())
+    assert all(r["hides_a_lip_by_rule"].values())
 
 
 def test_the_one_pixel_mirror_record_still_hides_the_stairwell():
