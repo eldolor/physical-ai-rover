@@ -192,3 +192,40 @@ def test_the_clock_switch_puts_the_real_clock_back():
     with _sweep().sim_time_in_safety(lambda: 7.0):
         assert rs.time.monotonic() == 7.0 and rs.SafetyController.legs_clock() == 7.0
     assert rs.time is time
+
+
+def test_part_1_as_recorded():
+    # The simulator, 2026-12-22, 40 explore finds on complex_house per arm.
+    # Test 4 fired: the step stopped there. The numbers as recorded.
+    rec = json.loads((EVAL / "rear-376e.json").read_text())["part_1"]
+    n = {a: (v["starts_of_contact"], v["runs_with_a_contact"]) for a, v in rec["arms"].items()}
+    assert n == {"today": (50, 15), "recorded": (30, 13), "nomast": (0, 0), "wall": (52, 16)}
+    assert all(v["runs"] == 40 and v["capped"] == 0 and v["track_drops"] == 0
+               for v in rec["arms"].values())
+    fired = {k: rec[k] for k in ("1_shadow_too_wide", "2_not_the_mast", "3_the_clock",
+                                 "4_outline", "6_nav2_stand_in")}
+    assert fired == {"1_shadow_too_wide": False, "2_not_the_mast": False, "3_the_clock": False,
+                     "4_outline": True, "6_nav2_stand_in": False}
+    assert rec["5_not_vetted"] == 0 and rec["1_starts_in_a_bin_some_recorded_scan_missed"] == 0
+    assert rec["6_starts_by_the_brains_verbs"] == 28
+    assert rec["4_touch_with_the_outline_1cm_smaller"] == 15
+    left = rec["4_added_afterwards_starts_and_runs_left"]
+    assert left["today"]["cad_plan_view"] == [30, 12]
+    assert left["recorded"]["cad_plan_view"] == [19, 10]
+
+
+def test_todays_count_on_one_start_of_the_sweep(monkeypatch):
+    # Start 19's first 60 s, run again: three starts of contact with the mast
+    # cast, none without it. A fix must bring the 3 to 0, and change this.
+    import logging
+    sweep = _sweep()
+    monkeypatch.setattr(sweep, "LIMIT_S", 60.0)
+    start = sweep.starts(40)[19]
+    logging.disable(logging.WARNING)
+    try:
+        cast = sweep.run_one((19, start, {"mast": "full", "clock": "sim"}))
+        bare = sweep.run_one((19, start, {"clock": "sim"}))
+    finally:
+        logging.disable(logging.NOTSET)
+    assert (cast["contact_starts"], cast["contact_steps"]) == (3, 6)
+    assert (bare["contact_starts"], bare["contact_steps"]) == (0, 0)

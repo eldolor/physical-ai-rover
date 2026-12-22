@@ -50,6 +50,17 @@ def arm_summary(rows):
             "track_drops": sum(sum(r["track_drops"].values()) for r in rows)}
 
 
+def outline_left(rows):
+    """Of a run set's starts, how many still touch with a smaller outline:
+    `[starts, runs]` each."""
+    def n(ok):
+        return [sum(ok(s) for s in starts_of(rows)), sum(any(ok(s) for s in r["starts"]) for r in rows)]
+    margins = sorted({0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0})
+    return {"all": n(lambda s: True), "cad_plan_view": n(lambda s: s["touches_cad_outline"]),
+            "smaller_on_every_side_by_cm":
+                {str(m): n(lambda s, m=m: s["touches_smaller_by_cm"] >= m) for m in margins}}
+
+
 def part_1(arms, partly_hit):
     today, starts = arms["today"], starts_of(arms["today"])
     n = {a: sum(r["contact_starts"] for r in rows) for a, rows in arms.items()}
@@ -65,6 +76,8 @@ def part_1(arms, partly_hit):
         "3_the_clock": n["wall"] <= n["today"] / 2,
         "4_outline": smaller < len(starts) / 2,
         "4_touch_with_the_outline_1cm_smaller": smaller,
+        "4_added_afterwards_starts_and_runs_left": {a: outline_left(arms[a])
+                                                    for a in ("today", "recorded")},
         "4_touch_with_the_pivot_2cm_ahead_behind":
             [sum(bool(s.get(f"touches_pivot_2cm_{w}")) for s in starts) for w in ("ahead", "behind")],
         "4_whole_turn_touches_with_the_pivot_2cm_ahead_behind":
@@ -159,10 +172,7 @@ def report(folder):
     rows = arms["today"]
     starts = starts_of(rows)
     turns = [t for r in rows for t in r["turns"]]
-    return {
-        "section": "3.376.E", "what": "simulator, 40 explore finds on complex_house per arm, today's "
-        "code; a diagnosis, nothing in robot/ changed",
-        "part_1": part_1(arms, partly),
+    part_2 = {
         "causes": counts(s["cause"] for s in starts),
         "causes_recorded_mast": counts(s["cause"] for s in starts_of(arms["recorded"])),
         "starts_by_mover": counts(s["mover"] for s in starts),
@@ -199,3 +209,8 @@ def report(folder):
         "starts": [{k: v for k, v in s.items() if k != "rules"} | {"seed": r["seed"]}
                    for r in rows for s in r["starts"]],
     }
+    return {"section": "3.376.E",
+            "what": "simulator, 40 explore finds on complex_house per arm, today's code; a "
+                    "diagnosis, nothing in robot/ changed",
+            "part_1": part_1(arms, partly),
+            "part_2_counted_beside_the_same_runs_not_judged": part_2}
