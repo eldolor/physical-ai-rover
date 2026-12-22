@@ -1016,21 +1016,20 @@ def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[floa
 
 
 def pivot_coast(meta: dict, health: dict):
-    """(seconds or None, "fake", "board" or "sim"): the coast a pivot's stop
-    rule allows for (conditions.yaml `pivot_coast_s`, 3.401). The fake's
-    figure only on the fake board: `/health` `mode` "hardware" with a
-    simulator house (`sim_map`) behind it. The fake answers a stop when it
+    """(seconds or None, source): the coast a pivot's stop rule allows for
+    (conditions.yaml `pivot_coast_s`, 3.401). Only under `/health` `mode`
+    "hardware": with a simulator house (`sim_map`) behind it that is the
+    fake board, and the fake's figure (the fake answers a stop when it
     arrives, up to one 10 ms loop before the firmware would, so its coast is
-    not the board's. No house: the board's figure, unset until 3.401.B (no
-    allowance). A house under another mode (sim, mujoco): a body the figure
-    was not measured on, no allowance."""
+    not the board's); with none, the real board, and the board's figure,
+    unset until 3.401.B. Any other mode (sim, mujoco, teleop: bodies neither
+    figure was measured on) and an unread `/health` ("unknown") get no
+    allowance."""
     h = health or {}
-    if not h.get("sim_map"):
-        source = "board"
-    elif h.get("mode") == "hardware":
-        source = "fake"
-    else:
-        return None, "sim"
+    mode = h.get("mode")
+    if mode != "hardware":
+        return None, (mode or "unknown")
+    source = "fake" if h.get("sim_map") else "board"
     val = (meta.get("pivot_coast_s") or {}).get(source)
     return (None if val is None else float(val)), source
 

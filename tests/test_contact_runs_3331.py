@@ -737,13 +737,17 @@ def test_3401_the_fakes_figure_only_on_the_fake_board():
     fake = {"mode": "hardware", "sim_map": "scaled_house"}
     assert cr.pivot_coast(meta, fake) == (0.002, "fake")
     assert cr.pivot_coast(meta, {"mode": "hardware", "sim_map": None}) == (None, "board")
-    assert cr.pivot_coast(meta, {}) == (None, "board")
     assert cr.pivot_coast({}, fake) == (None, "fake")
-    assert cr.pivot_coast({"pivot_coast_s": {"fake": 0.002, "board": 0.011}},
-                          {"mode": "hardware"}) == (0.011, "board")
-    # A simulator body that is not the fake board: the figure was not measured on it.
-    for mode in ("sim", "mujoco", None):
-        assert cr.pivot_coast(meta, {"mode": mode, "sim_map": "scaled_house"}) == (None, "sim")
+    both = {"pivot_coast_s": {"fake": 0.002, "board": 0.011}}
+    assert cr.pivot_coast(both, {"mode": "hardware"}) == (0.011, "board")
+    # Bodies neither figure was measured on, and an unread /health: no allowance,
+    # even once the board's figure is set (the code review of 608e61818).
+    for mode in ("sim", "mujoco", "teleop"):
+        for house in ("scaled_house", None):
+            assert cr.pivot_coast(both, {"mode": mode, "sim_map": house}) == (None, mode)
+    assert cr.pivot_coast(both, {}) == (None, "unknown")
+    assert cr.pivot_coast(both, None) == (None, "unknown")
+    assert cr.pivot_coast(both, {"sim_map": "scaled_house"}) == (None, "unknown")
 
 
 @pytest.mark.parametrize("sim_map,source", [("scaled_house", "fake"), (None, "board")])
