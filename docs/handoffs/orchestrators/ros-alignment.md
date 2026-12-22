@@ -2,7 +2,7 @@
 scope: ros-alignment
 kind: cloud
 session: session_01JbXvZt3uK19GzkVedNpV1U (lineage 2 of 8; took over from session_01JbXvZrDxEiSWEPnCmP8ywk, 2026-12-22 ~09:45 UTC)
-handoff: HANDOFF-2026-12-22b-ros-alignment-orchestrator.md
+handoff: HANDOFF-2026-12-22c-ros-alignment-orchestrator.md
 slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
 running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
