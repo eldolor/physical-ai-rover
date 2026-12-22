@@ -18,6 +18,11 @@ Arms (rows to results/<tag>/):
     python evaluations/near-field-3252/sweep.py <tag> C P     # tag: before | after
     python evaluations/near-field-3252/sweep.py judge          # N1-N5 from results/
 
+3.252.H (the band hold) reuses it with two more tags: `h-before` (run on the
+code before the hold: a checkout of `dev` with this file copied in) and
+`h-after` (this branch, ROBOT_BAND_HOLD=1), then `judge-h` for H1 and H2's
+in-process half. Each mission also records the hold's passes and voids.
+
 Per mission, beside 3.239's columns:
   inside_ticks / inside_ids   live camera/band hazards > 3 cm inside the outline
                               after an `_update_hazards` (N1)
@@ -195,7 +200,16 @@ def _run(args):
             "false_open_hazards": len(stats["false_open_ids"]),
             "refusals": stats["refusals"],
             "refusals_floor_band": nav.refusals["floor_band"],
+            "band_hold": _hold_stats(agent),
             "wall_s": round(time.time() - t0, 1)}
+
+
+def _hold_stats(agent):
+    """3.252.H: the band hold's zones passed and voids, None without one."""
+    hold = getattr(getattr(agent, "safety", None), "_band_hold", None)
+    if hold is None:
+        return None
+    return {"passed": hold.passed, "voids": dict(hold.voids)}
 
 
 def run(args):
@@ -276,12 +290,43 @@ def judge():
     (OUT / "judge.json").write_text(json.dumps(out, indent=1) + "\n")
 
 
+def judge_h():
+    """3.252.H's H1 and H2 (in-process half), from results/h-before and
+    results/h-after. The bars were written before any run (the section)."""
+    s = {}
+    for tag in ("h-before", "h-after"):
+        for arm in ("C", "P"):
+            f = OUT / tag / f"{arm}.json"
+            if f.exists():
+                s[f"{arm}-{tag}"] = json.loads(f.read_text())["summary"]
+    out = {"summaries": s}
+    cb, ca, pa = s.get("C-h-before"), s.get("C-h-after"), s.get("P-h-after")
+    if cb and ca and pa:
+        out["H1_contacts"] = {
+            "low": {"C-after": ca["low_contacts"], "P-after": pa["low_contacts"],
+                    "C-before": cb["low_contacts"]},
+            "walls_and_solids": {"C-after": ca["other_contacts"], "P-after": pa["other_contacts"]},
+            "met": (ca["low_contacts"] <= cb["low_contacts"] and pa["low_contacts"] <= cb["low_contacts"]
+                    and ca["other_contacts"] == 0 and pa["other_contacts"] == 0)}
+        out["H2_in_process"] = {"P-after": pa["coverage_median"], "C-before": cb["coverage_median"],
+                                "bar": round(cb["coverage_median"] - 0.05, 4),
+                                "met": pa["coverage_median"] >= cb["coverage_median"] - 0.05}
+    print(json.dumps(out, indent=1))
+    (OUT / "judge-h.json").write_text(json.dumps(out, indent=1) + "\n")
+
+
 def main(*argv):
     if argv == ("judge",):
         return judge()
+    if argv == ("judge-h",):
+        return judge_h()
     tag, arms = argv[0], argv[1:]
-    if tag not in ("before", "after") or not arms or any(a not in ARMS for a in arms):
-        raise SystemExit("usage: sweep.py before|after C P   |   sweep.py judge")
+    if tag not in ("before", "after", "h-before", "h-after") or not arms or any(a not in ARMS for a in arms):
+        raise SystemExit("usage: sweep.py before|after|h-before|h-after C P   |   sweep.py judge|judge-h")
+    if tag == "h-after":
+        os.environ["ROBOT_BAND_HOLD"] = "1"      # 3.252.H: the hold on
+    elif tag == "h-before":
+        os.environ.pop("ROBOT_BAND_HOLD", None)
     logging.disable(logging.WARNING)
     s39 = _load("sweep3239", "evaluations/hazard-kit-3239/sweep.py")
     s37 = s39.s37

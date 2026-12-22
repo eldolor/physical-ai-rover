@@ -51,7 +51,7 @@ within range, never "unknown".
 | `path_clearance()` | `depth_grid_facing_away`, `depth_grid`, `depth_grid_no_target`, `scan_path`, `scan_path_no_target`, `distance_sensor` | The cone, tried in that order. A panned grid with no path zones left is no opinion (`None`); otherwise the nearest `ZONE_RANGE` in the path zones; otherwise, if any path zone answered, no target; otherwise, with a usable scan, its beams within `Geometry.path_half_angle_deg` of ahead minus `Geometry.lidar_to_front_bumper_cm` (3.42: without it a lidar-only car fell to the scalar's 0.0 and could never drive forward); otherwise the scalar `get_distance()`. Unusable zones are dropped. All values are bumper-relative (the grid's and the scalar's with `sensor_to_bumper_cm` subtracted, the scan's with the lidar's own offset; floored at 0) |
 | `footprint_clearance(+1 / -1)` | `scan_footprint`, `scan_footprint_no_target`, `no_scan` | Returns in the body frame within half-width + 3 cm of the centre-line and beyond the leading edge: distance past the edge. A return inside the outline reads 0.0 |
 | `rear_clearance()` | `scan_rear`, `scan_rear_no_target`, `no_rear_sensor` | Beams within `Geometry.path_half_angle_deg` of astern, minus `Geometry.lidar_to_rear_bumper_cm` |
-| `floor_clearance(grid)` | `floor_band`, `floor_band_no_target`, `floor_band_unusable`, `no_floor_band` | 3.74. The depth grid's `floor` block (the depth camera's floor band: body-fixed, `origin_x_cm` ahead of `base_link`, `fov_deg`, `min_range_cm`, zones of `{status, distance_cm, bearing_deg?}`; fields in `RobotInterface.get_depth_grid()`). Each `ZONE_RANGE` zone is a point in the body frame -- range from the origin along the zone's `bearing_deg` (null or absent: its centre) -- judged by `_corridor_room()`, the one corridor rule the scan's `footprint_clearance()` uses too: ahead of the front edge within half-width + 3 cm, the room past the edge; beside the body only within the half-width (0.0). Inside the band's minimum range nothing is seen or carried (Known gaps). Unusable zones never compared. `no_floor_band` for a grid without the block or with no usable `fov_deg` (a real body without `ROBOT_DEPTH`, 3.222). `floor_band_unusable` (3.76 K1) when no zone could be read (blind is not clear) or the band itself cannot be: a field that does not parse, or zones that disagree with its `cols`; a malformed zone is skipped as unusable, never raised out of the check (a raise made every FORWARD a 400 and skipped the wheel loop's re-vet) |
+| `floor_clearance(grid)` | `floor_band`, `floor_band_no_target`, `floor_band_unusable`, `no_floor_band` | 3.74. The depth grid's `floor` block (the depth camera's floor band: body-fixed, `origin_x_cm` ahead of `base_link`, `fov_deg`, `min_range_cm`, zones of `{status, distance_cm, bearing_deg?}`; fields in `RobotInterface.get_depth_grid()`). Each `ZONE_RANGE` zone is a point in the body frame -- range from the origin along the zone's `bearing_deg` (null or absent: its centre) -- judged by `_corridor_room()`, the one corridor rule the scan's `footprint_clearance()` uses too: ahead of the front edge within half-width + 3 cm, the room past the edge; beside the body only within the half-width (0.0). Inside the band's minimum range nothing is seen or carried (Known gaps). Unusable zones never compared. `no_floor_band` for a grid without the block or with no usable `fov_deg` (a real body without `ROBOT_DEPTH`, 3.222). `floor_band_unusable` (3.76 K1) when no zone could be read (blind is not clear) or the band itself cannot be: a field that does not parse, or zones that disagree with its `cols`; a malformed zone is skipped as unusable, never raised out of the check (a raise made every FORWARD a 400 and skipped the wheel loop's re-vet). 3.252.H: with the band hold on (`ROBOT_BAND_HOLD=1`; off by default) a zone in the corridor nearer than `BAND_HOLD_NEAR_CM` waits for the hold, and one it passes this frame does not bind (The band hold, below). Every other zone binds as before |
 | `forward_clearance()` | `ahead_not_observed` (0.0), `path_not_observed` (0.0), or the least of cone, corridor, floor band and drop; then aged (below) | The cone and the band read ONE depth grid, the corridor and the band ONE scan. `(0.0, "ahead_not_observed")` when the scan is missing or unusable **and** `_has_wheels()`, whatever the cone says (3.144, FMEA F9: the lidar stopped and the cone alone let the board drive 101-105 cm). Both directions ask one `_blind(scan)`. Otherwise `path_not_observed` when the grid faces away and there is no scan (a body without wheels); the band does not lift either |
 | `reverse_clearance()` | `astern_not_observed` (0.0), `astern_occluded` (0.0, 3.218: a lidar self box is set -- the robot's own mast hides the rear -- and the body has no track to retrace), `retrace` (3.224: with a self box, the room back along the body's own recent track, `robot/retrace.py`'s `RetraceTrack.room_cm()`, since 3.248 the larger of that and `covered_room_cm()` (the floor the outline covered, below), never aged (it is not a scan); the nearer of it, the corridor astern with the self box's returns masked (`footprint_clearance(-1, mask_self_box=True)`, aged) and drop astern; when one of the others is nearer its source is tagged ` (retrace)`, and `vet_wheel_velocity()` caps a reverse whose source contains `retrace` at `RETRACE_V_M_S`), or the least of rear, corridor astern and drop astern, off one scan; then aged (below) | `(0.0, "astern_not_observed")` when the scan is missing or unusable **and** `_has_wheels()` (the body's `get_wheel_state()` reports `usable: true`; a body without the method, or whose call raises, has none). Otherwise, with no scan, `(None, "no_rear_sensor")` and the reverse proceeds. The rule and its reasons: [architecture spec](../../safety/ARCHITECTURE.md), "A body that cannot see astern does not reverse" |
 | `pivot_blocked(omega)` / `pivot_scale(omega)` | reason string or None / `(fraction, reason)` | A return whose distance to the rectangle would end under `PIVOT_MARGIN_CM` **and** shrink. Binary search to 1/64 of the turn rate. **No usable scan** (3.274, Y1C): a body whose `scan_expected()` is True (it carries a lidar, so the scan is out, not absent; `RobotInterface`'s default, and a duck-typed body without the method reads the same) has every non-zero turn refused, `turn {side} clamped: scan_unusable`, and `pivot_scale()` answers `(0.0, reason)` without searching; a body that expects none (`TeleopRobot`, `ReplayRobot`) keeps the pre-3.19 rule, never blocked. Zero is never refused. Turning away blind is refused too (the section's decision, on its progress number). Measured in 3.271 before it: a scan dropped mid-pivot touched on 518 of 600 runs; after it, 0 (`tests/blind_pivot_sweep.py`, `tests/test_blind_pivot_sweep.py`). **Aged rotation** (3.42): `_turn_since_scan()` is the turn the scan has missed -- the body's own answer (`turn_since_scan()`, `HardwareRobot` from its encoder heading history) or else yaw rate x `sensor_age_s()` -- and the check runs from `PIVOT_AGE_SAMPLES` + 1 rotations across that arc. Zero for a body whose readings have no age. **One set of rows for the search** (3.141): `pivot_scale()` builds a `_PivotRows` once -- the returns in the body frame across the aged arc, those within `PIVOT_NEAR_CM` of the chassis now, built in one numpy pass from the scan's exact body-frame points (3.141.E: `_ScanPoints`, below) -- and every pass of its search uses it, so `_turn_since_scan()` is read once per search. Each pass looks ahead in numpy as a filter only (`PIVOT_FILTER_SLACK_CM`); every row it passes is decided in scan order by the exact per-point expressions, so the first blocking return and its reason are the old loop's (`tests/pivot_reference.py`, `tests/test_pivot_3141.py`). Before, a turn clamped beside furniture cost ~22 ms on the board, on the wheel loop's event loop. **One conversion per scan** (3.141.E): `_ScanPoints.of(scan)` keeps the last scan's body-frame points (`scan_points_cm()`'s exact arithmetic, as read-only numpy arrays), keyed every call by the scan's angles, the body's lidar offset and its ranges (no identity shortcut: a scan changed in place gets new points), so the corridor, the turn guard and a tick's two vets (the wheel loop's and `/wheels`') convert a scan once. `footprint_clearance()` is `_corridor_rooms()`, `_corridor_room()`'s rule over every return in numpy (a test pins the two equal; `floor_clearance()` keeps the scalar one) -- a product, differences and comparisons, the same IEEE operations as Python's, so the same numbers (`tests/vet_reference.py`, `tests/test_vet_cost_3141.py`). On the board an unclamped vet's turn guard was 82.5% of its time (3.141.E0) |
@@ -100,6 +100,48 @@ vetted at the creep bar while it runs; nav2's twists, which no verb asked,
 never are. The wheel vet computes `need` from the COMMANDED `v` before
 slowing it, and `run_verb()` from the asked speed, so the vet's own slowing
 never earns the creep margin.
+
+### The band hold (3.252.H; off by default)
+
+`_BandHold` in `robot/safety.py`, one per controller, all its state under
+one lock (the wheel loop, a verb's thread and `/depth` all vet). It only
+ever passes a zone; whatever it cannot judge binds as before, and an
+exception inside it passes nothing. `floor_clearance()` hands it the band's
+zones and the corridor zones nearer than `BAND_HOLD_NEAR_CM` (35 cm); it
+answers the columns it passes this frame (`last_passed`; `passed` and
+`voids` count over the controller's life). With no such zone and nothing
+held it reads nothing at all.
+
+* **Frames.** Per vet: the signed mean wheel travel and the odometry
+  heading, dead-reckoned into a pose (cm, degrees clockwise, body x ahead
+  and y right, the band's and the scan's bearing convention); every column's
+  ranges and which read nothing in range; and, for a new frame, a scan asked
+  to `BAND_HOLD_SCAN_RANGE_M` (8 m), its returns within 28 deg of ahead and
+  their median x within `BAND_HOLD_LIDAR_HALF_DEG` (3 deg). Frames nearer
+  than 0.25 cm and 1 deg merge (at most 6 readings a column). Kept: the last
+  `BAND_HOLD_CM` + `BAND_HOLD_SLACK_CM` (18 cm) of travel, at most 256.
+* **Voids** (all frames dropped, counted by reason): `reverse` (travel back
+  past 0.5 cm), `wheels_unread` (wheel state or odometry unusable or
+  unreadable), `slip` (below).
+* **Travel confirmed:** the first kept frame with a scan is the base. Its
+  returns carried through the pose change to each later frame must give a
+  straight-ahead median within `BAND_HOLD_LIDAR_TOL_CM` (2 cm) of that
+  frame's own; a frame that disagrees voids (`slip`), one that cannot tell
+  (too few returns) is unconfirmed. Nothing passes unless the newest
+  confirmed frame is within `BAND_HOLD_PENDING_CM` (2 cm) of now, the base
+  is `BAND_HOLD_CM` (8 cm) of confirmed travel back, and the kept headings
+  span at most `BAND_HOLD_TURN_DEG` (20 deg).
+* **A column passes** when (1) its near readings over the kept frames and
+  this one span at most `BAND_HOLD_TOL_CM` (3.5 cm), one of them at least
+  8 cm of confirmed travel back (frames with nothing near are gaps); and
+  (2) the zone's point, carried back to every kept frame
+  `BAND_HOLD_EVIDENCE_CM` (7 cm) or more of travel ago, was read within
+  `BAND_HOLD_EVIDENCE_TOL_CM` (1.5 cm) in none of its column and the two
+  beside it, and seen past (nothing in range, or farther) in at least
+  `BAND_HOLD_ABSENT_MIN` (3). (2) is what stops a real thing that sweeps
+  across the 0.76 deg columns from matching a column's phantom history.
+
+Measured on ground truth in 3.252.H (`tests/test_band_hold_3252.py`).
 
 ### The battery ladder (3.137)
 
@@ -992,6 +1034,8 @@ robot, so `/health` also carries:
 | `brain.min_distance_cm` | see mission | cm | `control/brain_config.py` -> `brain/agent.py` | The brain's early out. Value and code default: [mission engineering](../mission/ENGINEERING.md), the canonical home |
 | `safety.watchdog_timeout_s` | 1.0 (accepted (0, 5]; refused at start outside it, 3.269) | s | `robot/server.py` | Watchdog and authority lapse |
 | `safety.sensor_to_bumper_cm` | 0.0 | cm | `robot/server.py` | Subtracted from cone ranges. To measure on the car |
+| `ROBOT_BAND_HOLD` (env), `SafetyController(band_hold=)` | unset (off); `1` on, `0` off, anything else refused at start | -- | `robot/safety.py` `band_hold_setting()` | 3.252.H: the band hold (above). Off until 3.252.I sets the tolerance from the Rover's phantoms (B) |
+| `BAND_HOLD_NEAR_CM`, `BAND_HOLD_TOL_CM`, `BAND_HOLD_CM`, `BAND_HOLD_SLACK_CM`, `BAND_HOLD_EVIDENCE_CM`, `BAND_HOLD_EVIDENCE_TOL_CM`, `BAND_HOLD_ABSENT_MIN`, `BAND_HOLD_LIDAR_TOL_CM`, `BAND_HOLD_PENDING_CM`, `BAND_HOLD_TURN_DEG` | 35, 3.5, 8, 10, 7, 1.5 cm, 3 frames, 2, 2 cm, 20 deg | mixed | `robot/safety.py` | 3.252.H. The tolerance is the simulator's phantom spread (20-23.5 cm); `BAND_HOLD_CM` is at least twice it, so a thing approached slowly closes by more than the tolerance first; `BAND_HOLD_EVIDENCE_CM` puts a projected point past the phantoms' ranges at the field's edge (`tests/test_band_hold_3252.py` pins both). Centimetres of travel, never vets |
 | `WATCHDOG_POLL_INTERVAL_S` | 0.1 | s | `robot/server.py` | Watchdog wake rate; published in `/health` for `control/health.py` |
 | `WHEEL_LOOP_INTERVAL_S` / `VERB_PERIOD_S` / `PIVOT_LOOKAHEAD_S` | 0.05 | s | `robot/server.py`, `robot/interface.py`, `robot/safety.py` | nav2's controller rate. A tick over 0.1 s counts as late |
 | `ROS_SILENCE_S` | 0.5 | s | `robot/server.py` | Ten missed 20 Hz actuator posts = ROS down (3.24 G3) |
@@ -1153,6 +1197,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_wall_linters.py` | Footprint and the lidar offset equal across the ROS wall; both collars still exist |
 | `tests/test_floor_hazards.py` | 3.74: the band vetoes what the scan passes over; no block, no change; unusable zones ignored; a 30 cm corridor's walls never stop the robot; beside the body only inside its width; a null bearing falls back to the zone centre; band and scan points share one frame |
 | `tests/test_floor_band_safety.py` | 3.74 B1 and B2a samples (slow tier): a sock ahead stops every run at >= 18 cm, and without the band runs touch it; with nothing low the band changes no run |
+| `tests/test_band_hold_3252.py` (80) | 3.252.H on ground truth: off unless asked; a creep collects the travel and FORWARDs at speed then run past the phantoms, the wall still stopping at the bar; a reverse and unread wheels void; H1 head-on (12, never inside the bar at 40; clean, exactly at it), H3 (a box driven at, 20; a 3.30 mover walking at the robot, 20: no pass of the target's column), H4 (wheel spin, 20: slip voids, nothing passed); H5 (the hold on against off, phantoms unset: a drive and 160 poses identical; the frozen references' hashes) |
 
 **Recorded numbers** (all on ground truth; plan sections in
 `PLAN-ros-alignment.md`):
@@ -1219,6 +1264,16 @@ order; record the table in the plan entry.
   robot server's two controllers and the brain's own kept a separate one,
   `/depth` raced it, and it failed open on a feedback blip. Options are in
   `PLAN-ros-alignment.md` 3.74.
+
+- **The band hold's limits (3.252.H).** A mover crossing the corridor at
+  the phantoms' ranges was never where it projects back, so it can be
+  passed; the simulator's movers never come inside their keep-out, so
+  nothing tests a pet darting in. A thin thing in one column, hidden by
+  phantoms in every frame that could have seen it, can be passed. A real
+  lidar's scan is up to a period older than the wheels' reading, which at
+  speed can read as slip and void (the cautious side). The pose is not used
+  to confirm travel (the robot server's controller has no world). Off by
+  default.
 
 - **Drops (3.159).** The mark is held back (B2 and B3 measured it and it failed
   its own bar both times): a seen edge does not reach nav2's keepout, so
