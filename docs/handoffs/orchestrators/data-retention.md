@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: handing over from session_01JbXvZrSubykr9q2UvdD3XT (2026-12-22, at 225K context)
+session: session_01JbXvZpKXJJA3cXDxDLkSDz (lineage 7 of 8; took over from session_01JbXvZrSubykr9q2UvdD3XT, 2026-12-22 ~15:14 UTC)
 handoff: HANDOFF-2026-12-22-data-retention-orchestrator.md
 slots: 1 (the user, 2026-12-22: "You get one worker")
-running: no cloud worker yet; item 13 starts with the successor (2026-12-22). Item 12 (walks Lambda deploy and the twin's sync) queued for the desktop. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
+running: item 13 (new section shelf-single-flight), worker session_01JbXvZsyiYH1N1Vy3toLGyz, Sonnet, started 2026-12-22 15:15 UTC. Item 12 (walks Lambda deploy and the twin's sync) queued for the desktop. 3.380.E on the desktop (claim held): 3.385.C restored the board onto JetPack 7.2.1 and `picar-backup` runs again since 2026-12-18 11:52 UTC from dev `5dc263141`; the 24 h window for criteria 6 and 7 ends 2026-12-19 ~11:52 UTC; open: 6, 7, 16 at full size, the 2 unsent files, IfMatch, a restore from S3 onto a new board, the Backups tab at 390 px on live data
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-22 (session_01JbXvZrSubykr9q2UvdD3XT)
+updated: 2026-12-22 15:16 (session_01JbXvZpKXJJA3cXDxDLkSDz)
 ---
 
 # data-retention
@@ -59,7 +59,7 @@ The user's answers for E (2026-12-13 ~20:45 UTC, one pop-up each; to be copied i
 10. Done 2026-12-20 (dev `7edc9e3df`; bars 1-5 met; rides the next walks Lambda deploy): 3.394 (section `3.394-usage-unreadable`): an unreadable `fleet/<rover>/usage.json` is rebuilt or skipped with a logged error (3.386's limit).
 11. Done 2026-12-20 (dev `8b5e43c26`; bars 1-6 met with a stubbed S3; rides the next walks Lambda deploy and the twin's sync): 3.395, the shelf's `list()` has a 20 s overall deadline across pages (3.389's review). Worker session_01JbXvZtgr4urghPDS1QUBde, Sonnet, est 2 h, about 1.6 h. Open, not queued: no single-flight guard on repeated refreshes during a stall; a complete listing can be labeled partial at the deadline instant.
 12. Queued for the desktop 2026-12-20 ~23:05 UTC (DESKTOP-QUEUE.md): one code-only walks Lambda deploy from dev `7f83f9d98` or later, carrying 3.394, 3.395 and the missions scope's 3.374.B (3.389 was already live in `36df4a6a5`), then the twin's sync with a parity check. A fresh Sonnet reviewer agreed (the orchestrator, under the user's approval of 2026-12-03): no template, route, env var or IAM change; `robot.yaml` and `brain_config.py` move together; 3.395's thread is bounded by 3.389's client timeouts. No cost.
-13. Next, Sonnet, one new section (the orchestrator, under the user's approval of 2026-12-03; follow-ups the section files name): in `control/evaluation_shelf.py`, (a) a single-flight guard on `S3EvaluationShelf.list()`, so repeated refreshes during a stall share one worker thread instead of leaving one blocked thread each for up to about 45 s (3.395's review, recorded not fixed), and (b) presign with `signature_version` s3v4 (3.389's review, line 33). Writes no data; timeouts and threads, so Thermos. Rides the next walks Lambda deploy after item 12.
+13. Started 2026-12-22 15:15 UTC, worker session_01JbXvZsyiYH1N1Vy3toLGyz, Sonnet, est 2 h, slug `shelf-single-flight`; one new section (the orchestrator, under the user's approval of 2026-12-03; follow-ups the section files name): in `control/evaluation_shelf.py`, (a) a single-flight guard on `S3EvaluationShelf.list()`, so repeated refreshes during a stall share one worker thread instead of leaving one blocked thread each for up to about 45 s (3.395's review, recorded not fixed), and (b) presign with `signature_version` s3v4 (3.389's review, line 33). Writes no data; timeouts and threads, so Thermos. Rides the next walks Lambda deploy after item 12.
 
 Every step gets `/code-review` and the Thermos bug pass (each writes stored
 data or touches routes). Workers deploy nothing: the walks Lambda deploy and
