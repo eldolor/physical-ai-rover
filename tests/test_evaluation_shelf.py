@@ -619,5 +619,5 @@ def test_a_listing_every_caller_left_stops_at_its_deadline(no_leftover_workers):
     for t in _workers():
         t.join(3)                             # the new listing ends by t=2.9
     assert not _workers()
-    assert fake.pages_asked <= 1 + 11         # its own 1 s of 0.1 s pages, not 40
+    assert 1 < fake.pages_asked <= 1 + 11     # a new listing ran its own 1 s, not 40 pages
 
