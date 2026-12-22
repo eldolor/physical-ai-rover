@@ -95,8 +95,10 @@ import contextvars
 import gc
 import hmac
 import json
+import queue
 import re
 import os
+import shutil
 import signal
 import subprocess
 import threading
@@ -121,8 +123,8 @@ from config.schema import load as load_robot_config
 from robot.body import description_of
 from robot.factory import get_robot, robot_mode
 from robot.identity import (
-    MissionTraceMiddleware, clear_mission_id, configure_logging, log_identity, request_mission_id,
-    set_mission_id,
+    MissionTraceMiddleware, clean_mission_id, clear_mission_id, configure_logging,
+    current_mission_id, log_identity, request_mission_id, set_mission_id,
 )
 from robot import demo_recorder
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
@@ -650,6 +652,248 @@ def _not_modified(header: str, tag: str) -> bool:
     return tag in tags or "*" in tags
 
 
+# ---------------------------------------------------------------------------
+# 3.373.B: what only this server sees, filed in the brain's mission record.
+# ---------------------------------------------------------------------------
+
+def mission_record_name(mission_id) -> str:
+    """A record's directory name from a mission id. The same rule as
+    `control.stream_recorder.record_name` (a test pins the two): robot/ never
+    imports control/."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", str(mission_id or "")).strip("._-") or "mission"
+    return name[:64]
+
+
+def record_switch(value, default: bool = True) -> bool:
+    """`mission_record` (or MISSION_RECORD) as a switch: on, off, true,
+    false, 1, 0 (YAML's bare on/off arrives as a boolean); the brain's
+    `brain_config` accepts the same words."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return default
+    if isinstance(value, bool):
+        return value
+    word = str(value).strip().lower()
+    if word in ("on", "true", "1"):
+        return True
+    if word in ("off", "false", "0"):
+        return False
+    raise ValueError(f"mission_record must be on or off; got {value!r}")
+
+
+class MissionFiles:
+    """3.373.A's `robot.jsonl` (every refusal, any driver) and
+    `sensors/scan.jsonl` (the 360-degree scan at 2 Hz), written into the
+    mission's record by one daemon thread. Only into a record the brain has
+    opened (its directory exists) and not yet finished (its meta.json still
+    `unfinished`): a start's `record: false`, a brain with recording off and
+    a brain on another machine leave none, and a mission whose close never
+    came stops being written once the brain finished its record. The mission
+    is this server's open one (`mission_fn`: its `/autonomy/resume`'s
+    `x-mission-id`), never a request's header. Refusals outside any record
+    go to `_none/robot.jsonl`, capped. Below the free-disk floor nothing is
+    written. Never on the request's path: the directory is looked up on the
+    writer, and a full queue drops and counts. `close()` ends the thread."""
+
+    SCAN_EVERY_S = 0.5
+    # With no open mission and nothing queued this long, the thread ends;
+    # the next mission opened or refusal starts another.
+    IDLE_EXIT_S = 1.0
+    QUEUE = 512
+    DIR_CHECK_S = 1.0
+    NONE_CAP_BYTES = 5 * 1024 * 1024
+    # One record's robot.jsonl or scan.jsonl stops growing past this: a
+    # brain killed mid-mission leaves its record `unfinished` and the
+    # mission open (review). At 2 Hz a scan row is ~3 KB: about 9 hours.
+    RECORD_CAP_BYTES = 100 * 1024 * 1024
+    # An open mission with no record directory this long is said once: the
+    # two servers may not share a disk or a MISSION_RECORD_DIR (review).
+    MISSING_WARN_S = 10.0
+
+    def __init__(self, root, robot, mission_fn=lambda: None, enabled: bool = True,
+                 floor_mb: float = 0.0):
+        self.root = Path(root).resolve()
+        self.robot = robot
+        self._missing_since: Optional[tuple] = None    # (name, since)
+        self._missing_said: set = set()
+        self._mission_fn = mission_fn
+        self.enabled = enabled
+        self.floor_bytes = int(max(0.0, float(floor_mb or 0)) * 1024 * 1024)
+        self._q: "queue.Queue" = queue.Queue(maxsize=self.QUEUE)
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._dir_cache = (None, None, 0.0)     # (name, dir or None, checked at)
+        self._finished: set = set()             # records the brain has finished
+        self.dropped = 0
+        self.failed = 0
+        self.scans = 0
+        self.refusals = 0
+
+    def _start(self) -> None:
+        with self._lock:
+            if self._thread is None and self.enabled and not self._stop.is_set():
+                self._thread = threading.Thread(target=self._run, name="mission-files",
+                                                daemon=True)
+                self._thread.start()
+
+    def mission_opened(self) -> None:
+        self._start()
+
+    def close(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2.0)
+
+    def _mission(self) -> Optional[str]:
+        try:
+            return self._mission_fn()
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _record_dir(self, mid: Optional[str]):
+        if not mid:
+            return None
+        name = mission_record_name(mid)
+        if name in self._finished:
+            return None
+        cached, d, at = self._dir_cache
+        now = time.monotonic()
+        if cached == name and now - at < self.DIR_CHECK_S:
+            return d
+        d = self.root / name
+        if not d.is_dir():
+            d = None
+            self._say_missing(name, now)
+        else:
+            try:
+                meta = json.loads((d / "meta.json").read_text())
+            except (OSError, ValueError):
+                meta = {}
+            if meta.get("unfinished") is False:
+                self._finished.add(name)
+                d = None
+        self._dir_cache = (name, d, now)
+        return d
+
+    def _say_missing(self, name: str, now: float) -> None:
+        if self._missing_since is None or self._missing_since[0] != name:
+            self._missing_since = (name, now)
+        elif (now - self._missing_since[1] >= self.MISSING_WARN_S
+              and name not in self._missing_said):
+            self._missing_said.add(name)
+            logger.info("mission files: mission %s is open with no record under %s (recording "
+                        "off for it, or the brain writes elsewhere): no robot rows kept",
+                        name, self.root)
+
+    def _room(self) -> bool:
+        if self.floor_bytes <= 0:
+            return True
+        try:
+            return shutil.disk_usage(self.root if self.root.is_dir() else ".").free >= self.floor_bytes
+        except OSError:
+            return True
+
+    def refusal(self, reason: str, detail: str, driver: str) -> None:
+        if not self.enabled:
+            return
+        self._start()
+        try:
+            mid = self._mission()
+            row = {"t_mono_s": round(time.monotonic(), 3), "wall": round(time.time(), 3),
+                   "mission": mid, "reason": reason, "driver": driver,
+                   "detail": str(detail)[:2000]}
+            self._q.put_nowait((mid, row))
+        except queue.Full:
+            self.dropped += 1
+        except Exception:  # noqa: BLE001 -- a record never costs a refusal its answer
+            self.dropped += 1
+
+    def _append(self, path: Path, row: dict) -> None:
+        if path.is_file() and path.stat().st_size > self.RECORD_CAP_BYTES:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as f:
+            f.write(json.dumps(row, default=str) + "\n")
+
+    def _write_refusal(self, mid, row: dict) -> None:
+        if not self._room():
+            return
+        d = self._record_dir(mid)
+        if d is not None:
+            self._append(d / "robot.jsonl", row)
+            return
+        if not self.root.is_dir():
+            return
+        path = self.root / "_none" / "robot.jsonl"
+        if path.is_file() and path.stat().st_size > self.NONE_CAP_BYTES:
+            return
+        self._append(path, row)
+
+    def _scan_row(self) -> Optional[dict]:
+        got = self.robot.get_scan()
+        if not isinstance(got, dict):
+            return None
+        row = {"mono": round(time.monotonic(), 3), "wall": round(time.time(), 3),
+               "usable": bool(got.get("usable"))}
+        if row["usable"]:
+            row.update({"a0": got.get("angle_min_deg"), "da": got.get("angle_increment_deg"),
+                        "r": [None if v is None else round(float(v), 3)
+                              for v in got.get("ranges_m") or []]})
+        stamp = got.get("capture_unix")
+        if isinstance(stamp, (int, float)):
+            row["capture_unix"] = round(float(stamp), 3)
+        return row
+
+    def _idle_exit(self) -> bool:
+        """End the thread once idle; False when work arrived meanwhile."""
+        with self._lock:
+            if self._q.empty() and not self._mission():
+                self._thread = None
+                return True
+        return False
+
+    def _run(self) -> None:
+        next_scan = time.monotonic()
+        idle_since = None
+        while not self._stop.is_set():
+            try:
+                if self._q.empty() and not self._mission():
+                    now = time.monotonic()
+                    idle_since = idle_since if idle_since is not None else now
+                    if now - idle_since >= self.IDLE_EXIT_S and self._idle_exit():
+                        return
+                else:
+                    idle_since = None
+                timeout = max(0.0, next_scan - time.monotonic())
+                try:
+                    item = self._q.get(timeout=min(timeout, 0.5))
+                except queue.Empty:
+                    item = None
+                if item is not None:
+                    self._write_refusal(*item)
+                    self.refusals += 1
+                    continue
+                if time.monotonic() < next_scan:
+                    continue
+                next_scan = time.monotonic() + self.SCAN_EVERY_S
+                d = self._record_dir(self._mission())
+                if d is not None and self._room():
+                    row = self._scan_row()
+                    if row is not None:
+                        self._append(d / "sensors" / "scan.jsonl", row)
+                        self.scans += 1
+            except Exception as e:  # noqa: BLE001 -- counted; never ends the server
+                self.failed += 1
+                if self.failed == 1:
+                    logger.warning("mission files: a row was not written: %s", e)
+                self._stop.wait(self.SCAN_EVERY_S)
+
+    def status(self) -> dict:
+        return {"enabled": self.enabled, "root": str(self.root), "scans": self.scans,
+                "refusals": self.refusals, "dropped": self.dropped, "failed": self.failed}
+
+
 def create_app(config_path: Optional[str] = None) -> FastAPI:
     """Builds a fresh app + robot + safety controller. Tests call this
     directly to get an isolated instance per test; the module-level
@@ -679,6 +923,21 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     demo_cfg = demo_recorder.settings(config)
 
     robot = get_robot(cfg)
+    # 3.373.B: refusals and the 2 Hz scan into the brain's mission record,
+    # the same directory the brain writes (brain.mission_record_dir, or
+    # MISSION_RECORD_DIR); MISSION_RECORD=off or the brain block's off: none.
+    _brain_block = config.get("brain") or {}
+    mission_files = MissionFiles(
+        os.environ.get("MISSION_RECORD_DIR") or _brain_block.get("mission_record_dir")
+        or "recordings/missions", robot,
+        # This server's open mission (its Start's `x-mission-id`), read when
+        # a row is written: never a request's header, which the brain keeps
+        # sending after its mission ended (review).
+        mission_fn=lambda: (state["mission"]["trace"]
+                            if state.get("mission") and state["mission"].get("open") else None),
+        enabled=record_switch(os.environ.get("MISSION_RECORD")
+                              or _brain_block.get("mission_record"), default=True),
+        floor_mb=_brain_block.get("mission_record_floor_mb", 1024))
     # The WORLD model -- the map and the robot's pose on it (N1). Its own
     # abstraction, because a map is world state and RobotInterface holds
     # body state only (CLAUDE.md section 2). `none` by default, in which
@@ -943,6 +1202,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # 3.260.D: or a wall did (`counts_as_halt`).
             ros_veto.refused(state["last_refusal"]["at"], detail, halted)
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
+        mission_files.refusal(reason, detail, driver)      # 3.373.B
         return {"executed": False, "reason": reason, "detail": detail}
 
     def mission_live() -> bool:
@@ -2044,6 +2304,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             battery_task.cancel()
             stairs_stop.set()
             stairs_thread.join(timeout=2.0)
+            mission_files.close()       # 3.373.B
             gc.unfreeze()
 
     def stairs_refresh_loop(stop: threading.Event):
@@ -3058,6 +3319,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # server's background lines until then (none sent: none).
                 trace = request_mission_id()
                 set_mission_id(trace)
+                mission_files.mission_opened()       # 3.373.B
                 state["mission"] = {"by": driver, "open": True, "moved_at": None,
                                     "stopped_at": None, "heard_at": 0.0, "id": mission_id,
                                     "trace": trace}

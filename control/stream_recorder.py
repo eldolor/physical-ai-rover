@@ -32,7 +32,12 @@ restarted (its `boot_id` changed) starts the cursor over.
 
 import base64
 import collections
+import json
 import logging
+import math
+import queue
+import re
+import shutil
 import threading
 import time
 from typing import Callable, Optional
@@ -288,5 +293,429 @@ class StreamRecorder:
                     **{k: v for k, v in self._meta.items() if v is not None})
         except Exception:  # noqa: BLE001
             logger.exception("stream recorder: finishing %s failed", self.walk)
+        finally:
+            self.finished.set()
+
+
+# ---------------------------------------------------------------------------
+# 3.373.B: a mission or survey recorded like a walk, on every body.
+# ---------------------------------------------------------------------------
+
+# Steps waiting for the writer. Full: the step is dropped and counted
+# (`rows_dropped`), never waited on: the tick must not block on a disk.
+MISSION_QUEUE = 256
+# walk.jsonl and trace.jsonl rows appended together, or after this long.
+MISSION_FLUSH_ROWS = 25
+MISSION_FLUSH_S = 1.0
+# How often free disk is read against the floor.
+FLOOR_CHECK_S = 2.0
+# The Lab's frame names hold four digits (admin_server.FRAME_FILENAME).
+MAX_MISSION_FRAMES = 9999
+# 3.373.A: the world map at every explore goal sent, this often, and at the end.
+MAP_EVERY_S = 30.0
+# Snapshots past this many are not written (counted in `maps_skipped`).
+MAX_MAPS = 500
+# A step row larger than this keeps its fields and drops its scene.
+MAX_STEP_ROW_BYTES = 64 * 1024
+_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def record_name(mission_id: str) -> str:
+    """The record's name: the mission id, made a walk name (WALK_NAME), so
+    a target typed with a space still files ("Running shoes" ->
+    "Running_shoes")."""
+    name = _UNSAFE.sub("_", str(mission_id or "")).strip("._-") or "mission"
+    return name[:64]
+
+
+def _finite(obj, depth: int = 0):
+    """`obj` with every NaN and infinity as None (JSON has neither), keys as
+    strings; deeper than 64 levels, its repr."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if depth > 64:
+        return repr(obj)[:200]
+    if isinstance(obj, dict):
+        return {str(k): _finite(v, depth + 1) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_finite(v, depth + 1) for v in obj]
+    return obj
+
+
+def _safe_dumps(obj) -> str:
+    # default=str: a row never fails on a value json cannot hold (a numpy
+    # float, a set); allow_nan=False keeps the file JSON.
+    try:
+        return json.dumps(obj, default=str, allow_nan=False)
+    except ValueError:       # a NaN or an infinity in the row
+        return json.dumps(_finite(obj), default=str, allow_nan=False)
+
+
+class MissionRecorder:
+    """3.373.B: one mission's record (3.373.A's design), written off the tick.
+
+    The tick hands each decided step to `note_step` (the frame it decided on
+    and its row); a single thread writes `frame-NNNN.jpg` (the camera's own
+    bytes, never re-encoded), its `walk.jsonl` row and its `trace.jsonl` step
+    row. Other trace rows (`start`, `end`, ...) go through `note`. When the
+    mission's runner stops, the writer drains, appends the `end` row and
+    finishes `meta.json`. A record with no `end` row (a kill) keeps
+    `unfinished: true`.
+
+    Never on the decision path: the queue is bounded and a full one drops
+    the step and counts it. A disk below the floor stops the recording
+    (`stopped`), never the mission. Every failure is counted in meta.json.
+    """
+
+    def __init__(self, store, name: str, runner, meta: Optional[dict] = None,
+                 floor_mb: float = 0.0, root: Optional[str] = None,
+                 disk_free: Optional[Callable[[str], int]] = None,
+                 max_queue: int = MISSION_QUEUE, max_frames: int = MAX_MISSION_FRAMES,
+                 map_fn: Optional[Callable[[], dict]] = None, map_every_s: float = MAP_EVERY_S,
+                 grace_s: float = 0.0,
+                 poll_s: float = POLL_S, wall: Callable[[], float] = time.time,
+                 clock: Callable[[], float] = time.monotonic):
+        self.store = store
+        self.walk = name
+        self.runner = runner
+        self._meta = dict(meta or {})
+        self.floor_bytes = int(max(0.0, float(floor_mb)) * 1024 * 1024)
+        self._root = root
+        self._disk_free = disk_free or (lambda path: shutil.disk_usage(path).free)
+        self.max_frames = max_frames
+        self.poll_s = poll_s
+        self._wall = wall
+        self._clock = clock
+        self._q: "queue.Queue" = queue.Queue(maxsize=max_queue)
+        self._trace_seq = 0
+        self._walk_rows: list = []
+        self._trace_rows: list = []
+        self._last_flush = clock()
+        self._floor_checked = None
+        self._capture = None
+        # Read on the writer thread, never the tick's: {"map": ..., "pose": ...}.
+        self._map_fn = map_fn
+        self.map_every_s = map_every_s
+        self._map_due = map_fn is not None       # the first, at the start
+        self._map_at: Optional[float] = None
+        self.maps = 0
+        self.maps_failed = 0
+        self.maps_skipped = 0
+        self.write_errors = 0          # rows the writer could not serialise or file
+        self.steps = 0                 # steps handed over by the tick
+        self.written = 0               # frames stored
+        self.frames_failed = 0         # frames whose image never stored
+        self.rows_failed = 0           # frames stored whose walk row did not append
+        self.trace_failed = 0          # trace rows that did not append
+        self.rows_dropped = 0          # steps dropped on a full queue
+        self.over_cap = 0
+        self.unrecorded = 0            # steps after the recording stopped
+        self.stopped: Optional[str] = None     # why the recording stopped early
+        self.free_mb_at_stop: Optional[float] = None
+        # How long the runner may read stopped before the writer finishes on
+        # its own; the brain stops it when the loop's last tick returned.
+        self.grace_s = grace_s
+        self._idle_since: Optional[float] = None
+        self.finished = threading.Event()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="mission-recorder", daemon=True)
+
+    # ---------- the tick's side ----------
+
+    def open(self) -> "MissionRecorder":
+        """Write meta.json (`unfinished`) and the `start` row's place, before
+        the mission can move. The writer starts with `start`, once the
+        runner runs: it finishes when the runner stops."""
+        self.store.create_walk(self.walk)
+        meta = {**self._meta,
+                "kind": self._meta.get("kind"), "source": "mission",
+                "started_at": self._wall(), "unfinished": True}
+        self.store.write_json(self.walk, "meta.json", meta)
+        self._check_floor(force=True)
+        self.note("start", **{k: self._meta.get(k) for k in
+                              ("mission_id", "job", "policy", "target_object",
+                               "target_room", "body")})
+        return self
+
+    def start(self) -> "MissionRecorder":
+        self._thread.start()
+        return self
+
+    def note_step(self, frame: Optional[dict], row: dict) -> None:
+        """One decided step: the frame it used and its trace row. Never
+        blocks and never raises."""
+        self.steps += 1
+        if self.stopped is not None:
+            self.unrecorded += 1
+            return
+        try:
+            self._q.put_nowait(("step", frame, row))
+        except queue.Full:
+            self.rows_dropped += 1
+        except Exception:  # noqa: BLE001 -- a recorder never ends a mission
+            self.rows_dropped += 1
+
+    def note(self, kind: str, /, **fields) -> None:
+        """A trace row that is not a step (`start`, `cloud`, `end`, ...)."""
+        try:
+            self._q.put_nowait(("row", None, {**fields, "kind": kind}))
+        except Exception:  # noqa: BLE001
+            self.rows_dropped += 1
+
+    def stop(self) -> None:
+        """Drain, then finish. Idempotent."""
+        self._stop.set()
+
+    def abandon(self, why: str) -> None:
+        """A start that failed after `open()`: the writer never ran. Its
+        meta.json says so (`start_failed`), never a kill's `unfinished`."""
+        self._stop.set()
+        try:
+            finish_walk_meta(self.store, self.walk, source="mission", unfinished=False,
+                             start_failed=why, steps=self.steps)
+        except Exception:  # noqa: BLE001
+            logger.exception("mission recorder: abandoning %s failed", self.walk)
+        finally:
+            self.finished.set()
+
+    def status(self) -> dict:
+        return {"walk": self.walk, "kind": "mission", "steps": self.steps,
+                "written": self.written, "frames_failed": self.frames_failed,
+                "rows_failed": self.rows_failed, "trace_failed": self.trace_failed,
+                "rows_dropped": self.rows_dropped, "over_cap": self.over_cap,
+                "unrecorded": self.unrecorded, "stopped": self.stopped,
+                "write_errors": self.write_errors,
+                "finished": self.finished.is_set()}
+
+    # ---------- the writer ----------
+
+    def _running(self) -> bool:
+        if self._stop.is_set():
+            return False
+        try:
+            running = self.runner.is_running()
+        except Exception:  # noqa: BLE001
+            return False
+        if running:
+            self._idle_since = None
+            return True
+        now = self._clock()
+        if self._idle_since is None:
+            self._idle_since = now
+        return now - self._idle_since < self.grace_s
+
+    def _run(self) -> None:
+        try:
+            while True:
+                running = self._running()
+                self._drain(block=running)
+                self._snapshot_map()
+                self._flush(final=not running)
+                if not running:
+                    break
+        except Exception:  # noqa: BLE001 -- a recorder must never take the brain down
+            logger.exception("mission recorder for %s stopped", self.walk)
+        finally:
+            self._finish()
+
+    def _drain(self, block: bool) -> None:
+        try:
+            item = self._q.get(timeout=self.poll_s) if block else self._q.get_nowait()
+        except queue.Empty:
+            return
+        while True:
+            self._write_one(item)
+            try:
+                item = self._q.get_nowait()
+            except queue.Empty:
+                return
+
+    def _write_one(self, item) -> None:
+        """One row, guarded: a row that cannot be written (a dict the tick
+        changed under the writer, review) is counted, never the record's end."""
+        try:
+            self._write(*item)
+        except Exception as e:  # noqa: BLE001
+            self.write_errors += 1
+            if self.write_errors == 1:
+                logger.warning("mission recorder: a row was not written: %s", e)
+
+    def _write(self, what: str, frame: Optional[dict], row: dict) -> None:
+        self._trace_seq += 1
+        row = {"seq": self._trace_seq, "t": round(self._wall(), 3), **row}
+        if what == "step":
+            row["frame"] = self._write_frame(frame, row)
+        elif row.get("kind") == "explore" and (row.get("event") or {}).get("event") == "goal_sent":
+            self._map_due = True
+        line = _safe_dumps(row)
+        if what == "step" and len(line) > MAX_STEP_ROW_BYTES:
+            row.pop("scene", None)
+            row["scene_dropped"] = True
+            line = _safe_dumps(row)
+        self._trace_rows.append(line + "\n")
+
+    def _write_frame(self, frame: Optional[dict], row: dict) -> Optional[str]:
+        if self.stopped is not None or not self._check_floor():
+            self.unrecorded += 1
+            return None
+        image64 = (frame or {}).get("image_base64") if isinstance(frame, dict) else None
+        if not image64:
+            self.frames_failed += 1
+            return None
+        if self.written >= self.max_frames:
+            self.over_cap += 1
+            return None
+        try:
+            image = base64.b64decode(image64)
+            if self._capture is None:
+                self._capture = _jpeg_size(image)
+            held = []
+            decision = {"action": row.get("action"), "reasoning": row.get("reasoning"),
+                        "target_visible": row.get("target_visible"),
+                        "_missionStatus": {"last_action": row.get("action"),
+                                           "perception": row.get("perception"),
+                                           "tier_trigger": (row.get("tier") or {}).get("trigger")
+                                           if isinstance(row.get("tier"), dict) else None}}
+            store_frame(self.store, self.walk, self.written, image,
+                        frame.get("media_type", "image/jpeg"),
+                        {"navigate": decision, "perceived": True,
+                         "captured_at": frame.get("captured_at"),
+                         "trace_seq": row["seq"]},
+                        max_frames=self.max_frames + 1, count=self.written, rows=held)
+        except Exception as e:  # noqa: BLE001 -- counted; the mission goes on
+            self.frames_failed += 1
+            if self.frames_failed == 1:
+                logger.warning("mission recorder: a frame was not saved: %s", e)
+            return None
+        name = json.loads(held[0])["file"]
+        self.written += 1
+        self._walk_rows.extend(held)
+        return name
+
+    def _snapshot_map(self, final: bool = False) -> None:
+        """`sensors/map-NNNN.json`: the map and pose at an explore goal sent,
+        every map_every_s, and at the end. A failed read is counted."""
+        if self._map_fn is None or not self._check_floor():
+            return
+        now = self._clock()
+        due = (final or self._map_due
+               or (self._map_at is not None and now - self._map_at >= self.map_every_s))
+        if not due:
+            return
+        self._map_due = False
+        self._map_at = now
+        if self.maps >= MAX_MAPS:
+            self.maps_skipped += 1
+            return
+        try:
+            snap = self._map_fn()
+            self._trace_seq += 1
+            name = f"map-{self.maps:04d}.json"
+            path = self._sensors_dir() / name
+            path.write_text(_safe_dumps({"seq": self._trace_seq, "t": round(self._wall(), 3),
+                                         **(snap or {})}))
+            self.maps += 1
+            self._trace_rows.append(_safe_dumps({"seq": self._trace_seq,
+                                                 "t": round(self._wall(), 3), "kind": "map",
+                                                 "file": "sensors/" + name,
+                                                 "map_version": ((snap or {}).get("map") or {})
+                                                 .get("map_version")}) + "\n")
+        except Exception as e:  # noqa: BLE001 -- counted; the mission goes on
+            self.maps_failed += 1
+            if self.maps_failed == 1:
+                logger.warning("mission recorder: a map was not saved: %s", e)
+
+    def _sensors_dir(self):
+        from pathlib import Path
+        d = Path(getattr(self.store, "root", self._root or ".")) / self.walk / "sensors"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def _check_floor(self, force: bool = False) -> bool:
+        """False once free disk is below the floor: the recording stops."""
+        if self.stopped is not None:
+            return False
+        if self.floor_bytes <= 0:
+            return True
+        now = self._clock()
+        if not force and self._floor_checked is not None and now - self._floor_checked < FLOOR_CHECK_S:
+            return True
+        self._floor_checked = now
+        try:
+            free = self._disk_free(self._root or ".")
+        except Exception:  # noqa: BLE001 -- unreadable: keep recording, the write itself fails loudly
+            return True
+        if free < self.floor_bytes:
+            self.stopped = "disk_floor"
+            self.free_mb_at_stop = round(free / 1024 / 1024, 1)
+            logger.warning("mission recorder: %s stopped at the disk floor (%.0f MB free)",
+                           self.walk, self.free_mb_at_stop)
+            return False
+        return True
+
+    def _flush(self, final: bool = False) -> None:
+        due = (final or len(self._trace_rows) >= MISSION_FLUSH_ROWS
+               or self._clock() - self._last_flush >= MISSION_FLUSH_S)
+        if not due:
+            return
+        self._last_flush = self._clock()
+        # walk.jsonl first: a frame's row lands before the trace says it does.
+        if self._walk_rows:
+            rows, self._walk_rows = self._walk_rows, []
+            try:
+                self.store.append_text(self.walk, "walk.jsonl", "".join(rows))
+            except Exception as e:  # noqa: BLE001 -- never retried (an S3 append may have landed)
+                self.rows_failed += len(rows)
+                logger.warning("mission recorder: %d walk.jsonl rows not saved: %s", len(rows), e)
+        if self._trace_rows:
+            rows, self._trace_rows = self._trace_rows, []
+            try:
+                self.store.append_text(self.walk, "trace.jsonl", "".join(rows))
+            except Exception as e:  # noqa: BLE001
+                self.trace_failed += len(rows)
+                logger.warning("mission recorder: %d trace.jsonl rows not saved: %s", len(rows), e)
+
+    def _end_fields(self) -> dict:
+        try:
+            st = self.runner.status()
+        except Exception:  # noqa: BLE001
+            return {}
+        budget = st.get("budget") or {}
+        return {"outcome": st.get("outcome"), "end_state": st.get("end_state"),
+                "end_reason": st.get("end_reason"), "end_code": st.get("end_code"),
+                "cancelled_by": st.get("cancelled_by"), "found": st.get("found"),
+                "ticks": st.get("ticks"), "step": st.get("step"),
+                "elapsed_s": budget.get("elapsed_s"), "paused_s": budget.get("paused_s"),
+                "time_limit_s": budget.get("time_limit_s"),
+                "cloud_calls": budget.get("cloud_calls"),
+                "holds": st.get("holds"),
+                # 3.91 A: cloud answers that landed after the last decision.
+                "cloud_answers_after_last_step": (
+                    list(getattr(self.runner, "unfiled_cloud_answers", None) or []) or None)}
+
+    def _finish(self) -> None:
+        try:
+            while True:            # anything handed over after the loop's last drain
+                try:
+                    item = self._q.get_nowait()
+                except queue.Empty:
+                    break
+                self._write_one(item)
+            self._snapshot_map(final=True)
+            end = self._end_fields()
+            self._write("row", None, {"kind": "end", **end})
+            self._flush(final=True)
+            finish_walk_meta(
+                self.store, self.walk, source="mission", unfinished=False,
+                steps=self.steps, frames_failed=self.frames_failed,
+                frames_without_rows=self.rows_failed, trace_rows_failed=self.trace_failed,
+                rows_dropped=self.rows_dropped, frames_over_cap=self.over_cap,
+                steps_unrecorded=self.unrecorded, recording_stopped=self.stopped,
+                maps=self.maps, maps_failed=self.maps_failed,
+                maps_skipped=self.maps_skipped, write_errors=self.write_errors,
+                free_mb_at_stop=self.free_mb_at_stop, capture=self._capture,
+                **{k: v for k, v in end.items() if v is not None})
+        except Exception:  # noqa: BLE001
+            logger.exception("mission recorder: finishing %s failed", self.walk)
         finally:
             self.finished.set()

@@ -418,6 +418,14 @@ DEFAULTS = {
     # <intervention_dir>/interventions.jsonl. Local only; never uploaded.
     # `python -m control.intervention_report` reports interventions per hour.
     "intervention_dir": "recordings/interventions",
+    # 3.373.B: every mission and survey recorded like a walk (its frames, a
+    # row per tick, the trace and meta.json) under <mission_record_dir>/<id>/,
+    # on this machine's disk; a mission start may turn it off for itself
+    # (`record: false`). Below mission_record_floor_mb of free disk the
+    # recording stops and the mission goes on. Local only; never in Git.
+    "mission_record": "on",
+    "mission_record_dir": "recordings/missions",
+    "mission_record_floor_mb": 1024.0,
     # Replaying a recorded walk (control/walk_replay.py) is a different
     # question from a live mission's vision call, and it wants a different
     # deadline. A mission is impatient on purpose -- there is a robot
@@ -702,6 +710,11 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_choice_dir"] = os.environ["EXPLORE_CHOICE_DIR"]
     if os.environ.get("INTERVENTION_DIR"):
         merged["intervention_dir"] = os.environ["INTERVENTION_DIR"]
+    # 3.373.B: the same, for mission recording and where it goes.
+    if os.environ.get("MISSION_RECORD", "").strip():
+        merged["mission_record"] = os.environ["MISSION_RECORD"].strip()
+    if os.environ.get("MISSION_RECORD_DIR"):
+        merged["mission_record_dir"] = os.environ["MISSION_RECORD_DIR"]
     # Same idea, for a brain deployment whose robot has no EFS-backed
     # recordings volume mounted (cloudformation/teleop-brain.yaml) --
     # without this, a recorded frame would silently land on the container's
@@ -986,6 +999,24 @@ def load_brain_config(config_path=None) -> dict:
                          f"got {ask_s!r}")
     if not str(merged["explore_choice_dir"] or "").strip():
         raise ValueError("brain.explore_choice_dir must name a directory")
+    # The robot server's `record_switch()` reads the same words: on, off,
+    # true, false, 1, 0 (YAML 1.1 reads a bare on/off as a boolean).
+    raw = merged["mission_record"]
+    word = raw if isinstance(raw, bool) else str(raw).strip().lower()
+    if word in (True, "on", "true", "1"):
+        merged["mission_record"] = "on"
+    elif word in (False, "off", "false", "0"):
+        merged["mission_record"] = "off"
+    if merged["mission_record"] not in ("on", "off"):
+        raise ValueError("brain.mission_record must be 'on' or 'off'; "
+                         f"got {merged['mission_record']!r}")
+    if not str(merged["mission_record_dir"] or "").strip():
+        raise ValueError("brain.mission_record_dir must name a directory")
+    floor = merged["mission_record_floor_mb"]
+    if (isinstance(floor, bool) or not isinstance(floor, (int, float))
+            or not math.isfinite(floor) or floor < 0):
+        raise ValueError("brain.mission_record_floor_mb must be a number of MB >= 0; "
+                         f"got {floor!r}")
     if merged["explore_goal_policy"] not in ("rule", "learned", "network", "rooms"):
         raise ValueError("brain.explore_goal_policy must be 'rule', 'learned', 'network' or "
                          f"'rooms'; got {merged['explore_goal_policy']!r}")

@@ -679,6 +679,15 @@ brain:
   # a D-pad takeover) and what it was doing then. Local only, never uploaded;
   # `python -m control.intervention_report` reports interventions per hour.
   intervention_dir: recordings/interventions
+  # 3.373.B -- every mission and survey recorded like a walk (frames, a row
+  # per tick, trace.jsonl, meta.json) under <mission_record_dir>/<mission id>/
+  # on this machine's disk: on | off. A mission start may turn it off for
+  # itself (record: false). Below mission_record_floor_mb of free disk the
+  # recording stops, never the mission. Local only; never in Git (frames
+  # show the house).
+  mission_record: "on"
+  mission_record_dir: recordings/missions
+  mission_record_floor_mb: 1024
 
   # Replaying a recorded walk, which is NOT a mission and wants a longer
   # deadline: nothing is driving, and replay is the burstiest caller here

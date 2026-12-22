@@ -407,10 +407,12 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
     3.99: the same for every mission's intervention line. 3.163.B: and the
     schedules, so a developer's own schedules never drive a test's brain.
     3.243: and the robot server's stairs files (a test's own stairs use a
-    directory of their own)."""
+    directory of their own). 3.373.B: and every mission's record (on by
+    default), frames and all."""
     saved = {k: os.environ.get(k) for k in ("INVENTORY_DIR", "INVENTORY_BUCKET",
                                             "INTERVENTION_DIR", "SCHEDULE_DIR",
-                                            "ROBOT_STAIRS_DIR")}
+                                            "ROBOT_STAIRS_DIR", "MISSION_RECORD_DIR")}
+    os.environ["MISSION_RECORD_DIR"] = str(tmp_path_factory.mktemp("missions"))
     os.environ["ROBOT_STAIRS_DIR"] = str(tmp_path_factory.mktemp("stairs"))
     os.environ["INVENTORY_DIR"] = str(tmp_path_factory.mktemp("inventory"))
     os.environ["INTERVENTION_DIR"] = str(tmp_path_factory.mktemp("interventions"))

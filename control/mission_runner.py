@@ -1729,6 +1729,13 @@ class MissionRunner:
         self._last_decided = None          # (boot_id, seq) of the newest decision
         # 3.91 A: cloud answers taken at the end that no decision carried.
         self.unfiled_cloud_answers: list = []
+        # 3.373.B: the mission's recorder (control/stream_recorder.py's
+        # MissionRecorder), set by the brain before start; None records nothing.
+        self.record_sink = None
+        # Explore events already recorded, by identity; the list keeps them
+        # alive, so an id is never reused while it is here (review: the
+        # agent trims its own list, which lost the last-recorded marker).
+        self._record_events: list = []
         self._log: list = []
         self._camera_centred = False
 
@@ -2157,6 +2164,7 @@ class MissionRunner:
             # The decision first, then the seq that says it exists (review:
             # a recorder reading between the two filed it as unperceived).
             self._note_decision(result)
+            self._record_step(result)
             self._file_reading(result)
             self._db_note_step(result)
             self._last_frame_seq = (
@@ -2939,6 +2947,49 @@ class MissionRunner:
             record("cloud", answers)
         return answers
 
+    # Scene keys a step row leaves out: the frame's own pixels, and what the
+    # row carries under its own name.
+    _RECORD_SCENE_SKIP = frozenset({"image_base64", "_perception", "_tier", "_arrival"})
+
+    def _record_step(self, result) -> None:
+        """3.373.B: this decided step, with the frame it used, to the
+        mission's recorder. Built from what the tick already holds: no
+        robot call. Never raises."""
+        sink = getattr(self, "record_sink", None)
+        if sink is None:
+            return
+        try:
+            frame = result.frame if isinstance(result.frame, dict) else None
+            scene = result.scene if isinstance(result.scene, dict) else {}
+            perception = scene.get("_perception")
+            detail = result.detail
+            if not isinstance(detail, (dict, list, int, float, bool, type(None))):
+                detail = str(detail)[:2000]
+            row = {"kind": "step", "tick": self._ticks, "step": result.step,
+                   "policy": self.policy, "action": result.action,
+                   "executed": result.executed, "detail": detail,
+                   "reasoning": self._last_reasoning,
+                   "target_visible": ((perception or {}).get("status") == "detected"
+                                      if perception else None),
+                   "perception": perception, "tier": scene.get("_tier"),
+                   "arrival": scene.get("_arrival"),
+                   "scene": {k: v for k, v in scene.items()
+                             if k not in self._RECORD_SCENE_SKIP},
+                   "captured_at": (frame or {}).get("captured_at"),
+                   "pan_deg": (frame or {}).get("pan_deg"),
+                   "tilt_deg": (frame or {}).get("tilt_deg"),
+                   "frame_meta": (frame or {}).get("metadata")}
+            sink.note_step(frame, row)
+            events = getattr(self.agent, "events", None) if self.explores else None
+            if events:
+                seen = {id(ev) for ev in getattr(self, "_record_events", ())}
+                for ev in events:
+                    if id(ev) not in seen:
+                        sink.note("explore", event=ev)
+                self._record_events = list(events)
+        except Exception:  # noqa: BLE001 -- a record must not end a mission
+            logger.debug("step not recorded", exc_info=True)
+
     def _file_reading(self, result) -> None:
         """3.275: keep what this step's frame read, for `GET /mission/reading`.
         Never raises: a readout must not end a mission."""
@@ -2975,7 +3026,12 @@ class MissionRunner:
             # grows for a record nobody files (review round 3). Once a
             # numbered frame was decided, they wait for the next (round 4).
             if self._last_decided is None:
-                self._take_cloud_answers()
+                answers = self._take_cloud_answers()
+                # 3.373.B: the mission's record files them as `cloud` rows.
+                sink = getattr(self, "record_sink", None)
+                if sink is not None:
+                    for answer in answers or ():
+                        sink.note("cloud", answer=answer)
             return
         boot = meta.get("boot_id")
         perception = self._perception or {}
@@ -2997,6 +3053,12 @@ class MissionRunner:
             earlier = self._decisions.get((boot, seq))
         answers = (earlier.get("cloud_answers") if earlier is not None
                    else self._take_cloud_answers())
+        sink = getattr(self, "record_sink", None)
+        if sink is not None and earlier is None:
+            # 3.373.B: the mission's record files them too (review: a numbered
+            # frame's answers reached only the walk recorder's rows).
+            for answer in answers or ():
+                sink.note("cloud", answer=answer)
         with self._decisions_lock:
             if answers:
                 decision["cloud_answers"] = answers

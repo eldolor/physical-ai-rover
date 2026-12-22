@@ -133,11 +133,11 @@ from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MI
                                NOT_DOCKED, PERSON_HOLDING, PERSON_STOP_LATCHED, ROBOT_UNREACHABLE,
                                ROS_NOT_READY, START_REFUSED, Scheduler, ScheduleStore, SkipStart,
                                TICK_S, validate as validate_schedules)
-from control.stream_recorder import StreamRecorder
+from control.stream_recorder import MissionRecorder, StreamRecorder, record_name
 from control.walk_store import METRICS_PREFIX
 from control.remote_navigator import RemoteNavigator
 from control.remote_world import RemoteWorld
-from control.walk_store import walk_store_from_config
+from control.walk_store import LocalWalkStore, walk_store_from_config
 from robot.identity import (
     configure_logging, current_mission_id, git_revision, log_identity, mission_headers,
     set_mission_id,
@@ -356,6 +356,9 @@ class MissionStartRequest(BaseModel):
     # twin's "Record this walk" under Drive via brain). The brain drains the
     # teleop body's frames itself, so the phone uploads each frame once.
     record_walk: Optional[str] = None
+    # 3.373.B: `false` keeps this mission out of the mission record
+    # (brain.mission_record); omitted follows the config.
+    record: Optional[bool] = None
     # 3.176: a find's room hint, {"type": <vocabulary type>} or {"name": <a
     # room named on the saved map>} (brain/request.py `check_hint`). It orders
     # explore's goals by the room policy's prior; it never ends a mission by itself,
@@ -608,6 +611,70 @@ def _frames_reader(robot):
         raise ValueError("record_walk records a teleop body's frame stream "
                          "(mode: teleop); this robot keeps no frames.")
     return fetch, latest
+
+
+# 3.373.B: config keys whose value meta.json never holds.
+_SECRET_KEY = ("secret", "password", "token", "api_key", "credential")
+
+
+def _record_config(config: dict) -> dict:
+    """The brain config as loaded, for a record's meta.json, without any
+    secret's value."""
+    return {k: ("(set)" if v and any(w in k.lower() for w in _SECRET_KEY) else v)
+            for k, v in config.items()}
+
+
+_DIRTY: dict = {}
+
+
+def _git_dirty() -> Optional[bool]:
+    """Whether this checkout has changes not committed; None when git cannot
+    say. Read once a process (review: never seconds on every start), as the
+    revision is."""
+    if "v" not in _DIRTY:
+        _DIRTY["v"] = _read_git_dirty()
+    return _DIRTY["v"]
+
+
+def _read_git_dirty() -> Optional[bool]:
+    import subprocess
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                             cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             capture_output=True, text=True, timeout=3)
+    except Exception:  # noqa: BLE001 -- a description, never a refusal
+        return None
+    return bool(out.stdout.strip()) if out.returncode == 0 else None
+
+
+def _record_meta(req, runner, config: dict, robot) -> dict:
+    """3.373.A's meta.json fields known at a mission's start: what it is,
+    the body, the build and the full config. Robot reads are descriptions:
+    a failure leaves its field out, never refuses the start."""
+    from robot.identity import identity
+    try:
+        health = robot.get_health()
+    except Exception as e:  # noqa: BLE001
+        health = {"unreadable": str(e)[:200]}
+    mode = health.get("mode") if isinstance(health, dict) else None
+    sim_map = health.get("sim_map") if isinstance(health, dict) else None
+    # An in-process body (a harness, the suite) has no /health: its world says.
+    sim_map = sim_map or getattr(getattr(robot, "world", None), "map_name", None)
+    body = (f"sim:{sim_map}" if sim_map else mode) or f"in-process:{type(robot).__name__}"
+    return {"kind": "survey" if req.job == "survey" else "find",
+            "mission_id": current_mission_id(), "report_id": getattr(runner, "report_id", None),
+            "job": req.job, "target_object": req.target_object,
+            "target_room": req.target_room, "request": req.request,
+            "policy": req.policy, "model_id": req.model_id,
+            "frame_vote": req.frame_vote, "fault": req.fault,
+            "time_limit_s": getattr(runner, "mission_time_limit_s", None),
+            "body": body, "identity": {**identity("brain"), "dirty": _git_dirty()},
+            "brain_config": _record_config(config),
+            "robot_health_at_start": health}
+
+
+def _ensure_dir(path: str) -> None:
+    os.makedirs(path, exist_ok=True)
 
 
 def _floor_camera_for(config: dict):
@@ -1543,6 +1610,7 @@ def create_app(
         "robot": None, "world": None, "runner": None, "task": None, "building": None,
         "naming": None,     # Y18 (3.309): the ID of the mission being built
         "recorder": None,   # 3.90 E: the stream recorder of the last record_walk mission
+        "mission_recorder": None,   # 3.373.B: the last mission's record
         "fault": drills.NONE, "tick_timeout_s": config["tick_timeout_s"],
         # 3.53: the late confirmation of the last mission, if one is waiting,
         # and a generation bumped by every start and stop, so a mission loop
@@ -1747,6 +1815,13 @@ def create_app(
                 runner.loop_cancelled = True
             runner.stop("mission loop cancelled")
             raise
+        finally:
+            # 3.373.B: the loop's last tick has returned (or was abandoned as
+            # hung), so the record may finish: a step a tick in flight notes
+            # after a Stop is not lost to an early finish (review).
+            rec = state.get("mission_recorder")
+            if rec is not None and rec.runner is runner:
+                rec.stop()
 
     async def close_opened(mission_id: Optional[int]) -> None:
         """3.163.B: a schedule's start that failed after it opened its mission
@@ -1759,6 +1834,64 @@ def create_app(
             await asyncio.to_thread(close, mission_id)
         except Exception as e:  # noqa: BLE001 -- a report only
             logger.warning("could not close a scheduled start's mission: %s", e)
+
+    async def _open_mission_record(req, runner) -> Optional[MissionRecorder]:
+        """3.373.B: this mission's record, on by default. Off by the config,
+        by the start (`record: false`), or under a teleop walk recording
+        (`record_walk` files the frames already). A record that cannot open
+        is no refusal: the mission runs unrecorded, and its status says why."""
+        if config["mission_record"] != "on":
+            runner.record_off = "brain.mission_record is off"
+        elif req.record is False:
+            runner.record_off = "turned off for this mission"
+        elif req.record_walk is not None:
+            runner.record_off = "recorded as the walk " + req.record_walk
+        else:
+            runner.record_off = None
+        if runner.record_off is not None:
+            return None
+        # Absolute, and logged in meta.json: the robot server writes its rows
+        # only where this is, so a cwd differing between the two is visible.
+        root = os.path.abspath(config["mission_record_dir"])
+        # The mission id every hop carries (`x-mission-id`, cleaned): the
+        # robot server finds the record by it for its own files.
+        name = record_name(current_mission_id() or getattr(runner, "report_id", None))
+        recorder = None
+        try:
+            meta = await asyncio.to_thread(_record_meta, req, runner, config, robot())
+            recorder = MissionRecorder(LocalWalkStore(root), name, runner, meta=meta,
+                                       floor_mb=config["mission_record_floor_mb"], root=root,
+                                       map_fn=_record_map,
+                                       # The loop's end stops it; this is the
+                                       # fallback for a loop that never says.
+                                       grace_s=float(state["tick_timeout_s"]) + 1.0)
+            await asyncio.to_thread(_ensure_dir, root)
+            await asyncio.to_thread(recorder.open)
+        except asyncio.CancelledError:
+            # The start was cancelled mid-open: what was written says so (review).
+            if recorder is not None:
+                recorder.abandon("the start was cancelled")
+            raise
+        except Exception as e:  # noqa: BLE001 -- never refuses the start
+            logger.warning("mission record not opened: %s", e)
+            runner.record_off = f"could not open: {e}"
+            if recorder is not None:
+                recorder.abandon(f"could not open: {e}")
+            return None
+        runner.record_sink = recorder
+        return recorder
+
+    def _record_map() -> dict:
+        """3.373.A: the world map and the pose, for a record's snapshot."""
+        w = world()
+        return {"map": w.get_map(), "pose": w.get_pose()}
+
+    def _record_status(runner) -> Optional[dict]:
+        rec = state["mission_recorder"]
+        if rec is not None and rec.runner is runner:
+            return {**rec.status(), "dir": os.path.join(config["mission_record_dir"], rec.walk)}
+        off = getattr(runner, "record_off", None)
+        return {"off": off} if off else None
 
     async def put_back(lifted: Optional[str]) -> None:
         """3.76 K2: a start refused after `resume_autonomy()` began no
@@ -1952,12 +2085,22 @@ def create_app(
             runner.nogo_sink = functools.partial(_nogo_sink, runner)
             if getattr(runner, "explore_held_keep", "off") == "on":
                 runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
+            if state["mission_recorder"] is not None:
+                state["mission_recorder"].stop()   # finishes once its runner has stopped
+            state["mission_recorder"] = await _open_mission_record(req, runner)
             runner.start()
+            if state["mission_recorder"] is not None:
+                state["mission_recorder"].start()
             state["fault"] = req.fault or drills.NONE
             state["runner"] = runner
         except BaseException:
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
+            rec = state.get("mission_recorder")
+            if rec is not None and rec.runner is runner:
+                # 3.373.B: its record says the start failed, never a kill.
+                await asyncio.to_thread(rec.abandon, "the start failed")
+                state["mission_recorder"] = None
             raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)
@@ -2907,7 +3050,9 @@ def create_app(
                 # 3.90 E: this mission's own recording of the frame stream
                 # (never an earlier mission's, review).
                 "recording": (recorder.status()
-                              if recorder is not None and recorder.runner is runner else None)}
+                              if recorder is not None and recorder.runner is runner else None),
+                # 3.373.B: this mission's record, or why there is none.
+                "record": _record_status(runner)}
 
     async def _proxy_recording(route: str, req: BaseModel) -> dict:
         # The routes this forwards touch no robot/runner state at all --
