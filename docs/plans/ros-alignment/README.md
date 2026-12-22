@@ -402,6 +402,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.398](3.398-one-connect.md) | One address, one access code, one Connect |
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 | [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 <!-- /sections -->
 
 ## By category
@@ -735,6 +736,7 @@ board --category <name>` lists one category's open steps.
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 
 ### `twin`: the twin and the consoles
 
