@@ -1,12 +1,12 @@
 ---
 scope: ros-alignment
 kind: cloud
-session: session_01JbXvZr1Pgyu2fGVnN9Lq6z (lineage 0 of 8, started by the user; took over from session_01JbXvZtjjwEYmb5yi8tpods, 2026-12-21)
+session: session_01JbXvZrDxEiSWEPnCmP8ywk (lineage 1 of 8; took over from session_01JbXvZr1Pgyu2fGVnN9Lq6z, 2026-12-22 ~05:58 UTC)
 handoff: HANDOFF-2026-12-22-ros-alignment-orchestrator.md
 slots: 1 (the user, 2026-12-21: "You have my approval to proceed with anything that you recommend. Reach out to me when it's about spending money."; no seven_day reading, so half the count at most; no other cloud step is claimable)
-running: 3.397 moves to a fresh worker (the first worker's container kept a 1 ms timing test over its bar); branch head on backup/3.397-rebased-3. 3.404 on dev bd6cdc084
+running: session_01JbXvZqz83GAuaKnbA6mNod (3.397, started 2026-12-22 05:58 UTC from backup/3.397-rebased-3 at 97244cce4). 3.404 on dev bd6cdc084
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-22 06:00
+updated: 2026-12-22 06:00 (session_01JbXvZrDxEiSWEPnCmP8ywk)
 ---
 
 # ros-alignment
