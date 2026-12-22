@@ -208,6 +208,7 @@ def test_part_1_as_recorded():
                      "4_outline": True, "6_nav2_stand_in": False}
     assert rec["5_not_vetted"] == 0 and rec["1_starts_in_a_bin_some_recorded_scan_missed"] == 0
     assert rec["6_starts_by_the_brains_verbs"] == 28
+    assert rec["4_control_touch_with_the_outline_as_it_is"] == 50
     assert rec["4_touch_with_the_outline_1cm_smaller"] == 15
     left = rec["4_added_afterwards_starts_and_runs_left"]
     assert left["today"]["cad_plan_view"] == [30, 12]
