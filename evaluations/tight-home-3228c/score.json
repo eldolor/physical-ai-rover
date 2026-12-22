@@ -1,0 +1,847 @@
+{
+ "verdict": {
+  "valid": 10,
+  "docked": 8,
+  "share": 0.8,
+  "bar": "B1: docked from the nook in >= 80 % of 10",
+  "met": true
+ },
+ "rows": [
+  {
+   "nook": 0,
+   "cell": [
+    21,
+    6
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.020 m, 0.4 deg from the dock",
+   "escapes": 1,
+   "metres": 5.19,
+   "trip_s": 76.0,
+   "reversals": 3,
+   "end_err_m": 0.018,
+   "start_to_house_dock_m": 0.023,
+   "load_before": [
+    3.15,
+    2.8,
+    2.62
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.057,
+   "window_s": 76.0,
+   "mission": "20261221T235528.046526Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 3,
+   "server_reverse_refused": {
+    "retrace": 1,
+    "stopped through ROS": 1
+   },
+   "retrace_passes": 2,
+   "retrace_m": 0.219,
+   "nav2": {
+    "wheels_unreachable": 27,
+    "collision_ahead": 12,
+    "controller_patience": 1,
+    "follow_path_aborted": 1,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": []
+  },
+  {
+   "nook": 1,
+   "cell": [
+    14,
+    6
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 1.476,
+   "start_to_house_dock_m": 0.018,
+   "load_before": [
+    6.61,
+    4.5,
+    3.08
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 1.875
+  },
+  {
+   "nook": 2,
+   "cell": [
+    2,
+    6
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.007 m, 0.1 deg from the dock",
+   "escapes": 1,
+   "metres": 1.29,
+   "trip_s": 42.8,
+   "reversals": 3,
+   "end_err_m": 0.01,
+   "start_to_house_dock_m": 0.026,
+   "load_before": [
+    2.92,
+    3.24,
+    3.31
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.059,
+   "window_s": 42.8,
+   "mission": "20261222T001902.344207Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 3,
+   "server_reverse_refused": {
+    "retrace": 1
+   },
+   "retrace_passes": 2,
+   "retrace_m": 0.255,
+   "nav2": {
+    "wheels_unreachable": 1,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": []
+  },
+  {
+   "nook": 3,
+   "cell": [
+    12,
+    10
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 5.273,
+   "start_to_house_dock_m": 0.023,
+   "load_before": [
+    3.0,
+    3.16,
+    3.2
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 3.15
+  },
+  {
+   "nook": 4,
+   "cell": [
+    17,
+    4
+   ],
+   "dir": [
+    -1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 1.438,
+   "start_to_house_dock_m": 0.017,
+   "load_before": [
+    1.86,
+    2.34,
+    2.79
+   ],
+   "map_survey": {
+    "outcome": "exhausted",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 4.742
+  },
+  {
+   "nook": 5,
+   "cell": [
+    20,
+    4
+   ],
+   "dir": [
+    -1,
+    0
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "failed",
+   "reason": "no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 3.3 s (scan_footprint))",
+   "escapes": 0,
+   "metres": 0.14,
+   "trip_s": 35.3,
+   "reversals": 3,
+   "end_err_m": 4.414,
+   "start_to_house_dock_m": 0.016,
+   "load_before": [
+    2.48,
+    2.37,
+    2.64
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.072,
+   "window_s": 35.3,
+   "mission": "20261222T003918.463816Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 6,
+   "server_reverse_refused": {
+    "retrace": 2
+   },
+   "retrace_passes": 1,
+   "retrace_m": 0.017,
+   "nav2": {
+    "plan_failed": 6,
+    "spin": 1,
+    "spin_failed": 1,
+    "backup": 1,
+    "collision_ahead": 8,
+    "controller_patience": 1,
+    "follow_path_aborted": 1
+   },
+   "plan_failed_from": [
+    "4.28, -0.01"
+   ]
+  },
+  {
+   "nook": 6,
+   "cell": [
+    10,
+    3
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.023 m, 0.0 deg from the dock",
+   "escapes": 0,
+   "metres": 1.8,
+   "trip_s": 57.0,
+   "reversals": 1,
+   "end_err_m": 0.02,
+   "start_to_house_dock_m": 0.019,
+   "load_before": [
+    3.85,
+    2.66,
+    2.5
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.069,
+   "window_s": 57.0,
+   "mission": "20261222T031018.020935Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 1,
+   "server_reverse_refused": {},
+   "retrace_passes": 1,
+   "retrace_m": 0.299,
+   "nav2": {
+    "collision_ahead": 2,
+    "plan_failed": 4,
+    "spin": 1,
+    "wheels_unreachable": 4,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": [
+    "1.13, 0.30"
+   ]
+  },
+  {
+   "nook": 7,
+   "cell": [
+    21,
+    5
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.020 m, 0.3 deg from the dock",
+   "escapes": 1,
+   "metres": 5.24,
+   "trip_s": 77.1,
+   "reversals": 3,
+   "end_err_m": 0.019,
+   "start_to_house_dock_m": 0.014,
+   "load_before": [
+    3.37,
+    2.82,
+    2.68
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.058,
+   "window_s": 77.1,
+   "mission": "20261222T005231.065998Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 3,
+   "server_reverse_refused": {
+    "stopped through ROS": 1
+   },
+   "retrace_passes": 2,
+   "retrace_m": 0.24,
+   "nav2": {
+    "wheels_unreachable": 20,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": []
+  },
+  {
+   "nook": 8,
+   "cell": [
+    20,
+    5
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "failed",
+   "reason": "error: POST /action failed: timed out",
+   "escapes": 1,
+   "metres": 0.0,
+   "trip_s": 23.4,
+   "reversals": 2,
+   "end_err_m": 4.179,
+   "start_to_house_dock_m": 0.019,
+   "load_before": [
+    2.52,
+    2.78,
+    3.79
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.058,
+   "window_s": 23.4,
+   "mission": "20261222T012934.145234Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 3,
+   "server_reverse_refused": {},
+   "retrace_passes": 3,
+   "retrace_m": 0.311,
+   "nav2": {
+    "wheels_unreachable": 20
+   },
+   "plan_failed_from": []
+  },
+  {
+   "nook": 9,
+   "cell": [
+    21,
+    4
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.027 m, 0.1 deg from the dock",
+   "escapes": 1,
+   "metres": 5.39,
+   "trip_s": 75.4,
+   "reversals": 3,
+   "end_err_m": 0.026,
+   "start_to_house_dock_m": 0.016,
+   "load_before": [
+    0.74,
+    1.58,
+    2.91
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.059,
+   "window_s": 75.4,
+   "mission": "20261222T013629.541355Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 3,
+   "server_reverse_refused": {
+    "retrace": 1
+   },
+   "retrace_passes": 2,
+   "retrace_m": 0.226,
+   "nav2": {
+    "collision_ahead": 6,
+    "wheels_unreachable": 17,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": []
+  },
+  {
+   "nook": 10,
+   "cell": [
+    21,
+    2
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 4.507,
+   "start_to_house_dock_m": 0.022,
+   "load_before": [
+    2.38,
+    2.07,
+    2.02
+   ],
+   "map_survey": {
+    "outcome": "exhausted",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.47
+  },
+  {
+   "nook": 11,
+   "cell": [
+    7,
+    10
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 2.483,
+   "start_to_house_dock_m": 0.018,
+   "load_before": [
+    2.99,
+    2.71,
+    2.76
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.881
+  },
+  {
+   "nook": 12,
+   "cell": [
+    13,
+    4
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 1.399,
+   "start_to_house_dock_m": 0.013,
+   "load_before": [
+    2.62,
+    2.35,
+    2.53
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.77
+  },
+  {
+   "nook": 13,
+   "cell": [
+    19,
+    3
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.022 m, 0.1 deg from the dock",
+   "escapes": 0,
+   "metres": 4.87,
+   "trip_s": 80.1,
+   "reversals": 1,
+   "end_err_m": 0.023,
+   "start_to_house_dock_m": 0.015,
+   "load_before": [
+    0.98,
+    1.92,
+    2.03
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.07,
+   "window_s": 80.1,
+   "mission": "20261222T032413.633911Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 1,
+   "server_reverse_refused": {},
+   "retrace_passes": 1,
+   "retrace_m": 0.298,
+   "nav2": {
+    "collision_ahead": 6,
+    "plan_failed": 6,
+    "spin": 1,
+    "spin_failed": 1,
+    "backup": 1,
+    "wheels_unreachable": 12,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": [
+    "3.91, 0.20"
+   ]
+  },
+  {
+   "nook": 14,
+   "cell": [
+    14,
+    7
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 1.54,
+   "start_to_house_dock_m": 0.016,
+   "load_before": [
+    2.68,
+    2.37,
+    2.44
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 1.446
+  },
+  {
+   "nook": 15,
+   "cell": [
+    10,
+    11
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 4.339,
+   "start_to_house_dock_m": 0.016,
+   "load_before": [
+    1.58,
+    1.89,
+    1.99
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 2.842
+  },
+  {
+   "nook": 16,
+   "cell": [
+    13,
+    11
+   ],
+   "dir": [
+    -1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 3.313,
+   "start_to_house_dock_m": 0.02,
+   "load_before": [
+    1.02,
+    1.9,
+    2.04
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.465
+  },
+  {
+   "nook": 17,
+   "cell": [
+    12,
+    9
+   ],
+   "dir": [
+    0,
+    -1
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 2.526,
+   "start_to_house_dock_m": 0.023,
+   "load_before": [
+    2.15,
+    2.19,
+    2.12
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.248
+  },
+  {
+   "nook": 18,
+   "cell": [
+    14,
+    9
+   ],
+   "dir": [
+    0,
+    1
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.022 m, 0.1 deg from the dock",
+   "escapes": 0,
+   "metres": 3.95,
+   "trip_s": 67.0,
+   "reversals": 1,
+   "end_err_m": 0.02,
+   "start_to_house_dock_m": 0.027,
+   "load_before": [
+    2.44,
+    2.05,
+    2.06
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.077,
+   "window_s": 67.0,
+   "mission": "20261222T035357.188129Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 1,
+   "server_reverse_refused": {},
+   "retrace_passes": 1,
+   "retrace_m": 0.299,
+   "nav2": {
+    "plan_failed": 4,
+    "spin": 1,
+    "wheels_unreachable": 5,
+    "goal_succeeded": 2
+   },
+   "plan_failed_from": [
+    "2.40, -1.42"
+   ]
+  },
+  {
+   "nook": 19,
+   "cell": [
+    5,
+    11
+   ],
+   "dir": [
+    1,
+    0
+   ],
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "drive_in": null,
+   "outcome": null,
+   "reason": null,
+   "escapes": null,
+   "metres": null,
+   "trip_s": null,
+   "reversals": null,
+   "end_err_m": 4.29,
+   "start_to_house_dock_m": 0.018,
+   "load_before": [
+    1.88,
+    2.21,
+    2.13
+   ],
+   "map_survey": {
+    "outcome": "out_of_budget",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 4.171
+  },
+  {
+   "nook": 20,
+   "cell": [
+    10,
+    10
+   ],
+   "dir": [
+    -1,
+    0
+   ],
+   "valid": true,
+   "invalid_why": null,
+   "drive_in": "b",
+   "outcome": "docked",
+   "reason": "0.022 m, 0.2 deg from the dock",
+   "escapes": 0,
+   "metres": 4.8,
+   "trip_s": 81.6,
+   "reversals": 1,
+   "end_err_m": 0.02,
+   "start_to_house_dock_m": 0.016,
+   "load_before": [
+    1.84,
+    2.24,
+    2.22
+   ],
+   "map_survey": {
+    "outcome": "exhausted",
+    "return": "docked"
+   },
+   "let_go_from_nook_centre_m": 0.071,
+   "window_s": 81.6,
+   "mission": "20261222T040808.215630Z-survey",
+   "brain_reverse_refused": {},
+   "brain_passed_astern_occluded": 1,
+   "server_reverse_refused": {},
+   "retrace_passes": 1,
+   "retrace_m": 0.299,
+   "nav2": {
+    "collision_ahead": 5,
+    "plan_failed": 4,
+    "spin": 1,
+    "spin_failed": 1,
+    "follow_path_aborted": 1,
+    "goal_succeeded": 2,
+    "wheels_unreachable": 1
+   },
+   "plan_failed_from": [
+    "1.28, -1.80"
+   ]
+  }
+ ]
+}
