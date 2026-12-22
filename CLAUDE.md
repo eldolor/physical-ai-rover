@@ -265,6 +265,7 @@ merges adds the section's line there, not here.
     refused, stop and report. Every brief and subagent starts with it; the
     hooks refuse unclaimed commits, edits and pushes. `release` when done.
     `PICAR_CLAIM_BYPASS=1` is the user's alone. `PARALLEL-SESSIONS.md` rule 12.
+    Inside another's claim: ask the user; on their yes in chat, run `allow` for that step yourself (3.406).
   * `overlap` before editing a shared file.
   * `ready` (rebase check + full suite) before pushing to `dev`; a
     pre-push hook enforces it. Since 3.121 the fast tier runs on
