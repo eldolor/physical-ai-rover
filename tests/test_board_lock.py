@@ -564,6 +564,15 @@ def test_3403_board_killed_waiter_leaves_the_queue(env, tmp_path):
     assert log.read_text().split() == ["N"]
 
 
+def test_3403_board_job_with_no_priority_is_refused_with_the_guide(env):
+    """The user, 2026-12-22: no default on the board either."""
+    e = {k: v for k, v in env.items() if k != "PICAR_LOCK_PRIORITY"}
+    for verb in ("run", "hold"):
+        r = tool(e, verb, "--why", "x", *(["--", "true"] if verb == "run" else []))
+        assert r.returncode == 2 and "no priority given" in r.stderr, r.stderr
+    assert lock_free(env)
+
+
 def test_3403_board_status_lists_the_queue(env, tmp_path):
     """Criterion 5."""
     a = start_run(env, "--why", "holder")

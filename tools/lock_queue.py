@@ -26,7 +26,10 @@ Nothing is pre-empted: a holder keeps the lock until it ends.
 Standard library only, with no imports from the repo: board_lock.py sends
 this file's source to the board and runs it there.
 
-PICAR_LOCK_PRIORITY names a level for a whole command tree;
+There is no default level (the user, 2026-12-22): whoever asks for a lock
+names one, with --priority or PICAR_LOCK_PRIORITY (a whole command tree).
+Code that takes a lock itself (`ready`, the push gate, the nightly, live
+runs) names its own level, and PICAR_LOCK_PRIORITY overrides it.
 PICAR_LOCK_AGE_S changes the aging step (tests).
 """
 
@@ -57,10 +60,25 @@ def age_s() -> float:
         return DEFAULT_AGE_S
 
 
-def level_of(priority, default: str = "normal") -> str:
-    """`priority`, else PICAR_LOCK_PRIORITY, else `default`; ValueError
-    for a name that is not a level."""
+# What a refusal prints: how to pick a level.
+GUIDE = ("Pick one: high = the user is waiting on it now, or it must go ahead "
+         "of everything queued; normal = ordinary work (tests, ready, "
+         "evaluations, a planned live run or bench); low = long background "
+         "work that can wait (training, sweeps, soaks, builds).")
+
+
+class NoPriority(ValueError):
+    """Nobody named a level."""
+
+
+def level_of(priority, default=None) -> str:
+    """`priority`, else PICAR_LOCK_PRIORITY, else `default` (a code
+    caller's own level). NoPriority when none is given, ValueError for a
+    name that is not a level."""
     name = priority or os.environ.get(PRIORITY_ENV) or default
+    if not name:
+        raise NoPriority(f"no priority given: pass --priority high|normal|low or set "
+                         f"{PRIORITY_ENV}. {GUIDE}")
     if name not in LEVELS:
         raise ValueError(f"priority must be one of {', '.join(LEVELS)}, not {name!r}")
     return name

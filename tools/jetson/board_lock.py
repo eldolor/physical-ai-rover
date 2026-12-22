@@ -24,7 +24,7 @@ as long as it runs, so a bench outliving its session still keeps the board.
 
 3.403: waiters are served by priority (`tools/lock_queue.py`, sent to the
 board with the holder): `--priority high|normal|low` on `run` and `hold`,
-default normal, or PICAR_LOCK_PRIORITY. Same level: first come, first
+or PICAR_LOCK_PRIORITY; there is no default (the user, 2026-12-22). Same level: first come, first
 served; a waiter moves up one level for each minute it waits. Each waiter
 keeps a ticket in `~/.picar-board.queue` on the board, and only the head of
 the queue tries the lock. A hold taken by hand ignores the queue. `status`
@@ -67,11 +67,14 @@ SSH = ("ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 "
 # A probe (`status`, the bench check) takes the lock for microseconds: an
 # acquirer retries this long before it calls the board busy.
 GRACE_S = 1.5
-LEVELS = ("high", "normal", "low")
-# 3.403: the queue's code, run on the board ahead of HOLDER and STATUS.
+# 3.403: the queue's code, run on the board ahead of HOLDER and STATUS, and
+# its levels and guide read here from the same source.
 with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        "lock_queue.py")) as _f:
     QUEUE_SRC = _f.read()
+_q = {}
+exec(compile(QUEUE_SRC, "lock_queue.py", "exec"), _q)
+LEVELS, GUIDE = _q["LEVELS"], _q["GUIDE"]
 
 # Runs on the board (python3 -c), after QUEUE_SRC. argv: lock, owner, base
 # line, token, wait_s, max_s, silence_s, level, age_s (3.403). The line's `until` is written here, on the board's clock,
@@ -601,7 +604,8 @@ def main(argv=None):
         s.add_argument("--wait", type=float, default=0.0, help="seconds to wait for a busy board")
         s.add_argument("--max", type=float, default=4 * 3600.0, help="the hold ends by itself after this")
         s.add_argument("--priority", choices=LEVELS, default=None,
-                       help="place in the queue (3.403); default normal, or PICAR_LOCK_PRIORITY")
+                       help="place in the queue (3.403), required unless PICAR_LOCK_PRIORITY is set. "
+                            + GUIDE)
         if name == "run":
             s.add_argument("cmd", nargs=argparse.REMAINDER)
         if name == "_keep":
@@ -610,7 +614,10 @@ def main(argv=None):
     sub.add_parser("env")
     a = p.parse_args(argv)
     if hasattr(a, "priority") and a.priority is None:
-        a.priority = os.environ.get("PICAR_LOCK_PRIORITY") or "normal"
+        a.priority = os.environ.get("PICAR_LOCK_PRIORITY")
+        if not a.priority:
+            p.error("no priority given: pass --priority high|normal|low or set "
+                    "PICAR_LOCK_PRIORITY. " + GUIDE)
         if a.priority not in LEVELS:
             p.error(f"PICAR_LOCK_PRIORITY must be one of {', '.join(LEVELS)}, not {a.priority!r}")
     if a.verb == "run" and a.cmd[:1] == ["--"]:

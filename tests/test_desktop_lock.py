@@ -886,15 +886,70 @@ def test_3403_the_order_never_flips_as_tickets_age():
 
 def test_3403_a_hold_passes_its_level_to_the_command(box):
     """Bug pass: a board lock taken under a high desktop hold waits at high."""
-    r = subprocess.run([sys.executable, TOOL, "exclusive", "--", sys.executable, "-c",
+    r = subprocess.run([sys.executable, TOOL, "exclusive", "--priority", "high", "--",
+                        sys.executable, "-c",
                         "import os; print(os.environ['PICAR_LOCK_PRIORITY'])"],
                        env=env(), capture_output=True, text=True, timeout=20)
     assert r.returncode == 0 and r.stdout.strip() == "high", r.stderr
 
 
-def test_3403_a_bad_priority_in_the_environment_warns_and_runs(box, monkeypatch):
-    """Bug pass: a stray PICAR_LOCK_PRIORITY never stops the nightly or ready."""
+@pytest.mark.parametrize("mode", ["shared", "exclusive"])
+def test_3403_a_job_with_no_priority_is_refused_with_the_guide(box, monkeypatch, mode):
+    """The user, 2026-12-22: no default; an agent names the level, and the
+    refusal says how to pick one."""
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    r = subprocess.run([sys.executable, TOOL, mode, "--", "true"], env=env(),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2, r.stderr
+    assert "no priority given" in r.stderr and "low = long background" in r.stderr
+    q = box / "git" / dl.QUEUE
+    assert not q.exists() or not os.listdir(q), "a refused job left a ticket"
+
+
+def test_3403_a_code_callers_own_level_and_the_override(box, monkeypatch):
+    """`ready`, the push gate, the nightly and live runs name their own level
+    in code (`default=`); PICAR_LOCK_PRIORITY overrides it; with neither,
+    `acquire` refuses."""
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    with pytest.raises(dl.lock_queue.NoPriority):
+        dl.acquire("shared", "no level")
+    h = dl.acquire("shared", "the nightly's own", default="low")
+    assert h.level == "low"
+    h.release()
+    monkeypatch.setenv("PICAR_LOCK_PRIORITY", "high")
+    h = dl.acquire("shared", "overridden", default="low")
+    assert h.level == "high"
+    h.release()
+    h = dl.acquire("shared", "the caller's word", priority="normal", default="low")
+    assert h.level == "normal"
+    h.release()
+
+
+def test_3403_a_high_job_squeezes_in_ahead_of_normal_exclusive_jobs(box):
+    """The user, 2026-12-22: two exclusive jobs at normal wait; a high one
+    asked for after them goes first."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    a = start(box, "exclusive", "A")
+    until(lambda: queued(box, 1))
+    b = start(box, "exclusive", "B")
+    until(lambda: queued(box, 2))
+    h = start(box, "exclusive", "H", extra=("--priority", "high"))
+    until(lambda: queued(box, 3))
+    release(box, "g0")
+    finish(e0, a, b, h)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "H", "A", "B"], starts
+
+
+def test_3403_a_bad_priority_in_the_environment(box, monkeypatch, capsys):
+    """Bug pass: a stray PICAR_LOCK_PRIORITY never stops the nightly or
+    `ready` (code callers fall back on their own level, with a warning);
+    an agent's command with nothing sound to fall back on is refused."""
     monkeypatch.setenv("PICAR_LOCK_PRIORITY", "urgent")
     r = subprocess.run([sys.executable, TOOL, "shared", "--", "true"], env=env(),
                        capture_output=True, text=True, timeout=20)
-    assert r.returncode == 0 and "is not a level" in r.stderr
+    assert r.returncode == 2 and "not 'urgent'" in r.stderr, r.stderr
+    h = dl.acquire("shared", "the nightly", default="low", out=sys.stderr)
+    assert h.level == "low" and "is not a level" in capsys.readouterr().err
+    h.release()

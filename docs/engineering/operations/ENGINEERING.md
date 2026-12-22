@@ -931,7 +931,9 @@ platform domain's procedure (`tools/jetson/README.md`).
   reader. Only the head tries the lock. Rank: the virtual arrival,
   arrival plus one minute per level below high, on CLOCK_BOOTTIME, so the
   order never flips as tickets age and the board's NTP jump cannot reorder
-  it. A `run` under a desktop hold waits at that hold's level. A `run` without
+  it. A `run` under a desktop hold waits at that hold's level. There is
+  no default level: `run` and `hold` without `--priority` or
+  `PICAR_LOCK_PRIORITY` exit 2 with a guide to the three levels. A `run` without
   `--wait` never queues and is busy while anyone ranked ahead waits. A
   hold by hand ignores the queue.
 * **A hold ends by itself.** The holder lets go when:

@@ -426,6 +426,20 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
             os.environ[k] = v
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _a_lock_priority_for_the_suite():
+    """3.403: the desktop and board locks have no default level, and the
+    suite's own lock takers (and the tools its tests start) name none. The
+    suite asks for normal; a test of the refusal removes it."""
+    saved = os.environ.get("PICAR_LOCK_PRIORITY")
+    os.environ["PICAR_LOCK_PRIORITY"] = "normal"
+    yield
+    if saved is None:
+        os.environ.pop("PICAR_LOCK_PRIORITY", None)
+    else:
+        os.environ["PICAR_LOCK_PRIORITY"] = saved
+
+
 # ---- 3.255: the `timing` marker ---------------------------------------------
 #
 # A test whose verdict is a wall-clock number (a watchdog stops within X s, a

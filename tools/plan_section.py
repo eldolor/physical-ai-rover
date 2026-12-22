@@ -1227,7 +1227,8 @@ def run_timing_pass(py: str, root: str) -> bool:
     price of a quiet machine, printed while it waits (WAIT_LINE)."""
     import tempfile
     dl = _desktop_lock()
-    with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True) as seen:
+    with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True,
+                 default="normal") as seen:     # 3.403: PICAR_LOCK_PRIORITY overrides
         before = _load()
         print(f"timing pass: the `{TIMING_MARK}` tests, serially, the desktop lock exclusive "
               f"(load {before})", flush=True)
@@ -1337,14 +1338,16 @@ def _run_tests(root: str, full: bool, files=()) -> bool:
             open(path, "a").close()
             dl.inherited("exclusive", path)
         if full:
-            with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
+            with dl.held("exclusive", f"plan_section full suite in {root}", queue=True,
+                         default="normal") as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
         # (3.255): a quiet machine is what it is for. 3.326: first the
         # suite slot and 6 GB free (3.391: less half the free swap short of 4 GB), so
         # fast tiers never fill memory; 3.391: and a memory cap on the run.
         with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
-                dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
+                dl.held("shared", f"plan_section fast tier in {root}", queue=False,
+                        default="normal") as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
                                   *parallel_args(py, root)], seen,
                        {dl.SLOT_ENV: slot} if slot else None, capped=True):

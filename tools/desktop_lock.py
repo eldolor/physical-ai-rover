@@ -32,9 +32,11 @@ excludes and is excluded.
     python tools/desktop_lock.py shared --why "3.125 sweep" -- <command...>
     python tools/desktop_lock.py exclusive --why "3.126 live run" -- <command...>
 
-3.403: waiters are served by priority (`tools/lock_queue.py`): `--priority
-high|normal|low`, default high for exclusive and normal for shared, or
-PICAR_LOCK_PRIORITY for a whole command tree. Same level: first come, first
+3.403: waiters are served by priority (`tools/lock_queue.py`). There is no
+default (the user, 2026-12-22): `--priority high|normal|low`, or
+PICAR_LOCK_PRIORITY for a whole command tree, or the request is refused with
+`lock_queue.GUIDE`. Code that takes the lock itself names its own level
+(`default=`), which PICAR_LOCK_PRIORITY overrides. Same level: first come, first
 served. A waiter moves up one level for each minute it waits. Each waiter
 holds a ticket in `.git/heavy-run.queue`, and only the head of the queue
 goes for the gate and the lock, so the gate's order above is now the
@@ -294,12 +296,6 @@ def _take(fd: int, op: int, d: str, wait: bool, out, until=None, stop=None) -> N
     fcntl.flock(fd, op)
 
 
-def default_level(mode: str, priority=None) -> str:
-    """3.403: the caller's level, PICAR_LOCK_PRIORITY's, or the mode's
-    default (high for exclusive: live runs and wall-clock bars)."""
-    return lock_queue.level_of(priority, "high" if mode == "exclusive" else "normal")
-
-
 def _queue_and_take(fd: int, mode: str, d: str, wait: bool, out, queue: bool = True,
                     until=None, stop=None, level: str = "normal", why: str = "") -> None:
     """The one protocol (3.403): wait in the priority queue, and only at its
@@ -418,7 +414,7 @@ _seq = 0
 
 
 def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool = True,
-            until=None, stop=None, priority=None):
+            until=None, stop=None, priority=None, default=None):
     """A Hold, or None when an ancestor's hold already covers `mode` (or
     PICAR_HEAVY_LOCK=0). Raises Busy (wait=False) or Nested.
 
@@ -429,7 +425,8 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
     starts a few minutes later at most, and pushes are too rare to starve
     it. `until` / `stop`: wait in the queue by polling, giving up (Busy) at
     a monotonic deadline or when `stop()` says so. `priority` (3.403):
-    high, normal or low; None takes `default_level()`."""
+    high, normal or low, the caller's own word; else PICAR_LOCK_PRIORITY;
+    else `default`, a code caller's level; else `lock_queue.NoPriority`."""
     global _seq
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
@@ -443,11 +440,13 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
     if inherited(mode, path):
         return None
     try:
-        level = default_level(mode, priority)
+        level = lock_queue.level_of(priority, default)
+    except lock_queue.NoPriority:
+        raise
     except ValueError:
-        if priority:                    # the caller's own word: refuse it
+        if priority or not default:     # nothing sound to fall back on
             raise
-        level = default_level(mode, "high" if mode == "exclusive" else "normal")
+        level = lock_queue.level_of(default)
         print(f"desktop lock: {lock_queue.PRIORITY_ENV}="
               f"{os.environ.get(lock_queue.PRIORITY_ENV)!r} is not a level "
               f"({', '.join(lock_queue.LEVELS)}); using {level}", file=out, flush=True)
@@ -475,11 +474,12 @@ def acquire(mode: str, why: str = "", wait: bool = True, out=None, queue: bool =
 
 
 @contextmanager
-def held(mode: str, why: str = "", wait: bool = True, queue: bool = True, priority=None):
+def held(mode: str, why: str = "", wait: bool = True, queue: bool = True, priority=None,
+         default=None):
     """Hold the lock for a block; yields PICAR_DESKTOP_LOCK's value for
     children: this hold's token, the inherited value, or None when nothing
     is held (PICAR_HEAVY_LOCK=0)."""
-    h = acquire(mode, why, wait, queue=queue, priority=priority)
+    h = acquire(mode, why, wait, queue=queue, priority=priority, default=default)
     try:
         yield token(mode) if h is not None else os.environ.get(ENV)
     finally:
@@ -490,11 +490,11 @@ def held(mode: str, why: str = "", wait: bool = True, queue: bool = True, priori
 _LIFE = []
 
 
-def hold_for_life(mode: str, why: str = "", priority=None) -> None:
+def hold_for_life(mode: str, why: str = "", priority=None, default=None) -> None:
     """Hold until this process exits, and tell its children (heavy_lock())."""
     if _LIFE and (_LIFE[0] == "exclusive" or mode == "shared"):
         return
-    h = acquire(mode, why, priority=priority)
+    h = acquire(mode, why, priority=priority, default=default)
     _LIFE[:] = [mode, h]
     if h is not None:
         os.environ[ENV] = token(mode)
@@ -904,7 +904,7 @@ def cmd_status() -> int:
 def cmd_run(mode: str, why: str, cmd: list, wait: bool, priority=None) -> int:
     try:
         h = acquire(mode, why, wait, priority=priority)
-    except ValueError as e:             # a bad PICAR_LOCK_PRIORITY (3.403)
+    except ValueError as e:             # no level, or a bad one (3.403)
         print(f"desktop lock: {e}", file=sys.stderr)
         return 2
     except Busy as e:
@@ -943,8 +943,8 @@ def main(argv=None) -> int:
         p.add_argument("--why", default="")
         p.add_argument("--no-wait", action="store_true")
         p.add_argument("--priority", choices=lock_queue.LEVELS, default=None,
-                       help="place in the queue (3.403); default high for exclusive, "
-                            "normal for shared, or PICAR_LOCK_PRIORITY")
+                       help="place in the queue (3.403), required unless "
+                            "PICAR_LOCK_PRIORITY is set. " + lock_queue.GUIDE)
         p.add_argument("command", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
     if a.cmd == "status":

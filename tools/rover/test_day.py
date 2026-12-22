@@ -321,6 +321,10 @@ class Board:
 
 
 def lock(cmd: str, *extra) -> subprocess.CompletedProcess:
+    # 3.403: the board lock has no default level; a test day is a planned
+    # live session, normal, and PICAR_LOCK_PRIORITY overrides it.
+    if cmd in ("hold", "run"):
+        extra = ("--priority", os.environ.get("PICAR_LOCK_PRIORITY") or "normal", *extra)
     return subprocess.run([sys.executable, os.path.join(ROOT, "tools/jetson/board_lock.py"),
                            cmd, *extra], capture_output=True, text=True, timeout=120)
 

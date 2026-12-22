@@ -450,7 +450,7 @@ except ImportError:
     print("desktop lock: none in this commit; the suite runs without it", flush=True)
 if desktop_lock is not None:
     try:
-        hold = desktop_lock.acquire("exclusive", "nightly full suite",
+        hold = desktop_lock.acquire("exclusive", "nightly full suite", default="low",  # 3.403
                                     until=time.monotonic() + lock_wait,
                                     stop=lambda: stop["sig"] is not None)
     except desktop_lock.Busy as e:

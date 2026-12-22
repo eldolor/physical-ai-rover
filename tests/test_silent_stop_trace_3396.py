@@ -69,7 +69,7 @@ def run(tmp_path, monkeypatch):
     (root / "pytest.ini").write_text("[pytest]\nmarkers = timing: t\n")
 
     @contextlib.contextmanager
-    def held(mode, why="", wait=True, queue=True):
+    def held(mode, why="", wait=True, queue=True, **_):   # 3.403: priority, default
         yield mode
     monkeypatch.setattr(desktop_lock, "held", held)
     monkeypatch.setattr(ps, "gate_dir", lambda: str(gate))

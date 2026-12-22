@@ -284,6 +284,8 @@ merges adds the section's line there, not here.
     evaluations, builds). `python tools/desktop_lock.py status | shared --why W -- CMD |
     exclusive --why W -- CMD`. `demo_explore.stack()`, `ready` and the push gate
     take it themselves; do not wrap them. PARALLEL-SESSIONS rule 7.
+  * **Both locks need `--priority high|normal|low`** (or `PICAR_LOCK_PRIORITY`; 3.403, no
+    default): high only if the user waits on it now; normal for ordinary work; low for background.
   * **One session on the Jetson at a time (3.93):**
     `python tools/jetson/board_lock.py status | run --why ... -- <cmd> | hold | release`.
     Take it before anything that changes or measures the board

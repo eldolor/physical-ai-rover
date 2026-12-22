@@ -124,7 +124,7 @@ def _no_desktop_lock(monkeypatch, held):
     import desktop_lock
 
     @contextlib.contextmanager
-    def fake(mode, why="", wait=True, queue=True):
+    def fake(mode, why="", wait=True, queue=True, **_):   # 3.403: priority, default
         held.append(mode if queue else f"{mode}, unqueued")
         yield mode
 

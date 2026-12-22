@@ -115,7 +115,7 @@ def gate(monkeypatch, tmp_path):
     fail = set()
 
     @contextlib.contextmanager
-    def held(mode, why="", wait=True, queue=True):
+    def held(mode, why="", wait=True, queue=True, **_):   # 3.403: priority, default
         holding.append(mode)
         yield mode
         holding.pop()

@@ -203,10 +203,20 @@ Continuing an existing section: work in its worktree
    python tools/desktop_lock.py shared --why "<what>" -- <command>
    python tools/desktop_lock.py exclusive --why "<what>" -- <command>
    ```
-   Since 3.403 the queue goes by priority: `--priority high|normal|low`
-   (exclusive defaults to high, shared to normal; `PICAR_LOCK_PRIORITY`
-   for a whole tree). Same level, first come first served; a waiter moves
-   up a level each minute it waits; a holder is never pre-empted. `status`
+   Since 3.403 the queue goes by priority, and **you name the level**:
+   `--priority high|normal|low`, or `PICAR_LOCK_PRIORITY` for a whole tree.
+   There is no default (the user, 2026-12-22); a request without one is
+   refused. Pick:
+   * `high`: the user is waiting on it now, or asked for it to go first.
+     Rare; it goes ahead of everything queued.
+   * `normal`: ordinary work: a test run, an evaluation, a planned live run
+     or bench.
+   * `low`: long background work that can wait: training, sweeps, soaks,
+     builds.
+   `ready` and the push gate ask for normal themselves, the nightly for
+   low, `demo_explore` live runs for normal; `PICAR_LOCK_PRIORITY`
+   overrides them. Same level, first come first served; a waiter moves up
+   a level each minute it waits; a holder is never pre-empted. `status`
    lists the queue in serving order.
    Light work (git, docs, reading, one test file) needs no lock. A
    request under a holder passes through (its children see
@@ -257,8 +267,8 @@ Continuing an existing section: work in its worktree
    python tools/jetson/board_lock.py release
    ```
    * Waiting (`--wait S`) goes by priority since 3.403: `--priority
-     high|normal|low` on `run` and `hold`, default normal, the same rules
-     as the desktop lock. `status` lists the board's queue.
+     high|normal|low` on `run` and `hold` (or `PICAR_LOCK_PRIORITY`), no
+     default, picked by the same rules as the desktop lock. `status` lists the board's queue.
    * Busy: the tool exits 75 and prints the holder's line (`--wait S` waits
      instead). Exit 1 means the board could not be reached. A hold ends by
      itself when its session dies, when the network goes silent for 90 s,
