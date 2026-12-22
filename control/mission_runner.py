@@ -1973,7 +1973,8 @@ class MissionRunner:
             took = time.monotonic() - began
             with self._lock:
                 self._tick_times.append(took)
-                self._tick_open = None
+                if self._tick_open == began:        # its own mark only (review)
+                    self._tick_open = None
 
     def _tick_body(self) -> bool:
         if self._charging is not None:
