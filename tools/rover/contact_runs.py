@@ -550,6 +550,9 @@ class Driver:
             lead = pivot_lead(coast_s, target, nominal)
             r.update({"pivot_coast_s": coast_s, "pivot_coast_source": source,
                       "pivot_lead_deg": round(math.degrees(lead), 3)})
+            if source == "unknown":
+                # Not a run of either figure: kept out of a coast count by its flag.
+                add_flag(r, "coast: /health unread at the start, so no allowance")
             if not 0.0 <= lead < target:
                 # Refused before the first post: the wheels never turn.
                 r.update(outcome="refused:coast", detail=f"a lead of {math.degrees(lead):.1f} deg "

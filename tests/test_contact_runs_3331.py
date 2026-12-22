@@ -764,6 +764,24 @@ def test_3401_a_driven_pivot_records_its_lead_and_stops_by_it(tmp_path, sim_map,
     assert abs(r["wheel_angle_deg"]) == pytest.approx(90 - lead, abs=0.3)
 
 
+def test_3401_a_pivot_whose_health_went_unread_takes_no_lead_and_is_flagged(tmp_path):
+    drv, stub, *_ = make(tmp_path, sim_map=None)
+    drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.02, "board": 0.02})
+    real = stub.health
+    calls = []
+
+    def health():
+        calls.append(1)
+        if len(calls) == 1:            # drive()'s own read at the run's start
+            raise httpx.ReadTimeout("slow")
+        return real()
+
+    stub.health = health
+    r = drive(drv, cond("pivot", w=5.0, angle_deg=90))
+    assert r["outcome"] == "done" and r["pivot_coast_source"] == "unknown"
+    assert r["pivot_lead_deg"] == 0.0 and "health unread" in r["flag"]
+
+
 def test_3401_stock_pivots_by_time_take_no_lead(tmp_path):
     drv, *_ = make(tmp_path, fork=False)
     drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.02, "board": 0.02})
