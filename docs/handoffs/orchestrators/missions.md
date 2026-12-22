@@ -4,12 +4,22 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.376.C (why 3.376.B failed, and the next fix proposed; docs only), starting 2026-12-22 11:34 UTC
+running: 3.376.C (why 3.376.B failed, and the next fix proposed; docs only), local_6907e102, started 2026-12-22 11:36 UTC
 paused: no
-updated: 2026-12-22 11:34
+updated: 2026-12-22 11:36
 ---
 
 # missions
+
+## Notes, 2026-12-22
+
+* The nightly on `b682af1d5` failed 2 tests, both just over a bar:
+  `test_ros_driver_board.py::test_5_...[90]` (mean 2.133, bar 2.0) and
+  `test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window`
+  (0.833 s, bar 0.8 s). Both passed run alone on `e50308013` (desktop). If the
+  next nightly fails the second again, open a triage step (3.353 is this scope's).
+* After 3.376.C: a second opinion on the 3.376.D it proposes, before any build.
+  Then 3.373.D and 3.373.F; 3.373.C waits on 3.403's claim of `tools/rover/`.
 
 ## State on 2026-12-13 (idle)
 
