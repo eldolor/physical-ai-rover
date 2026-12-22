@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 2 (the user, 2026-12-21)
 running: none
 paused: no
-updated: 2026-12-21 17:30
+updated: 2026-12-22 08:00
 ---
 
 # desktop
@@ -17,7 +17,7 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.380.E, December 21: criteria 6, 7, 10 (isolation, on AWS) and 16 are recorded (`2f71718d9`), claim released. Open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's), a second real rover.
 
-3.230.D-wire (`ea4eb087e`) and D-live (`0c04290f7`) done December 21, all 4 D-live conditions met (simulator on the desktop); claims released. 3.377.A done (`ec2b0c9c6`): the cause is a queue plus a shared GPU; its fix, 3.377.B, is not started while the local VLM is off. 3.379.A closed on 3.272's record. 3.378.A stays parked. 3.260.J done (`467c15130`, L-J met, simulator on the desktop). Next: 3.228.C (simulator half), then 3.360.A, one at a time under the exclusive desktop lock.
+3.230.D-wire (`ea4eb087e`) and D-live (`0c04290f7`) done December 21, all 4 D-live conditions met (simulator on the desktop); claims released. 3.377.A done (`ec2b0c9c6`): the cause is a queue plus a shared GPU; its fix, 3.377.B, is not started while the local VLM is off. 3.379.A closed on 3.272's record. 3.378.A stays parked. 3.260.J done (`467c15130`, L-J met, simulator on the desktop). 3.228.C desktop half done (`b682af1d5`, B1 met at the bar, 8 of 10; step 4 on the Rover owed). Seen there, not yet a step: an escape REVERSE ran past `RemoteRobot`'s 10 s timeout (nook 8). Next: 3.360.A, one at a time under the exclusive desktop lock.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
