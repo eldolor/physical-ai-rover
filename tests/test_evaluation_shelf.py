@@ -586,3 +586,38 @@ def test_a_late_refresh_with_little_time_left_does_not_cut_short_the_next(
     early[0].join(10)
     assert len(listing["objects"]) == 3 and listing["deadline_hit"] is False
     assert out[0][1] is not None              # its own time ran out first
+
+
+@pytest.mark.timing
+def test_a_listing_every_caller_left_stops_at_its_deadline(no_leftover_workers):
+    """Review 3.407: a starter short of time left nobody to stop the worker."""
+    import threading
+
+    class Endless(FakeS3Dated):
+        def __init__(self):
+            super().__init__()
+            self.gate, self.pages_asked = threading.Event(), 0
+            for i in range(80):                # 40 pages
+                self.objects[f"evaluations/a/f{i:02d}.png"] = b"x"
+
+        def list_objects_v2(self, **kw):
+            self.pages_asked += 1
+            if self.pages_asked == 1:
+                self.gate.wait(10)
+            else:
+                time.sleep(0.1)
+            return FakeS3.list_objects_v2(self, **kw)
+
+    fake = Endless()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=1.0)
+    with pytest.raises(es.EvaluationShelfError):
+        shelf.list()                          # t=1.0
+    early, _ = _call_together(shelf, 1)       # waits for the old worker
+    time.sleep(0.8)
+    fake.gate.set()                           # t=1.8: `early` has 0.2 s left
+    early[0].join(10)                         # and no one else calls
+    for t in _workers():
+        t.join(3)                             # the new listing ends by t=2.9
+    assert not _workers()
+    assert fake.pages_asked <= 1 + 11         # its own 1 s of 0.1 s pages, not 40
+

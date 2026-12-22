@@ -146,6 +146,7 @@ class _Flight:
         self.found: list = []
         self.skipped, self.pages, self.scanned_all = 0, 0, False
         self.error: Optional[Exception] = None
+        self.cut = False                  # the worker stopped at `until`, pages unread
         self.answer: Optional[tuple] = None
 
 
@@ -216,6 +217,9 @@ class S3EvaluationShelf(EvaluationShelf):
         found, skipped, scanned, token = [], 0, 0, None
         try:
             while scanned < MAX_SCAN and not flight.stop.is_set():
+                if time.monotonic() >= flight.until:
+                    flight.cut = True     # 3.395, even with no caller left to say stop
+                    break
                 kwargs = {"Bucket": self.bucket, "Prefix": PREFIX + "/"}
                 if token:
                     kwargs["ContinuationToken"] = token
@@ -257,9 +261,11 @@ class S3EvaluationShelf(EvaluationShelf):
         with self._lock:
             if flight.answer is not None:
                 return flight.answer
-            # A worker that ended just after the wait still counts.
-            in_time = flight.done.is_set()
-            final = in_time or time.monotonic() >= flight.until - 0.01   # timer grain
+            # A worker that ended just after the wait still counts; one that
+            # gave up at the deadline with pages unread does not.
+            ended = flight.done.is_set()
+            in_time = ended and not flight.cut
+            final = ended or time.monotonic() >= flight.until
             if in_time and flight.error is not None:
                 answer = (None, flight.error)
             elif not in_time and flight.pages == 0:
