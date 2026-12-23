@@ -1739,6 +1739,10 @@ class MissionRunner:
         # agent trims its own list, which lost the last-recorded marker).
         self._record_events: list = []
         self._tick_times: collections.deque = collections.deque(maxlen=TICK_TIMES_KEPT)
+        # 3.373.H: when the tick in flight began (None between ticks) and when
+        # the mission ended, both monotonic and under `_lock`.
+        self._tick_open: Optional[float] = None
+        self._ended_mono: Optional[float] = None
         self._log: list = []
         self._camera_centred = False
 
@@ -1947,9 +1951,12 @@ class MissionRunner:
         3.156: an end that sends the robot home leaves it running (the
         return is the mission's last phase), so the answer is read after
         the step, not taken from the path that decided the end."""
-        if not self._running:
-            return False
-        self._tick_began = began = time.monotonic()
+        with self._lock:
+            # 3.373.H: begun under the lock the end takes, so no tick begins
+            # after the end and a tick in flight at the end is counted there.
+            if not self._running:
+                return False
+            self._tick_began = self._tick_open = began = time.monotonic()
         # 3.359: what this tick is, read before it runs, for the time buckets.
         phase = (debrief_mod.CHARGING if self._charging is not None
                  else debrief_mod.RETURNING if self._pending_end is not None
@@ -1963,9 +1970,11 @@ class MissionRunner:
             # 3.373.B C2: each tick's own time, recording on or off: every
             # tick (a hold's or a charge's too), from its own start, so a
             # tick abandoned as hung that returns late times itself (review).
-            times = getattr(self, "_tick_times", None)
-            if times is not None:
-                times.append(time.monotonic() - began)
+            took = time.monotonic() - began
+            with self._lock:
+                self._tick_times.append(took)
+                if self._tick_open == began:        # its own mark only (review)
+                    self._tick_open = None
 
     def _tick_body(self) -> bool:
         if self._charging is not None:
@@ -3092,8 +3101,15 @@ class MissionRunner:
         return last is not None and last[0] == boot_id and last[1] >= seq
 
     def _tick_time_summary(self) -> Optional[dict]:
-        """The last TICK_TIMES_KEPT ticks' times: n, p50, p90, max, in s."""
-        times = sorted(getattr(self, "_tick_times", ()) or ())
+        """The last TICK_TIMES_KEPT ticks' times: n, p50, p90, max, in s.
+        3.373.H: a tick still in flight when the mission ended counts as its
+        time up to the end, until it returns with its full time, so an ended
+        mission's n is final and never short of `ticks`."""
+        with self._lock:
+            kept = self._tick_times.copy()
+            if self._ended_mono is not None and self._tick_open is not None:
+                kept.append(self._ended_mono - self._tick_open)
+        times = sorted(kept)
         if not times:
             return None
         def q(f):
@@ -4389,6 +4405,7 @@ class MissionRunner:
             # end is visible, so the stream recorder's finish can read them.
             self.unfiled_cloud_answers = self._take_cloud_answers(final=True)
             self._running = False
+            self._ended_mono = time.monotonic()     # 3.373.H: `_tick_time_summary`
             self._outcome = outcome
             self._end_reason = note
             self._end_code = code

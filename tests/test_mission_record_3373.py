@@ -198,6 +198,141 @@ def test_a_sim_mission_is_recorded_whole(record_config, monkeypatch):
     assert " " not in meta["mission_id"] and meta["mission_id"].endswith("red_backpack")
 
 
+# ---------- 3.373.H: the last tick's time and the end are one moment ----------
+
+class _HeldTick:
+    """One tick on its own thread, held at `at` until `let_go()`: the window
+    between the mission's end and the tick's return, open on purpose."""
+
+    def __init__(self, runner, owner, name, when=lambda: True):
+        self.runner, self.held, self._go = runner, threading.Event(), threading.Event()
+        real = getattr(owner, name)
+
+        def hold(*a, **kw):
+            if threading.current_thread() is self.thread and when() and not self.held.is_set():
+                self.held.set()
+                assert self._go.wait(30), "the test never let the tick go"
+            return real(*a, **kw)
+        setattr(owner, name, hold)
+        self.thread = threading.Thread(target=runner.tick, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        assert self.held.wait(30), "the tick never reached the hold"
+        return self
+
+    def let_go(self):
+        self._go.set()
+        self.thread.join(30)
+        assert not self.thread.is_alive()
+
+    def __exit__(self, *exc):
+        self._go.set()
+
+
+def _runner(**kw):
+    from tests.conftest import fresh_mock_runner
+    runner = fresh_mock_runner(target_object="red backpack", **kw)
+    runner.start()
+    return runner
+
+
+def _tick_ends_it(runner):          # the end is decided inside the tick, held at its stop
+    return _HeldTick(runner, runner, "_safe_stop"), None
+
+
+def _step_raises(runner):
+    def broken():
+        raise RuntimeError("backend fault")
+    runner.agent.step = broken
+    return _HeldTick(runner, runner, "_safe_stop"), None
+
+
+def _stop_on_a_counted_step(runner):
+    return (_HeldTick(runner, runner, "_out_of_budget", when=lambda: runner._ticks > 0),
+            lambda: runner.stop("a person's Stop"))
+
+
+def _stop_before_the_count(runner):
+    return _HeldTick(runner, runner.agent, "step"), lambda: runner.stop("a person's Stop")
+
+
+def _hung_and_aborted(runner):
+    return _HeldTick(runner, runner.agent, "step"), lambda: runner.abort("brain loop hung")
+
+
+def _on_the_way_home(runner):
+    runner._pending_end = {"held": True}        # only its presence is read by tick()
+    runner._return_tick = lambda: False
+    return (_HeldTick(runner, runner, "_return_tick"),
+            lambda: runner._end("found", "home"))
+
+
+@pytest.mark.parametrize("how, ticks", [
+    (_tick_ends_it, 1), (_step_raises, 0), (_stop_on_a_counted_step, 1),
+    (_stop_before_the_count, 0), (_hung_and_aborted, 0), (_on_the_way_home, 0)])
+def test_an_ended_mission_already_counts_its_last_ticks_time(how, ticks):
+    runner = _runner(max_steps=1)
+    held, end = how(runner)
+    with held:
+        if end is not None:
+            assert runner.status()["tick_time_s"] is None       # running: not timed yet
+            end()
+        st = runner.status()
+        assert st["running"] is False and st["ticks"] == ticks
+        assert st["tick_time_s"] is not None and st["tick_time_s"]["n"] == 1
+        assert runner.status()["tick_time_s"] == st["tick_time_s"]      # up to the end
+        held.let_go()
+    after = runner.status()
+    assert after["ticks"] == ticks and after["tick_time_s"]["n"] == 1   # never twice
+    assert after["tick_time_s"]["max"] >= st["tick_time_s"]["max"]      # its full time
+
+
+def test_a_tick_that_meets_the_end_at_its_start_is_no_tick():
+    """The Stop lands after the loop asked for a tick and before it began."""
+    runner = _runner()
+    at_lock, real = threading.Event(), runner._lock
+
+    class Lock:
+        def __enter__(self):
+            if threading.current_thread() is tick:
+                at_lock.set()
+            return real.__enter__()
+
+        def __exit__(self, *exc):
+            return real.__exit__(*exc)
+    tick = threading.Thread(target=runner.tick, daemon=True)
+    runner._lock = Lock()
+    with real:
+        tick.start()
+        assert at_lock.wait(30)
+        runner.stop("a person's Stop")
+        ended = runner.status()["tick_time_s"]
+    tick.join(30)
+    assert not tick.is_alive()
+    assert runner.status()["tick_time_s"] == ended
+
+
+def test_the_record_and_a_later_status_count_the_same_ticks(tmp_path):
+    """A Stop, or a hung tick's abort, finishes the record with the tick still
+    in flight; the tick's return must not put the status past the record."""
+    runner = _runner()
+    assert runner.tick() is True
+    rec = MissionRecorder(LocalWalkStore(tmp_path), "m8", runner, poll_s=0.01).open().start()
+    with _HeldTick(runner, runner.agent, "step") as held:
+        runner.stop("a person's Stop")
+        rec.stop()
+        assert rec.finished.wait(10)
+        meta = json.loads((tmp_path / "m8" / "meta.json").read_text())
+        end = _lines(tmp_path / "m8" / "trace.jsonl")[-1]
+        assert end["kind"] == "end" and end["tick_time_s"] == meta["tick_time_s"]
+        assert meta["tick_time_s"] == runner.status()["tick_time_s"]
+        held.let_go()
+    st = runner.status()
+    assert meta["ticks"] == st["ticks"] == 1
+    assert meta["tick_time_s"]["n"] == st["tick_time_s"]["n"] == 2
+
+
 def test_a_start_can_turn_recording_off(record_config, monkeypatch, tmp_path):
     monkeypatch.delenv("MISSION_RECORD", raising=False)
     monkeypatch.delenv("MISSION_RECORD_DIR", raising=False)
