@@ -290,9 +290,24 @@ feel a contact would beat one that can.
 outranks a failed one almost by construction. The behavior half is shown
 beside the score so it can be read alone.
 
-### Proposed: a mission or survey is a walk with more in it (3.373.A, awaiting the user)
+### A person stepping in is recorded, and never scored
 
-**Decision (draft).** Every mission and survey, Rover and simulator, is
+**Decision.** A mission's record holds each time a person stepped in: a
+D-pad takeover, a Stop, a cancel and a cleared tilt guard. The card shows
+the counts and the rate, and the score does not move. The reason a person
+gives with a cancel is kept, and a reason that blames the robot counts
+through the mission's completion.
+
+**Why.** A person who takes the wheel may be helping or testing, and the
+record cannot say which. The mission runner already knows its holds and its
+end, so the record takes them from there rather than counting again.
+
+**Rejected.** A penalty for each one: a cancel would pay twice. A reason in
+the Stop's body: a bad body is refused, and a Stop is never refused.
+
+### A mission or survey is a walk with more in it (3.373.A, agreed with the user 2026-12-12)
+
+**Decision.** Every mission and survey, Rover and simulator, is
 recorded as a walk named by its mission id, under its own `missions/`
 prefix in the private bucket. The walk's files keep their meaning, so the
 scorer, the replayer and the store read a mission unchanged. Beside them
@@ -311,7 +326,7 @@ process log on the board's disk. Five separate record proposals (3.368,
 **Rejected.** A new format apart from walks: it would need its own
 scorer, replayer and console before the first mission could be scored.
 
-The file list, sizes and the questions put to the user are in
+The file list, sizes and the questions the user answered are in
 `docs/plans/ros-alignment/3.373-mission-recording.md`, section 3.373.A.
 
 ## Contracts

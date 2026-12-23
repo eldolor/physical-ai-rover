@@ -288,6 +288,8 @@ ARRIVED_UNCONFIRMED = "arrived_unconfirmed"
 # a goal reached (`room_reached`), shown in its own style; `end_state` is None
 # for those. `arrived_unconfirmed` is never Found.
 END_STATES = (FOUND, EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
+# 3.373.I: why a person canceled, as `POST /mission/stop?reason=` takes it.
+CANCEL_REASONS = ("wrong place", "stuck", "unsafe", "test over", "other")
 # The end states that carry a "where it looked" report (E3-E5).
 REPORTED = (EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
 # 3.359: how long the debrief waits on the report's map read before it is
@@ -1617,6 +1619,14 @@ class MissionRunner:
         # (`nav2_stuck`); None for every other ending.
         self._end_code: Optional[str] = None
         self._cancelled_by: Optional[str] = None
+        # 3.373.I: how a cancel reached the brain (`brain.intervention_log`'s
+        # VIA_*), and the reason a person gave with it: `cancel_reason` is
+        # the brain server's to set before its Stop, `_cancel_reason` the end's.
+        self._end_via: Optional[str] = None
+        self.cancel_reason: Optional[str] = None
+        self._cancel_reason: Optional[str] = None
+        # 3.373.I: each time a person stepped in, for the record's counts.
+        self.interventions: list = []
         self._report: Optional[dict] = None
         self._last_tick_at = None
         self._ticks = 0
@@ -1738,6 +1748,11 @@ class MissionRunner:
         # alive, so an id is never reused while it is here (review: the
         # agent trims its own list, which lost the last-recorded marker).
         self._record_events: list = []
+        # 3.373.I: the odometry this tick's vision call read (None: none), and
+        # the pose dict last recorded (a stalled camera hands the same frame
+        # back with the old one still on it).
+        self._tick_odometry: Optional[dict] = None
+        self._record_pose: Optional[dict] = None
         self._tick_times: collections.deque = collections.deque(maxlen=TICK_TIMES_KEPT)
         # 3.373.H: when the tick in flight began (None between ticks) and when
         # the mission ended, both monotonic and under `_lock`.
@@ -2070,6 +2085,7 @@ class MissionRunner:
                 # a decided move: sent twice it is the same as once.
                 self._gated.look_center()
                 self._camera_centred = True
+            self._tick_odometry = None      # 3.373.I: this tick's own, or none
             result = self.agent.step()
         except MissionHalted:
             # stop()/abort() landed while this tick was in flight. The
@@ -2508,7 +2524,7 @@ class MissionRunner:
         asked = (ask.paused_s() - held["ask0"]) if ask is not None else 0.0
         return max(0.0, span - max(0.0, asked))
 
-    def _close_hold_locked(self) -> float:
+    def _close_hold_locked(self, resumed: bool = False) -> float:
         """3.288.B, under the lock: the open hold ends (the brain has the
         robot back, or the mission ended in it). Its seconds go to `_held_s`,
         and a pick's question open through it is deferred by them (review):
@@ -2526,7 +2542,22 @@ class MissionRunner:
         self._held = None
         self._reserve_hold = None
         self._last_hold_s = span
+        self._note_intervention({"kind": "dpad", "by": held["by"], "at": round(held["at"], 3),
+                                 "held_s": round(span, 2), "refusals": held["refusals"],
+                                 "resumed": resumed})
         return span
+
+    def _note_intervention(self, event: dict) -> None:
+        """3.373.I: a person stepped in: kept for the record's counts, and a
+        row in its trace now, so a kill later does not lose it. Under the
+        lock and before the stop: no I/O (the recorder's queue never
+        blocks), and it never raises."""
+        self.interventions.append(event)
+        if self.record_sink is not None:
+            try:
+                self.record_sink.note("intervention", event=event)
+            except Exception:  # noqa: BLE001 -- a record must not end a mission
+                logger.debug("intervention not recorded", exc_info=True)
 
     def pick_goal(self, choice, candidate_id) -> tuple:
         """3.88 A: a person's pick among the open choice's candidates, from
@@ -2742,6 +2773,7 @@ class MissionRunner:
                 # `ask0`: a pick's question open meanwhile counts the same
                 # seconds (`_person_held_s` leaves them to it until the close).
                 self._held = {"by": by, "since": self.clock(), "detail": detail,
+                              "at": time.time(), "refusals": 0,      # 3.373.I
                               "ask0": ask.paused_s() if ask is not None else 0.0,
                               "charging": self._charging is not None}
                 self._holds += 1
@@ -2753,6 +2785,7 @@ class MissionRunner:
                 self._held_probe_at = self.clock() + HOLD_PROBE_S
             else:
                 self._held["detail"] = detail
+            self._held["refusals"] += 1
             self._last_reasoning = f"paused: {HOLD_REASON}"
         if first:
             self._log_line(f"paused: {by or 'a person'} is driving -- the mission resumes "
@@ -2920,7 +2953,7 @@ class MissionRunner:
             if not self._running or self._held is None:
                 return False
             by = self._held["by"]
-            held = self._close_hold_locked()
+            held = self._close_hold_locked(resumed=True)
             self._camera_centred = True
         self._log_line(f"resumed: {by or 'the person'} let go after {held:.1f} s -- "
                        "deciding again from here")
@@ -2972,7 +3005,11 @@ class MissionRunner:
     def _record_step(self, result) -> None:
         """3.373.B: this decided step, with the frame it used, to the
         mission's recorder. Built from what the tick already holds: no
-        robot call. Never raises."""
+        robot call. Never raises.
+
+        3.373.I: `odometry` is the body's, read before the decision; `pose`
+        the world's, read by the agent after the action. None when this tick
+        read none, or a reading that said unusable."""
         sink = getattr(self, "record_sink", None)
         if sink is None:
             return
@@ -2983,6 +3020,12 @@ class MissionRunner:
             detail = result.detail
             if not isinstance(detail, (dict, list, int, float, bool, type(None))):
                 detail = str(detail)[:2000]
+            odo = getattr(self, "_tick_odometry", None) or {}
+            pose = (frame or {}).get("pose")
+            if pose is getattr(self, "_record_pose", None):
+                pose = None             # the last tick's, on a frame seen again
+            else:
+                self._record_pose = pose
             row = {"kind": "step", "tick": self._ticks, "step": result.step,
                    "policy": self.policy, "action": result.action,
                    "executed": result.executed, "detail": detail,
@@ -2996,7 +3039,11 @@ class MissionRunner:
                    "captured_at": (frame or {}).get("captured_at"),
                    "pan_deg": (frame or {}).get("pan_deg"),
                    "tilt_deg": (frame or {}).get("tilt_deg"),
-                   "frame_meta": (frame or {}).get("metadata")}
+                   "frame_meta": (frame or {}).get("metadata"),
+                   "odometry": ({"distance_m": odo.get("distance_m"),
+                                 "heading_deg": odo.get("heading_deg"),
+                                 "read": "before_decision"} if odo.get("usable") else None),
+                   "pose": {**pose, "read": "after_action"} if pose else None}
             sink.note_step(frame, row)
             events = getattr(self.agent, "events", None) if self.explores else None
             if events:
@@ -3164,6 +3211,8 @@ class MissionRunner:
                 "end_reason": self._end_reason,
                 "end_code": self._end_code,                 # 3.105.B
                 "cancelled_by": self._cancelled_by,
+                "end_via": self._end_via,                   # 3.373.I
+                "cancel_reason": self._cancel_reason,
                 # Where it looked (E3-E5): set once the robot has stopped, so
                 # None for a moment after `running` turns False.
                 "report": dict(self._report) if self._report else None,
@@ -3383,6 +3432,7 @@ class MissionRunner:
         # paced itself on frame count for a while.
         try:
             frame = {**frame, "odometry": self.robot.get_odometry()}
+            self._tick_odometry = frame["odometry"]          # 3.373.I: the step row's
             self._db_call("odometry", frame["odometry"])     # 3.359: distance driven
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
@@ -4410,6 +4460,10 @@ class MissionRunner:
             self._end_reason = note
             self._end_code = code
             self._cancelled_by = cancelled_by if outcome == CANCELLED else None
+            # 3.373.I: a shutdown's cancel (`loop_cancelled`) is no person's.
+            reason = self.cancel_reason if via != VIA_LOOP_CANCELLED else None
+            if outcome == CANCELLED:
+                self._end_via, self._cancel_reason = via, reason
             if self._started_clock is not None:
                 try:
                     self._ended_clock = self.clock()
@@ -4451,6 +4505,13 @@ class MissionRunner:
                                                   interrupt.get("via"), interrupt.get("by"))
                     line["intervention"] = (own or {}).get("intervention")
                     line["return"] = "cancelled"
+                own = (line or {}).get("intervention")
+                if own is not None:
+                    # 3.373.I: the same intervention, in the mission's record;
+                    # 3.99's `stop` through the brain is the record's `cancel`.
+                    self._note_intervention({
+                        **own, "at": line["ended_at"], "reason": reason,
+                        "kind": "cancel" if own["via"] == VIA_BRAIN_STOP else own["kind"]})
             except Exception as e:  # noqa: BLE001
                 logger.warning("intervention line not built: %s", e)
             # 3.46: before the end line, which stays the log's last word --

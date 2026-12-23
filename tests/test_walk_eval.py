@@ -1021,3 +1021,84 @@ def test_the_c5_script_reads_a_killed_missions_record(tmp_path, capsys, monkeypa
     mod.main()
     got = json.loads(out.read_text())
     assert got["cards"][0]["not_scored"] == "unfinished" and got["c5"]["met"] is False
+
+
+# ---------- 3.373.I: `halted`, the floor, interventions ----------
+
+def test_a_twist_the_vet_only_slowed_is_not_a_refused_second():
+    slowed = [{**_refusal(5 + i, driver="ros"), "halted": False} for i in range(30)]
+    stopped = [{**_refusal(50, driver="ros"), "halted": True}]
+    c = _card(robot=slowed + stopped)
+    assert c["measures"]["refused_s"] == 1
+    assert c["measures"]["refusals"] == [
+        {"reason": "safety_distance", "driver": "ros", "n": 31, "slowed": 30}]
+    # A record from before the flag counts every row, as it did.
+    old = _card(robot=[_refusal(5 + i, driver="ros") for i in range(30)])
+    assert old["measures"]["refused_s"] == 30
+    assert "slowed" not in old["measures"]["refusals"][0]
+
+
+def test_a_slowed_twist_does_not_hide_the_step_the_veto_stopped():
+    rows = [_step(0), _step(50, executed=False, detail="Blocked FORWARD: x")]
+    c = _card(trace=_trace(*rows), robot=[{**_refusal(50.1), "halted": False}])
+    assert c["measures"]["refused_s"] == 1
+
+
+def test_the_floor_is_the_runners_stuck_over_the_share_that_zeroes():
+    from control import walk_eval as we
+    assert we.REFUSED_FLOOR_S == we.STUCK_RUN / we.REFUSED_SHARE_ZERO == 20.0
+
+
+@pytest.mark.parametrize("end,refused,want", [
+    (3.7, 1, 0.8), (3.7, 3, 0.4),           # one refusal costs a short mission a fifth
+    (6.0, 5, 0.0),                          # five is stuck, however short
+    (20.0, 1, 0.8), (100.0, 1, 0.96)])      # from 20 s on, D's formula
+def test_a_short_mission_shares_its_refusals_over_the_floor(end, refused, want):
+    c = _card(trace=_trace(_step(0), end=end), robot=[_refusal(i + 0.1) for i in range(refused)])
+    assert c["measures"]["refused_s"] == refused
+    assert c["components"]["refusals"] == pytest.approx(want)
+
+
+def test_interventions_are_reported_and_never_scored():
+    counts = {"tilt_clear": 0, "dpad": 2, "stop": 0, "cancel": 1}
+    plain = _card(_meta(elapsed_s=1800.0))
+    c = _card(_meta(elapsed_s=1800.0, interventions=counts, via="brain_stop"))
+    assert c["measures"]["interventions"] == counts and c["via"] == "brain_stop"
+    assert c["measures"]["interventions_per_hour"] == 6.0
+    assert "interventions" not in c["not_measured"]
+    assert c["score"] == plain["score"] and c["components"] == plain["components"]
+    # The rate is over the mission's own time: a hold's seconds leave it.
+    held = _card(_meta(elapsed_s=1800.0, paused_s=600.0, interventions=counts))
+    assert held["measures"]["interventions_per_hour"] == 9.0
+
+
+def test_a_count_nobody_kept_leaves_the_rate_unknown():
+    c = _card(_meta(elapsed_s=60.0, interventions={"tilt_clear": None, "dpad": 1,
+                                                   "stop": 0, "cancel": 0}))
+    assert c["measures"]["interventions"]["dpad"] == 1
+    assert c["measures"]["interventions_per_hour"] is None and "tilt_clears" in c["not_measured"]
+    none = {"tilt_clear": 0, "dpad": 0, "stop": 0, "cancel": 0}
+    assert _card(_meta(interventions=none))["measures"]["interventions_per_hour"] is None
+    assert _card(_meta(elapsed_s=0.0, interventions=none))["measures"]["interventions_per_hour"] is None
+
+
+def test_a_tilt_clear_row_is_no_refusal():
+    c = _card(robot=[{"wall": T0 + 5, "kind": "tilt_clear", "driver": "twin-dpad", "held_s": 2.0}])
+    assert c["measures"]["refusals"] == [] and c["measures"]["refused_s"] == 0
+
+
+def test_c5_again_with_the_floor_moves_only_the_sofa_find():
+    import json
+    import pathlib
+    mod, before, _ = _c5()
+    after = json.loads((pathlib.Path(mod.__file__).with_name("c5-i.json")).read_text())
+    assert after["c5"] == mod.verdict(after["cards"])
+    assert after["c5"]["met"] and after["c5"]["smallest_gap"] == 36
+    assert after["c5"]["behavior_alone"]["in_order"] == 85              # of 88; D had 84
+    assert after["c5"]["behavior_without_sighting"]["in_order"] == 81   # D had 79
+    was = {c["record"]: c for c in before["cards"]}
+    moved = [c for c in after["cards"] if (c["score"], c["components"]) !=
+             (was[c["record"]]["score"], was[c["record"]]["components"])]
+    assert [(c["record"].split("Z-")[1], was[c["record"]]["score"], c["score"])
+            for c in moved] == [("sofa", 83, 97)]
+    assert moved[0]["measures"]["seconds"] < 20 and moved[0]["components"]["refusals"] == 0.8

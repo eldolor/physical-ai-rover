@@ -632,9 +632,51 @@ class MissionRecorder:
             if self.maps_failed == 1:
                 logger.warning("mission recorder: a map was not saved: %s", e)
 
-    def _sensors_dir(self):
+    def _record_dir(self):
         from pathlib import Path
-        d = Path(getattr(self.store, "root", self._root or ".")) / self.walk / "sensors"
+        return Path(getattr(self.store, "root", self._root or ".")) / self.walk
+
+    def _tilt_clears(self) -> Optional[list]:
+        """3.373.I: a person's tilt clears, from the robot server's own rows
+        in this record (that server makes robot.jsonl at its first row, and
+        scans at 2 Hz). None when it wrote nothing here: unknown, not zero."""
+        path = self._record_dir() / "robot.jsonl"
+        if not path.is_file():
+            return [] if (self._record_dir() / "sensors" / "scan.jsonl").is_file() else None
+        out = []
+        with path.open(errors="replace") as f:
+            for line in f:
+                if '"tilt_clear"' not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue            # a kill cut it
+                if row.get("kind") == "tilt_clear":
+                    out.append({"kind": "tilt_clear", "at": row.get("wall"),
+                                "by": row.get("driver"), "held_s": row.get("held_s")})
+        return out
+
+    def _count_interventions(self) -> Optional[dict]:
+        """3.373.I: how often a person stepped in, by kind. The runner wrote
+        its own rows as they happened; the tilt clears' are written here.
+        None for a runner that keeps no list."""
+        try:
+            kinds = [e.get("kind") for e in list(self.runner.interventions)]
+        except AttributeError:
+            return None
+        clears = None
+        try:
+            clears = self._tilt_clears()
+            for event in clears or ():
+                self._write("row", None, {"kind": "intervention", "event": event})
+        except Exception as e:  # noqa: BLE001 -- a count unknown, never the record's end
+            logger.warning("mission recorder: the tilt clears were not read: %s", e)
+        return {"tilt_clear": None if clears is None else len(clears),
+                **{k: kinds.count(k) for k in ("dpad", "stop", "cancel")}}
+
+    def _sensors_dir(self):
+        d = self._record_dir() / "sensors"
         d.mkdir(parents=True, exist_ok=True)
         return d
 
@@ -690,7 +732,8 @@ class MissionRecorder:
         budget = st.get("budget") or {}
         return {"outcome": st.get("outcome"), "end_state": st.get("end_state"),
                 "end_reason": st.get("end_reason"), "end_code": st.get("end_code"),
-                "cancelled_by": st.get("cancelled_by"), "found": st.get("found"),
+                "cancelled_by": st.get("cancelled_by"), "via": st.get("end_via"),
+                "cancel_reason": st.get("cancel_reason"), "found": st.get("found"),
                 "ticks": st.get("ticks"), "step": st.get("step"),
                 "elapsed_s": budget.get("elapsed_s"), "paused_s": budget.get("paused_s"),
                 "time_limit_s": budget.get("time_limit_s"),
@@ -709,7 +752,7 @@ class MissionRecorder:
                     break
                 self._write_one(item)
             self._snapshot_map(final=True)
-            end = self._end_fields()
+            end = {**self._end_fields(), "interventions": self._count_interventions()}
             self._write("row", None, {"kind": "end", **end})
             self._flush(final=True)
             finish_walk_meta(

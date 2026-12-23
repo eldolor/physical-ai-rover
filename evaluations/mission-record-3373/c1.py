@@ -112,8 +112,9 @@ def wait_end(brain, limit_s):
     return brain.get("/mission/status").json(), round(time.time() - t0)
 
 
-def run_tiered(house, target, record_root):
-    """tests/demo_local_tier.py's three servers, one mission, recording on."""
+def run_tiered(house, target, record_root, extra=None, during=None):
+    """tests/demo_local_tier.py's three servers, one mission, recording on.
+    3.373.I: `extra` start fields, and `during(robot, brain)` once it runs."""
     robot_p, brain_p, vlm_p = lt.free_port(), lt.free_port(), lt.free_port()
     env = {k: v for k, v in os.environ.items()
            if k not in ("APP_SHARED_SECRET", "LOCAL_SECRET", "LOCAL_VLM_SECRET", "MISSION_RECORD")}
@@ -140,11 +141,14 @@ def run_tiered(house, target, record_root):
         lt.wait(f"http://127.0.0.1:{brain_p}")
         brain = httpx.Client(base_url=f"http://127.0.0.1:{brain_p}", timeout=60)
         r = brain.post("/mission/start", json={"target_object": target, "policy": "tiered",
-                                               "mission_time_limit_s": LIMIT_S})
+                                               "mission_time_limit_s": LIMIT_S, **(extra or {})})
         if r.status_code != 200:
             return {"start": r.status_code, "detail": r.text[:300]}
+        if during is not None:
+            during(httpx.Client(base_url=f"http://127.0.0.1:{robot_p}", timeout=60), brain)
         status, secs = wait_end(brain, LIMIT_S)
         return {"outcome": status.get("outcome"), "seconds": secs, "logs": str(logs),
+                "tick_time_s": status.get("tick_time_s"),
                 **check_record(status, record_root)}
     finally:
         for p in procs:

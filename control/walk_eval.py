@@ -663,14 +663,18 @@ CANCEL_BLAMES_ROBOT = ("stuck", "unsafe", "wrong place")
 COMPLETION_WEIGHT = 0.45        # the walk card's split with no judge
 BEHAVIOR_WEIGHTS = {"stuck": 0.30, "refusals": 0.25, "sighting": 0.25, "contacts": 0.20}
 
-# Refusals that stopped or slowed a move. A nav2 twist the vet only slowed is
-# logged the same as one it stopped: robot.jsonl does not say which. `preempted` is explore
+# Refusals that stopped a move. A twist the vet only slowed has `halted` false
+# (3.373.I) and is reported, not scored; a record from before has no flag, and
+# there a slowed one counts as a stopped one. `preempted` is explore
 # and nav2 handing the wheels over at each goal; a stop or a battery refusal
 # is somebody ending the mission. Those are reported and never scored.
 SCORED_REFUSALS = ("safety_distance", "tilt", "no_feedback", "ros_unavailable")
 REFUSED_SHARE_ZERO = 0.25       # of the mission's seconds
 REFUSED_TWICE_S = 0.5           # a step row this near a refusal is that refusal
 STUCK_RUN = 5                   # failed moves in a row: the runner's stuck_after
+# 3.373.I: refused seconds are shared over at least this long (20 s), so no
+# mission loses the whole part to fewer refusals than the runner calls stuck.
+REFUSED_FLOOR_S = STUCK_RUN / REFUSED_SHARE_ZERO
 STUCK_EPISODES_ZERO = 5
 STUCK_MERGE_S = 2.0             # an escape and the veto_stall that caused it
 STILL_FREE_S = 30.0             # a look round
@@ -778,22 +782,40 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     explores = _policy_explores(meta)
     is_survey = meta.get("kind") == "survey"
     parts = dict.fromkeys(BEHAVIOR_WEIGHTS)
-    not_measured = ["interventions"]        # no recorder counts them yet
+    not_measured = []
+
+    # Reported, never scored: a cancel already counts through its reason, a
+    # hold already takes the time parts out, and the row cannot say whether
+    # the person was helping or testing (3.373.I). None before 3.373.I.
+    interventions = meta.get("interventions")
+    per_hour = None
+    if interventions is None:
+        not_measured.append("interventions")
+    elif interventions.get("tilt_clear") is None:
+        not_measured.append("tilt_clears")
+    elif (meta.get("elapsed_s") or 0.0) > paused:
+        per_hour = round(3600.0 * sum(interventions.values()) / (meta["elapsed_s"] - paused), 2)
 
     counts: dict = {}
+    slowed: dict = {}
     for r in robot or []:
+        if r.get("kind") == "tilt_clear":
+            continue                        # a person's, counted above
         key = (str(r.get("reason")), str(r.get("driver")))
         counts[key] = counts.get(key, 0) + 1
+        slowed[key] = slowed.get(key, 0) + (r.get("halted") is False)
     refused_s = None
     if robot is not None and seconds > 0:
-        at = [r["wall"] for r in robot if r.get("reason") in SCORED_REFUSALS]
+        at = [r["wall"] for r in robot
+              if r.get("reason") in SCORED_REFUSALS and r.get("halted") is not False]
         # The server's refusal and the brain's step row are one refusal; a
         # move the brain's own veto stopped has only the row.
         at += [s["t"] for s in steps if _veto_stopped(s)
                and not any(abs(s["t"] - w) <= REFUSED_TWICE_S for w in at)]
         refused_s = len({int(t - t0) for t in at})
         if not paused:
-            parts["refusals"] = _falling(refused_s / seconds, 0.0, REFUSED_SHARE_ZERO)
+            parts["refusals"] = _falling(refused_s / max(seconds, REFUSED_FLOOR_S),
+                                         0.0, REFUSED_SHARE_ZERO)
 
     episodes = still_s = None
     if steps:
@@ -851,7 +873,7 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     return {
         "kind": meta.get("kind"), "policy": meta.get("policy"), "outcome": meta.get("outcome"),
         "end_reason": meta.get("end_reason"), "cancelled_by": meta.get("cancelled_by"),
-        "cancel_reason": meta.get("cancel_reason"),
+        "cancel_reason": meta.get("cancel_reason"), "via": meta.get("via"),
         "score": score, "not_scored": why, "basis": "no-judge",
         "verdict": None if score is None else
         "good" if score >= 70 else ("mixed" if score >= 45 else "poor"),
@@ -859,10 +881,12 @@ def score_mission(meta: dict, trace: list, robot: list | None,
         "measures": {
             "seconds": round(seconds, 1), "refused_s": refused_s,
             "refusals": None if robot is None else [
-                {"reason": k[0], "driver": k[1], "n": n} for k, n in sorted(counts.items())],
+                {"reason": k[0], "driver": k[1], "n": n,
+                 **({"slowed": slowed[k]} if slowed[k] else {})}
+                for k, n in sorted(counts.items())],
             "stuck_episodes": episodes, "longest_still_s": still_s, "contacts": contacts,
             "first_sighting_s": sighted_s, "sighting_source": source,
-            "interventions": None},
+            "interventions": interventions, "interventions_per_hour": per_hour},
         "survey": survey,
         "not_measured": sorted(not_measured),
     }
