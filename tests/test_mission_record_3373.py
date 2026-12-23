@@ -562,6 +562,35 @@ def test_c2_the_boards_cost_is_pinned():
     assert max(c2["mb_per_min"]) == pytest.approx(1.364, abs=0.001)
 
 
+def test_j_the_boards_cost_after_i_is_pinned():
+    """3.373.J (the Jetson board, simulated body, 2026-12-22 to 23,
+    `05077aa68`): C2's six runs again after 3.373.I. Every bar met, and no
+    perception load ran, as in C2: the row says both."""
+    j = json.loads((EVAL / "j.json").read_text())
+    assert [r["record"] for r in j["runs"]] == ["on", "off"] * 3
+    p90 = [r["tick_time_s"]["p90"] for r in j["runs"]]
+    rise = sum(p90[::2]) / sum(p90[1::2]) - 1
+    assert rise <= 0.10
+    assert rise * 100 == pytest.approx(j["p90_rise_pct"], abs=0.05)
+    assert j["p90_rise_pct"] == pytest.approx(-4.4, abs=0.05)
+    assert j["paired_rise_pct"] == [-4.1, -8.4, -0.2]
+    assert j["paired_rise_pct"] == pytest.approx(
+        [(on / off - 1) * 100 for on, off in zip(p90[::2], p90[1::2])], abs=0.05)
+    assert all(r["valid"] and r["wheel_late_ticks"] == 0 for r in j["runs"])
+    for r in j["runs"][::2]:
+        assert r["frames"] == r["steps"] == r["ticks"] == r["step_rows"]
+        assert r["with_pose"] == r["with_odometry"] == r["step_rows"] > 0
+        assert r["with_halted"] == r["robot_rows"] > 0
+        assert r["frames_failed"] == 0 and r["rows_dropped"] == 0
+    assert j["perception_load"]["frames"] == 0
+    assert (j["p90_on_mean"], j["p90_off_mean"]) == pytest.approx(
+        (sum(p90[::2]) / 3, sum(p90[1::2]) / 3), abs=0.0001)
+    assert [r["outcome"] for r in j["runs"]] == ["found"] * 3 + ["out_of_budget"] + ["found"] * 2
+    assert sum(r["wheel_moving_ticks"] for r in j["runs"]) == 53306
+    assert min(r["mem_min_mb"] for r in j["runs"]) == 5340
+    assert all(r["oom_events"] == 0 for r in j["runs"])
+
+
 def test_c1_every_decided_tick_has_its_row_and_frame():
     """C1 (the desktop simulator, 2026-12-21 to 22): 20 missions and 5
     surveys, through the live local stack, every one whole."""
