@@ -77,6 +77,7 @@ M_SCAN = "scan"
 M_CLOUD = "cloud answer"
 M_IDENTITY = "identity answer"
 M_LOCAL = "local answer"
+M_MAP = "map"
 M_PERCEPTION = "perception"
 M_REPLY = "nav2 reply"
 
@@ -97,7 +98,9 @@ class Inputs:
     perception: Optional[dict]
     landed: Optional[dict]
     identity: Optional[dict]
-    odometry: Optional[dict]        # 3.373.I; None in an older record
+    odometry: Optional[dict]        # 3.373.I; None: read and unusable
+    odometry_kept: bool             # False in an older record, which has no such field
+    cloud_landed: bool              # a cloud answer landed on this row
     scene: dict
 
     @classmethod
@@ -108,7 +111,8 @@ class Inputs:
                    metadata=row.get("frame_meta"), perception=row.get("perception"),
                    landed=(row.get("tier") or {}).get("local_landed"),
                    identity=(row.get("arrival") or {}).get("identity"),
-                   odometry=row.get("odometry"),
+                   odometry=row.get("odometry"), odometry_kept="odometry" in row,
+                   cloud_landed=bool((row.get("tier") or {}).get("cloud_landed")),
                    scene={k: scene.get(k) for k in ("obstacles_ahead", "free_space",
                                                     "doorway_visible", "important_objects")})
 
@@ -218,9 +222,9 @@ def _nearest(items: list, wall: float):
 
 
 def _latest(items: list, wall: float):
-    """The last (wall, thing) at or before `wall`; the first before any."""
+    """The last (wall, thing) at or before `wall`, or None."""
     i = bisect.bisect_right(items, wall, key=lambda p: p[0])
-    return items[max(0, i - 1)] if items else None
+    return items[i - 1] if i else None
 
 
 def pose_at(poses: list, wall: float) -> tuple:
@@ -256,6 +260,7 @@ class Stage:
         self.acted = False
         self.missing: set = set()
         self.unanswered: set = set()    # an answer never given: every later step lacks it
+        self.answer_from: Optional[int] = None  # the row a local answer is read from, if not this one
         self.unmatched = 0              # recorded answers with no open question
         self.heading: Optional[float] = None
         self.distance_m = 0.0
@@ -279,6 +284,11 @@ class Stage:
 
     def need(self, name: str) -> None:
         self.missing.add(name)
+
+    def lack(self, name: str) -> None:
+        """This step and every later one."""
+        self.missing.add(name)
+        self.unanswered.add(name)
 
     def leave(self) -> None:
         """The body's odometry after this step, from its own reply."""
@@ -329,6 +339,9 @@ class ReplayBody(RobotInterface):
     def get_odometry(self) -> dict:
         if self.stage.record.policy != "tiered":
             return super().get_odometry()
+        now = self.stage.step.inputs
+        if now.odometry_kept and not now.odometry:
+            return super().get_odometry()       # what the tick was told: unusable
         # Before the first turn's reply the heading is not known: 0 would be a
         # made-up number, and None is what a body with no heading says.
         return {"usable": True, "distance_m": self.stage.distance_m,
@@ -397,6 +410,8 @@ class ReplayWorld(WorldInterface):
 
     def get_map(self) -> dict:
         got = self._file()
+        if got is None and not self.stage.acted:
+            self.stage.need(M_MAP)
         return dict(got["map"]) if got and got.get("map") else unusable_map()
 
     def get_pose(self) -> dict:
@@ -514,6 +529,7 @@ class HeldQuestions:
 
     def __init__(self, stage: Stage):
         self.stage, self.open = stage, None
+        self.taken: Optional[int] = None        # the row whose answer `drop` already gave
 
     def submit(self, job, *args) -> Future:
         fut = Future()
@@ -527,11 +543,22 @@ class HeldQuestions:
         return fut
 
     def land(self) -> None:
-        if self.stage.step.inputs.landed is None:
+        now = self.stage.step.inputs
+        if now.cloud_landed and now.landed is None:
+            # The local model did not take it and the cloud answered it.
+            self.stage.lack(M_CLOUD)
+            if self.open is not None:
+                (_, _, fut), self.open = self.open, None
+                fut.set_exception(CloudUnavailable("a replay asks no model"))
+            return
+        if now.landed is None or self.taken == self.stage.i:
             return
         if self.open is None:
             self.stage.unmatched += 1
             return
+        self._answer()
+
+    def _answer(self) -> None:
         (job, args, fut), self.open = self.open, None
         try:
             fut.set_result(job(*args))
@@ -539,12 +566,22 @@ class HeldQuestions:
             fut.set_exception(e)
 
     def drop(self) -> None:
-        """The live check waited for this answer and used it, and no row says
-        what it was: the steps after this one lack it."""
-        if self.open is not None:
-            (_, _, fut), self.open = self.open, None
-            self.stage.unanswered.add(M_LOCAL)
-            fut.set_exception(RuntimeError("landed inside the arrival check, not recorded"))
+        """The live check waited for this answer and took it. The next row
+        reports it (`local_landed`); with no such row, the later steps lack it."""
+        if self.open is None:
+            return
+        steps, after = self.stage.record.steps, self.stage.i + 1
+        if after < len(steps) and steps[after].inputs.landed is not None:
+            self.taken = after
+            self.stage.answer_from = after
+            try:
+                self._answer()
+            finally:
+                self.stage.answer_from = None
+            return
+        (_, _, fut), self.open = self.open, None
+        self.stage.unanswered.add(M_LOCAL)
+        fut.set_exception(RuntimeError("landed inside the arrival check, not recorded"))
 
     def shutdown(self, *a, **k) -> None:
         self.open = None
@@ -557,18 +594,22 @@ class RecordedModels:
         self.stage, self.vision = stage, vision
 
     def sighting(self, frame: dict, box: bool = True) -> dict:
-        got = self.stage.step.inputs.landed or {}
+        at = self.stage.answer_from
+        step = self.stage.step if at is None else self.stage.record.steps[at]
+        got = step.inputs.landed or {}
         kind, score = got.get("answer"), got.get("score")
         if kind == "absent":
             # Live, the tier then probes until the service is back, and no row
             # says when: the steps after this one lack that.
-            self.stage.unanswered.add(M_LOCAL)
+            self.stage.lack(M_LOCAL)
             raise LocalVLMAbsent("the record says the local model was absent")
         if kind in ("yes", "no", "unable_band"):
             out = {"status": "answered", "score": score}
             if kind == "yes" and got.get("bearing_deg") is not None:
                 out["box_frac"] = self._box_for(got["bearing_deg"])
             return out
+        if not str(kind or "").startswith("unable_"):
+            self.stage.lack(M_LOCAL)            # an answer this reader does not know
         return {"status": "answered" if kind == "unable_noscore"
                 else str(kind or "").removeprefix("unable_") or "not_recorded", "score": None}
 
@@ -595,14 +636,14 @@ class RecordedModels:
     def geometry(self, frame: dict, target: Optional[str] = None) -> bool:
         """The simulator's own verdict on an arrival, as it was recorded."""
         got = self.stage.step.inputs.identity
-        if not got:
-            self.stage.need(M_IDENTITY)
+        if not got or got.get("tier") not in ("sim", "local"):
+            # A cloud verdict, or one put off: this can give neither.
+            self.stage.lack(M_IDENTITY)
             return False
         return got.get("tier") == "sim" and bool(got.get("confirmed"))
 
     def cloud(self, frame: dict) -> dict:
-        self.stage.need(M_CLOUD)
-        self.stage.unanswered.add(M_CLOUD)
+        self.stage.lack(M_CLOUD)
         raise CloudUnavailable("a replay asks no model")
 
 
@@ -780,7 +821,7 @@ def replay_record(record: Record, strict: bool = False) -> dict:
                       "replayed": list(choice), "equal": equal, "missing": missing,
                       "reproduced": equal and not missing})
     return {"record": record.path.name, "policy": record.policy, "kind": record.meta.get("kind"),
-            "body": record.meta.get("body"), "revision": record.revision,
+            "body": record.meta.get("body"), "revision": record.revision, "strict": strict,
             "answers_unmatched": replay.stage.unmatched, "steps": steps}
 
 
@@ -821,13 +862,13 @@ def summarize(replays: list) -> dict:
                                    for k, v in sorted(kinds.items(), key=lambda kv: -kv[1][0])}}
 
 
-def c4(replays: list, refused: Optional[list] = None) -> dict:
+def c4(replays: list, refused: Optional[list] = None, strict: bool = False) -> dict:
     """C4 over the finds, each policy alone, and the surveys beside it. A
     record that could not be replayed is listed, and C4 is not met over it."""
     refused = refused or []
     finds = [r for r in replays if r["kind"] == "find"]
     total = summarize(finds)
-    return {"bar": C4_BAR, "met": (not refused and total["steps"] > 0
+    return {"bar": C4_BAR, "strict": strict, "met": (not refused and total["steps"] > 0
                                    and total["reproduced"] >= C4_BAR * total["steps"]),
             "refused": refused,
             "total": total,
@@ -872,9 +913,11 @@ def _run(args, dirs: list) -> int:
     replays, refused = [], []
     for d in dirs:
         try:
+            if args.revision:
+                meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+                if (meta.get("identity") or {}).get("git_revision") != args.revision:
+                    continue
             record = load_record(d)
-            if args.revision and record.revision != args.revision:
-                continue
             got = replay_record(record, args.strict)
         except Exception as e:  # noqa: BLE001 -- Unsupported, a cut row, a lost file: listed
             refused.append({"record": d.name, "why": f"{type(e).__name__}: {e}"})
@@ -889,7 +932,7 @@ def _run(args, dirs: list) -> int:
             out = Path(args.write) / d.name
             out.mkdir(parents=True, exist_ok=True)
             (out / f"replay-{got['policy']}.json").write_text(json.dumps(got))
-    result = c4(replays, refused)
+    result = c4(replays, refused, args.strict)
     if args.out:
         Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps({k: result[k] for k in ("met", "refused", "total")}, indent=1))

@@ -19,7 +19,7 @@ from control import mission_replay as mr
 from control.brain_config import load_brain_config
 
 T0 = 1000.0
-EVIDENCE = Path(__file__).parents[1] / "evaluations" / "mission-record-3373" / "f-c4.json"
+EVIDENCE = Path(__file__).parents[1] / "evaluations" / "mission-record-3373"
 
 
 def _write(path, rows):
@@ -264,19 +264,88 @@ def test_strict_reads_nothing_from_after_the_step_began(tmp_path):
     d = tiered_record(tmp_path)
     _write(d / "sensors" / "scan.jsonl", [_scan(T0 + k + 0.1, 2.0) for k in range(4)]
            + [_scan(T0 + k + 0.1, 0.35) for k in (4, 5, 6)])        # each just after a step began
-    assert mr.replay_record(mr.load_record(d))["steps"][-1]["reproduced"] is False    # arrives early
-    ranges = lambda strict: mr.Replay(mr.load_record(d), strict)  # noqa: E731
     for strict, want in ((False, 0.35), (True, 2.0)):
-        replay = ranges(strict)
+        replay = mr.Replay(mr.load_record(d), strict)
         replay.stage.enter(4)
         assert replay.agent.robot.get_scan()["ranges_m"][0] == want
+
+
+def test_strict_with_nothing_earlier_names_the_input(tmp_path):
+    """The first map is filed after the first goal here: strict once planned
+    on it and counted the step."""
+    d = explore_record(tmp_path)
+    first = mr.replay_record(mr.load_record(d), strict=True)["steps"][0]
+    assert mr.M_MAP in first["missing"] and not first["reproduced"]
+    d = tiered_record(tmp_path)
+    _write(d / "sensors" / "scan.jsonl", [_scan(T0 + 6.1, 0.35)])
+    last = mr.replay_record(mr.load_record(d), strict=True)["steps"][-1]
+    assert mr.M_SCAN in last["missing"] and not last["reproduced"]
+
+
+def test_a_question_the_cloud_took_over_is_named(tmp_path):
+    """The local model did not take it, so the row has `cloud_landed` and no
+    `local_landed`: the held question once stayed open with nothing named."""
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r["tier"].update(local_landed=None, cloud_landed=r["tick"] == 3)
+             if r["kind"] == "step" and r["tick"] in (2, 3) else None)
+    assert [mr.M_CLOUD in missing for _, missing in _choices(d)] == [False] * 2 + [True] * 5
+
+
+@pytest.mark.parametrize("next_row_says_no", [True, False])
+def test_an_answer_taken_inside_the_arrival_check_is_the_next_rows(tmp_path, next_row_says_no):
+    """The geometry says no at tick 7 with a local question out. The live
+    check took that answer, and the next row reports it."""
+    d = tiered_record(tmp_path)
+    rows = [json.loads(x) for x in (d / "trace.jsonl").read_text().splitlines()]
+    rows[-1]["arrival"]["identity"].update(tier="sim", confirmed=False, local_status=None,
+                                           local_score=None)
+    rows.append(_step(8, "FORWARD", perception=SEEN, detail={"action": "forward", "moved": 1},
+                      landed=NO if next_row_says_no else None,
+                      identity={"tier": "sim", "confirmed": False}))
+    _write(d / "trace.jsonl", rows)
+    replay = mr.Replay(mr.load_record(d))
+    asked = []
+    drop = replay.questions.drop
+    replay.questions.drop = lambda: asked.append(replay.questions.open is not None) or drop()
+    last = replay.run()[-1][1]
+    assert asked[0], "no question was out: the test shows nothing"
+    assert (mr.M_LOCAL in last) is not next_row_says_no
+    assert replay.stage.unmatched == 0
+
+
+@pytest.mark.parametrize("identity", [{"tier": "cloud", "confirmed": True},
+                                      {"undecided": True, "confirmed": False}])
+def test_a_verdict_it_cannot_give_is_named(tmp_path, identity):
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r["arrival"].update(identity=identity) if r.get("tick") == 7 else None)
+    assert mr.M_IDENTITY in _choices(d)[-1][1]
+
+
+def test_odometry_recorded_as_unusable_stays_unusable(tmp_path):
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r.update(odometry=None) if r.get("tick") == 3 else None)
+    replay = mr.Replay(mr.load_record(d))
+    usable = []
+    step = replay.agent.step
+    replay.agent.step = lambda: usable.append(replay.agent.robot.get_odometry()["usable"]) or step()
+    replay.run()
+    assert usable == [True, True, False, True, True, True, True]
+
+
+def test_another_revisions_broken_record_is_not_this_ones(tmp_path):
+    tiered_record(tmp_path).rename(tmp_path / "good")
+    other = tiered_record(tmp_path)
+    meta = json.loads((other / "meta.json").read_text())
+    (other / "meta.json").write_text(json.dumps({**meta, "identity": {"git_revision": "other"}}))
+    (other / "trace.jsonl").write_text('{"kind": "st')
+    assert mr.main([str(tmp_path), "--revision", "abc123def"]) == 0
 
 
 def test_an_absent_local_model_is_named_from_then_on(tmp_path):
     d = tiered_record(tmp_path)
     _rewrite(d, lambda r: r["tier"].update(local_landed={"answer": "absent"})
              if r.get("tick") == 2 else None)
-    assert [mr.M_LOCAL in missing for _, missing in _choices(d)][2:] == [True] * 5
+    assert [mr.M_LOCAL in missing for _, missing in _choices(d)] == [False] + [True] * 6
 
 
 # ---------- explore ----------
@@ -428,7 +497,7 @@ def test_nothing_is_written_inside_a_record(tmp_path, where):
 # ---------- C4 as measured ----------
 
 def test_c4_as_measured():
-    got = json.loads(EVIDENCE.read_text())
+    got = json.loads((EVIDENCE / "f-c4.json").read_text())
     assert got["met"] is False
     total, tiered, explore = got["total"], got["by_policy"]["tiered"], got["by_policy"]["explore"]
     assert (total["missions"], total["reproduced"], total["steps"]) == (20, 9325, 12685)
@@ -437,9 +506,16 @@ def test_c4_as_measured():
     assert explore["equal_with_stand_ins"] == 3273
     assert (got["surveys"]["reproduced"], got["surveys"]["steps"]) == (142, 3532)
     assert sum(m["steps"] for m in got["by_mission"]) == 12685 + 3532
-    # The same with no reading from after a step's start: tiered holds, and
-    # the surveys' goals lean on a map filed just after the choice.
-    strict = got["strict"]
-    assert strict["tiered"] == [9323, 9328] and strict["explore"] == [0, 3357]
-    assert strict["surveys"] == [79, 3532] and strict["surveys_frontier_goals"] == [23, 118]
-    assert got["surveys"]["by_recorded_choice"]["goal frontier"]["reproduced"] == 84
+    assert got["strict"] is False
+
+
+def test_c4_with_no_reading_from_after_a_step_began():
+    """Tiered holds; the surveys' goals lean on a map filed just after the
+    choice (84 of 118 by the rule)."""
+    got = json.loads((EVIDENCE / "f-c4-strict.json").read_text())
+    assert got["strict"] is True and got["met"] is False
+    tiered, explore = got["by_policy"]["tiered"], got["by_policy"]["explore"]
+    assert (tiered["reproduced"], tiered["steps"]) == (9321, 9328)
+    assert (explore["reproduced"], explore["equal_with_stand_ins"]) == (0, 3059)
+    assert (got["surveys"]["reproduced"], got["surveys"]["steps"]) == (74, 3532)
+    assert got["surveys"]["by_recorded_choice"]["goal frontier"]["reproduced"] == 18
