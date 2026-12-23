@@ -56,6 +56,16 @@ def paired(runs: list) -> dict:
                 [a - b for a, b in zip(cost["branch"], cost["base"])])}
 
 
+def mb_per_min(runs: list) -> dict:
+    """Each tree's record bytes over its missions' time, recording on."""
+    out = {}
+    for tree in ("base", "branch"):
+        on = [r for r in runs if r["tree"] == tree and r["record_on"] and r.get("elapsed_s")]
+        out[tree] = (round(sum(r["bytes"] for r in on) / 1e6 / (sum(r["elapsed_s"] for r in on) / 60), 3)
+                     if on else None)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", type=Path, required=True)
@@ -74,11 +84,13 @@ def main():
             c1.lt.ROOT = trees[tree]
             got = c1.run_tiered("scaled_house", target, root, extra={"record": on})
             row = {"tree": tree, "record_on": on, "target": target,
-                   "outcome": got.get("outcome"), "tick_time_s": got.get("tick_time_s")}
+                   "outcome": got.get("outcome"), "tick_time_s": got.get("tick_time_s"),
+                   # 3.373.L: MB a minute with recording on
+                   **({k: got.get(k) for k in ("bytes", "elapsed_s")} if on else {})}
             print(json.dumps(row), flush=True)
             runs.append(row)
     out = {"source": "the desktop simulator, scaled_house, tiered, the live local stack",
-           "paired": paired(runs), "runs": runs}
+           "paired": paired(runs), "mb_per_min": mb_per_min(runs), "runs": runs}
     args.out.write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps(out["paired"], indent=1))
 

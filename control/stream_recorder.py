@@ -30,8 +30,11 @@ in meta.json (`frames_lost`, `frames_over_cap`). A robot server that
 restarted (its `boot_id` changed) starts the cursor over.
 """
 
+import array
 import base64
 import collections
+import contextlib
+import functools
 import json
 import logging
 import math
@@ -40,6 +43,7 @@ import re
 import shutil
 import threading
 import time
+import zlib
 from typing import Callable, Optional
 
 from control.recording_routes import (MAX_STREAM_FRAMES, WalkFull, finish_walk_meta,
@@ -315,6 +319,9 @@ MAX_MISSION_FRAMES = 9999
 MAP_EVERY_S = 30.0
 # Snapshots past this many are not written (counted in `maps_skipped`).
 MAX_MAPS = 500
+# 3.373.L: maps filed as the policy read them (packed, a few KB each); past
+# this many a row says `not_filed` (counted in `maps_read_skipped`).
+MAX_READ_MAPS = 2000
 # A step row larger than this keeps its fields and drops its scene.
 MAX_STEP_ROW_BYTES = 64 * 1024
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -349,6 +356,233 @@ def _safe_dumps(obj) -> str:
         return json.dumps(obj, default=str, allow_nan=False)
     except ValueError:       # a NaN or an infinity in the row
         return json.dumps(_finite(obj), default=str, allow_nan=False)
+
+
+class MapRead:
+    """3.373.L: one map as the policy read it, on its way to the writer,
+    which files it and puts the file's name in its place."""
+
+    def __init__(self, got: dict):
+        self.map = dict(got)        # `cells` is shared: no caller edits it (RemoteWorld.get_map)
+
+    def __repr__(self) -> str:      # a sink that is not MissionRecorder prints this
+        return f"map {self.map.get('map_id')} v{self.map.get('map_version')}"
+
+    def same(self, other: Optional["MapRead"]) -> bool:
+        if other is None or self.map.keys() != other.map.keys():
+            return False
+        a, b = self.map, other.map
+        if any(a[k] != b[k] for k in a if k != "cells"):
+            return False
+        return a.get("cells") is b.get("cells") or a.get("map_version") is not None
+
+    def packed(self) -> dict:
+        """The map with `cells` as `cells_z`, or as it is when a cell is no
+        signed byte. `unpack_map` undoes it."""
+        try:
+            raw = array.array("b", self.map["cells"]).tobytes()
+        except (KeyError, TypeError, OverflowError):
+            return self.map
+        return {**{k: v for k, v in self.map.items() if k != "cells"},
+                "cells_z": base64.b64encode(zlib.compress(raw, 1)).decode("ascii")}
+
+
+def unpack_map(m: dict) -> dict:
+    """A `sensors/read-NNNN.json` map, as the policy read it."""
+    if "cells_z" not in m:
+        return dict(m)
+    cells = array.array("b", zlib.decompress(base64.b64decode(m["cells_z"])))
+    return {**{k: v for k, v in m.items() if k != "cells_z"}, "cells": cells.tolist()}
+
+
+class _ReadWorld:
+    """The agent's world with its reads kept. The world itself is shared (the
+    runner, the brain's routes, the recorder's snapshots), so it is not
+    changed: only the agent holds this."""
+
+    def __init__(self, world, reads: "TickReads"):
+        self._world = world
+        self.get_pose = reads.around("pose", lambda: world.get_pose())
+        self.get_map = reads.around("map", lambda: world.get_map())
+
+    def __getattr__(self, name):
+        return getattr(self._world, name)
+
+
+class TickReads:
+    """3.373.L: what the policy read on this tick, kept as it came back.
+
+    It stands around the calls the agent already makes (`install`) and never
+    makes one: no robot, nav2 or world request is its own. It keeps reads made
+    on the tick's own thread between `begin` and `take`, and passes every
+    other call through. A reading inside another (the scan a clearance is
+    worked out from) is the outer one's. Keeping never raises: a record must
+    not end a mission.
+
+    `before` holds the reads made before the choice was committed, `after`
+    the rest. A field not read is absent; a read that raised or said unusable
+    is None. The fields are in 3.373.L's design."""
+
+    def __init__(self, wall: Callable[[], float] = time.time):
+        self._wall = wall
+        self._lock = threading.Lock()       # the tier's scan may be read on another thread
+        self._thread: Optional[int] = None  # the open tick's; None between ticks
+        self._inside = 0
+        self._before: dict = {}
+        self._after: dict = {}
+        self._acted = False
+
+    # ---------- the runner's side ----------
+
+    def install(self, agent, gate, navigator=None) -> "TickReads":
+        gate.get_scan = self.around("scan", gate.get_scan)
+        gate.get_depth_grid = self.around("grid", gate.get_depth_grid)
+        gate.get_odometry = self.around("odometry", gate.get_odometry)
+        agent.world = _ReadWorld(agent.world, self)
+        safety = agent.safety
+        safety.forward_clearance = self.around("clearance", safety.forward_clearance, "forward")
+        safety.reverse_clearance = self.around("clearance", safety.reverse_clearance, "reverse")
+        # A log line's reading, no decision's: kept out, and its own reads too.
+        safety.floor_clearance = self._apart(safety.floor_clearance)
+        safety.check_and_execute = self._commits(safety.check_and_execute)
+        if navigator is not None:
+            navigator.get_goal = self.around("goal", navigator.get_goal)
+            navigator.set_goal = self._commits(navigator.set_goal)
+            agent.clock = self.around("clock", agent.clock)
+            agent.reads = self              # explore says when it reads the detections
+        return self
+
+    def begin(self) -> None:
+        with self._lock:
+            self._before, self._after = {}, {}
+            self._acted, self._inside = False, 0
+            self._thread = threading.get_ident()
+
+    def take(self) -> tuple:
+        """(before, after), and the tick is closed."""
+        with self._lock:
+            out = ({k: list(v) for k, v in self._before.items()},
+                   {k: list(v) for k, v in self._after.items()})
+            self._before, self._after, self._thread = {}, {}, None
+            return out
+
+    @contextlib.contextmanager
+    def quiet(self):
+        """Reads in here are not the policy's own (the vision call's scene)."""
+        mine = self.listening()
+        self._inside += mine
+        try:
+            yield
+        finally:
+            self._inside -= mine
+
+    def tier_reader(self, fn: Callable) -> Callable:
+        """3.272.B's scan reader for this tick's vision call, which may run on
+        a thread of its own: kept only while this tick is open."""
+        with self._lock:
+            tick = self._before
+
+        def read():
+            try:
+                got = fn()
+            except Exception:
+                self._note("tier_scan", None, tick)
+                raise
+            self._note("tier_scan", got, tick)
+            return got
+        return read
+
+    # ---------- explore's side ----------
+
+    def chosen(self) -> None:
+        """The choice is committed: what is read from here is `after`."""
+        if self.listening():
+            self._acted = True
+
+    def detections(self, frame: dict) -> None:
+        """Explore reads this frame's detections: one list a tick."""
+        if self.listening() and "detections" not in self._before:
+            self._note("detections", (frame or {}).get("detections"))
+
+    # ---------- the calls ----------
+
+    def listening(self) -> bool:
+        return self._thread == threading.get_ident() and not self._inside
+
+    def around(self, field: str, fn: Callable, way: Optional[str] = None) -> Callable:
+        @functools.wraps(fn)
+        def read(*args, **kwargs):
+            if not self.listening():
+                return fn(*args, **kwargs)
+            return self._read(field, functools.partial(fn, *args, **kwargs), way)
+        return read
+
+    def _read(self, field: str, call: Callable, way: Optional[str]):
+        self._inside += 1
+        try:
+            got = call()
+        except Exception:
+            self._note(field, None)
+            raise
+        finally:
+            self._inside -= 1
+        self._note(field, got if way is None else (way, *got))
+        return got
+
+    def _commits(self, fn: Callable) -> Callable:
+        apart = self._apart(fn)
+
+        @functools.wraps(fn)
+        def act(*args, **kwargs):
+            self.chosen()
+            return apart(*args, **kwargs)
+        return act
+
+    def _apart(self, fn: Callable) -> Callable:
+        @functools.wraps(fn)
+        def call(*args, **kwargs):
+            with self.quiet():
+                return fn(*args, **kwargs)
+        return call
+
+    def _note(self, field: str, got, tick: Optional[dict] = None) -> None:
+        try:
+            kept = None if got is None else self._kept(field, got)
+        except Exception:  # noqa: BLE001 -- a reply of a shape nobody expected
+            logger.debug("a %s read was not kept", field, exc_info=True)
+            kept = None
+        with self._lock:
+            if tick is not None and tick is not self._before:
+                return                      # a late read, for a tick that is over
+            into = self._after if self._acted and tick is None else self._before
+            into.setdefault(field, []).append(kept)
+
+    def _kept(self, field: str, got):
+        if field == "clock":
+            return round(float(got), 4)
+        if field == "clearance":
+            way, cm, source = got
+            return {"way": way, "cm": cm, "source": source}
+        if field == "goal":
+            g = got.get("goal") or {}
+            return {"state": g.get("state"),
+                    **{k: g[k] for k in ("x_m", "y_m") if g.get(k) is not None},
+                    **{k: got[k] for k in ("vetoed", "held") if got.get(k) is not None}}
+        if field == "detections":
+            return [{k: d[k] for k in ("label", "bearing_deg", "distance_m", "floor_range_m")
+                     if k in d} for d in got]
+        if field == "grid":
+            return {"pan_deg": got.get("pan_deg"), **({"drop": got["drop"]} if "drop" in got else {})}
+        if not got.get("usable"):
+            return None
+        if field == "pose":
+            return {k: got.get(k) for k in ("x_m", "y_m", "heading_deg", "map_id", "frame_id")}
+        if field == "map":
+            return MapRead(got)
+        if field in ("scan", "tier_scan"):
+            return {"t": round(self._wall(), 3), "a0": got["angle_min_deg"],
+                    "da": got["angle_increment_deg"], "r": got["ranges_m"]}
+        return {"distance_m": got.get("distance_m"), "heading_deg": got.get("heading_deg")}
 
 
 class MissionRecorder:
@@ -401,6 +635,11 @@ class MissionRecorder:
         self.maps = 0
         self.maps_failed = 0
         self.maps_skipped = 0
+        self.maps_read = 0             # 3.373.L: maps filed as the policy read them
+        self.maps_read_failed = 0
+        self.maps_read_skipped = 0
+        self._read_map: Optional[MapRead] = None        # the last one filed, and its name
+        self._read_map_name: Optional[str] = None
         self.write_errors = 0          # rows the writer could not serialise or file
         self.steps = 0                 # steps handed over by the tick
         self.written = 0               # frames stored
@@ -552,6 +791,9 @@ class MissionRecorder:
         row = {"seq": self._trace_seq, "t": round(self._wall(), 3), **row}
         if what == "step":
             row["frame"] = self._write_frame(frame, row)
+            for key in ("inputs", "inputs_after"):
+                if (row.get(key) or {}).get("map"):
+                    row[key] = {**row[key], "map": [self._file_read(m) for m in row[key]["map"]]}
         elif row.get("kind") == "explore" and (row.get("event") or {}).get("event") == "goal_sent":
             self._map_due = True
         line = _safe_dumps(row)
@@ -598,6 +840,31 @@ class MissionRecorder:
         self.written += 1
         self._walk_rows.extend(held)
         return name
+
+    def _file_read(self, read: Optional[MapRead]):
+        """3.373.L: the name of the file holding this map as it was read; a
+        new file only when it differs from the last one. None: the policy got
+        no map. A map that is not filed says why, never None."""
+        if read is None:
+            return None
+        if read.same(self._read_map):
+            return self._read_map_name
+        if not self._check_floor():
+            return {"not_filed": self.stopped}
+        if self.maps_read >= MAX_READ_MAPS:
+            self.maps_read_skipped += 1
+            return {"not_filed": "cap"}
+        try:
+            name = f"read-{self.maps_read:04d}.json"
+            (self._sensors_dir() / name).write_text(_safe_dumps(read.packed()))
+        except Exception as e:  # noqa: BLE001 -- counted; the mission goes on
+            self.maps_read_failed += 1
+            if self.maps_read_failed == 1:
+                logger.warning("mission recorder: a map the policy read was not saved: %s", e)
+            return {"not_filed": "error"}
+        self.maps_read += 1
+        self._read_map, self._read_map_name = read, "sensors/" + name
+        return self._read_map_name
 
     def _snapshot_map(self, final: bool = False) -> None:
         """`sensors/map-NNNN.json`: the map and pose at an explore goal sent,
@@ -765,7 +1032,9 @@ class MissionRecorder:
                 rows_dropped=self.rows_dropped, frames_over_cap=self.over_cap,
                 steps_unrecorded=self.unrecorded, recording_stopped=self.stopped,
                 maps=self.maps, maps_failed=self.maps_failed,
-                maps_skipped=self.maps_skipped, write_errors=self.write_errors,
+                maps_skipped=self.maps_skipped, maps_read=self.maps_read,
+                maps_read_failed=self.maps_read_failed,
+                maps_read_skipped=self.maps_read_skipped, write_errors=self.write_errors,
                 free_mb_at_stop=self.free_mb_at_stop, capture=self._capture,
                 **{k: v for k, v in end.items() if v is not None})
         except Exception:  # noqa: BLE001

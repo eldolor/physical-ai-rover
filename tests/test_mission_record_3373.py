@@ -189,6 +189,9 @@ def test_a_sim_mission_is_recorded_whole(record_config, monkeypatch):
     assert meta["brain_config"]["mission_record"] == "on"
     assert meta["kind"] == "find" and meta["body"] and meta["outcome"] == st["outcome"]
     assert trace[0]["kind"] == "start" and trace[-1]["kind"] == "end"
+    # 3.373.L: the mission's own, for a replay; none given and not asked here.
+    assert meta["room_hint"] is None and meta["explore_ask"] is False
+    assert all("inputs" in r and "inputs_after" in r for r in steps)
     # C2's measure, read the same way with recording on or off.
     tt = st["tick_time_s"]
     assert tt["n"] >= st["ticks"] and 0 <= tt["p50"] <= tt["p90"] <= tt["max"]

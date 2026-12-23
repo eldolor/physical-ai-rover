@@ -665,6 +665,9 @@ def _record_meta(req, runner, config: dict, robot) -> dict:
             "mission_id": current_mission_id(), "report_id": getattr(runner, "report_id", None),
             "job": req.job, "target_object": req.target_object,
             "target_room": req.target_room, "request": req.request,
+            # 3.373.L: this mission's own, for a replay (not the config's).
+            "room_hint": getattr(runner, "room_hint", None),
+            "explore_ask": getattr(getattr(runner, "agent", None), "ask", None) is not None,
             "policy": req.policy, "model_id": req.model_id,
             "frame_vote": req.frame_vote, "fault": req.fault,
             "time_limit_s": getattr(runner, "mission_time_limit_s", None),

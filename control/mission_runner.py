@@ -49,6 +49,7 @@ import logging
 import math
 import re
 import collections
+import contextlib
 import contextvars
 import threading
 from concurrent.futures import CancelledError
@@ -93,6 +94,7 @@ from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
 from control.remote_robot import RobotUnreachable
 from control.remote_world import WorldUnreachable
+from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
                              DRIVER_MANUAL, PERSON_STOP,
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
@@ -1744,6 +1746,10 @@ class MissionRunner:
         # 3.373.B: the mission's recorder (control/stream_recorder.py's
         # MissionRecorder), set by the brain before start; None records nothing.
         self.record_sink = None
+        # 3.373.L: what the policy read this tick, for its step row. Put
+        # around the agent's reads at the first tick with a recorder.
+        self._reads: Optional[TickReads] = None
+        self._reads_failed = False
         # Explore events already recorded, by identity; the list keeps them
         # alive, so an id is never reused while it is here (review: the
         # agent trims its own list, which lost the last-recorded marker).
@@ -2086,6 +2092,7 @@ class MissionRunner:
                 self._gated.look_center()
                 self._camera_centred = True
             self._tick_odometry = None      # 3.373.I: this tick's own, or none
+            self._begin_reads()
             result = self.agent.step()
         except MissionHalted:
             # stop()/abort() landed while this tick was in flight. The
@@ -3002,6 +3009,25 @@ class MissionRunner:
     # row carries under its own name.
     _RECORD_SCENE_SKIP = frozenset({"image_base64", "_perception", "_tier", "_arrival"})
 
+    def _begin_reads(self) -> None:
+        """3.373.L: this tick's reads are kept from here, with a recorder.
+        Never raises: a record must not end a mission."""
+        if self.record_sink is None or self._reads_failed:
+            return
+        try:
+            if self._reads is None:
+                self.use_reads(TickReads())
+            self._reads.begin()
+        except Exception as e:  # noqa: BLE001
+            self._reads, self._reads_failed = None, True
+            logger.warning("the policy's reads are not recorded: %s", e)
+
+    def use_reads(self, reads) -> None:
+        """3.373.L: `reads` keeps (or, in a replay, answers) what the agent
+        reads. Once a mission."""
+        self._reads = reads.install(self.agent, self._gated,
+                                    self._navigator if self.explores else None)
+
     def _record_step(self, result) -> None:
         """3.373.B: this decided step, with the frame it used, to the
         mission's recorder. Built from what the tick already holds: no
@@ -3044,6 +3070,9 @@ class MissionRunner:
                                  "heading_deg": odo.get("heading_deg"),
                                  "read": "before_decision"} if odo.get("usable") else None),
                    "pose": {**pose, "read": "after_action"} if pose else None}
+            if getattr(self, "_reads", None) is not None:
+                # 3.373.L: what the policy itself read, before its choice and after.
+                row["inputs"], row["inputs_after"] = self._reads.take()
             sink.note_step(frame, row)
             events = getattr(self.agent, "events", None) if self.explores else None
             if events:
@@ -3412,8 +3441,8 @@ class MissionRunner:
         # only near returns matter, so the robot casts no farther.
         set_scan_reader = getattr(self.vision_fn, "set_scan_reader", None)
         if set_scan_reader is not None:
-            set_scan_reader(functools.partial(self.robot.get_scan,
-                                              max_range_m=ARRIVAL_SCAN_RANGE_M),
+            read_scan = functools.partial(self.robot.get_scan, max_range_m=ARRIVAL_SCAN_RANGE_M)
+            set_scan_reader(read_scan if self._reads is None else self._reads.tier_reader(read_scan),
                             getattr(self.robot, "describe", None))
 
         # Phase C's seam. Odometry rides IN THE FRAME, the way pan/tilt
@@ -3441,7 +3470,8 @@ class MissionRunner:
                 self._cloud_calls += 1
         began = time.monotonic()
         try:
-            return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
+            with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
+                return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
         except TimeoutError as e:
             raise VisionUnavailable(f"vision timed out after {self.vision_timeout_s}s") from e
         except Exception as e:  # noqa: BLE001
@@ -5558,8 +5588,10 @@ class MissionRunner:
                 return None
             # A pose that is momentarily unusable (stale SLAM) or whose
             # fetch fails keeps the saved map this mission last read (review).
+            # Read as the agent's own (the same world): it is part of the goal
+            # choice, so it is on the step row (3.373.L).
             try:
-                pose = self.world.get_pose() or {}
+                pose = self.agent.world.get_pose() or {}
             except Exception:  # noqa: BLE001 -- a dropout, as unusable
                 pose = {}
             frame_id = pose.get("frame_id") if pose.get("usable") else None

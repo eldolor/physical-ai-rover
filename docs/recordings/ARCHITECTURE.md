@@ -323,6 +323,13 @@ read "mission loop cancelled", and the decisions lived only in the
 process log on the board's disk. Five separate record proposals (3.368,
 3.361, 3.363, 3.357, 3.335) were heading for five layouts.
 
+**A step keeps what the policy read** (3.373.L). A record is played back
+to ask what a policy would have chosen, so each step row holds the readings
+the choice was made on, as the policy got them. The recorder listens to the
+calls the policy makes and sends none of its own: a second read would be a
+different reading, and more load on a moving robot. A reading that was not
+asked for and one that was asked for and never came are kept apart.
+
 **Rejected.** A new format apart from walks: it would need its own
 scorer, replayer and console before the first mission could be scored.
 

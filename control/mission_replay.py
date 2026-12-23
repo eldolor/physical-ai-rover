@@ -50,6 +50,10 @@ from brain.perceive import (ABSENT, DETECTED, Box, Candidate, Detection, Percept
 from control import mission_policies
 from control.brain_server import _tiered_vision_fn
 from control.mission_runner import MissionRunner
+try:                                # 3.373.L; a revision before it has none
+    from control.stream_recorder import TickReads, unpack_map
+except ImportError:                 # and no record of its own needs one
+    TickReads, unpack_map = object, None
 from robot.interface import Preempted, RobotInterface
 from robot.motion import SafetyViolation
 from world.interface import WorldInterface, unusable_map, unusable_pose
@@ -59,6 +63,7 @@ logger = logging.getLogger(__name__)
 REPLAYS = ("tiered", "explore")     # the policies C1 recorded
 C4_BAR = 0.95
 GOAL_MATCH_M = 0.05                 # one map cell (the rule, written first)
+OWN_PLACE_M = 0.1                   # nav2 gives a goal back a little moved, and events round it
 POSE_FRESH_S = 1.0                  # a pose this near in time is the tick's own
 SCAN_FRESH_S = 1.0                  # 2 Hz: a scan further off is not this tick's
 NAV2_ENDS = ("succeeded", "aborted", "canceled", "rejected")
@@ -80,6 +85,13 @@ M_LOCAL = "local answer"
 M_MAP = "map"
 M_PERCEPTION = "perception"
 M_REPLY = "nav2 reply"
+M_ODOMETRY = "odometry"             # 3.373.L's records only: an older one never had it named
+M_GRID = "depth grid"
+# 3.373.L: the row's fields, and the name each is missing under. The tier's own
+# scan and the clock choose nothing a stand-in cannot: not named.
+READ_NAMES = {"pose": M_POSE, "map": M_MAP, "goal": M_GOAL, "scan": M_SCAN,
+              "clearance": M_CLEARANCE, "grid": M_GRID, "odometry": M_ODOMETRY,
+              "detections": M_DETECTIONS}
 
 _STOPPED_DEG = re.compile(r"Blocked (LEFT|RIGHT): stopped after ([0-9.]+) ?deg")
 
@@ -102,6 +114,8 @@ class Inputs:
     odometry_kept: bool             # False in an older record, which has no such field
     cloud_landed: bool              # a cloud answer landed on this row
     scene: dict
+    reads: Optional[dict]           # 3.373.L: what the policy read; None in an older record
+    reads_after: dict               # and what it read once its choice was made
 
     @classmethod
     def of(cls, row: dict) -> "Inputs":
@@ -113,6 +127,7 @@ class Inputs:
                    identity=(row.get("arrival") or {}).get("identity"),
                    odometry=row.get("odometry"), odometry_kept="odometry" in row,
                    cloud_landed=bool((row.get("tier") or {}).get("cloud_landed")),
+                   reads=row.get("inputs"), reads_after=row.get("inputs_after") or {},
                    scene={k: scene.get(k) for k in ("obstacles_ahead", "free_space",
                                                     "doorway_visible", "important_objects")})
 
@@ -131,6 +146,7 @@ class Step:
     nav_live: bool = False          # a goal the record had live as the tick began
     nav_end: Optional[str] = None   # nav2's own terminal state, read on this tick
     pose: Optional[dict] = None     # a pose stamped on this tick, before any move
+    nav_goal: Optional[tuple] = None        # the mission's last goal as the tick began
 
 
 @dataclass
@@ -182,9 +198,9 @@ def load_record(path) -> Record:
     # An event's `t` is the runner's clock; the trace's is the wall's.
     offsets = [rec.rows[i]["t"] - e["t"] for i, evs in enumerate(rec.events) for e in evs if "t" in e]
     offset = statistics.median(offsets) if offsets else 0.0
-    live = False
+    live, sent = False, None
     for step, evs in zip(rec.steps, rec.events):
-        step.nav_live = live
+        step.nav_live, step.nav_goal = live, sent
         for e in evs:
             if e.get("pose"):
                 x, y, h = e["pose"]
@@ -198,6 +214,7 @@ def load_record(path) -> Record:
                     step.nav_end = e["state"]
             elif e["event"] == "goal_sent":
                 live, step.reply_kind = True, "accepted"
+                sent = tuple(e["goal"])
             elif e["event"] == "goal_refused":
                 step.reply_kind, step.reply_reason = "refused", e.get("reason")
     for wall, name in rec.maps:
@@ -329,8 +346,10 @@ class ReplayBody(RobotInterface):
 
     def get_camera_frame(self) -> dict:
         s = self.stage.step.inputs
+        seen = ((s.reads or {}).get("detections") or [None])[0]
         return {"pan_deg": s.pan_deg, "tilt_deg": s.tilt_deg, "captured_at": s.captured_at,
-                "metadata": dict(s.metadata or {})}
+                "metadata": dict(s.metadata or {}),
+                **({} if seen is None else {"detections": [dict(d) for d in seen]})}
 
     def get_depth_grid(self) -> dict:
         # The pan is recorded; the zones and the drop reading are not.
@@ -362,7 +381,7 @@ class ReplayBody(RobotInterface):
 class ReplaySafety:
     """Where a verb ends: the policy has committed, so the recorded reply is
     given. Clearances are not in the record: noted, and read as "nothing in
-    range". Put on the agent's own controller (`fit`), whose other methods and
+    range" (3.373.L's records hold them: `ReplayReads` answers first). Put on the agent's own controller (`fit`), whose other methods and
     settings stay: `robot.safety` is brain/agent.py's to import, not control/'s."""
 
     def __init__(self, stage: Stage):
@@ -469,6 +488,107 @@ class ReplayNavigator:
     def cancel_goal(self) -> dict:
         self.own = None
         return {"cancelled": True}
+
+
+class ReplayReads(TickReads):
+    """3.373.L's record: every read the policy makes takes the next value the
+    mission's policy got from the same call, before the choice or after it.
+    A read past the end of the list gets its last value again. A field the
+    row lacks is named, and the stand-in below it answers."""
+
+    def __init__(self, stage: Stage, navigator: ReplayNavigator):
+        super().__init__()
+        self.stage, self.navigator = stage, navigator
+        self._at: dict = {}
+        self._maps: dict = {}
+        self._clock: Optional[float] = None
+
+    def begin(self) -> None:
+        super().begin()
+        self._at = {}
+
+    def chosen(self) -> None:
+        if self.listening():
+            self._acted = self.stage.acted = True
+
+    def detections(self, frame: dict) -> None:
+        if self.listening() and "detections" not in self.stage.step.inputs.reads:
+            self.stage.need(M_DETECTIONS)
+
+    def tier_reader(self, fn):
+        def read():
+            got = self._next("tier_scan")
+            return fn() if got is None else self._given("tier_scan", got[0])
+        return read
+
+    def _next(self, field: str, way: Optional[str] = None) -> Optional[tuple]:
+        """(the value,), or None when this row holds none."""
+        now = self.stage.step.inputs
+        phases = [now.reads, now.reads_after]
+        phase = int(self._acted)
+
+        def values(p):
+            return [v for v in phases[p].get(field) or ()
+                    if way is None or v is None or v.get("way") == way]
+        mine = values(phase)
+        if mine:
+            i = self._at[phase, field, way] = self._at.get((phase, field, way), -1) + 1
+            return (mine[min(i, len(mine) - 1)],)
+        return None
+
+    def _read(self, field: str, call, way: Optional[str]):
+        got = self._next(field, way)
+        if field == "clock":
+            self._clock = got[0] if got else self._clock
+            return call() if self._clock is None else self._clock
+        if got is None or (field == "map" and isinstance(got[0], dict)):    # {"not_filed": why}
+            # After the choice only a clearance steers what is queued next, as
+            # before 3.373.L (`ReplaySafety`); the rest are the memory's.
+            if not self._acted or field == "clearance":
+                self.stage.need(READ_NAMES[field])
+            self._inside += 1
+            try:
+                return call()
+            finally:
+                self._inside -= 1
+        return self._given(field, got[0])
+
+    def _given(self, field: str, v):
+        """The recorded value in the shape its call returns. None: asked for
+        and not received, given back as the call failing or saying unusable."""
+        if field == "pose":
+            return unusable_pose() if v is None else {"usable": True, **v}
+        if field == "map":
+            if v is None:
+                return unusable_map()
+            if v not in self._maps:
+                self._maps[v] = unpack_map(_read_map(self.stage.record.path, v))
+            return dict(self._maps[v])
+        if field in ("scan", "tier_scan"):
+            return ({"usable": False, "ranges_m": []} if v is None else
+                    {"usable": True, "angle_min_deg": v["a0"], "angle_increment_deg": v["da"],
+                     "ranges_m": v["r"]})
+        if field == "odometry":
+            return {"usable": False} if v is None else {"usable": True, **v}
+        if v is None:
+            raise ConnectionError(f"the record says the {field} was not answered")
+        if field == "clearance":
+            return v["cm"], v["source"]
+        if field == "grid":
+            return dict(v)
+        return self._goal(v)
+
+    def _goal(self, v: dict) -> dict:
+        """nav2's reply. The mission's own goal is given at the replay's own
+        goal's place: a cell off, it would read as someone else's."""
+        g = {k: v[k] for k in ("state", "x_m", "y_m") if v.get(k) is not None}
+        theirs, own = self.stage.step.nav_goal, self.navigator.own
+        if theirs and "x_m" in g and math.dist(theirs, (g["x_m"], g["y_m"])) <= OWN_PLACE_M:
+            if own is not None:
+                g["x_m"], g["y_m"] = own
+            elif g.get("state") not in NAV2_ENDS:
+                g = {}                      # the replay sent none
+        return {"goal": g or None, **{k: v[k] for k in ("vetoed", "held") if k in v}}
 
 
 @dataclass
@@ -664,11 +784,18 @@ class Replay:
             raise Unsupported("the record has no step")
         if meta.get("fault") not in (None, "", "none"):
             raise Unsupported(f"a drill ({meta['fault']}) is not the policy alone")
+        if meta.get("explore_ask"):
+            raise Unsupported("explore_ask: a person picked its goals")
+        reads = [step.inputs.reads is not None for step in record.steps]
+        if any(reads) and not all(reads):
+            raise Unsupported("some steps hold the policy's reads and some do not")
         if any((step.inputs.metadata or {}).get("source") != "sim" for step in record.steps):
             # The tier is wired for the simulator's perception below; a real
             # camera's has other settings, and nothing here has checked them.
             raise Unsupported("only a simulated camera's record is replayed")
         for key, allowed in UNSUPPORTED.items():
+            if key in meta:
+                continue                    # the mission's own word, judged above
             if config.get(key, allowed[0]) not in allowed:
                 raise Unsupported(f"{key} = {config[key]!r}: its inputs are not in a record")
         spec = mission_policies.policy_for(record.policy)
@@ -683,12 +810,14 @@ class Replay:
             vision_fn = lambda frame: {**self.stage.step.inputs.scene}  # noqa: E731
         robot = ReplayBody(self.stage)
         self.stage.step_m = robot.describe().verbs.step_m
+        navigator = ReplayNavigator(self.stage)
+        hint = {"room_hint": meta["room_hint"]} if meta.get("room_hint") else {}
         self.runner = MissionRunner(
             robot, target_object=meta.get("target_object"), target_room=meta.get("target_room"),
             job=meta.get("job") or "find", policy=record.policy, vision_fn=vision_fn,
             world=ReplayWorld(self.stage), max_steps=10 ** 9, clock=self.stage.clock,
             idle=lambda s: None, inventory=False,
-            navigator=ReplayNavigator(self.stage) if spec.explores(None) else None,
+            navigator=navigator if spec.explores(None) else None, **hint,
             tier_search=config.get("tier_search", "cloud"),
             **{k: config[k] for k in (
                 "min_distance_cm", "vision_timeout_s", "arrival_confirm_timeout_s",
@@ -698,7 +827,11 @@ class Replay:
         self.agent = self.runner.agent
         self.safety = ReplaySafety(self.stage)
         self.safety.fit(self.agent.safety)
-        self.blind_find = (self.runner.explores and bool(meta.get("target_object"))
+        self.reads = None
+        if all(reads):
+            self.reads = ReplayReads(self.stage, navigator)
+            self.runner.use_reads(self.reads)
+        self.blind_find = (not self.reads and self.runner.explores and bool(meta.get("target_object"))
                            and getattr(self.agent, "sight_from", None) == "frame")
         if self.vision is not None:
             confirm = self.agent.arrival_confirm_fn
@@ -751,6 +884,8 @@ class Replay:
     def _one(self, i: int) -> tuple:
         self.stage.enter(i)
         self.safety.verb = None
+        if self.reads is not None:
+            self.reads.begin()
         if self.blind_find:
             self.stage.need(M_DETECTIONS)
         if self.questions is not None:
