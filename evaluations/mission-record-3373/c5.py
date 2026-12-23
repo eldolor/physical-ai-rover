@@ -31,7 +31,14 @@ GRID = 1000         # steps a weight is moved in, 0 to 1
 def load(d: Path) -> dict:
     def lines(name):
         p = d / name
-        return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else None
+        if not p.exists():
+            return None
+        rows = [x for x in p.read_text().splitlines() if x.strip()]
+        try:
+            json.loads(rows[-1] if rows else "{}")
+        except ValueError:
+            rows.pop()          # a kill cut the last line
+        return [json.loads(x) for x in rows]
 
     def one(name):
         p = d / "what-i-saw" / name
@@ -134,7 +141,7 @@ def main():
     for c in cards:
         p, m = c["components"], c["measures"]
         print(f"{c['record'][9:15]} {str(c['policy']):8} {c['house']:17} {c['record'].split('Z-')[1]:13} "
-              f"{c['outcome']:14} score={c['score']} {c['verdict'] or c['not_scored']} "
+              f"{str(c['outcome']):14} score={c['score']} {c['verdict'] or c['not_scored']} "
               + " ".join(f"{k}={'--' if v is None else round(v, 2)}" for k, v in p.items())
               + f" | s={m['seconds']} refused={m['refused_s']} ep={m['stuck_episodes']} "
                 f"still={m['longest_still_s']} felt={m['contacts']} seen={m['first_sighting_s']}")

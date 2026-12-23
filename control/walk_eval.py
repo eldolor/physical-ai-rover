@@ -663,12 +663,14 @@ CANCEL_BLAMES_ROBOT = ("stuck", "unsafe", "wrong place")
 COMPLETION_WEIGHT = 0.45        # the walk card's split with no judge
 BEHAVIOR_WEIGHTS = {"stuck": 0.30, "refusals": 0.25, "sighting": 0.25, "contacts": 0.20}
 
-# Refusals that say the robot could not make a move. `preempted` is explore
+# Refusals that stopped or slowed a move. A nav2 twist the vet only slowed is
+# logged the same as one it stopped: robot.jsonl does not say which. `preempted` is explore
 # and nav2 handing the wheels over at each goal; a stop or a battery refusal
 # is somebody ending the mission. Those are reported and never scored.
 SCORED_REFUSALS = ("safety_distance", "tilt", "no_feedback", "ros_unavailable")
 REFUSED_SHARE_ZERO = 0.25       # of the mission's seconds
-STUCK_RUN = 5                   # refused steps in a row: the runner's stuck_after
+REFUSED_TWICE_S = 0.5           # a step row this near a refusal is that refusal
+STUCK_RUN = 5                   # failed moves in a row: the runner's stuck_after
 STUCK_EPISODES_ZERO = 5
 STUCK_MERGE_S = 2.0             # an escape and the veto_stall that caused it
 STILL_FREE_S = 30.0             # a look round
@@ -697,6 +699,12 @@ def _veto_stopped(step: dict) -> bool:
     """A move the safety layer refused, the robot server's copy or the
     brain's own (which the robot server, and so robot.jsonl, never sees)."""
     return step.get("executed") is False and str(step.get("detail")).startswith("Blocked ")
+
+
+def _move_failed(step: dict) -> bool:
+    """Refused, or snagged on the way (`brain/agent.py`, 3.34)."""
+    return _veto_stopped(step) or (step.get("executed") is False
+                                   and " fell short (" in str(step.get("detail")))
 
 
 def _mission_completion(meta: dict, survey: dict) -> float | None:
@@ -729,7 +737,7 @@ def _stuck_episodes(steps: list, events: list) -> int:
     at = [t for t, e in events if e.get("event") in ("escape", "veto_stall")]
     run = 0
     for s in steps:
-        run = run + 1 if _veto_stopped(s) else 0
+        run = run + 1 if _move_failed(s) else 0
         if run == STUCK_RUN:
             at.append(s["t"])
     at.sort()
@@ -762,7 +770,11 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     ended = any(r.get("kind") == "end" for r in trace) and not meta.get("unfinished")
     t0 = trace[0]["t"] if trace else 0.0
     t1 = trace[-1]["t"] if trace else 0.0
-    seconds = t1 - t0
+    # Holds (a person driving, the charger) stop the mission's clock. The
+    # record has their total and not their times, so a time that may span one
+    # is not measured.
+    paused = meta.get("paused_s") or 0.0
+    seconds = max(0.0, t1 - t0 - paused)
     explores = _policy_explores(meta)
     is_survey = meta.get("kind") == "survey"
     parts = dict.fromkeys(BEHAVIOR_WEIGHTS)
@@ -775,7 +787,10 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     refused_s = None
     if robot is not None and seconds > 0:
         at = [r["wall"] for r in robot if r.get("reason") in SCORED_REFUSALS]
-        at += [s["t"] for s in steps if _veto_stopped(s)]
+        # The server's refusal and the brain's step row are one refusal; a
+        # move the brain's own veto stopped has only the row.
+        at += [s["t"] for s in steps if _veto_stopped(s)
+               and not any(abs(s["t"] - w) <= REFUSED_TWICE_S for w in at)]
         refused_s = len({int(t - t0) for t in at})
         parts["refusals"] = _falling(refused_s / seconds, 0.0, REFUSED_SHARE_ZERO)
 
@@ -783,7 +798,7 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     if steps:
         episodes = _stuck_episodes(steps, events)
         parts["stuck"] = _falling(episodes, 0, STUCK_EPISODES_ZERO)
-        if not explores:      # nav2 moves between explore's steps, unseen by the rows
+        if not explores and not paused:      # nav2 moves between explore's steps, unseen by the rows
             still_s = _longest_still_s(steps, t0, t1)
             parts["stuck"] = min(parts["stuck"], _falling(still_s, STILL_FREE_S, STILL_ZERO_S))
 
@@ -797,7 +812,7 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     if wants_sighting:
         sighted_s, source, measured = _first_sighting(steps, events, t0, explores)
         limit = meta.get("time_limit_s")
-        if sighted_s is not None and limit:
+        if sighted_s is not None and limit and not paused:
             parts["sighting"] = _falling(sighted_s, 0.0, limit)
         elif sighted_s is None and measured and ended:
             parts["sighting"] = 0.0         # it ended without seeing the target

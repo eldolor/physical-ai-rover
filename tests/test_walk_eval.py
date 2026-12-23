@@ -980,3 +980,43 @@ def test_c5_fails_on_an_inversion_a_tie_or_a_mission_with_no_score():
         cards = copy.deepcopy(stored["cards"])
         next(c for c in cards if c["record"] == upper[0]["record"])["score"] = score
         assert mod.verdict(cards)["met"] is False
+
+
+# ---------- 3.373.D review ----------
+
+def test_one_refusal_on_both_sides_of_a_second_is_one_refused_second():
+    rows = [_step(i * 10) for i in range(9)] + [_step(91.05, executed=False, detail="Blocked FORWARD: x")]
+    assert _card(trace=_trace(*rows), robot=[_refusal(90.95)])["measures"]["refused_s"] == 1
+    # One the robot server never saw still counts beside an older refusal.
+    assert _card(trace=_trace(*rows), robot=[_refusal(80.95)])["measures"]["refused_s"] == 2
+
+
+def test_five_moves_that_fell_short_are_a_stuck_episode_and_no_refusal():
+    rows = [_step(0)] + [_step(1 + i, executed=False, detail="FORWARD fell short (stalled): x")
+                         for i in range(5)] + [_step(20)]
+    c = _card(trace=_trace(*rows, end=25))
+    assert c["measures"]["stuck_episodes"] == 1 and c["measures"]["refused_s"] == 0
+
+
+def test_time_on_hold_is_not_time_stuck_nor_time_searching():
+    rows = [_step(0), _step(10), _step(300, status="detected"), _step(310)]
+    c = _card(_meta(paused_s=250.0), _trace(*rows, end=350), robot=[_refusal(5)])
+    assert c["measures"]["longest_still_s"] is None and c["components"]["stuck"] == 1.0
+    assert c["measures"]["first_sighting_s"] == 300.0 and c["components"]["sighting"] is None
+    assert c["components"]["refusals"] == pytest.approx(1 - (1 / 100) / 0.25)
+    # Never seeing it needs no clock.
+    assert _card(_meta("out_of_budget", paused_s=50.0))["components"]["sighting"] == 0.0
+
+
+def test_the_c5_script_reads_a_killed_missions_record(tmp_path, capsys, monkeypatch):
+    import json
+    mod, _, _ = _c5()
+    d = tmp_path / "records" / "20261222T000000.000000Z-bed"
+    d.mkdir(parents=True)
+    (d / "meta.json").write_text(json.dumps({**_meta(None), "unfinished": True, "body": "sim:x"}))
+    (d / "trace.jsonl").write_text("\n".join(map(json.dumps, _trace(_step(1), end=None))) + '\n{"kind": "st')
+    out = tmp_path / "c5.json"
+    monkeypatch.setattr("sys.argv", ["c5.py", str(d.parent), "--out", str(out)])
+    mod.main()
+    got = json.loads(out.read_text())
+    assert got["cards"][0]["not_scored"] == "unfinished" and got["c5"]["met"] is False
