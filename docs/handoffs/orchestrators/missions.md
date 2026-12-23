@@ -4,7 +4,7 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: none; 3.373.D (the mission and survey scorecard) is next
+running: 3.373.D (the mission and survey scorecard, C5; no paid calls), a background agent of this session in its own worktree, started 2026-12-22
 paused: no
 updated: 2026-12-22
 ---
@@ -66,7 +66,7 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    asked (the one-shot token stays), and the twin shows the tilt guard's
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
-3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E and 3.376.F and 3.373.H done 2026-12-22.
+3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E, 3.376.F and 3.373.H done 2026-12-22.
    Next 3.373.D.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
