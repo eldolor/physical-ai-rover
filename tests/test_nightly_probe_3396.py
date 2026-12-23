@@ -50,6 +50,10 @@ def test_thread():
 
 def test_fd():
     KEEP.append(open(os.devnull))
+
+def test_after_fail():
+    with open(os.environ["PROBE_FILE_FOR_TEST"]) as f:      # a failed test's line is flushed at once
+        assert '::test_fail"' in f.read()
 '''
 
 
@@ -60,7 +64,8 @@ def _run(tmp_path, body=INNER, log="probe.jsonl", **env_extra):
     path = log if os.path.isabs(str(log)) else str(tmp_path / log)
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("PYTEST_", "NIGHTLY_")) and k != "PICAR_DESKTOP_LOCK"}
-    env.update({"PYTHONPATH": ROOT, "NIGHTLY_PROBE_LOG": path, **env_extra})
+    env.update({"PYTHONPATH": ROOT, "NIGHTLY_PROBE_LOG": path, "PROBE_FILE_FOR_TEST": path,
+                **env_extra})
     r = sp.run([sys.executable, "-m", "pytest", str(tmp_path / "test_inner.py"), "-q",
                 "-p", "no:cacheprovider", "-p", "tools.nightly_probe", "-c", str(tmp_path / "pytest.ini"),
                 "--rootdir", str(tmp_path)], cwd=str(tmp_path), env=env, capture_output=True,
@@ -75,14 +80,15 @@ def _run(tmp_path, body=INNER, log="probe.jsonl", **env_extra):
 def test_one_line_per_test_in_run_order_with_its_outcome(tmp_path):
     r, lines = _run(tmp_path)
     assert r.returncode == 1, r.stdout                         # test_fail, and nothing else
-    assert [x["pos"] for x in lines] == [1, 2, 3, 4, 5, 6]
+    assert [x["pos"] for x in lines] == [1, 2, 3, 4, 5, 6, 7]
     by = {x["id"].rpartition("::")[2]: x for x in lines}
     assert {k: v["outcome"] for k, v in by.items()} == {
         "test_pass": "passed", "test_fail": "failed", "test_skip": "skipped",
-        "test_gc": "passed", "test_thread": "passed", "test_fd": "passed"}
+        "test_gc": "passed", "test_thread": "passed", "test_fd": "passed",
+        "test_after_fail": "passed"}
     for x in lines:
         for k in ("start", "window_s", "dur", "majflt", "utime_s", "stime_s", "vcs", "ncs",
-                  "threads", "clock_step_ms", "gc", "gc_max_ms", "gc2_ms", "rss_kb", "swap_kb",
+                  "threads", "clock_step_ms", "gc", "gc_max_ms", "gc_ms", "rss_kb", "swap_kb",
                   "pswpin", "temp_c", "slow_age_s", "fds", "cpu", "mhz", "load", "probe_ms"):
             assert k in x, (k, x)
     assert "call" in by["test_pass"]["dur"] and "teardown" in by["test_pass"]["dur"]
@@ -93,9 +99,10 @@ def test_each_window_holds_only_its_own_test(tmp_path):
     r, lines = _run(tmp_path)
     by = {x["id"].rpartition("::")[2]: x for x in lines}
     gcl = by["test_gc"]
-    assert gcl["gc"][2] >= 1 and len(gcl["gc2_ms"]) >= 1 and gcl["gc_max_ms"] > 0, gcl
+    assert gcl["gc"][2] >= 1 and gcl["gc_max_ms"] > 0 and gcl["gc_ms"] >= gcl["gc_max_ms"], gcl
     for name in ("test_pass", "test_fail", "test_skip", "test_thread", "test_fd"):
-        assert by[name]["gc"][2] == 0 and by[name]["gc2_ms"] == [], by[name]
+        assert by[name]["gc"][2] == 0, by[name]
+    assert all(x["window_s"] > 0 for x in lines)
     th = by["test_thread"]["threads"]
     assert th[1] == th[0] + 1, th
     assert by["test_fd"]["fds"] == by["test_thread"]["fds"] + 1
@@ -147,29 +154,39 @@ def test_a_write_that_fails_at_the_end_is_still_said(tmp_path):
     assert f"{nightly_probe.OFF_LINE}: write failed" in r.stdout, r.stdout
 
 
-def _rows(tmp_path, first, last, n=90):
-    """n rows; the first third's tests carry `first` gen-2 pauses of 1 ms, the
-    last third's `last` of 3 ms; row 50 failed; one cut line at the end."""
+def _rows(tmp_path, n, late_ms, outliers=0):
+    """n rows, in thirds: each test's longest gc pause 1 ms, except the last
+    third's at `late_ms`, and `outliers` single tests of 50 ms at the very
+    end; row 50 failed; one cut line and two stray ones."""
     rows = []
     for i in range(n):
-        g2 = []
-        if i < n // 3 and i < first:
-            g2 = [1.0]
-        if i >= 2 * n // 3 and i - 2 * n // 3 < last:
-            g2 = [3.0]
+        ms = 1.0 if i < 2 * n // 3 else late_ms
+        if i >= n - outliers:
+            ms = 50.0
         rows.append({"pos": i + 1, "id": f"t::{i}", "outcome": "failed" if i == 49 else "passed",
-                     "gc2_ms": g2, "gc_max_ms": max(g2, default=0.0), "majflt": 0,
-                     "rss_kb": 1000 + i, "threads": [1, 1], "fds": 10, "probe_ms": 0.1})
+                     "gc_max_ms": ms, "majflt": 0, "rss_kb": 1000 + i, "threads": [1, 1],
+                     "fds": 10, "probe_ms": 0.1})
     p = tmp_path / "s.jsonl"
-    p.write_text("".join(json.dumps(r) + "\n" for r in rows) + '{"pos": 91, "id"')
+    p.write_text("{}\n0\n" + "".join(json.dumps(r) + "\n" for r in rows) + '{"pos": 91, "id"')
     return str(p)
 
 
-def test_the_summary_compares_the_thirds_only_with_30_gen2_pauses_in_each(tmp_path):
-    s = nightly_probe.summarize(_rows(tmp_path, 30, 30))
-    assert s["tests"] == 90 and [t["tests"] for t in s["thirds"]] == [30, 30, 30]
-    assert s["gen2_late_ratio"] == 3.0
+def test_the_summary_compares_the_thirds_p99_of_each_tests_longest_pause(tmp_path):
+    s = nightly_probe.summarize(_rows(tmp_path, 3000, 3.0))
+    assert s["tests"] == 3000 and [t["tests"] for t in s["thirds"]] == [1000, 1000, 1000]
+    assert s["gc_late_ratio"] == 3.0
     assert [f["pos"] for f in s["failed"]] == [50]
-    assert s["thirds"][2]["rss_kb_end"] == 1089
-    assert nightly_probe.summarize(_rows(tmp_path, 29, 30))["gen2_late_ratio"] is None
-    assert nightly_probe.summarize(_rows(tmp_path, 30, 29))["gen2_late_ratio"] is None
+    assert s["thirds"][2]["rss_kb_end"] == 3999
+    # one percent of outliers is not the p99; one more is
+    assert nightly_probe.summarize(_rows(tmp_path, 3000, 1.0, outliers=10))["gc_late_ratio"] == 1.0
+    assert nightly_probe.summarize(_rows(tmp_path, 3000, 1.0, outliers=11))["gc_late_ratio"] == 50.0
+    assert nightly_probe.summarize(_rows(tmp_path, 2997, 3.0))["gc_late_ratio"] is None   # 999 a third
+
+
+def test_a_level_that_cannot_be_read_is_none_and_the_probe_stays_on(monkeypatch):
+    def boom():
+        raise OSError(24, "Too many open files")
+    monkeypatch.setattr(nightly_probe, "_fds", boom)
+    monkeypatch.setattr(nightly_probe, "_pswpin", boom)
+    lv = nightly_probe.Probe(os.devnull)._levels(fresh=True)
+    assert lv["fds"] is None and lv["pswpin"] is None

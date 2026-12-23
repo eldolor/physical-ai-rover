@@ -172,6 +172,12 @@ Continuing an existing section: work in its worktree
    `ready --full` before merging a section that changes the twin or the
    ROS stack. It reports; it never blocks a push. Only the user overrides
    the gate (`PICAR_SKIP_GATE=1`).
+   Until January 31, 2027 the nightly also loads a per-test probe
+   (`tools/nightly_probe.py`, 3.396.F): one jsonl line per test in
+   `nightly-<date>-probe.jsonl` beside the log, read with
+   `python tools/nightly_probe.py summarize <file>`. A probe that turned
+   itself off adds `(probe off: why)` to the report line; the verdict is
+   still the suite's.
    *Why:* the gate first ran the full suite, about 40 minutes, on every
    push, and a pass named one commit, so each rebase onto another
    session's push started it over; two timing-sensitive tests then failed

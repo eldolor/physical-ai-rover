@@ -12,7 +12,7 @@ worker. Then one jsonl line per test, written when its teardown is reported:
 its position in the run, nodeid, outcome and durations. Over its own window
 (from `pytest_runtest_logstart` to the teardown's report), the change in the
 process's major faults, CPU time and context switches, its threads at the
-start and end, gc's collections, its longest pause and every gen-2 pause,
+start and end, gc's collections, its longest pause and its total pause,
 and any step of the wall clock against the monotonic one. At the window's
 end, levels whose change is read between lines: descriptors, the CPU it is
 on and that CPU's MHz, the load average; and, at most SLOW_EVERY_S old
@@ -33,6 +33,7 @@ from __future__ import annotations
 import gc
 import glob
 import json
+import math
 import os
 import resource
 import sys
@@ -132,6 +133,22 @@ def _pkg_zone() -> str | None:
     return os.path.join(zones[0], "temp") if zones else None
 
 
+def _safe(read):
+    """A level that cannot be read is None for that line; the probe stays on
+    (a test that ran out of descriptors must not end the night's lines)."""
+    try:
+        return read()
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _r(v, n):
+    return None if v is None else round(v, n)
+
+
+FLUSH_EVERY_S = 30.0               # a SIGKILLed run loses at most this much, and a failed line none
+
+
 class Probe:
     """The plugin. Its own time per test is in each line as `probe_ms`."""
 
@@ -140,12 +157,15 @@ class Probe:
         self.pos, self.cur, self.outcome = 0, None, {}
         self.zone = _pkg_zone()
         self.slow, self.slow_at = {}, None
+        self.flushed_at = time.monotonic()
         self.gc_t0 = None
         self.gc_n = [0, 0, 0]
         self.gc_max = 0.0
-        self.gc2 = []
+        self.gc_ms = 0.0
 
-    # ---- gc: counted always; the window takes its share ----
+    # ---- gc: counted always; the window takes its share. On Python 3.14
+    # (incremental gc) an automatic collection reports generation 1 only, so
+    # the bars read every pause, not gen 2's (3.396.F, review). ----
     def _gc(self, phase, info):
         if phase == "start":
             self.gc_t0 = time.perf_counter()
@@ -157,15 +177,15 @@ class Probe:
         g = info.get("generation", 0)
         if 0 <= g <= 2:
             self.gc_n[g] += 1
+        self.gc_ms += ms
         if ms > self.gc_max:
             self.gc_max = ms
-        if g == 2:
-            self.gc2.append(round(ms, 3))
 
     def _snap(self) -> dict:
         """The window's start and end: no file is read (criterion 1)."""
-        return {**_usage(), "threads": threading.active_count(),
-                "clock": time.time() - time.monotonic(), "t": time.time()}
+        mono, wall = time.monotonic(), time.time()
+        return {**(_safe(_usage) or {}), "threads": threading.active_count(),
+                "clock": wall - mono, "t": wall, "mono": mono}
 
     def _levels(self, fresh=False) -> dict:
         """At the window's end only: levels, whose change is read between
@@ -175,13 +195,14 @@ class Probe:
         and criterion 1's p99 is under 1 ms."""
         now = time.monotonic()
         if fresh or self.slow_at is None or now - self.slow_at >= SLOW_EVERY_S:
-            st = _status_kb()
+            st = _safe(_status_kb) or {}
             self.slow = {"rss_kb": st.get("VmRSS"), "swap_kb": st.get("VmSwap"),
-                         "pswpin": _pswpin(), "temp_c": _temp_c(self.zone)}
+                         "pswpin": _safe(_pswpin), "temp_c": _temp_c(self.zone)}
             self.slow_at = now
-        cpu = _cpu()
-        return {**self.slow, "slow_age_s": round(now - self.slow_at, 4), "fds": _fds(),
-                "cpu": cpu, "mhz": _mhz(cpu), "load": round(os.getloadavg()[0], 2)}
+        cpu = _safe(_cpu)
+        load = _safe(os.getloadavg)
+        return {**self.slow, "slow_age_s": round(now - self.slow_at, 4), "fds": _safe(_fds),
+                "cpu": cpu, "mhz": _mhz(cpu), "load": round(load[0], 2) if load else None}
 
     def _turn_off(self, why: str):
         self.off = f"{why} at test {self.pos}"
@@ -209,7 +230,7 @@ class Probe:
         t = time.perf_counter()
         try:
             self.pos += 1
-            self.gc_max, self.gc2 = 0.0, []
+            self.gc_max, self.gc_ms = 0.0, 0.0
             self.cur = {"nodeid": nodeid, "s": self._snap(), "gc": list(self.gc_n)}
             self.outcome = {}
         except Exception as e:                   # never fail a test
@@ -237,22 +258,26 @@ class Probe:
         res = [o for o, _ in self.outcome.values()]
         lv = self._levels(fresh="failed" in res)
         outcome = ("failed" if "failed" in res else "skipped" if "skipped" in res else "passed")
-        d = lambda k: (None if a.get(k) is None or b.get(k) is None else b[k] - a[k])
+        d = lambda k: (None if a.get(k) is None or b.get(k) is None else b[k] - a[k])   # noqa: E731
         line = {
             "pos": self.pos, "id": c["nodeid"], "outcome": outcome,
             "dur": {w: v for w, (_, v) in self.outcome.items()},
-            "start": round(a["t"], 3), "window_s": round(b["t"] - a["t"], 6),
+            "start": round(a["t"], 3), "window_s": round(b["mono"] - a["mono"], 6),
             "majflt": d("majflt"),
-            "utime_s": round(d("utime"), 3), "stime_s": round(d("stime"), 3),
+            "utime_s": _r(d("utime"), 3), "stime_s": _r(d("stime"), 3),
             "vcs": d("vcs"), "ncs": d("ncs"),
             "threads": [a["threads"], b["threads"]],
             "clock_step_ms": round(d("clock") * 1000, 3),
             "gc": [n - m for n, m in zip(self.gc_n, c["gc"])],
-            "gc_max_ms": round(self.gc_max, 3), "gc2_ms": self.gc2,
+            "gc_max_ms": round(self.gc_max, 3), "gc_ms": round(self.gc_ms, 3),
             **lv,
         }
         line["probe_ms"] = round((c.get("probe_s", 0.0) + time.perf_counter() - t) * 1000, 3)
         self.f.write(json.dumps(line, separators=(",", ":")) + "\n")
+        now = time.monotonic()
+        if outcome == "failed" or now - self.flushed_at >= FLUSH_EVERY_S:
+            self.f.flush()                       # to the kernel; never fsynced
+            self.flushed_at = now
 
     def pytest_sessionfinish(self, session, exitstatus):
         """The buffer out before the terminal summary (the terminal reporter
@@ -291,10 +316,15 @@ def pytest_configure(config):
 # ---- the night's thirds ----
 
 def _p(vals, q):
+    """The nearest-rank quantile: the smallest value with at least q of the
+    values at or below it."""
     if not vals:
         return None
     v = sorted(vals)
-    return v[min(len(v) - 1, int(q * len(v)))]
+    return v[max(0, math.ceil(q * len(v)) - 1)]
+
+
+MIN_THIRD = 1000                   # tests in each third before the thirds are compared
 
 
 def summarize(path: str) -> dict:
@@ -302,19 +332,21 @@ def summarize(path: str) -> dict:
     with open(path) as f:
         for line in f:
             try:
-                rows.append(json.loads(line))
+                r = json.loads(line)
             except ValueError:
-                pass                             # a line cut by a killed run
+                continue                         # a line cut by a killed run
+            if isinstance(r, dict) and isinstance(r.get("pos"), int):
+                rows.append(r)
     rows.sort(key=lambda r: r["pos"])
     n = len(rows)
     out = {"tests": n, "thirds": []}
     for i in range(3):
         part = rows[i * n // 3:(i + 1) * n // 3]
-        g2 = [ms for r in part for ms in r.get("gc2_ms", [])]
+        longest = [r.get("gc_max_ms") or 0.0 for r in part]
         last = part[-1] if part else {}
         out["thirds"].append({
-            "tests": len(part), "gen2": len(g2), "gen2_p99_ms": _p(g2, 0.99),
-            "gc_max_ms": max((r.get("gc_max_ms", 0) for r in part), default=None),
+            "tests": len(part), "gc_longest_p99_ms": _p(longest, 0.99),
+            "gc_max_ms": max(longest, default=None),
             "rss_kb_end": last.get("rss_kb"),
             "swap_kb_end": last.get("swap_kb"),
             "threads_end": (last.get("threads") or [None, None])[1],
@@ -322,8 +354,9 @@ def summarize(path: str) -> dict:
             "majflt": sum(r.get("majflt") or 0 for r in part),
         })
     f3, l3 = out["thirds"][0], out["thirds"][2]
-    out["gen2_late_ratio"] = (round(l3["gen2_p99_ms"] / f3["gen2_p99_ms"], 2)
-                              if f3["gen2"] >= 30 and l3["gen2"] >= 30 and f3["gen2_p99_ms"] else None)
+    out["gc_late_ratio"] = (round(l3["gc_longest_p99_ms"] / f3["gc_longest_p99_ms"], 2)
+                            if f3["tests"] >= MIN_THIRD and l3["tests"] >= MIN_THIRD
+                            and f3["gc_longest_p99_ms"] else None)
     out["failed"] = [{k: r.get(k) for k in ("pos", "id", "gc_max_ms", "majflt", "clock_step_ms",
                                               "threads", "fds", "mhz", "temp_c", "load")}
                      for r in rows if r.get("outcome") == "failed"]
