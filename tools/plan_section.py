@@ -1252,7 +1252,10 @@ def _run_teed(cmd, log: GateLog, **kw) -> tuple:
     cannot hold the gate. A terminal that goes away (`| head`) stops the
     printing only: the log and the verdict go on."""
     import select
-    sys.stdout.flush()                  # the gate's own lines first, in order
+    try:
+        sys.stdout.flush()              # the gate's own lines first, in order
+    except (OSError, ValueError):
+        pass
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
     fd = proc.stdout.fileno()
     out = getattr(sys.stdout, "buffer", None)
@@ -1355,13 +1358,19 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
         rc = subprocess.run(cmd, **kw).returncode
     else:
         log.write(f"=== {time.strftime('%Y-%m-%dT%H:%M:%S')} pytest {' '.join(args)}\n".encode())
+        # Unbuffered: through a pipe a child's stdout is block-buffered, and
+        # a `-s` print would arrive after what it came before.
+        kw["env"] = {**env, "PYTHONUNBUFFERED": "1"}
         rc, failed = _run_teed(cmd, log, **kw)
         log.write(f"=== exit {rc}\n".encode())
         if rc not in (0, 5) and not _QUIET:
             where = log.path if log.off is None else f"none ({log.off})"
             more = len(failed) - GATE_LOG_NAMES
-            print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
-                  + (f"  and {more} more\n" if more > 0 else ""), end="", flush=True)
+            try:
+                print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
+                      + (f"  and {more} more\n" if more > 0 else ""), end="", flush=True)
+            except (OSError, ValueError):
+                pass                    # a terminal gone: the verdict below is the run's
     # OOMPolicy=stop ends the run with SIGKILL or SIGTERM: only then is the
     # journal worth reading (a plain test failure returns 1 at once).
     if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:

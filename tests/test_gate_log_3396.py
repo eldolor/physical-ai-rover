@@ -239,3 +239,94 @@ def test_the_suites_own_runs_of_the_gate_write_no_log(gate, monkeypatch):
     monkeypatch.setattr(ps, "_run_tests", lambda root, full, files: bool(ps._GATE_LOG) or "none")
     assert ps.run_tests(str(proj), full=False) == "none"          # PYTEST_CURRENT_TEST is set
     assert _logs(gd) == []
+
+
+def test_the_real_run_tests_opens_a_gate_log_outside_a_test(gate, monkeypatch):
+    proj, gd = gate
+    seen = []
+    monkeypatch.setattr(ps, "_run_tests", lambda root, full, files: seen.append(
+        ps._GATE_LOG[-1].path if ps._GATE_LOG else None) or True)
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.delenv("PICAR_GATE_LOG", raising=False)
+    assert ps.run_tests(str(proj), full=False)
+    (path,) = _logs(gd)
+    assert seen == [str(path)] and not ps._GATE_LOG
+    monkeypatch.setenv("PICAR_GATE_LOG", "0")
+    assert ps.run_tests(str(proj), full=False) and seen[-1] is None
+
+
+def test_a_childs_prints_keep_their_order_through_the_pipe(gate):
+    proj, gd = gate
+    (proj / "test_order.py").write_text(
+        "import sys\n"
+        "def test_order():\n"
+        "    print('first, on stdout')\n"
+        "    sys.stderr.write('second, on stderr\\n')\n")
+    with ps.gate_log(str(proj)) as log:
+        assert _run(proj, "test_order.py") == 0
+    text = open(log.path).read()
+    assert text.index("first, on stdout") < text.index("second, on stderr"), text
+
+
+TIMED = '''
+import os, pytest
+
+@pytest.mark.timing
+def test_flaky():
+    mark = os.path.join(os.path.dirname(__file__), "tried")
+    if not os.path.exists(mark):
+        open(mark, "w").close()
+        assert False, "late on the first try"
+
+@pytest.mark.timing
+def test_late():
+    assert False, "late every time"
+
+@pytest.mark.timing
+def test_on_time():
+    pass
+'''
+
+
+@pytest.fixture
+def timing(gate, monkeypatch):
+    """run_timing_pass on a planted project: its lock faked, its plugins real."""
+    import contextlib
+
+    import desktop_lock
+    proj, gd = gate
+    (proj / "pytest.ini").write_text("[pytest]\nmarkers =\n    timing: wall clock\n")
+    (proj / "tests").mkdir()
+
+    @contextlib.contextmanager
+    def held(mode, why="", wait=True, queue=True, **_):
+        yield None
+
+    monkeypatch.setattr(desktop_lock, "held", held)
+    monkeypatch.setattr(ps, "SLOW_TESTS", [])
+    monkeypatch.setattr(ps, "venv_python", lambda root: sys.executable)
+    monkeypatch.setenv("PYTHONPATH", ROOT)                      # -p tools.timing_failed_ids
+    return proj, gd
+
+
+def test_the_timing_pass_first_try_is_quiet_and_its_retry_names_what_still_fails(timing, capfd):
+    proj, gd = timing
+    (proj / "tests" / "test_timed.py").write_text(TIMED)
+    with ps.gate_log(str(proj)) as log:
+        assert not ps.run_timing_pass(sys.executable, str(proj))
+    out = capfd.readouterr().out
+    assert out.count("gate log: ") == 1, out                     # the retry's, not the first try's
+    named = [x for x in out.splitlines() if x.startswith("  FAILED ")]
+    assert named == ["  FAILED tests/test_timed.py::test_late - AssertionError: late every time"], out
+    assert out.index("running them once more") < out.index(f"gate log: {log.path}")
+    text = open(log.path).read()
+    assert text.count("=== exit 1") == 2 and "late on the first try" in text
+
+
+def test_a_timing_pass_that_is_not_retried_names_its_log(timing, capfd):
+    proj, gd = timing
+    (proj / "tests" / "test_broken.py").write_text("def test_x(:\n")
+    with ps.gate_log(str(proj)) as log:
+        assert not ps.run_timing_pass(sys.executable, str(proj))
+    out = capfd.readouterr().out
+    assert f"not retried (gate log: {log.path})" in out, out
