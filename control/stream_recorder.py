@@ -449,7 +449,7 @@ class MissionRecorder:
             self.unrecorded += 1
             return
         try:
-            self._q.put_nowait(("step", frame, row))
+            self._q.put_nowait(("step", frame, {"t": round(self._wall(), 3), **row}))
         except queue.Full:
             self.rows_dropped += 1
         except Exception:  # noqa: BLE001 -- a recorder never ends a mission
@@ -458,7 +458,7 @@ class MissionRecorder:
     def note(self, kind: str, /, **fields) -> None:
         """A trace row that is not a step (`start`, `cloud`, `end`, ...)."""
         try:
-            self._q.put_nowait(("row", None, {**fields, "kind": kind}))
+            self._q.put_nowait(("row", None, {"t": round(self._wall(), 3), **fields, "kind": kind}))
         except Exception:  # noqa: BLE001
             self.rows_dropped += 1
 
@@ -639,7 +639,10 @@ class MissionRecorder:
     def _tilt_clears(self) -> Optional[list]:
         """3.373.I: a person's tilt clears, from the robot server's own rows
         in this record (that server makes robot.jsonl at its first row, and
-        scans at 2 Hz). None when it wrote nothing here: unknown, not zero."""
+        scans at 2 Hz). None when it wrote nothing here, or once the disk
+        floor stopped both servers' rows: unknown, not zero."""
+        if self.stopped is not None:
+            return None
         path = self._record_dir() / "robot.jsonl"
         if not path.is_file():
             return [] if (self._record_dir() / "sensors" / "scan.jsonl").is_file() else None

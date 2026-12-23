@@ -1102,3 +1102,13 @@ def test_c5_again_with_the_floor_moves_only_the_sofa_find():
     assert [(c["record"].split("Z-")[1], was[c["record"]]["score"], c["score"])
             for c in moved] == [("sofa", 83, 97)]
     assert moved[0]["measures"]["seconds"] < 20 and moved[0]["components"]["refusals"] == 0.8
+
+
+def test_c5_with_an_unscored_sighted_mission_has_a_verdict():
+    import copy
+    mod, stored, _ = _c5()
+    cards = copy.deepcopy(stored["cards"])
+    _, _, [sighted] = mod.groups(cards)
+    sighted["score"] = None
+    got = mod.verdict(cards)
+    assert got["met"] is True and got["met_with_sighted_in_the_lower_group"] is False

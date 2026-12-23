@@ -114,7 +114,8 @@ def verdict(cards: list) -> dict:
         "found": len(upper), "lower": len(lower), "out_of_time_with_a_sighting": len(sighted),
         "met": whole and not inversions, "inversions": inversions, "smallest_gap": gap,
         "met_with_sighted_in_the_lower_group": (
-            whole and min(c["score"] for c in upper) > max(c["score"] for c in lower + sighted)),
+            whole and all(c["score"] is not None for c in sighted)
+            and min(c["score"] for c in upper) > max(c["score"] for c in lower + sighted)),
         "behavior_alone": pairs(upper, lower, BEHAVIOR_WEIGHTS),
         "behavior_without_sighting": pairs(upper, lower, no_sighting),
         "by_policy": {p: {"behavior_alone": pairs(u, v, BEHAVIOR_WEIGHTS),

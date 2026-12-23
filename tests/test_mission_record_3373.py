@@ -923,3 +923,57 @@ def test_a_persons_tilt_clear_is_a_row_with_its_seconds(tmp_path, monkeypatch):
     [row] = rows
     assert (row["kind"], row["driver"], row["mission"]) == ("tilt_clear", "twin-dpad", mid)
     assert 3.0 <= row["held_s"] < 10.0 and "reason" not in row
+
+
+# ---------- 3.373.I review ----------
+
+def test_a_tilt_clear_is_kept_when_refusals_fill_the_queue_or_the_file(tmp_path):
+    """Lost in silence it read as `tilt_clear: 0`, a count nobody made."""
+    from robot.server import MissionFiles
+    mid = "20261222T000000.000000Z-red_backpack"
+    d = tmp_path / record_name(mid)
+    d.mkdir()
+    (d / "meta.json").write_text(json.dumps({"unfinished": True}))
+    (d / "robot.jsonl").write_text('{"reason": "tilt"}\n')
+    files = MissionFiles(tmp_path, _ScanBody(), mission_fn=lambda: mid)
+    files.RECORD_CAP_BYTES = 1              # the file is full
+    real_start, files._start = files._start, lambda: None       # no writer yet
+    try:
+        for i in range(files.QUEUE + 5):
+            files.refusal("tilt", str(i), "brain")
+        files.tilt_clear("twin-dpad", 2.0)
+        assert files.dropped == 6           # the oldest refusal made room
+        real_start()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and len(_lines(d / "robot.jsonl")) < 2:
+            time.sleep(0.02)
+        assert [r.get("kind") for r in _lines(d / "robot.jsonl")] == [None, "tilt_clear"]
+    finally:
+        files.close()
+
+
+def test_tilt_clears_are_unknown_once_the_recording_stopped(tmp_path):
+    """Below the disk floor the robot server writes no rows either."""
+    runner = _runner()
+    rec, d = _recorded(runner, tmp_path, robot_rows=[])
+    rec.stopped = "disk_floor"
+    runner.stop()
+    meta, _, _ = _close(rec, d)
+    assert meta["interventions"] == {"tilt_clear": None, "dpad": 0, "stop": 0, "cancel": 1}
+
+
+def test_a_row_is_timed_when_it_happened_not_when_it_was_written(tmp_path):
+    """The card pairs a step with the robot server's refusal within 0.5 s; a
+    writer held by a slow map read gave the step the wrong time."""
+    now = [100.0]
+    runner = FakeRunner()
+    rec = MissionRecorder(LocalWalkStore(tmp_path), "t1", runner, wall=lambda: now[0]).open()
+    now[0] = 101.0
+    rec.note_step(_frame(), {"kind": "step", "tick": 1})
+    rec.note("explore", event={"event": "escape"})
+    now[0] = 109.0                          # the writer gets to them late
+    rec.start()
+    rec.stop()
+    assert rec.finished.wait(5)
+    assert [(r["kind"], r["t"]) for r in _lines(tmp_path / "t1" / "trace.jsonl")] == [
+        ("start", 100.0), ("step", 101.0), ("explore", 101.0), ("end", 109.0)]

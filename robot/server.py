@@ -812,6 +812,14 @@ class MissionFiles:
             mid = self._mission()
             row = {"t_mono_s": round(time.monotonic(), 3), "wall": round(time.time(), 3),
                    "mission": mid, **fields}
+            if fields.get("kind") == "tilt_clear" and self._q.full():
+                # A person's clear is one row and is counted: the oldest
+                # refusal makes room for it (review).
+                try:
+                    self._q.get_nowait()
+                    self.dropped += 1
+                except queue.Empty:
+                    pass
             self._q.put_nowait((mid, row))
         except queue.Full:
             self.dropped += 1
@@ -819,7 +827,8 @@ class MissionFiles:
             self.dropped += 1
 
     def _append(self, path: Path, row: dict) -> None:
-        if path.is_file() and path.stat().st_size > self.RECORD_CAP_BYTES:
+        if (row.get("kind") != "tilt_clear" and path.is_file()
+                and path.stat().st_size > self.RECORD_CAP_BYTES):
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
