@@ -137,7 +137,9 @@ Continuing an existing section: work in its worktree
    Every pytest run of one `ready` or gate also goes to
    `.git/plan-gate/logs/<date>-<time>-<sha9>-<pid>.log` (3.396.G; the newest 30
    are kept), and a failed run prints that path and its `FAILED` and `ERROR`
-   lines, so there is no need to save a push's output yourself. A push therefore waits until no other heavy job
+   lines, so there is no need to save a push's output yourself. Under it pytest
+   prints through a pipe: no color, and stderr in with stdout. The suite's own
+   tests of the gate write no log (`PICAR_GATE_LOG=0` turns it off by hand). A push therefore waits until no other heavy job
    holds the lock -- behind a queued live run, for as long as that run
    takes -- then holds it for the pass (about 4 minutes); under a shared
    hold of your own (`desktop_lock.py shared -- git push`) it refuses.

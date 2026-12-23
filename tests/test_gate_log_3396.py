@@ -166,3 +166,76 @@ def test_one_gate_run_is_one_log(gate):
         _run(proj, "test_planted.py::test_pass")
     assert a is b and len(_logs(gd)) == 1
     assert (gd / ps.GATE_LOGS / os.path.basename(a.path)).read_text().count("=== exit 0") == 2
+
+
+def test_only_the_short_summary_names_failures_not_logged_errors(gate, capfd):
+    proj, gd = gate
+    (proj / "test_logs.py").write_text(
+        "import logging\n"
+        "def test_noisy():\n"
+        "    for i in range(25):\n"
+        "        logging.getLogger('srv').error('boom %d', i)\n"
+        "    print('FAILED to start, as printed by a test')\n"
+        "    assert False\n")
+    with ps.gate_log(str(proj)):
+        ps._pytest(sys.executable, str(proj), ["-c", str(proj / "pytest.ini"), "test_logs.py"], None)
+    out = capfd.readouterr().out
+    assert "ERROR    srv:" in out                                 # it was printed, in the log section
+    named = [x for x in out.splitlines() if x.startswith("  FAILED ") or x.startswith("  ERROR ")]
+    assert named == ["  FAILED test_logs.py::test_noisy - assert False"], out
+
+
+def test_a_terminal_that_goes_away_keeps_the_log_and_the_verdict(gate, monkeypatch, capfd):
+    proj, gd = gate
+
+    class Gone:
+        def write(self, b):
+            raise BrokenPipeError(32, "Broken pipe")
+
+        def flush(self):
+            pass
+
+    class Out:
+        buffer = Gone()
+
+        def write(self, s):
+            return len(s)
+
+        def flush(self):
+            pass
+
+    with ps.gate_log(str(proj)) as log:
+        monkeypatch.setattr(sys, "stdout", Out())
+        rc = _run(proj)
+        monkeypatch.undo()
+    assert rc == 1
+    assert "1 failed, 1 passed" in open(log.path).read()
+
+
+def test_a_process_left_writing_to_the_pipe_cannot_hold_the_gate(gate):
+    proj, gd = gate
+    (proj / "test_chatty.py").write_text(
+        "import subprocess, sys\n"
+        "def test_chatty():\n"
+        "    subprocess.Popen([sys.executable, '-c', 'import time\\nwhile True:\\n"
+        "    print(\"tick\", flush=True); time.sleep(0.05)'], start_new_session=True)\n")
+    t = time.monotonic()
+    with ps.gate_log(str(proj)):
+        assert _run(proj, "test_chatty.py") == 0
+    assert time.monotonic() - t < 15
+
+
+def test_a_retried_run_need_not_name_its_failures(gate, capfd):
+    proj, gd = gate
+    with ps.gate_log(str(proj)):
+        rc = ps._pytest(sys.executable, str(proj), ["-c", str(proj / "pytest.ini"),
+                                                    "test_planted.py"], None, name_failures=False)
+    out = capfd.readouterr().out
+    assert rc == 1 and "1 failed" in out and "gate log:" not in out, out
+
+
+def test_the_suites_own_runs_of_the_gate_write_no_log(gate, monkeypatch):
+    proj, gd = gate
+    monkeypatch.setattr(ps, "_run_tests", lambda root, full, files: bool(ps._GATE_LOG) or "none")
+    assert ps.run_tests(str(proj), full=False) == "none"          # PYTEST_CURRENT_TEST is set
+    assert _logs(gd) == []

@@ -1239,57 +1239,75 @@ def gate_log(root: str):
         log.f = None
 
 
+GATE_DRAIN_S = 2.0              # after pytest exits: what is still in the pipe, at most this long
+GATE_LINE_MAX = 1 << 12         # of a line with no newline yet, only this much is kept to read
+
+
 def _run_teed(cmd, log: GateLog, **kw) -> tuple:
     """`cmd` with its stdout and stderr, together, both printed as they come
-    and written to `log`: (returncode, its FAILED/ERROR lines). It stops
-    reading when pytest exits, not at the pipe's end, so a process a test
-    left running that holds the pipe cannot hold the gate."""
+    and written to `log`: (returncode, its FAILED/ERROR lines, read from the
+    short test summary only). It stops reading when pytest exits, not at the
+    pipe's end, and drains what is left for at most GATE_DRAIN_S, so a
+    process a test left running that holds the pipe, or keeps writing to it,
+    cannot hold the gate. A terminal that goes away (`| head`) stops the
+    printing only: the log and the verdict go on."""
     import select
+    sys.stdout.flush()                  # the gate's own lines first, in order
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
     fd = proc.stdout.fileno()
     out = getattr(sys.stdout, "buffer", None)
-    failed, part = [], b""
+    failed, part, st = [], b"", {"summary": False, "print": True}
+
+    def scan(raw):
+        line = _ANSI_RE.sub(b"", raw).rstrip(b"\r")
+        if b"short test summary info" in line:
+            st["summary"] = True
+        elif st["summary"] and line.startswith((b"FAILED ", b"ERROR ")):
+            failed.append(line.decode("utf-8", "replace"))
 
     def take(chunk):
         nonlocal part
-        if out is not None:
-            out.write(chunk)
-            out.flush()
-        else:
-            sys.stdout.write(chunk.decode("utf-8", "replace"))
-            sys.stdout.flush()
         log.write(chunk)
+        if st["print"]:
+            try:
+                if out is not None:
+                    out.write(chunk)
+                    out.flush()
+                else:
+                    sys.stdout.write(chunk.decode("utf-8", "replace"))
+                    sys.stdout.flush()
+            except (OSError, ValueError):
+                st["print"] = False         # the log keeps it all
         lines = (part + chunk).split(b"\n")
-        part = lines.pop()
+        part = lines.pop()[:GATE_LINE_MAX]
         for raw in lines:
-            line = _ANSI_RE.sub(b"", raw).rstrip(b"\r")
-            if line.startswith((b"FAILED ", b"ERROR ")):
-                failed.append(line.decode("utf-8", "replace"))
+            scan(raw)
 
     try:
-        while True:
-            ready, _, _ = select.select([fd], [], [], 0.5)
-            if ready:
+        while proc.poll() is None:
+            if select.select([fd], [], [], 0.5)[0]:
                 chunk = os.read(fd, 1 << 16)
                 if not chunk:
                     break
                 take(chunk)
-            elif proc.poll() is not None:
-                break               # pytest is gone; whatever still holds the pipe is not
-        while select.select([fd], [], [], 0)[0]:
+        until = time.monotonic() + GATE_DRAIN_S
+        while time.monotonic() < until and select.select([fd], [], [], 0)[0]:
             chunk = os.read(fd, 1 << 16)
             if not chunk:
                 break
             take(chunk)
         if part:
-            take(b"\n")
+            scan(part)
         rc = proc.wait()
     except BaseException:
-        if proc.poll() is None:
-            proc.terminate()
-            try:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
                 proc.wait(timeout=30)
-            except subprocess.TimeoutExpired:
+        except BaseException:           # a second Ctrl-C, or it would not stop
+            pass
+        finally:
+            if proc.poll() is None:
                 proc.kill()
                 proc.wait()
         raise
@@ -1298,12 +1316,16 @@ def _run_teed(cmd, log: GateLog, **kw) -> tuple:
     return rc, failed
 
 
-def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
+def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False,
+            name_failures=True) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
     systemd-oomd kills the test run, not the app it was started from.
     `capped` (the fast tier, 3.391): the scope also gets the suite's memory
-    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so."""
+    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so.
+    Inside a gate log (3.396.G) its output is teed there too, and a failure
+    prints the log's path and the failed tests, unless `name_failures` is
+    off (the timing pass's first try, which is retried)."""
     dl = _desktop_lock()
     env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
            **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1][0]} if _RUN_TMP else {}),
@@ -1321,7 +1343,7 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
         log.write(f"=== {time.strftime('%Y-%m-%dT%H:%M:%S')} pytest {' '.join(args)}\n".encode())
         rc, failed = _run_teed(cmd, log, **kw)
         log.write(f"=== exit {rc}\n".encode())
-        if rc not in (0, 5):
+        if rc not in (0, 5) and name_failures:
             where = log.path if log.off is None else f"none ({log.off})"
             more = len(failed) - GATE_LOG_NAMES
             print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
@@ -1395,7 +1417,8 @@ def run_timing_pass(py: str, root: str) -> bool:
             extra = {"PICAR_TIMING_FAILED_OUT": out, "PICAR_SILENT_STOP_DIR": gate_dir(),
                      "PICAR_SILENT_STOP_SHA": sha.replace("?", "unknown"), "PICAR_SILENT_STOP_TRY": "1st"}
             plugin = ["-p", "tools.timing_failed_ids", "-p", "tools.silent_stop_trace"]
-            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
+            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra,
+                         name_failures=False)       # 3.396.G: the retry names what still fails
             if rc in (0, 5):
                 print(f"timing pass: passed (load after {_load()})", flush=True)
                 return True
@@ -1404,7 +1427,8 @@ def run_timing_pass(py: str, root: str) -> bool:
             # Only exit 1 (tests failed) is retried: an interrupted or broken
             # run (2-4) may have left most tests unrun after its first failure.
             if rc != 1 or not failed:
-                print(f"timing pass: pytest exited {rc}; not retried", flush=True)
+                where = f" (gate log: {_GATE_LOG[-1].path})" if _GATE_LOG and _GATE_LOG[-1].f else ""
+                print(f"timing pass: pytest exited {rc}; not retried{where}", flush=True)
                 return False
             said = _failure_lines(out, "1st")
             again = _load()
@@ -1463,8 +1487,13 @@ def _run_ui(py: str, root: str, ui: list, seen, extra_env) -> bool:
 
 
 def run_tests(root: str, full: bool, files=()) -> bool:
-    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D)."""
-    with run_tmp(), gate_log(root):
+    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D), and
+    a gate log (3.396.G), except inside a test (PYTEST_CURRENT_TEST) or under
+    PICAR_GATE_LOG=0: the suite's own tests of the gate stub pytest and must
+    not fill the real `logs/`."""
+    from contextlib import nullcontext
+    want = not os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("PICAR_GATE_LOG") != "0"
+    with run_tmp(), (gate_log(root) if want else nullcontext()):
         return _run_tests(root, full, files)
 
 
