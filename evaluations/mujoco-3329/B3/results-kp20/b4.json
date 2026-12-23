@@ -136,5 +136,51 @@
   "wall_s": 1951.8,
   "worst_T_after_move_cm": 18.27,
   "worst_min_G_cm": 0.049
+ },
+ "unclamped@40": {
+  "_commit": "d5dc1d5ed",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "contact_steps": 1775579,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0985,
+  "houses": [
+   "starter_house",
+   "scaled_house",
+   "home_first_floor"
+  ],
+  "runs": 5760,
+  "runs_that_moved": 5760,
+  "runs_with_contact_steps": 1368,
+  "starts_per_house": 40,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "2257/5760 runs under 18.0cm, worst 0.0",
+    "met": false
+   },
+   "2 no contact": {
+    "detail": "1447/5760 runs touched, worst 0.00",
+    "met": false
+   },
+   "3 progress": {
+    "detail": "3020/3020 = 100.0% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.098cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 5161.1,
+  "worst_T_after_move_cm": 0.0,
+  "worst_min_G_cm": 0.0
  }
 }
