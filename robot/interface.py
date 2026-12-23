@@ -130,6 +130,14 @@ def verb_stop_baseline(robot) -> int:
     return getattr(robot, "stop_count", 0) if base is None else base
 
 
+# 3.410: when the whole `/action` request being carried out must have ended, on
+# `time.monotonic()`; None for a person's (no client of theirs gives up at
+# 10 s) and outside a request. One request can be several verbs (a REVERSE's
+# line-up turns and legs, a settle's corrections): VERB_MAX_S bounds each, this
+# bounds them together. Set by `SafetyController.check_and_execute()`.
+REQUEST_DEADLINE = contextvars.ContextVar("request_deadline", default=None)
+
+
 class StoppedByPerson(Preempted):
     """A person's Stop latched autonomy off (3.84): every brain goal and
     verb is refused `person_stop` until a new mission starts. A `Preempted`,
@@ -310,6 +318,16 @@ VERB_MAX_S = 7.0
 # server of another version runs at (the brain matches the tag, not the number).
 VERB_MAX_TAG = "(VERB_MAX_S)"
 VERB_MAX_REASON = f"cut at {VERB_MAX_S:g}s {VERB_MAX_TAG}"
+
+
+def cut_by_time(result) -> bool:
+    """Whether a verb's answer says its time ran out (3.89, 3.410), by the
+    fixed tag in its reason: a real board also ends `timeout` when a verb runs
+    out its own periods, which is not this."""
+    return (isinstance(result, dict) and result.get("stopped_short") == "timeout"
+            and VERB_MAX_TAG in str(result.get("reason") or ""))
+
+
 _VERB_STALL_M = 0.001          # progress that resets the window: 1 mm ...
 _VERB_STALL_DEG = 0.125        # ... or 0.125 degrees (ros_drive's tolerance / 4)
 _VERB_DONE_M = 1e-7
@@ -373,6 +391,7 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
     # corrections keep VERB_STALL_S: robot/safety.py `_settle`).
     start_window = float(plan.get("start_stall_s", VERB_START_STALL_S))
     wall = bool(plan.get("wall_clock"))
+    request_ends = REQUEST_DEADLINE.get() if wall else None       # 3.410
     # 3.402.B: an in-process body whose wheels can lag the command (the
     # MuJoCo body: a PID under the board's deadband moves nothing in a
     # verb's first short step) asks for the wall clock's two windows on
@@ -410,7 +429,8 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 break
             if wall or sim_windows:
                 now = time.monotonic() if wall else sim_t
-                if wall and now - started >= VERB_MAX_S:
+                if wall and (now - started >= VERB_MAX_S
+                             or (request_ends is not None and now >= request_ends)):
                     ended, reason = "timeout", VERB_MAX_REASON
                     break
                 if sim_windows and now >= sim_budget_s:

@@ -70,9 +70,9 @@ from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_ma
 from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
-from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, AutonomyLapsed,
+from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
-                             driver_priority)
+                             cut_by_time, driver_priority)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
                                  ros_silent_from_headers, setup_fault_message)
@@ -275,6 +275,9 @@ HAZARD_STEP_M = 0.02
 CREEP_SPEED = 5
 CREEP_PIECES = 3
 CREEP_ROOM_CM = 1.0
+# 3.410: an escape's REVERSE its time ran out on, having backed out less than
+# this (half of the 0.15 m a default verb asks for), spent it lining up.
+REVERSE_SHORT_M = 0.075
 # 3.172 F1: the REVERSE refused and the front not open enough for 3.85's
 # FORWARD: one creep forward of about 10 cm (0.03 m/s), under the same vet.
 # Bounded on purpose: at 3.158.B's trap 3-15 cm freed a full swing and 20 cm
@@ -821,6 +824,7 @@ class ExploreAgent(MissionAgent):
         self._looked: list = []        # view-gap centres already visited
         self._backed_off: list = []    # targets a refused face has backed off from (3.69)
         self._nudged: list = []             # 3.172: where the robot stood at each nudge
+        self._reverse_again = False         # 3.410: this escape's one REVERSE repeat is unspent
         self._reverse_refused = False       # 3.172: this escape's REVERSE was refused
         self.recall: list = []              # 3.172 F5: carried places of the target, best first
         self._recalled = False              # 3.70.M3: a recall was handed to this mission
@@ -3961,6 +3965,7 @@ class ExploreAgent(MissionAgent):
             self.escapes_charged += 1
         self._event("escape", why=why, n=self.escapes, **info)
         self._reverse_refused = False
+        self._reverse_again = True          # 3.410: its one repeat, below
         self._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
 
     def _do_pending(self):
@@ -4029,9 +4034,7 @@ class ExploreAgent(MissionAgent):
             # creep can carry a sock inside it). A record, no behaviour.
             # 3.89: cut by the body's VERB_MAX_S, by its reason -- the real
             # board also ends 'timeout' when a verb runs out its own periods.
-            cut = (out[0] != "WAIT" and out[1] and isinstance(out[2], dict)
-                   and out[2].get("stopped_short") == "timeout"
-                   and VERB_MAX_TAG in str(out[2].get("reason") or ""))
+            cut = out[0] != "WAIT" and out[1] and cut_by_time(out[2])
             self._event("creep", way=ends[0], executed=bool(out[1]),
                         waited=out[0] == "WAIT", piece=piece, cut_by_time=cut,
                         nudge=bool(timed), **seen)
@@ -4125,6 +4128,14 @@ class ExploreAgent(MissionAgent):
                     self._last_seen = None
             return out
         out = self._verb(item)
+        if (item == "REVERSE" and out[0] != "WAIT" and out[1] and cut_by_time(out[2])
+                and self._reverse_again
+                and abs(out[2].get("backed_m", math.inf)) < REVERSE_SHORT_M
+                and self._pending and self._pending[0] == ("CREEP",)):
+            # 3.410: the request's time went on lining up; it stands lined up
+            # now, so once per escape the REVERSE is asked for again.
+            self._reverse_again = False
+            self._pending.insert(0, "REVERSE")
         if (item == "REVERSE" and out[0] != "WAIT" and not out[1]
                 and self._pending and self._pending[0] == ("CREEP",)):
             if self._front_open():

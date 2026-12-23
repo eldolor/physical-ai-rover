@@ -41,6 +41,7 @@ import numpy as np
 
 from robot.interface import (
     DEPTH_COLS_DEFAULT,
+    REQUEST_DEADLINE,
     RobotInterface,
     VERB_MAX_REASON,
     VERB_MAX_S,
@@ -48,6 +49,7 @@ from robot.interface import (
     VERB_STALL_S,
     WheelFeedbackLost,
     carry_out_verb,
+    cut_by_time,
     scan_expected_of,
     verb_stop_baseline,
     ZONE_NO_TARGET,
@@ -231,6 +233,11 @@ LINE_UP_POLL_S = 0.02
 # at VERB_MAX_S does, so explore follows it with another piece.
 LEGS_MAX_S = VERB_MAX_S
 LEG_OVERHEAD_S = 2.0
+# 3.410: that time is the whole request's (`interface.REQUEST_DEADLINE`), the
+# first leg's turns and waits included, and a turn's end leaves the back-out to
+# the next request when under LEG_OVERHEAD_S is left. A verb that starts this
+# much into it was not given a whole verb's time.
+LATE_START_S = 1.0
 # 3.141: a return farther than this from the chassis NOW is never looked
 # ahead for (`_PivotRows`, as `pivot_blocked()`'s loop skipped it before).
 PIVOT_NEAR_CM = PIVOT_MARGIN_CM + 20.0
@@ -1935,6 +1942,7 @@ class SafetyController:
             return None
         from robot.interface import verb_stop_baseline
         clock, sleep = self.settle_clock, self.settle_sleep
+        longest = min(LINE_UP_SETTLE_MAX_S, self._request_spare_s())     # 3.410
         stops0 = verb_stop_baseline(self.robot)     # the request's: an earlier stop ends it too
         t0 = clock()
         ever_heading = False
@@ -1961,10 +1969,10 @@ class SafetyController:
             still = now - still_since
             if age is not None and still >= LINE_UP_STILL_S and age < still:
                 return now - t0
-            if now - t0 >= LINE_UP_SETTLE_MAX_S:
-                logger.info("line-up: no reading cast after the turn within %g s "
+            if now - t0 >= longest:
+                logger.info("line-up: no reading cast after the turn within %.2g s "
                             "(age %s s, still %.2f s, heading %s); the REVERSE is judged on "
-                            "what there is", LINE_UP_SETTLE_MAX_S,
+                            "what there is", max(0.0, longest),
                             None if age is None else round(age, 3), still,
                             "never usable" if not ever_heading else
                             ("unusable at the end" if h is None else "usable"))
@@ -2398,6 +2406,26 @@ class SafetyController:
         # 3.250: the robot server's speed cap for THIS verb's driver (None for
         # a person's); never passed on to the body.
         cap_m_s = kwargs.pop("cap_m_s", None)
+        # 3.410: when the request arrived, for an autonomous driver's: every
+        # part of it shares VERB_MAX_S from then. None for a person's: no
+        # budget. Legs are the brain's alone, so they always have one.
+        arrived_at = kwargs.pop("arrived_at", None)
+        if arrived_at is None and legs > 1:
+            arrived_at = self.legs_clock()
+        token = REQUEST_DEADLINE.set(None if arrived_at is None else arrived_at + LEGS_MAX_S)
+        try:
+            return self._check_and_execute_asked(action, line_up, legs, cap_m_s, **kwargs)
+        finally:
+            REQUEST_DEADLINE.reset(token)
+
+    def _request_spare_s(self) -> float:
+        """3.410: what is left of this request's time; inf without a budget."""
+        ends = REQUEST_DEADLINE.get()
+        return math.inf if ends is None else ends - self.legs_clock()
+
+    def _check_and_execute_asked(self, action: str, line_up: bool, legs: int,
+                                 cap_m_s: Optional[float], **kwargs) -> dict:
+        """`check_and_execute()` inside the request's budget."""
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
             return self._check_and_execute(action, None, **kwargs)
@@ -2475,6 +2503,7 @@ class SafetyController:
         and the caller must hear it. A stop, a superseding verb, unmeasured
         wheels, or a leg that did not end at its lane's end (room above the
         bar plus `LEG_GAIN_CM`, or a seen obstacle / drop / stairs) ends them.
+        3.410: the first leg's turns, waits and back-out share that time too.
         The result is the last leg's, with `legs` (how many ran) and
         `backed_m` (the wheels' travel back over all of them). All legs share
         `LEGS_MAX_S` from the request's start: a later leg starts only with
@@ -2484,7 +2513,7 @@ class SafetyController:
         from robot.interface import verb_stop_baseline
         from robot.retrace import LEG_GAIN_CM
         stops0 = verb_stop_baseline(self.robot)
-        t0 = self.legs_clock()
+        ends = REQUEST_DEADLINE.get()       # 3.410: the request's, set by check_and_execute()
         asked = self._asked_reverse_m(action, kwargs)
         v_m_s = verb_speed_m_s(kwargs.get("speed", 50), self.geometry.step_m)
         s0 = self._wheel_travel_m()
@@ -2502,7 +2531,7 @@ class SafetyController:
             left_m = asked - (s0 - s)
             if left_m * 100.0 < LEG_GAIN_CM:
                 break                       # (almost) all it asked for: done
-            spare_s = LEGS_MAX_S - LEG_OVERHEAD_S - (self.legs_clock() - t0)
+            spare_s = self._request_spare_s() - LEG_OVERHEAD_S
             if spare_s * v_m_s * 100.0 < LEG_GAIN_CM:
                 timed_out = True            # no time for a leg worth its turn
                 break
@@ -2514,7 +2543,7 @@ class SafetyController:
             try:
                 nxt = self._check_and_execute_leg(
                     action, need, line_up=True, gains=(LEG_GAIN_CM,), leg_trigger_cm=LEG_GAIN_CM,
-                    leg_target_m=left_m, leg_deadline=t0 + LEGS_MAX_S, **kwargs)
+                    leg_target_m=left_m, leg_deadline=ends, **kwargs)
             except SafetyViolation as e:
                 logger.info("REVERSE leg %d refused; the escape keeps the %.1f cm backed out (%s)",
                             ran + 1, (s0 - s) * 100.0, e)
@@ -2607,6 +2636,12 @@ class SafetyController:
                         msg = f"Blocked {action}: {'; '.join(notes)}"
                         logger.warning(msg)
                         raise SafetyViolation(msg)
+                    if self._request_spare_s() < LEG_OVERHEAD_S:
+                        # 3.410: the turn took the request's time. Nothing
+                        # more moves; the next request starts lined up.
+                        logger.info("%s: %s; out of time before the back-out", action, "; ".join(notes))
+                        return {"action": "reverse", "moved_m": 0.0, "stopped_short": "timeout",
+                                "reason": VERB_MAX_REASON}
                     distance, source = self.reverse_clearance()
                     if (distance is None or distance >= need + LINE_UP_GAIN_CM
                             or not _rear_unseen_shortfall(source)):
@@ -2648,8 +2683,12 @@ class SafetyController:
             if asked:
                 kwargs = dict(kwargs, duration=float(kwargs.get("duration", 0.5))
                               * min(1.0, leg_target_m / asked))
+        # 3.410: a verb that began with part of its request's time gone and was
+        # cut by the rest had no fair chance to move: executed, never a refusal.
+        late = self._request_spare_s() < LEGS_MAX_S - LATE_START_S
         result = self._dispatch(action, **kwargs)
-        if action in _VERBS and getattr(self.robot, "drives_by_velocity", False):
+        if (action in _VERBS and getattr(self.robot, "drives_by_velocity", False)
+                and not (late and cut_by_time(result))):
             self._refuse_if_nothing_achieved(action, result)
         return result
 
@@ -2784,6 +2823,8 @@ class SafetyController:
                  else SETTLE_TURN_RAD_S * track / 2.0 / r)
         ended, reason = outcome["ended"], outcome["reason"]
         for _ in range(SETTLE_PASSES):
+            if self._request_spare_s() < SETTLE_WAIT_S:
+                break                       # 3.410: the request's time is up; as it stands
             time.sleep(SETTLE_WAIT_S)
             if getattr(self.robot, "stop_count", 0) != stops0:
                 ended, reason = "stopped", "stop() was called while settling"

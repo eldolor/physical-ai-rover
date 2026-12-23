@@ -162,9 +162,9 @@ runs out its own `3 x planned + 3 s` reads as before 3.89, so
 `brain/agent.py`'s `SHORT_MOVES` sees nothing new there. Sim-time verbs
 never reach it. Known limits (3.89 review): the bound assumes a bridge that
 answers each twist post quickly (each may wait the client's 2 s, checked
-only between twists); a direct-mode verb that completes near the cap still
-runs its settle corrections (3.29, real board only), each with a budget of
-its own; on ROS any verb planned over 4/3 s (`3 x planned + 3 s > 7`: a
+only between twists); a person's direct-mode verb that completes near the cap
+still runs its settle corrections (3.29, real board only), each with a budget
+of its own; on ROS any verb planned over 4/3 s (`3 x planned + 3 s > 7`: a
 FORWARD below speed ~37, one of two or more moves at speed 50, a turn over
 ~92 degrees) now gets 7 s where it had `3 x planned + 3 s`, and if cut reads
 `timeout`, which `brain/agent.py`'s `SHORT_MOVES` counts as a move that fell
@@ -173,7 +173,13 @@ short. The policies send none today (their default 0.5 s at speed 50 plans
 by design. The cap's cut is marked by `VERB_MAX_TAG` in its reason
 (`VERB_MAX_REASON`), which the brain matches whatever cap a robot server
 runs; direct mode also ends `timeout` (reason none) when a verb runs out its
-planned periods, which is not a time cut.
+planned periods, which is not a time cut. `cut_by_time(result)` is that test.
+
+**An autonomous request's verbs share one such time** (3.410):
+`REQUEST_DEADLINE` (a contextvar in `robot/interface.py`, set by
+`SafetyController.check_and_execute()`) ends a wall-clock verb the same way,
+with the same reason, when it comes before the verb's own cap. See
+[safety engineering](../safety/ENGINEERING.md), "One request's time".
 
 **The skid-steer scrub** (3.35; its source since Y7, 3.277): `HardwareRobot(track_scrub=)` sets
 `_track_m = TRACK_WIDTH_M * track_scrub`, used for pivot wheel speeds

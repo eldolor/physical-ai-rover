@@ -104,6 +104,7 @@ MAX_HOLDS = 20              # polls a move waits for the mission's own cancelled
 # reserve adds for it when the robot is wedged at the decision.
 ESCAPE_BACKS = 3
 ESCAPE_BACK_S = 3.3          # NUDGE_S's ~10 cm at NUDGE_SPEED
+ESCAPE_SHORT_M = 0.05       # 3.410: an escape REVERSE cut by time under half its ~0.10 m
 TURN_MARGIN_CM = 10.0       # 5 before the 8-seed smoke run (section B's amendment 1)
 UNMOVED_M = 0.15            # an abort with the robot moved less is the start's problem
 ESCAPE_RESERVE_S = 15.0
@@ -542,6 +543,8 @@ class ReturnTrip:
         self._quantum_m = None          # a creep's whole move, once one moved more than asked
         self._escape_checked = ESCAPE_BACKS <= 0   # 3.228.B: the start's wedge check, once
         self._escaping = 0              # escape REVERSEs left to try
+        self._last_result = None        # the last verb's answer
+        self._escape_again = False      # 3.410: the escape's one uncounted repeat, spent or not
         self.escapes = 0                # escapes begun (the start's and after unmoved aborts)
         self._goal_from = None          # where the current goal was sent from
         self.holds = 0                  # 3.288.E: a person's holds during the trip
@@ -733,7 +736,7 @@ class ReturnTrip:
 
     def _begin_escape(self, why: str) -> None:
         self.escapes += 1
-        self._escaping = ESCAPE_BACKS
+        self._escaping, self._escape_again = ESCAPE_BACKS, True
         self.log.append(f"{why}; backing out before the goal")
 
     def _escape_step(self) -> None:
@@ -744,7 +747,8 @@ class ReturnTrip:
             self._escaping = 0
             self.log.append("free to turn: on to the goal")
             return None
-        before = self.refused
+        from robot.interface import cut_by_time
+        before, self._last_result = self.refused, None
         if not self._move("escape", "REVERSE", speed=NUDGE_SPEED, duration=ESCAPE_BACK_S):
             # Held by the mission's own cancelled goal: `_move` queued it by
             # name; the escape's count retries it instead, MAX_HOLDS polls at most.
@@ -761,6 +765,12 @@ class ReturnTrip:
                 # Bug pass: as `_back_off`'s refusal, one bounded creep forward
                 # (once per place) before the goal is sent again.
                 self._moves.append("nudge")
+        elif (self._escape_again and cut_by_time(self._last_result)
+                and abs(self._last_result.get("backed_m", math.inf)) < ESCAPE_SHORT_M):
+            # 3.410: the request's time went on lining up; it stands lined up
+            # now, so once per escape the back-out is asked for again.
+            self._escape_again = False
+            self.log.append("escape REVERSE ran out of time lining up: again")
         else:
             self._escaping -= 1
         return None
@@ -887,7 +897,7 @@ class ReturnTrip:
         from robot.motion import SafetyViolation
         self.actions += 1
         try:
-            self.safety.check_and_execute(action, **kw)
+            self._last_result = self.safety.check_and_execute(action, **kw)
             self.refused = 0
         except SafetyViolation as e:
             self.refused += 1
