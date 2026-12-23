@@ -57,7 +57,36 @@ busy button tappable. `robotHeard(true)` connects a robot that is not
 connected (off at load), not over a Connect in flight nor a refused code, at
 most every `ROBOT_RETRY_MS`, as `connect({auto})`: it writes no
 "Reconnecting", and a try nothing answered leaves the last Connect's words; one
-the robot answered says what it said) · the mission
+the robot answered says what it said) · stuck, refused and out of contact
+(3.399.C: `trackStill()` keeps where the robot last moved from each odometry
+read and each status, `stillExcused()` the seven states it stands still on
+purpose (not a cooldown: that is the mission's retry, stuck), `stuckView()`
+says it after `STUCK_AFTER_MS` with odometry younger than `ODOMETRY_FRESH_MS`,
+naming a refusal when `/health`'s `refusal_counts.safety_distance` rose
+(`noteVetoes()`, `state.vetoAt`) within `VETO_SLACK_MS` before its last move, or
+the autopilot's status shows its back-off (`cooling_down_s`, or
+`stuck_episodes` above the mission's start), with `state.lastVeto` the words
+when there are any (the count, because the watchdog's record replaces
+`last_refusal` once the moves stop; the back-off, because the brain's own
+safety check refuses most of its moves before they reach the robot);
+`lostView()` keeps the card while a search runs with the autopilot lost
+(`markBrainLost()` leaves `brainMissionRunning`) or the robot quiet (a robot
+this page never reached counts only with the autopilot, and STOP then says
+it reached nothing), from `state.lastRunStatus`, `brainHeardAt` and
+`robotHeardAt`, redrawn each second; `noteRefusal()` takes every
+`logEntry()`'s verb, reason and the server's detail into `state.driveRefusal`,
+cleared by a move carried out (a held press's summary only for a refusal from
+before the press; a camera refusal by the camera's next success) or
+`refusalClearedByMotion()` (from the first odometry asked after the
+refusal); review fixes: `drive.lost` promises the self-stop only with no
+search running and a `watchdog_timeout_s` read (`drive.lostDriven`,
+`drive.lostNoLapse` otherwise), `shutdownCurrent()` silences the lost line
+and the "not answering" reading, a brain URL change drops
+`brainMissionRunning` and `lastRunStatus` (a start drops the latter), and a
+robot connect resets `vetoSeen`, `vetoAt` and `lastVeto`, and
+`renderDriveNote()` draws `#drive-note` and Engineer mode's Safety line from
+it, never a green OK without a robot that answers. `refusalWhy()` gives a
+refusal's words. Nothing here sends a request: a STOP sends what it did) · the mission
 card (`missionCardText()`; its words in `#mission-card-text`, its one fix
 `#btn-card-fix`) · what the last mission saw
 (3.162; `renderMissionCard()` follows it, before P2) · P2 tier readouts · M5 health line · brain liveness · the STOP bar
@@ -298,6 +327,9 @@ shared with the tunnel proxy").
 | `STOP_BAR_ROW` / `VIEW_GAP` | 68 / 26 | px | `fpvHeightLeft()` (3.398.B) | Kept for the STOP bar, up or not and in both layouts, and for the depth strip, when the camera view takes the height left above the tab bar |
 | `VIEW_FULL_H` / `VIEW_MIN_H` / `VIEW_SLACK` | 125 / 90 / 120 | px | `sizeFpvCanvas()` (3.398.B) | Under the first, `drive-tight` takes the header to one line; under the second, `drive-tighter` takes it away with the banners' padding, and then the view folds. Up to the third to spare, the view's box fills it (`.fills`), so the control stays put; the STOP bar's row under it is left empty. While the pad is held (`joy.pin`, from `joyPress()` to `joyReset()`) it stays where it was pressed: the view takes up what changes above it, `shiftPad()` the rest, and `keepPadStill()` checks before every move and on a scroll, because the knob's place is the command. An orientation change ends a held pad or drive button (`phoneTurned()`) |
 | `INSET_M` | 4 | m | `drawMapInset()` (3.398.B) | Width of the map around the robot drawn over the camera view's corner |
+| `STUCK_AFTER_MS` / `STILL_M` / `STILL_DEG` | 20000 / 0.02 / 2 | ms / m / deg | `stuckView()` (3.399.C) | A running search whose odometry has not changed by `STILL_M` of path or `STILL_DEG` of heading for this long is said stuck; the same two say a refused move's robot has moved |
+| `ODOMETRY_FRESH_MS` | 3000 | ms | `stuckView()` (3.399.C) | An odometry read older than this says nothing about now; the contact-lost card speaks instead |
+| `VETO_SLACK_MS` | 10000 | ms | `stuckView()` (3.399.C) | A veto this long before the robot's last move still names the reason: a refused FORWARD's back-off REVERSE (3.31) is that last move |
 | `ROBOT_RETRY_MS` | 5000 | ms | `robotHeard()` (3.399.B) | The least time between two connects of a robot that answers the battery check but is not connected (off when the page loaded) |
 | `JOY_MOVE_MS` | 100 | ms | joystick (3.335.C) | A knob move is posted within this; at most one post per this, so 10 a second |
 | `HOLD_STRAIGHT_M_S` / `HOLD_TURN_RAD_S` | 0.30 / 1.2 | m/s / rad/s (body) | D-pad hold | A FORWARD verb at speed 50; the turn verb's rate |
@@ -393,6 +425,7 @@ neighbours.
 | `tests/test_static_assets.py` | 19 | Every file both pages and the manifest reference is published; keys mirror paths; `admin` stays extensionless; pages and scripts are no-cache; `sync.sh` reads the same manifest; the twin's references are versioned and the Lab's at the root (3.310) |
 | `tests/test_ui_versioned_prefix.py` | 1 | 3.310: the twin as published (prefix plus `<base>`d root page) loads at 390 px with every asset 200 from its prefix |
 | `tests/test_ui_admin.py` | 16 | The admin console at phone width (recordings domain) |
+| `tests/test_ui_twin_stuck_3399.py` | 27 | 3.399.C, against a live simulator robot server and autopilot with a dummy code: a search whose every FORWARD safety refuses (`SIM_DEPTH_PHANTOM=1,20,20`) is said stuck within 25 s of its last move, with the reason; held odometry is said stuck and clears when it moves; none of the seven excused states says it over 30 s; the card stays when the autopilot, the robot or both are lost mid-search, with seconds that count up and the STOP bar; a STOP bar tap sends in each the requests the page before C sent; a failed Stop and a STOP that reaches neither say to switch the robot off; Drive says a real and four answered refusals in words, clears on a move and on another driver's; Engineer mode's Safety line never says OK unconnected, not answering or after a refusal; Drive says when the robot stops answering and STOP stays on; a STOP bar tap that reaches nothing (a robot never reached, the autopilot lost) sends nothing and says so. All 19 fail on the page before C. The review's 7 (fixes 1 to 6) each failed before its fix; a strict xfail records that a robot backing off 2 cm between refusals is never said stuck (3.399.J) |
 | `tests/test_ui_twin_status_3399.py` | 20 | 3.399.B, against a live simulator robot server and autopilot with a dummy code: Home's card says Ready only when Start is on; a wrong code (both, either), an unreachable robot or autopilot, a shut-down robot each turn Start off and say why on the card, with Open Settings where Settings can mend it; a running find and a failed Stop say nothing in server words; Survey on a robot whose world takes no goals is off before a tap (Engineer mode keeps the raw reason); `plain()` maps server text in standard mode only; the camera view's words are at least 4.5:1 over black and white scenes at 430x740 and 390x664, light and dark; review: a robot off at load is connected when it comes up, a Start waiting out a hold can still be cancelled when the robot goes quiet, a Connect says Connecting over the last code's refusal, real safety refusals keep their meaning and plain text that only looks like a pattern passes |
 | `tests/test_review_376o.py` | 13 | 3.76 O: a toast is seen over Guide's fullscreen; the env banner does not scroll the page sideways; the URL and secret fields are sent as typed; the Robot-view countdown keeps its time under reduced motion; the action badge clears the telemetry in portrait; Resume searching stays readable under hover; each keyframes name is defined once; the safety readout is set like the others; round 1: the badge, with its target line, stays above the chevron at 320x568, 360x640, 375x553 and 390x844, and VETOED reads red |
 | `tests/test_ui_review_376d.py` | 10 | 3.76 batch D: a setup link moving a service does not carry its saved secret (robot, brain), and one to the same address keeps it; Close while Start awaits starts nothing; an older failure is not drawn over a newer answer; the Sim panel keeps watching after a status error and after a failed Stop; a long model and prompt give a walk name the brain accepts; a walk whose saves are in flight at Stop is still finished, after its frames; a STOP that never reached the robot says so |

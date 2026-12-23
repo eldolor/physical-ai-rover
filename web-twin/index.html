@@ -477,7 +477,7 @@
            leave above the tab bar. -->
       <div class="drive-stage" id="drive-stage">
         <div class="drive-view">
-          <div class="fpv-wrap"><div class="fpv-box"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div><canvas id="map-inset" class="map-inset" aria-hidden="true" hidden></canvas></div></div>
+          <div class="fpv-wrap"><div class="fpv-box"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div><!-- 3.399.C: contact lost, or the last refused move, in words; over the view, so nothing under a finger moves --><div id="drive-note" class="drive-note" role="status" aria-live="polite" hidden></div><canvas id="map-inset" class="map-inset" aria-hidden="true" hidden></canvas></div></div>
           <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
                zone per column of the view above it. Left-to-right here is
                left-to-right there, so a wall that fills the right of the picture
@@ -524,12 +524,13 @@
         <button class="ghost turn-step-btn" data-turn-deg="45" aria-pressed="false">45&deg;</button>
         <button class="ghost turn-step-btn active-mode" data-turn-deg="90" aria-pressed="true">90&deg;</button>
       </div>
-      <div class="full telemetry-line" id="tel-safety">Safety: <span class="safe">OK</span></div>
+      <!-- 3.399.C: the Safety line and the log are Engineer mode's; #drive-note says it for a person. -->
+      <div class="full telemetry-line eng-only" id="tel-safety">Safety: not connected</div>
       <!-- Moved here from the deleted map panel: this log is written by the
            D-pad (and by any refused command), so it belongs beside the
            buttons that cause it rather than under a brain that no longer
            runs in this tab. -->
-      <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="Robot log"></div>
+      <div id="log" class="eng-only" role="log" aria-live="polite" tabindex="0" aria-label="Robot log"></div>
       <div class="hint" id="drive-connect-hint">Not connected &mdash; open the Settings tab to connect to the <span class="op-only">robot</span><span class="eng-only">robot server</span>.</div>
     </div>
 

@@ -450,10 +450,15 @@ import { createReading, readingView } from "./js/reading.js";
   // one at a time -- and is reported as "no route", never as "no motion".
   async function refreshOdometry(mine) {
     if (state.odometryUnsupported) return;
+    const asked = performance.now();         // 3.399.C
     try {
       const odometry = await mine.get("/odometry");
       if (!mine.current()) return;
       state.lastOdometry = odometry;
+      state.lastOdometryAt = Date.now();     // 3.399.C
+      state.lastOdometryAskedAt = asked;
+      trackStill();
+      refusalClearedByMotion();
     } catch (e) {
       if (!mine.current()) return;
       if (e.status === 404) {
@@ -462,6 +467,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
     }
     renderOdometry();
+    renderDriveNote();                       // 3.399.C
   }
 
   function renderOdometry() {
@@ -1931,6 +1937,12 @@ import { createReading, readingView } from "./js/reading.js";
     state.log.push({ step: state.step, action: action, executed: executed, room: room,
                      extra: extra || "", reason: reason || "" });
     renderLog();
+    // 3.399.C: the server's own detail, from the log's "LABEL, dash, detail".
+    const x = String(extra || "");
+    const cut = x.indexOf(" \u2014 ");
+    const detail = !reason ? x : cut >= 0 ? x.slice(cut + 3)
+      : x.replace(/^(?:refused|not delivered): /, "");
+    noteRefusal(action, executed, reason, detail);
   }
 
   function recordObservation(frame) {
@@ -2790,6 +2802,8 @@ import { createReading, readingView } from "./js/reading.js";
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
+    if (!enabled) state.driveRefusal = null; // 3.399.C: a refusal of the last connection's
+    renderDriveNote();
     joy.askedAt = -Infinity;                 // a new connection asks at once
     if (joystickInPlay()) updateJoystick();  // 3.335.C; a switch to it asks too
     updateHouseButton();
@@ -2998,6 +3012,9 @@ import { createReading, readingView } from "./js/reading.js";
     // /health answers -- the header must not name the last one's.
     state.robotMode = null;
     state.watchdogTimeoutS = null;     // F2: the new server's lapse, once read
+    state.vetoSeen = null;             // 3.399.C (review): another count, its own baseline
+    state.vetoAt = 0;
+    state.lastVeto = null;
     // 3.390 (review): another server's record mode is its own; no "ended"
     // toast for the switch.
     state.tiltStatus = null;
@@ -4249,6 +4266,8 @@ import { createReading, readingView } from "./js/reading.js";
   function renderRobotQuiet() {
     paintRobotStatus();
     renderBattery();         // the stub card's "gone" follows robotQuiet
+    renderDriveNote();       // 3.399.C
+    renderStartState();
   }
 
   // Settings' robot badge and the header, from robotQuiet and the shutdown.
@@ -4412,12 +4431,10 @@ import { createReading, readingView } from "./js/reading.js";
   // the cell layer. What is left is what survives a real robot: whether the
   // collar vetoed, and what the mission has searched.
   function renderTelemetry(frame) {
-    const safetyEl = document.getElementById("tel-safety");
-    const vetoedRecently = performance.now() < state.safetyFlashUntil;
-    safetyEl.innerHTML = vetoedRecently
-      ? 'Safety: <span class="alert">VETOED</span>'
-      : 'Safety: <span class="safe">OK</span>';
-    // Cleared by the timer commitAction sets when the flash begins (3.86).
+    // The Safety line: renderDriveNote() (3.399.C), which never says OK
+    // without a robot that answers or after a refused move. The flash is
+    // cleared by the timer commitAction sets when it begins (3.86).
+    renderDriveNote();
 
     const rooms = Array.from(state.searchedRooms).sort();
     let summary = rooms.length ? rooms.join(", ") + " searched." : "No rooms searched yet.";
@@ -5429,6 +5446,216 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // ---------- 3.399.C: stuck, refused and out of contact, in words ----------
+  // Only what the servers already say: the robot's own odometry and /health,
+  // the autopilot's status, and when each last answered. Nothing here sends a
+  // request, and STOP, the safety checks and the watchdogs are untouched.
+
+  // Stuck: a running search whose robot has not moved (odometry: path and
+  // heading) for STUCK_AFTER_MS, outside the times it stands still on purpose.
+  var STUCK_AFTER_MS = 20000;
+  var STILL_M = 0.02, STILL_DEG = 2;
+  var ODOMETRY_FRESH_MS = 3000;     // an older reading says nothing about now
+  var still = { ref: null, since: 0, mission: null, episodes: 0 };
+  function stillExcused(status) {
+    if (!status || !status.running) return true;
+    if (status.paused || navHeld(status)) return true;                 // a person drives; nav2 starts
+    if (status.charge && status.charge.state === "charging") return true;
+    if (status.return && (status.return.state === "returning" || status.return.state === "docked")) return true;
+    if (status.explore && status.explore.ask) return true;             // it asks a person
+    if (status.route_hold) return true;     // it waits for the motor board's route
+    // Not a cooldown: that is the mission's own retry after refused moves (3.31), stuck.
+    if (status.tier && status.tier.in_flight) return true;             // a check in flight
+    return false;
+  }
+  function headingApart(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+  // Called when an odometry reading lands and on every status.
+  function trackStill() {
+    const s = state.lastBrainStatus, o = state.lastOdometry;
+    const ok = o && o.usable && Number.isFinite(o.distance_m) && Number.isFinite(o.heading_deg);
+    if (!state.brainMissionRunning || stillExcused(s) || !ok) { still.ref = null; return; }
+    const id = s.mission_id || s.target_object || s.job;
+    const moved = still.ref && (Math.abs(o.distance_m - still.ref.d) >= STILL_M
+                                || headingApart(o.heading_deg, still.ref.h) >= STILL_DEG);
+    if (!still.ref || still.mission !== id || moved) {
+      still.ref = { d: o.distance_m, h: o.heading_deg };
+      still.since = Date.now();
+      still.mission = id;
+      still.episodes = s.stuck_episodes || 0;
+    }
+  }
+  // When the robot's count of safety vetoes (/health's refusal_counts) was
+  // last seen to rise. The count, not `last_refusal` alone: the watchdog's
+  // record replaces that one about a second after the moves stop (a mission's
+  // cooldown, 3.164), often before this page's next read.
+  function noteVetoes(health) {
+    const c = health && health.refusal_counts;
+    const n = !c ? null : typeof c.safety_distance === "number" ? c.safety_distance : 0;   // none yet
+    if (n != null && state.vetoSeen != null && n > state.vetoSeen) state.vetoAt = Date.now();
+    state.vetoSeen = n;
+    const lr = health && health.last_refusal;
+    if (lr && lr.reason && refusalKind(lr.reason) === "veto") state.lastVeto = { reason: lr.reason, detail: lr.detail };
+  }
+  // A veto up to this long before its last move counts: a refused FORWARD's
+  // back-off REVERSE (3.31) is the last move of a robot that is stuck.
+  var VETO_SLACK_MS = 10000;
+  // Null, or how long it has stood still and, when safety refused its last
+  // moves meanwhile, why.
+  function stuckView() {
+    if (!still.ref || !state.brainMissionRunning || stillExcused(state.lastBrainStatus)) return null;
+    if (Date.now() - (state.lastOdometryAt || 0) > ODOMETRY_FRESH_MS) return null;   // contact's to say
+    const ms = Date.now() - still.since;
+    if (ms < STUCK_AFTER_MS) return null;
+    // Refused meanwhile: the robot's veto count rose (a person's or nav2's
+    // moves, vetted there), or the autopilot is in its back-off after
+    // FORWARD was refused in a row (3.31: its own safety check refuses most
+    // of its moves before they reach the robot). Why: the last veto seen.
+    const s = state.lastBrainStatus;
+    const seen = !!state.vetoAt && state.vetoAt >= still.since - VETO_SLACK_MS;
+    const backing = !!(s && (s.cooling_down_s > 0 || (s.stuck_episodes || 0) > still.episodes));
+    return { s: Math.round(ms / 1000), seen: seen ? state.lastVeto : null, backing: backing };
+  }
+
+  // Why a move was refused, for a person; the server's own text in Engineer mode.
+  var WHY_KEYS = {
+    preempted: "why.preempted", stopped: "why.stopped", person_stop: "why.stopped",
+    no_feedback: "why.noFeedback", ros_unavailable: "why.rosDown", watchdog: "why.watchdog",
+    battery_reserve: "why.battery", battery_poweroff: "why.battery", battery_check: "why.battery",
+    shutting_down: "plain.shuttingDown", unreachable: "why.noAnswer",
+  };
+  function refusalWhy(reason, detail) {
+    if (engineerMode()) return detail || reason || "refused";
+    if (refusalKind(reason) === "veto") {
+      const said = detail ? plain(detail) : null;
+      return said && said !== detail && said !== t("plain.other") ? said : t("why.safety");
+    }
+    if (WHY_KEYS[reason]) return t(WHY_KEYS[reason]);
+    if (reason === "rejected" && detail) {
+      const said = plain(detail);
+      return said !== t("plain.other") ? said : t("why.other");
+    }
+    return t("why.other");
+  }
+
+  // Contact lost while a search runs: who stopped answering, when, and what
+  // it was doing. The card keeps it until both answer again.
+  function agoWords(at) {
+    const s = Math.max(0, Math.round((Date.now() - at) / 1000));
+    return s < 120 ? t("ago.s", {n: s}) : t("ago.min", {n: Math.round(s / 60)});
+  }
+  function doingWords(status) {
+    if (!status) return t("doing.find", {target: state.brainTarget || t("word.target")});
+    if (status.paused) return t("doing.paused");
+    if (status.job === "survey") return t("doing.survey");
+    return t("doing.find", {target: status.target_object || t("word.target")});
+  }
+  function lostView() {
+    if (!state.brainMissionRunning) return null;
+    const brainGone = !state.brainConnected;
+    // A robot this page never reached counts as gone only with the autopilot:
+    // then a STOP here reaches nothing.
+    const robotGone = state.connected ? !!state.robotQuiet : brainGone;
+    if (!brainGone && !robotGone) return null;
+    const run = state.lastRunStatus;
+    if (brainGone && robotGone) {
+      const at = Math.max(state.robotHeardAt || 0, state.brainHeardAt || 0);
+      return { key: "card.lostBoth", ago: agoWords(at), doing: doingWords(run) };
+    }
+    if (brainGone) return { key: "card.lostBrain", ago: agoWords(state.brainHeardAt || Date.now()),
+                            doing: doingWords(run) };
+    return { key: "card.lostRobot", ago: agoWords(state.robotHeardAt || Date.now()),
+             doing: doingWords(state.lastBrainStatus || run) };
+  }
+
+  // Drive: the one line beside the controls. Contact lost first, then the
+  // last refused move, which clears when the robot moves (a move carried
+  // out, or its odometry changing).
+  function noteRefusal(label, executed, reason, detail) {
+    const verb = String(label || "").split(" ")[0];
+    const moves = verb === "FORWARD" || verb === "REVERSE" || verb === "LEFT" || verb === "RIGHT"
+      || verb === "JOYSTICK";
+    const camera = /^(LOOK_|TILT_)/.test(verb);
+    if (executed) {
+      // A held press's summary ("FORWARD held 1.2 s") is logged carried out
+      // even when safety clamped it: it clears only a refusal from before it began.
+      const held = /^\S+ held ([\d.]+) s$/.exec(String(label));
+      const began = held ? performance.now() - Number(held[1]) * 1000 : Infinity;
+      const r = state.driveRefusal;
+      if (moves && r && r.at < began) state.driveRefusal = null;
+      // A camera refusal clears on the camera's next success: no odometry
+      // ever says a parked robot's camera moved (3.399.C review).
+      if (camera && r && /^(LOOK_|TILT_)/.test(r.verb) && r.at < began) state.driveRefusal = null;
+    } else if (verb !== "STOP") {
+      // `odo`: the first reading after it, not the last before (that one can
+      // predate a held press's creep up to the line).
+      state.driveRefusal = { verb: verb, reason: reason || "", detail: detail || "", at: performance.now(),
+                             odo: null };
+    }
+    renderDriveNote();
+  }
+  function refusalClearedByMotion() {
+    const r = state.driveRefusal, o = state.lastOdometry;
+    if (!r || !o || !o.usable) return;
+    if (!r.odo) {
+      if (state.lastOdometryAskedAt > r.at) r.odo = { d: o.distance_m, h: o.heading_deg };
+      return;
+    }
+    if (Math.abs(o.distance_m - r.odo.d) >= STILL_M || headingApart(o.heading_deg, r.odo.h) >= STILL_DEG) {
+      state.driveRefusal = null;
+    }
+  }
+  function renderDriveNote() {
+    const el = document.getElementById("drive-note");
+    const line = document.getElementById("tel-safety");
+    // A robot this page switched off is quiet on purpose (3.170's card says so).
+    const off = state.connected && !!shutdownCurrent();
+    const quiet = state.connected && state.robotQuiet && !off;
+    let text = null, kind = null;
+    if (quiet) {
+      // A self-stop is promised only when this page knows of nothing that can
+      // still command it: a search the autopilot runs keeps sending moves.
+      const ago = agoWords(state.robotHeardAt || Date.now());
+      const driven = state.brainMissionRunning && state.brainConnected;
+      text = driven ? t("drive.lostDriven", {ago: ago})
+        : state.watchdogTimeoutS ? t("drive.lost", {ago: ago, n: state.watchdogTimeoutS})
+        : t("drive.lostNoLapse", {ago: ago});
+      kind = "lost";
+    } else if (state.connected && state.driveRefusal) {
+      const r = state.driveRefusal;
+      text = t("drive.cant", {action: t(strings.has("refused." + r.verb) ? "refused." + r.verb : "refused.other"),
+                              why: refusalWhy(r.reason, r.detail)});
+      kind = refusalKind(r.reason) === "calm" ? "calm" : "refused";
+    }
+    if (el) {
+      el.hidden = !text;
+      if (el.textContent !== (text || "")) el.textContent = text || "";
+      el.dataset.kind = kind || "";
+    }
+    // Engineer mode's Safety line: green OK only with a robot that answers
+    // and whose last move was carried out (a veto's flash still shows).
+    if (line) {
+      const r = state.driveRefusal;
+      const html = !state.connected ? t("safety.offline")
+        : off ? t("safety.off")
+        : quiet ? t("safety.quiet")
+        : performance.now() < state.safetyFlashUntil ? t("safety.vetoed")
+        : !r ? t("safety.ok")
+        : refusalKind(r.reason) === "veto" ? t("safety.vetoed")
+        : refusalKind(r.reason) === "calm" ? t("safety.calm") : t("safety.refused");
+      if (line.innerHTML !== html) line.innerHTML = html;
+    }
+  }
+
+  // Once a second while any of these can change by the clock alone.
+  setInterval(function () {
+    if (document.hidden) return;
+    if (state.brainMissionRunning) renderMissionCard();
+    if (state.robotQuiet || state.driveRefusal) renderDriveNote();
+  }, 1000);
+
   // ---------- 3.399.B: why Start is off, in one place ----------
   // The card and Start both read this, so the card never says Ready while
   // Start is off. Null: nothing stops a start. `fix`: Settings can mend it.
@@ -5507,7 +5734,8 @@ import { createReading, readingView } from "./js/reading.js";
     const el = document.getElementById("mission-card");
     if (!el) return;
     const block = state.brainMissionRunning ? null : startBlock();
-    el.hidden = !state.brainConnected && !block;
+    const lost = block ? null : lostView();                 // 3.399.C: the card stays
+    el.hidden = !state.brainConnected && !block && !lost;
     renderSchedules();
     if (!state.brainConnected) {
       const note = document.getElementById("mission-local-down");   // 3.152
@@ -5520,7 +5748,14 @@ import { createReading, readingView } from "./js/reading.js";
       loadSchedules(false);                // 3.163.B: at most every 20 s
     }
     if (el.hidden) return;
-    const card = block ? { text: t(block.key), kind: "blocked" } : missionCardText(state.lastBrainStatus);
+    const stuck = block || lost ? null : stuckView();
+    const card = block ? { text: t(block.key), kind: "blocked" }
+      : lost ? { text: t(lost.key, lost), kind: "blocked" }
+      : stuck ? { text: stuck.seen || stuck.backing
+                  ? t("card.stuckRefused", {s: stuck.s, why: stuck.seen && stuck.seen.detail
+                      ? refusalWhy(stuck.seen.reason, stuck.seen.detail) : t("why.ahead")})
+                  : t("card.stuck", {s: stuck.s}), kind: "warn" }
+      : missionCardText(state.lastBrainStatus);
     // Only on a change: the card is read on every poll.
     const words = document.getElementById("mission-card-text");
     if (words.textContent !== card.text) words.textContent = card.text;
@@ -5532,6 +5767,9 @@ import { createReading, readingView } from "./js/reading.js";
 
   function renderBrainStatus(status) {
     state.lastBrainStatus = status;      // 3.132: redrawn in the other voice
+    state.brainHeardAt = Date.now();     // 3.399.C: what the card says after a loss
+    if (status && status.running) state.lastRunStatus = status;
+    trackStill();
     const outcome = readOutcome(status).outcome;
     const late = outcome === "arrived_unconfirmed" ? lateWords(status) : "";
     const survey = status.job === "survey";
@@ -6091,6 +6329,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     state.lastAuthorityHealth = health;   // 3.132: redrawn in the other voice
+    noteVetoes(health);                   // 3.399.C: for the stuck card
     if (joystickInPlay()) updateJoystick();   // 3.335.C: drive mode can change
     updateStopBar();
     const holder = health.authority_holder;
@@ -6531,6 +6770,8 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.brainConnected && state.brainMissionRunning) stops.push(stopBrainMission());
     // Drive via brain's own loop: the same Stop as Record's button.
     if (driveViaBrainMoving()) stopGuidance();
+    // 3.399.C: nothing this phone can reach (no request is sent, as before).
+    else if (!stops.length) showToast(t("stop.nothingReached"), "err");
     try {
       await Promise.race([
         Promise.allSettled(stops),
@@ -6809,6 +7050,7 @@ import { createReading, readingView } from "./js/reading.js";
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
+      state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       state.brainMissionRunning = true;
       state.brainTarget = survey ? null : target.toLowerCase();
       brainTargetTyped = false;        // 3.201: the next API find may show itself
@@ -6971,6 +7213,12 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++brainConnectGen;
+    if (url !== state.brainUrl) {
+      // 3.399.C (review): another autopilot's search is not the last one's;
+      // its status says whether it runs one.
+      state.brainMissionRunning = false;
+      state.lastRunStatus = null;
+    }
     state.brainUrl = url;
     if (!retry) {
       state.brainSecret = codeOf("brain");

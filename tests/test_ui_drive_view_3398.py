@@ -266,7 +266,7 @@ def test_the_buttons_stand_in_say_why_and_drive(drive, why):
     posts = []
     page.on("request", lambda r: posts.append(r.post_data_json) if r.url.endswith("/action") else None)
     page.click("#btn-left")
-    expect(page.locator("#log .entry").first).to_be_visible(timeout=5000)
+    expect(page.locator("#log .entry").first).to_be_attached(timeout=5000)   # Engineer mode's log (3.399.C)
     assert posts and posts[0]["action"] == "LEFT", posts
     # It can drive again: the pad comes back by itself.
     robot.ros, robot.wheels = False, True
@@ -378,7 +378,7 @@ def test_the_buttons_stand_in_when_the_wheels_do_not_answer(drive, wheels):
     posts = []
     page.on("request", lambda r: posts.append(r.post_data_json) if r.url.endswith("/action") else None)
     page.click("#btn-left")
-    expect(page.locator("#log .entry").first).to_be_visible(timeout=5000)
+    expect(page.locator("#log .entry").first).to_be_attached(timeout=5000)   # Engineer mode's log (3.399.C)
     assert posts and posts[0]["action"] == "LEFT", posts
     # A later read is good, while a button is pressed: only on release.
     b = page.locator("#btn-stop").bounding_box()

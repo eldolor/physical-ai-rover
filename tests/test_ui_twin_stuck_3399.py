@@ -1,0 +1,617 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.399.C: stuck, refused and out of contact, said on the page
+(docs/plans/ros-alignment/3.399-twin-ux.md, criteria 3, 4 and 5; the Log says
+how each is measured).
+
+Against a live simulator robot server and autopilot that need a dummy code.
+Each test was seen to fail on the page before 3.399.C, and
+`evaluations/twin-ux-3399/C/mutants.py` puts each fix back.
+"""
+
+import contextlib
+import re
+import time
+
+import httpx
+import pytest
+
+pytest.importorskip("playwright")
+
+from playwright import sync_api  # noqa: E402
+
+from tests.test_ui import browser, free_port, twin_server  # noqa: F401,E402
+from tests.test_ui_operator_words import jargon_hits  # noqa: E402
+from tests.test_ui_stage3b import _live  # noqa: E402
+from tests.test_ui_twin_status_3399 import (  # noqa: F401,E402
+    CODE, RAW, START, _env, card_says, home, plain_home)
+
+expect = sync_api.expect
+HDR = {"x-app-secret": CODE}
+STUCK = r"hasn.t moved for \d+ s"
+# The states a search stands still in on purpose, as the autopilot's status
+# says them (control/mission_runner.py's status()).
+EXCUSED = {
+    "paused": {"paused": {"by": "twin-dpad", "reason": "a person drives", "for_s": 3, "detail": None}},
+    "nav_starting": {"explore": {"goal_refused": "nav2_starting", "ask": None}},
+    "charging": {"charge": {"state": "charging", "v": 11.1, "resume_v": 12.0, "cycles": 1, "history": []}},
+    "returning": {"return": {"state": "returning", "reason": None}},
+    "asking": {"explore": {"goal_refused": None, "ask": {"choice": 1}}},
+    "route_hold": {"route_hold": {"for_s": 3.0}},
+    "cloud_check": {"tier": {"in_flight": "arrival_confirmation", "holding": None, "stats": {}}},
+}
+
+
+@contextlib.contextmanager
+def _servers(cwd, **sim_env):
+    """A robot server and an autopilot of this test's own; `ends["brain"]()`
+    ends the autopilot's process mid-test."""
+    rp, bp = free_port(), free_port()
+    env = {**_env(cwd, rp), **sim_env}
+    with _live("robot.server:app", rp, env, cwd) as robot:
+        inner = contextlib.ExitStack()
+        try:
+            brain = inner.enter_context(_live("control.brain_server:app", bp, env, cwd))
+            yield robot, brain, {"brain": inner.close}
+            with contextlib.suppress(httpx.HTTPError):
+                httpx.post(brain + "/mission/stop", headers=HDR, timeout=5)
+        finally:
+            inner.close()
+
+
+@pytest.fixture
+def servers(tmp_path):
+    with _servers(tmp_path) as s:
+        yield s
+
+
+@pytest.fixture
+def blocked(tmp_path):
+    """A robot whose every FORWARD its safety refuses: a thing 20 cm ahead in
+    each column of the simulator's floor band (3.252's phantom, at share 1)."""
+    with _servers(tmp_path, SIM_DEPTH_PHANTOM="1,20,20") as s:
+        yield s
+
+
+def drive_into_a_wall(robot):
+    """FORWARD until the robot's safety refuses it; the refusal's detail."""
+    for _ in range(80):
+        r = httpx.post(robot + "/action", json={"action": "FORWARD"},
+                       headers={**HDR, "x-driver": "twin-dpad"}, timeout=10).json()
+        if r.get("executed") is False and r.get("reason") == "safety_distance":
+            return r.get("detail")
+    pytest.fail("the robot never met a wall")
+
+
+def start_search(page, target="red backpack"):
+    page.fill("#brain-target", target)
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    expect(page.locator(START)).to_have_text("Stop", timeout=30000)
+
+
+def odometry(robot):
+    o = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    return o["distance_m"], o["heading_deg"]
+
+
+def card(page):
+    return page.locator("#mission-card").inner_text()
+
+
+# ---------- criterion 3: stuck ----------
+
+def quiet(handler):
+    """A route handler that says nothing once its server has gone (teardown)."""
+    def run(route):
+        try:
+            handler(route)
+        except sync_api.Error:
+            with contextlib.suppress(sync_api.Error):
+                route.abort()
+    return run
+
+
+def _hold_odometry(page, robot, moved=None):
+    """The robot's odometry as the page reads it, held at its first reading
+    (the page's network); `moved["on"]` adds half a metre."""
+    first = {}
+
+    @quiet
+    def held(route):
+        if not first:
+            first["body"] = route.fetch().json()
+        body = dict(first["body"])
+        if moved and moved.get("on"):
+            body["distance_m"] = (body.get("distance_m") or 0) + 0.5
+        route.fulfill(json=body)
+    page.route(robot + "/odometry", held)
+
+
+def _excuse(page, brain, fields):
+    @quiet
+    def patched(route):
+        r = route.fetch()
+        body = r.json()
+        if body.get("running"):
+            for k, v in fields.items():
+                body[k] = {**(body.get(k) or {}), **v} if k == "explore" else v
+        route.fulfill(response=r, json=body)
+    page.route(brain + "/mission/status", patched)
+
+
+def test_a_robot_whose_moves_are_refused_is_said_stuck_within_25_s(home, blocked):
+    """Real refusals: the simulator's safety refuses every FORWARD of the search."""
+    robot, brain, _ = blocked
+    page = home((robot, brain))
+    start_search(page)
+    last, moved_at, said_at = odometry(robot), time.monotonic(), None
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        now = odometry(robot)
+        if abs(now[0] - last[0]) >= 0.02 or abs((now[1] - last[1] + 180) % 360 - 180) >= 2:
+            last, moved_at = now, time.monotonic()
+        if re.search(STUCK, card(page)):
+            said_at = time.monotonic()
+            break
+        page.wait_for_timeout(500)
+    assert said_at is not None, card(page)
+    assert said_at - moved_at <= 25, said_at - moved_at
+    text = card(page)
+    assert re.search("too close|in front", text) and "Tap STOP" in text, text
+    expect(page.locator("#stop-bar")).to_be_visible()
+    plain_home(page)
+
+
+def test_a_robot_that_stops_moving_is_said_stuck_and_clears_when_it_moves(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")              # not in the house: the search runs on
+    moved = {}
+    _hold_odometry(page, robot, moved)
+    held_at = time.monotonic()
+    text = card_says(page, STUCK, timeout=30000)
+    assert time.monotonic() - held_at <= 25
+    assert "Tap STOP" in text and "Drive tab" in text, text
+    expect(page.locator("#stop-bar")).to_be_visible()
+    plain_home(page)
+    moved["on"] = True
+    card_says(page, "Searching for the unicorn", timeout=5000)
+
+
+def test_no_stuck_report_while_it_waits_charges_asks_or_drives_home(home, servers):
+    """Each excused state on its own page over a robot held still for 30 s,
+    beside a control page that must say stuck."""
+    robot, brain, _ = servers
+    control = home((robot, brain))
+    start_search(control, "unicorn")
+    _hold_odometry(control, robot)
+    pages = {}
+    for name, fields in EXCUSED.items():
+        p = home((robot, brain))
+        _hold_odometry(p, robot)
+        _excuse(p, brain, fields)
+        pages[name] = p
+    for p in pages.values():
+        expect(p.locator(START)).to_have_text("Stop", timeout=20000)
+    said = {}
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
+        for name, p in pages.items():
+            if re.search(STUCK, card(p)):
+                said.setdefault(name, card(p))
+        time.sleep(0.5)
+    assert said == {}, said
+    assert re.search(STUCK, card(control)), card(control)
+
+
+# ---------- criterion 4: contact lost ----------
+
+def _seconds(page):
+    m = re.search(r"(\d+) s ago", card(page))
+    return int(m.group(1)) if m else None
+
+
+def _rises(page):
+    a = _seconds(page)
+    page.wait_for_timeout(3000)
+    b = _seconds(page)
+    assert a is not None and b is not None and 2 <= b - a <= 4, (a, b, card(page))
+
+
+def _cut(page, url):
+    page.route(url + "/**", lambda route: route.abort())
+
+
+def test_the_card_stays_when_the_autopilot_is_lost_mid_search(home, servers):
+    robot, brain, ends = servers
+    page = home((robot, brain))
+    start_search(page)
+    ends["brain"]()
+    text = card_says(page, "Lost contact with the autopilot", timeout=15000)
+    assert "searching for the red backpack" in text and "Tap STOP" in text, text
+    _rises(page)
+    expect(page.locator("#stop-bar")).to_be_visible()
+    plain_home(page)
+
+
+def test_the_card_stays_when_the_robot_is_lost_mid_search(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page)
+    _cut(page, robot)
+    text = card_says(page, "Lost contact with the robot", timeout=20000)
+    assert "searching for the red backpack" in text, text
+    _rises(page)
+    expect(page.locator("#stop-bar")).to_be_visible()
+    plain_home(page)
+
+
+def test_a_stop_that_reaches_neither_says_what_to_do(home, servers):
+    robot, brain, ends = servers
+    page = home((robot, brain))
+    start_search(page)
+    _cut(page, robot)
+    ends["brain"]()
+    text = card_says(page, "Lost contact with the robot and the autopilot", timeout=20000)
+    assert "switch it off" in text, text
+    _rises(page)
+    expect(page.locator("#stop-bar")).to_be_visible()
+    page.click("#btn-stop-bar")
+    expect(page.locator(".toast").last).to_contain_text("switch it off", timeout=10000)
+    plain_home(page)
+
+
+# The requests a STOP tap sends in each lost state, as the page before 3.399.C
+# sent them (evaluations/twin-ux-3399/C/stop_requests.py records both pages).
+STOP_SENDS = {
+    "brain": [("POST", "robot", "/stop", "{}", "twin-dpad")],
+    "robot": [("POST", "robot", "/stop", "{}", "twin-dpad"),
+              ("POST", "brain", "/mission/stop", None, None)],
+    "both": [("POST", "robot", "/stop", "{}", "twin-dpad")],
+}
+
+
+def stop_sends(page, robot, brain, tap):
+    """Every request but a read that `tap()` sends, as (method, server, path,
+    body, x-driver), each with this page's code."""
+    sent = []
+
+    def seen(r):
+        who = "robot" if r.url.startswith(robot) else "brain" if r.url.startswith(brain) else None
+        # The Find box's reading of a running target is no stop's (rules only).
+        if who and r.method != "GET" and not r.url.endswith("/mission/request/parse"):
+            sent.append((r.method, who, r.url[len(robot if who == "robot" else brain):],
+                         r.post_data, r.headers.get("x-driver"), r.headers.get("x-app-secret")))
+    page.on("request", seen)
+    tap()
+    page.wait_for_timeout(2500)
+    page.remove_listener("request", seen)
+    assert all(s[5] == CODE for s in sent), sent
+    return [s[:5] for s in sent]
+
+
+@pytest.mark.parametrize("lost", ["brain", "robot", "both"])
+def test_stops_requests_are_the_same_in_each_lost_state(home, servers, lost):
+    robot, brain, ends = servers
+    page = home((robot, brain))
+    start_search(page)
+    if lost in ("robot", "both"):
+        _cut(page, robot)
+    if lost in ("brain", "both"):
+        ends["brain"]()
+    card_says(page, "Lost contact", timeout=20000)
+    got = stop_sends(page, robot, brain, lambda: page.click("#btn-stop-bar"))
+    assert got == STOP_SENDS[lost], got
+
+
+def test_a_failed_mission_stop_says_what_to_do(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page)
+    page.route(brain + "/mission/stop", lambda route: route.abort())
+    page.click(START)
+    toast = page.locator(".toast").last
+    expect(toast).to_contain_text("Couldn't stop", timeout=10000)
+    expect(toast).to_contain_text("switch it off")
+    assert "—" not in toast.inner_text()
+    plain_home(page)
+
+
+# ---------- criterion 5: refusals ----------
+
+NOTE = "#drive-note"
+
+
+def drive_page(home, stack, engineer=False, buttons=True):
+    """Drive. `buttons`: the buttons stand in for the joystick, as they do
+    for an operator when GET /wheels does not answer (3.398.B)."""
+    page = home(stack, engineer=engineer)
+    if buttons and not engineer:
+        page.route(stack[0] + "/wheels", lambda route: route.fulfill(status=404, json={"detail": "Not Found"})
+                   if route.request.method == "GET" else route.continue_())
+        page.reload(wait_until="load")             # the wheels are asked at load
+        page.wait_for_function("() => !!document.body.dataset.tab")
+    page.click("#tab-btn-drive")
+    expect(page.locator("#btn-stop")).to_be_enabled(timeout=15000)
+    if buttons:
+        expect(page.locator("#btn-left")).to_be_visible(timeout=15000)
+    return page
+
+
+def press(page, sel="#btn-forward"):
+    page.click(sel)
+    page.wait_for_timeout(800)
+
+
+def _joystick_hold(page, x, y, ms):
+    page.wait_for_function(
+        "() => document.getElementById('joystick').getAttribute('aria-disabled') === 'false'",
+        timeout=10000)
+    box = page.locator("#joystick").bounding_box()
+    cx, cy, r = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, box["width"] / 2
+    page.mouse.move(cx, cy)
+    page.mouse.down()
+    page.mouse.move(cx + x * r * 0.9, cy - y * r * 0.9, steps=4)
+    page.wait_for_timeout(ms)
+    page.mouse.up()
+    page.wait_for_timeout(800)
+
+
+def test_a_real_safety_refusal_is_said_in_words_and_clears_when_it_moves(home, servers):
+    """An operator's joystick, pushed forward into a wall of the simulator."""
+    robot, brain, _ = servers
+    drive_into_a_wall(robot)
+    page = drive_page(home, (robot, brain), engineer=False, buttons=False)
+    _joystick_hold(page, 0, 1, 1200)
+    expect(page.locator(NOTE)).to_be_visible(timeout=5000)
+    said = page.locator(NOTE).inner_text()
+    assert said.startswith("Can't drive: ") and "too close in front" in said, said
+    assert jargon_hits(said) == [] and not RAW.search(said), said
+    expect(page.locator("#tel-safety")).to_be_hidden()
+    expect(page.locator("#log")).to_be_hidden()
+    _joystick_hold(page, 1, 0, 1500)               # a turn, carried out
+    expect(page.locator(NOTE)).to_be_hidden(timeout=5000)
+
+
+def test_a_refusal_clears_when_another_driver_moves_the_robot(home, servers):
+    robot, brain, _ = servers
+    page = drive_page(home, (robot, brain))
+    page.route(robot + "/action", lambda route: route.fulfill(json={
+        "executed": False, "reason": "safety_distance",
+        "detail": "Blocked FORWARD: distance=12.0cm < min=18cm (depth_grid)"}), times=1)
+    press(page, "#btn-left")
+    expect(page.locator(NOTE)).to_be_visible(timeout=5000)
+    page.wait_for_timeout(1500)                    # the page's hold lapses
+    r = httpx.post(robot + "/action", json={"action": "LEFT", "angle": 45},
+                   headers={**HDR, "x-driver": "brain"}, timeout=10).json()
+    assert r.get("executed") is not False, r
+    expect(page.locator(NOTE)).to_be_visible()     # nothing read yet says it moved
+    press(page, "#btn-look-center")                # a camera press: no move, but a frame and its odometry
+    expect(page.locator(NOTE)).to_be_hidden(timeout=10000)
+
+
+@pytest.mark.parametrize("reason,detail,words", [
+    ("preempted", "brain is driving -- twin-dpad is lower priority and was refused",
+     "another phone is driving"),
+    ("no_feedback", "no wheel feedback for 0.6 s", "wheels aren't reporting"),
+    ("safety_distance", "turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint)",
+     "a corner is too close to turn"),
+    ("safety_distance", "Blocked LEFT: something only a later server says", "something is too close"),
+])
+def test_other_refusals_are_said_in_words(home, servers, reason, detail, words):
+    robot, brain, _ = servers
+    page = drive_page(home, (robot, brain))
+    page.route(robot + "/action", lambda route: route.fulfill(
+        json={"executed": False, "reason": reason, "detail": detail}))
+    press(page, "#btn-left")
+    expect(page.locator(NOTE)).to_be_visible(timeout=5000)
+    said = page.locator(NOTE).inner_text()
+    assert said.startswith("Can't turn left: ") and words in said, said
+    assert jargon_hits(said) == [] and not RAW.search(said), said
+
+
+def test_engineer_safety_line_never_says_ok_unless_it_is(home, servers):
+    robot, brain, _ = servers
+    page = home((f"http://127.0.0.1:{free_port()}", brain), engineer=True, page_from=robot)
+    page.click("#tab-btn-drive")
+    page.wait_for_timeout(1500)
+    assert "OK" not in page.locator("#tel-safety").inner_text(), page.locator("#tel-safety").inner_text()
+    page = drive_page(home, (robot, brain), engineer=True)
+    expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=5000)
+    page.route(robot + "/action", lambda route: route.fulfill(json={
+        "executed": False, "reason": "safety_distance",
+        "detail": "Blocked FORWARD: distance=12.0cm < min=18cm (depth_grid)"}), times=1)
+    press(page)
+    expect(page.locator("#tel-safety")).to_contain_text("VETOED", timeout=5000)
+    page.wait_for_timeout(2000)                    # past the old flash
+    expect(page.locator("#tel-safety")).to_contain_text("VETOED")
+    assert "Blocked FORWARD" in page.locator(NOTE).inner_text()      # Engineer mode: the raw text
+    press(page, "#btn-left")
+    expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=5000)
+    page.route(robot + "/battery", lambda route: route.abort())     # it stops answering
+    expect(page.locator("#tel-safety")).to_contain_text("not answering", timeout=30000)
+
+
+def test_drive_says_when_the_robot_stops_answering_and_stop_stays(home, servers):
+    robot, brain, _ = servers
+    page = drive_page(home, (robot, brain), buttons=False)
+    page.route(robot + "/battery", lambda route: route.abort())
+    expect(page.locator(NOTE)).to_contain_text("Lost contact with the robot", timeout=30000)
+    said = page.locator(NOTE).inner_text()
+    assert "switch it off" in said and jargon_hits(said) == [], said
+    stop = "#btn-joystick-stop" if page.locator("#joystick-wrap").is_visible() else "#btn-stop"
+    expect(page.locator(stop)).to_be_visible()
+    expect(page.locator(stop)).to_be_enabled()
+
+
+def test_a_stop_bar_tap_that_can_reach_nothing_says_so(home, servers):
+    """A page that never reached the robot, over a search started elsewhere,
+    loses the autopilot: STOP sends nothing, as before, and says so."""
+    robot, brain, ends = servers
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=30,
+               json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
+    dead = f"http://127.0.0.1:{free_port()}"
+    page = home((dead, brain), page_from=robot)
+    expect(page.locator("#stop-bar")).to_be_visible(timeout=20000)
+    ends["brain"]()
+    text = card_says(page, "Lost contact with the robot and the autopilot", timeout=15000)
+    assert "switch it off" in text, text
+    got = stop_sends(page, dead, brain, lambda: page.click("#btn-stop-bar"))
+    assert got == [], got
+    expect(page.locator(".toast").last).to_contain_text("can't reach the robot or the autopilot")
+    plain_home(page)
+
+
+# ---------- 3.399.C's review ----------
+
+def _settings_connect(page, which, url):
+    """Point the page at another robot or autopilot, as Settings' Connect does."""
+    field, code, button = {"robot": ("cfg-server-url", "cfg-server-secret", "btn-connect"),
+                           "brain": ("cfg-brain-url", "cfg-brain-secret", "btn-brain-connect")}[which]
+    page.evaluate("([f, c, b, url, code]) => { document.getElementById(f).value = url;"
+                  " document.getElementById(c).value = code; document.getElementById(b).click(); }",
+                  [field, code, button, url, CODE])
+
+
+def test_drive_promises_no_self_stop_while_the_autopilot_drives(home, servers):
+    """Review fix 1: a search keeps commanding the robot, so the watchdog's
+    self-stop is no promise then."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    page.click("#tab-btn-drive")
+    page.route(robot + "/battery", lambda route: route.abort())
+    expect(page.locator(NOTE)).to_contain_text("Lost contact with the robot", timeout=30000)
+    said = page.locator(NOTE).inner_text()
+    assert "autopilot" in said and "stops by itself" not in said, said
+    assert "STOP" in said and jargon_hits(said) == [], said
+
+
+def test_drive_names_no_lapse_it_never_read(home, servers):
+    """Review fix 1: no `watchdog_timeout_s` read, no seconds made up."""
+    robot, brain, _ = servers
+    page = drive_page(home, (robot, brain), buttons=False)
+
+    @quiet
+    def no_lapse(route):
+        r = route.fetch()
+        body = r.json()
+        body.pop("watchdog_timeout_s", None)
+        route.fulfill(response=r, json=body)
+    page.route(robot + "/health", no_lapse)
+    page.reload(wait_until="load")
+    page.wait_for_function("() => !!document.body.dataset.tab")
+    page.click("#tab-btn-drive")
+    expect(page.locator("#btn-stop")).to_be_enabled(timeout=15000)
+    page.route(robot + "/battery", lambda route: route.abort())
+    expect(page.locator(NOTE)).to_contain_text("Lost contact with the robot", timeout=30000)
+    said = page.locator(NOTE).inner_text()
+    assert not re.search(r"after \d+ s", said) and "switch it off" in said, said
+
+
+def test_a_robot_this_page_switched_off_is_not_said_lost(home, servers):
+    """Review fix 2: the power-off is the page's own; its card says so."""
+    robot, brain, _ = servers
+    page = home((robot, brain), engineer=True)
+    page.click("#btn-settings")
+    expect(page.locator("#btn-shutdown")).to_be_enabled(timeout=10000)
+    page.click("#btn-shutdown")
+    page.click("#btn-shutdown-yes")
+    page.route(robot + "/battery", lambda route: route.abort())
+    page.click("#tab-btn-drive")
+    page.wait_for_timeout(15000)                   # well past the quiet line
+    expect(page.locator(NOTE)).to_be_hidden()
+    line = page.locator("#tel-safety").inner_text()
+    assert "not answering" not in line and "OK" not in line, line
+
+
+def test_another_autopilot_is_not_said_lost_mid_search(home, servers):
+    """Review fix 3: pointed at another autopilot, the last one's search is
+    not this page's to report lost."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    _settings_connect(page, "brain", f"http://127.0.0.1:{free_port()}")
+    page.click("#tab-btn-home")
+    page.wait_for_timeout(8000)
+    assert "Lost contact with the autopilot" not in card(page), card(page)
+
+
+def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
+    """Review fix 3: the last search's words are not the next one's."""
+    robot, brain, ends = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    card_says(page, "Searching for the unicorn", timeout=10000)
+    page.click(START)                              # Stop
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    page.route(brain + "/mission/status", lambda route: route.abort())
+    start_search(page, "teapot")
+    text = card_says(page, "Lost contact with the autopilot", timeout=20000)
+    assert "teapot" in text and "unicorn" not in text, text
+
+
+def test_a_camera_refusal_clears_on_the_cameras_next_turn(home, servers):
+    """Review fix 4: a parked robot's odometry never says the camera moved."""
+    robot, brain, _ = servers
+    page = drive_page(home, (robot, brain))
+    page.route(robot + "/action", lambda route: route.fulfill(json={
+        "executed": False, "reason": "no_feedback", "detail": "cannot pan: no servo answer"}), times=1)
+    press(page, "#btn-look-left")
+    expect(page.locator(NOTE)).to_contain_text("Can't turn the camera", timeout=5000)
+    press(page, "#btn-look-center")
+    expect(page.locator(NOTE)).to_be_hidden(timeout=5000)
+
+
+def test_a_reconnect_starts_the_veto_count_afresh(home, servers):
+    """Review fix 5: a robot connect (a switch, or this one again) starts the
+    veto count afresh: a count first read after it is no rise, so a stuck
+    report names no refusal from before."""
+    robot, brain, _ = servers
+    later = {}
+
+    @quiet
+    def counts(route):
+        r = route.fetch()
+        body = r.json()
+        if later.get("on"):
+            body["refusal_counts"] = {**(body.get("refusal_counts") or {}), "safety_distance": 7}
+            body["last_refusal"] = {"reason": "safety_distance", "driver": "brain", "seconds_ago": 600.0,
+                                    "detail": "Blocked FORWARD: distance=10.0cm < min=19.5cm (floor_band)"}
+        route.fulfill(response=r, json=body)
+    page = home((robot, brain))
+    page.route(robot + "/health", counts)
+    start_search(page, "unicorn")
+    _hold_odometry(page, robot)
+    page.wait_for_timeout(2000)                    # a count of 0 read
+    page.unroute(robot + "/health")
+
+    @quiet
+    def after_reconnect(route):
+        later["on"] = True
+        counts(route)
+    # The connect's own /health is the first the page reads afterwards.
+    page.route(robot + "/health", after_reconnect)
+    page.evaluate("() => document.getElementById('btn-connect').click()")
+    text = card_says(page, STUCK, timeout=40000)
+    assert "too close" not in text and "in front" not in text, text
+
+
+@pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.J: a back-off "
+                   "of 2 cm or more between refused moves restarts the 20 s, so stuck is never said")
+def test_a_robot_that_backs_off_between_refusals_is_said_stuck(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    t0, first = time.monotonic(), {}
+
+    @quiet
+    def backing(route):
+        if not first:
+            first["body"] = route.fetch().json()
+        body = dict(first["body"])
+        body["distance_m"] = (body.get("distance_m") or 0) + 0.03 * int((time.monotonic() - t0) // 8)
+        route.fulfill(json=body)
+    page.route(robot + "/odometry", backing)
+    card_says(page, STUCK, timeout=30000)

@@ -326,6 +326,15 @@ button.is-busy.is-waiting { pointer-events: auto; }
   pointer-events: none; white-space: nowrap;
 }
 .pan-badge[hidden] { display: none; }
+/* 3.399.C: contact lost, or the last refused move. Over the foot of the view, clear of the map inset. */
+.drive-note {
+  position: absolute; left: 6px; right: calc(min(96px, 33%) + 12px); bottom: 6px;
+  padding: 6px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.35; font-weight: 600;
+  background: var(--surface-raised); color: var(--text); border: 2px solid var(--accent-alert);
+  pointer-events: none;
+}
+.drive-note[data-kind="calm"] { border-color: var(--border-strong); }
+.drive-note[hidden] { display: none; }
 #fpv-canvas { border-radius: 8px; display: block; }
 /* Phase M2. Sized to the canvas above it rather than to the card, so the
    zones line up with the columns of the view they measure -- a strip that
