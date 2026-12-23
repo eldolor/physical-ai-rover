@@ -1,0 +1,5 @@
+"""Keeps the tests at positions 8,001 to 9,000 of the collection (3.396.F criterion 1)."""
+def pytest_collection_modifyitems(session, config, items):
+    keep = items[8000:9000]
+    config.hook.pytest_deselected(items=items[:8000] + items[9000:])
+    items[:] = keep

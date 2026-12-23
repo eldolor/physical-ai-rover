@@ -1,0 +1,3 @@
+#!/bin/bash
+cd "$1"; git log --oneline -1 > "$2/sha.txt"
+PYTHONPATH=<folder of slice3396.py> NIGHTLY_PROBE_LOG="$2/slice.jsonl" .venv/bin/python -m pytest tests/ -q -p no:cacheprovider -p slice3396 -p tools.nightly_probe > "$2/slice.txt" 2>&1; echo "rc=$?" >> "$2/slice.txt"; uptime >> "$2/slice.txt"
