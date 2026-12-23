@@ -4,7 +4,7 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.K (the tick's cost on the Jetson while perception runs), a background agent of this session in its own worktree, started 2026-12-23
+running: 3.373.F (replay under other policies; C4 first), a background agent of this session in its own worktree, started 2026-12-23
 paused: no
 updated: 2026-12-22
 ---
@@ -44,8 +44,9 @@ updated: 2026-12-22
   by the orchestrator, under the user's approval (2026-12-03), with 3.373.J opened for the
   Jetson number.
 * 3.373.J done on dev `ad9fb10f1`: every bar met on the Jetson, but the harness's perception
-  load never ran, there or in C2. 3.373.K measures it under load.
-* Next 3.373.K, then 3.373.F, 3.373.E, 3.373.G; 3.373.C (3.401.A has landed: check the
+  load never ran, there or in C2. 3.373.K done on dev
+  `df681b57d`: with perception running, tick p90 +3.7% (bar 10%), so 3.373.E may go to the board.
+* Next 3.373.F, then 3.373.E, 3.373.G; 3.373.C (3.401.A has landed: check the
   claim on `tools/rover/`).
 * The user, 2026-12-22: "You have my approval to proceed with your
   recommendations. Ask for my permission if it is about spending money".
@@ -77,7 +78,7 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
 3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E, 3.376.F and 3.373.H done 2026-12-22.
-   3.373.D and 3.373.I done 2026-12-22. 3.373.J done 2026-12-23. Next 3.373.K, then 3.373.F.
+   3.373.D and 3.373.I done 2026-12-22. 3.373.J and 3.373.K done 2026-12-23. Next 3.373.F.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
 5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm

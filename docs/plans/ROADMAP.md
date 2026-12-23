@@ -135,7 +135,7 @@ Built or designed; the next step is a measurement on the real robot.
 | Search and perception | Finds on the Jetson | 10 of 19, against 39 of 40 in the simulator | 3.143, 3.342 |
 | Search and perception | A room guess from the cloud | Failed; nothing ships | 3.190 |
 | Search and perception | The house tour's garage exit | 0 of 3 | 3.57, 3.67, 3.68 |
-| Missions | What recording a mission costs each step | Failed on the desktop simulator (18.0% against 10%, 3 finds an arm); 12 more rounds bound the last change's share at 5.4%; met on the Jetson with an idle GPU (-4.4%, six runs); under the perception load is next | 3.373.I, 3.373.J, 3.373.K |
+| Missions | What recording a mission costs each step | Failed on the desktop simulator (18.0% against 10%, 3 finds an arm); 12 more rounds bound the last change's share at 5.4%; met on the Jetson with perception running (+3.7%, twelve runs, 95% interval -4.7 to 12.6%) | 3.373.I, 3.373.J, 3.373.K |
 
 ## Deferred
 
