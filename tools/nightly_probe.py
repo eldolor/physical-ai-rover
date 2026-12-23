@@ -35,6 +35,7 @@ import glob
 import json
 import math
 import os
+import re
 import resource
 import sys
 import threading
@@ -133,6 +134,38 @@ def _pkg_zone() -> str | None:
     return os.path.join(zones[0], "temp") if zones else None
 
 
+CPUFREQ = ("scaling_governor", "energy_performance_preference", "scaling_driver",
+           "scaling_min_freq", "scaling_max_freq")
+PSTATE = ("status", "no_turbo", "min_perf_pct", "max_perf_pct")
+
+
+def _read(path) -> str | None:
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def _header() -> dict:
+    """The night's first line, read once: how the CPUs were set to scale.
+    Read only; the probe sets nothing (3.396.F, the governor header). Each
+    cpufreq field is grouped by value with the CPUs that hold it."""
+    base = "/sys/devices/system/cpu"
+    cpus = sorted((int(m.group(1)), d) for d in glob.glob(f"{base}/cpu[0-9]*/cpufreq")
+                  if (m := re.search(r"/cpu(\d+)/cpufreq$", d)))
+    cpufreq = {}
+    for name in CPUFREQ:
+        groups = {}
+        for n, d in cpus:
+            groups.setdefault(_read(os.path.join(d, name)), []).append(n)
+        cpufreq[name] = [{"value": v, "cpus": c} for v, c in groups.items()]
+    pstate = {k: _read(f"{base}/intel_pstate/{k}") for k in PSTATE}
+    return {"kind": "header", "python": sys.version.split()[0], "cpus": len(cpus),
+            "cpufreq": cpufreq, "intel_pstate": pstate,
+            "gc_threshold": list(gc.get_threshold()), "freeze": gc.get_freeze_count()}
+
+
 def _safe(read):
     """A level that cannot be read is None for that line; the probe stays on
     (a test that ran out of descriptors must not end the night's lines)."""
@@ -221,6 +254,11 @@ class Probe:
         except OSError as e:
             self._turn_off(f"open failed ({e.__class__.__name__}: {e})")
             return
+        try:
+            head = _header()
+        except Exception as e:                   # the per-test lines matter more
+            head = {"kind": "header", "error": f"{e.__class__.__name__}: {e}"}
+        self.f.write(json.dumps(head, separators=(",", ":")) + "\n")
         gc.callbacks.append(self._gc)
 
     # ---- pytest hooks ----
@@ -270,6 +308,7 @@ class Probe:
             "clock_step_ms": round(d("clock") * 1000, 3),
             "gc": [n - m for n, m in zip(self.gc_n, c["gc"])],
             "gc_max_ms": round(self.gc_max, 3), "gc_ms": round(self.gc_ms, 3),
+            "freeze": gc.get_freeze_count(),
             **lv,
         }
         line["probe_ms"] = round((c.get("probe_s", 0.0) + time.perf_counter() - t) * 1000, 3)
@@ -328,7 +367,7 @@ MIN_THIRD = 1000                   # tests in each third before the thirds are c
 
 
 def summarize(path: str) -> dict:
-    rows = []
+    rows, header = [], None
     with open(path) as f:
         for line in f:
             try:
@@ -337,9 +376,11 @@ def summarize(path: str) -> dict:
                 continue                         # a line cut by a killed run
             if isinstance(r, dict) and isinstance(r.get("pos"), int):
                 rows.append(r)
+            elif isinstance(r, dict) and r.get("kind") == "header" and header is None:
+                header = r
     rows.sort(key=lambda r: r["pos"])
     n = len(rows)
-    out = {"tests": n, "thirds": []}
+    out = {"header": header, "tests": n, "thirds": []}
     for i in range(3):
         part = rows[i * n // 3:(i + 1) * n // 3]
         longest = [r.get("gc_max_ms") or 0.0 for r in part]
@@ -351,14 +392,17 @@ def summarize(path: str) -> dict:
             "swap_kb_end": last.get("swap_kb"),
             "threads_end": (last.get("threads") or [None, None])[1],
             "fds_end": last.get("fds"),
+            "freeze_end": last.get("freeze"),
+            "freeze_max": max((r.get("freeze") or 0 for r in part), default=None),
             "majflt": sum(r.get("majflt") or 0 for r in part),
         })
     f3, l3 = out["thirds"][0], out["thirds"][2]
     out["gc_late_ratio"] = (round(l3["gc_longest_p99_ms"] / f3["gc_longest_p99_ms"], 2)
                             if f3["tests"] >= MIN_THIRD and l3["tests"] >= MIN_THIRD
                             and f3["gc_longest_p99_ms"] else None)
-    out["failed"] = [{k: r.get(k) for k in ("pos", "id", "gc_max_ms", "majflt", "clock_step_ms",
-                                              "threads", "fds", "mhz", "temp_c", "load")}
+    out["failed"] = [{k: r.get(k) for k in ("pos", "id", "dur", "mhz", "cpu", "gc", "gc_max_ms",
+                                              "gc_ms", "freeze", "majflt", "clock_step_ms",
+                                              "threads", "fds", "temp_c", "load")}
                      for r in rows if r.get("outcome") == "failed"]
     out["probe_ms_p99"] = _p([r.get("probe_ms", 0) for r in rows], 0.99)
     return out
