@@ -163,7 +163,7 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 .drive-stage { display: flex; flex-direction: column; gap: 8px; }
 .drive-stage.fills { margin-bottom: 68px; }
 /* What the STOP bar and the tab bar cover, for scrolling to a control. */
-html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
 .drive-view { min-width: 0; }
 .drive-view .fpv-wrap { margin-top: 0; }
 .drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
@@ -1255,7 +1255,7 @@ body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-t
   .drive-stage.fills { margin-bottom: 80px; }          /* the row, and the 8 px the controls have under them upright */
   .drive-controls { position: fixed; z-index: 9; width: 312px;
     right: calc(max(0px, (100% - 800px) / 2) + 20px + env(safe-area-inset-right));
-    bottom: calc(130px + env(safe-area-inset-bottom)); }
+    bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }   /* the tab bar and the STOP bar's row (3.408.B) */
   .drive-controls > * { margin-bottom: 0; }
 }
 
@@ -1272,7 +1272,9 @@ body.debug-readouts .op-only { display: none !important; }
    no readout takes the alarm colour from it (3.86). */
 .stop-bar {
   position: fixed; left: 0; right: 0;
-  bottom: calc(62px + env(safe-area-inset-bottom));
+  /* 3.408.B: the tab bar's measured height, safe-area padding included
+     (app.js sets --tab-bar-h); the fallback is the 62 px it used to be. */
+  bottom: var(--tab-bar-h, calc(62px + env(safe-area-inset-bottom)));
   padding: 8px calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
   z-index: 11;
 }

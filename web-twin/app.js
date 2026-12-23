@@ -3374,7 +3374,20 @@ import { createReading, readingView } from "./js/reading.js";
   // header: short of height, the header goes to one line, then goes, with the
   // banners' padding (twin.css), then the picture folds. Worked out from the
   // roomiest each time, so it depends on what is on screen, never on what was.
+  // 3.408.B: the STOP bar sits on the tab bar, whose height follows the
+  // system font (62 px in one, 64 in another), so it is measured, not
+  // assumed (its bounding height, safe-area padding included); twin.css's
+  // `--tab-bar-h` fallback is the 62 px it used to be.
+  // Called first in sizeFpvCanvas(), which load, a resize and the
+  // ResizeObserver on `.tab-bar` (a late font changes its height) all run.
+  function syncTabBarHeight() {
+    const bar = document.querySelector(".tab-bar");
+    const h = bar ? bar.getBoundingClientRect().height : 0;
+    if (h > 0) document.documentElement.style.setProperty("--tab-bar-h", h + "px");
+  }
+
   function sizeFpvCanvas() {
+    syncTabBarHeight();
     const view = document.querySelector(".drive-view"), body = document.body.classList;
     const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
