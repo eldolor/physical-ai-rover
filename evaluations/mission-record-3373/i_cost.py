@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import c1          # noqa: E402
 
 TARGETS = ["red backpack", "refrigerator"]
-T95 = {5: 2.571, 11: 2.201}          # Student's t, two-sided 95%, by degrees of freedom
+T95 = {5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201}
+# Student's t, two-sided 95%, by degrees of freedom
 
 
 def interval(values: list) -> dict:
