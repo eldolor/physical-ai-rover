@@ -8,9 +8,12 @@ are pinned from `evaluations/mission-record-3373/f-c4.json`.
 """
 
 import hashlib
+import importlib
 import json
 import logging
 import socket
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -519,3 +522,97 @@ def test_c4_with_no_reading_from_after_a_step_began():
     assert (explore["reproduced"], explore["equal_with_stand_ins"]) == (0, 3059)
     assert (got["surveys"]["reproduced"], got["surveys"]["steps"]) == (74, 3532)
     assert got["surveys"]["by_recorded_choice"]["goal frontier"]["reproduced"] == 18
+
+
+# ---------- C4 again: the 25 missions and their scorer ----------
+
+@pytest.fixture(scope="module")
+def f2():
+    """f2_live.py and f2_score.py, as run by hand."""
+    sys.path.insert(0, str(EVIDENCE))
+    try:
+        yield importlib.import_module("f2_live"), importlib.import_module("f2_score")
+    finally:
+        sys.path.remove(str(EVIDENCE))
+
+
+def test_the_missions_are_c1s_own_list(f2):
+    """The same policies, houses and targets as C1's 25; five tiered finds
+    have a local model that says yes to a frame."""
+    c1 = [json.loads(x) for x in (EVIDENCE / "c1.jsonl").read_text().splitlines()]
+    mine = [m[:3] for m in f2[0].MISSIONS]
+    assert sorted(mine, key=str) == sorted(((r["kind"], r["house"], r["target"]) for r in c1), key=str)
+    says = [m[3] for m in f2[0].MISSIONS]
+    assert (says.count("no"), says.count("yes"), says.count("no,no,yes")) == (5, 3, 2)
+    assert says[10:] == [None] * 15
+
+
+def test_the_stand_in_answers_a_frame_in_turn_and_an_arrival_yes(f2, monkeypatch):
+    from service.local_vlm import driver, server
+    asked, made = [], []
+    monkeypatch.setattr(driver.EdgeDriver, "ask",
+                        lambda self, jpeg, words, deadline_s, box=False: asked.append(words))
+    monkeypatch.setattr(server, "create_app", lambda make: made.append(make))
+    monkeypatch.setitem(sys.modules, "uvicorn", types.SimpleNamespace(run=lambda *a, **k: None))
+    monkeypatch.setattr(sys, "argv", ["-c", "1", "yes", "no,no,yes"])
+    space = {}
+    exec(compile(f2[0].SERVICE, "service", "exec"), space)      # noqa: S102 -- the harness's own program
+    vlm = object.__new__(space["Driver"])
+    for box in (True, True, True, False, True):
+        vlm.ask(b"", "bed", 1.0, box=box)
+    assert asked == ["plain thing", "plain thing", "yes thing", "yes thing", "plain thing"]
+
+
+def test_a_mission_is_run_again_only_if_it_wrote_no_step(f2):
+    none, some = {"n": 3, "wrote_steps": 0}, {"n": 3, "wrote_steps": 5, "whole": False}
+    assert f2[0].to_run([], 3) and f2[0].to_run([none], 3) and f2[0].to_run([some], 4)
+    assert not f2[0].to_run([some], 3) and not f2[0].to_run([none, some], 3)
+    assert not f2[0].to_run([none, none], 3)
+    assert f2[1].last_tries([{"n": 0}, {**none, "n": 2}, none, some]) == [{**none, "n": 2}, some]
+
+
+def test_the_verdict_needs_every_mission_whole_and_played(f2):
+    live = [{"n": i, "kind": "tiered" if i < 20 else "survey", "whole": True} for i in range(25)]
+    c4 = {"met": True, "refused": [], "by_policy": {"tiered": {"steps": 100, "reproduced": 95},
+                                                     "explore": {"steps": 100, "reproduced": 94}}}
+    got = f2[1].verdict(live, c4)
+    assert got["c4_met"] and got["trusted_alone"] == ["tiered"]
+    assert not f2[1].verdict(live[:24], c4)["c4_met"]
+    assert not f2[1].verdict([{**live[0], "whole": False}, *live[1:]], c4)["c4_met"]
+    assert not f2[1].verdict([*live[:24], {**live[24], "whole": False}], c4)["c4_met"]
+    assert not f2[1].verdict(live, {**c4, "met": False})["c4_met"]
+
+
+@pytest.mark.parametrize("make", [tiered_record, explore_record])
+def test_the_peeking_check_catches_a_replay_that_copies(f2, tmp_path, make):
+    d = make(tmp_path)
+    before = _hashes(d)
+    got = f2[1].peeking(d, tmp_path / "lie")
+    assert got["replay_moved"] == 0 and got["changed"] == got["steps"] == got["copycat_moved"] > 0
+    assert _hashes(d) == before
+
+
+def test_a_goal_is_moved_in_the_event_and_in_nav2s_reply_alike(f2):
+    """Else the reply would read as someone else's goal, and the check would
+    fail for a reason that is not peeking."""
+    step = {"kind": "step", "action": "WAIT", "scene": {}}
+    trace = [{**step, "action": "GOAL"},
+             {"kind": "explore", "event": {"event": "goal_sent", "kind": "frontier", "goal": [1.0, 2.0]}},
+             {**step, "inputs": {"goal": [{"state": "active", "x_m": 1.01, "y_m": 2.0},
+                                          {"state": "active", "x_m": 5.0, "y_m": 5.0}, None]}}]
+    f2[1].lie(trace)
+    assert trace[1]["event"]["goal"] == pytest.approx([1.7, 1.4])
+    own, other, none = trace[2]["inputs"]["goal"]
+    assert (own["x_m"], own["y_m"]) == pytest.approx((1.71, 1.4)) and other["x_m"] == 5.0 and none is None
+
+
+def test_the_old_stand_ins_score_is_the_record_without_its_inputs(f2, tmp_path):
+    d = explore_record(tmp_path)
+    rows = f2[1].rows(d)
+    for r in rows:
+        if r["kind"] == "step":
+            r["inputs"], r["inputs_after"] = {"clock": [1.0]}, {}
+    _write(d / "trace.jsonl", rows)
+    old = f2[1].copy_with(d, f2[1].no_inputs, tmp_path / "old")
+    assert all(s.inputs.reads is not None for s in mr.load_record(d).steps)
+    assert all(s.inputs.reads is None for s in mr.load_record(old).steps)
