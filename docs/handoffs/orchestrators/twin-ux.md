@@ -4,9 +4,9 @@ kind: desktop
 session: the 3.392 session (desktop), started as orchestrator by the user, 2026-12-21
 handoff: none yet; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (the orchestrator, 2026-12-21: weekly quota ahead of pace, one agent at a time)
-running: 3.399.C (builder, Opus)
+running: none (3.408.B next)
 paused: no
-updated: 2026-12-22 09:20
+updated: 2026-12-23 04:30
 ---
 
 # twin-ux
@@ -27,4 +27,6 @@ screen, and an Engineer mode that says what went wrong.
 4. 3.399.I's first half: WebKit on the desktop, then the user's phone. The
    board's copy of the twin is updated on the user's word.
    3.399.B done, on `dev` `05d064209`; on the Jetson and the cloud page.
+   3.399.C done, on `dev` `c5b6bc2cb` (criterion 3 FAILED; 3.399.J opened). Triage owed:
+   `test_a_wiggle_posts_at_most_ten_a_second` fails under load on `dev` (12 of 18).
 5. 3.399.F, G, H in order, then 3.399.I's second half.
