@@ -4,7 +4,7 @@ kind: desktop
 session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
 handoff: HANDOFF-2026-12-22-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.I (the record's missing fields, the card's refusal floor), a background agent of this session in its own worktree, started 2026-12-22
+running: 3.373.J (the tick's cost on the Jetson after 3.373.I), a background agent of this session in its own worktree, started 2026-12-22
 paused: no
 updated: 2026-12-22
 ---
@@ -39,7 +39,12 @@ updated: 2026-12-22
 * 3.373.D done: C5 met (simulator, 25 records). C1's records are kept outside the repo,
   in this session's notes folder under `3.373.D/c1-missions`. 3.373.I opened by the
   orchestrator, under the user's approval (2026-12-03), for what D found missing.
-* Next 3.373.I, then 3.373.F; 3.373.C waits on 3.401.A's claim of `tools/rover/`.
+* 3.373.I done on dev `2b71ebb5b`: its desktop tick bar failed (18.0% against 10%) and
+  stays failed; 12 paired rounds bound its own cost at 5.4%. Closed on a second opinion,
+  by the orchestrator, under the user's approval (2026-12-03), with 3.373.J opened for the
+  Jetson number.
+* Next 3.373.J, then 3.373.F, 3.373.E, 3.373.G; 3.373.C (3.401.A has landed: check the
+  claim on `tools/rover/`).
 * The user, 2026-12-22: "You have my approval to proceed with your
   recommendations. Ask for my permission if it is about spending money".
 
@@ -70,7 +75,7 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
 3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E, 3.376.F and 3.373.H done 2026-12-22.
-   3.373.D done 2026-12-22. Next 3.373.I.
+   3.373.D and 3.373.I done 2026-12-22. Next 3.373.J, then 3.373.F.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
 5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
