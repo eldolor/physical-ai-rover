@@ -772,9 +772,9 @@ def score_mission(meta: dict, trace: list, robot: list | None,
     t1 = trace[-1]["t"] if trace else 0.0
     # Holds (a person driving, the charger) stop the mission's clock. The
     # record has their total and not their times, so a time that may span one
-    # is not measured.
+    # is not measured, nor a refusal that may be the person's.
     paused = meta.get("paused_s") or 0.0
-    seconds = max(0.0, t1 - t0 - paused)
+    seconds = t1 - t0
     explores = _policy_explores(meta)
     is_survey = meta.get("kind") == "survey"
     parts = dict.fromkeys(BEHAVIOR_WEIGHTS)
@@ -792,7 +792,8 @@ def score_mission(meta: dict, trace: list, robot: list | None,
         at += [s["t"] for s in steps if _veto_stopped(s)
                and not any(abs(s["t"] - w) <= REFUSED_TWICE_S for w in at)]
         refused_s = len({int(t - t0) for t in at})
-        parts["refusals"] = _falling(refused_s / seconds, 0.0, REFUSED_SHARE_ZERO)
+        if not paused:
+            parts["refusals"] = _falling(refused_s / seconds, 0.0, REFUSED_SHARE_ZERO)
 
     episodes = still_s = None
     if steps:

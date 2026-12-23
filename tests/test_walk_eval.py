@@ -1003,7 +1003,8 @@ def test_time_on_hold_is_not_time_stuck_nor_time_searching():
     c = _card(_meta(paused_s=250.0), _trace(*rows, end=350), robot=[_refusal(5)])
     assert c["measures"]["longest_still_s"] is None and c["components"]["stuck"] == 1.0
     assert c["measures"]["first_sighting_s"] == 300.0 and c["components"]["sighting"] is None
-    assert c["components"]["refusals"] == pytest.approx(1 - (1 / 100) / 0.25)
+    # Whose refusal it was, the mission's or the person's, is not known.
+    assert c["components"]["refusals"] is None and c["measures"]["refused_s"] == 1
     # Never seeing it needs no clock.
     assert _card(_meta("out_of_budget", paused_s=50.0))["components"]["sighting"] == 0.0
 
