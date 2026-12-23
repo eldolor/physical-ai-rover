@@ -224,13 +224,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE / "out"))
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--results", default=str(HERE / "results"),
+                    help="where drive.json goes (3.409: results-kp20)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     video = None if a.no_video else out / "drive-scaled_house.mp4"
     summary, log = drive(video)
-    res = HERE / "results"
-    res.mkdir(exist_ok=True)
+    res = Path(a.results)
+    res.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(HERE))
     from bars import provenance
     (res / "drive.json").write_text(json.dumps({**provenance(), "summary": summary, "log": log[::6]}) + "\n")

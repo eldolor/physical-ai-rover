@@ -100,7 +100,8 @@ def provenance() -> dict:
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *INPUTS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     return {"_commit": sha + ("+dirty" if dirty else ""), "_seed": SEED, "_friction": FRICTION,
-            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}}
+            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]},
+            "_pid": {k: float(params().motor[f"pid_{k}"]) for k in ("kp", "ki", "kd")}}   # 3.409
 
 
 @lru_cache(maxsize=None)
@@ -771,12 +772,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="c1,c2,c3,shag,corner")
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--results", default=str(RESULTS),
+                    help="where the records go (3.409: results-kp20)")
     a = ap.parse_args()
+    results = Path(a.results)
     kinds = a.only.split(",")
     unknown = [k for k in kinds if k not in JOBS]
     if unknown:
         raise SystemExit(f"unknown --only {unknown}: one of {sorted(JOBS)}")
-    RESULTS.mkdir(exist_ok=True)
+    results.mkdir(parents=True, exist_ok=True)
     from multiprocessing import Pool
     for kind in kinds:
         # The stamp is taken before a kind runs and checked after (review):
@@ -791,7 +795,7 @@ def main():
                              f"{provenance()['_commit']}); nothing written")
         rec = {**stamp, "_rows": len(rows), "_scenes": str(SC.SCENES.relative_to(ROOT)),
                "_soft_layers": soft_table(), "rows": rows}
-        (RESULTS / FILES[kind]).write_text(json.dumps(rec, indent=1) + "\n")
+        (results / FILES[kind]).write_text(json.dumps(rec, indent=1) + "\n")
         print(kind, len(rows), "rows ->", FILES[kind])
 
 

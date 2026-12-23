@@ -163,7 +163,16 @@ def provenance() -> dict:
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *INPUTS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     return {"_commit": sha + ("+dirty" if dirty else ""),
-            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}}
+            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]},
+            "_pid": pid_stamp()}
+
+
+def pid_stamp(params=None) -> dict:
+    """3.409: the speed-PID gains a record ran on, read from the params the
+    run builds (3.329's kp 200 records stamped none)."""
+    from sim.mujoco_body.params import load_params
+    m = (params or load_params()).motor
+    return {"kp": float(m["pid_kp"]), "ki": float(m["pid_ki"]), "kd": float(m["pid_kd"])}
 
 
 # -- the bars ------------------------------------------------------------------
