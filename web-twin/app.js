@@ -10635,12 +10635,11 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.399.D: enough to diagnose with -- the twin's version, both servers'
   // health (control/health.py's verdict list, as the Settings check reads
   // it) and revision, the modes, the mission's line, the last refusal and
-  // the autopilot's log, its last 50 lines. Picked field by field, never a
+  // the autopilot's log, its last LOG_KEPT lines. Picked field by field, never a
   // whole server answer: no map, no picture, no code. Every access code this
   // page holds is then scrubbed from the text, and any long base64 run, in
   // case an error message carried one. A clipboard that refuses shows the
   // text in a box to select (a phone has no console).
-  var DEBUG_LOG_LINES = 50;
   function twinVersion() {
     const base = document.querySelector("base[href]");
     const m = base && /\/v\/([^/]+)\/?/.exec(base.getAttribute("href"));
@@ -10711,7 +10710,7 @@ import { createReading, readingView } from "./js/reading.js";
       refusals: refusalsWords(status),
     } : null;
     const kept = state.brainLogKept;
-    const log = status && kept.mission === (status.mission_id || null) ? kept.lines.slice(-DEBUG_LOG_LINES) : [];
+    const log = status && kept.mission === (status.mission_id || null) ? kept.lines.slice() : [];
     const text = JSON.stringify({
       twin: { version: twinVersion(), page: location.origin + location.pathname,
               mode: engineerMode() ? "engineer" : "standard",

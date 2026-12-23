@@ -312,6 +312,8 @@ def test_debug_info_has_what_diagnoses(twin, servers):
     assert info["robot"]["health"] == "ok" and info["robot"]["revision"] == rh["git_revision"], info["robot"]
     assert info["robot"]["version"] == rh["version"] and info["robot"]["mode"] == "sim", info["robot"]
     assert info["autopilot"]["health"] == "ok" and info["autopilot"]["revision"] == bh["git_revision"], info
+    picked = {"address", "health", "problem", "version", "revision", "mode"}
+    assert set(info["robot"]) <= picked and set(info["autopilot"]) <= picked, (info["robot"], info["autopilot"])
     m = info["mission"]
     assert m["policy"] == "frontier" and m["picker_policy"] == "explore", m
     assert m["mission_id"] == s["mission_id"] and m["running"] is True, m
@@ -366,8 +368,16 @@ def test_debug_info_has_no_code_map_or_picture(twin, servers):
         route.fulfill(response=r, json=body)
     # A setup link's code, and an error that carried a code and a picture.
     err = [{"t": "2026-12-23T00:00:00Z", "type": "error",
-            "message": "failed with x-app-secret %s on data:image/jpeg;base64,%s" % (CODE, "A" * 300)}]
+            "message": "failed with x-app-secret %s on data:image/jpeg;base64,%s" % (CODE, "A" * 300)},
+           {"t": "2026-12-23T00:00:01Z", "type": "error", "message": "bad frame " + "QUJD" * 80}]
     page = twin(robot, brain, tab="drive", query="?secret=" + LINK_CODE)
+    @quiet
+    def planted_health(route):
+        r = route.fetch()
+        body = r.json()
+        body["sim_map"] = MAP_MARK                 # what a whole answer would carry
+        route.fulfill(response=r, json=body)
+    page.route(robot + "/health", planted_health)
     page.route(robot + "/world/map", planted_map)
     page.route(robot + "/frame", planted_frame)
     page.evaluate("e => localStorage.setItem('vp_debug_log', JSON.stringify(e))", err)

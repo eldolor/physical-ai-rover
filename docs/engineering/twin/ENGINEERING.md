@@ -334,7 +334,7 @@ shared with the tunnel proxy").
 | `VISION_ANSWER_MS` | 8000 | ms | `checkVision()` (3.398) | A `/health` with no answer by then reads Not reachable |
 | `QR_REVEAL_MS` | 60000 | ms | setup code | The QR is the secrets |
 | `DEBUG_LOG_MAX` | 20 | entries | `web-twin/js/debuglog.js` | "Copy debug info" |
-| `LOG_KEPT` / `DEBUG_LOG_LINES` | 50 / 50 | lines | `keepBrainLog()`, `debugInfoText()` (3.399.D) | The autopilot's log this page keeps of one mission, and how much of it the copy carries; each status's tail is 20 (`LOG_TAIL_LINES`) |
+| `LOG_KEPT` | 50 | lines | `keepBrainLog()` (3.399.D) | The autopilot's log this page keeps of one mission, all of it in Copy debug info; each status's tail is 20 (`LOG_TAIL_LINES`) |
 | `NGROK_HOST` | `(^\|\.)ngrok(-free)?\.(app\|dev\|io)$` | regex | `tunnelHeaders()` | Header only for tunnel hosts |
 | `DRIVER_DPAD` | `twin-dpad` | | `sendAction()` | M4 priority |
 | `HOLD_START_MS` | 300 | ms | D-pad hold (3.219) | A press longer than this drives; shorter is a tap |
