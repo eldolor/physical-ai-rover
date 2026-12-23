@@ -1057,3 +1057,16 @@ def test_i_cost_paired_by_round_does_not_bound_the_cost():
     assert primary["n"] == 6 and primary["mean"] == pytest.approx(5.5, abs=0.05)
     assert primary["ci95"][0] < 0 and primary["ci95"][1] > 10
     assert got["difference_of_differences_ms"]["mean"] == pytest.approx(7.3, abs=0.05)
+
+
+def test_i_cost_twelve_rounds_bound_this_steps_cost():
+    """The rule written before the run: the primary interval's upper end
+    under 10% and its lower end not above 0 (the desktop simulator,
+    2026-12-22, `a6677cd01`)."""
+    cost = json.loads((EVAL / "i-cost-12.json").read_text())
+    assert len(cost["runs"]) == 48 and all(r["outcome"] == "found" for r in cost["runs"])
+    got = _i_cost().paired(cost["runs"])
+    assert got == cost["paired"] and got["rounds"] == 12
+    low, high = got["branch_on_over_base_on_pct"]["ci95"]
+    assert low <= 0 and high < 10
+    assert (low, high) == (-5.84, 5.44)
