@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
-handoff: HANDOFF-2026-12-22b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
-slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
+handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+slots: 0 (2026-12-23: nothing claimable in the cloud; 1 again when 3.252.M or D frees)
 running: none (3.252.H on dev at ad8cb94e3, parked; nothing else claimable in the cloud: D waits on 3.335.C, M on the desktop's answer)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-23 21:05 (session_01JbXvZpJdyFDHHkoDsbho3B)
+updated: 2026-12-23 21:10 (session_01JbXvZpJdyFDHHkoDsbho3B, idle)
 ---
 
 # depth-camera
