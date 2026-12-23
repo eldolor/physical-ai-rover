@@ -493,6 +493,17 @@ class ReplayNavigator:
         self.own = None
         return {"cancelled": True}
 
+    def set_hazards(self, spots: list, map_id=None) -> dict:
+        """3.373.L: the mission's answer to this post. Explore writes a
+        refusal, once; without one on this row the post was taken, or had
+        been refused before. A record with no reads keeps 3.373.F's answer."""
+        if self.stage.step.inputs.reads is None:
+            return {"accepted": False, "reason": "unsupported"}
+        for e in self.stage.record.events[self.stage.i]:
+            if e["event"] == "hazard_nav_refused":
+                return {"accepted": False, "reason": e.get("reason")}
+        return {"accepted": True}
+
 
 class ReplayReads(TickReads):
     """3.373.L's record: every read the policy makes takes the next value the

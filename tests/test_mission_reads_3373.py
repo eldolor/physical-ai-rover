@@ -24,6 +24,7 @@ from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
 from tests.test_explore import FakeNav, StuckNav, WalkingNav
+from tests.test_held_3230 import HeldNav
 
 CONFIG_KEYS = ("min_distance_cm", "explore_goal_policy", "explore_hazards", "explore_drops",
                "explore_felt", "explore_held", "explore_climb", "explore_held_keep",
@@ -172,6 +173,32 @@ def test_a_vetoed_goal_and_its_escape_replay_from_the_row(tmp_path):
     assert {"way": "forward", "cm": 4.0, "source": "scan_footprint"} in ways
     assert {c["way"] for c in ways} == {"forward", "reverse"}
     assert any(e["event"] == "veto_stall" for e in runner.agent.events)
+    got = mr.replay_record(mr.load_record(d))
+    assert [s for s in got["steps"] if not s["reproduced"]] == []
+
+
+class ToldNav(HeldNav):
+    """A robot server that takes explore's hazards as keepout discs."""
+
+    takes = True
+    posts = 0
+
+    def set_hazards(self, spots, map_id=None):
+        self.posts += 1
+        return {"accepted": True} if self.takes else {"accepted": False, "reason": "unsupported"}
+
+
+@pytest.mark.parametrize("takes", [True, False])
+def test_a_hazard_post_is_answered_as_the_mission_s_was(tmp_path, monkeypatch, takes):
+    """Criterion 4's first run: the replay's nav2 took no hazard, so a felt
+    stall wrote a refusal the mission never had, and that read one pose more."""
+    config = {**load_brain_config(), "explore_held": "on"}
+    monkeypatch.setitem(globals(), "load_brain_config", lambda: config)
+    monkeypatch.setattr(ToldNav, "takes", takes)
+    runner, d, _, _ = _mission(tmp_path, nav=ToldNav, target="purple elephant", ticks=60)
+    events = [e["event"] for e in runner.agent.events]
+    assert "felt" in events and runner.agent.hazard_nav_sends
+    assert ("hazard_nav_refused" in events) is not takes
     got = mr.replay_record(mr.load_record(d))
     assert [s for s in got["steps"] if not s["reproduced"]] == []
 
