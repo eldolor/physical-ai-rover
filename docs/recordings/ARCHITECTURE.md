@@ -105,7 +105,7 @@ separate files on purpose:
 | Judgement | Who made it | Trust |
 |---|---|---|
 | The per-frame log | the model or the mission, live | Evidence ABOUT the model, never the truth |
-| The scorecard | the scorer | Advisory. Its thresholds were calibrated on six walks. |
+| The scorecard | the scorer | Advisory. Its thresholds were calibrated on six walks; a mission's card on 25 simulator missions. |
 | The operator's label | a person, as a workflow state | A curation choice, not a measurement |
 | Adjudicated visibility labels | a person, frame by frame | The only ground truth for perception scoring |
 
@@ -268,6 +268,27 @@ itself when it loaded; that was a paid judge run for opening a page.
 
 **Rejected.** Blocking capture on a save. A dropped connection would stop
 a walk that cannot be repeated cheaply.
+
+### A mission's card reads how it ended, not its action pattern
+
+**Decision.** A recorded mission or survey has its own card beside the
+walk's, which is unchanged. Completion comes from the mission's outcome.
+Behavior comes from what stopped it: stuck episodes, refused moves, contacts
+and the time to its first sighting. What a record does not hold is shown as
+not measured, never as zero and never as good. A record cut short, or a
+mission a person ended for no stated fault, gets no score.
+
+**Why.** The walk card reads the pattern of moves, because a walk log has
+nothing else. A mission under nav2 waits on most of its steps, so that
+pattern reads as a stall. The mission's own record says how it ended.
+
+**Rejected.** One formula for both: it would have changed every stored
+walk's score. Scoring a missing sensor as a clean one: a policy that cannot
+feel a contact would beat one that can.
+
+**Trade-off.** Completion comes from the outcome, so a found mission
+outranks a failed one almost by construction. The behavior half is shown
+beside the score so it can be read alone.
 
 ### Proposed: a mission or survey is a walk with more in it (3.373.A, awaiting the user)
 

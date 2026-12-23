@@ -929,3 +929,54 @@ def test_a_phone_walk_is_not_a_mission():
     for meta in ({}, None, {"target_object": "red backpack", "source": "robot-view"},
                  {"source": "brain-stream"}):
         assert not is_mission(meta)
+
+
+def _c5():
+    import importlib.util
+    import json
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1] / "evaluations" / "mission-record-3373"
+    spec = importlib.util.spec_from_file_location("c5_3373", here / "c5.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    c1 = [json.loads(x) for x in (here / "c1.jsonl").read_text().splitlines()]
+    return mod, json.loads((here / "c5.json").read_text()), c1
+
+
+def test_c5_the_stored_cards_are_todays_formula_over_c1s_missions():
+    """A changed weight or completion fails here until C5 is run again."""
+    from control.walk_eval import BEHAVIOR_WEIGHTS, COMPLETION_WEIGHT, FIND_COMPLETION
+    mod, stored, c1 = _c5()
+    assert ({c["record"]: c["outcome"] for c in stored["cards"]}
+            == {r["record"]: r["outcome"] for r in c1}) and len(c1) == 25
+    for c in stored["cards"]:
+        parts = c["components"]
+        b = mod.behavior(parts, BEHAVIOR_WEIGHTS)
+        assert parts["behavior"] == pytest.approx(b)
+        if c["kind"] == "find":
+            assert parts["completion"] == FIND_COMPLETION[c["outcome"]]
+            assert c["score"] == round(100 * (COMPLETION_WEIGHT * parts["completion"]
+                                              + (1 - COMPLETION_WEIGHT) * b))
+
+
+def test_c5_every_found_is_above_every_mission_that_timed_out_unseen():
+    mod, stored, _ = _c5()
+    c5 = mod.verdict(stored["cards"])
+    assert c5 == stored["c5"]
+    assert c5["met"] and c5["inversions"] == [] and c5["smallest_gap"] == 36
+    assert (c5["found"], c5["lower"], c5["out_of_time_with_a_sighting"]) == (11, 8, 1)
+    # Completion removed, the order does not hold everywhere: 4 pairs of 88.
+    assert c5["behavior_alone"] == {"pairs": 88, "in_order": 84, "share": 0.955}
+    assert c5["behavior_without_sighting"] == {"pairs": 88, "in_order": 79, "share": 0.898}
+    assert c5["by_policy"]["explore"]["behavior_alone"]["in_order"] == 15       # of 18
+    assert c5["by_policy"]["tiered"]["behavior_alone"]["in_order"] == 25        # of 25
+
+
+def test_c5_fails_on_an_inversion_a_tie_or_a_mission_with_no_score():
+    import copy
+    mod, stored, _ = _c5()
+    upper, lower, _ = mod.groups(stored["cards"])
+    for score in (0, max(c["score"] for c in lower), None):
+        cards = copy.deepcopy(stored["cards"])
+        next(c for c in cards if c["record"] == upper[0]["record"])["score"] = score
+        assert mod.verdict(cards)["met"] is False

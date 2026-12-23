@@ -73,16 +73,14 @@ def held(upper: list, lower: list, cw: float, weights: dict) -> bool:
     return min(map(score, upper)) > max(map(score, lower)) + 1e-9
 
 
-def holds_from_to(ok) -> list | None:
-    """The span of weights C5 holds over that contains today's weight, given
-    `ok(i)` on the grid and starting at the first index passed in."""
-    fn, start = ok
-    if not fn(start):
+def span(ok, today: float) -> list | None:
+    """The span of weights around today's that `ok(weight)` holds over."""
+    lo = hi = round(today * GRID)
+    if not ok(lo / GRID):
         return None
-    lo = hi = start
-    while lo > 0 and fn(lo - 1):
+    while lo > 0 and ok((lo - 1) / GRID):
         lo -= 1
-    while hi < GRID and fn(hi + 1):
+    while hi < GRID and ok((hi + 1) / GRID):
         hi += 1
     return [lo / GRID, hi / GRID]
 
@@ -112,17 +110,16 @@ def verdict(cards: list) -> dict:
             whole and min(c["score"] for c in upper) > max(c["score"] for c in lower + sighted)),
         "behavior_alone": pairs(upper, lower, BEHAVIOR_WEIGHTS),
         "behavior_without_sighting": pairs(upper, lower, no_sighting),
-        "completion_weight_holds": holds_from_to(
-            (lambda i: held(upper, lower, i / GRID, BEHAVIOR_WEIGHTS), round(COMPLETION_WEIGHT * GRID)))
-        if whole else None,
+        "by_policy": {p: {"behavior_alone": pairs(u, v, BEHAVIOR_WEIGHTS),
+                          "behavior_without_sighting": pairs(u, v, no_sighting)}
+                      for p in sorted({c["policy"] for c in upper + lower})
+                      for u, v in [([c for c in upper if c["policy"] == p],
+                                    [c for c in lower if c["policy"] == p])]},
+        "completion_weight_holds": span(
+            lambda w: held(upper, lower, w, BEHAVIOR_WEIGHTS), COMPLETION_WEIGHT) if whole else None,
         "behavior_weights_hold": {
-            k: holds_from_to((lambda i, k=k: held(upper, lower, COMPLETION_WEIGHT, moved(k, i / GRID)),
-                              round(w * GRID)))
-            for k, w in BEHAVIOR_WEIGHTS.items()} if whole else None,
-        "behavior_weights_hold_alone": {
-            k: holds_from_to((lambda i, k=k: held(upper, lower, 0.0, moved(k, i / GRID)),
-                              round(w * GRID)))
-            for k, w in BEHAVIOR_WEIGHTS.items()} if whole else None,
+            k: span(lambda w, k=k: held(upper, lower, COMPLETION_WEIGHT, moved(k, w)), today)
+            for k, today in BEHAVIOR_WEIGHTS.items()} if whole else None,
     }
 
 
