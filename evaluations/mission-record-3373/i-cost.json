@@ -1,0 +1,302 @@
+{
+ "source": "the desktop simulator, scaled_house, tiered, the live local stack",
+ "p90_mean_s": {
+  "base_on": 0.115,
+  "branch_on": 0.1211,
+  "branch_off": 0.1134,
+  "base_off": 0.1146
+ },
+ "branch_on_over_base_on": 0.053,
+ "base_rise": 0.0035,
+ "branch_rise": 0.0679,
+ "runs": [
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0743,
+    "p90": 0.1169,
+    "max": 0.1875
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0749,
+    "p90": 0.1211,
+    "max": 0.1916
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0749,
+    "p90": 0.1112,
+    "max": 0.1637
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0827,
+    "p90": 0.119,
+    "max": 0.2511
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0784,
+    "p90": 0.108,
+    "max": 0.17
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0786,
+    "p90": 0.1122,
+    "max": 0.1847
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.078,
+    "p90": 0.1285,
+    "max": 0.2303
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0761,
+    "p90": 0.114,
+    "max": 0.1506
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.076,
+    "p90": 0.1201,
+    "max": 0.1697
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0723,
+    "p90": 0.125,
+    "max": 0.2377
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0756,
+    "p90": 0.1166,
+    "max": 0.1773
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0788,
+    "p90": 0.1184,
+    "max": 0.1747
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0706,
+    "p90": 0.1131,
+    "max": 0.1483
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0703,
+    "p90": 0.1159,
+    "max": 0.173
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0793,
+    "p90": 0.1163,
+    "max": 0.229
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0761,
+    "p90": 0.1109,
+    "max": 0.1889
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0785,
+    "p90": 0.1214,
+    "max": 0.3175
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0677,
+    "p90": 0.1152,
+    "max": 0.1556
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0715,
+    "p90": 0.1155,
+    "max": 0.1411
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0698,
+    "p90": 0.1108,
+    "max": 0.1739
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0802,
+    "p90": 0.1183,
+    "max": 0.2051
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.075,
+    "p90": 0.1092,
+    "max": 0.1867
+   }
+  },
+  {
+   "tree": "branch",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0802,
+    "p90": 0.1204,
+    "max": 0.1578
+   }
+  },
+  {
+   "tree": "base",
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0781,
+    "p90": 0.1066,
+    "max": 0.2074
+   }
+  }
+ ]
+}

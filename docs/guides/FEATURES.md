@@ -719,7 +719,24 @@ variable) are put in plain words by `strings.js`'s `plain()` ("no answer
 came back", "the access code was refused", "the robot's navigation isn't
 running"), each pattern anchored to the message it is for. A safety refusal
 keeps its meaning ("something is too close in front", "a corner is too close
-to turn"); plain text passes as it is. Engineer mode shows them as they came. Under it,
+to turn"); plain text passes as it is. Engineer mode shows them as they came.
+**Stuck and out of contact (3.399.C).** While a search runs, the card says
+when the robot is stuck: its odometry (`GET /odometry`, read with each frame)
+has not changed by 2 cm or 2 degrees for 20 s ("The robot hasn't moved for
+22 s: something is too close in front. Tap Stop, then drive it clear on the
+Drive tab."). The reason is named when the robot's count of safety vetoes
+(`/health`'s `refusal_counts`) rose meanwhile, or the autopilot is in its
+back-off after refused moves ("something in front keeps stopping it");
+otherwise it says it may be caught on something. It is not said while the mission waits for a person, for
+nav2 to start, on the dock, on the way home, on an open ask, on a route hold
+or with a cloud check in flight; the mission's own cooldown after refused moves
+counts as stuck. It clears when the robot moves. When contact drops
+mid-search the card stays: "Lost contact with the autopilot 12 s ago. It was
+searching for the unicorn, and the robot may still be moving. Tap STOP to stop
+the robot.", or the same for the robot, or for both, with the seconds
+counting up; the STOP bar stays. A STOP that fails says to go to the robot and
+switch it off if it is still moving, and a STOP bar tap that can reach neither
+says so. What a STOP sends is unchanged. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
@@ -826,13 +843,28 @@ finished map at mission start; N1's discovered map replaced it.)
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;
   defaults to 90, what every tap sent before.
-- **Action log and Safety line** -- each move, its angle for turns
+- **What was refused, in words** (3.399.C): one line over the foot of the
+  camera view says the last refused move and why ("Can't go forward:
+  something is too close in front.", "Can't turn left: the autopilot or
+  another phone is driving it."). It clears when the robot moves: a move of
+  this page carried out, or its odometry changing under any driver; a
+  refused camera turn clears on the camera's next turn. When the robot stops
+  answering, the same line says how long ago it last answered and to switch
+  it off if it is still moving. It promises the watchdog's self-stop only
+  when this page knows of nothing that can still command the robot (with a
+  search running it says the autopilot may still be driving it), and names
+  no seconds it never read. A robot this page switched off is not said lost.
+  STOP stays on. Engineer mode shows the server's own text there.
+- **Action log and Safety line** (Engineer mode's since 3.399.C) -- each move, its angle for turns
   (`RIGHT 45°`), and why a refused one was refused (SAFETY VETO, PREEMPTED,
   WATCHDOG, STOPPED -- a Stop overtook the press after it was sent --, NO
   WHEEL FEEDBACK, ROS DOWN, and, for the brain, STOPPED BY A PERSON; a reason
   the twin does not know is shown by its own name). The Safety line flashes
   VETOED only for a safety veto (or a server too old to name its refusals),
-  never for a preemption, a Stop or a fault (3.86).
+  never for a preemption, a Stop or a fault (3.86). Since 3.399.C it stays
+  VETOED (REFUSED for a fault or a Stop) until the robot moves, and reads
+  "not connected", "not answering" or, after this page's power-off, "switched off" without a robot: it never says a green
+  OK then.
 - **Demonstration recording** (3.335.B; no button yet) -- with
   `DEMO_RECORD=1` (or `demo.record: true`) the robot server keeps what a
   person drives as training data for imitation learning. A person's first

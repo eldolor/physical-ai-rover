@@ -1,0 +1,30 @@
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034086.1888673}
+{"kind": "verb", "overshoot_cm": -0.035, "ended": "clamped", "done": 0.29963677619816736, "took_s": 0.4995}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034087.1639915}
+{"kind": "verb", "overshoot_cm": -0.033, "ended": "clamped", "done": 0.2996540039952379, "took_s": 0.4995}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034088.1706424}
+{"kind": "verb", "overshoot_cm": -0.037, "ended": "clamped", "done": 0.2996191332000308, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034089.1614695}
+{"kind": "verb", "overshoot_cm": -0.039, "ended": "clamped", "done": 0.299603495397605, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034090.1265223}
+{"kind": "verb", "overshoot_cm": -0.031, "ended": "clamped", "done": 0.299675152200507, "took_s": 0.4995}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034091.129906}
+{"kind": "verb", "overshoot_cm": -0.032, "ended": "clamped", "done": 0.2996690688072704, "took_s": 0.4995}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034092.094222}
+{"kind": "verb", "overshoot_cm": -0.039, "ended": "clamped", "done": 0.2995964658097364, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034093.060007}
+{"kind": "verb", "overshoot_cm": -0.038, "ended": "clamped", "done": 0.2996023301908281, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034094.0171816}
+{"kind": "verb", "overshoot_cm": -0.039, "ended": "clamped", "done": 0.2996011998038739, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034094.9777224}
+{"kind": "verb", "overshoot_cm": -0.038, "ended": "clamped", "done": 0.29959798979689367, "took_s": 0.4994}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}

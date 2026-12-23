@@ -1,15 +1,33 @@
 ---
 scope: missions
 kind: desktop
-session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
-handoff: HANDOFF-2026-12-22-missions-orchestrator.md
+session: local_8b02bb11-17f4-4035-9a37-164e8ac73f90 (desktop; took over from local_0c4baabf, 2026-12-23 12:45 UTC)
+handoff: HANDOFF-2026-12-23-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.D (the mission and survey scorecard, C5; no paid calls), a background agent of this session in its own worktree, started 2026-12-22
+running: 3.373.F (C4 measured again on new records), one worker, started 2026-12-23; next 3.373.M (Jetson)
 paused: no
-updated: 2026-12-22
+updated: 2026-12-23 16:41
 ---
 
 # missions
+
+## Notes, 2026-12-23
+
+* 3.373.L on dev `ab53e08ca` (desktop simulator): every input held on 3,683 of 3,683
+  live steps, on the second run (the first failed on 2 of 3,598, a replay fault). The
+  desktop tick bar FAILED: p90 +3.58%, 95% interval -3.83% to 10.99% against 10%.
+  Closed with it failed by the orchestrator, under the user's approval (2026-12-03),
+  after a second opinion that agreed. 3.373.M measures the Jetson, explore included,
+  and the board's brain is not updated past L before M is done.
+* The plan the user approved whole, by pop-up, 2026-12-23, one worker at a time, in
+  this order: (1) 3.373.F's C4 again; (2) 3.373.M; (3) 3.373.C, S3 storage under $1 a
+  month; (4) 3.373.F's replay under other policies, only those that pass C4, the vision
+  replay up to $10 of Bedrock calls on sampled steps; (5) 3.373.E, up to $5 of Bedrock
+  calls; (6) 3.373.G, its deploy included; (7) 3.374.C, D; (8) 3.369.A, B; (9) 3.358.B
+  closed out, then C, D, E; (10) 3.369.C; (11) 3.353.E.
+  Still asked each time: spending over a cap, a force push, the board's brain, deleting
+  `plan/3.376-reverse-refused`. 3.369.D is the user's decision. The caps are estimates,
+  not measured costs: name the cost before each paid run, and stop at the cap.
 
 ## Notes, 2026-12-22
 
@@ -36,7 +54,22 @@ updated: 2026-12-22
   run as background agents of this session. If this session dies, so do they.
 * 3.373.H done: the race had failed 3 of 5 `ready` runs on the desktop. It went in
   first, with 3.376.F on top, under one `ready`.
-* Then 3.373.D and 3.373.F; 3.373.C waits on 3.401.A's claim of `tools/rover/`.
+* 3.373.D done: C5 met (simulator, 25 records). C1's records are kept outside the repo,
+  in `~/.local/state/vision-picar/mission-records/3.373-c1` on the desktop. 3.373.I opened by the
+  orchestrator, under the user's approval (2026-12-03), for what D found missing.
+* 3.373.I done on dev `2b71ebb5b`: its desktop tick bar failed (18.0% against 10%) and
+  stays failed; 12 paired rounds bound its own cost at 5.4%. Closed on a second opinion,
+  by the orchestrator, under the user's approval (2026-12-03), with 3.373.J opened for the
+  Jetson number.
+* 3.373.J done on dev `ad9fb10f1`: every bar met on the Jetson, but the harness's perception
+  load never ran, there or in C2. 3.373.K done on dev
+  `df681b57d`: with perception running, tick p90 +3.7% (bar 10%), so 3.373.E may go to the board.
+* 3.373.F: C4 FAILED (73.5% against 95%, simulator); tiered 99.97%, explore 0% for want of
+  recorded inputs. On dev `560d8be8c`; the step stays open behind 3.373.L.
+* The nightly on `05077aa68` (2026-12-23) failed 1: `test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line`
+  (0.57 cm past the line, bar 0.5; passed 3 of 3 alone). Open a triage step if it fails again.
+* Next 3.373.L, then 3.373.F again, 3.373.E, 3.373.G; 3.373.C (3.401.A has landed: check the
+  claim on `tools/rover/`).
 * The user, 2026-12-22: "You have my approval to proceed with your
   recommendations. Ask for my permission if it is about spending money".
 
@@ -67,7 +100,7 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    state: record on, suspended with its reason, or off. Not automatic
    across restarts. Item 41 (the false trips themselves) stays with 3.315.
 3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E, 3.376.F and 3.373.H done 2026-12-22.
-   Next 3.373.D.
+   3.373.D and 3.373.I done 2026-12-22. 3.373.J and 3.373.K done 2026-12-23. Next 3.373.L, then 3.373.F.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
 5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm

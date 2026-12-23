@@ -1,0 +1,4 @@
+948 passed, 55 skipped, 10733 deselected, 384 warnings in 662.58s (0:11:02)
+rc=0
+ 09:39:47 up 2 days, 22:40,  1 user,  load average: 0.78, 1.17, 1.66
+16e9e1edd 3.396.F: the thermal zone lookup cannot abort pytest's start (Thermos pass)

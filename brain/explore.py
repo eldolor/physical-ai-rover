@@ -768,6 +768,9 @@ class ExploreAgent(MissionAgent):
         self._scene: dict = {}         # 3.80.G: this step's scene (sight_from perception)
         self.navigator = navigator
         self.clock = clock
+        # 3.373.L: told when the frame's detections are read and when the
+        # choice is made (the mission's record); None: nothing listens.
+        self.reads = None
         self.goal_timeout_s = goal_timeout_s
         self.retry = retry or RetryBook()
         # 3.65 phase 2: None is the rule; a policy ranks the same candidates.
@@ -910,6 +913,8 @@ class ExploreAgent(MissionAgent):
         frame = self.robot.get_camera_frame()
         scene = self._review_scene(self.vision_fn(frame), frame)
         action, executed, detail = self._choose(frame, scene)
+        if self.reads is not None:
+            self.reads.chosen()
         self._update_track()
         result = StepResult(step=len(self.history), frame=frame, scene=scene,
                             action=action, executed=executed, detail=detail)
@@ -4447,6 +4452,8 @@ class ExploreAgent(MissionAgent):
                 pan = self._pan()
                 return [{"bearing_deg": located - float(pan)}]
             return []
+        if getattr(self, "reads", None) is not None:
+            self.reads.detections(frame)
         return [d for d in frame.get("detections") or ()
                 if d.get("label") == target and d.get("bearing_deg") is not None]
 

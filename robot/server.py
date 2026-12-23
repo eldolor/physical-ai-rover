@@ -681,7 +681,8 @@ def record_switch(value, default: bool = True) -> bool:
 
 
 class MissionFiles:
-    """3.373.A's `robot.jsonl` (every refusal, any driver) and
+    """3.373.A's `robot.jsonl` (every refusal, any driver; a person's tilt
+    clear) and
     `sensors/scan.jsonl` (the 360-degree scan at 2 Hz), written into the
     mission's record by one daemon thread. Only into a record the brain has
     opened (its directory exists) and not yet finished (its meta.json still
@@ -794,15 +795,31 @@ class MissionFiles:
         except OSError:
             return True
 
-    def refusal(self, reason: str, detail: str, driver: str) -> None:
+    def refusal(self, reason: str, detail: str, driver: str, halted: bool = True) -> None:
+        """`halted` False: a twist the vet only slowed, still moving (3.373.I)."""
+        self._put(reason=reason, driver=driver, detail=str(detail)[:2000], halted=bool(halted))
+
+    def tilt_clear(self, driver: str, held_s: Optional[float]) -> None:
+        """3.373.I: a person cleared the tilt guard, `held_s` after its trip.
+        The brain's record counts it as an intervention."""
+        self._put(kind="tilt_clear", driver=driver, held_s=held_s)
+
+    def _put(self, **fields) -> None:
         if not self.enabled:
             return
-        self._start()
         try:
+            self._start()
             mid = self._mission()
             row = {"t_mono_s": round(time.monotonic(), 3), "wall": round(time.time(), 3),
-                   "mission": mid, "reason": reason, "driver": driver,
-                   "detail": str(detail)[:2000]}
+                   "mission": mid, **fields}
+            if fields.get("kind") == "tilt_clear" and self._q.full():
+                # A person's clear is one row and is counted: the oldest
+                # refusal makes room for it (review).
+                try:
+                    self._q.get_nowait()
+                    self.dropped += 1
+                except queue.Empty:
+                    pass
             self._q.put_nowait((mid, row))
         except queue.Full:
             self.dropped += 1
@@ -810,13 +827,14 @@ class MissionFiles:
             self.dropped += 1
 
     def _append(self, path: Path, row: dict) -> None:
-        if path.is_file() and path.stat().st_size > self.RECORD_CAP_BYTES:
+        if (row.get("kind") != "tilt_clear" and path.is_file()
+                and path.stat().st_size > self.RECORD_CAP_BYTES):
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a") as f:
             f.write(json.dumps(row, default=str) + "\n")
 
-    def _write_refusal(self, mid, row: dict) -> None:
+    def _write_row(self, mid, row: dict) -> None:
         if not self._room():
             return
         d = self._record_dir(mid)
@@ -871,8 +889,8 @@ class MissionFiles:
                 except queue.Empty:
                     item = None
                 if item is not None:
-                    self._write_refusal(*item)
-                    self.refusals += 1
+                    self._write_row(*item)
+                    self.refusals += "reason" in item[1]
                     continue
                 if time.monotonic() < next_scan:
                     continue
@@ -1202,7 +1220,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # 3.260.D: or a wall did (`counts_as_halt`).
             ros_veto.refused(state["last_refusal"]["at"], detail, halted)
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
-        mission_files.refusal(reason, detail, driver)      # 3.373.B
+        mission_files.refusal(reason, detail, driver, halted)      # 3.373.B, I
         return {"executed": False, "reason": reason, "detail": detail}
 
     def mission_live() -> bool:
@@ -3043,9 +3061,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403,
                                 detail="tilt_clear_not_a_person: only a person may clear it")
+        trip = tilt_guard.last_trip
         out = tilt_guard.clear()
         if out["cleared"]:
             logger.warning(f"tilt guard cleared by {driver} (was {out['was']})")
+            # 3.373.I: the clear took; its record can no longer fail it.
+            try:
+                held_s = tilt_guard._clock() - trip["at"]
+                held_s = round(max(0.0, held_s), 1) if math.isfinite(held_s) else None
+            except Exception:  # noqa: BLE001 -- no trip, or its time unknown
+                held_s = None
+            mission_files.tilt_clear(driver, held_s)
         return finite_answer("/safety/tilt/clear", {**out, "tilt": tilt_guard.status()})
 
     @app.post(prefix + "/power/shutdown", dependencies=[Depends(require_shutdown_secret)])

@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_nightly_probe_3396.py
+
+3.396.F criterion 2: the nightly's per-test probe (`tools/nightly_probe.py`).
+Each test runs a small pytest of its own in a child process with the probe
+loaded, as the nightly loads it, and reads the lines it wrote.
+"""
+
+import json
+import os
+import subprocess as sp
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from tools import nightly_probe  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="reads /proc")
+
+INNER = '''
+import gc, os, threading, time
+import pytest
+
+KEEP = []
+
+def test_pass():
+    pass
+
+def test_fail():
+    time.sleep(0.01)
+    assert False
+
+@pytest.mark.skip(reason="skipped")
+def test_skip():
+    pass
+
+def test_gc():
+    for _ in range(2000):
+        a = []; a.append(a)
+    gc.collect(2)
+
+def test_thread():
+    t = threading.Thread(target=time.sleep, args=(3,), daemon=True)
+    t.start()
+    KEEP.append(t)
+
+def test_fd():
+    KEEP.append(open(os.devnull))
+
+def test_after_fail():
+    with open(os.environ["PROBE_FILE_FOR_TEST"]) as f:      # a failed test's line is flushed at once
+        assert '::test_fail"' in f.read()
+'''
+
+
+def _run(tmp_path, body=INNER, log="probe.jsonl", **env_extra):
+    """A child pytest on `body` with the probe loaded: (result, lines)."""
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    (tmp_path / "test_inner.py").write_text(body)
+    path = log if os.path.isabs(str(log)) else str(tmp_path / log)
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("PYTEST_", "NIGHTLY_")) and k != "PICAR_DESKTOP_LOCK"}
+    env.update({"PYTHONPATH": ROOT, "NIGHTLY_PROBE_LOG": path, "PROBE_FILE_FOR_TEST": path,
+                **env_extra})
+    r = sp.run([sys.executable, "-m", "pytest", str(tmp_path / "test_inner.py"), "-q",
+                "-p", "no:cacheprovider", "-p", "tools.nightly_probe", "-c", str(tmp_path / "pytest.ini"),
+                "--rootdir", str(tmp_path)], cwd=str(tmp_path), env=env, capture_output=True,
+               text=True, timeout=120)
+    lines = []
+    if os.path.isfile(path):
+        with open(path) as f:
+            lines = [json.loads(x) for x in f if x.strip()]
+    return r, lines
+
+
+def test_one_line_per_test_in_run_order_with_its_outcome(tmp_path):
+    r, lines = _run(tmp_path)
+    assert r.returncode == 1, r.stdout                         # test_fail, and nothing else
+    assert [x["pos"] for x in lines] == [1, 2, 3, 4, 5, 6, 7]
+    by = {x["id"].rpartition("::")[2]: x for x in lines}
+    assert {k: v["outcome"] for k, v in by.items()} == {
+        "test_pass": "passed", "test_fail": "failed", "test_skip": "skipped",
+        "test_gc": "passed", "test_thread": "passed", "test_fd": "passed",
+        "test_after_fail": "passed"}
+    for x in lines:
+        for k in ("start", "window_s", "dur", "majflt", "utime_s", "stime_s", "vcs", "ncs",
+                  "threads", "clock_step_ms", "gc", "gc_max_ms", "gc_ms", "rss_kb", "swap_kb",
+                  "pswpin", "temp_c", "slow_age_s", "fds", "cpu", "mhz", "load", "probe_ms"):
+            assert k in x, (k, x)
+    assert "call" in by["test_pass"]["dur"] and "teardown" in by["test_pass"]["dur"]
+    assert by["test_fail"]["slow_age_s"] == 0                  # a failed test reads its levels fresh
+
+
+def test_each_window_holds_only_its_own_test(tmp_path):
+    r, lines = _run(tmp_path)
+    by = {x["id"].rpartition("::")[2]: x for x in lines}
+    gcl = by["test_gc"]
+    assert gcl["gc"][2] >= 1 and gcl["gc_max_ms"] > 0 and gcl["gc_ms"] >= gcl["gc_max_ms"], gcl
+    for name in ("test_pass", "test_fail", "test_skip", "test_thread", "test_fd"):
+        assert by[name]["gc"][2] == 0, by[name]
+    assert all(x["window_s"] > 0 for x in lines)
+    th = by["test_thread"]["threads"]
+    assert th[1] == th[0] + 1, th
+    assert by["test_fd"]["fds"] == by["test_thread"]["fds"] + 1
+
+
+def test_inert_without_its_file_and_under_an_xdist_worker(tmp_path):
+    body = "import gc\ndef test_a():\n    assert not any('Probe' in repr(c) for c in gc.callbacks)\n"
+    r, lines = _run(tmp_path, body, NIGHTLY_PROBE_LOG="")
+    assert r.returncode == 0 and lines == [], r.stdout
+    r, lines = _run(tmp_path, body, log="w.jsonl", PYTEST_XDIST_WORKER="gw0")
+    assert r.returncode == 0 and lines == [] and not (tmp_path / "w.jsonl").exists(), r.stdout
+
+
+def test_its_file_is_not_handed_to_a_child_and_gc_is_untouched(tmp_path):
+    want = sp.run([sys.executable, "-c", "import gc; print(gc.get_threshold())"],
+                  capture_output=True, text=True).stdout.strip()
+    body = ("import gc, os\n"
+            "def test_a():\n"
+            "    assert 'NIGHTLY_PROBE_LOG' not in os.environ\n"
+            f"    assert str(gc.get_threshold()) == {want!r}\n"
+            "    assert gc.isenabled() and gc.get_freeze_count() == 0\n")
+    r, lines = _run(tmp_path, body)
+    assert r.returncode == 0, r.stdout
+    assert len(lines) == 1
+
+
+def test_a_file_that_cannot_be_opened_turns_it_off_and_fails_no_test(tmp_path):
+    (tmp_path / "adir").mkdir()
+    r, lines = _run(tmp_path, "def test_a():\n    pass\n", log=str(tmp_path / "adir"))
+    assert r.returncode == 0, r.stdout
+    assert f"{nightly_probe.OFF_LINE}: open failed" in r.stdout, r.stdout
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/full"), reason="needs /dev/full")
+def test_a_write_that_fails_mid_run_turns_it_off_and_fails_no_test(tmp_path):
+    body = "import pytest\n@pytest.mark.parametrize('i', range(600))\ndef test_a(i):\n    pass\n"
+    r, lines = _run(tmp_path, body, log="/dev/full")
+    assert r.returncode == 0 and "600 passed" in r.stdout, r.stdout
+    off = [x for x in r.stdout.splitlines() if x.startswith(nightly_probe.OFF_LINE)]
+    assert len(off) == 1 and "write failed" in off[0], r.stdout
+    n = int(off[0].rpartition("at test ")[2])
+    assert 0 < n < 600, off                                  # its buffer filled before the end
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/full"), reason="needs /dev/full")
+def test_a_write_that_fails_at_the_end_is_still_said(tmp_path):
+    r, lines = _run(tmp_path, "def test_a():\n    pass\n", log="/dev/full")
+    assert r.returncode == 0, r.stdout
+    assert f"{nightly_probe.OFF_LINE}: write failed" in r.stdout, r.stdout
+
+
+def _rows(tmp_path, n, late_ms, outliers=0):
+    """n rows, in thirds: each test's longest gc pause 1 ms, except the last
+    third's at `late_ms`, and `outliers` single tests of 50 ms at the very
+    end; row 50 failed; one cut line and two stray ones."""
+    rows = []
+    for i in range(n):
+        ms = 1.0 if i < 2 * n // 3 else late_ms
+        if i >= n - outliers:
+            ms = 50.0
+        rows.append({"pos": i + 1, "id": f"t::{i}", "outcome": "failed" if i == 49 else "passed",
+                     "gc_max_ms": ms, "majflt": 0, "rss_kb": 1000 + i, "threads": [1, 1],
+                     "fds": 10, "probe_ms": 0.1})
+    p = tmp_path / "s.jsonl"
+    p.write_text("{}\n0\n" + "".join(json.dumps(r) + "\n" for r in rows) + '{"pos": 91, "id"')
+    return str(p)
+
+
+def test_the_summary_compares_the_thirds_p99_of_each_tests_longest_pause(tmp_path):
+    s = nightly_probe.summarize(_rows(tmp_path, 3000, 3.0))
+    assert s["tests"] == 3000 and [t["tests"] for t in s["thirds"]] == [1000, 1000, 1000]
+    assert s["gc_late_ratio"] == 3.0
+    assert [f["pos"] for f in s["failed"]] == [50]
+    assert s["thirds"][2]["rss_kb_end"] == 3999
+    # one percent of outliers is not the p99; one more is
+    assert nightly_probe.summarize(_rows(tmp_path, 3000, 1.0, outliers=10))["gc_late_ratio"] == 1.0
+    assert nightly_probe.summarize(_rows(tmp_path, 3000, 1.0, outliers=11))["gc_late_ratio"] == 50.0
+    assert nightly_probe.summarize(_rows(tmp_path, 2997, 3.0))["gc_late_ratio"] is None   # 999 a third
+
+
+def test_a_level_that_cannot_be_read_is_none_and_the_probe_stays_on(monkeypatch):
+    def boom():
+        raise OSError(24, "Too many open files")
+    monkeypatch.setattr(nightly_probe, "_fds", boom)
+    monkeypatch.setattr(nightly_probe, "_pswpin", boom)
+    lv = nightly_probe.Probe(os.devnull)._levels(fresh=True)
+    assert lv["fds"] is None and lv["pswpin"] is None

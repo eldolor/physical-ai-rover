@@ -30,6 +30,9 @@ export const state = {
   sightings: [], found: false, foundSighting: null,
   log: [], step: 0,
   safetyFlashUntil: 0,
+  // 3.399.C: the last refused move (cleared when the robot moves), when an
+  // odometry reading and the autopilot last answered, and its last running status.
+  driveRefusal: null, lastOdometryAt: 0, brainHeardAt: 0, lastOdometryAskedAt: 0, lastRunStatus: null, lastVeto: null, vetoSeen: null, vetoAt: 0,
   // 3.132 F2: this page's D-pad presses in flight, when the last ended
   // (performance.now()), a count of a person's STOPs, and the robot
   // server's watchdog lapse from /health.

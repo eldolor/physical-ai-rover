@@ -266,7 +266,7 @@ def test_the_buttons_stand_in_say_why_and_drive(drive, why):
     posts = []
     page.on("request", lambda r: posts.append(r.post_data_json) if r.url.endswith("/action") else None)
     page.click("#btn-left")
-    expect(page.locator("#log .entry").first).to_be_visible(timeout=5000)
+    expect(page.locator("#log .entry").first).to_be_attached(timeout=5000)   # Engineer mode's log (3.399.C)
     assert posts and posts[0]["action"] == "LEFT", posts
     # It can drive again: the pad comes back by itself.
     robot.ros, robot.wheels = False, True
@@ -378,7 +378,7 @@ def test_the_buttons_stand_in_when_the_wheels_do_not_answer(drive, wheels):
     posts = []
     page.on("request", lambda r: posts.append(r.post_data_json) if r.url.endswith("/action") else None)
     page.click("#btn-left")
-    expect(page.locator("#log .entry").first).to_be_visible(timeout=5000)
+    expect(page.locator("#log .entry").first).to_be_attached(timeout=5000)   # Engineer mode's log (3.399.C)
     assert posts and posts[0]["action"] == "LEFT", posts
     # A later read is good, while a button is pressed: only on release.
     b = page.locator("#btn-stop").bounding_box()
@@ -787,3 +787,40 @@ def test_the_odometry_line_never_says_nan(drive, odometry):
     expect(line).to_contain_text("not reported", timeout=5000)
     said = line.inner_text()
     assert "NaN" not in said and "undefined" not in said, said
+
+
+# 3.408.B: the STOP bar sits on the tab bar whatever height the system font
+# gives it. The tab bar is 62 px with a 12 px label line (Liberation), 63
+# with DejaVu Sans, 64 with Inter (3.408.A measured all three). Inter is not
+# on every machine, so its 14 px line is forced: the same 64 px bar.
+@pytest.mark.parametrize("css", ["", ".tab-btn{font-family:'DejaVu Sans'}", ".tab-btn{line-height:14px}"],
+                         ids=["as-served", "dejavu", "inter-height"])
+@pytest.mark.parametrize("size", ALL_SIZES)
+def test_stop_bar_sits_on_the_tab_bar_in_any_font(drive, size, css):
+    page, robot, _ = drive(size, control="pad")
+    if css:
+        page.add_style_tag(content=css)
+        page.set_viewport_size({"width": size[0], "height": size[1] + 1})      # a resize, as a late font gives
+        page.set_viewport_size({"width": size[0], "height": size[1]})
+        page.wait_for_timeout(400)
+    got = page.evaluate("""() => { const t = document.querySelector('.tab-bar').getBoundingClientRect();
+      const s = document.getElementById('stop-bar'), was = s.hidden; s.hidden = false;
+      const b = s.getBoundingClientRect(); s.hidden = was; return {tab_top: t.top, bar_bottom: b.bottom}; }""")
+    assert abs(got["bar_bottom"] - got["tab_top"]) <= 1, got
+    assert page.evaluate(IN_THE_ROW) == []
+
+
+@pytest.mark.parametrize("size", ALL_SIZES)
+def test_stop_bar_follows_a_late_font_with_no_resize(drive, size):
+    """The ResizeObserver on .tab-bar alone: the style arrives after load and
+    the viewport is never touched, so no window resize fires."""
+    page, robot, _ = drive(size, control="pad")
+    before = page.evaluate("() => document.querySelector('.tab-bar').getBoundingClientRect().height")
+    page.add_style_tag(content=".tab-btn{line-height:20px}")
+    page.wait_for_function("""() => { const t = document.querySelector('.tab-bar').getBoundingClientRect();
+      return t.height > %s + 3 && parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tab-bar-h')) === t.height; }""" % before,
+                           timeout=5000)
+    got = page.evaluate("""() => { const t = document.querySelector('.tab-bar').getBoundingClientRect();
+      const s = document.getElementById('stop-bar'), was = s.hidden; s.hidden = false;
+      const b = s.getBoundingClientRect(); s.hidden = was; return {tab_top: t.top, bar_bottom: b.bottom}; }""")
+    assert abs(got["bar_bottom"] - got["tab_top"]) <= 1, got

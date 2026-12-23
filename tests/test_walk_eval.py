@@ -656,3 +656,459 @@ def test_a_judge_reply_cut_at_the_cap_is_a_failed_frame_not_a_verdict():
     entries = [{"seq": 0, "file": "frame-0000.jpg", "navigate": {"action": "FORWARD"}}]
     out = judge_walk(client, "us.anthropic.claude-opus-5-5", entries, lambda e: b"img", "x")
     assert out["judged"] == 0 and out["frames"][0]["error"] == "ValueError"
+
+
+# ---------- 3.373.D: the mission and survey card ----------
+
+def test_the_phone_walk_card_is_unchanged_by_the_mission_card():
+    """The walk's metrics, formula and schema, every value, on the real
+    stalled walk. 3.373.D adds a card beside this one."""
+    from control import walk_eval
+    m = compute_metrics(walk(STALLED_WALK, obstacle=True))
+    assert m == {
+        "frames": 22, "action_spread": {"FORWARD": 1, "LEFT": 5, "RIGHT": 11, "STOP": 5},
+        "dominant_action_share": 0.5, "forward_rate": 0.045, "longest_no_forward_run": 21,
+        "oscillation_rate": 0.4, "target_visible_rate": 1.0, "visibility_flips": 0,
+        "command_changes": 11, "median_command_run": 1, "longest_command_run": 4,
+        "command_restored": 2, "target_reached": False, "obstacle_rate": 1.0, "model_ids": []}
+    assert score_walk(m, None) == {
+        "score": 42, "score_uncapped": 42, "verdict": "poor",
+        "flags": ["stalled", "oscillating"],
+        "basis": "metrics-only",
+        "components": {"judge": None, "behaviour": 0.758, "completion": 0.0,
+                       "non_degeneracy": 1.0, "progress": 0.188, "smoothness": 0.6,
+                       "identity": 1.0, "collisions": 0}}
+    judged = score_walk(m, {"sensible_rate": 0.5}, {"collisions": [{}]})
+    assert (judged["score"], judged["score_uncapped"], judged["basis"]) == (40, 45, "judge+metrics")
+    assert walk_eval.SCHEMA_VERSION == 9
+
+
+T0 = 1000.0
+
+
+def _meta(outcome="found", kind="find", policy="tiered", **kw):
+    return {"kind": kind, "source": "mission", "policy": policy, "outcome": outcome,
+            "target_object": None if kind == "survey" else "bed", "unfinished": False,
+            "time_limit_s": 600.0, "steps": 10, "brain_config": {"explore_felt": "on"}, **kw}
+
+
+def _step(at, action="FORWARD", executed=True, status="absent", detail=None):
+    return {"kind": "step", "t": T0 + at, "action": action, "executed": executed,
+            "detail": detail if detail is not None else {"action": action.lower()},
+            "perception": {"status": status} if status else None}
+
+
+def _event(at, name, **kw):
+    return {"kind": "explore", "t": T0 + at, "event": {"event": name, **kw}}
+
+
+def _trace(*rows, end=100.0):
+    out = [{"kind": "start", "t": T0}, *rows]
+    return out + ([{"kind": "end", "t": T0 + end}] if end is not None else [])
+
+
+def _refusal(at, reason="safety_distance", driver="brain"):
+    return {"wall": T0 + at, "reason": reason, "driver": driver, "detail": "x"}
+
+
+def _card(meta=None, trace=None, robot=(), **kw):
+    from control.walk_eval import score_mission
+    if trace is None:
+        trace = _trace(*[_step(i * 10) for i in range(10)])
+    return score_mission(meta or _meta(), trace, None if robot is None else list(robot), **kw)
+
+
+@pytest.mark.parametrize("outcome,kind,want", [
+    ("found", "find", 1.0), ("room_reached", "find", 1.0), ("arrived_unconfirmed", "find", 0.5),
+    ("exhausted", "find", 0.25), ("out_of_budget", "find", 0.0), ("blocked", "find", 0.0),
+    ("failed", "find", 0.0), ("exhausted", "survey", 1.0), ("blocked", "survey", 0.0),
+    ("failed", "survey", 0.0)])
+def test_completion_comes_from_the_outcome(outcome, kind, want):
+    c = _card(_meta(outcome, kind))
+    assert c["components"]["completion"] == want
+    assert c["outcome"] == outcome
+    assert c["score"] == round(100 * (0.45 * want + 0.55 * c["components"]["behavior"]))
+
+
+@pytest.mark.parametrize("reason,want", [
+    ("stuck", 0.0), ("unsafe", 0.0), ("wrong place", 0.0),
+    ("test over", None), ("other", None), (None, None)])
+@pytest.mark.parametrize("kind", ["find", "survey"])
+def test_a_cancel_counts_against_the_robot_only_for_a_reason_that_blames_it(reason, want, kind):
+    c = _card(_meta("cancelled", kind, cancelled_by="stop", cancel_reason=reason))
+    assert c["components"]["completion"] == want
+    assert c["cancelled_by"] == "stop" and c["cancel_reason"] == reason
+    if want is None:
+        assert c["score"] is None and c["verdict"] is None
+        assert c["not_scored"] == "completion-not-measured"
+        assert c["components"]["behavior"] is not None      # still shown
+    else:
+        assert c["score"] is not None
+
+
+def test_an_outcome_the_card_does_not_know_is_not_measured():
+    for outcome in (None, "teleported"):
+        c = _card(_meta(outcome))
+        assert c["components"]["completion"] is None and c["score"] is None
+
+
+def test_the_mission_names_agree_with_the_runner():
+    from control import mission_runner as mr
+    from control import walk_eval as we
+    assert set(we.FIND_COMPLETION) == {mr.FOUND, mr.ROOM_REACHED, mr.ARRIVED_UNCONFIRMED,
+                                       mr.EXHAUSTED, mr.OUT_OF_BUDGET, mr.BLOCKED, mr.FAILED}
+    assert we.CANCELLED == mr.CANCELLED and we.OUT_OF_BUDGET == mr.OUT_OF_BUDGET
+    assert we.STUCK_RUN == mr.DEFAULT_STUCK_AFTER
+
+
+def test_a_clean_find_seen_at_once_has_full_behavior():
+    c = _card(trace=_trace(*[_step(i * 10, status="detected") for i in range(10)]))
+    assert c["score"] == 100 and c["verdict"] == "good"
+    assert c["not_measured"] == ["contacts", "interventions"]         # tiered has no contact row
+    assert c["components"]["contacts"] is None
+
+
+def test_first_sighting_is_the_first_step_that_passed_the_gate():
+    rows = [_step(i * 10) for i in range(6)] + [_step(60, status="detected"),
+                                                _step(70, status="detected")]
+    c = _card(trace=_trace(*rows))
+    assert c["measures"]["first_sighting_s"] == 60.0
+    assert c["measures"]["sighting_source"] == "perception"
+    assert c["components"]["sighting"] == pytest.approx(0.9)
+
+
+def test_a_mission_that_never_saw_it_scores_zero_there_and_an_unread_one_is_not_measured():
+    never = _card(_meta("out_of_budget"))
+    assert never["components"]["sighting"] == 0.0
+    assert never["measures"]["first_sighting_s"] is None
+    unread = _card(_meta("out_of_budget", policy="vision"),
+                   _trace(*[_step(i * 10, status=None) for i in range(10)]))
+    assert unread["components"]["sighting"] is None
+    assert "sighting" in unread["not_measured"]
+    # not zero: the other parts fill its weight
+    assert unread["components"]["behavior"] > never["components"]["behavior"]
+
+
+@pytest.mark.parametrize("name", ["goal_sent", "goal_refused"])
+def test_explore_first_sighting_is_its_first_approach_goal(name):
+    rows = [_step(0, "GOAL", status=None), _event(1, "goal_sent", kind="frontier"),
+            _step(60, "GOAL", status=None), _event(60, name, kind="approach")]
+    c = _card(_meta(policy="explore"), _trace(*rows))
+    assert c["measures"]["first_sighting_s"] == 60.0
+    assert c["measures"]["sighting_source"] == "approach_goal"
+    assert c["measures"]["contacts"] == 0 and c["components"]["contacts"] == 1.0
+
+
+def test_refusals_count_by_reason_and_driver_and_score_by_seconds():
+    # 20 twists refused inside one second, two moves in two others.
+    robot = ([_refusal(10 + i / 40, driver="ros") for i in range(20)]
+             + [_refusal(20.5), _refusal(30.5)] + [_refusal(40.5, "preempted", "ros")])
+    c = _card(robot=robot)
+    assert c["measures"]["refusals"] == [
+        {"reason": "preempted", "driver": "ros", "n": 1},
+        {"reason": "safety_distance", "driver": "brain", "n": 2},
+        {"reason": "safety_distance", "driver": "ros", "n": 20}]
+    assert c["measures"]["refused_s"] == 3
+    assert c["components"]["refusals"] == pytest.approx(1 - 0.03 / 0.25)
+
+
+def test_a_move_the_brains_own_veto_stopped_counts_though_the_robot_never_saw_it():
+    rows = [_step(i * 10) for i in range(9)] + [_step(90, executed=False, detail="Blocked FORWARD: x")]
+    # The same refusal in both files, a moment apart, is one refused second.
+    assert _card(trace=_trace(*rows))["measures"]["refused_s"] == 1
+    assert _card(trace=_trace(*rows), robot=[_refusal(90.2)])["measures"]["refused_s"] == 1
+
+
+def test_no_robot_file_is_not_measured_and_an_empty_one_is_none_refused():
+    c = _card(robot=None)
+    assert c["components"]["refusals"] is None and "refusals" in c["not_measured"]
+    assert _card(robot=[])["components"]["refusals"] == 1.0
+
+
+def test_stuck_episodes_merge_an_escape_with_the_stall_that_caused_it():
+    rows = [_step(0, "GOAL", status=None), _event(10, "veto_stall"), _event(10.1, "escape", why="wedged"),
+            _event(50, "escape", why="wedged")]
+    c = _card(_meta(policy="explore"), _trace(*rows))
+    assert c["measures"]["stuck_episodes"] == 2
+    assert c["components"]["stuck"] == pytest.approx(0.6)
+    assert c["measures"]["longest_still_s"] is None      # nav2 drives between steps
+
+
+def test_a_run_of_refused_moves_is_one_stuck_episode():
+    def rows(n):
+        return ([_step(0)] + [_step(1 + i, executed=False, detail="Blocked RIGHT: x") for i in range(n)]
+                + [_step(20)])
+    assert _card(trace=_trace(*rows(4), end=25))["measures"]["stuck_episodes"] == 0
+    assert _card(trace=_trace(*rows(5), end=25))["measures"]["stuck_episodes"] == 1
+
+
+def test_a_policy_that_turns_on_the_spot_is_stuck_by_its_seconds_without_a_move():
+    spin = _card(trace=_trace(_step(0), *[_step(i, "RIGHT") for i in range(1, 76)], end=75))
+    assert spin["measures"]["longest_still_s"] == 75.0
+    assert spin["measures"]["stuck_episodes"] == 0
+    assert spin["components"]["stuck"] == pytest.approx(0.5)
+    # A look round costs nothing.
+    look = _card(trace=_trace(_step(0), *[_step(i, "RIGHT") for i in range(1, 30)], _step(30), end=30))
+    assert look["components"]["stuck"] == 1.0
+
+
+@pytest.mark.parametrize("n,want", [(0, 1.0), (1, 0.5), (2, 0.0), (3, 0.0)])
+def test_contacts_are_explores_felt_rows(n, want):
+    rows = [_step(0, "GOAL", status=None)] + [_event(10 + i, "felt", new=True) for i in range(n)]
+    c = _card(_meta(policy="explore"), _trace(*rows))
+    assert c["measures"]["contacts"] == n and c["components"]["contacts"] == want
+
+
+def test_contacts_are_not_measured_with_explore_felt_off():
+    c = _card(_meta(policy="explore", brain_config={"explore_felt": "off"}),
+              _trace(_step(0, "GOAL", status=None)))
+    assert c["measures"]["contacts"] is None and "contacts" in c["not_measured"]
+
+
+def test_the_behavior_weights_sum_to_one_and_the_rest_fill_a_missing_part():
+    from control.walk_eval import BEHAVIOR_WEIGHTS
+    assert sum(BEHAVIOR_WEIGHTS.values()) == pytest.approx(1.0)
+    c = _card(_meta("out_of_budget"))        # contacts not measured, sighting 0, the rest 1
+    assert c["components"]["behavior"] == pytest.approx(0.55 / 0.80, abs=1e-3)
+
+
+@pytest.mark.parametrize("why,meta,end", [
+    ("unfinished", {"unfinished": True, "outcome": None}, None),
+    ("unfinished", {}, None),                                   # no end row
+    ("start-failed", {"start_failed": "no camera"}, 100.0),
+    ("cut", {"recording_stopped": "disk_floor"}, 100.0),
+    ("cut", {"steps": 100, "rows_dropped": 1, "steps_unrecorded": 1}, 100.0)])
+def test_a_record_that_is_not_whole_has_no_score_and_says_why(why, meta, end):
+    c = _card(_meta(**{"outcome": "found", **meta}) if "outcome" not in meta
+              else {**_meta(), **meta}, _trace(*[_step(i * 10) for i in range(10)], end=end))
+    assert c["score"] is None and c["verdict"] is None and c["not_scored"] == why
+
+
+def test_one_lost_row_in_a_long_mission_does_not_void_it():
+    assert _card(_meta(steps=1000, rows_dropped=1))["score"] is not None
+
+
+def test_an_unfinished_mission_has_not_failed_to_see_it_yet():
+    c = _card(_meta(unfinished=True), _trace(*[_step(i * 10) for i in range(10)], end=None))
+    assert c["components"]["sighting"] is None
+
+
+def test_an_empty_record_is_not_measured_and_does_not_raise():
+    from control.walk_eval import score_mission
+    c = score_mission({}, [], None)
+    assert c["score"] is None and c["not_scored"] == "unfinished"
+    c = _card(trace=_trace(end=0.0), robot=None)
+    assert c["score"] is None and c["not_scored"] == "behavior-not-measured"
+
+
+def test_a_survey_reads_coverage_and_rooms_and_has_no_sighting():
+    trace = _trace(*[_step(i, "GOAL", status=None) for i in range(5)])
+    meta = _meta("out_of_budget", "survey", "explore")
+    bare = _card(meta, trace)
+    assert bare["score"] is None and bare["not_scored"] == "completion-not-measured"
+    assert bare["survey"] == {"coverage": None, "rooms_labeled": None}
+    assert {"coverage", "rooms_labeled"} <= set(bare["not_measured"])
+    assert bare["components"]["sighting"] is None
+    assert "sighting" not in bare["not_measured"]         # nothing to see: not a gap
+    c = _card(meta, trace, report={"rooms_entered": ["den", "kitchen"]},
+              debrief={"headline": {"coverage": 0.8}})
+    assert c["survey"] == {"coverage": 0.8, "rooms_labeled": 2}
+    assert c["components"]["completion"] == 0.8 and c["score"] == 91
+    # Exhausted is the job done, whatever its coverage reads.
+    assert _card(_meta("exhausted", "survey", "explore"), trace)["components"]["completion"] == 1.0
+
+
+def test_interventions_are_never_reported_as_none_when_nothing_counted_them():
+    c = _card()
+    assert c["measures"]["interventions"] is None and "interventions" in c["not_measured"]
+
+
+def test_a_phone_walk_is_not_a_mission():
+    from control.walk_eval import is_mission
+    assert is_mission(_meta()) and is_mission(_meta("exhausted", "survey"))
+    for meta in ({}, None, {"target_object": "red backpack", "source": "robot-view"},
+                 {"source": "brain-stream"}):
+        assert not is_mission(meta)
+
+
+def _c5():
+    import importlib.util
+    import json
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1] / "evaluations" / "mission-record-3373"
+    spec = importlib.util.spec_from_file_location("c5_3373", here / "c5.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    c1 = [json.loads(x) for x in (here / "c1.jsonl").read_text().splitlines()]
+    return mod, json.loads((here / "c5.json").read_text()), c1
+
+
+def test_c5_the_stored_cards_are_todays_formula_over_c1s_missions():
+    """A changed weight or completion fails here until C5 is run again."""
+    from control.walk_eval import BEHAVIOR_WEIGHTS, COMPLETION_WEIGHT, FIND_COMPLETION
+    mod, stored, c1 = _c5()
+    assert ({c["record"]: c["outcome"] for c in stored["cards"]}
+            == {r["record"]: r["outcome"] for r in c1}) and len(c1) == 25
+    for c in stored["cards"]:
+        parts = c["components"]
+        b = mod.behavior(parts, BEHAVIOR_WEIGHTS)
+        assert parts["behavior"] == pytest.approx(b)
+        if c["kind"] == "find":
+            assert parts["completion"] == FIND_COMPLETION[c["outcome"]]
+            assert c["score"] == round(100 * (COMPLETION_WEIGHT * parts["completion"]
+                                              + (1 - COMPLETION_WEIGHT) * b))
+
+
+def test_c5_every_found_is_above_every_mission_that_timed_out_unseen():
+    mod, stored, _ = _c5()
+    c5 = mod.verdict(stored["cards"])
+    assert c5 == stored["c5"]
+    assert c5["met"] and c5["inversions"] == [] and c5["smallest_gap"] == 36
+    assert (c5["found"], c5["lower"], c5["out_of_time_with_a_sighting"]) == (11, 8, 1)
+    # Completion removed, the order does not hold everywhere: 4 pairs of 88.
+    assert c5["behavior_alone"] == {"pairs": 88, "in_order": 84, "share": 0.955}
+    assert c5["behavior_without_sighting"] == {"pairs": 88, "in_order": 79, "share": 0.898}
+    assert c5["by_policy"]["explore"]["behavior_alone"]["in_order"] == 15       # of 18
+    assert c5["by_policy"]["tiered"]["behavior_alone"]["in_order"] == 25        # of 25
+
+
+def test_c5_fails_on_an_inversion_a_tie_or_a_mission_with_no_score():
+    import copy
+    mod, stored, _ = _c5()
+    upper, lower, _ = mod.groups(stored["cards"])
+    for score in (0, max(c["score"] for c in lower), None):
+        cards = copy.deepcopy(stored["cards"])
+        next(c for c in cards if c["record"] == upper[0]["record"])["score"] = score
+        assert mod.verdict(cards)["met"] is False
+
+
+# ---------- 3.373.D review ----------
+
+def test_one_refusal_on_both_sides_of_a_second_is_one_refused_second():
+    rows = [_step(i * 10) for i in range(9)] + [_step(91.05, executed=False, detail="Blocked FORWARD: x")]
+    assert _card(trace=_trace(*rows), robot=[_refusal(90.95)])["measures"]["refused_s"] == 1
+    # One the robot server never saw still counts beside an older refusal.
+    assert _card(trace=_trace(*rows), robot=[_refusal(80.95)])["measures"]["refused_s"] == 2
+
+
+def test_five_moves_that_fell_short_are_a_stuck_episode_and_no_refusal():
+    rows = [_step(0)] + [_step(1 + i, executed=False, detail="FORWARD fell short (stalled): x")
+                         for i in range(5)] + [_step(20)]
+    c = _card(trace=_trace(*rows, end=25))
+    assert c["measures"]["stuck_episodes"] == 1 and c["measures"]["refused_s"] == 0
+
+
+def test_time_on_hold_is_not_time_stuck_nor_time_searching():
+    rows = [_step(0), _step(10), _step(300, status="detected"), _step(310)]
+    c = _card(_meta(paused_s=250.0), _trace(*rows, end=350), robot=[_refusal(5)])
+    assert c["measures"]["longest_still_s"] is None and c["components"]["stuck"] == 1.0
+    assert c["measures"]["first_sighting_s"] == 300.0 and c["components"]["sighting"] is None
+    # Whose refusal it was, the mission's or the person's, is not known.
+    assert c["components"]["refusals"] is None and c["measures"]["refused_s"] == 1
+    # Never seeing it needs no clock.
+    assert _card(_meta("out_of_budget", paused_s=50.0))["components"]["sighting"] == 0.0
+
+
+def test_the_c5_script_reads_a_killed_missions_record(tmp_path, capsys, monkeypatch):
+    import json
+    mod, _, _ = _c5()
+    d = tmp_path / "records" / "20261222T000000.000000Z-bed"
+    d.mkdir(parents=True)
+    (d / "meta.json").write_text(json.dumps({**_meta(None), "unfinished": True, "body": "sim:x"}))
+    (d / "trace.jsonl").write_text("\n".join(map(json.dumps, _trace(_step(1), end=None))) + '\n{"kind": "st')
+    out = tmp_path / "c5.json"
+    monkeypatch.setattr("sys.argv", ["c5.py", str(d.parent), "--out", str(out)])
+    mod.main()
+    got = json.loads(out.read_text())
+    assert got["cards"][0]["not_scored"] == "unfinished" and got["c5"]["met"] is False
+
+
+# ---------- 3.373.I: `halted`, the floor, interventions ----------
+
+def test_a_twist_the_vet_only_slowed_is_not_a_refused_second():
+    slowed = [{**_refusal(5 + i, driver="ros"), "halted": False} for i in range(30)]
+    stopped = [{**_refusal(50, driver="ros"), "halted": True}]
+    c = _card(robot=slowed + stopped)
+    assert c["measures"]["refused_s"] == 1
+    assert c["measures"]["refusals"] == [
+        {"reason": "safety_distance", "driver": "ros", "n": 31, "slowed": 30}]
+    # A record from before the flag counts every row, as it did.
+    old = _card(robot=[_refusal(5 + i, driver="ros") for i in range(30)])
+    assert old["measures"]["refused_s"] == 30
+    assert "slowed" not in old["measures"]["refusals"][0]
+
+
+def test_a_slowed_twist_does_not_hide_the_step_the_veto_stopped():
+    rows = [_step(0), _step(50, executed=False, detail="Blocked FORWARD: x")]
+    c = _card(trace=_trace(*rows), robot=[{**_refusal(50.1), "halted": False}])
+    assert c["measures"]["refused_s"] == 1
+
+
+def test_the_floor_is_the_runners_stuck_over_the_share_that_zeroes():
+    from control import walk_eval as we
+    assert we.REFUSED_FLOOR_S == we.STUCK_RUN / we.REFUSED_SHARE_ZERO == 20.0
+
+
+@pytest.mark.parametrize("end,refused,want", [
+    (3.7, 1, 0.8), (3.7, 3, 0.4),           # one refusal costs a short mission a fifth
+    (6.0, 5, 0.0),                          # five is stuck, however short
+    (20.0, 1, 0.8), (100.0, 1, 0.96)])      # from 20 s on, D's formula
+def test_a_short_mission_shares_its_refusals_over_the_floor(end, refused, want):
+    c = _card(trace=_trace(_step(0), end=end), robot=[_refusal(i + 0.1) for i in range(refused)])
+    assert c["measures"]["refused_s"] == refused
+    assert c["components"]["refusals"] == pytest.approx(want)
+
+
+def test_interventions_are_reported_and_never_scored():
+    counts = {"tilt_clear": 0, "dpad": 2, "stop": 0, "cancel": 1}
+    plain = _card(_meta(elapsed_s=1800.0))
+    c = _card(_meta(elapsed_s=1800.0, interventions=counts, via="brain_stop"))
+    assert c["measures"]["interventions"] == counts and c["via"] == "brain_stop"
+    assert c["measures"]["interventions_per_hour"] == 6.0
+    assert "interventions" not in c["not_measured"]
+    assert c["score"] == plain["score"] and c["components"] == plain["components"]
+    # The rate is over the mission's own time: a hold's seconds leave it.
+    held = _card(_meta(elapsed_s=1800.0, paused_s=600.0, interventions=counts))
+    assert held["measures"]["interventions_per_hour"] == 9.0
+
+
+def test_a_count_nobody_kept_leaves_the_rate_unknown():
+    c = _card(_meta(elapsed_s=60.0, interventions={"tilt_clear": None, "dpad": 1,
+                                                   "stop": 0, "cancel": 0}))
+    assert c["measures"]["interventions"]["dpad"] == 1
+    assert c["measures"]["interventions_per_hour"] is None and "tilt_clears" in c["not_measured"]
+    none = {"tilt_clear": 0, "dpad": 0, "stop": 0, "cancel": 0}
+    assert _card(_meta(interventions=none))["measures"]["interventions_per_hour"] is None
+    assert _card(_meta(elapsed_s=0.0, interventions=none))["measures"]["interventions_per_hour"] is None
+
+
+def test_a_tilt_clear_row_is_no_refusal():
+    c = _card(robot=[{"wall": T0 + 5, "kind": "tilt_clear", "driver": "twin-dpad", "held_s": 2.0}])
+    assert c["measures"]["refusals"] == [] and c["measures"]["refused_s"] == 0
+
+
+def test_c5_again_with_the_floor_moves_only_the_sofa_find():
+    import json
+    import pathlib
+    mod, before, _ = _c5()
+    after = json.loads((pathlib.Path(mod.__file__).with_name("c5-i.json")).read_text())
+    assert after["c5"] == mod.verdict(after["cards"])
+    assert after["c5"]["met"] and after["c5"]["smallest_gap"] == 36
+    assert after["c5"]["behavior_alone"]["in_order"] == 85              # of 88; D had 84
+    assert after["c5"]["behavior_without_sighting"]["in_order"] == 81   # D had 79
+    was = {c["record"]: c for c in before["cards"]}
+    moved = [c for c in after["cards"] if (c["score"], c["components"]) !=
+             (was[c["record"]]["score"], was[c["record"]]["components"])]
+    assert [(c["record"].split("Z-")[1], was[c["record"]]["score"], c["score"])
+            for c in moved] == [("sofa", 83, 97)]
+    assert moved[0]["measures"]["seconds"] < 20 and moved[0]["components"]["refusals"] == 0.8
+
+
+def test_c5_with_an_unscored_sighted_mission_has_a_verdict():
+    import copy
+    mod, stored, _ = _c5()
+    cards = copy.deepcopy(stored["cards"])
+    _, _, [sighted] = mod.groups(cards)
+    sighted["score"] = None
+    got = mod.verdict(cards)
+    assert got["met"] is True and got["met_with_sighted_in_the_lower_group"] is False

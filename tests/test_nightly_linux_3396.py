@@ -249,3 +249,47 @@ def test_the_boards_rows_do_not_depend_on_the_nightly(monkeypatch, capsys):
     plan_claims.main(["board"])
     out = capsys.readouterr()
     assert out.out == "no open steps\n" and out.err == "NIGHTLY: x FAIL\n"
+
+
+def _scope_stub(tmp_path, say=""):
+    """A stub `systemd-run` that records its arguments and the probe's file,
+    prints `say` as the suite would, and runs the command."""
+    seen = tmp_path / "scopes"
+    stub = tmp_path / "bin" / "systemd-run"
+    stub.write_text(f'#!/bin/sh\necho "$* probe=${{NIGHTLY_PROBE_LOG:-none}}" >> {seen}\n'
+                    + (f'echo "{say}"\n' if say else "")
+                    + 'while [ "$1" != "--" ]; do shift; done; shift; exec "$@"\n')
+    stub.chmod(0o755)
+    return seen
+
+
+def test_the_probe_is_loaded_only_from_a_commit_that_has_it(nightly, tmp_path):  # noqa: F811
+    """3.396.F: no `-p tools.nightly_probe` and no file named on a commit
+    without the probe; both, with the night's own file, on one with it."""
+    run, push, p = nightly
+    seen = _scope_stub(tmp_path)
+    r, latest, ran = run(PICAR_OWN_SCOPE="", NIGHTLY_TIMEOUT_S="50")
+    line = next(x for x in seen.read_text().splitlines() if "pytest tests/" in x)
+    assert " PASS " in latest.splitlines()[0] and "nightly_probe" not in line, line
+    assert line.endswith("probe=none"), line
+    main = p["main"]
+    shutil.copy(os.path.join(TOOLS, "nightly_probe.py"), main / "tools" / "nightly_probe.py")
+    _git(main, "add", "-A")
+    _git(main, "commit", "-q", "-m", "probe")
+    _git(main, "push", "-q", "origin", "dev")
+    seen.unlink()
+    r, latest, ran = run(PICAR_OWN_SCOPE="", NIGHTLY_TIMEOUT_S="50")
+    line = next(x for x in seen.read_text().splitlines() if "pytest tests/" in x)
+    day = time.strftime("%Y-%m-%d")
+    assert " PASS " in latest.splitlines()[0] and "-p tools.nightly_probe" in line, line
+    assert line.endswith(f"/nightly-{day}-probe.jsonl"), line
+    assert "probe off" not in latest, latest
+
+
+def test_a_probe_that_turned_itself_off_is_on_the_report_line(nightly, tmp_path):  # noqa: F811
+    run, push, p = nightly
+    _scope_stub(tmp_path, say="nightly probe: off: write failed (OSError: full) at test 3")
+    r, latest, ran = run(PICAR_OWN_SCOPE="", NIGHTLY_TIMEOUT_S="50")
+    first = latest.splitlines()[0]
+    assert " PASS " in first, latest
+    assert first.endswith("(probe off: write failed (OSError: full) at test 3)"), first

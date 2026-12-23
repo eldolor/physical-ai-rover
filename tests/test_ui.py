@@ -1460,8 +1460,15 @@ def test_a_safety_veto_still_flashes_vetoed(browser, twin_server):
     page.wait_for_function("() => window.__vetoed", timeout=2000)   # fails: no flash
     line = page.locator("#log .entry", has_text="SAFETY VETO")
     assert "alert" in (line.get_attribute("class") or "").split(), "a safety veto lost the veto colour"
-    # Round 5: and the flash ends by itself (the timer), back to OK.
-    sync_api.expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=1500)
+    # 3.399.C (criterion 5): no green OK while the last move was refused. The
+    # line stays VETOED past the old flash, and is OK once a move is carried out.
+    page.wait_for_timeout(1500)
+    sync_api.expect(page.locator("#tel-safety")).to_contain_text("VETOED")
+    page.unroute("**/action")
+    page.route("**/action", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=_json({"executed": True})))
+    page.click("#btn-forward")
+    sync_api.expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=3000)
     assert not errors, errors
     page.close()
 

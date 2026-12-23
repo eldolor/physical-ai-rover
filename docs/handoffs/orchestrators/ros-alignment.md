@@ -1,17 +1,21 @@
 ---
 scope: ros-alignment
 kind: cloud
-session: session_01JbXvZt3uK19GzkVedNpV1U (lineage 2 of 8; took over from session_01JbXvZrDxEiSWEPnCmP8ywk, 2026-12-22 ~09:45 UTC)
-handoff: HANDOFF-2026-12-22c-ros-alignment-orchestrator.md
+session: session_01JbXvZtjWnq29T6biN9t2Fa (lineage 3 of 8; took over from session_01JbXvZt3uK19GzkVedNpV1U, 2026-12-23 ~18:20 UTC)
+handoff: HANDOFF-2026-12-23-ros-alignment-orchestrator.md
 slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
 running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-22 13:45 (session_01JbXvZt3uK19GzkVedNpV1U)
+updated: 2026-12-23 18:20 (session_01JbXvZtjWnq29T6biN9t2Fa, took over; no cloud step free, slots 0)
 ---
 
 # ros-alignment
 
 ## Queue
+
+The user, 2026-12-23, by pop-up ("Approve all"): approved this plan as one batch. In order: (1) trace the 2 board rows with no owner line and add the line or hand them to their scope; (2) drop 3.308.C (it runs only if A2 fails with B, and A2 was met with B), after a fresh reviewer agrees; (3) queue 3.248.D for the desktop after 3.260.J, 3.228.C and 3.360.A; (4) check the desktop's answers on those three and do the bookkeeping; (5) 3.401.B and a re-run of 3.397's criterion 3 on the board wait on 3.236's braking data; (6) the Rover steps wait on the replacement Rover, 3.315.A stays parked on 3.222, 3.307.C stays held; (7) hand over to a fresh orchestrator before the next cloud worker starts; (8) a daily report, one wake a day, branch deletes queued for the desktop. No spending.
+
+Done or settled, 2026-12-23 (the orchestrator, under the user's approval): (1) no row lacks an owner on a fresh `origin/dev` (`15eb493e`); the count came from a stale local ref while a newer section's claim (3.408.B, owner twin-ux) was live. (2) 3.308.C is NOT dropped: the fresh reviewer disagreed. A2 was met with B (p90 1.78 s on the Jetson in sim mode, bar 2.0 s), but C has a second trigger, "or B costs accuracy in E", and E waits on the Rover; F's rule also names C's pace. C stays open until E reads. (3) 3.248.D queued for the desktop in `DESKTOP-QUEUE.md`, after 3.360.A.
 
 The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 

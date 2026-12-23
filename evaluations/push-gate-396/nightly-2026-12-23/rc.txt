@@ -1,0 +1,12 @@
+alone 1 rc=0
+alone 2 rc=0
+alone 3 rc=0
+alone 4 rc=0
+alone 5 rc=0
+alone 6 rc=0
+alone 7 rc=0
+alone 8 rc=0
+alone 9 rc=0
+alone 10 rc=0
+module rc=0
+DONE

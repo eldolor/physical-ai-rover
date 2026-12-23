@@ -117,7 +117,7 @@ from control.brain_config import load_allowed_origins, load_brain_config
 from control.inventory_store import _slug, inventory_store_from_config
 from control import inventory_store as inventory_store_mod
 from control import mission_policies
-from control.mission_runner import MAX_REQUEST_CHARS, MissionRunner
+from control.mission_runner import CANCEL_REASONS, MAX_REQUEST_CHARS, MissionRunner
 from control.reconfirm import CloudWatch, Reconfirmer, health_probe
 from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     FRAME_SUFFIX,
@@ -665,6 +665,9 @@ def _record_meta(req, runner, config: dict, robot) -> dict:
             "mission_id": current_mission_id(), "report_id": getattr(runner, "report_id", None),
             "job": req.job, "target_object": req.target_object,
             "target_room": req.target_room, "request": req.request,
+            # 3.373.L: this mission's own, for a replay (not the config's).
+            "room_hint": getattr(runner, "room_hint", None),
+            "explore_ask": getattr(getattr(runner, "agent", None), "ask", None) is not None,
             "policy": req.policy, "model_id": req.model_id,
             "frame_vote": req.frame_vote, "fault": req.fault,
             "time_limit_s": getattr(runner, "mission_time_limit_s", None),
@@ -2123,10 +2126,18 @@ def create_app(
         return {"started": True, "status": {**runner.status(), "cloud": cloud_status()}}
 
     @app.post(prefix + "/mission/stop", dependencies=[Depends(require_secret)])
-    async def stop_mission():
+    async def stop_mission(reason: Optional[str] = None):
         """Always available. Stops the loop AND the car -- stopping the
-        thinking is not stopping the robot."""
+        thinking is not stopping the robot.
+
+        3.373.I: `?reason=` says why (`CANCEL_REASONS`), for the mission's
+        record. In the query, not a body, so nothing about it can refuse a
+        Stop: a word not on the list is dropped."""
         runner = state["runner"]
+        why = " ".join((reason or "").lower().split()) or None
+        if why is not None and why not in CANCEL_REASONS:
+            logger.warning("a cancel's reason is not one of %s: %.40r", CANCEL_REASONS, why)
+            why = None
         task = state["task"]
         if state["building"] is not None:
             state["building"]["stopped"] = True    # 3.76 C2: a mission being set up never starts
@@ -2145,6 +2156,8 @@ def create_app(
             # even if the in-flight tick ended the mission first.
             if runner is not None:
                 runner.operator_stopped = True
+                if why is not None:
+                    runner.cancel_reason = why      # before the end that reads it
         # Decided BEFORE the first await, and the slot claimed: a second
         # Stop sees it taken, and a Start meanwhile (which bumps the
         # generation and empties the slot) is noticed below.

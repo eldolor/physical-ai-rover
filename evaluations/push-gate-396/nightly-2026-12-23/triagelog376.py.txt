@@ -1,0 +1,20 @@
+"""pytest plugin: logs N1.1's overshoot, end and wall time to TRIAGE_LOG (jsonl). Read-only on the tests."""
+import json, os, time
+LOG = os.environ["TRIAGE_LOG"]
+def _w(rec):
+    with open(LOG, "a") as f: f.write(json.dumps(rec) + "\n")
+def pytest_collection_modifyitems(session, config, items):
+    for m in {it.module for it in items}:
+        if m.__name__.endswith("test_review_376n1") and hasattr(m, "carry_out_verb"):
+            orig = m.carry_out_verb
+            def cv(body, plan, *a, _o=orig, **k):
+                t = time.monotonic(); out = _o(body, plan, *a, **k); took = time.monotonic() - t
+                if a and hasattr(body, "true_m") and plan.get("target") == 1.0:
+                    _w({"kind": "verb", "overshoot_cm": round(100 * (body.true_m() - 0.30), 3),
+                        "ended": out.get("ended") if isinstance(out, dict) else None,
+                        "done": out.get("done") if isinstance(out, dict) else None, "took_s": round(took, 4)})
+                return out
+            m.carry_out_verb = cv
+def pytest_runtest_setup(item): _w({"kind": "start", "id": item.nodeid, "t": time.time()})
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.outcome != "passed": _w({"kind": "result", "id": report.nodeid, "when": report.when, "outcome": report.outcome})
