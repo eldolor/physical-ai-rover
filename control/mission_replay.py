@@ -466,6 +466,8 @@ class ReplayNavigator:
     def __init__(self, stage: Stage):
         self.stage = stage
         self.own: Optional[tuple] = None
+        self.agent = None               # explore, once it is built
+        self._marks_before = 0
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
         step = self.stage.step
@@ -496,13 +498,24 @@ class ReplayNavigator:
     def set_hazards(self, spots: list, map_id=None) -> dict:
         """3.373.L: the mission's answer to this post. Explore writes a
         refusal, once; without one on this row the post was taken, or had
-        been refused before. A record with no reads keeps 3.373.F's answer."""
+        been refused before. A tick can post twice: a felt mark writes `felt`
+        and then posts, so the marks before the refusal say which post it was.
+        A record with no reads keeps 3.373.F's answer."""
         if self.stage.step.inputs.reads is None:
             return {"accepted": False, "reason": "unsupported"}
+        marks = 0
         for e in self.stage.record.events[self.stage.i]:
-            if e["event"] == "hazard_nav_refused":
+            marks += e["event"] == "felt"
+            if e["event"] == "hazard_nav_refused" and marks == self._marks() - self._marks_before:
                 return {"accepted": False, "reason": e.get("reason")}
         return {"accepted": True}
+
+    def _marks(self) -> int:
+        return getattr(self.agent, "felt_events", 0)
+
+    def begin(self) -> None:
+        """A tick starts: its felt marks are counted from here."""
+        self._marks_before = self._marks()
 
 
 class ReplayReads(TickReads):
@@ -834,7 +847,7 @@ class Replay:
             vision_fn = lambda frame: {**self.stage.step.inputs.scene}  # noqa: E731
         robot = ReplayBody(self.stage)
         self.stage.step_m = robot.describe().verbs.step_m
-        navigator = ReplayNavigator(self.stage)
+        navigator = self.navigator = ReplayNavigator(self.stage)
         hint = {"room_hint": meta["room_hint"]} if meta.get("room_hint") else {}
         self.runner = MissionRunner(
             robot, target_object=meta.get("target_object"), target_room=meta.get("target_room"),
@@ -848,7 +861,7 @@ class Replay:
                 "max_vision_failures", "stuck_after", "explore_goal_policy", "explore_hazards",
                 "explore_drops", "explore_felt", "explore_held", "explore_climb",
                 "explore_held_keep", "room_label_mode", "room_label_doors") if k in config})
-        self.agent = self.runner.agent
+        self.agent = navigator.agent = self.runner.agent
         self.safety = ReplaySafety(self.stage)
         self.safety.fit(self.agent.safety)
         self.reads = None
@@ -908,6 +921,7 @@ class Replay:
     def _one(self, i: int) -> tuple:
         self.stage.enter(i)
         self.safety.verb = None
+        self.navigator.begin()
         if self.reads is not None:
             self.reads.begin()
         if self.stage.step.inputs.scene_dropped:

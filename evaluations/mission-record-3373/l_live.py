@@ -40,6 +40,7 @@ def score(d: Path) -> dict:
     maps = sum(p.stat().st_size for p in (d / "sensors").glob("read-*.json"))
     span = meta.get("elapsed_s") or 0
     trace = (d / "trace.jsonl").read_text().splitlines()
+    wrote = [r["event"]["event"] for r in map(json.loads, trace) if r["kind"] == "explore"]
     first, last = json.loads(trace[0])["t"], json.loads(trace[-1])["t"]
     return {**{k: s[k] for k in ("steps", "reproduced", "not_held", "not_held_by_input",
                                  "held_but_different", "different_by_choice",
@@ -47,6 +48,7 @@ def score(d: Path) -> dict:
             "maps_read": meta.get("maps_read"), "maps_read_failed": meta.get("maps_read_failed"),
             "maps_read_skipped": meta.get("maps_read_skipped"),
             "write_errors": meta.get("write_errors"),
+            "events": {k: wrote.count(k) for k in ("felt", "hazard_nav_refused")},
             "bytes": size, "read_map_bytes": maps, "elapsed_s": span,
             "mb_per_min": round(size / 1e6 / ((last - first) / 60), 2)}
 

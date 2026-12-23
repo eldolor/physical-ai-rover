@@ -181,10 +181,8 @@ class ToldNav(HeldNav):
     """A robot server that takes explore's hazards as keepout discs."""
 
     takes = True
-    posts = 0
 
     def set_hazards(self, spots, map_id=None):
-        self.posts += 1
         return {"accepted": True} if self.takes else {"accepted": False, "reason": "unsupported"}
 
 
@@ -201,6 +199,25 @@ def test_a_hazard_post_is_answered_as_the_mission_s_was(tmp_path, monkeypatch, t
     assert ("hazard_nav_refused" in events) is not takes
     got = mr.replay_record(mr.load_record(d))
     assert [s for s in got["steps"] if not s["reproduced"]] == []
+
+
+@pytest.mark.parametrize("row, answers", [
+    (["felt", "hazard_nav_refused", "goal_ended"], [True, False, True]),    # the felt mark's post
+    (["hazard_nav_refused", "felt"], [False, True, True]),                  # the resend before it
+    (["felt", "felt", "hazard_nav_refused"], [True, True, False])])
+def test_two_posts_on_a_tick_and_only_the_refused_one_is_refused(tmp_path, row, answers):
+    """Review: a refusal anywhere on the row refused every post of the tick,
+    so its event read a pose out of turn and nothing was named."""
+    replay = _replayed(tmp_path, {})
+    replay.stage.record.events[0] = [{"event": e, "reason": "timed out"} for e in row]
+    nav = replay.navigator
+    replay.agent.felt_events = 7                # marks of earlier ticks count for nothing
+    nav.begin()
+    got = []
+    for _ in answers:
+        got.append(nav.set_hazards([])["accepted"])
+        replay.agent.felt_events += 1
+    assert got == answers
 
 
 @pytest.mark.parametrize("field", ["goal", "detections", "pose", "map", "grid", "odometry"])
@@ -559,6 +576,9 @@ def test_criterion_4_live_runs_are_pinned(run, met, steps, lacking):
         named.update(r["not_held_by_input"])
     assert dict(named) == lacking and sum(r["steps"] for r in runs) == steps
     assert sum(r["reproduced"] for r in runs) == steps - sum(lacking.values())
+    if run != "l-live-1":               # counted from the second scoring on
+        assert sum(r["events"]["felt"] for r in runs) == 2      # the case that failed the first
+        assert not any(r["events"]["hazard_nav_refused"] for r in runs)
     assert got["criterion_4_met"] is met is (sum(r["not_held"] for r in runs) == 0)
 
 
@@ -566,6 +586,7 @@ def test_criterion_5_the_tick_cost_failed_its_bar():
     """The rule, written first: the interval's upper end under 10%. It is not."""
     from tests.test_mission_record_3373 import _i_cost
     cost = json.loads((EVAL / "l-cost.json").read_text())
+    assert cost["revisions"] == {"base": "ba7aff8d6", "branch": "9b51b1df1"}
     assert len(cost["runs"]) == 48 and all(r["outcome"] == "found" for r in cost["runs"])
     got = _i_cost().paired(cost["runs"])
     assert got == cost["paired"] and got["rounds"] == 12

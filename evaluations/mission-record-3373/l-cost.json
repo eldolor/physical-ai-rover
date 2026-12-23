@@ -1,5 +1,9 @@
 {
  "source": "the desktop simulator, scaled_house, tiered, the live local stack",
+ "revisions": {
+  "base": "ba7aff8d6",
+  "branch": "9b51b1df1"
+ },
  "paired": {
   "rounds": 12,
   "branch_on_over_base_on_pct": {

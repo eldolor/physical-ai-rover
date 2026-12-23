@@ -54,6 +54,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
    "bytes": 1037572,
    "read_map_bytes": 24205,
    "elapsed_s": 86.5,
@@ -121,6 +125,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 1,
+    "hazard_nav_refused": 0
+   },
    "bytes": 2569901,
    "read_map_bytes": 95316,
    "elapsed_s": 188.5,
@@ -193,6 +201,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
    "bytes": 14542914,
    "read_map_bytes": 615755,
    "elapsed_s": 564.9,
@@ -255,6 +267,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 1,
+    "hazard_nav_refused": 0
+   },
    "bytes": 13973995,
    "read_map_bytes": 1021203,
    "elapsed_s": 556.8,
@@ -302,6 +318,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
    "bytes": 790070,
    "read_map_bytes": 0,
    "elapsed_s": 27.0,
@@ -349,6 +369,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
    "bytes": 924349,
    "read_map_bytes": 0,
    "elapsed_s": 32.1,
@@ -386,6 +410,10 @@
    "maps_read_failed": 0,
    "maps_read_skipped": 0,
    "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
    "bytes": 16505822,
    "read_map_bytes": 0,
    "elapsed_s": 600.2,
