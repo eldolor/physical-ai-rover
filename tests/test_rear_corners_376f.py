@@ -12,8 +12,12 @@ import csv
 import importlib.util
 import json
 import math
+import multiprocessing
+import os
 import sys
+from multiprocessing.pool import ThreadPool
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -324,7 +328,21 @@ def _fake_run(case):
     return {"seed": case[0], "wall_s": 0.0}
 
 
-def test_a_stopped_arm_keeps_its_rows_and_goes_on(again, tmp_path):
+@pytest.fixture
+def no_fork(again, monkeypatch):
+    """`run_arm`'s pool as threads. Forked from a pytest worker, which has
+    threads of its own, a child can wait forever for a lock one of them held
+    (3.376.G: a push gate hung for 2 h)."""
+    def fork():
+        raise AssertionError("a pytest worker was forked")
+    monkeypatch.setattr(os, "fork", fork)
+    monkeypatch.setattr(multiprocessing, "get_context",
+                        lambda method: SimpleNamespace(Pool=ThreadPool))
+    # The pool's initializer turns logging off, here for the whole worker.
+    monkeypatch.setattr(sys.modules["sweep"], "_quiet", lambda: None)
+
+
+def test_a_stopped_arm_keeps_its_rows_and_goes_on(again, no_fork, tmp_path):
     cases = [(i, None, "slip", str(tmp_path / "go")) for i in range(4)]
     with pytest.raises(RuntimeError):
         again.run_arm("slip", tmp_path, 1, cases, _fake_run)
