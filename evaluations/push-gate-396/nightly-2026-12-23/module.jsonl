@@ -1,0 +1,30 @@
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "t": 1798034096.0071547}
+{"kind": "verb", "overshoot_cm": -0.035, "ended": "clamped", "done": 0.2996428733866196, "took_s": 0.4995}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_feedback_lost_on_the_last_read_keeps_the_verbs_outcome", "t": 1798034096.5128167}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_feedback_lost_on_the_last_read_keeps_the_verbs_outcome", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_short_end_with_its_last_read_lost_is_no_feedback", "t": 1798034096.5639353}
+{"kind": "verb", "overshoot_cm": -30.0, "ended": "no_feedback", "done": 0.0, "took_s": 0.0}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_short_end_with_its_last_read_lost_is_no_feedback", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_the_tick_hang_drill_centres_the_camera_and_counts_ticks_once", "t": 1798034096.564805}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_the_tick_hang_drill_centres_the_camera_and_counts_ticks_once", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[vision_timeout_s-0]", "t": 1798034096.9961677}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[vision_timeout_s-0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[tick_timeout_s-0]", "t": 1798034096.9978924}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[tick_timeout_s-0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[request_timeout_s-0]", "t": 1798034096.9994056}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[request_timeout_s-0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[drill_vision_timeout_s-0]", "t": 1798034097.000897}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[drill_vision_timeout_s-0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[drill_tick_timeout_s-0]", "t": 1798034097.0023725}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[drill_tick_timeout_s-0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[arrival_confirm_timeout_s-.nan]", "t": 1798034097.0038676}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_deadline_of_zero_is_refused[arrival_confirm_timeout_s-.nan]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_tick_inside_its_deadline_is_not_a_loop_not_turning", "t": 1798034097.0053387}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_tick_inside_its_deadline_is_not_a_loop_not_turning", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_the_ros_world_uses_the_drives_bridge_url", "t": 1798034097.0077}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_the_ros_world_uses_the_drives_bridge_url", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_an_empty_track_scrub_is_unset", "t": 1798034097.0433712}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_an_empty_track_scrub_is_unset", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_review_376n1.py::test_a_completed_verb_with_its_last_read_lost_stays_complete", "t": 1798034097.0451999}
+{"kind": "result", "id": "tests/test_review_376n1.py::test_a_completed_verb_with_its_last_read_lost_stays_complete", "when": "call", "outcome": "passed"}
