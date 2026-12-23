@@ -6,12 +6,14 @@ handoff: HANDOFF-2026-12-22c-ros-alignment-orchestrator.md
 slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
 running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-22 13:45 (session_01JbXvZt3uK19GzkVedNpV1U)
+updated: 2026-12-23 16:50 (session_01JbXvZt3uK19GzkVedNpV1U, the user approved the plan)
 ---
 
 # ros-alignment
 
 ## Queue
+
+The user, 2026-12-23, by pop-up ("Approve all"): approved this plan as one batch. In order: (1) trace the 2 board rows with no owner line and add the line or hand them to their scope; (2) drop 3.308.C (it runs only if A2 fails with B, and A2 was met with B), after a fresh reviewer agrees; (3) queue 3.248.D for the desktop after 3.260.J, 3.228.C and 3.360.A; (4) check the desktop's answers on those three and do the bookkeeping; (5) 3.401.B and a re-run of 3.397's criterion 3 on the board wait on 3.236's braking data; (6) the Rover steps wait on the replacement Rover, 3.315.A stays parked on 3.222, 3.307.C stays held; (7) hand over to a fresh orchestrator before the next cloud worker starts; (8) a daily report, one wake a day, branch deletes queued for the desktop. No spending.
 
 The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 
