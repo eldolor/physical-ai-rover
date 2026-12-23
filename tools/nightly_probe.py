@@ -17,7 +17,12 @@ and any step of the wall clock against the monotonic one. At the window's
 end, levels whose change is read between lines: descriptors, the CPU it is
 on and that CPU's MHz, the load average; and, at most SLOW_EVERY_S old
 (fresh for a failed test), RSS, swap, the system's pswpin and the package
-temperature.
+temperature; and, at most FREEZE_EVERY_S old (fresh for a failed test),
+`gc.get_freeze_count()`, which walks the frozen set (9.9 ms at 1.1 million
+objects on the desktop).
+
+The file's first line is a header, read once: how the CPUs were set to
+scale (cpufreq and intel_pstate), read only.
 
 The file is buffered and never fsynced; nothing is read in a test's call
 phase except gc's own callback. It never changes gc's thresholds, never
@@ -25,7 +30,7 @@ freezes and never collects. A write that fails turns it off for the run; the
 terminal summary then says `nightly probe: off`, which the nightly puts on
 its report line. It never fails a test.
 
-    python tools/nightly_probe.py summarize <probe.jsonl>   the night's thirds
+    python tools/nightly_probe.py summarize <probe.jsonl>   the header and the night's thirds
 """
 
 from __future__ import annotations
@@ -43,6 +48,7 @@ import time
 
 ENV = "NIGHTLY_PROBE_LOG"
 OFF_LINE = "nightly probe: off"
+FREEZE_EVERY_S = 300.0             # gc.get_freeze_count(): about 42 reads a night
 SLOW_EVERY_S = 5.0                 # RSS, swap, the system's pswpin, the temperature
 
 
@@ -147,11 +153,10 @@ def _read(path) -> str | None:
         return None
 
 
-def _header() -> dict:
+def _header(base="/sys/devices/system/cpu") -> dict:
     """The night's first line, read once: how the CPUs were set to scale.
     Read only; the probe sets nothing (3.396.F, the governor header). Each
     cpufreq field is grouped by value with the CPUs that hold it."""
-    base = "/sys/devices/system/cpu"
     cpus = sorted((int(m.group(1)), d) for d in glob.glob(f"{base}/cpu[0-9]*/cpufreq")
                   if (m := re.search(r"/cpu(\d+)/cpufreq$", d)))
     cpufreq = {}
@@ -161,7 +166,7 @@ def _header() -> dict:
             groups.setdefault(_read(os.path.join(d, name)), []).append(n)
         cpufreq[name] = [{"value": v, "cpus": c} for v, c in groups.items()]
     pstate = {k: _read(f"{base}/intel_pstate/{k}") for k in PSTATE}
-    return {"kind": "header", "python": sys.version.split()[0], "cpus": len(cpus),
+    return {"kind": "header", "python": sys.version.split()[0], "cpufreq_cpus": len(cpus),
             "cpufreq": cpufreq, "intel_pstate": pstate,
             "gc_threshold": list(gc.get_threshold()), "freeze": gc.get_freeze_count()}
 
@@ -190,6 +195,7 @@ class Probe:
         self.pos, self.cur, self.outcome = 0, None, {}
         self.zone = _safe(_pkg_zone)              # never abort pytest's start
         self.slow, self.slow_at = {}, None
+        self.freeze, self.freeze_at = None, None
         self.flushed_at = time.monotonic()
         self.gc_t0 = None
         self.gc_n = [0, 0, 0]
@@ -232,9 +238,13 @@ class Probe:
             self.slow = {"rss_kb": st.get("VmRSS"), "swap_kb": st.get("VmSwap"),
                          "pswpin": _safe(_pswpin), "temp_c": _temp_c(self.zone)}
             self.slow_at = now
+        if fresh or self.freeze_at is None or now - self.freeze_at >= FREEZE_EVERY_S:
+            self.freeze, self.freeze_at = gc.get_freeze_count(), now
         cpu = _safe(_cpu)
         load = _safe(os.getloadavg)
-        return {**self.slow, "slow_age_s": round(now - self.slow_at, 4), "fds": _safe(_fds),
+        return {**self.slow, "slow_age_s": round(now - self.slow_at, 4),
+                "freeze": self.freeze, "freeze_age_s": round(now - self.freeze_at, 4),
+                "fds": _safe(_fds),
                 "cpu": cpu, "mhz": _mhz(cpu), "load": round(load[0], 2) if load else None}
 
     def _turn_off(self, why: str):
@@ -258,7 +268,11 @@ class Probe:
             head = _header()
         except Exception as e:                   # the per-test lines matter more
             head = {"kind": "header", "error": f"{e.__class__.__name__}: {e}"}
-        self.f.write(json.dumps(head, separators=(",", ":")) + "\n")
+        try:
+            self.f.write(json.dumps(head, separators=(",", ":")) + "\n")
+        except Exception as e:                   # never abort pytest's start
+            self._turn_off(f"write failed ({e.__class__.__name__}: {e})")
+            return
         gc.callbacks.append(self._gc)
 
     # ---- pytest hooks ----
@@ -308,7 +322,6 @@ class Probe:
             "clock_step_ms": round(d("clock") * 1000, 3),
             "gc": [n - m for n, m in zip(self.gc_n, c["gc"])],
             "gc_max_ms": round(self.gc_max, 3), "gc_ms": round(self.gc_ms, 3),
-            "freeze": gc.get_freeze_count(),
             **lv,
         }
         line["probe_ms"] = round((c.get("probe_s", 0.0) + time.perf_counter() - t) * 1000, 3)
@@ -393,7 +406,8 @@ def summarize(path: str) -> dict:
             "threads_end": (last.get("threads") or [None, None])[1],
             "fds_end": last.get("fds"),
             "freeze_end": last.get("freeze"),
-            "freeze_max": max((r.get("freeze") or 0 for r in part), default=None),
+            "freeze_max": max((r["freeze"] for r in part if r.get("freeze") is not None),
+                              default=None),
             "majflt": sum(r.get("majflt") or 0 for r in part),
         })
     f3, l3 = out["thirds"][0], out["thirds"][2]
@@ -401,7 +415,7 @@ def summarize(path: str) -> dict:
                             if f3["tests"] >= MIN_THIRD and l3["tests"] >= MIN_THIRD
                             and f3["gc_longest_p99_ms"] else None)
     out["failed"] = [{k: r.get(k) for k in ("pos", "id", "dur", "mhz", "cpu", "gc", "gc_max_ms",
-                                              "gc_ms", "freeze", "majflt", "clock_step_ms",
+                                              "gc_ms", "freeze", "freeze_age_s", "majflt", "clock_step_ms",
                                               "threads", "fds", "temp_c", "load")}
                      for r in rows if r.get("outcome") == "failed"]
     out["probe_ms_p99"] = _p([r.get("probe_ms", 0) for r in rows], 0.99)

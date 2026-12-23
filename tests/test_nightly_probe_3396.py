@@ -101,7 +101,7 @@ def test_one_line_per_test_in_run_order_with_its_outcome(tmp_path):
         for k in ("start", "window_s", "dur", "majflt", "utime_s", "stime_s", "vcs", "ncs",
                   "threads", "clock_step_ms", "gc", "gc_max_ms", "gc_ms", "rss_kb", "swap_kb",
                   "pswpin", "temp_c", "slow_age_s", "fds", "cpu", "mhz", "load", "probe_ms",
-                  "freeze"):
+                  "freeze", "freeze_age_s"):
             assert k in x, (k, x)
     assert "call" in by["test_pass"]["dur"] and "teardown" in by["test_pass"]["dur"]
     assert by["test_fail"]["slow_age_s"] == 0                  # a failed test reads its levels fresh
@@ -212,7 +212,7 @@ def test_the_first_line_is_the_header_with_the_governor(tmp_path):
     assert _header_of(tmp_path) == [first]
     gov = first["cpufreq"]["scaling_governor"]
     if os.path.isdir("/sys/devices/system/cpu/cpu0/cpufreq"):
-        assert first["cpus"] >= 1 and gov and gov[0]["value"] and gov[0]["cpus"], first
+        assert first["cpufreq_cpus"] >= 1 and gov and gov[0]["value"] and gov[0]["cpus"], first
     for k in ("energy_performance_preference", "scaling_driver", "scaling_min_freq",
               "scaling_max_freq"):
         assert k in first["cpufreq"], k
@@ -233,14 +233,68 @@ def test_a_header_that_cannot_be_read_still_leaves_every_test_line(tmp_path):
     assert "PermissionError" in head["error"], head
 
 
-def test_freeze_is_read_at_each_windows_end(tmp_path):
-    body = ("import gc\n"
-            "def test_freeze():\n    gc.freeze()\n"
-            "def test_frozen():\n    pass\n"
-            "def test_unfreeze():\n    gc.unfreeze()\n")
-    r, lines = _run(tmp_path, body)
-    assert r.returncode == 0, r.stdout
+FREEZE_BODY = ("import gc\n"
+               "def test_freeze():\n    gc.freeze()\n"
+               "def test_frozen():\n    pass\n"
+               "def test_unfreeze():\n    gc.unfreeze()\n"
+               "def test_fail():\n    assert False\n")
+
+
+def test_freeze_is_read_every_freeze_every_s_and_fresh_for_a_failed_test(tmp_path):
+    r, lines = _run(tmp_path, FREEZE_BODY)
     f = [x["freeze"] for x in lines]
-    assert f[0] > 0 and f[1] > 0 and f[2] == 0, f       # refcount frees may shrink it
+    age = [x["freeze_age_s"] for x in lines]
+    assert f[0] > 0 and age[0] == 0, lines[0]             # the first window reads it
+    assert f[1] == f[0] == f[2] and age[1] > 0 and age[2] > age[1], (f, age)   # then it holds
+    assert f[3] == 0 and age[3] == 0, lines[3]            # a failed test reads it fresh
+    s = nightly_probe.summarize(str(tmp_path / "probe.jsonl"))
+    assert s["failed"][0]["freeze"] == 0 and s["failed"][0]["freeze_age_s"] == 0
+
+
+def test_freeze_is_read_at_the_windows_end_when_due(tmp_path):
+    conftest = "import tools.nightly_probe as n\nn.FREEZE_EVERY_S = 0.0\n"
+    r, lines = _run(tmp_path, FREEZE_BODY, files={"conftest.py": conftest})
+    f = [x["freeze"] for x in lines]
+    assert f[0] > 0 and f[1] > 0 and f[2] == 0, f        # refcount frees may shrink it
     s = nightly_probe.summarize(str(tmp_path / "probe.jsonl"))
     assert s["thirds"][0]["freeze_max"] == f[0] and s["thirds"][2]["freeze_end"] == 0
+
+
+def test_a_night_written_before_freeze_has_no_freeze_in_its_summary(tmp_path):
+    p = tmp_path / "old.jsonl"
+    p.write_text("".join(json.dumps({"pos": i + 1, "id": f"t::{i}", "outcome": "passed"}) + "\n"
+                         for i in range(3)))
+    s = nightly_probe.summarize(str(p))
+    assert s["header"] is None
+    assert all(t["freeze_max"] is None and t["freeze_end"] is None for t in s["thirds"])
+
+
+def test_the_header_groups_each_cpu_under_the_value_it_holds(tmp_path):
+    base = tmp_path / "cpu"
+    vals = {0: ("powersave", "balance_performance"), 1: ("powersave", "power"),
+            2: ("performance", "performance"), 10: ("powersave", "power")}
+    for n, (gov, epp) in vals.items():
+        d = base / f"cpu{n}" / "cpufreq"
+        d.mkdir(parents=True)
+        (d / "scaling_governor").write_text(gov + "\n")
+        (d / "energy_performance_preference").write_text(epp + "\n")
+        (d / "scaling_driver").write_text("intel_pstate\n")
+        (d / "scaling_max_freq").write_text(f"{4300000 if n != 10 else 3000000}\n")
+    (base / "cpu3").mkdir()                                  # no cpufreq: not counted
+    (base / "intel_pstate").mkdir()
+    (base / "intel_pstate" / "status").write_text("active\n")
+    (base / "intel_pstate" / "no_turbo").write_text("0\n")
+    h = nightly_probe._header(str(base))
+    c = h["cpufreq"]
+    assert h["cpufreq_cpus"] == 4
+    assert c["scaling_governor"] == [{"value": "powersave", "cpus": [0, 1, 10]},
+                                     {"value": "performance", "cpus": [2]}]
+    assert c["energy_performance_preference"] == [
+        {"value": "balance_performance", "cpus": [0]}, {"value": "power", "cpus": [1, 10]},
+        {"value": "performance", "cpus": [2]}]
+    assert c["scaling_driver"] == [{"value": "intel_pstate", "cpus": [0, 1, 2, 10]}]
+    assert c["scaling_min_freq"] == [{"value": None, "cpus": [0, 1, 2, 10]}]
+    assert c["scaling_max_freq"] == [{"value": "4300000", "cpus": [0, 1, 2]},
+                                     {"value": "3000000", "cpus": [10]}]
+    assert h["intel_pstate"] == {"status": "active", "no_turbo": "0", "min_perf_pct": None,
+                                 "max_perf_pct": None}
