@@ -639,3 +639,214 @@ def score_walk(metrics: dict, judge: dict | None, collisions: dict | None = None
             "collisions": hits,
         },
     }
+
+
+# ---------- 3.373.D: the mission and survey card ----------
+#
+# A recorded mission (3.373.B, `control/stream_recorder.py` MissionRecorder)
+# says how it ended and what stopped it, so its card reads those instead of
+# the walk's action pattern. The formula and its reasons were written down
+# before a mission was scored: 3.373-mission-recording.md, 3.373.D. Pure, as
+# the walk card is: the caller parses the files. No model judge (step E).
+
+# The runner's outcome names, literal because this module runs in the walks
+# Lambda, which has no mission runner. tests/test_walk_eval.py pins the two.
+CANCELLED = "cancelled"
+OUT_OF_BUDGET = "out_of_budget"
+FIND_COMPLETION = {"found": 1.0, "room_reached": 1.0, "arrived_unconfirmed": 0.5,
+                   "exhausted": 0.25, OUT_OF_BUDGET: 0.0, "blocked": 0.0, "failed": 0.0}
+SURVEY_COMPLETION = {"exhausted": 1.0, "blocked": 0.0, "failed": 0.0}
+# A cancel blames the robot only when the person said so. Any other reason,
+# or none, leaves how the mission would have ended unknown.
+CANCEL_BLAMES_ROBOT = ("stuck", "unsafe", "wrong place")
+
+COMPLETION_WEIGHT = 0.45        # the walk card's split with no judge
+BEHAVIOR_WEIGHTS = {"stuck": 0.30, "refusals": 0.25, "sighting": 0.25, "contacts": 0.20}
+
+# Refusals that say the robot could not make a move. `preempted` is explore
+# and nav2 handing the wheels over at each goal; a stop or a battery refusal
+# is somebody ending the mission. Those are reported and never scored.
+SCORED_REFUSALS = ("safety_distance", "tilt", "no_feedback", "ros_unavailable")
+REFUSED_SHARE_ZERO = 0.25       # of the mission's seconds
+STUCK_RUN = 5                   # refused steps in a row: the runner's stuck_after
+STUCK_EPISODES_ZERO = 5
+STUCK_MERGE_S = 2.0             # an escape and the veto_stall that caused it
+STILL_FREE_S = 30.0             # a look round
+STILL_ZERO_S = 120.0
+CONTACTS_ZERO = 2
+LOST_SHARE_CUT = 0.01           # of the steps: past this the record is cut
+
+
+def is_mission(meta: dict | None) -> bool:
+    """A record MissionRecorder wrote, not a phone walk."""
+    return (meta or {}).get("source") == "mission"
+
+
+def _falling(value: float, free: float, zero: float) -> float:
+    """1 up to `free`, 0 from `zero`, straight between."""
+    return 1.0 - min(1.0, max(0.0, (value - free) / (zero - free)))
+
+
+def _policy_explores(meta: dict) -> bool:
+    return (meta.get("policy") == "explore"
+            or (meta.get("policy") == "tiered"
+                and (meta.get("brain_config") or {}).get("tier_search") == "explore"))
+
+
+def _veto_stopped(step: dict) -> bool:
+    """A move the safety layer refused, the robot server's copy or the
+    brain's own (which the robot server, and so robot.jsonl, never sees)."""
+    return step.get("executed") is False and str(step.get("detail")).startswith("Blocked ")
+
+
+def _mission_completion(meta: dict, survey: dict) -> float | None:
+    outcome = meta.get("outcome")
+    if outcome == CANCELLED:
+        return 0.0 if meta.get("cancel_reason") in CANCEL_BLAMES_ROBOT else None
+    if meta.get("kind") != "survey":
+        return FIND_COMPLETION.get(outcome)
+    if outcome == OUT_OF_BUDGET:
+        return survey["coverage"]
+    return SURVEY_COMPLETION.get(outcome)
+
+
+def _first_sighting(steps: list, events: list, t0: float, explores: bool) -> tuple:
+    """(seconds in, source, measured). The first step whose perception passed
+    the gate; explore's steps carry no perception, so for it the first goal
+    it set on the target."""
+    seen = [(s["t"] - t0, "perception") for s in steps
+            if (s.get("perception") or {}).get("status") == "detected"]
+    if explores:
+        seen += [(t - t0, "approach_goal") for t, e in events
+                 if e.get("event") in ("goal_sent", "goal_refused") and e.get("kind") == "approach"]
+    if seen:
+        at, source = min(seen)
+        return round(max(0.0, at), 1), source, True
+    return None, None, explores or any(s.get("perception") for s in steps)
+
+
+def _stuck_episodes(steps: list, events: list) -> int:
+    at = [t for t, e in events if e.get("event") in ("escape", "veto_stall")]
+    run = 0
+    for s in steps:
+        run = run + 1 if _veto_stopped(s) else 0
+        if run == STUCK_RUN:
+            at.append(s["t"])
+    at.sort()
+    return sum(1 for i, t in enumerate(at) if i == 0 or t - at[i - 1] > STUCK_MERGE_S)
+
+
+def _longest_still_s(steps: list, t0: float, t1: float) -> float:
+    moved = [s["t"] for s in steps if s.get("executed") and s.get("action") in ("FORWARD", "REVERSE")]
+    marks = [t0, *moved, t1]
+    return round(max(b - a for a, b in zip(marks, marks[1:])), 1)
+
+
+def score_mission(meta: dict, trace: list, robot: list | None,
+                  report: dict | None = None, debrief: dict | None = None) -> dict:
+    """The card of one recorded mission or survey.
+
+    `meta`, `trace` and `robot` are meta.json, trace.jsonl and robot.jsonl
+    parsed. The robot server makes robot.jsonl at the first refusal, so the
+    caller passes [] when the file is missing but sensors/scan.jsonl shows
+    that server was writing, and None when neither exists (not measured).
+    `report` and `debrief` are what-i-saw's report.json and debrief.json.
+
+    A part the record does not hold is None and named in `not_measured`; the
+    other parts fill its weight. `score` is None, with `not_scored` saying
+    why, for a record that is not whole or whose completion is unknown.
+    """
+    steps = [r for r in trace if r.get("kind") == "step"]
+    events = [(r["t"], r["event"]) for r in trace
+              if r.get("kind") == "explore" and isinstance(r.get("event"), dict)]
+    ended = any(r.get("kind") == "end" for r in trace) and not meta.get("unfinished")
+    t0 = trace[0]["t"] if trace else 0.0
+    t1 = trace[-1]["t"] if trace else 0.0
+    seconds = t1 - t0
+    explores = _policy_explores(meta)
+    is_survey = meta.get("kind") == "survey"
+    parts = dict.fromkeys(BEHAVIOR_WEIGHTS)
+    not_measured = ["interventions"]        # no recorder counts them yet
+
+    counts: dict = {}
+    for r in robot or []:
+        key = (str(r.get("reason")), str(r.get("driver")))
+        counts[key] = counts.get(key, 0) + 1
+    refused_s = None
+    if robot is not None and seconds > 0:
+        at = [r["wall"] for r in robot if r.get("reason") in SCORED_REFUSALS]
+        at += [s["t"] for s in steps if _veto_stopped(s)]
+        refused_s = len({int(t - t0) for t in at})
+        parts["refusals"] = _falling(refused_s / seconds, 0.0, REFUSED_SHARE_ZERO)
+
+    episodes = still_s = None
+    if steps:
+        episodes = _stuck_episodes(steps, events)
+        parts["stuck"] = _falling(episodes, 0, STUCK_EPISODES_ZERO)
+        if not explores:      # nav2 moves between explore's steps, unseen by the rows
+            still_s = _longest_still_s(steps, t0, t1)
+            parts["stuck"] = min(parts["stuck"], _falling(still_s, STILL_FREE_S, STILL_ZERO_S))
+
+    contacts = None
+    if explores and (meta.get("brain_config") or {}).get("explore_felt") == "on":
+        contacts = sum(1 for _, e in events if e.get("event") == "felt")
+        parts["contacts"] = _falling(contacts, 0, CONTACTS_ZERO)
+
+    sighted_s = source = None
+    wants_sighting = not is_survey and bool(meta.get("target_object"))
+    if wants_sighting:
+        sighted_s, source, measured = _first_sighting(steps, events, t0, explores)
+        limit = meta.get("time_limit_s")
+        if sighted_s is not None and limit:
+            parts["sighting"] = _falling(sighted_s, 0.0, limit)
+        elif sighted_s is None and measured and ended:
+            parts["sighting"] = 0.0         # it ended without seeing the target
+
+    survey = None
+    if is_survey:
+        coverage = ((debrief or {}).get("headline") or {}).get("coverage")
+        rooms = (report or {}).get("rooms_entered")
+        survey = {"coverage": coverage, "rooms_labeled": None if rooms is None else len(rooms)}
+        not_measured += [k for k, v in survey.items() if v is None]
+
+    not_measured += [k for k, v in parts.items()
+                     if v is None and (k != "sighting" or wants_sighting)]
+    weight = sum(BEHAVIOR_WEIGHTS[k] for k, v in parts.items() if v is not None)
+    behavior = (sum(BEHAVIOR_WEIGHTS[k] * v for k, v in parts.items() if v is not None) / weight
+                if weight else None)
+    completion = _mission_completion(meta, survey)
+
+    lost = sum(meta.get(k) or 0 for k in ("rows_dropped", "steps_unrecorded",
+                                          "trace_rows_failed", "write_errors"))
+    if meta.get("start_failed"):
+        why = "start-failed"
+    elif not ended:
+        why = "unfinished"
+    elif meta.get("recording_stopped") or lost > LOST_SHARE_CUT * (meta.get("steps") or 0):
+        why = "cut"
+    elif completion is None:
+        why = "completion-not-measured"
+    elif behavior is None:
+        why = "behavior-not-measured"
+    else:
+        why = None
+    score = None if why else int(round(
+        100 * (COMPLETION_WEIGHT * completion + (1 - COMPLETION_WEIGHT) * behavior)))
+    return {
+        "kind": meta.get("kind"), "policy": meta.get("policy"), "outcome": meta.get("outcome"),
+        "end_reason": meta.get("end_reason"), "cancelled_by": meta.get("cancelled_by"),
+        "cancel_reason": meta.get("cancel_reason"),
+        "score": score, "not_scored": why, "basis": "no-judge",
+        "verdict": None if score is None else
+        "good" if score >= 70 else ("mixed" if score >= 45 else "poor"),
+        "components": {"completion": completion, "behavior": behavior, **parts},
+        "measures": {
+            "seconds": round(seconds, 1), "refused_s": refused_s,
+            "refusals": None if robot is None else [
+                {"reason": k[0], "driver": k[1], "n": n} for k, n in sorted(counts.items())],
+            "stuck_episodes": episodes, "longest_still_s": still_s, "contacts": contacts,
+            "first_sighting_s": sighted_s, "sighting_source": source,
+            "interventions": None},
+        "survey": survey,
+        "not_measured": sorted(not_measured),
+    }
