@@ -328,6 +328,13 @@ def cut_by_time(result) -> bool:
             and VERB_MAX_TAG in str(result.get("reason") or ""))
 
 
+def only_lined_up(result, least_m: float) -> bool:
+    """3.410: a REVERSE whose time ran out having backed out under `least_m`
+    spent it lining up, and left the body turned that way: worth asking for
+    once more. False when the answer does not say how far it backed out."""
+    return cut_by_time(result) and abs(result.get("backed_m", math.inf)) < least_m
+
+
 _VERB_STALL_M = 0.001          # progress that resets the window: 1 mm ...
 _VERB_STALL_DEG = 0.125        # ... or 0.125 degrees (ros_drive's tolerance / 4)
 _VERB_DONE_M = 1e-7

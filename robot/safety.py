@@ -2058,6 +2058,10 @@ class SafetyController:
                    "reason": "stop() was called during the REVERSE's line-up turn",
                    "line_up_turned_deg": turned}
             return f"line-up {verb} {angle} deg cut short", out
+        if cut_by_time(result):             # 3.410: the caller ends the request here
+            logger.info("REVERSE line-up cut by time: %s %s of %d deg", verb,
+                        result.get("turned_deg", "part"), angle)
+            return f"turned {verb} part of {angle} deg", None
         logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
         return f"lined up {verb} {angle} deg", None
 
@@ -2548,6 +2552,9 @@ class SafetyController:
                 logger.info("REVERSE leg %d refused; the escape keeps the %.1f cm backed out (%s)",
                             ran + 1, (s0 - s) * 100.0, e)
                 break
+            if cut_by_time(nxt) and nxt.get("moved_m") == 0.0:
+                timed_out = True            # its line-up took the time: the last leg's answer stands
+                break
             ran += 1
             result = nxt
             logger.info("REVERSE leg %d: %.1f cm left of %.1f cm asked, at the bar %g cm",
@@ -2617,6 +2624,8 @@ class SafetyController:
                     if attempt == 0 and (distance is None or distance >= need + leg_trigger_cm
                                          or not _rear_unseen_shortfall(source)):
                         break           # the fresh scan gave it room: no turn
+                    if self._request_spare_s() < LEG_OVERHEAD_S:
+                        return self._out_of_time(action, "before a line-up turn")
                     done, cut = self._line_up_for_reverse(
                         need, corrective=attempt > 0 and distance is not None and distance >= need,
                         gains=gains)
@@ -2637,11 +2646,8 @@ class SafetyController:
                         logger.warning(msg)
                         raise SafetyViolation(msg)
                     if self._request_spare_s() < LEG_OVERHEAD_S:
-                        # 3.410: the turn took the request's time. Nothing
-                        # more moves; the next request starts lined up.
-                        logger.info("%s: %s; out of time before the back-out", action, "; ".join(notes))
-                        return {"action": "reverse", "moved_m": 0.0, "stopped_short": "timeout",
-                                "reason": VERB_MAX_REASON}
+                        # 3.410: the next request goes on from this heading.
+                        return self._out_of_time(action, "; ".join(notes))
                     distance, source = self.reverse_clearance()
                     if (distance is None or distance >= need + LINE_UP_GAIN_CM
                             or not _rear_unseen_shortfall(source)):
@@ -2685,12 +2691,21 @@ class SafetyController:
                               * min(1.0, leg_target_m / asked))
         # 3.410: a verb that began with part of its request's time gone and was
         # cut by the rest had no fair chance to move: executed, never a refusal.
-        late = self._request_spare_s() < LEGS_MAX_S - LATE_START_S
+        # A REVERSE's only: explore reads a turn's answer as a turn made.
+        late = action in REVERSE_ACTIONS and self._request_spare_s() < LEGS_MAX_S - LATE_START_S
         result = self._dispatch(action, **kwargs)
         if (action in _VERBS and getattr(self.robot, "drives_by_velocity", False)
                 and not (late and cut_by_time(result))):
             self._refuse_if_nothing_achieved(action, result)
         return result
+
+    @staticmethod
+    def _out_of_time(action: str, at: str) -> dict:
+        """3.410: a REVERSE its request's time ran out on before a back-out:
+        an executed move of nothing, nothing moving, never a refusal."""
+        logger.info("%s out of time before its back-out (%s)", action, at)
+        return {"action": "reverse", "moved_m": 0.0, "stopped_short": "timeout",
+                "reason": VERB_MAX_REASON}
 
     def _refuse_if_nothing_achieved(self, action: str, result: dict) -> None:
         """The ROS path's half of 3.22's decision 1 (3.24, G2): a verb the

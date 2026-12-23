@@ -244,7 +244,6 @@ def test_the_trip_counts_any_other_back_out(answer):
 
 def _escaping(results):
     agent, asked = _agent(results)
-    agent._reverse_again = True
     agent._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
     return agent, asked
 
@@ -256,6 +255,63 @@ def test_explore_asks_again_once():
     agent._do_pending()
     assert [a for a, _ in asked] == ["REVERSE", "REVERSE"]
     assert agent._pending == [("CREEP",), ("OPEN",)]
+
+
+def test_explore_asks_again_before_a_face():
+    """Review: a FACE after a REVERSE that only turned was tried from the
+    same place, and its refusal charged the sighting."""
+    agent, asked = _agent([dict(CUT, backed_m=0.0), {"moved_m": 0.3}])
+    agent._pending = ["REVERSE", ("FACE", (1.0, 1.0), 90, True, True), "FORWARD"]
+    agent._do_pending()
+    assert agent._pending[:2] == ["REVERSE", ("FACE", (1.0, 1.0), 90, True, True)]
+
+
+def test_a_stalls_back_off_asks_again_once():
+    trip = _trip(_Server(near_m=0.12), _Nav([]))
+    asked = []
+    trip.safety.check_and_execute = lambda a, **kw: asked.append(a) or dict(CUT, backed_m=0.0)
+    trip._back_off()
+    assert trip._moves == ["back"]
+    trip._moves.pop(0)
+    trip._back_off()
+    assert asked == ["REVERSE", "REVERSE"] and "back" not in trip._moves
+
+
+@pytest.mark.parametrize("backed_m, times", [(0.0, 2), (0.1, 1)])
+def test_the_runners_back_off_asks_again_once(backed_m, times):
+    from types import SimpleNamespace
+    from control.mission_runner import MissionRunner
+    asked = []
+    runner = SimpleNamespace(
+        _log_line=lambda line: None, _refused_forwards=3, retry_cooldown_s=1.0, _stuck_episodes=1,
+        retry_limit=3, clock=lambda: 0.0, agent=SimpleNamespace(safety=SimpleNamespace(
+            check_and_execute=lambda a: asked.append(a) or dict(CUT, backed_m=backed_m))))
+    MissionRunner._back_off(runner)
+    assert asked == ["REVERSE"] * times and runner._cooldown_until == 1.0
+
+
+def test_a_turn_with_no_time_left_is_still_a_refusal():
+    """Review: explore reads an executed turn as a turn made."""
+    from robot.safety import SafetyViolation
+    _, world, inner, entry, chain, _ = vbs.build(0)
+    with vbs.virtual_time(chain.clock), pytest.raises(SafetyViolation):
+        entry.check_and_execute("LEFT", angle=45, arrived_at=chain.clock.now - VERB_MAX_S)
+
+
+def test_a_later_leg_that_only_turned_keeps_the_last_legs_answer():
+    from tests.test_corner_legs import _nudged
+    world, robot, safety = _nudged()
+    real, n = safety._check_and_execute_leg, []
+
+    def leg(action, *a, **kw):
+        if action != "REVERSE":
+            return real(action, *a, **kw)
+        n.append(1)
+        return real(action, *a, **kw) if len(n) == 1 else dict(CUT)
+    safety._check_and_execute_leg = leg
+    out = safety.check_and_execute("REVERSE", speed=5, duration=1.0, line_up=True, legs=4)
+    assert len(n) == 2 and out["legs"] == 1
+    assert cut_by_time(out) and out["backed_m"] > 0.0 and out.get("moved_m") != 0.0
 
 
 def test_explore_moves_on_after_a_back_out_that_moved():

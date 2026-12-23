@@ -72,7 +72,7 @@ from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
-                             cut_by_time, driver_priority)
+                             cut_by_time, driver_priority, only_lined_up)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
                                  ros_silent_from_headers, setup_fault_message)
@@ -824,7 +824,7 @@ class ExploreAgent(MissionAgent):
         self._looked: list = []        # view-gap centres already visited
         self._backed_off: list = []    # targets a refused face has backed off from (3.69)
         self._nudged: list = []             # 3.172: where the robot stood at each nudge
-        self._reverse_again = False         # 3.410: this escape's one REVERSE repeat is unspent
+        self._reverse_repeat = False        # 3.410: the REVERSE queued next is the one repeat
         self._reverse_refused = False       # 3.172: this escape's REVERSE was refused
         self.recall: list = []              # 3.172 F5: carried places of the target, best first
         self._recalled = False              # 3.70.M3: a recall was handed to this mission
@@ -3965,7 +3965,6 @@ class ExploreAgent(MissionAgent):
             self.escapes_charged += 1
         self._event("escape", why=why, n=self.escapes, **info)
         self._reverse_refused = False
-        self._reverse_again = True          # 3.410: its one repeat, below
         self._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
 
     def _do_pending(self):
@@ -4128,14 +4127,13 @@ class ExploreAgent(MissionAgent):
                     self._last_seen = None
             return out
         out = self._verb(item)
-        if (item == "REVERSE" and out[0] != "WAIT" and out[1] and cut_by_time(out[2])
-                and self._reverse_again
-                and abs(out[2].get("backed_m", math.inf)) < REVERSE_SHORT_M
-                and self._pending and self._pending[0] == ("CREEP",)):
-            # 3.410: the request's time went on lining up; it stands lined up
-            # now, so once per escape the REVERSE is asked for again.
-            self._reverse_again = False
-            self._pending.insert(0, "REVERSE")
+        if item == "REVERSE" and out[0] != "WAIT":
+            # 3.410: its time went on lining up -- asked for once more, before
+            # what was queued behind it (the CREEP, a FACE).
+            again, self._reverse_repeat = self._reverse_repeat, False
+            if not again and out[1] and only_lined_up(out[2], REVERSE_SHORT_M):
+                self._reverse_repeat = True
+                self._pending.insert(0, "REVERSE")
         if (item == "REVERSE" and out[0] != "WAIT" and not out[1]
                 and self._pending and self._pending[0] == ("CREEP",)):
             if self._front_open():

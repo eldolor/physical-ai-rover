@@ -46,7 +46,7 @@ def score_run(rec):
     run_dir = Path(rec["run_dir"])
     requests, lined = [], 0
     for ln in (run_dir / "explore_robot.log").read_text(errors="replace").splitlines():
-        if "REVERSE lined up:" in ln:
+        if "REVERSE lined up:" in ln or "REVERSE line-up cut by time" in ln:
             lined += 1
         m = ANSWERED.search(ln)
         if m:
