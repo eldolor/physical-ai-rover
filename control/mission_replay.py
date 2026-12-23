@@ -50,10 +50,8 @@ from brain.perceive import (ABSENT, DETECTED, Box, Candidate, Detection, Percept
 from control import mission_policies
 from control.brain_server import _tiered_vision_fn
 from control.mission_runner import MissionRunner
-from robot.body import sim_body
 from robot.interface import Preempted, RobotInterface
 from robot.motion import SafetyViolation
-from robot.safety import SafetyController
 from world.interface import WorldInterface, unusable_map, unusable_pose
 
 logger = logging.getLogger(__name__)
@@ -250,8 +248,9 @@ class Stage:
     """Where the replay is: the step being played, the clock, and the inputs
     it asked for that the record does not hold."""
 
-    def __init__(self, record: Record, step_m: float, strict: bool = False):
-        self.record, self.step_m, self.strict = record, step_m, strict
+    def __init__(self, record: Record, strict: bool = False):
+        self.record, self.strict = record, strict
+        self.step_m = 0.0           # the body's FORWARD step, once there is a body
         self.lookup = _latest if strict else _nearest
         self.i = -1
         self.acted = False
@@ -347,15 +346,21 @@ class ReplayBody(RobotInterface):
                 "ranges_m": row["r"]}
 
 
-class ReplaySafety(SafetyController):
+class ReplaySafety:
     """Where a verb ends: the policy has committed, so the recorded reply is
     given. Clearances are not in the record: noted, and read as "nothing in
-    range"."""
+    range". Put on the agent's own controller (`fit`), whose other methods and
+    settings stay: `robot.safety` is brain/agent.py's to import, not control/'s."""
 
-    def __init__(self, robot, stage: Stage, **kwargs):
-        super().__init__(robot, **kwargs)
+    def __init__(self, stage: Stage):
         self.stage = stage
         self.verb: Optional[tuple] = None
+
+    def fit(self, controller) -> None:
+        for name in ("check_and_execute", "forward_clearance", "reverse_clearance"):
+            if not callable(getattr(type(controller), name, None)):
+                raise AttributeError(f"the agent's controller has no {name}")
+            setattr(controller, name, getattr(self, name))
 
     def check_and_execute(self, action: str, **kwargs) -> dict:
         self.verb = (action, kwargs)
@@ -629,13 +634,14 @@ class Replay:
         if spec.takes_tier_search and config.get("tier_search") != "cloud":
             raise Unsupported(f"tier_search = {config.get('tier_search')!r} is not replayed")
         self.record = record
-        self.stage = Stage(record, sim_body().verbs.step_m, strict)
+        self.stage = Stage(record, strict)
         self.questions = self.vision = None
         if spec.needs_vision_fn:
             vision_fn = self.vision = self._tier(meta, config)
         else:
             vision_fn = lambda frame: {**self.stage.step.inputs.scene}  # noqa: E731
         robot = ReplayBody(self.stage)
+        self.stage.step_m = robot.describe().verbs.step_m
         self.runner = MissionRunner(
             robot, target_object=meta.get("target_object"), target_room=meta.get("target_room"),
             job=meta.get("job") or "find", policy=record.policy, vision_fn=vision_fn,
@@ -649,8 +655,8 @@ class Replay:
                 "explore_drops", "explore_felt", "explore_held", "explore_climb",
                 "explore_held_keep", "room_label_mode", "room_label_doors") if k in config})
         self.agent = self.runner.agent
-        self.safety = self.agent.safety = ReplaySafety(
-            self.agent.robot, self.stage, min_distance_cm=self.agent.safety.min_distance_cm)
+        self.safety = ReplaySafety(self.stage)
+        self.safety.fit(self.agent.safety)
         self.blind_find = (self.runner.explores and bool(meta.get("target_object"))
                            and getattr(self.agent, "sight_from", None) == "frame")
         if self.vision is not None:
