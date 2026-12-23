@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
 handoff: HANDOFF-2026-12-22b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
-running: 3.252.H (session_01JbXvZqPsmQCbNLfVXnaUNE): branch done and reviewed, second opinion agreed with conditions (recorded); its push waits on 3.408.B (twin-ux, desktop queue). 3.408.A (UI triage) on dev dfccebc17, handed to twin-ux
+running: none (3.252.H on dev at ad8cb94e3, parked; nothing else claimable in the cloud: D waits on 3.335.C, M on the desktop's answer)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-23 02:20 (session_01JbXvZpJdyFDHHkoDsbho3B)
+updated: 2026-12-23 21:05 (session_01JbXvZpJdyFDHHkoDsbho3B)
 ---
 
 # depth-camera
@@ -39,7 +39,8 @@ Cloud sessions, now (no Rover until late January 2027):
 3. 3.252.H, beside D and E: the veto passes a floor-band thing that keeps
    its range while the body drives. A veto change: `/code-review` and the
    Thermos pass, judged on ground truth; H2 needs a session with the ROS
-   image (amendment 3's live stack).
+   image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
+   parked (H2 FAILED; the rule changes and B's numbers first).
 4. 3.252.G, after D: original droid chirps while the wheels move, off by
    default.
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
