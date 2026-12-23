@@ -925,6 +925,35 @@ def test_a_persons_tilt_clear_is_a_row_with_its_seconds(tmp_path, monkeypatch):
     assert 3.0 <= row["held_s"] < 10.0 and "reason" not in row
 
 
+@pytest.mark.parametrize("trip", [{"at": "not a number"}, {"at": float("nan")}, "not a dict"])
+def test_a_clear_that_worked_is_never_a_500_for_its_record(tmp_path, monkeypatch, trip):
+    """The record's seconds are worked out after the clear took: a surprise
+    there leaves them null, and the clear is still answered and counted."""
+    mid = "20261222T000000.000000Z-red_backpack"
+    app, d = _robot_server(tmp_path, monkeypatch, mid)
+    guard = app.state.tilt_guard
+    c = TestClient(app, raise_server_exceptions=False)
+    c.post("/autonomy/resume", headers={"x-driver": "brain", "x-mission-id": mid})
+    monkeypatch.setattr(guard, "status", lambda: {})        # its own answer is not on trial
+    guard.state, guard.last_trip = "holding", trip
+    r = c.post("/safety/tilt/clear", headers={"x-driver": "twin-dpad"})
+    assert r.status_code == 200 and r.json()["cleared"]
+    [row] = _wait_for(d / "robot.jsonl")
+    assert (row["kind"], row["held_s"]) == ("tilt_clear", None)
+
+
+def test_a_writer_that_cannot_start_never_reaches_the_caller(tmp_path):
+    from robot.server import MissionFiles
+    files = MissionFiles(tmp_path, _ScanBody(), mission_fn=lambda: None)
+
+    def no_thread():
+        raise RuntimeError("can't start new thread")
+    files._start = no_thread
+    files.tilt_clear("twin-dpad", 2.0)
+    files.refusal("tilt", "x", "brain")
+    assert files.dropped == 2
+
+
 # ---------- 3.373.I review ----------
 
 def test_a_tilt_clear_is_kept_when_refusals_fill_the_queue_or_the_file(tmp_path):
@@ -1006,3 +1035,25 @@ def test_i_cost_against_its_base_is_pinned():
     assert all(r["outcome"] == "found" for r in cost["runs"])
     rise = mean("branch", True) / mean("base", True) - 1
     assert rise == pytest.approx(cost["branch_on_over_base_on"], abs=0.001) and rise <= 0.10
+
+
+def _i_cost():
+    import importlib.util
+    import sys
+    sys.path.insert(0, str(EVAL))
+    try:
+        spec = importlib.util.spec_from_file_location("i_cost", EVAL / "i_cost.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.remove(str(EVAL))
+    return mod
+
+
+def test_i_cost_paired_by_round_does_not_bound_the_cost():
+    """Six rounds: the interval reaches past 10%, so they settle nothing."""
+    got = _i_cost().paired(json.loads((EVAL / "i-cost.json").read_text())["runs"])
+    primary = got["branch_on_over_base_on_pct"]
+    assert primary["n"] == 6 and primary["mean"] == pytest.approx(5.5, abs=0.05)
+    assert primary["ci95"][0] < 0 and primary["ci95"][1] > 10
+    assert got["difference_of_differences_ms"]["mean"] == pytest.approx(7.3, abs=0.05)

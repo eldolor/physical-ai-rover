@@ -807,8 +807,8 @@ class MissionFiles:
     def _put(self, **fields) -> None:
         if not self.enabled:
             return
-        self._start()
         try:
+            self._start()
             mid = self._mission()
             row = {"t_mono_s": round(time.monotonic(), 3), "wall": round(time.time(), 3),
                    "mission": mid, **fields}
@@ -3061,12 +3061,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403,
                                 detail="tilt_clear_not_a_person: only a person may clear it")
-        tripped_at = (tilt_guard.last_trip or {}).get("at")
+        trip = tilt_guard.last_trip
         out = tilt_guard.clear()
         if out["cleared"]:
             logger.warning(f"tilt guard cleared by {driver} (was {out['was']})")
-            mission_files.tilt_clear(driver, None if tripped_at is None else round(     # 3.373.I
-                max(0.0, tilt_guard._clock() - tripped_at), 1))
+            # 3.373.I: the clear took; its record can no longer fail it.
+            try:
+                held_s = tilt_guard._clock() - trip["at"]
+                held_s = round(max(0.0, held_s), 1) if math.isfinite(held_s) else None
+            except Exception:  # noqa: BLE001 -- no trip, or its time unknown
+                held_s = None
+            mission_files.tilt_clear(driver, held_s)
         return finite_answer("/safety/tilt/clear", {**out, "tilt": tilt_guard.status()})
 
     @app.post(prefix + "/power/shutdown", dependencies=[Depends(require_shutdown_secret)])
