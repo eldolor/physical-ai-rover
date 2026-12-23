@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-23-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
 running: 3.373.F (C4 measured again on new records), one worker, started 2026-12-23; next 3.373.M (Jetson)
 paused: no
-updated: 2026-12-23 16:37
+updated: 2026-12-23 16:41
 ---
 
 # missions
@@ -19,8 +19,15 @@ updated: 2026-12-23 16:37
   Closed with it failed by the orchestrator, under the user's approval (2026-12-03),
   after a second opinion that agreed. 3.373.M measures the Jetson, explore included,
   and the board's brain is not updated past L before M is done.
-* Order: 3.373.F (C4 again), 3.373.M, 3.373.G, 3.373.C. 3.373.E and F's vision
-  replay call paid models: ask the user first.
+* The plan the user approved whole, by pop-up, 2026-12-23, one worker at a time, in
+  this order: (1) 3.373.F's C4 again; (2) 3.373.M; (3) 3.373.C, S3 storage under $1 a
+  month; (4) 3.373.F's replay under other policies, only those that pass C4, the vision
+  replay up to $10 of Bedrock calls on sampled steps; (5) 3.373.E, up to $5 of Bedrock
+  calls; (6) 3.373.G, its deploy included; (7) 3.374.C, D; (8) 3.369.A, B; (9) 3.358.B
+  closed out, then C, D, E; (10) 3.369.C; (11) 3.353.E.
+  Still asked each time: spending over a cap, a force push, the board's brain, deleting
+  `plan/3.376-reverse-refused`. 3.369.D is the user's decision. The caps are estimates,
+  not measured costs: name the cost before each paid run, and stop at the cap.
 
 ## Notes, 2026-12-22
 
