@@ -95,6 +95,391 @@
   "wall_s": 180.1,
   "what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled"
  },
+ "curve-instant-0@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.0,
+   "median": 0.0,
+   "min": 0.0
+  },
+  "age_moving_vets_s": {
+   "max": 0.0,
+   "median": 0.0,
+   "min": 0.0,
+   "n": 62014
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 0,
+  "runs": 1440,
+  "runs_that_moved": 1204,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 450.4,
+  "worst_T_after_move_cm": 18.23,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-1@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.05,
+   "median": 0.05,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.05,
+   "median": 0.05,
+   "min": 0.0,
+   "n": 62165
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 1,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 470.9,
+  "worst_T_after_move_cm": 18.69,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-2@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.1,
+   "median": 0.1,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.1,
+   "median": 0.1,
+   "min": 0.0,
+   "n": 62339
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 2,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 507.2,
+  "worst_T_after_move_cm": 18.56,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-3@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.15000000000000002,
+   "median": 0.15000000000000002,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.15,
+   "median": 0.15,
+   "min": 0.0,
+   "n": 62508
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 3,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 505.8,
+  "worst_T_after_move_cm": 18.44,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-4@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.2,
+   "median": 0.2,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.2,
+   "median": 0.2,
+   "min": 0.0,
+   "n": 62741
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 4,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 0,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "0/1440 runs under 18.0cm",
+    "met": true
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "756/772 = 97.9% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 511.2,
+  "worst_T_after_move_cm": 18.33,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-6@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.30000000000000004,
+   "median": 0.30000000000000004,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.3,
+   "median": 0.3,
+   "min": 0.0,
+   "n": 62967
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 6,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 11,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "11/1440 runs under 18.0cm, worst 17.7",
+    "met": false
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "758/772 = 98.2% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 542.3,
+  "worst_T_after_move_cm": 17.74,
+  "worst_min_G_cm": 3.085
+ },
+ "curve-instant-8@10": {
+  "_commit": "9063dbfa7",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "age_at_worst_s": {
+   "max": 0.4,
+   "median": 0.4,
+   "min": 0.05
+  },
+  "age_moving_vets_s": {
+   "max": 0.4,
+   "median": 0.4,
+   "min": 0.0,
+   "n": 63261
+  },
+  "contact_steps": 0,
+  "deepest_P0_cm": 0.0,
+  "deepest_P_cm": 0.0,
+  "kind": "instant",
+  "lag": 8,
+  "runs": 1440,
+  "runs_that_moved": 1206,
+  "runs_with_contact_steps": 0,
+  "starts_per_house": 10,
+  "under_18": 70,
+  "verdicts": {
+   "1 stopping distance": {
+    "detail": "70/1440 runs under 18.0cm, worst 17.1",
+    "met": false
+   },
+   "2 no contact": {
+    "detail": "0/1440 runs touched",
+    "met": true
+   },
+   "3 progress": {
+    "detail": "758/772 = 98.2% eligible runs covered 25.0cm",
+    "met": true
+   },
+   "4 penetration": {
+    "detail": "deepest 0.000cm (bar 0.5)",
+    "met": true
+   }
+  },
+  "wall_s": 457.7,
+  "worst_T_after_move_cm": 17.14,
+  "worst_min_G_cm": 3.085
+ },
  "instant3@40": {
   "_commit": "50a88d1e2",
   "_env": {
