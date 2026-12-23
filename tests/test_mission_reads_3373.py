@@ -537,3 +537,37 @@ def test_the_request_s_hint_reaches_the_replays_policy(tmp_path):
     _, d, _, _ = _mission(tmp_path, ticks=6, room_hint={"type": "bedroom"})
     assert json.loads((d / "meta.json").read_text())["room_hint"]
     assert mr.Replay(mr.load_record(d)).agent.room_hint == {"type": "bedroom"}
+
+
+# ---------- the measured results (the desktop simulator, 2026-12-23) ----------
+
+EVAL = Path(__file__).resolve().parent.parent / "evaluations" / "mission-record-3373"
+
+
+@pytest.mark.parametrize("run, met, steps, lacking", [
+    ("l-live-1", False, 3598, {"pose": 2}), ("l-live-1-rescored", True, 3598, {}),
+    ("l-live-2", True, 3683, {})])
+def test_criterion_4_live_runs_are_pinned(run, met, steps, lacking):
+    """Failed on the first run (the replay's hazard answer), met on the second."""
+    got = json.loads((EVAL / f"{run}.json").read_text())
+    runs = got["runs"]
+    assert [r["kind"] for r in runs] == ["explore"] * 3 + ["survey"] + ["tiered"] * 3
+    assert all(r["whole"] and not r["dirty"] and not r["write_errors"]
+               and not r["maps_read_failed"] and not r["maps_read_skipped"] for r in runs)
+    named = collections.Counter()
+    for r in runs:
+        named.update(r["not_held_by_input"])
+    assert dict(named) == lacking and sum(r["steps"] for r in runs) == steps
+    assert sum(r["reproduced"] for r in runs) == steps - sum(lacking.values())
+    assert got["criterion_4_met"] is met is (sum(r["not_held"] for r in runs) == 0)
+
+
+def test_criterion_5_the_tick_cost_failed_its_bar():
+    """The rule, written first: the interval's upper end under 10%. It is not."""
+    from tests.test_mission_record_3373 import _i_cost
+    cost = json.loads((EVAL / "l-cost.json").read_text())
+    assert len(cost["runs"]) == 48 and all(r["outcome"] == "found" for r in cost["runs"])
+    got = _i_cost().paired(cost["runs"])
+    assert got == cost["paired"] and got["rounds"] == 12
+    assert got["branch_on_over_base_on_pct"] == {"n": 12, "mean": 3.58, "ci95": [-3.83, 10.99]}
+    assert _i_cost().mb_per_min(cost["runs"]) == cost["mb_per_min"] == {"base": 1.611, "branch": 1.717}
