@@ -295,7 +295,7 @@ unset NIGHTLY_LOCKED NIGHTLY_SH NIGHTLY_UNLOCKED   # not into pytest, nor any sc
 wt="$common/nightly-worktree"
 day="$(date +%Y-%m-%d)"
 log="$logs/nightly-$day.log"
-rc=0; sha="-"; was_stopped=0; nodesk=""       # sha: the commit tested; none until the refresh holds
+rc=0; sha="-"; was_stopped=0; nodesk=""; probe_off=""     # sha: the commit tested; none until the refresh holds
 drv=""; job=""; stopped=0
 # TERM now and once more a second later (round 16): a TERM that lands in a
 # job between its fork and its exec meets the sh's own trap there and is
@@ -394,6 +394,8 @@ if [ $rc -eq 0 ]; then
   # that never clears) it is a FAIL at once. A commit without
   # tools/desktop_lock.py, or a lock that cannot be used, runs unlocked,
   # said in the report.
+  # 3.396.F: the per-test probe's file, beside the log; out by January 31, 2027.
+  NIGHTLY_PROBE_LOG="$logs/nightly-$day-probe.jsonl" \
   "$main/.venv/bin/python" - "$wt" "$limit" "$main/.venv/bin/python" \
     "$lock_wait" "$mem_wait" >> "$log" 2>&1 <<'PY' &
 import os, signal, subprocess, sys, time
@@ -496,6 +498,12 @@ in_window()
 # scope runs pytest in place, so the pid, the group and the exit code stay
 # pytest's. It outlives a driver killed by SIGKILL, for at most RuntimeMaxSec.
 cmd, unit = [py, "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"], ""
+# 3.396.F: the per-test probe, in a commit that has it; else its file is not
+# named to pytest at all.
+if env.get("NIGHTLY_PROBE_LOG") and os.path.isfile(os.path.join(wt, "tools", "nightly_probe.py")):
+    cmd += ["-p", "tools.nightly_probe"]
+else:
+    env.pop("NIGHTLY_PROBE_LOG", None)
 if hasattr(desktop_lock, "suite_limits"):
     unit = f"picar-nightly-suite-{os.getpid()}"
     cmd = desktop_lock.own_scope(cmd, [*desktop_lock.suite_limits(),
@@ -569,6 +577,8 @@ PY
   # The suite ran without the desktop lock (3.129): said in the report, apart
   # from "(unlocked: ...)", which is the nightly's own lock.
   nodesk="$(grep -m 1 -E '^desktop lock: (none|unusable)' "$log" | sed 's/^desktop lock: //')"
+  # 3.396.F: a probe that turned itself off says so; the verdict is the suite's.
+  probe_off="$(grep -m 1 '^nightly probe: off' "$log" | sed 's/^nightly probe: off: //')"
 fi
 # STOPPED only when the stop ended the run: the driver's own line decides
 # when it wrote one; otherwise it died of the signal. A FAIL or a timeout a
@@ -582,7 +592,7 @@ case "$summary" in
 esac
 if [ $rc -eq 0 ]; then verdict=PASS; elif [ $by_stop -eq 1 ]; then verdict=STOPPED
 elif [ $busy -eq 1 ]; then verdict=SKIPPED; rc=0; else verdict=FAIL; fi
-report "$day $sha $verdict  $summary${unlocked:+  (unlocked: $unlocked)}${nodesk:+  (no desktop lock: $nodesk)}"
+report "$day $sha $verdict  $summary${unlocked:+  (unlocked: $unlocked)}${nodesk:+  (no desktop lock: $nodesk)}${probe_off:+  (probe off: $probe_off)}"
 head -n 1 "$logs/nightly-latest.txt"
 
 # 3.396.B: the tests that keep needing a retry, with their owners, under the
