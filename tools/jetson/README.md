@@ -190,6 +190,21 @@ processing frames. It passes when all three hold:
   ran against 1 GB);
 * no thermal throttling in `tegrastats`.
 
+**A bench checkout needs the pinned walks** (3.373.K). The perception loop in
+`headroom_mission.sh` reads its frames from `recordings/` in its own checkout,
+and a fresh checkout has none. Make `recordings/` a real directory that links
+only the walks `bench_frames.json` names. A link for `recordings` itself would
+put the bench's records among the board's own.
+
+```bash
+# on the board, in the bench checkout
+mkdir recordings && python3 -c "import json; print(*sorted({f['walk'] for f in json.load(open('tools/jetson/bench_frames.json'))}), sep='\n')" \
+  | while read -r w; do
+      [ -d ~/vision-picar/recordings/"$w" ] && ln -sT ~/vision-picar/recordings/"$w" recordings/"$w" || echo "MISSING $w"; done
+# before deleting the checkout: the links first, never what they point at
+find recordings -maxdepth 1 -type l -delete
+```
+
 ## 5. The robot server, brain and tunnel as services (3.71)
 
 Since 2026-10-11 the Jetson, not the laptop, serves the deployed twin: systemd

@@ -994,6 +994,20 @@ platform domain's procedure (`tools/jetson/README.md`).
 
   A board-side bench keeps the board itself in each of these cases.
 
+**The headroom mission's perception load (3.373.K).** `headroom_mission.sh`
+runs a stand-in perception loop (`perception_loop.py`, 4 Hz) beside the
+mission, except under `POLICY=tiered` without `PERCEPTION_LOOP=1`. The loop
+reads the frames `bench_frames.json` names from `recordings/` in its own
+checkout, so a bench checkout needs those walks there (`tools/jetson/README.md`
+section 4). Where the loop is meant to run:
+* No processed frame within 60 s of its models loading stops the run before
+  the mission, with exit 3, through the usual teardown.
+* Under 3.5 processed frames a second over the mission's window makes
+  `valid` false in `summary.json`, which reports `perception_fps`.
+* A frame the pipeline answers `unavailable` counts as none.
+* The loop's traceback stays in `perception.err`, and its last lines go to
+  `run.log`.
+
 ## Verification
 
 | Test | What it proves |
@@ -1005,6 +1019,7 @@ platform domain's procedure (`tools/jetson/README.md`).
 | `tests/test_plan_owners_3372.py` | 3.372: every section with an open Steps row names an owner scope for each such row (`*Owner: <scope>.*`, or `*Owner: <scope>; 3.N.X <scope>.*` for a few steps), and every owner has a scope file in `docs/handoffs/orchestrators/`; each scope file's header (`scope`, `kind`, `session`, `handoff`, `slots`, `running`, `paused`, `updated`) parses and names its own file; the table in `docs/handoffs/ORCHESTRATORS.md` equals what `plan_section.py scopes` generates; `board --owner` lists exactly one scope's rows, claimed ones included, says how many rows had no owner, and refuses an unknown scope; owner lines carry over the 2026-12-10 per-owner lists |
 | `tests/test_release_version.py` | 3.310: `VERSION` is one CalVer line; both servers' `/health` report it as `identity.version`, `unknown` without a file (the server still starts); `control.health` prints it and never fails on it; `sync.sh`, run in a throwaway git repo against a fake `aws`, puts the whole prefix (immutable) before any root key and the `<base>`d root `index.html` last, writes disjoint prefixes for two commits, and puts nothing on a modified or untracked twin file or a bad `VERSION` |
 | `tests/test_ui_versioned_prefix.py` | 3.310: the staged bucket layout, behind a static server, loads the twin at 390 px against a real robot server: every asset 200 from the prefix, none from the root or an older (poisoned) prefix, no page error |
+| `tests/test_headroom_load_3373.py` | 3.373.K: the headroom mission's own blocks, run with stub commands and a fake clock: a loop that loads and gives no processed frame stops the run before the mission and reaches the teardown, its error kept; under 3.5 frames a second over the window is not valid; a mission over midnight keeps its frames; `tiered` with no loop is not held to one |
 | `tests/test_board_lock.py` | 3.93: a second hold is refused with the owner's line, by hand or by the tool; the lock frees on SIGKILL, on a silent heartbeat and at `--max`; the board-side check refuses a missing, wrong or expired token; review fixes: unreachable is not busy, SIGTERM ends the command first, a waiting or abandoned `hold` never takes the board later, a reused pid is not a hold, a bench keeps the board on its own, after its session's hold ends and against a waiting session, an orphan of the bench holds nothing, a Ctrl-C or SIGTERM reaches the command once and the hold outlasts its teardown, `run` never leaves its group, `release` reports a keeper that did not stop; 3.403: waiters served high, normal, low, a low waiter aging past a later normal one, a killed waiter leaving the queue, `status` listing the queue (34 tests, ~76 s, a local shell for ssh; on `SLOW_FILES`) |
 | `tests/test_fleet_retention_3380.py` | 3.380.J, criteria 12 and 15 on a fake bucket with versions and ages and the real walks app: 400 daily snapshots keep exactly the reference set each day and never free a named blob; an unnamed blob waits 7 days; a rover silent from day 100 keeps its newest to day 500; an unreadable kept manifest frees nothing; 100 rovers, each pass writing under its own prefix only, a cut run resuming; the schedule's event reaches retention and both templates carry J's changes; forget, with the board's uploader over HTTP, erases a mission from every snapshot and every version, keeps a shared blob and a live copy, and stays forgotten through 10 more snapshots; a forget cut short is finished by the next pass |
 | `tests/test_pre_e_fixes_3380.py` | 3.380.M, on J's versioned fake S3 (an ETag on every read, `IfMatch` refused as S3 refuses it) and the real walks app: every pointer rewrite is a put conditional on the ETag of the read it compared; a snapshot recorded, or the pointer deleted, at the rewrite stands and the pass frees nothing, and the next pass finishes the forget; a read with no ETag rewrites nothing. walk_store's client, the signing client and the scheduled retention client carry 3 s, 10 s and 3 tries; a silent endpoint ends a read after 3 connections (`timing`). Seven snapshots list whole on a 2-key page through both list routes, and retention keeps the same set there; both fetch routes only sign |
