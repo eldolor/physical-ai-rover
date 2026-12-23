@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: local_0c4baabf-4421-4004-bc56-6b42ab29cf21 (desktop; took over from local_a043e99b, 2026-12-22 11:34 UTC)
+session: local_8b02bb11-17f4-4035-9a37-164e8ac73f90 (desktop; took over from local_0c4baabf, 2026-12-23 12:45 UTC)
 handoff: HANDOFF-2026-12-23-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: none; next 3.373.L (the inputs a replay needs)
+running: 3.373.L (the inputs a replay needs), one worker, started 2026-12-23
 paused: no
-updated: 2026-12-23
+updated: 2026-12-23 12:45
 ---
 
 # missions
