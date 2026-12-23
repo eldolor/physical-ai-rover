@@ -62,24 +62,36 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     before = json.loads(args.out.read_text())["runs"] if args.score_only else []
     runs = []
+
+    def save(done=False):
+        met = done and all(r.get("whole") and r.get("steps") and r.get("not_held") == 0
+                           for r in runs)
+        args.out.write_text(json.dumps({"source": "the desktop simulator, the live local stack",
+                                        "criterion_4_met": met, "runs": runs}, indent=1) + "\n")
+        return met
     for i, (kind, house, target) in enumerate(RUNS):
         if args.score_only:
             row = {k: before[i][k] for k in ("kind", "house", "target", "outcome", "whole",
                                              "record", "git_revision", "dirty")}
         else:
-            got = (c1.run_tiered(house, target, root) if kind == "tiered"
-                   else c1.run_ros(kind, house, target, root))
+            try:
+                got = (c1.run_tiered(house, target, root) if kind == "tiered"
+                       else c1.run_ros(kind, house, target, root))
+            except Exception as e:  # noqa: BLE001 -- a failed mission, never skipped
+                got = {"detail": f"{type(e).__name__}: {e}"[:300]}
             row = {"kind": kind, "house": house, "target": target,
                    **{k: got.get(k) for k in ("outcome", "whole", "record", "git_revision", "dirty")}}
-            if not got.get("record"):
-                row["error"] = {k: got.get(k) for k in ("start", "detail")}
-        if row.get("record"):
-            row.update(score(root / row["record"]))
+            if not isinstance(got.get("record"), str):
+                row["error"] = {k: got.get(k) for k in ("start", "detail", "why")}
+        if isinstance(row.get("record"), str):
+            try:
+                row.update(score(root / row["record"]))
+            except Exception as e:  # noqa: BLE001 -- not replayed: its steps are not held
+                row["not_replayed"] = f"{type(e).__name__}: {e}"[:300]
         print(json.dumps(row), flush=True)
         runs.append(row)
-    met = all(r.get("whole") and r.get("steps") and r.get("not_held") == 0 for r in runs)
-    args.out.write_text(json.dumps({"source": "the desktop simulator, the live local stack",
-                                    "criterion_4_met": met, "runs": runs}, indent=1) + "\n")
+        save()
+    met = save(done=True)
     print("criterion 4", "met" if met else "FAILED")
 
 

@@ -255,6 +255,7 @@ class _Thing:
     def get_scan(self, max_range_m=None): return self._say("scan")
     def get_depth_grid(self): return self._say("grid")
     def get_odometry(self): return self._say("odometry")
+    def get_wheel_state(self): return self._say("wheels")
     def get_goal(self): return self._say("goal")
     def set_goal(self, x, y): return {"accepted": True}
     def floor_clearance(self, grid=None): self.get_scan(); return (None, "floor")
@@ -288,9 +289,93 @@ def test_absent_was_not_read_and_null_was_not_received():
     thing.reverse_clearance()
     before, after = reads.take()
     assert before == {"pose": [None], "scan": [None], "map": [None], "goal": [None],
-                      "clearance": [None, {"way": "reverse", "cm": None, "source": "scan_footprint"}],
+                      "clearance": [{"way": "forward", "cm": None, "source": None},
+                                    {"way": "reverse", "cm": None, "source": "scan_footprint"}],
                       "odometry": [None]}
     assert after == {}
+
+
+def _replayed(tmp_path, inputs):
+    """A replay's reads standing on one row that holds `inputs`."""
+    from tests.test_mission_replay_3373 import _rewrite, explore_record
+    d = explore_record(tmp_path)
+    _rewrite(d, lambda r: r.update(inputs=inputs, inputs_after={}) if r["kind"] == "step" else None)
+    replay = mr.Replay(mr.load_record(d))
+    replay.stage.enter(0)
+    replay.reads.begin()
+    return replay
+
+
+def test_a_failed_clearance_fails_its_own_way_only(tmp_path):
+    """Review: a bare null was given to the other way's read as well."""
+    replay = _replayed(tmp_path, {"clearance": [{"way": "forward", "cm": None, "source": None},
+                                                {"way": "reverse", "cm": 40.0, "source": "scan"}]})
+    safety = replay.agent.safety
+    assert safety.reverse_clearance() == (40.0, "scan")
+    with pytest.raises(ConnectionError):
+        safety.forward_clearance()
+    assert not replay.stage.missing
+
+
+def test_a_read_the_mission_never_made_is_named(tmp_path):
+    """Thermos: one read more than the row holds got the last value unnamed."""
+    pose = {"x_m": 1.0, "y_m": 2.0, "heading_deg": 3.0, "map_id": "m", "frame_id": "f"}
+    replay = _replayed(tmp_path, {"pose": [pose]})
+    assert replay.agent.world.get_pose() == {"usable": True, **pose} and not replay.stage.missing
+    assert replay.agent.world.get_pose() == {"usable": True, **pose}
+    assert replay.stage.missing == {mr.M_POSE}
+
+
+def test_a_tick_that_ends_with_no_row_leaves_nothing_listening(tmp_path):
+    """Thermos: a refused or failed step left the tick open, and the hold or
+    the trip home after it was listened to until the next one."""
+    from robot.interface import Preempted
+
+    def held(runner, grid):
+        def step():
+            assert runner._reads.listening()
+            raise Preempted("twin-dpad holds the robot")
+        runner.agent.step = step
+    runner, d, _, _ = _mission(tmp_path, ticks=3, before=held)
+    assert runner._reads is not None and not runner._reads.listening()
+
+
+def test_the_reads_never_cost_a_row_its_scene(tmp_path, monkeypatch):
+    from control import stream_recorder as sr
+    rec = _writer(tmp_path)
+    scan = {"t": 1.0, "a0": 0.0, "da": 1.0, "r": [1.234] * 360}
+    row = {"kind": "step", "scene": {"free_space": "clear"}, "inputs": {"scan": [scan] * 40},
+           "inputs_after": {}}
+    rec._write("step", None, dict(row))
+    wrote = json.loads(rec._trace_rows[-1])
+    assert len(rec._trace_rows[-1]) > sr.MAX_STEP_ROW_BYTES and wrote["scene"]
+    rec._write("step", None, {**row, "scene": {"note": "x" * sr.MAX_STEP_ROW_BYTES}})
+    assert json.loads(rec._trace_rows[-1])["scene_dropped"]
+
+
+def test_the_wheels_turning_back_are_on_the_row(tmp_path):
+    """Review: a felt mark goes astern when they do, and the replay put it ahead."""
+    wheel = lambda v: {"velocity_rad_s": v, "position_rad": 0.0}  # noqa: E731
+    thing, reads = _reads(wheels={"usable": True, "left": wheel(-2.0), "right": wheel(-1.5)})
+    thing.get_wheel_state()
+    kept = reads.take()[0]
+    assert kept == {"wheels": [{"left": -2.0, "right": -1.5}]}
+    assert _replayed(tmp_path / "a", kept).agent._travel_sign() == -1.0
+    gone = _replayed(tmp_path / "b", {})
+    assert gone.agent._travel_sign() == 1.0 and gone.stage.missing == {mr.M_WHEELS}
+
+
+def test_the_floor_band_is_kept_only_when_explore_marks_from_it():
+    grid = {"pan_deg": 0.0, "floor": {"zones": []}, "zones": [1]}
+    thing, reads = _reads(grid=grid)
+    thing.get_depth_grid()
+    assert reads.take()[0] == {"grid": [{"pan_deg": 0.0}]}
+    thing = _Thing(grid=grid)
+    thing.hazard_sources = ("floor_band",)
+    reads = TickReads().install(thing, thing, thing)
+    reads.begin()
+    thing.get_depth_grid()
+    assert reads.take()[0] == {"grid": [{"pan_deg": 0.0, "floor": {"zones": []}}]}
 
 
 def test_no_goal_is_a_reply_and_no_detections_is_not():
@@ -371,6 +456,7 @@ def test_a_map_that_is_not_filed_says_why(tmp_path, monkeypatch):
     assert rec._file_read(MapRead(named)) == {"not_filed": "error"}
     monkeypatch.setattr(rec, "_sensors_dir", real)
     assert rec._file_read(MapRead(named)) == "sensors/read-0001.json"      # tried again
+    assert not MapRead(_map(1)).same(MapRead(_map(1, (0, 0, -1))))     # one version, two maps
     assert rec._file_read(MapRead(_map(3))) == {"not_filed": "cap"}
     assert (rec.maps_read, rec.maps_read_failed, rec.maps_read_skipped) == (2, 1, 1)
     rec.stopped = "disk_floor"

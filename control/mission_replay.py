@@ -87,10 +87,13 @@ M_PERCEPTION = "perception"
 M_REPLY = "nav2 reply"
 M_ODOMETRY = "odometry"             # 3.373.L's records only: an older one never had it named
 M_GRID = "depth grid"
+M_WHEELS = "wheel state"
+M_SCENE = "scene"                   # dropped from a row that was too large
 # 3.373.L: the row's fields, and the name each is missing under. The tier's own
 # scan and the clock choose nothing a stand-in cannot: not named.
 READ_NAMES = {"pose": M_POSE, "map": M_MAP, "goal": M_GOAL, "scan": M_SCAN,
               "clearance": M_CLEARANCE, "grid": M_GRID, "odometry": M_ODOMETRY,
+              "wheels": M_WHEELS,
               "detections": M_DETECTIONS}
 
 _STOPPED_DEG = re.compile(r"Blocked (LEFT|RIGHT): stopped after ([0-9.]+) ?deg")
@@ -114,6 +117,7 @@ class Inputs:
     odometry_kept: bool             # False in an older record, which has no such field
     cloud_landed: bool              # a cloud answer landed on this row
     scene: dict
+    scene_dropped: bool
     reads: Optional[dict]           # 3.373.L: what the policy read; None in an older record
     reads_after: dict               # and what it read once its choice was made
 
@@ -127,7 +131,7 @@ class Inputs:
                    identity=(row.get("arrival") or {}).get("identity"),
                    odometry=row.get("odometry"), odometry_kept="odometry" in row,
                    cloud_landed=bool((row.get("tier") or {}).get("cloud_landed")),
-                   reads=row.get("inputs"), reads_after=row.get("inputs_after") or {},
+                   scene_dropped=bool(row.get("scene_dropped")), reads=row.get("inputs"), reads_after=row.get("inputs_after") or {},
                    scene={k: scene.get(k) for k in ("obstacles_ahead", "free_space",
                                                     "doorway_visible", "important_objects")})
 
@@ -493,8 +497,9 @@ class ReplayNavigator:
 class ReplayReads(TickReads):
     """3.373.L's record: every read the policy makes takes the next value the
     mission's policy got from the same call, before the choice or after it.
-    A read past the end of the list gets its last value again. A field the
-    row lacks is named, and the stand-in below it answers."""
+    A read past the end of the list gets its last value again, and is named:
+    the record does not hold that one. A field the row lacks is named, and the
+    stand-in below it answers."""
 
     def __init__(self, stage: Stage, navigator: ReplayNavigator):
         super().__init__()
@@ -529,12 +534,20 @@ class ReplayReads(TickReads):
 
         def values(p):
             return [v for v in phases[p].get(field) or ()
-                    if way is None or v is None or v.get("way") == way]
+                    if way is None or v.get("way") == way]
         mine = values(phase)
         if mine:
             i = self._at[phase, field, way] = self._at.get((phase, field, way), -1) + 1
+            if i >= len(mine):
+                self._name(field)
             return (mine[min(i, len(mine) - 1)],)
         return None
+
+    def _name(self, field: str) -> None:
+        # After the choice only a clearance steers what is queued next, as
+        # before 3.373.L (`ReplaySafety`); the rest are the memory's.
+        if field in READ_NAMES and (not self._acted or field == "clearance"):
+            self.stage.need(READ_NAMES[field])
 
     def _read(self, field: str, call, way: Optional[str]):
         got = self._next(field, way)
@@ -542,10 +555,7 @@ class ReplayReads(TickReads):
             self._clock = got[0] if got else self._clock
             return call() if self._clock is None else self._clock
         if got is None or (field == "map" and isinstance(got[0], dict)):    # {"not_filed": why}
-            # After the choice only a clearance steers what is queued next, as
-            # before 3.373.L (`ReplaySafety`); the rest are the memory's.
-            if not self._acted or field == "clearance":
-                self.stage.need(READ_NAMES[field])
+            self._name(field)
             self._inside += 1
             try:
                 return call()
@@ -568,9 +578,12 @@ class ReplayReads(TickReads):
             return ({"usable": False, "ranges_m": []} if v is None else
                     {"usable": True, "angle_min_deg": v["a0"], "angle_increment_deg": v["da"],
                      "ranges_m": v["r"]})
+        if field == "wheels":
+            return {"usable": False} if v is None else {
+                "usable": True, **{k: {"velocity_rad_s": v[k]} for k in ("left", "right")}}
         if field == "odometry":
             return {"usable": False} if v is None else {"usable": True, **v}
-        if v is None:
+        if v is None or (field == "clearance" and v["source"] is None):
             raise ConnectionError(f"the record says the {field} was not answered")
         if field == "clearance":
             return v["cm"], v["source"]
@@ -886,6 +899,8 @@ class Replay:
         self.safety.verb = None
         if self.reads is not None:
             self.reads.begin()
+        if self.stage.step.inputs.scene_dropped:
+            self.stage.need(M_SCENE)
         if self.blind_find:
             self.stage.need(M_DETECTIONS)
         if self.questions is not None:

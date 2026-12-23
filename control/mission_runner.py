@@ -2012,6 +2012,8 @@ class MissionRunner:
         try:
             self._step_tick()
         finally:
+            if self._reads is not None:
+                self._reads.take()          # 3.373.L: a tick with no row leaves none open
             self._link_tally = None
             if token is not None:
                 self._link.end_tick(token)

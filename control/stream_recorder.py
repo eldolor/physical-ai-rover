@@ -374,7 +374,9 @@ class MapRead:
         a, b = self.map, other.map
         if any(a[k] != b[k] for k in a if k != "cells"):
             return False
-        return a.get("cells") is b.get("cells") or a.get("map_version") is not None
+        # The same list when the server answered 304. Never the version alone:
+        # ros_world's is a sum, which two maps can share (Thermos).
+        return a.get("cells") is b.get("cells") or a.get("cells") == b.get("cells")
 
     def packed(self) -> dict:
         """The map with `cells` as `cells_z`, or as it is when a cell is no
@@ -431,6 +433,7 @@ class TickReads:
         self._before: dict = {}
         self._after: dict = {}
         self._acted = False
+        self._floor = False
 
     # ---------- the runner's side ----------
 
@@ -438,6 +441,10 @@ class TickReads:
         gate.get_scan = self.around("scan", gate.get_scan)
         gate.get_depth_grid = self.around("grid", gate.get_depth_grid)
         gate.get_odometry = self.around("odometry", gate.get_odometry)
+        gate.get_wheel_state = self.around("wheels", gate.get_wheel_state)
+        # Explore marks low things from the floor band only with hazards on;
+        # filed then alone, for the row's size.
+        self._floor = "floor_band" in getattr(agent, "hazard_sources", ())
         agent.world = _ReadWorld(agent.world, self)
         safety = agent.safety
         safety.forward_clearance = self.around("clearance", safety.forward_clearance, "forward")
@@ -522,7 +529,8 @@ class TickReads:
         try:
             got = call()
         except Exception:
-            self._note(field, None)
+            # A failed clearance keeps its way: no source is no answer.
+            self._note(field, None if way is None else (way, None, None))
             raise
         finally:
             self._inside -= 1
@@ -572,9 +580,12 @@ class TickReads:
             return [{k: d[k] for k in ("label", "bearing_deg", "distance_m", "floor_range_m")
                      if k in d} for d in got]
         if field == "grid":
-            return {"pan_deg": got.get("pan_deg"), **({"drop": got["drop"]} if "drop" in got else {})}
+            return {"pan_deg": got.get("pan_deg"),
+                    **{k: got[k] for k in ("drop", "floor") if k in got and (k == "drop" or self._floor)}}
         if not got.get("usable"):
             return None
+        if field == "wheels":
+            return {k: got[k]["velocity_rad_s"] for k in ("left", "right")}
         if field == "pose":
             return {k: got.get(k) for k in ("x_m", "y_m", "heading_deg", "map_id", "frame_id")}
         if field == "map":
@@ -797,7 +808,9 @@ class MissionRecorder:
         elif row.get("kind") == "explore" and (row.get("event") or {}).get("event") == "goal_sent":
             self._map_due = True
         line = _safe_dumps(row)
-        if what == "step" and len(line) > MAX_STEP_ROW_BYTES:
+        if what == "step" and len(line) > MAX_STEP_ROW_BYTES and len(_safe_dumps(
+                {k: v for k, v in row.items() if k not in ("inputs", "inputs_after")}
+        )) > MAX_STEP_ROW_BYTES:            # the scene's own size, never the reads' (Thermos)
             row.pop("scene", None)
             row["scene_dropped"] = True
             line = _safe_dumps(row)
