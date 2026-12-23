@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 2 (the user, 2026-12-21)
 running: none
 paused: no
-updated: 2026-12-22 18:00
+updated: 2026-12-23 09:00
 ---
 
 # desktop
@@ -17,7 +17,7 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.380.E, December 21: criteria 6, 7, 10 (isolation, on AWS) and 16 are recorded (`2f71718d9`), claim released. Open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's), a second real rover.
 
-3.230.D-wire (`ea4eb087e`) and D-live (`0c04290f7`) done December 21, all 4 D-live conditions met (simulator on the desktop); claims released. 3.377.A done (`ec2b0c9c6`): the cause is a queue plus a shared GPU; its fix, 3.377.B, is not started while the local VLM is off. 3.379.A closed on 3.272's record. 3.378.A stays parked. 3.260.J done (`467c15130`, L-J met, simulator on the desktop). 3.228.C desktop half done (`b682af1d5`, B1 met at the bar, 8 of 10; step 4 on the Rover owed). Seen there, not yet a step: an escape REVERSE ran past `RemoteRobot`'s 10 s timeout (nook 8). 3.360.A done (`e87f7d4d1`, simulator on the desktop): criterion 1 FAILED on the tape half (7 of 14 checks over the 1 degree heading bar, from the ±1 degree reading noise; the jump half met, 3 of 3), criterion 2 met; 3.360.B-E wait on the Rover. Next: none queued.
+3.230.D-wire (`ea4eb087e`) and D-live (`0c04290f7`) done December 21, all 4 D-live conditions met (simulator on the desktop); claims released. 3.377.A done (`ec2b0c9c6`): the cause is a queue plus a shared GPU; its fix, 3.377.B, is not started while the local VLM is off. 3.379.A closed on 3.272's record. 3.378.A stays parked. 3.260.J done (`467c15130`, L-J met, simulator on the desktop). 3.228.C desktop half done (`b682af1d5`, B1 met at the bar, 8 of 10; step 4 on the Rover owed). Seen there, not yet a step: an escape REVERSE ran past `RemoteRobot`'s 10 s timeout (nook 8). 3.360.A done (`e87f7d4d1`, simulator on the desktop): criterion 1 FAILED on the tape half (7 of 14 checks over the 1 degree heading bar, from the ±1 degree reading noise; the jump half met, 3 of 3), criterion 2 met; 3.360.B-E wait on the Rover. The user confirmed to me on December 23 that criterion 1 stays FAILED, with no amendment and no re-run; before the Rover run, 3.360.B gets a heading bar a person can read, written down first and given a second opinion. Next: none queued.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
