@@ -3965,6 +3965,7 @@ class ExploreAgent(MissionAgent):
             self.escapes_charged += 1
         self._event("escape", why=why, n=self.escapes, **info)
         self._reverse_refused = False
+        self._reverse_repeat = False
         self._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
 
     def _do_pending(self):

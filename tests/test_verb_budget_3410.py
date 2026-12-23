@@ -277,17 +277,17 @@ def test_a_stalls_back_off_asks_again_once():
     assert asked == ["REVERSE", "REVERSE"] and "back" not in trip._moves
 
 
-@pytest.mark.parametrize("backed_m, times", [(0.0, 2), (0.1, 1)])
-def test_the_runners_back_off_asks_again_once(backed_m, times):
+def test_the_runners_back_off_asks_once_a_tick():
+    """Review: two REVERSEs in one tick could reach B3.3's 30 s."""
     from types import SimpleNamespace
     from control.mission_runner import MissionRunner
     asked = []
     runner = SimpleNamespace(
         _log_line=lambda line: None, _refused_forwards=3, retry_cooldown_s=1.0, _stuck_episodes=1,
         retry_limit=3, clock=lambda: 0.0, agent=SimpleNamespace(safety=SimpleNamespace(
-            check_and_execute=lambda a: asked.append(a) or dict(CUT, backed_m=backed_m))))
+            check_and_execute=lambda a: asked.append(a) or dict(CUT, backed_m=0.0))))
     MissionRunner._back_off(runner)
-    assert asked == ["REVERSE"] * times and runner._cooldown_until == 1.0
+    assert asked == ["REVERSE"] and runner._cooldown_until == 1.0
 
 
 def test_a_turn_with_no_time_left_is_still_a_refusal():

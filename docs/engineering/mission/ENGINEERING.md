@@ -809,8 +809,9 @@ it, which a REVERSE at `CREEP_SPEED` (a 20 cm bar) never uses. A wait on the
 mission's own cancelled goal retries the same REVERSE (`MAX_HOLDS`). One
 whose time ran out having backed out under `ESCAPE_SHORT_M` (0.05 m)
 (`only_lined_up()`) spent it lining up: it is asked for again, uncounted, once
-per escape (3.410). A stall's back-off, and `MissionRunner._back_off()`'s
-(`BACK_OFF_SHORT_M`, 0.075 m), do the same, once each.
+per escape (3.410). A stall's back-off does the same, once.
+`MissionRunner._back_off()` does not: two REVERSEs in one tick could reach the
+brain server's tick timeout, and its next episode goes on from that heading.
 `ESCAPE_BACKS = 0` turns all of it off. The time reserve counts it:
 `reserve_reason(..., is_wedged=)` adds `ESCAPE_RESERVE_S` (15 s) to the
 trip when the time left is within that of `T_home` and `is_wedged()` (the

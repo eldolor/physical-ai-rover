@@ -98,7 +98,7 @@ from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
                              DRIVER_MANUAL, PERSON_STOP,
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
-                             driver_priority, only_lined_up)
+                             driver_priority)
 from robot.motion import SafetyViolation
 from world import nogo
 from world.interface import NullWorld, WorldInterface
@@ -156,9 +156,6 @@ STEP_BACKSTOP_FACTOR = 2
 # motor's inrush sagging the pack, not an empty battery; two, half a second
 # apart, end the mission well inside E4's 2 s.
 BATTERY_CHECK_S = 0.5
-# 3.410: a back-off REVERSE its time ran out on, having backed out less than
-# this (half a default verb's 0.15 m), spent it lining up.
-BACK_OFF_SHORT_M = 0.075
 BATTERY_LOW_READINGS = 2
 # 3.76 M2.7 (the user, 2026-10-21: "two distinct samples"): the Rover's
 # board measures its battery only every 10 s (`oled_ctrl.h`
@@ -2686,10 +2683,10 @@ class MissionRunner:
             f"{self._stuck_episodes} of {self.retry_limit})")
         self._refused_forwards = 0
         try:
-            out = self.agent.safety.check_and_execute("REVERSE")
-            if only_lined_up(out, BACK_OFF_SHORT_M):
-                self._log_line("back-off ran out of time lining up: once more")     # 3.410
-                self.agent.safety.check_and_execute("REVERSE")
+            # 3.410: one that only lined up is not asked for again here: two in
+            # one tick could reach B3.3's tick timeout. The next episode's
+            # backs out from the heading this one left.
+            self.agent.safety.check_and_execute("REVERSE")
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")
         except Preempted as e:
