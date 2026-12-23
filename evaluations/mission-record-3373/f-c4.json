@@ -747,5 +747,27 @@
    "equal_with_stand_ins": 722,
    "equal_with_stand_ins_share": 0.9475
   }
- ]
+ ],
+ "strict": {
+  "total": [
+   9323,
+   12685
+  ],
+  "tiered": [
+   9323,
+   9328
+  ],
+  "explore": [
+   0,
+   3357
+  ],
+  "surveys": [
+   79,
+   3532
+  ],
+  "surveys_frontier_goals": [
+   23,
+   118
+  ]
+ }
 }

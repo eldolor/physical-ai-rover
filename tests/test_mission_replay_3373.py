@@ -258,6 +258,27 @@ def test_a_scan_from_another_time_is_not_held(tmp_path):
     assert mr.M_SCAN in got[-1][1]
 
 
+def test_strict_reads_nothing_from_after_the_step_began(tmp_path):
+    """The rule takes the nearest scan, which can be one from after the
+    choice; `strict` shows how much of a score leans on that."""
+    d = tiered_record(tmp_path)
+    _write(d / "sensors" / "scan.jsonl", [_scan(T0 + k + 0.1, 2.0) for k in range(4)]
+           + [_scan(T0 + k + 0.1, 0.35) for k in (4, 5, 6)])        # each just after a step began
+    assert mr.replay_record(mr.load_record(d))["steps"][-1]["reproduced"] is False    # arrives early
+    ranges = lambda strict: mr.Replay(mr.load_record(d), strict)  # noqa: E731
+    for strict, want in ((False, 0.35), (True, 2.0)):
+        replay = ranges(strict)
+        replay.stage.enter(4)
+        assert replay.agent.robot.get_scan()["ranges_m"][0] == want
+
+
+def test_an_absent_local_model_is_named_from_then_on(tmp_path):
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r["tier"].update(local_landed={"answer": "absent"})
+             if r.get("tick") == 2 else None)
+    assert [mr.M_LOCAL in missing for _, missing in _choices(d)][2:] == [True] * 5
+
+
 # ---------- explore ----------
 
 def test_explore_chooses_a_goal_from_the_recorded_map(tmp_path):
@@ -279,6 +300,11 @@ def test_explores_goal_does_not_follow_the_recorded_goal(tmp_path):
             r.update(action="WAIT", detail="nav2 active: view")
     _rewrite(d, lie)
     assert _choices(d) == before
+    # Nor the fact that a goal was sent: the first tick's inputs do not hang on it.
+    rows = [json.loads(x) for x in (d / "trace.jsonl").read_text().splitlines()]
+    _write(d / "trace.jsonl", [r for r in rows if r["kind"] != "explore"])
+    assert _choices(d)[0][0][:2] == before[0][0][:2] == ("goal", "frontier")
+    _write(d / "trace.jsonl", rows)
     assert not mr.replay_record(mr.load_record(d))["steps"][0]["equal"]
 
 
@@ -342,7 +368,8 @@ def test_a_record_that_cannot_be_replayed_is_listed_not_dropped(tmp_path):
     assert got["total"]["reproduced"] == got["total"]["steps"] == 7 and got["met"] is False
 
 
-@pytest.mark.parametrize("key, value", [("arrival_low_target", "on"), ("explore_floor_range", "on")])
+@pytest.mark.parametrize("key, value", [("arrival_low_target", "on"), ("explore_floor_range", "on"),
+                                        ("tier_local_direction", True)])
 def test_a_setting_the_replay_does_not_play_is_refused(tmp_path, key, value):
     d = tiered_record(tmp_path)
     _config(d, **{key: value})
@@ -410,3 +437,9 @@ def test_c4_as_measured():
     assert explore["equal_with_stand_ins"] == 3273
     assert (got["surveys"]["reproduced"], got["surveys"]["steps"]) == (142, 3532)
     assert sum(m["steps"] for m in got["by_mission"]) == 12685 + 3532
+    # The same with no reading from after a step's start: tiered holds, and
+    # the surveys' goals lean on a map filed just after the choice.
+    strict = got["strict"]
+    assert strict["tiered"] == [9323, 9328] and strict["explore"] == [0, 3357]
+    assert strict["surveys"] == [79, 3532] and strict["surveys_frontier_goals"] == [23, 118]
+    assert got["surveys"]["by_recorded_choice"]["goal frontier"]["reproduced"] == 84

@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from brain.local_vlm import LocalVLMAbsent
 from brain.navigate import CloudUnavailable
 from brain.perceive import (ABSENT, DETECTED, Box, Candidate, Detection, Perception)
 from control import mission_policies
@@ -67,7 +68,7 @@ NAV2_ENDS = ("succeeded", "aborted", "canceled", "rejected")
 UNSUPPORTED = {"explore_ask": (False,), "planner": ("off",), "find_room_labels": ("off",),
                "find_prior_source": ("off",), "stairs_watch": ("off",),
                "explore_hazards": ("off", "depth"), "explore_floor_range": ("off",),
-               "arrival_low_target": ("off",)}
+               "arrival_low_target": ("off",), "tier_local_direction": (False,)}
 
 # The names a step's `missing` may hold.
 M_DETECTIONS = "detections"         # is the target in view, and where
@@ -128,7 +129,6 @@ class Step:
     nav_live: bool = False          # a goal the record had live as the tick began
     nav_end: Optional[str] = None   # nav2's own terminal state, read on this tick
     pose: Optional[dict] = None     # a pose stamped on this tick, before any move
-    map_file: Optional[str] = None  # the map file this tick's goal filed
 
 
 @dataclass
@@ -162,7 +162,7 @@ def load_record(path) -> Record:
     """A record's rows as steps. Opens every file for reading only."""
     path = Path(path)
     rec = Record(path=path, meta=json.loads((path / "meta.json").read_text(encoding="utf-8")))
-    last_t, files = None, []
+    last_t = None
     for row in _lines(path / "trace.jsonl"):
         kind = row.get("kind")
         if last_t is None:
@@ -170,7 +170,6 @@ def load_record(path) -> Record:
         if kind == "step":
             rec.rows.append(row)
             rec.events.append([])
-            files.append([])
             rec.steps.append(Step(inputs=Inputs.of(row), began=last_t, ended=row["t"],
                                   executed=bool(row.get("executed")), detail=row.get("detail")))
             last_t = row["t"]
@@ -178,13 +177,11 @@ def load_record(path) -> Record:
             rec.events[-1].append(row["event"])
         elif kind == "map":
             rec.maps.append((row["t"], row["file"]))
-            if files:
-                files[-1].append(row["file"])
     # An event's `t` is the runner's clock; the trace's is the wall's.
     offsets = [rec.rows[i]["t"] - e["t"] for i, evs in enumerate(rec.events) for e in evs if "t" in e]
     offset = statistics.median(offsets) if offsets else 0.0
     live = False
-    for step, evs, filed in zip(rec.steps, rec.events, files):
+    for step, evs in zip(rec.steps, rec.events):
         step.nav_live = live
         for e in evs:
             if e.get("pose"):
@@ -199,7 +196,6 @@ def load_record(path) -> Record:
                     step.nav_end = e["state"]
             elif e["event"] == "goal_sent":
                 live, step.reply_kind = True, "accepted"
-                step.map_file = filed[0] if filed else None
             elif e["event"] == "goal_refused":
                 step.reply_kind, step.reply_reason = "refused", e.get("reason")
     for wall, name in rec.maps:
@@ -221,6 +217,12 @@ def _nearest(items: list, wall: float):
         return None
     i = bisect.bisect_left(items, wall, key=lambda p: p[0])
     return min(items[max(0, i - 1):i + 1], key=lambda p: abs(p[0] - wall))
+
+
+def _latest(items: list, wall: float):
+    """The last (wall, thing) at or before `wall`; the first before any."""
+    i = bisect.bisect_right(items, wall, key=lambda p: p[0])
+    return items[max(0, i - 1)] if items else None
 
 
 def pose_at(poses: list, wall: float) -> tuple:
@@ -248,8 +250,9 @@ class Stage:
     """Where the replay is: the step being played, the clock, and the inputs
     it asked for that the record does not hold."""
 
-    def __init__(self, record: Record, step_m: float):
-        self.record, self.step_m = record, step_m
+    def __init__(self, record: Record, step_m: float, strict: bool = False):
+        self.record, self.step_m, self.strict = record, step_m, strict
+        self.lookup = _latest if strict else _nearest
         self.i = -1
         self.acted = False
         self.missing: set = set()
@@ -333,7 +336,7 @@ class ReplayBody(RobotInterface):
                 "heading_deg": self.stage.heading}
 
     def get_scan(self, max_range_m: Optional[float] = None) -> dict:
-        got = _nearest(self.stage.record.scans, self.stage.step.began)
+        got = self.stage.lookup(self.stage.record.scans, self.stage.step.began)
         if got is None or abs(got[0] - self.stage.step.began) > SCAN_FRESH_S:
             self.stage.need(M_SCAN)
             return super().get_scan(max_range_m)
@@ -379,12 +382,10 @@ class ReplayWorld(WorldInterface):
         self._maps: dict = {}
 
     def _file(self) -> Optional[dict]:
-        name = self.stage.step.map_file
-        if name is None:
-            got = _nearest(self.stage.record.maps, self.stage.step.began)
-            name = got[1] if got else None
-        if name is None:
+        got = self.stage.lookup(self.stage.record.maps, self.stage.step.began)
+        if got is None:
             return None
+        name = got[1]
         if name not in self._maps:
             self._maps[name] = _read_map(self.stage.record.path, name)
         return self._maps[name]
@@ -395,8 +396,14 @@ class ReplayWorld(WorldInterface):
 
     def get_pose(self) -> dict:
         step = self.stage.step
-        pose, gap = (step.pose, 0.0) if step.pose is not None and not self.stage.acted \
-            else pose_at(self.stage.record.poses, self.stage.clock())
+        poses, now = self.stage.record.poses, self.stage.clock()
+        if self.stage.strict:
+            got = _latest(poses, now)
+            pose, gap = (got[1], abs(now - got[0])) if got else (None, math.inf)
+        elif step.pose is not None and not self.stage.acted:
+            pose, gap = step.pose, 0.0
+        else:
+            pose, gap = pose_at(poses, now)
         got = self._file()
         unknown = pose is None or got is None
         # Read after the move, for the agent's memory: no input of this choice.
@@ -548,7 +555,10 @@ class RecordedModels:
         got = self.stage.step.inputs.landed or {}
         kind, score = got.get("answer"), got.get("score")
         if kind == "absent":
-            raise RuntimeError("the record says the local model was absent")
+            # Live, the tier then probes until the service is back, and no row
+            # says when: the steps after this one lack that.
+            self.stage.unanswered.add(M_LOCAL)
+            raise LocalVLMAbsent("the record says the local model was absent")
         if kind in ("yes", "no", "unable_band"):
             out = {"status": "answered", "score": score}
             if kind == "yes" and got.get("bearing_deg") is not None:
@@ -600,7 +610,7 @@ class Unsupported(ValueError):
 class Replay:
     """The mission's policy, built as the brain builds it, over the record."""
 
-    def __init__(self, record: Record):
+    def __init__(self, record: Record, strict: bool = False):
         meta, config = record.meta, dict(record.meta.get("brain_config") or {})
         if record.policy not in REPLAYS:
             raise Unsupported(f"no replay for policy {record.policy!r}")
@@ -619,7 +629,7 @@ class Replay:
         if spec.takes_tier_search and config.get("tier_search") != "cloud":
             raise Unsupported(f"tier_search = {config.get('tier_search')!r} is not replayed")
         self.record = record
-        self.stage = Stage(record, sim_body().verbs.step_m)
+        self.stage = Stage(record, sim_body().verbs.step_m, strict)
         self.questions = self.vision = None
         if spec.needs_vision_fn:
             vision_fn = self.vision = self._tier(meta, config)
@@ -751,9 +761,10 @@ def label(choice: tuple) -> str:
     return " ".join(str(v) for v in choice[:2])
 
 
-def replay_record(record: Record) -> dict:
-    """One mission's steps: replayed first, then compared."""
-    replay = Replay(record)
+def replay_record(record: Record, strict: bool = False) -> dict:
+    """One mission's steps: replayed first, then compared. `strict`: only
+    readings from at or before the step's start; the rule takes the nearest."""
+    replay = Replay(record, strict)
     got = replay.run()
     steps = []
     for i, (choice, missing) in enumerate(got):
@@ -830,6 +841,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("records", help="a directory of mission records, or one record")
     ap.add_argument("--revision", help="only the records made at this revision")
+    ap.add_argument("--strict", action="store_true",
+                    help="use no reading from after a step's start (the rule takes the nearest)")
     ap.add_argument("--out", help="write the counts here (JSON)")
     ap.add_argument("--write", help="write replay-<policy>.json a record under this directory")
     args = ap.parse_args(argv)
@@ -856,8 +869,8 @@ def _run(args, dirs: list) -> int:
             record = load_record(d)
             if args.revision and record.revision != args.revision:
                 continue
-            got = replay_record(record)
-        except (ValueError, KeyError, OSError) as e:    # Unsupported, a cut row, a lost file
+            got = replay_record(record, args.strict)
+        except Exception as e:  # noqa: BLE001 -- Unsupported, a cut row, a lost file: listed
             refused.append({"record": d.name, "why": f"{type(e).__name__}: {e}"})
             print(f"  - {d.name}: not replayed, {type(e).__name__}: {e}", flush=True)
             continue
