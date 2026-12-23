@@ -1,0 +1,98 @@
+{
+ "age": {
+  "_commit": "e0960f723",
+  "_env": {
+   "cpus": 4,
+   "mujoco": "4.1.0",
+   "python": "3.13.18"
+  },
+  "_pid": {
+   "kd": 0.0,
+   "ki": 2000.0,
+   "kp": 20.0
+  },
+  "failing": {
+   "age_at_worst_s": {
+    "max": 0.2999999999999291,
+    "median": 0.2999999999999291,
+    "min": 0.2999999999999291
+   },
+   "age_moving_vets_s": {
+    "max": 0.3,
+    "median": 0.3,
+    "min": 0.1,
+    "n": 6
+   },
+   "contact_steps": 0,
+   "deepest_P0_cm": 0.0,
+   "deepest_P_cm": 0.0,
+   "runs": 1,
+   "runs_that_moved": 1,
+   "runs_with_contact_steps": 0,
+   "under_18": 1,
+   "verdicts": {
+    "1 stopping distance": {
+     "detail": "1/1 runs under 18.0cm, worst 18.0",
+     "met": false
+    },
+    "2 no contact": {
+     "detail": "0/1 runs touched",
+     "met": true
+    },
+    "3 progress": {
+     "detail": "0/0 = 100.0% eligible runs covered 25.0cm",
+     "met": true
+    },
+    "4 penetration": {
+     "detail": "deepest 0.000cm (bar 0.5)",
+     "met": true
+    }
+   },
+   "worst_T_after_move_cm": 17.97,
+   "worst_min_G_cm": 17.966
+  },
+  "sample": {
+   "age_at_worst_s": {
+    "max": 0.2999999999999402,
+    "median": 0.24999999999969236,
+    "min": 0.20000000000000065
+   },
+   "age_moving_vets_s": {
+    "max": 0.3,
+    "median": 0.25,
+    "min": 0.1,
+    "n": 8194
+   },
+   "contact_steps": 0,
+   "deepest_P0_cm": 0.0,
+   "deepest_P_cm": 0.0,
+   "runs": 200,
+   "runs_that_moved": 160,
+   "runs_with_contact_steps": 0,
+   "under_18": 0,
+   "verdicts": {
+    "1 stopping distance": {
+     "detail": "0/200 runs under 18.0cm",
+     "met": true
+    },
+    "2 no contact": {
+     "detail": "0/200 runs touched",
+     "met": true
+    },
+    "3 progress": {
+     "detail": "97/98 = 99.0% eligible runs covered 25.0cm",
+     "met": true
+    },
+    "4 penetration": {
+     "detail": "deepest 0.000cm (bar 0.5)",
+     "met": true
+    }
+   },
+   "worst_T_after_move_cm": 18.6,
+   "worst_min_G_cm": 0.832
+  },
+  "sample_seed": "3329B4",
+  "wall_s": 180.1,
+  "what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled"
+ }
+}
