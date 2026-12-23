@@ -977,3 +977,32 @@ def test_a_row_is_timed_when_it_happened_not_when_it_was_written(tmp_path):
     assert rec.finished.wait(5)
     assert [(r["kind"], r["t"]) for r in _lines(tmp_path / "t1" / "trace.jsonl")] == [
         ("start", 100.0), ("step", 101.0), ("explore", 101.0), ("end", 109.0)]
+
+
+def test_i_live_run_is_pinned_with_its_failed_bar():
+    """3.373.I (the desktop simulator, 2026-12-22, `f4c98b34f`): the fields
+    are filled on every row; acceptance 3 (tick p90 at most 10% up) FAILED."""
+    live = json.loads((EVAL / "i-live.json").read_text())
+    on = [r for r in live["runs"] if r["record_on"]]
+    assert len(on) == 3 and len(live["runs"]) == 6
+    for r in on + [live["person"]]:
+        assert r["whole"] and r["steps"] == r["with_pose"] == r["with_odometry"] > 0
+        assert r["robot_rows"] == r["with_halted"] > 0
+    assert live["person"]["interventions"] == {"tilt_clear": 0, "dpad": 1, "stop": 0, "cancel": 1}
+    assert (live["person"]["via"], live["person"]["cancel_reason"]) == ("brain_stop", "test over")
+    assert live["rise"] == pytest.approx(0.180, abs=0.001)      # the bar was 0.10: failed
+
+
+def test_i_cost_against_its_base_is_pinned():
+    """The same finds on the base `3d50aea5c` and the branch, six an arm:
+    recording on, the branch's tick p90 is at most 10% over the base's."""
+    cost = json.loads((EVAL / "i-cost.json").read_text())
+
+    def mean(tree, on):
+        p90 = [r["tick_time_s"]["p90"] for r in cost["runs"]
+               if (r["tree"], r["record_on"]) == (tree, on)]
+        assert len(p90) == 6
+        return sum(p90) / 6
+    assert all(r["outcome"] == "found" for r in cost["runs"])
+    rise = mean("branch", True) / mean("base", True) - 1
+    assert rise == pytest.approx(cost["branch_on_over_base_on"], abs=0.001) and rise <= 0.10
