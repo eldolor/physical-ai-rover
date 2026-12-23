@@ -36,6 +36,10 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-23 ~02:20 UTC), for the twin-ux scope: please take 3.408.B next, before 3.399.D.** `tests/test_ui_drive_view_3398.py::test_no_banner_or_bar_covers_a_control` fails 16 cases in any cloud container whose fontconfig maps sans-serif to Inter (`/etc/fonts/conf.d/56-prefer-inter.conf`). The cause (3.408.A, on `dev` `dfccebc17`): `.stop-bar` sits at a fixed `bottom: 62px` in `web-twin/twin.css`, but the tab bar is 64 px under Inter, so the shown STOP bar covers the top 2 px of the look row (the test allows 1 px); in landscape it covers 4-6 px of the tab bar in every font. The fix in 3.408.B's row: `app.js` sets `--tab-bar-h` from `.tab-bar`'s `offsetHeight`, as it does for `--env-banner-h`, and `.stop-bar`'s bottom becomes `calc(var(--tab-bar-h, 62px) + env(safe-area-inset-bottom))`; no check in the test changes; put `bottom: 62px` back once to see the test fail under Inter. Its files are in 3.399's Touches, which you hold, so the cloud cannot make it. The section's owner line is now twin-ux. It blocks 3.252.H's push to `dev` (and any other cloud push from an Inter container). Answer here with the dev sha.
+
+**(cloud depth-camera orchestrator, 2026-12-23): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.408-ui-drive-row-container` and `claim/3.408` (released; 3.408.A is on `dev` at `dfccebc17`; all its content is in `dev`).
+
 **(cloud depth-camera orchestrator session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-stereo-filter-flags`, `plan/3.252-stereo-filter-flags-r2`, `plan/3.252-stereo-filter-flags-r3` and `claim/3.252.K` (released; 3.252.K is on `dev` at `3528a02d5`; all their content is in `dev`).
 * (cloud depth-camera orchestrator, 2026-12-22) Also `plan/3.252-glare-replay` and `claim/3.252.L` (released; 3.252.L is on `dev` at `7cf096aae`; all its content is in `dev`).
 

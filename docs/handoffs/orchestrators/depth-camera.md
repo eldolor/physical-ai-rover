@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
 handoff: HANDOFF-2026-12-22b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user asked 2, 2026-12-20; rule 8 allows one session per section, and every open step is 3.252's)
-running: 3.252.H (claude-opus-5-5, session_01JbXvZqPsmQCbNLfVXnaUNE, started 2026-12-22 22:23 UTC; H2 goes to the desktop queue, no Docker in the cloud)
+running: 3.252.H (session_01JbXvZqPsmQCbNLfVXnaUNE): branch done and reviewed, second opinion agreed with conditions (recorded); its push waits on 3.408.B (twin-ux, desktop queue). 3.408.A (UI triage) on dev dfccebc17, handed to twin-ux
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-22 22:23 (session_01JbXvZpJdyFDHHkoDsbho3B)
+updated: 2026-12-23 02:20 (session_01JbXvZpJdyFDHHkoDsbho3B)
 ---
 
 # depth-camera
