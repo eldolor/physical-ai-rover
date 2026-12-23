@@ -238,6 +238,32 @@ def test_h5_with_phantoms_unset_the_veto_is_unchanged_over_many_poses(monkeypatc
     assert n >= 120
 
 
+def test_h5_with_the_flag_unset_the_veto_runs_its_old_path_with_phantoms_on(monkeypatch):
+    """H5, the orchestrator's addition: with `ROBOT_BAND_HOLD` unset the
+    controller builds no hold and defers nothing, and with the phantoms on
+    its answers equal an explicit `band_hold=False` at every pose. (Checked
+    once against dev's own `robot/safety.py` too; the section records it.)"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sweep3239", ROOT / "evaluations/hazard-kit-3239/sweep.py")
+    s39 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s39)
+    s37 = s39.s37
+    _env(monkeypatch, "0.6")
+    monkeypatch.delenv(rs.BAND_HOLD_ENV, raising=False)
+    n = 0
+    for house in s37.HOUSES[:4]:
+        world = s37.house_world(house, s39.SCATTER)
+        robot = s37.build_robot("R2", world)
+        unset, off = SafetyController(robot), SafetyController(robot, band_hold=False)
+        assert unset._band_hold is None and not unset._band_defer
+        for x, y, heading in _poses(world, 40):
+            world.x, world.y, world.theta = x, y, math.radians(heading)
+            grid = robot.get_depth_grid()
+            assert unset.forward_clearance(grid) == off.forward_clearance(grid), (house, x, y, heading)
+            n += 1
+    assert n >= 120
+
+
 def _poses(world, k):
     free = [(c, r) for r, row in enumerate(world.layout) for c, ch in enumerate(row)
             if ch != "#" and (c, r) not in world.objects]
