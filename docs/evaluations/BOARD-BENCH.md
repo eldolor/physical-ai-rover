@@ -159,6 +159,7 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G G1 20/20 runs 33 passed; G4; R5 3/3; R6 6/6 twice; G3 MET twice) | -- | -- | 0 / 55,636 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
 | 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G headroom, VLM off) | -- | 120 | 0 / 10,892 | 28/28 | 4,300 | 0 | 52.7 °C | -- | -- | -- | -- |
 | 2026-12-23 | `05077aa68`, JetPack 7.2.1, Jazzy image (3.373.J: six explore missions, recording on against off, VLM off; **no perception load ran**) | -- | -- | 0 / 53,306 | -- | 5,340 | 0 | 49.5 °C | -- | -- | -- | -- |
+| 2026-12-23 | `244c8d933`, JetPack 7.2.1, Jazzy image (3.373.K: twelve explore missions, recording on against off, VLM off, perception at 4.0 frames a second) | -- | -- | 0 / 131,781 | -- | 3,984 | 0 | 51.5 °C | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
@@ -315,6 +316,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-20 | `e07ab2151` (3.387.B: posts a snapshot every 30 s) | stack down, idle, JetPack 7.2.1 | 1,801 / 1,801.6 | 1.10% (`CPUUsageNSec`, same PID) | 23.3 MB | -- (stack down) | 0.8 MB/h | 45.6-47.0 C | 4,348-4,655 | MET (3.387 criterion 5) |
 
 ## Runs
+
+### 2026-12-23, mission recording on against off with perception running, JetPack 7.2.1, `244c8d933` (3.373.K; VALID; MET)
+
+C2's commands from `~/vision-picar-3373`, with the 20 pinned walks linked into its `recordings/`: image `vision-picar-ros:latest`, simulated body, explore, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 01:17 to 03:58 Central, six pairs, the order alternating inside them; the installed brain `7b951bab1` untouched, the board put back as found. Eight `found`; runs 1, 4, 5 (on) and 6 (off) `out_of_budget`. Tick p90: on 0.704, 0.694, 0.757, 0.747, 0.792, 0.783 s; off 0.711, 0.723, 0.665, 0.777, 0.698, 0.744 s; mean +3.7% (bar +10%), the paired rises' 95% interval -4.7% to +12.6%. Late wheel ticks 0 in every run (4,281 to 17,780 moving). Perception 4.0 frames a second in every run, p50 70 to 71 ms, p90 119 to 120 ms, GPU 15 to 22% on average. Disk 1.26 to 1.35 MB a minute; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 3,984 MB. The harness now stops a run whose perception loop gives no frame, and calls one under 3.5 frames a second not valid. Counts: `evaluations/mission-record-3373/k.json`; the plan's 3.373.K.
 
 ### 2026-12-22 to 23, mission recording on against off again, JetPack 7.2.1, `05077aa68` (3.373.J; every bar met; the perception load was missing)
 

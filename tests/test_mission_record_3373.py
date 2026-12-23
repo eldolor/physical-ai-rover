@@ -10,6 +10,7 @@ a disk below the floor stops the recording, never the mission.
 """
 
 import json
+import statistics
 import threading
 import time
 from pathlib import Path
@@ -589,6 +590,44 @@ def test_j_the_boards_cost_after_i_is_pinned():
     assert sum(r["wheel_moving_ticks"] for r in j["runs"]) == 53306
     assert min(r["mem_min_mb"] for r in j["runs"]) == 5340
     assert all(r["oom_events"] == 0 for r in j["runs"])
+
+
+def test_k_the_boards_cost_with_perception_running_is_pinned():
+    """3.373.K (the Jetson board, simulated body, 2026-12-23, `244c8d933`):
+    six pairs with the harness's perception load running. The mean met the
+    10% bar; the paired rises' interval reaches past it, and the row says so."""
+    k = json.loads((EVAL / "k.json").read_text())
+    runs = k["runs"]
+    assert [r["record"] for r in runs] == ["on", "off", "off", "on"] * 3
+    p90 = {a: [r["tick_time_s"]["p90"] for r in runs if r["record"] == a] for a in ("on", "off")}
+    assert sum(p90["on"]) / sum(p90["off"]) - 1 <= 0.10
+    assert (sum(p90["on"]) / sum(p90["off"]) - 1) * 100 == pytest.approx(k["p90_rise_pct"], abs=0.05)
+    assert k["p90_rise_pct"] == 3.7
+    assert (k["p90_on_mean"], k["p90_off_mean"]) == pytest.approx((0.7461, 0.7197), abs=0.00005)
+    assert (k["p90_on_mean"], k["p90_off_mean"]) == pytest.approx(
+        (sum(p90["on"]) / 6, sum(p90["off"]) / 6), abs=0.0001)
+    # Runs 1-2 are pair 1, 3-4 pair 2: each arm's nth run is the nth pair's.
+    rises = [(on / off - 1) * 100 for on, off in zip(p90["on"], p90["off"])]
+    assert k["paired_rise_pct"] == [-1.0, -4.1, 13.9, -3.9, 13.4, 5.3]
+    assert k["paired_rise_pct"] == pytest.approx(rises, abs=0.05)
+    mean = statistics.mean(rises)
+    half = 2.571 * statistics.stdev(rises) / 6 ** 0.5      # t, 5 degrees of freedom
+    assert k["paired_rise_ci95_pct"] == [-4.7, 12.6]
+    assert k["paired_rise_ci95_pct"] == pytest.approx([mean - half, mean + half], abs=0.05)
+    assert all(r["valid"] and r["wheel_late_ticks"] == 0 and r["oom_events"] == 0 for r in runs)
+    assert k["late_ticks_added"] == 0 and k["runs_repeated"] == 0
+    # The load ran, to the end of every mission.
+    assert all(r["perception_fps"] >= 3.5 and r["last_frame_before_end_s"] <= 1 for r in runs)
+    assert all(r["gpu_load_mean_pct"] > 15 for r in runs)
+    for r in runs:
+        if r["record"] == "on":
+            assert r["frames"] == r["steps"] == r["ticks"]
+            assert r["frames_failed"] == 0 and r["rows_dropped"] == 0
+    assert k["mb_per_min"] == [r["mb_per_min"] for r in runs if r["record"] == "on"]
+    assert (min(k["mb_per_min"]), max(k["mb_per_min"])) == (1.255, 1.349)
+    assert sum(r["steps"] for r in runs if r["record"] == "on") == 4863
+    assert sum(r["wheel_moving_ticks"] for r in runs) == 131781
+    assert min(r["mem_min_mb"] for r in runs) == 3984
 
 
 def test_c1_every_decided_tick_has_its_row_and_frame():
