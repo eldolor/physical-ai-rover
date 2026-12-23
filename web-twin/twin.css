@@ -1371,3 +1371,36 @@ body.first-run-on #tab-home > .panel:not(#first-run) { display: none; }
 .reading-body img { width: 96px; height: auto; border-radius: 6px; flex: none; }
 .reading-body .hint { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .reading.stale { opacity: 0.65; }
+/* 3.399.D: Engineer mode's result line, the first thing in the panel. The
+   reason is held to two lines so the line fits the first screen; the whole
+   reason is the Why row's, and the log's. */
+.eng-result {
+  margin: 8px 0 10px; padding: 10px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-raised); color: var(--text);
+}
+.eng-result[hidden] { display: none; }
+.eng-result[data-kind="safe"] { border-left-color: var(--accent-safe); }
+.eng-result[data-kind="warn"] { border-left-color: var(--accent-warn); }
+.eng-result[data-kind="alert"] { border-left-color: var(--accent-alert); }
+.eng-result[data-kind="running"] { border-left-color: var(--accent-primary); }
+.eng-result-head {
+  font-size: var(--fs-md); line-height: var(--lh-tight); font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.eng-result-meta {
+  margin-top: 4px; font-family: var(--mono); font-size: var(--fs-small);
+  line-height: var(--lh-tight); color: var(--text-dim); overflow-wrap: anywhere;
+}
+.eng-result-actions { display: flex; gap: var(--space-2); margin-top: 8px; }
+.eng-result-actions button { flex: 1; min-height: var(--target); }
+/* 3.399.D: a copy the clipboard refused, shown to select by hand. */
+.debug-text {
+  display: block; width: 100%; box-sizing: border-box; height: 160px; margin-top: 8px;
+  font-family: var(--mono); font-size: var(--fs-small); color: var(--text);
+  background: var(--field-bg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.debug-text[hidden] { display: none; }
+.eng-result .hint:empty { display: none; }

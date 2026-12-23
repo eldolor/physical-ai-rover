@@ -86,7 +86,28 @@ and the "not answering" reading, a brain URL change drops
 robot connect resets `vetoSeen`, `vetoAt` and `lastVeto`, and
 `renderDriveNote()` draws `#drive-note` and Engineer mode's Safety line from
 it, never a green OK without a robot that answers. `refusalWhy()` gives a
-refusal's words. Nothing here sends a request: a STOP sends what it did) · the mission
+refusal's words. Nothing here sends a request: a STOP sends what it did) ·
+Engineer mode's result line (3.399.D: `renderResultLine()` draws
+`#eng-result` from `resultLine(state.lastBrainStatus)` on every status, every
+robot `/health` (`noteVetoes()`), a brain loss and a failed connect, by
+`textContent` only; the policy is `status.policy`, the picker's
+`state.brainPolicy` named beside it when they differ and the job is a find;
+`refusalTotal()` sums `refusal_counts` of kind veto and fault (`refusalKind()`),
+`trackRefusals()` takes one baseline per `mission_id` -- the total just before
+this page's `POST /mission/start` (`state.preStartRefusals`), else the total
+at its first running status -- with scope "this mission" when this page saw
+the start or the autopilot idle since connecting (`state.brainSawIdle`), and
+"while this page watched" otherwise or after a robot reconnect (its count
+restarts); the ended count freezes in `final`. `keepBrainLog()` joins each
+status's 20-line `log_tail` onto `state.brainLogKept` at their overlap, up to
+`LOG_KEPT` lines of one mission) · Copy debug info (3.399.D: `debugInfoText()`
+reads both `/health`s fresh through `probeHealth()` and the verdict list of
+`robotProblem()`/`brainProblem()`, and `GET /mission/status`, and picks each
+field by name; `scrubDebug()` then replaces every code `heldCodes()` finds
+(the four code fields, `state.serverSecret`/`brainSecret`, any localStorage
+key with "secret") and removes data URLs and base64 runs of 200 or more;
+`copyDebugInfo()` writes the clipboard or, refused, fills and selects a
+`.debug-text` box) · the mission
 card (`missionCardText()`; its words in `#mission-card-text`, its one fix
 `#btn-card-fix`) · what the last mission saw
 (3.162; `renderMissionCard()` follows it, before P2) · P2 tier readouts · M5 health line · brain liveness · the STOP bar
@@ -313,6 +334,7 @@ shared with the tunnel proxy").
 | `VISION_ANSWER_MS` | 8000 | ms | `checkVision()` (3.398) | A `/health` with no answer by then reads Not reachable |
 | `QR_REVEAL_MS` | 60000 | ms | setup code | The QR is the secrets |
 | `DEBUG_LOG_MAX` | 20 | entries | `web-twin/js/debuglog.js` | "Copy debug info" |
+| `LOG_KEPT` / `DEBUG_LOG_LINES` | 50 / 50 | lines | `keepBrainLog()`, `debugInfoText()` (3.399.D) | The autopilot's log this page keeps of one mission, and how much of it the copy carries; each status's tail is 20 (`LOG_TAIL_LINES`) |
 | `NGROK_HOST` | `(^\|\.)ngrok(-free)?\.(app\|dev\|io)$` | regex | `tunnelHeaders()` | Header only for tunnel hosts |
 | `DRIVER_DPAD` | `twin-dpad` | | `sendAction()` | M4 priority |
 | `HOLD_START_MS` | 300 | ms | D-pad hold (3.219) | A press longer than this drives; shorter is a tap |
@@ -427,6 +449,7 @@ neighbours.
 | `tests/test_ui_versioned_prefix.py` | 1 | 3.310: the twin as published (prefix plus `<base>`d root page) loads at 390 px with every asset 200 from its prefix |
 | `tests/test_ui_admin.py` | 16 | The admin console at phone width (recordings domain) |
 | `tests/test_ui_twin_stuck_3399.py` | 27 | 3.399.C, against a live simulator robot server and autopilot with a dummy code: a search whose every FORWARD safety refuses (`SIM_DEPTH_PHANTOM=1,20,20`) is said stuck within 25 s of its last move, with the reason; held odometry is said stuck and clears when it moves; none of the seven excused states says it over 30 s; the card stays when the autopilot, the robot or both are lost mid-search, with seconds that count up and the STOP bar; a STOP bar tap sends in each the requests the page before C sent; a failed Stop and a STOP that reaches neither say to switch the robot off; Drive says a real and four answered refusals in words, clears on a move and on another driver's; Engineer mode's Safety line never says OK unconnected, not answering or after a refusal; Drive says when the robot stops answering and STOP stays on; a STOP bar tap that reaches nothing (a robot never reached, the autopilot lost) sends nothing and says so. All 19 fail on the page before C. The review's 7 (fixes 1 to 6) each failed before its fix; a strict xfail records that a robot backing off 2 cm between refusals is never said stuck (3.399.J) |
+| `tests/test_ui_twin_engineer_3399.py` | 19 | 3.399.D, against a live simulator robot server and autopilot with a dummy code, Engineer mode: the result line is inside the first screen at 430x740 and 390x664 for a running search, a stopped one, a failed one (the brain-loop-hang drill) and a found one (its status by the page's network), with the outcome, the reason, the policy the autopilot reports (the no-goals fallback reads "frontier (picker: explore)"; a status saying vision reads vision), the step and the mission id; the refusal count is this mission's (planted counts, one refused during the start; and live, after driving into a wall), a page that joined a running search says "while this page watched"; Log jumps to the brain log; Copy debug info carries the version, both healths and revisions, the modes, the mission, the last refusal and the last 50 log lines (one 80-line tail, and 20-line tails sliding over 80 more), and none of a planted code, map, picture, data URL or base64 run; a refused clipboard shows the text selected, from Settings and from the line; standard mode copies the same in plain words. All 19 fail on the page before D |
 | `tests/test_ui_twin_status_3399.py` | 20 | 3.399.B, against a live simulator robot server and autopilot with a dummy code: Home's card says Ready only when Start is on; a wrong code (both, either), an unreachable robot or autopilot, a shut-down robot each turn Start off and say why on the card, with Open Settings where Settings can mend it; a running find and a failed Stop say nothing in server words; Survey on a robot whose world takes no goals is off before a tap (Engineer mode keeps the raw reason); `plain()` maps server text in standard mode only; the camera view's words are at least 4.5:1 over black and white scenes at 430x740 and 390x664, light and dark; review: a robot off at load is connected when it comes up, a Start waiting out a hold can still be cancelled when the robot goes quiet, a Connect says Connecting over the last code's refusal, real safety refusals keep their meaning and plain text that only looks like a pattern passes |
 | `tests/test_review_376o.py` | 13 | 3.76 O: a toast is seen over Guide's fullscreen; the env banner does not scroll the page sideways; the URL and secret fields are sent as typed; the Robot-view countdown keeps its time under reduced motion; the action badge clears the telemetry in portrait; Resume searching stays readable under hover; each keyframes name is defined once; the safety readout is set like the others; round 1: the badge, with its target line, stays above the chevron at 320x568, 360x640, 375x553 and 390x844, and VETOED reads red |
 | `tests/test_ui_review_376d.py` | 10 | 3.76 batch D: a setup link moving a service does not carry its saved secret (robot, brain), and one to the same address keeps it; Close while Start awaits starts nothing; an older failure is not drawn over a newer answer; the Sim panel keeps watching after a status error and after a failed Stop; a long model and prompt give a walk name the brain accepts; a walk whose saves are in flight at Stop is still finished, after its frames; a STOP that never reached the robot says so |

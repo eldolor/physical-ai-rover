@@ -759,7 +759,17 @@ no guess ("no rooms are named on the map", "it couldn't ask online"). It is a
 likelihood the goal choice weighs with distance, not a promised order.
 Screenshots: `evaluations/room-prior-3190/live/twin-3190d-*.png`. The
 telemetry rows are Engineer mode's, except "Where it looked", shown once
-an ending has one. **Drive** holds Manual control and What the robot
+an ending has one. **Engineer mode's result line (3.399.D)** is the panel's
+first thing, inside the first screen at phone size: the outcome and why
+("cancelled (stop) -- mission loop cancelled", "failed -- brain loop hung:
+...", "running -- hallway, facing ?, ...", the reason held to two lines),
+then the policy the autopilot reports, with the picker's choice beside it
+when they differ ("frontier (picker: explore)" after the no-goals fallback),
+the step and its limit, the mission id, and the robot's refusals this
+mission (vetoes and faults off `/health`'s `refusal_counts` since this page's
+Start or the mission's first status; a page that joined a running search
+says "while this page watched"). Its two buttons jump to the brain log and
+copy the debug info. It hides with no mission and with the autopilot lost. **Drive** holds Manual control and What the robot
 senses. The watchdog row draws a robot at rest (fired, nothing running)
 neutral and a fired watchdog during a mission amber (3.164: the robot
 server says whether a mission is live, and a brain that hung mid-mission
@@ -1347,9 +1357,20 @@ any mission.
   exact API call counts and the pan-speed meter -- in its engineers' words.
   Off (the default) is the everyday view, in plain words (section 3).
   Applies at once, no reload, and opens Advanced under Connection.
-- **Debug / support** -- copies the last 20 unexpected browser-side
-  errors plus basic context (URL, device) to the clipboard, for pasting
-  into a bug report without live-reproducing the issue.
+- **Debug / support** -- **Copy debug info** (3.399.D; also on Engineer
+  mode's result line) copies one JSON block for a bug report: the twin's
+  version (its `v/<VERSION>-<sha12>` prefix, or "unversioned" when the robot
+  serves the page), both servers' health by the Settings check's verdict
+  list with their version and revision, the robot's mode and the page's
+  (standard or Engineer), the mission (outcome, reason, the policy that ran
+  and the picker's, step, mission id, target, this mission's refusals), the
+  last refusal, the autopilot's log (the last 50 lines this page collected;
+  each status carries 20) and the browser's last 20 errors. Never an access
+  code (every code the page holds is replaced by "[access code]"), a map or a
+  picture (fields are picked one by one; a data URL or a long base64 run is
+  removed), nor the page's query string. The panel says what is included
+  before the tap. When the clipboard refuses, the text is shown in a box,
+  selected, to copy by hand (a phone has no console).
 
 All fields except the debug/onboarding flags persist in `localStorage`
 (wrapped in try/catch -- private browsing can throw) so a re-opened PWA

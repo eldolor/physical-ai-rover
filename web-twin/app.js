@@ -3013,6 +3013,8 @@ import { createReading, readingView } from "./js/reading.js";
     state.robotMode = null;
     state.watchdogTimeoutS = null;     // F2: the new server's lapse, once read
     state.vetoSeen = null;             // 3.399.C (review): another count, its own baseline
+    state.refusalTotal = null;         // 3.399.D: the same, for the result line
+    if (state.refusalBase) { state.refusalBase.total = null; state.refusalBase.scope = "page"; }
     state.vetoAt = 0;
     state.lastVeto = null;
     // 3.390 (review): another server's record mode is its own; no "ended"
@@ -5511,6 +5513,101 @@ import { createReading, readingView } from "./js/reading.js";
     state.vetoSeen = n;
     const lr = health && health.last_refusal;
     if (lr && lr.reason && refusalKind(lr.reason) === "veto") state.lastVeto = { reason: lr.reason, detail: lr.detail };
+    state.refusalTotal = refusalTotal(c);    // 3.399.D: the result line's count
+    trackRefusals();
+    renderResultLine();
+  }
+
+  // ---------- 3.399.D: Engineer mode's result line ----------
+  // The robot's refusals of every kind but a Stop's or someone else's turn
+  // (calm) and the watchdog's: the vetoes and the faults. Null when the
+  // server keeps no counts.
+  function refusalTotal(counts) {
+    if (!counts || typeof counts !== "object") return null;
+    let n = 0;
+    Object.keys(counts).forEach(function (reason) {
+      const k = refusalKind(reason);
+      if ((k === "veto" || k === "fault") && typeof counts[reason] === "number") n += counts[reason];
+    });
+    return n;
+  }
+  // This mission's baseline, taken once per mission id: the total just
+  // before this page's own Start, or at the first running status. A page
+  // that never saw the autopilot idle joined the mission running, so its
+  // count is "since this page opened".
+  function trackRefusals() {
+    const s = state.lastBrainStatus, total = state.refusalTotal;
+    if (!s || total == null) return;
+    const id = s.mission_id || null;
+    let base = state.refusalBase;
+    if (base && base.mission === id) {
+      if (base.total == null) base.total = total;                          // another robot's count
+      if (total < base.total) { base.total = total; base.scope = "page"; }   // the robot restarted
+      if (!s.running && base.final == null) base.final = total - base.total;
+      return;
+    }
+    if (!s.running) return;          // an ended mission this page never saw run: no count
+    const pre = state.preStartRefusals;
+    state.preStartRefusals = null;
+    state.refusalBase = { mission: id, total: pre != null && pre <= total ? pre : total,
+                          scope: pre != null || state.brainSawIdle ? "mission" : "page", final: null };
+  }
+  function refusalsWords(status) {
+    const base = state.refusalBase;
+    if (!base || base.mission !== (status.mission_id || null) || state.refusalTotal == null) return null;
+    const n = base.final != null ? base.final : Math.max(0, state.refusalTotal - base.total);
+    return n + " refused " + (base.scope === "mission" ? "this mission" : "while this page watched");
+  }
+  // The outcome and why, then policy, step, mission id and refusals, all as
+  // the brain's status says them. The policy is the brain's, so a page that
+  // fell back (3.364) or a mission started elsewhere shows what ran; the
+  // picker's choice is named beside it when it differs.
+  function resultLine(status) {
+    const r = readOutcome(status);
+    const outcome = status.running
+      ? (status.paused ? "running, held by " + (status.paused.by || "a person") : "running")
+      : r.outcome + (r.cancelledBy ? " (" + r.cancelledBy + ")" : "");
+    const why = status.running ? status.last_reasoning
+      : status.error || (r.outcome === "arrived_unconfirmed" ? unconfirmedText(status) : status.end_reason);
+    const policy = status.policy || "unknown policy";
+    const picked = status.job !== "survey" && status.policy && state.brainPolicy
+      && status.policy !== state.brainPolicy ? " (picker: " + state.brainPolicy + ")" : "";
+    const meta = [policy + picked];
+    if (status.step != null) meta.push("step " + status.step + (status.max_steps ? "/" + status.max_steps : ""));
+    meta.push("mission " + (status.mission_id || "\u2013"));
+    const refused = refusalsWords(status);
+    if (refused) meta.push(refused);
+    const kind = status.running ? "running" : status.error ? "alert" : BRAIN_OUTCOME_CLASS[r.outcome] || null;
+    return { head: outcome + (why ? " \u2014 " + why : ""), meta: meta.join(" \u00b7 "), kind: kind };
+  }
+  function renderResultLine() {
+    const el = document.getElementById("eng-result");
+    if (!el) return;
+    const s = state.brainConnected && !state.brainLost ? state.lastBrainStatus : null;
+    const shown = !!s && (s.running || readOutcome(s).outcome !== "idle");
+    el.hidden = !shown;
+    if (!shown) return;
+    const line = resultLine(s);
+    const head = document.getElementById("eng-result-head"), meta = document.getElementById("eng-result-meta");
+    if (head.textContent !== line.head) { head.textContent = line.head; head.title = line.head; }
+    if (meta.textContent !== line.meta) meta.textContent = line.meta;
+    if (line.kind) el.dataset.kind = line.kind; else delete el.dataset.kind;
+  }
+  // The brain's log tail is its last 20 lines; this page keeps up to 50 of
+  // one mission, joining each tail onto the last where they overlap.
+  var LOG_KEPT = 50;
+  function keepBrainLog(status) {
+    const tail = status.log_tail || [];
+    const kept = state.brainLogKept, id = status.mission_id || null;
+    if (kept.mission !== id) { kept.mission = id; kept.lines = []; }
+    const k = kept.lines;
+    let overlap = Math.min(k.length, tail.length);
+    for (; overlap > 0; overlap--) {
+      let same = true;
+      for (let i = 0; i < overlap && same; i++) same = k[k.length - overlap + i] === tail[i];
+      if (same) break;
+    }
+    kept.lines = k.concat(tail.slice(overlap)).slice(-LOG_KEPT);
   }
   // A veto up to this long before its last move counts: a refused FORWARD's
   // back-off REVERSE (3.31) is the last move of a robot that is stuck.
@@ -5839,6 +5936,11 @@ import { createReading, readingView } from "./js/reading.js";
     renderReturn(status);              // 3.156.E
     renderRoomPrior(status);           // 3.190.D
     renderMissionCard();
+    // 3.399.D: the result line, its refusal count and the kept log.
+    trackRefusals();
+    if (!status.running) state.brainSawIdle = true;
+    keepBrainLog(status);
+    renderResultLine();
 
     // The mission log comes from the brain, so it is rewritten wholesale
     // each poll rather than appended to -- there is no local copy to keep
@@ -6381,6 +6483,7 @@ import { createReading, readingView } from "./js/reading.js";
     state.lastBrainStatus = null;     // 3.132: revoice() must not redraw it
     stopBrainPolling();
     setBrainText("brain-tel-outcome", t("state.brainLost"), "alert");
+    renderResultLine();               // 3.399.D: no last status shown as current
     renderSchedules();
     const lostEl = document.getElementById("brain-connection-status"), lostUrl = state.brainUrl;
     setVoicedConnStatus(lostEl, function () {
@@ -7061,6 +7164,7 @@ import { createReading, readingView } from "./js/reading.js";
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
+      state.preStartRefusals = state.refusalTotal;   // 3.399.D: this mission's refusals count from here
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
@@ -7077,6 +7181,7 @@ import { createReading, readingView } from "./js/reading.js";
       startBrainPolling();
     } catch (e) {
       brainRunIsOurs = false;          // 3.201: nothing of ours is running
+      state.preStartRefusals = null;   // 3.399.D
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
       brainStartStopBusy = false;
@@ -7251,6 +7356,7 @@ import { createReading, readingView } from "./js/reading.js";
       catch (e) { if (e.status === 401) throw e; }
       if (gen !== brainConnectGen) return;
       state.brainConnected = true;
+      state.brainSawIdle = false;       // 3.399.D: its first status says whether it idles
       if (findJob()) findReader.refresh(document.getElementById("brain-target").value);
       loadSchedules(true);      // 3.163.B
       // null means "this brain pins nothing, so the vision service's own
@@ -7298,6 +7404,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
       state.brainConnected = false;
       state.brainPerception = null;
+      renderResultLine();               // 3.399.D
       const said = e.message && e.message !== "HTTP " + e.status ? " (" + e.message + ")" : "";
       if (e.status === 401) {
         state.brainRefused = true;       // no use asking again until a person changes it
@@ -10525,32 +10632,134 @@ import { createReading, readingView } from "./js/reading.js";
   // appended to a small ring buffer in localStorage; "Copy debug info" in
   // Settings bundles the last 20 of those plus basic context into one
   // paste-able block for a bug report, no screen recording required.
-  document.getElementById("btn-copy-debug").onclick = function () {
-    const statusEl = document.getElementById("copy-debug-status");
+  // 3.399.D: enough to diagnose with -- the twin's version, both servers'
+  // health (control/health.py's verdict list, as the Settings check reads
+  // it) and revision, the modes, the mission's line, the last refusal and
+  // the autopilot's log, its last 50 lines. Picked field by field, never a
+  // whole server answer: no map, no picture, no code. Every access code this
+  // page holds is then scrubbed from the text, and any long base64 run, in
+  // case an error message carried one. A clipboard that refuses shows the
+  // text in a box to select (a phone has no console).
+  var DEBUG_LOG_LINES = 50;
+  function twinVersion() {
+    const base = document.querySelector("base[href]");
+    const m = base && /\/v\/([^/]+)\/?/.exec(base.getAttribute("href"));
+    return m ? m[1] : "unversioned";
+  }
+  function originOf(url) {
+    try { return url ? new URL(url).origin : null; } catch (e) { return null; }
+  }
+  function healthSummary(url, probe, problemOf) {
+    const out = { address: originOf(url) };
+    if (probe.status !== "ok") {
+      out.health = probe.status;
+      if (probe.problem) out.problem = probe.problem;
+      return out;
+    }
+    const body = probe.body || {}, ident = body.identity || {};
+    const problem = problemOf(body);
+    out.health = problem ? "unhealthy" : "ok";
+    if (problem) out.problem = problem;
+    out.version = ident.version || null;
+    out.revision = ident.git_revision || null;
+    return out;
+  }
+  function heldCodes() {
+    const codes = [];
+    ["wiz-robot-secret", "cfg-server-secret", "cfg-brain-secret", "cfg-secret"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) codes.push(el.value.trim());
+    });
+    [state.serverSecret, state.brainSecret].forEach(function (c) { if (c) codes.push(String(c)); });
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (/secret/i.test(key) && localStorage.getItem(key)) codes.push(localStorage.getItem(key));
+      }
+    } catch (e) { /* best-effort */ }
+    return codes.filter(function (c) { return c.length >= 3; })
+      .sort(function (a, b) { return b.length - a.length; });
+  }
+  function scrubDebug(text) {
+    heldCodes().forEach(function (code) { text = text.split(code).join("[access code]"); });
+    return text.replace(/data:[a-z]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")
+      .replace(/[A-Za-z0-9+/=]{200,}/g, "[removed]");
+  }
+  async function debugInfoText() {
     let errors = [];
     try { errors = JSON.parse(localStorage.getItem(DEBUG_LOG_KEY) || "[]"); } catch (e) { /* best-effort */ }
+    const robotUrl = state.serverUrl || addressOf("robot");
+    const brainUrl = state.brainUrl || addressOf("brain");
+    const probes = await Promise.all([
+      probeHealth(robotUrl, codeOf("robot") || state.serverSecret || ""),
+      probeHealth(brainUrl, codeOf("brain") || state.brainSecret || ""),
+    ]);
+    let status = state.lastBrainStatus;
+    if (state.brainConnected) {
+      try { status = await brainApi("GET", "/mission/status"); } catch (e) { /* the last one seen */ }
+    }
+    if (status) keepBrainLog(status);
+    const robotBody = probes[0].status === "ok" ? probes[0].body || {} : (state.lastAuthorityHealth || {});
+    const refusal = robotBody.watchdog ? robotBody.last_stop_reason : robotBody.last_refusal;
+    const mission = status ? {
+      running: !!status.running, job: status.job || null, outcome: readOutcome(status).outcome,
+      cancelled_by: readOutcome(status).cancelledBy, reason: status.error || status.end_reason || null,
+      last_decision: status.last_reasoning || null,
+      policy: status.policy || null, picker_policy: state.brainPolicy || null,
+      step: status.step == null ? null : status.step, max_steps: status.max_steps || null,
+      mission_id: status.mission_id || null, target: status.target_object || null,
+      refusals: refusalsWords(status),
+    } : null;
+    const kept = state.brainLogKept;
+    const log = status && kept.mission === (status.mission_id || null) ? kept.lines.slice(-DEBUG_LOG_LINES) : [];
     const text = JSON.stringify({
-      url: location.href,
-      userAgent: navigator.userAgent,
-      timestamp: new Date().toISOString(),
+      twin: { version: twinVersion(), page: location.origin + location.pathname,
+              mode: engineerMode() ? "engineer" : "standard",
+              user_agent: navigator.userAgent, timestamp: new Date().toISOString() },
+      robot: Object.assign(healthSummary(robotUrl, probes[0], robotProblem),
+                           { mode: robotBody.mode || state.robotMode || null }),
+      autopilot: healthSummary(brainUrl, probes[1], brainProblem),
+      mission: mission,
+      last_refusal: refusal ? { reason: refusal.reason || null, detail: refusal.detail || null,
+                                driver: refusal.driver || null,
+                                seconds_ago: typeof refusal.seconds_ago === "number"
+                                  ? Math.round(refusal.seconds_ago * 10) / 10 : null } : null,
+      log: log,
       errors: errors,
     }, null, 2);
-
-    function reportCopied() {
-      statusEl.textContent = errors.length
-        ? "Copied (" + errors.length + " recent error(s) included)."
-        : "Copied -- no errors logged since this browser last cleared its storage.";
-      showToast(errors.length ? t("debug.copiedErrors", {n: errors.length}) : t("debug.copied"), "ok");
+    return scrubDebug(text);
+  }
+  async function copyDebugInfo(statusEl, box) {
+    box.hidden = true;
+    statusEl.textContent = t("debug.gathering");
+    const text = await debugInfoText();
+    let errors = 0;
+    try { errors = JSON.parse(text).errors.length; } catch (e) { /* best-effort */ }
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(text);
+      statusEl.textContent = t("debug.copiedWhat");
+      showToast(errors ? t("debug.copiedErrors", {n: errors}) : t("debug.copied"), "ok");
+    } catch (e) {
+      box.value = text;
+      box.hidden = false;
+      box.focus();
+      box.select();
+      statusEl.textContent = t("debug.selectIt");
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(reportCopied).catch(function () {
-        console.log(text);
-        statusEl.textContent = "Couldn't copy automatically -- logged to the browser console instead.";
-      });
-    } else {
-      console.log(text);
-      statusEl.textContent = "Clipboard unavailable -- logged to the browser console instead.";
-    }
+  }
+  document.getElementById("btn-copy-debug").onclick = function () {
+    copyDebugInfo(document.getElementById("copy-debug-status"), document.getElementById("copy-debug-text"));
+  };
+  // 3.399.D: the result line's two buttons. Its copy says how it went on the
+  // line itself.
+  document.getElementById("btn-result-debug").onclick = function () {
+    copyDebugInfo(document.getElementById("eng-result-status"), document.getElementById("eng-result-text"));
+  };
+  document.getElementById("btn-result-log").onclick = function () {
+    const log = document.getElementById("brain-log");
+    log.scrollIntoView({ block: "start" });
+    log.focus({ preventScroll: true });
   };
 
   // ---------- tester onboarding: magic-link secret prefill ----------

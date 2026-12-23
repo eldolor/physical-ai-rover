@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""Puts each part of 3.399.D back out of web-twin/ and runs the test that must fail.
+
+    python tools/desktop_lock.py shared --priority normal --why "3.399.D" -- \
+        python evaluations/twin-ux-3399/D/mutants.py [name ...]
+
+Edits the working tree and restores it after each; run it on a clean one.
+"""
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+APP, HTML, CSS = "web-twin/app.js", "web-twin/index.html", "web-twin/twin.css"
+T = "tests/test_ui_twin_engineer_3399.py"
+MUTANTS = {
+    # ---- criterion 6: the result line ----
+    "line-never-shown": (APP, "    el.hidden = !shown;\n", "    el.hidden = true;\n", T, "running_mission"),
+    "line-below-the-fold": (CSS, "  margin: 8px 0 10px; padding: 10px 12px;", "  margin: 640px 0 10px; padding: 10px 12px;",
+                            T, "running_mission and 430"),
+    "line-after-the-telemetry": (CSS, ".eng-result[hidden] { display: none; }",
+                                 ".eng-result[hidden] { display: none; }\n#home-mission-panel { display: flex; flex-direction: column; }\n.eng-result { order: 99; }",
+                                 T, "stopped and 390"),
+    "policy-is-the-pickers": (APP, '    const policy = status.policy || "unknown policy";',
+                              '    const policy = state.brainPolicy || "unknown policy";', T, "brains_policy or brain_reports"),
+    "picker-not-named": (APP, '      && status.policy !== state.brainPolicy ? " (picker: " + state.brainPolicy + ")" : "";',
+                         '      && false ? "" : "";', T, "brains_policy"),
+    "no-step": (APP, '    if (status.step != null) meta.push("step " + status.step + (status.max_steps ? "/" + status.max_steps : ""));\n',
+                "", T, "running_mission or stopped"),
+    "no-mission-id": (APP, '    meta.push("mission " + (status.mission_id || "\\u2013"));\n', "", T, "found_mission"),
+    "no-reason": (APP, '    return { head: outcome + (why ? " \\u2014 " + why : ""),', "    return { head: outcome,", T,
+                  "failed_mission or found_mission"),
+    "failed-not-alert": (APP, '    const kind = status.running ? "running" : status.error ? "alert"', '    const kind = status.running ? "running" : false ? "alert"',
+                         T, "failed_mission and 430"),
+    "refusals-cumulative": (APP, "    state.refusalBase = { mission: id, total: pre != null && pre <= total ? pre : total,",
+                            "    state.refusalBase = { mission: id, total: 0,", T, "refusal_count or earlier_refusals"),
+    "refusals-count-stops": (APP, '      if ((k === "veto" || k === "fault") && typeof counts[reason] === "number") n += counts[reason];',
+                             '      if (typeof counts[reason] === "number") n += counts[reason];', T, "refusal_count"),
+    "refusals-from-first-status": (APP, "      state.preStartRefusals = state.refusalTotal;   // 3.399.D: this mission's refusals count from here\n",
+                                   "", T, "refusal_count"),
+    "joined-claims-the-mission": (APP, '                          scope: pre != null || state.brainSawIdle ? "mission" : "page", final: null };',
+                                  '                          scope: "mission", final: null };', T, "joins_a_running"),
+    "log-button-dead": (APP, '    log.scrollIntoView({ block: "start" });\n', "", T, "log_button"),
+    # ---- criterion 7: Copy debug info ----
+    "copy-is-the-old-one": (APP, "      robot: Object.assign(healthSummary(robotUrl, probes[0], robotProblem),",
+                            "      robot_: Object.assign(healthSummary(robotUrl, probes[0], robotProblem),", T, "what_diagnoses"),
+    "no-revision": (APP, "    out.revision = ident.git_revision || null;\n", "", T, "what_diagnoses"),
+    "verdict-ignored": (APP, '    out.health = problem ? "unhealthy" : "ok";', '    out.health = probe.status === "ok" ? "fine" : "ok";',
+                        T, "what_diagnoses or plain_words"),
+    "no-mission-in-copy": (APP, "      mission: mission,\n", "", T, "what_diagnoses or refused_clipboard"),
+    "no-last-refusal": (APP, "      last_refusal: refusal ? {", "      last_refusal: false ? {", T, "what_diagnoses"),
+    "log-only-the-tail": (APP, "    kept.lines = k.concat(tail.slice(overlap)).slice(-LOG_KEPT);",
+                          "    kept.lines = tail.slice(-LOG_KEPT);", T, "last_50"),
+    "log-overlap-ignored": (APP, "    let overlap = Math.min(k.length, tail.length);", "    let overlap = 0;", T, "last_50"),
+    "log-not-capped": (APP, "kept.lines.slice(-DEBUG_LOG_LINES) : [];", "kept.lines.slice() : [];", T, "last_50"),
+    "codes-kept": (APP, '    heldCodes().forEach(function (code) { text = text.split(code).join("[access code]"); });\n', "",
+                   T, "no_code"),
+    "data-url-kept": (APP, '    return text.replace(/data:[a-z]+\\/[\\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")\n      .replace(',
+                      "    return text.replace(", T, "no_code"),
+    "base64-kept": (APP, '\n      .replace(/[A-Za-z0-9+/=]{200,}/g, "[removed]");', ";", T, "no_code"),
+    "whole-health-copied": (APP, "    out.revision = ident.git_revision || null;\n    return out;",
+                            "    out.revision = ident.git_revision || null;\n    out.body = body;\n    return out;", T,
+                            "what_diagnoses or no_code"),
+    "refused-says-console": (APP, "      box.value = text;\n      box.hidden = false;\n",
+                             "      console.log(text);\n", T, "refused_clipboard"),
+    "refused-not-selected": (APP, "      box.focus();\n      box.select();\n", "", T, "refused_clipboard"),
+    "copy-mode-not-said": (APP, '              mode: engineerMode() ? "engineer" : "standard",', '              mode: "engineer",',
+                           T, "plain_words"),
+    "hint-in-jargon": (HTML, "        the search, its last 50 log lines and this browser's last 20 errors.",
+                       "        the search, its last 50 log_tail lines and this browser's last 20 errors.", T, "plain_words"),
+}
+
+
+def main(names):
+    bad = []
+    for name in names or MUTANTS:
+        path, old, new, test, k = MUTANTS[name]
+        f = ROOT / path
+        src = f.read_text()
+        try:
+            assert src.count(old) == 1, name
+            f.write_text(src.replace(old, new))
+            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider",
+                                test, "-k", k], cwd=ROOT, capture_output=True, text=True)
+        finally:
+            f.write_text(src)
+        line = r.stdout.strip().splitlines()[-1]
+        ok = r.returncode == 1
+        print(f"{'caught' if ok else 'NOT CAUGHT'}  {name}: {line}", flush=True)
+        if not ok:
+            bad.append(name)
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main(sys.argv[1:]) else 0)
