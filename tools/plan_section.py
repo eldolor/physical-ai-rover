@@ -1316,16 +1316,30 @@ def _run_teed(cmd, log: GateLog, **kw) -> tuple:
     return rc, failed
 
 
-def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False,
-            name_failures=True) -> int:
+@contextmanager
+def _unnamed_failures():
+    """Inside it, a failed run inside a gate log does not print its names
+    (3.396.G): the timing pass's first try, whose retry names what still
+    fails."""
+    _QUIET.append(True)
+    try:
+        yield
+    finally:
+        _QUIET.pop()
+
+
+_QUIET = []
+
+
+def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
     systemd-oomd kills the test run, not the app it was started from.
     `capped` (the fast tier, 3.391): the scope also gets the suite's memory
     cap (`desktop_lock.suite_limits()`), and a run the cap killed says so.
     Inside a gate log (3.396.G) its output is teed there too, and a failure
-    prints the log's path and the failed tests, unless `name_failures` is
-    off (the timing pass's first try, which is retried)."""
+    prints the log's path and the failed tests, except inside
+    `_unnamed_failures()` (the timing pass's first try, which is retried)."""
     dl = _desktop_lock()
     env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
            **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1][0]} if _RUN_TMP else {}),
@@ -1343,7 +1357,7 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False,
         log.write(f"=== {time.strftime('%Y-%m-%dT%H:%M:%S')} pytest {' '.join(args)}\n".encode())
         rc, failed = _run_teed(cmd, log, **kw)
         log.write(f"=== exit {rc}\n".encode())
-        if rc not in (0, 5) and name_failures:
+        if rc not in (0, 5) and not _QUIET:
             where = log.path if log.off is None else f"none ({log.off})"
             more = len(failed) - GATE_LOG_NAMES
             print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
@@ -1417,8 +1431,8 @@ def run_timing_pass(py: str, root: str) -> bool:
             extra = {"PICAR_TIMING_FAILED_OUT": out, "PICAR_SILENT_STOP_DIR": gate_dir(),
                      "PICAR_SILENT_STOP_SHA": sha.replace("?", "unknown"), "PICAR_SILENT_STOP_TRY": "1st"}
             plugin = ["-p", "tools.timing_failed_ids", "-p", "tools.silent_stop_trace"]
-            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra,
-                         name_failures=False)       # 3.396.G: the retry names what still fails
+            with _unnamed_failures():               # 3.396.G: the retry names what still fails
+                rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
             if rc in (0, 5):
                 print(f"timing pass: passed (load after {_load()})", flush=True)
                 return True

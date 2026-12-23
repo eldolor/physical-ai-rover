@@ -227,9 +227,9 @@ def test_a_process_left_writing_to_the_pipe_cannot_hold_the_gate(gate):
 
 def test_a_retried_run_need_not_name_its_failures(gate, capfd):
     proj, gd = gate
-    with ps.gate_log(str(proj)):
+    with ps.gate_log(str(proj)), ps._unnamed_failures():
         rc = ps._pytest(sys.executable, str(proj), ["-c", str(proj / "pytest.ini"),
-                                                    "test_planted.py"], None, name_failures=False)
+                                                    "test_planted.py"], None)
     out = capfd.readouterr().out
     assert rc == 1 and "1 failed" in out and "gate log:" not in out, out
 
