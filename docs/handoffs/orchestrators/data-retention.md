@@ -1,12 +1,12 @@
 ---
 scope: data-retention
 kind: cloud
-session: session_01JbXvZpzijVYaxLPZLhfhzg (lineage 0 of 8; took over from session_01JbXvZpKXJJA3cXDxDLkSDz, 2026-12-22 18:28 UTC)
-handoff: HANDOFF-2026-12-22b-data-retention-orchestrator.md
+session: session_01JbXvZsbqQBT8jU6Du3Hxog (lineage 1 of 8; took over from session_01JbXvZpzijVYaxLPZLhfhzg, 2026-12-23 18:24 UTC)
+handoff: HANDOFF-2026-12-23-data-retention-orchestrator.md
 slots: 0 (2026-12-22: no cloud step left; the user's standing count is 1)
 running: none (3.407 on dev 529c10baf, 2026-12-22 18:20 UTC); no cloud step left in the queue. Item 12 (the walks Lambda deploy at `529c10baf`, approved by the user 2026-12-23) queued for the desktop. 3.380.E is the desktop's, claim released (dev `2f71718d9`): criteria 6, 7, 16 and 10's isolation on AWS recorded, the Backups tab at 390 px done; open: `IfMatch` (a `fleet_retention` line that rewrites a pointer), item 7 (3.385's snapshot and restore check), a second real rover for criterion 10
 paused: no (started by the user, 2026-12-13)
-updated: 2026-12-23 16:45 (session_01JbXvZpzijVYaxLPZLhfhzg)
+updated: 2026-12-23 18:24 (session_01JbXvZsbqQBT8jU6Du3Hxog, took over)
 ---
 
 # data-retention

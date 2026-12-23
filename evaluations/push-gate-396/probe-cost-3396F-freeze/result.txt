@@ -1,0 +1,4 @@
+949 passed, 54 skipped, 10802 deselected, 420 warnings in 668.30s (0:11:08)
+rc=0
+ 12:12:40 up 3 days,  1:13,  1 user,  load average: 1.90, 2.11, 2.22
+48c5c35a3 3.396.F: review fixes; freeze every 300 s and fresh on a failure, the header write guarded, the header's grouping tested on a fake sysfs
