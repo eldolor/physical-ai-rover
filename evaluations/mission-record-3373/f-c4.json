@@ -1,6 +1,7 @@
 {
  "bar": 0.95,
  "met": false,
+ "refused": [],
  "total": {
   "missions": 20,
   "steps": 12685,

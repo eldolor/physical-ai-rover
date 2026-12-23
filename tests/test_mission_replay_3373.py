@@ -210,16 +210,52 @@ def test_a_replay_opens_no_connection_and_asks_no_model(tmp_path, monkeypatch):
     assert mr.replay_record(mr.load_record(tiered_record(tmp_path)))["steps"][-1]["reproduced"]
 
 
-def test_a_question_for_the_cloud_is_named_not_asked(tmp_path):
-    """With no local tier the policy's questions go to the cloud: the replay
-    refuses them and the step says which input it lacked."""
-    d = tiered_record(tmp_path)
+def _config(d, **over):
     meta = json.loads((d / "meta.json").read_text())
-    meta["brain_config"].update(tier_local_vlm_url="", tier_async_cloud=False)
+    meta["brain_config"].update(over)
     (d / "meta.json").write_text(json.dumps(meta))
+
+
+@pytest.mark.parametrize("on_a_worker", [False, True])
+def test_a_question_for_the_cloud_is_named_not_asked(tmp_path, on_a_worker):
+    """With no local tier the policy's questions go to the cloud: the replay
+    refuses them, and that step and every later one lacks the answer. On the
+    tier's worker (the default) the question once waited forever, unnamed."""
+    d = tiered_record(tmp_path)
+    _config(d, tier_local_vlm_url="", tier_async_cloud=on_a_worker)
     got = _choices(d)
-    asked = [i for i, (_, missing) in enumerate(got) if mr.M_CLOUD in missing]
-    assert asked
+    asked = [mr.M_CLOUD in missing for _, missing in got]
+    assert True in asked and all(asked[asked.index(True):])
+
+
+@pytest.mark.parametrize("confirmed, action", [(True, "STOP"), (False, "FORWARD")])
+def test_the_simulators_own_verdict_is_taken_from_the_record(tmp_path, confirmed, action):
+    """A default simulator find has no local model: its geometry judges the
+    arrival, from detections no record holds. The verdict is recorded."""
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r["arrival"]["identity"].update(
+        tier="sim", confirmed=confirmed, local_status=None, local_score=None)
+        if r.get("tick") == 7 else None)
+    choice, missing = _choices(d)[-1]
+    assert (choice[1], missing) == (action, [])
+
+
+def test_a_records_own_odometry_is_used(tmp_path):
+    d = tiered_record(tmp_path)
+    _rewrite(d, lambda r: r.update(odometry={"heading_deg": 200.0 + r["tick"], "distance_m": 3.0})
+             if r["kind"] == "step" else None)
+    replay, seen = mr.Replay(mr.load_record(d)), []
+    step = replay.agent.step
+    replay.agent.step = lambda: seen.append(replay.agent.robot.get_odometry()) or step()
+    replay.run()
+    assert [o["heading_deg"] for o in seen] == [200.0 + k for k in range(1, 8)]
+
+
+def test_a_scan_from_another_time_is_not_held(tmp_path):
+    d = tiered_record(tmp_path)
+    _write(d / "sensors" / "scan.jsonl", [_scan(T0, 2.0)])      # the file stopped early
+    got = _choices(d)
+    assert mr.M_SCAN in got[-1][1]
 
 
 # ---------- explore ----------
@@ -276,6 +312,42 @@ def test_every_step_is_in_the_denominator():
     assert (s["steps"], s["reproduced"], s["share"]) == (4, 2, 0.5)
     assert (s["not_held"], s["held_but_different"], s["equal_with_stand_ins"]) == (1, 1, 3)
     assert s["best_constant"] == {"choice": "wait goal", "steps": 3, "share": 0.75}
+
+
+def test_just_under_the_bar_is_not_met():
+    """The share is rounded for reading; the verdict is not."""
+    step = {"recorded": ["stop"], "replayed": ["stop"], "equal": True, "missing": [], "reproduced": True}
+    miss = {**step, "equal": False, "reproduced": False}
+    run = {"record": "r", "policy": "tiered", "kind": "find", "body": "sim", "revision": "r",
+           "answers_unmatched": 0}
+    got = mr.c4([{**run, "steps": [step] * 47499 + [miss] * 2501}])
+    assert got["total"]["share"] == 0.95 and got["met"] is False
+    assert mr.c4([{**run, "steps": [step] * 95 + [miss] * 5}])["met"] is True
+
+
+def test_a_record_that_cannot_be_replayed_is_listed_not_dropped(tmp_path):
+    records = tmp_path / "records"
+    for name in ("good", "cut", "empty", "drill"):
+        tiered_record(records / name).rename(records / f"{name}-1")
+        (records / name).rmdir()
+    with open(records / "cut-1" / "trace.jsonl", "a") as f:
+        f.write('{"kind": "st')
+    _write(records / "empty-1" / "trace.jsonl", [{"kind": "start", "t": T0}])
+    meta = json.loads((records / "drill-1" / "meta.json").read_text())
+    (records / "drill-1" / "meta.json").write_text(json.dumps({**meta, "fault": "hung_tick"}))
+    out = tmp_path / "c4.json"
+    assert mr.main([str(records), "--out", str(out)]) == 1
+    got = json.loads(out.read_text())
+    assert [r["record"] for r in got["refused"]] == ["cut-1", "drill-1", "empty-1"]
+    assert got["total"]["reproduced"] == got["total"]["steps"] == 7 and got["met"] is False
+
+
+@pytest.mark.parametrize("key, value", [("arrival_low_target", "on"), ("explore_floor_range", "on")])
+def test_a_setting_the_replay_does_not_play_is_refused(tmp_path, key, value):
+    d = tiered_record(tmp_path)
+    _config(d, **{key: value})
+    with pytest.raises(mr.Unsupported):
+        mr.Replay(mr.load_record(d))
 
 
 def test_a_record_it_cannot_play_faithfully_is_refused(tmp_path):

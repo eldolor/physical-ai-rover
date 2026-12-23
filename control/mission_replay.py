@@ -61,11 +61,13 @@ REPLAYS = ("tiered", "explore")     # the policies C1 recorded
 C4_BAR = 0.95
 GOAL_MATCH_M = 0.05                 # one map cell (the rule, written first)
 POSE_FRESH_S = 1.0                  # a pose this near in time is the tick's own
+SCAN_FRESH_S = 1.0                  # 2 Hz: a scan further off is not this tick's
 NAV2_ENDS = ("succeeded", "aborted", "canceled", "rejected")
 # Settings whose inputs a C1 record does not carry at all: refused, not guessed.
 UNSUPPORTED = {"explore_ask": (False,), "planner": ("off",), "find_room_labels": ("off",),
                "find_prior_source": ("off",), "stairs_watch": ("off",),
-               "explore_hazards": ("off", "depth")}
+               "explore_hazards": ("off", "depth"), "explore_floor_range": ("off",),
+               "arrival_low_target": ("off",)}
 
 # The names a step's `missing` may hold.
 M_DETECTIONS = "detections"         # is the target in view, and where
@@ -75,6 +77,7 @@ M_CLEARANCE = "clearance"
 M_SCAN = "scan"
 M_CLOUD = "cloud answer"
 M_IDENTITY = "identity answer"
+M_LOCAL = "local answer"
 M_PERCEPTION = "perception"
 M_REPLY = "nav2 reply"
 
@@ -95,6 +98,7 @@ class Inputs:
     perception: Optional[dict]
     landed: Optional[dict]
     identity: Optional[dict]
+    odometry: Optional[dict]        # 3.373.I; None in an older record
     scene: dict
 
     @classmethod
@@ -105,6 +109,7 @@ class Inputs:
                    metadata=row.get("frame_meta"), perception=row.get("perception"),
                    landed=(row.get("tier") or {}).get("local_landed"),
                    identity=(row.get("arrival") or {}).get("identity"),
+                   odometry=row.get("odometry"),
                    scene={k: scene.get(k) for k in ("obstacles_ahead", "free_space",
                                                     "doorway_visible", "important_objects")})
 
@@ -248,6 +253,7 @@ class Stage:
         self.i = -1
         self.acted = False
         self.missing: set = set()
+        self.unanswered: set = set()    # an answer never given: every later step lacks it
         self.unmatched = 0              # recorded answers with no open question
         self.heading: Optional[float] = None
         self.distance_m = 0.0
@@ -257,7 +263,11 @@ class Stage:
         return self.record.steps[self.i]
 
     def enter(self, i: int) -> None:
-        self.i, self.acted, self.missing = i, False, set()
+        self.i, self.acted, self.missing = i, False, set(self.unanswered)
+        odo = self.step.inputs.odometry
+        if odo and odo.get("heading_deg") is not None:
+            self.heading = float(odo["heading_deg"])
+            self.distance_m = float(odo.get("distance_m") or 0.0)
 
     def clock(self) -> float:
         """The runner's clock; it reads one before the first step too."""
@@ -324,7 +334,7 @@ class ReplayBody(RobotInterface):
 
     def get_scan(self, max_range_m: Optional[float] = None) -> dict:
         got = _nearest(self.stage.record.scans, self.stage.step.began)
-        if got is None:
+        if got is None or abs(got[0] - self.stage.step.began) > SCAN_FRESH_S:
             self.stage.need(M_SCAN)
             return super().get_scan(max_range_m)
         row = got[1]
@@ -495,7 +505,13 @@ class HeldQuestions:
 
     def submit(self, job, *args) -> Future:
         fut = Future()
-        self.open = (job, args, fut)
+        if args:                # `_call_cloud(frame, epoch)`; a local job takes none
+            try:
+                fut.set_result(job(*args))      # refused, and named, at once
+            except Exception as e:  # noqa: BLE001 -- the tier reads it as its worker's
+                fut.set_exception(e)
+        else:
+            self.open = (job, args, fut)
         return fut
 
     def land(self) -> None:
@@ -509,6 +525,14 @@ class HeldQuestions:
             fut.set_result(job(*args))
         except Exception as e:  # noqa: BLE001 -- the tier reads it as its worker's
             fut.set_exception(e)
+
+    def drop(self) -> None:
+        """The live check waited for this answer and used it, and no row says
+        what it was: the steps after this one lack it."""
+        if self.open is not None:
+            (_, _, fut), self.open = self.open, None
+            self.stage.unanswered.add(M_LOCAL)
+            fut.set_exception(RuntimeError("landed inside the arrival check, not recorded"))
 
     def shutdown(self, *a, **k) -> None:
         self.open = None
@@ -546,13 +570,24 @@ class RecordedModels:
 
     def identity(self, frame: dict) -> dict:
         got = self.stage.step.inputs.identity or {}
-        if got.get("local_status") is None:
+        if got and got.get("local_status") is None:
+            raise RuntimeError("the record's verdict is not the local model's")
+        if not got:
             self.stage.need(M_IDENTITY)
             return {"status": "not_recorded", "score": None}
         return {"status": got["local_status"], "score": got.get("local_score")}
 
+    def geometry(self, frame: dict, target: Optional[str] = None) -> bool:
+        """The simulator's own verdict on an arrival, as it was recorded."""
+        got = self.stage.step.inputs.identity
+        if not got:
+            self.stage.need(M_IDENTITY)
+            return False
+        return got.get("tier") == "sim" and bool(got.get("confirmed"))
+
     def cloud(self, frame: dict) -> dict:
         self.stage.need(M_CLOUD)
+        self.stage.unanswered.add(M_CLOUD)
         raise CloudUnavailable("a replay asks no model")
 
 
@@ -569,6 +604,10 @@ class Replay:
         meta, config = record.meta, dict(record.meta.get("brain_config") or {})
         if record.policy not in REPLAYS:
             raise Unsupported(f"no replay for policy {record.policy!r}")
+        if not record.steps:
+            raise Unsupported("the record has no step")
+        if meta.get("fault") not in (None, "", "none"):
+            raise Unsupported(f"a drill ({meta['fault']}) is not the policy alone")
         if any((step.inputs.metadata or {}).get("source") != "sim" for step in record.steps):
             # The tier is wired for the simulator's perception below; a real
             # camera's has other settings, and nothing here has checked them.
@@ -613,6 +652,8 @@ class Replay:
                 q = self.vision._inflight_question
                 if q is not None:
                     q.local_done.set()
+                if (self.stage.step.inputs.identity or {}).get("tier") != "local":
+                    self.questions.drop()   # a check past the local tier takes it first
                 return confirm(frame, *a, **k)
             self.agent.arrival_confirm_fn = judged
 
@@ -630,6 +671,8 @@ class Replay:
             vision._local_health_fn = None          # nothing to probe
             if hasattr(local, "close"):
                 local.close()                       # built, never asked
+        if vision.sim_identity_fn is not None:
+            vision.sim_identity_fn = models.geometry
         vision.pipeline = RecordedPipeline(self.stage, vision.pipeline)
         vision.models["detector"] = "recorded"
         self.questions = vision._executor = HeldQuestions(self.stage)
@@ -761,11 +804,15 @@ def summarize(replays: list) -> dict:
                                    for k, v in sorted(kinds.items(), key=lambda kv: -kv[1][0])}}
 
 
-def c4(replays: list) -> dict:
-    """C4 over the finds, each policy alone, and the surveys beside it."""
+def c4(replays: list, refused: Optional[list] = None) -> dict:
+    """C4 over the finds, each policy alone, and the surveys beside it. A
+    record that could not be replayed is listed, and C4 is not met over it."""
+    refused = refused or []
     finds = [r for r in replays if r["kind"] == "find"]
     total = summarize(finds)
-    return {"bar": C4_BAR, "met": bool(total["steps"]) and total["share"] >= C4_BAR,
+    return {"bar": C4_BAR, "met": (not refused and total["steps"] > 0
+                                   and total["reproduced"] >= C4_BAR * total["steps"]),
+            "refused": refused,
             "total": total,
             "by_policy": {p: summarize([r for r in finds if r["policy"] == p])
                           for p in sorted({r["policy"] for r in finds})},
@@ -803,12 +850,17 @@ def main(argv=None) -> int:
 
 def _run(args, dirs: list) -> int:
     print(f"policy code: {Path(mission_policies.__file__).resolve().parents[1]}", file=sys.stderr)
-    replays = []
+    replays, refused = [], []
     for d in dirs:
-        record = load_record(d)
-        if args.revision and record.revision != args.revision:
+        try:
+            record = load_record(d)
+            if args.revision and record.revision != args.revision:
+                continue
+            got = replay_record(record)
+        except (ValueError, KeyError, OSError) as e:    # Unsupported, a cut row, a lost file
+            refused.append({"record": d.name, "why": f"{type(e).__name__}: {e}"})
+            print(f"  - {d.name}: not replayed, {type(e).__name__}: {e}", flush=True)
             continue
-        got = replay_record(record)
         replays.append(got)
         s = summarize([got])
         print(f"{len(replays):3d} {got['policy']:8s} {got['kind']:7s} {s['steps']:5d} steps, "
@@ -818,11 +870,11 @@ def _run(args, dirs: list) -> int:
             out = Path(args.write) / d.name
             out.mkdir(parents=True, exist_ok=True)
             (out / f"replay-{got['policy']}.json").write_text(json.dumps(got))
-    result = c4(replays)
+    result = c4(replays, refused)
     if args.out:
         Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
-    print(json.dumps({k: result[k] for k in ("met", "total")}, indent=1))
-    return 0
+    print(json.dumps({k: result[k] for k in ("met", "refused", "total")}, indent=1))
+    return 1 if refused else 0
 
 
 if __name__ == "__main__":
