@@ -155,7 +155,7 @@ class Probe:
     def __init__(self, path: str):
         self.path, self.f, self.off = path, None, None
         self.pos, self.cur, self.outcome = 0, None, {}
-        self.zone = _pkg_zone()
+        self.zone = _safe(_pkg_zone)              # never abort pytest's start
         self.slow, self.slow_at = {}, None
         self.flushed_at = time.monotonic()
         self.gc_t0 = None
