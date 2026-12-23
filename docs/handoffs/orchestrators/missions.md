@@ -4,12 +4,23 @@ kind: desktop
 session: local_8b02bb11-17f4-4035-9a37-164e8ac73f90 (desktop; took over from local_0c4baabf, 2026-12-23 12:45 UTC)
 handoff: HANDOFF-2026-12-23-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.L (the inputs a replay needs), one worker, started 2026-12-23
+running: 3.373.F (C4 measured again on new records), one worker, started 2026-12-23; next 3.373.M (Jetson)
 paused: no
-updated: 2026-12-23 12:45
+updated: 2026-12-23 16:37
 ---
 
 # missions
+
+## Notes, 2026-12-23
+
+* 3.373.L on dev `ab53e08ca` (desktop simulator): every input held on 3,683 of 3,683
+  live steps, on the second run (the first failed on 2 of 3,598, a replay fault). The
+  desktop tick bar FAILED: p90 +3.58%, 95% interval -3.83% to 10.99% against 10%.
+  Closed with it failed by the orchestrator, under the user's approval (2026-12-03),
+  after a second opinion that agreed. 3.373.M measures the Jetson, explore included,
+  and the board's brain is not updated past L before M is done.
+* Order: 3.373.F (C4 again), 3.373.M, 3.373.G, 3.373.C. 3.373.E and F's vision
+  replay call paid models: ask the user first.
 
 ## Notes, 2026-12-22
 
