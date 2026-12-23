@@ -84,6 +84,16 @@ def pid_stamp(params=None) -> dict:
     return {"kp": float(m["pid_kp"]), "ki": float(m["pid_ki"]), "kd": float(m["pid_kd"])}
 
 
+FROZEN_KP = 200.0     # 3.409: results/ holds the records measured at kp 200, kept as they are
+
+
+def refuse_frozen(folder, pid) -> None:
+    """3.409: never write a record on other gains into the kp 200 folder."""
+    if Path(folder).resolve() == (HERE / "results").resolve() and pid["kp"] != FROZEN_KP:
+        raise SystemExit(f"{folder} holds the kp {FROZEN_KP:g} records, kept as they are (3.409); "
+                         f"this run is on kp {pid['kp']:g}: pass the results-kp20 folder")
+
+
 class _LaggedAged(fs._Lagged):
     """`footprint_sweep._Lagged`, aged by the periods plus the age the
     reading already had when it was taken (this body's scan is 0-100 ms old
@@ -245,12 +255,13 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--out", default=str(HERE / "results"))
     args = ap.parse_args()
+    out = Path(args.out)
+    refuse_frozen(out, pid_stamp())          # 3.409: before the lock, before any run
     # A heavy evaluation: the desktop lock, shared (CLAUDE.md 3c, PARALLEL-SESSIONS
     # rule 7). One invocation at a time per --out: b4.json is read, then rewritten.
     sys.path.append(str(ROOT / "tools"))
     import desktop_lock
     desktop_lock.hold_for_life("shared", "3.329.B-3 b4_sweep")
-    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "b4.json"
     rec = json.loads(path.read_text()) if path.exists() else {}

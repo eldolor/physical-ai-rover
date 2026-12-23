@@ -87,3 +87,32 @@ def test_a1_with_failing_runs_is_judged_as_written(tmp_path):
     assert out["A1"]["confirmed"] is True and out["A1"]["failing_max_s"] == 0.3
     assert out["A_reproduced"]["ok"] is True
     assert "judged" not in out["A1"]
+
+
+@pytest.mark.parametrize("rel,argv", [
+    ("B/bars.py", ["--only"]),
+    ("B/drive.py", ["--no-video"]),
+    ("B2/bars.py", ["--only"]),
+    ("B3/b4_sweep.py", ["--starts", "0"]),
+    ("B3/b4_lag.py", ["age"]),
+    ("C/runs.py", ["--only", "c1"]),
+    ("C2/runs.py", ["--only", "r1"]),
+])
+def test_no_harness_writes_kp20_into_the_kp200_folder(rel, argv, monkeypatch):
+    """Thermos: every harness still defaults to `results/`, the frozen kp 200
+    records; a run on the kp 20 defaults that forgets the folder is refused
+    before it runs or writes anything."""
+    h = EVAL / rel
+    before = {p: p.read_bytes() for p in (h.parent / "results").rglob("*") if p.is_file()}
+    mod = _load(rel)
+    monkeypatch.setattr(sys, "argv", [str(h), *argv])
+    with pytest.raises(SystemExit, match="kp 200 records"):
+        mod.main()
+    after = {p: p.read_bytes() for p in (h.parent / "results").rglob("*") if p.is_file()}
+    assert after == before
+
+
+def test_the_guard_lets_the_kp20_folder_through(tmp_path):
+    bars = _load("B/bars.py")
+    bars.refuse_frozen(tmp_path, FIRMWARE_PID)
+    bars.refuse_frozen(EVAL / "B" / "results", dict(FIRMWARE_PID, kp=200.0))

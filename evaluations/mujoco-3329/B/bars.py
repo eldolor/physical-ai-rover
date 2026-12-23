@@ -175,6 +175,16 @@ def pid_stamp(params=None) -> dict:
     return {"kp": float(m["pid_kp"]), "ki": float(m["pid_ki"]), "kd": float(m["pid_kd"])}
 
 
+FROZEN_KP = 200.0     # 3.409: results/ holds the records measured at kp 200, kept as they are
+
+
+def refuse_frozen(folder, pid) -> None:
+    """3.409: never write a record on other gains into the kp 200 folder."""
+    if Path(folder).resolve() == (HERE / "results").resolve() and pid["kp"] != FROZEN_KP:
+        raise SystemExit(f"{folder} holds the kp {FROZEN_KP:g} records, kept as they are (3.409); "
+                         f"this run is on kp {pid['kp']:g}: pass the results-kp20 folder")
+
+
 # -- the bars ------------------------------------------------------------------
 
 def s1() -> dict:
@@ -288,6 +298,7 @@ def main():
     ap.add_argument("--out", default=str(HERE / "results"))
     a = ap.parse_args()
     out = Path(a.out)
+    refuse_frozen(out, pid_stamp())
     out.mkdir(parents=True, exist_ok=True)
     path = out / "bars.json"
     res = json.loads(path.read_text()) if path.exists() else {}

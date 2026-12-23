@@ -234,7 +234,8 @@ def do_age(jobs):
         r["b3_failing"] = old in fail
     _save("age", runs, {"what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled",
                         "sample_seed": SAMPLE_SEED, "wall_s": round(time.time() - t, 1),
-                        "failing": _summary(runs[:len(fail)]), "sample": _summary(runs[len(fail):])})
+                        "failing": _summary(runs[:len(fail)]) if fail else None,      # 3.409 (a)
+                        "sample": _summary(runs[len(fail):])})
 
 
 def do_instant3(jobs, starts=40):
@@ -320,6 +321,8 @@ def main():
                     help="B-3's lag sweep and B-4's records (3.409: results-kp20)")
     a = ap.parse_args()
     use_results(a.results)
+    if a.what != "judge":
+        b4.refuse_frozen(a.results, b4.pid_stamp())
     if a.what == "judge":
         print(json.dumps(judge(), indent=1))
         return

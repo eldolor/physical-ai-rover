@@ -54,6 +54,16 @@ def provenance() -> dict:
             "_pid": {k: float(C.params().motor[f"pid_{k}"]) for k in ("kp", "ki", "kd")}}   # 3.409
 
 
+FROZEN_KP = 200.0     # 3.409: results/ holds the records measured at kp 200, kept as they are
+
+
+def refuse_frozen(folder, pid) -> None:
+    """3.409: never write a record on other gains into the kp 200 folder."""
+    if Path(folder).resolve() == (HERE / "results").resolve() and pid["kp"] != FROZEN_KP:
+        raise SystemExit(f"{folder} holds the kp {FROZEN_KP:g} records, kept as they are (3.409); "
+                         f"this run is on kp {pid['kp']:g}: pass the results-kp20 folder")
+
+
 def rocked_tilt_deg() -> float:
     return math.degrees(SC.board_rocked_tilt(C.scene_file()))
 
@@ -154,6 +164,7 @@ def main():
                     help="where the records go (3.409: results-kp20)")
     a = ap.parse_args()
     results = Path(a.results)
+    refuse_frozen(results, provenance()["_pid"])
     kinds = a.only.split(",")
     unknown = [k for k in kinds if k not in JOBS]
     if unknown:
