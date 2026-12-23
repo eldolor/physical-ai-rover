@@ -412,6 +412,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
 <!-- /sections -->
 
 ## By category
@@ -470,6 +471,7 @@ board --category <name>` lists one category's open steps.
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
