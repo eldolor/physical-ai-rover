@@ -63,25 +63,29 @@
     <button id="btn-tilt-clear" class="tilt-clear">Clear</button>
   </div>
 
+  <!-- 3.399.E: one line on every tab -- the name, the robot's mode once it
+       is known, and one robot status, the same words on each tab. Theme is
+       on Settings; the vision service's readiness is Record's own line. -->
   <header>
-    <div class="header-text">
-      <div class="eyebrow" id="header-mode">Digital twin &middot; Not connected</div>
-      <h1>vision-picar</h1>
-      <div class="mission-summary" id="mission-summary">No rooms searched yet.</div>
-      <!-- 3.390: the tilt guard's record mode, on every tab while connected:
-           on, suspended (why) or off, so a record mode a restart dropped is
-           seen. Filled by renderTiltRecord(). -->
-      <div class="tilt-record-line" id="tilt-record-line" role="status" hidden></div>
-    </div>
-    <div class="header-actions">
-      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
-      <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
-    </div>
+    <h1>vision-picar</h1>
+    <span class="header-mode" id="header-mode" hidden></span>
+    <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
   </header>
+  <!-- 3.390: the tilt guard's record mode, on every tab while connected: on,
+       suspended (why) or off, so a record mode a restart dropped is seen.
+       3.399.E (decision 4): under the header, and in standard mode only while
+       a test is on or paused; Engineer mode keeps off too. Filled by
+       renderTiltRecord(). -->
+  <div class="tilt-record-line" id="tilt-record-line" role="status" hidden></div>
 
   <div class="tab-page" role="tabpanel" data-tab="record" id="tab-record" aria-labelledby="tab-btn-record">
     <div class="panel">
-      <div class="section-label">Guide me to&hellip;</div>
+      <div class="record-head">
+        <div class="section-label">Guide me to&hellip;</div>
+        <!-- 3.399.E: Guide me and Robot view need the vision service, not the
+             robot: whether it answered is said here (renderRecordVisionStatus). -->
+        <button class="conn-dot" id="record-vision-dot" type="button"><span class="dot"></span><span id="record-vision-text">Setup needed</span></button>
+      </div>
       <div class="lede">
         Name something in the room. Point your camera around, and an arrow
         will steer you to it &mdash; then outline it once you&rsquo;re there.
@@ -250,18 +254,6 @@
         <summary class="board-health-summary"><span class="board-health-title" id="board-health-title"></span><span class="board-health-line" id="board-health-line"></span></summary>
         <div class="board-health-body" id="board-health-body"></div>
       </details>
-      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
-           the cloud, where the time went. Both voices; drawn by js/debrief.js. -->
-      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
-        <h3 class="debrief-title" id="debrief-title"></h3>
-        <div class="debrief-tiles" id="debrief-tiles"></div>
-        <ul class="debrief-lines" id="debrief-lines"></ul>
-        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
-        <div class="debrief-more" id="debrief-more" hidden></div>
-      </section>
-      <!-- 3.156.E (D6): the trip home after the mission's end, or its
-           charge, in plain words; Engineer mode's row is "Return" below. -->
-      <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>
       <!-- 3.190.D: the likeliest room type for a find's target (the shipped table, a cloud answer or its cache), or why
            there is no guess. Only with find_prior_source on. -->
       <div class="mission-prior op-only" id="mission-prior" data-source="none" hidden></div>
@@ -286,11 +278,11 @@
       <div class="lede" id="mission-schedule" hidden></div>
       <!-- 3.152: the local VLM held down while a mission runs, in plain words. -->
       <div class="lede op-only" id="mission-local-down" hidden></div>
-      <div class="lede op-only">
+      <div class="lede op-only mission-lede">
         The robot searches on its own. Once it starts you can close this page
         or open it on another phone &mdash; the robot keeps going.
       </div>
-      <div class="lede eng-only">
+      <div class="lede eng-only mission-lede">
         The mission runs in <code>control/brain_server.py</code>, not in this
         tab. Start it and this page becomes an observer &mdash; close it,
         background it, or open it on another phone, and the robot keeps going.
@@ -328,6 +320,19 @@
       <!-- 3.132 Stage 2A (both reviewers): the policy picker is Engineer
            mode's, so what a saved policy costs is said here, in plain words. -->
       <div class="hint op-only" id="brain-cost-hint" style="display:none;"></div>
+      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
+           the cloud, where the time went. Both voices; drawn by js/debrief.js.
+           3.399.E: after the search box, closed; one tap opens it. -->
+      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
+        <h3 class="debrief-title" id="debrief-title"></h3>
+        <div class="debrief-tiles" id="debrief-tiles"></div>
+        <ul class="debrief-lines" id="debrief-lines"></ul>
+        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
+        <div class="debrief-more" id="debrief-more" hidden></div>
+      </section>
+      <!-- 3.156.E (D6): the trip home after the mission's end, or its
+           charge, in plain words; Engineer mode's row is "Return" below. -->
+      <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>
       <div class="btn-row eng-only" id="brain-policy-row">
         <select aria-label="Policy" id="brain-policy" class="select-input" style="flex:1;">
           <option value="frontier">Rule-based policy &middot; free</option>
@@ -968,6 +973,11 @@
       </div>
     </div>
 
+    <!-- 3.399.E: Theme, moved off the header. js/theme.js finds it by id. -->
+    <div class="panel">
+      <div class="section-label">Theme</div>
+      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
+    </div>
     <div class="panel">
       <div class="section-label">Engineering</div>
       <label class="switch-row" for="cfg-debug-readouts">
