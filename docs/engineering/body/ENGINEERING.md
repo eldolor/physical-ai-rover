@@ -50,12 +50,25 @@ guarded, so a light that raises never keeps the body open; on the web route
 `POST /sound {"sound"}` (`SoundRequest`: a name in `robot/audio.py`
 `SOUNDS`, today `test_tone`, 0.3 s at 880 Hz, `robot/sounds/test_tone.wav`)
 calls `Audio.play()`: under its lock it reaps the last player, answers
-`busy` if one still runs, else `subprocess.Popen`s the player (no stdin or
-output, its own session) and returns. `GET /health` `audio` is
+`busy` if one still runs, answers `no_audio` if the device is absent
+(`device_absent()`: no card under `/proc/asound`, or not the card the name
+gives, `CARD=<id>` or `hw:<n>`; a file-system read, every request, so an
+unplugged speaker reads absent; the second-opinion review), else
+`subprocess.Popen`s the player (no stdin or output, its own session) and
+returns. `GET /health` `audio` is
 `Audio.status()`; the lifespan's `audio.close()` terminates a sound still
 playing (`CLOSE_WAIT_S` 0.5 s, then a kill). A player still running after
 `PLAY_MAX_S` (10 s) is hung on its device: the next reap kills it and
-counts it failed, so it never answers every later sound `busy`. Both blocks are description
+counts it failed, so it never answers every later sound `busy`. Reaps run
+only on a `/sound` or `/health` call, so a hung player with neither called
+holds its device until one comes.
+
+On the serial line a light is written at once and never coalesced: a
+flood of `/lights` puts its bytes in the port ahead of a later stop, 2.6 ms
+a light at 115200 baud (computed: 30 bytes each). The web route keeps one
+light queued and drops a light the board does not answer in `LIGHT_TRIES`
+(2) tries (`robot/board_http.py`); `lights_status()`'s `dropped` counts
+those. Both blocks are description
 in `control/health.py`, never verdict.
 
 ### The ROS drive stop
@@ -338,7 +351,7 @@ Every key below is checked by `config/schema.py` before it is read (3.269): a ke
 | `TRACK_SCRUB`, else the unit's file `track_scrub` | 1.0 | Skid steer's effective/geometric track for a real board (3.35; the yaml key moved to the unit's calibration file in Y7); ignored for the fake board. Set the env var for the ROS container too. `[PLACEHOLDER]` |
 | `SIM_MOTOR_BOARD=fake` | unset | `mode: hardware` against `sim/fake_esp32.py` on a pty, the board and its sim body in **another program** (`PLAN-ros-alignment.md` 3.36): `sim/body_server.py` for physics and the board, `sim/sensor_server.py` for the sensors, read through `sim/body_client.py`'s `SimBodyClient` as `sensors`. Requires the two URLs below; a `ValueError` without them. The in-process build is gone from the factory |
 | `SIM_BATTERY_V`, `SIM_BATTERY_DRAIN_V_PER_S`, `SIM_BATTERY_REFRESH_S`, `SIM_BATTERY_SAG_V`, `SIM_BATTERY_SAG_S`, `SIM_BATTERY_CHARGE_V_PER_S` | 12.0 / 0 / 0 / 0 / 1.0 / 0 | The simulated pack (`sim/battery.py`, 3.70 E4, 3.137): start volts, a straight-line drain, the board's refresh period (0 measures every read; the Rover's board is 10 s), a sag under motor start (for `SAG_S` after the wheels start, while they turn), and 3.156.D's charge stand-in (at rest on its pad the pack rises at `CHARGE_V_PER_S`). The fake board always has one; `mode: sim` only when `SIM_BATTERY_V` is set, on the simulator's clock |
-| `ROBOT_AUDIO` | unset (no audio) | 3.252.D: the ALSA device the speakers play on (`default`, `plughw:CARD=...,DEV=0`). Unset or empty: every sound answers `no_audio`. Read by `robot/audio.py`, not the factory |
+| `ROBOT_AUDIO` | unset (no audio) | 3.252.D: the ALSA device the speakers play on (`default`, `plughw:CARD=...,DEV=0`). Unset or empty, or naming a card that is absent: every sound answers `no_audio`. Read by `robot/audio.py`, not the factory |
 | `ROBOT_AUDIO_PLAYER` | `aplay` | 3.252.D: the player program, called as `<player> -q -D <device> <file>`; not found on `PATH`: `no_audio` |
 | `SIM_BODY_URL` | none (required with `SIM_MOTOR_BOARD=fake`) | The body program; `service/tunnel/run.sh` defaults it to `http://127.0.0.1:8002` |
 | `SIM_SENSORS_URL` | none (required with `SIM_MOTOR_BOARD=fake`) | One or more sensor programs, comma-separated: the FIRST serves the 20 Hz safety bundle, the LAST full scans (ROS) and camera frames. `run.sh` defaults to `http://127.0.0.1:8003,http://127.0.0.1:8004` |
@@ -474,7 +487,7 @@ key means the new body returns something the contract does not allow.
 | `tests/test_sim_stall_windows_3402.py` (8) | 3.402.B: a plan without `sim_stall_windows` still ends at once on a step that moved nothing; with it a body that never moves ends `stalled` ("it never started") between `VERB_START_STALL_S` and one period more of simulated time, wheels zeroed; a start 0.3 s late completes (straight and turn); a turn starting 0.1 s inside the window still completes; one that moves and stops dead ends `VERB_STALL_S` after its last progress; a vet that shrinks every step still ends `stalled`, not `timeout`; a long verb ends `timeout` at `VERB_MAX_S` of simulated time |
 | `tests/test_stall_and_scrub.py` (11) | 3.35: a snagged wall-clock verb ends `stalled` within `VERB_STALL_S` + 0.2 s; a pivot blocked by furniture on the fake board ends `stalled` (was `timeout`); clear fake-board verbs complete; one stall constant; the scrub sizes pivots, scales heading and is published; the fake board ignores `TRACK_SCRUB`, a real board reads it |
 | `tests/test_escape_creep_389.py` (16) | 3.89: a creep FORWARD from the 20 cm bar through the ROS chain with nav2's collision_monitor slowdown modelled answers within `VERB_MAX_S` + 0.5 s (it took 11.7 s before 3.89, past `RemoteRobot`'s 10 s), says `stopped_short: "timeout"`, and a second reaches the 3 cm line; a REVERSE creep is not cut; a slow wall-clock verb in direct mode ends `timeout` at the cap; a ROS verb that runs out its own deadline carries no `stopped_short`; the escape's creep pieces, only after the cap's cut and with room past the line (policy engineering spec) |
-| `tests/test_lights_audio_3252.py` (28) | 3.252.D: a flood of 100 lights on the web route leaves one queued and drops no set-up (the review); a failed light never lands after a newer one, a stream of lights starves no speed, the start switches lit lamps off, a hung player is killed (the Thermos pass); a dead route still reads stale under a light stream, a player that outlives its kill is given up on (the second review); `T:132` exactly on the fake board's line and its web route, in process and through `POST /lights`; out of range, non-integers, a bool, a missing or an extra key refused 422 and nothing sent (DL1); a stop after a light reaches the board first in 50 of 50 queued trials, and a light already on the wire holds a stop under 150 ms (DL2); the shutdown sends `IO4` 0 `IO5` 0 after the wheels' stop on both routes and in the sim, and a light that raises still closes the body (DL3); a board reboot gets the lights again; `POST /sound` under 50 ms with the fake player sounding, `busy` beside it, `no_audio` with no device or no player and the server healthy by `control/health.py` (DS1); the wheel loop's late ticks with a sound playing (DS2, `timing`) |
+| `tests/test_lights_audio_3252.py` (37) | 3.252.D: a light the board never answers is dropped after two tries and the speeds go (0 of 60 refused; 55 before), a named sound device that is absent answers `no_audio` and the server stays healthy (the second-opinion review); a flood of 100 lights on the web route leaves one queued and drops no set-up (the review); a failed light never lands after a newer one, a stream of lights starves no speed, the start switches lit lamps off, a hung player is killed (the Thermos pass); a dead route still reads stale under a light stream, a player that outlives its kill is given up on (the second review); `T:132` exactly on the fake board's line and its web route, in process and through `POST /lights`; out of range, non-integers, a bool, a missing or an extra key refused 422 and nothing sent (DL1); a stop after a light reaches the board first in 50 of 50 queued trials, and a light already on the wire holds a stop under 150 ms (DL2); the shutdown sends `IO4` 0 `IO5` 0 after the wheels' stop on both routes and in the sim, and a light that raises still closes the body (DL3); a board reboot gets the lights again; `POST /sound` under 50 ms with the fake player sounding, `busy` beside it, `no_audio` with no device or no player and the server healthy by `control/health.py` (DS1); the wheel loop's late ticks with a sound playing (DS2, `timing`) |
 | `tests/test_health_sim_map.py` (4) | `/health` `sim_map` names the house the factory built, including `mode: hardware` with the fake board |
 | `tests/test_fake_esp32.py`, `tests/test_ros_driver_board.py` | The hardware body against the fake board (detail in [motor-board](../motor-board/ENGINEERING.md)) |
 | `tests/test_sim_body_process.py` | 3.36's split simulator: the robot server's process imports no simulator module, the factory refuses an in-process fake board, sensors follow the body and furniture moves reach both programs, the physics program dying stops the wheels, a dead sensor program blinds the vet within the stale bound, the vet never touches the network, and the safety stream and heavy reads land on different programs |

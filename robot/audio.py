@@ -15,13 +15,16 @@ ALSA device (`default`, `plughw:CARD=Device,DEV=0`, ...).
 * **One sound at a time.** A request while one plays is answered `busy` and
   dropped, never queued.
 * **No device or no player: `no_audio`**, and nothing raises: the server
-  starts and stays healthy without speakers.
+  starts and stays healthy without speakers. A device named but absent (no
+  such card in `/proc/asound`, checked on every request, so an unplugged
+  speaker reads absent too) is `no_audio` as well (review).
 
 Speech and the events that make a sound (a mission start, a find, a low
 battery) are not built: the user's call, one question at a time.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -39,6 +42,31 @@ CLOSE_WAIT_S = 0.5
 # one hung player never answers every later sound `busy`. The bundled
 # sounds are under a second.
 PLAY_MAX_S = 10.0
+# The kernel's list of ALSA cards: one directory per card, `card<N>` and a
+# link named for its ID. A module constant so tests can point it elsewhere.
+ASOUND_DIR = Path("/proc/asound")
+# The card in an ALSA device name: `hw:1,0`, `plughw:Device`, `CARD=Device`.
+_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?hw:(?!CARD=)([^,:]+)")
+
+
+def device_absent(device: str) -> Optional[str]:
+    """Why `device` cannot play, or None. A named card must be present; a
+    name with no card in it (`default`, a configured PCM) needs any card.
+    A file-system read only: it never opens the device."""
+    try:
+        cards = sorted(p.name for p in ASOUND_DIR.glob("card[0-9]*"))
+    except OSError:
+        cards = []
+    if not cards:
+        return "no sound card"
+    m = _CARD.search(device)
+    if m is None:
+        return None
+    card = m.group(1) or m.group(2)
+    name = f"card{card}" if card.isdigit() else card
+    if not (ASOUND_DIR / name).exists():
+        return f"no sound card {card}"
+    return None
 
 
 class Audio:
@@ -112,6 +140,9 @@ class Audio:
             if self._proc is not None:
                 self.busy += 1
                 return {"ok": False, "reason": "busy", "playing": self._playing}
+            absent = device_absent(self.device)
+            if absent is not None:
+                return {"ok": False, "reason": "no_audio", "detail": absent}
             path = SOUND_DIR / SOUNDS[name]
             try:
                 self._proc = subprocess.Popen(
@@ -130,7 +161,9 @@ class Audio:
         """For `/health` -- description, never a verdict (M5)."""
         with self._lock:
             self._reap_locked()
+            absent = None if not self.enabled else device_absent(self.device)
             return {"enabled": self.enabled, "reason": self.off_reason,
+                    "device_absent": absent,
                     "device": self.device, "player": self.player_name,
                     "playing": self._playing,
                     "playing_s": (None if self._started_at is None

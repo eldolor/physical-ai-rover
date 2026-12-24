@@ -439,7 +439,10 @@ class HardwareRobot(RobotInterface):
         with self._lights_lock:
             return {"base": self._lights[0], "head": self._lights[1],
                     "sent": self._lights_ok, "sets": self.lights_sets,
-                    "route": "serial" if self._http is None else "http"}
+                    "route": "serial" if self._http is None else "http",
+                    # 3.252.D (review): lights the web route gave up on
+                    # unanswered; the lamps may not show `base`/`head`.
+                    "dropped": 0 if self._http is None else self._http.lights_dropped}
 
     def _point_open_loop(self) -> bool:
         """3.239: one goal, no T:4 (the board obeys T:133 in any module type:

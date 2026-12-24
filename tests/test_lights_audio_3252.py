@@ -32,7 +32,13 @@ from sim.mock_robot import MockRobot
 
 
 @pytest.fixture(autouse=True)
-def _env(monkeypatch):
+def _env(monkeypatch, tmp_path):
+    # One ALSA card, so a named device reads present (robot/audio.py's
+    # device_absent); the tests that need none point it elsewhere.
+    cards = tmp_path / "asound"
+    (cards / "card0").mkdir(parents=True)
+    os.symlink("card0", cards / "Device")
+    monkeypatch.setattr(audio_mod, "ASOUND_DIR", cards)
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
     monkeypatch.delenv("ROBOT_DRIVE", raising=False)
     monkeypatch.delenv("ROBOT_AUDIO", raising=False)
@@ -418,6 +424,53 @@ def test_a_dead_route_still_reads_stale_under_a_stream_of_lights():
         s.close()
 
 
+def test_a_light_the_board_never_answers_is_dropped_and_speeds_go():
+    """Review (second opinion): a board that never answers `T:132`. The
+    light was retried forever and aged the route, so 56 of 60 speeds over
+    3 s were refused. Now it is dropped after LIGHT_TRIES, said so, and
+    the speeds go."""
+    import logging
+    from robot import board_http
+
+    def request(obj):
+        if obj.get("T") == 132:
+            time.sleep(board_http.COMMAND_TIMEOUT_S)
+            raise TimeoutError("timed out")
+        time.sleep(0.005)
+        return 200
+    s = _StubRoute.make(request)
+    records = []
+    handler = logging.Handler()
+    handler.emit = records.append
+    board_http.log.addHandler(handler)
+    try:
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        ok = []
+        for _ in range(60):
+            ok.append(s.submit({"T": 1, "L": 0.1, "R": 0.1}))
+            time.sleep(0.05)
+        status = s.status()
+    finally:
+        board_http.log.removeHandler(handler)
+        s.close()
+    print(f"never-answered light: 60 speeds asked, {ok.count(False)} refused, "
+          f"{getattr(s, 'lights_dropped', None)} light dropped")
+    assert ok.count(False) <= 2, ok.count(False)       # 0 measured; 55 of 60 before
+    assert s.lights_dropped == 1 and status["lights_dropped"] == 1
+    assert "no answer" in status["last_error"]
+    assert any(r.levelno == logging.WARNING and "light" in r.getMessage() for r in records)
+
+
+def test_a_dropped_light_shows_in_the_robots_health(monkeypatch):
+    robot, board, face = _car("http")
+    try:
+        assert robot.lights_status()["dropped"] == 0
+        monkeypatch.setattr(robot._http, "lights_dropped", 1)
+        assert robot.lights_status()["dropped"] == 1
+    finally:
+        _close(robot, board, face)
+
+
 # ---------- DL3: the server's shutdown switches both off ----------
 
 
@@ -592,6 +645,46 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
     assert time.monotonic() - t0 < 1.2, "a status call waited again"
     assert st2["failed"] == 1
     a.close()
+
+
+@pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default"])
+def test_a_named_device_that_is_absent_is_no_audio(monkeypatch, tmp_path, device):
+    """Review (second opinion): ROBOT_AUDIO naming an absent card answered
+    ok and only /health's `failed` showed it. Now it is no_audio, and the
+    player is never started. `default` needs some card: here, none."""
+    if device == "default":
+        empty = tmp_path / "none"
+        empty.mkdir()
+        monkeypatch.setattr(audio_mod, "ASOUND_DIR", empty)
+    started = []
+    monkeypatch.setattr(audio_mod.subprocess, "Popen",
+                        lambda *a, **k: started.append(a) or pytest.fail("started"))
+    a = audio_mod.Audio(device, "/bin/true")
+    out = a.play("test_tone")
+    assert out["ok"] is False and out["reason"] == "no_audio", out
+    assert "no sound card" in out["detail"]
+    assert a.status()["device_absent"] == out["detail"]
+    assert started == []
+
+
+def test_an_absent_device_through_the_server_is_no_audio_and_healthy(monkeypatch):
+    monkeypatch.setenv("ROBOT_AUDIO", "plughw:CARD=Gone,DEV=0")
+    monkeypatch.setenv("ROBOT_AUDIO_PLAYER", "/bin/true")
+    with TestClient(server.create_app()) as client:
+        r = client.post("/sound", json={"sound": "test_tone"})
+        assert r.status_code == 200
+        assert r.json()["ok"] is False and r.json()["reason"] == "no_audio"
+        assert client.get("/health").json()["audio"]["device_absent"]
+        assert _healthy(client, monkeypatch) is True
+
+
+@pytest.mark.parametrize("device", ["plughw:CARD=Device,DEV=0", "hw:0,0", "default"])
+def test_a_present_device_plays(tmp_path, device):
+    a = audio_mod.Audio(device, str(_fake_player(tmp_path, seconds=0.05)[0]))
+    try:
+        assert a.play("test_tone")["ok"] is True
+    finally:
+        a.close()
 
 
 def test_a_player_that_cannot_start_is_no_audio(tmp_path):
