@@ -99,6 +99,7 @@ failure: it sends only what is missing. The board needs no cloud credentials and
 
 `collect` and `prune` take the board lock (`--wait S` waits for it). `prune` lists the records whose
 bucket copy was verified 7 days ago or more; `prune --delete` deletes them from the board, for good.
+An unfinished record is never deleted.
 
 The simulator's records on the desktop: `--source recordings/missions --log <the servers' log>`.
 `--to DIR` files into a directory instead of the bucket. The frames show the house: never commit them.

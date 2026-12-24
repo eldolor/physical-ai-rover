@@ -66,7 +66,7 @@ class FakeS3:
         self.objects = {k: (b, t - timedelta(days=days)) for k, (b, t) in self.objects.items()}
 
 
-def make_record(root, name, end=True, closed=True, body="sim:scaled_house", frames=3, ago=600.0, **meta):
+def make_record(root, name, end=True, closed=True, body="sim:scaled_house", frames=3, ago=2000.0, **meta):
     d = root / name
     (d / "sensors").mkdir(parents=True)
     t0 = time.time() - ago - 60
@@ -79,10 +79,15 @@ def make_record(root, name, end=True, closed=True, body="sim:scaled_house", fram
     (d / "trace.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (d / "sensors" / "scan.jsonl").write_text('{"usable": true}\n')
     (d / "meta.json").write_text(json.dumps(
-        {"kind": "find", "mission_id": name, "report_id": name, "body": body, "started_at": t0,
+        {"kind": "find", "mission_id": name, "report_id": slug(name), "body": body, "started_at": t0,
          "unfinished": not closed, **meta}))
     age(d, ago)
     return d
+
+
+def slug(name):
+    from control.inventory_store import _slug       # the brain's report_id
+    return _slug(name)
 
 
 def age(d, seconds):
@@ -112,10 +117,11 @@ def board(tmp_path, monkeypatch):
                    + log_line(t + 3, "control.mission_runner", CUT, "another mission's")
                    + "Traceback (most recent call last):\n"
                    + log_line(t + 4, "robot.server", "-", "no mission's"))
-    saw = tmp_path / "recordings" / "what-i-saw" / MID
+    saw = tmp_path / "recordings" / "what-i-saw" / slug(MID)
     (saw / "thumbs").mkdir(parents=True)
     (saw / "report.json").write_text("{}")
     (saw / "thumbs" / "1.jpg").write_bytes(b"\xff\xd8t")
+    age(saw, 1900)
     # No brain of another session on this machine reaches these tests.
     monkeypatch.setattr(mc.Source, "command", fake_command)
     return type("B", (), {"root": root, "log": log, "saw": saw, "t": t, "tmp": tmp_path,
@@ -181,8 +187,12 @@ def test_a_record_cut_by_a_restart_is_marked_and_kept(board):
 def test_a_meta_the_kill_cut_is_still_taken_with_its_log(board):
     (board.root / CUT / "meta.json").write_text('{"kind": "fi')
     age(board.root / CUT, 600)
+    report = board.tmp / "recordings" / "what-i-saw" / slug(CUT)
+    report.mkdir()
+    (report / "report.json").write_text("{}")
     fake, store = s3()
     run(board, store, [CUT])
+    assert "what-i-saw/report.json" in held(fake, CUT)              # found with no report_id to read
     m = json.loads(held(fake, CUT)["collected.json"])
     assert (m["state"], m["unfinished"], m["started_at"]) == ("cut", True, pytest.approx(board.t, abs=5))
     assert b"another mission's" in held(fake, CUT)["logs/process.log"]
@@ -322,16 +332,21 @@ def test_a_file_that_arrives_changed_is_refused(board, monkeypatch):
 @pytest.mark.parametrize("name", ["record/../../x", "/etc/x", "record/.hidden", "other/x", "record//x"])
 def test_an_entry_that_would_land_elsewhere_is_refused(board, monkeypatch, name):
     buf = io.BytesIO()
+    body = json.dumps({"record": {name.removeprefix("record/"): [1, hashlib.sha256(b"x").hexdigest()]},
+                       "extra": {}, "changed": False}).encode()
     with tarfile.open(fileobj=buf, mode="w") as tar:
-        info = tarfile.TarInfo(name)
-        info.size = 1
-        tar.addfile(info, io.BytesIO(b"x"))
+        for entry, data in ((name, b"x"), ("manifest.json", body)):
+            info = tarfile.TarInfo(entry)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
     (board.tmp / "evil.tar").write_bytes(buf.getvalue())
     monkeypatch.setattr(mc.Source, "command", lambda self, verb, **m: ["cat", str(board.tmp / "evil.tar")])
     into = board.tmp / "p"
     into.mkdir()
-    with pytest.raises(mc.CollectError):
+    before = sorted(board.tmp.rglob("*"))
+    with pytest.raises(mc.CollectError, match="a file name no record has"):
         board.source.pull(MID, into)
+    assert sorted(p for p in board.tmp.rglob("*") if p.name != ".stderr") == before
     assert [p.name for p in into.rglob("*") if p.is_file()] == [".stderr"]
 
 
@@ -351,6 +366,11 @@ def test_a_record_that_changes_while_it_is_read_is_not_taken(board, monkeypatch)
     mb.cmd_pull(mb.places({"root": str(board.root), "saw": str(board.tmp / "none")}), {"name": MID}, out)
     with tarfile.open(fileobj=io.BytesIO(out.getvalue())) as tar:
         assert json.load(tar.extractfile("manifest.json"))["changed"] is True
+    (board.tmp / "changed.tar").write_bytes(out.getvalue())
+    monkeypatch.setattr(mc.Source, "command", lambda self, verb, **m: ["cat", str(board.tmp / "changed.tar")])
+    (board.tmp / "p").mkdir()
+    with pytest.raises(mc.CollectError, match="changed while it was read"):
+        board.source.pull(MID, board.tmp / "p")
 
 
 # ---------- nothing replaced by less ----------
@@ -366,7 +386,7 @@ def test_a_source_that_holds_less_sends_nothing(board, less):
         p = board.root / MID / "trace.jsonl"
         p.write_bytes(p.read_bytes()[:-20])
         (board.root / MID / "frame-0009.jpg").write_bytes(b"new")       # more files, more bytes
-    age(board.root / MID, 300)
+    age(board.root / MID, 1500)
     got = run(board, store, [MID])[MID]
     assert "holds more than the source" in got["error"]
     assert fake.objects == before and len(fake.puts) == puts
@@ -379,7 +399,7 @@ def test_a_half_sent_record_is_not_finished_from_less(board):
     fake.fail_after = None
     gone = next(k for k in held(fake, MID) if not k.startswith(mc.EXTRA))
     (board.root / MID / gone).unlink()
-    age(board.root / MID, 300)
+    age(board.root / MID, 1500)
     assert "holds more" in run(board, store, [MID])[MID]["error"]
     assert "collected.json" not in held(fake, MID)
 
@@ -390,7 +410,7 @@ def test_a_record_that_grew_is_sent_again_and_the_retention_starts_over(board):
     first = mc.manifest_of(store, MID)["verified_at"]
     with open(board.root / MID / "robot.jsonl", "a") as f:
         f.write('{"reason": "late"}\n')
-    age(board.root / MID, 300)
+    age(board.root / MID, 1500)
     time.sleep(0.01)
     got = run(board, store, [MID])[MID]
     assert got["sent"] == 1 and mc.manifest_of(store, MID)["verified_at"] > first
@@ -401,7 +421,7 @@ def test_a_touched_record_is_checked_and_keeps_its_date(board):
     fake, store = s3()
     run(board, store, [MID])
     first = mc.manifest_of(store, MID)["verified_at"]
-    age(board.root / MID, 300)
+    age(board.root / MID, 1500)
     assert run(board, store, [MID])[MID]["sent"] == 0
     assert mc.manifest_of(store, MID)["verified_at"] == first
     assert run(board, store, [MID])[MID]["already"]
@@ -413,7 +433,7 @@ def test_a_log_rotated_away_does_not_shrink_the_stores(board):
     log = held(fake, MID)["logs/process.log"]
     with open(board.root / MID / "robot.jsonl", "a") as f:
         f.write("{}\n")
-    age(board.root / MID, 300)
+    age(board.root / MID, 1500)
     board.log.write_text("")
     for p in sorted(board.saw.rglob("*"), reverse=True):
         p.unlink() if p.is_file() else p.rmdir()
@@ -458,6 +478,71 @@ def test_a_listing_without_md5s_sends_again_rather_than_trust(board):
 
 
 # ---------- the parts beside the record ----------
+
+def test_a_part_that_lands_late_is_sent_by_the_next_run(board):
+    """Both reviewers' first finding: only the record's own files were compared."""
+    fake, store = s3()
+    run(board, store, [MID])
+    (board.saw / "debrief.json").write_text("{}")
+    got = run(board, store, [MID])[MID]
+    assert got["sent"] == 1 and "what-i-saw/debrief.json" in held(fake, MID)
+    assert run(board, store, [MID])[MID]["already"]
+
+
+def test_a_first_run_told_of_no_log_is_mended_by_the_next(board):
+    fake, store = s3()
+    logs = board.source.ask.pop("logs")
+    run(board, store, [MID])
+    assert "logs/process.log" not in held(fake, MID)
+    board.source.ask["logs"] = logs
+    assert run(board, store, [MID])[MID]["sent"] == 1 and "logs/process.log" in held(fake, MID)
+
+
+def test_a_line_logged_after_an_early_collect_is_not_lost(board):
+    age(board.root / MID, 100)
+    end = time.time() - 100
+    trace = board.root / MID / "trace.jsonl"
+    rows = [json.loads(x) for x in trace.read_text().splitlines()]
+    rows[-1]["t"] = end
+    trace.write_text("".join(json.dumps(x) + "\n" for x in rows))
+    age(board.root / MID, 100)
+    fake, store = s3()
+    run(board, store, [MID])
+    puts = len(fake.puts)
+    with open(board.log, "a") as f:
+        f.write(log_line(end + 90, "control.mission_runner", MID, "a late confirmation"))
+    assert run(board, store, [MID])[MID]["sent"] == 1
+    assert b"a late confirmation" in held(fake, MID)["logs/process.log"]
+    puts = len(fake.puts)
+    assert run(board, store, [MID])[MID]["sent"] == 0 and len(fake.puts) == puts    # nor rewritten for nothing
+
+
+def test_a_log_segment_a_power_cut_left_half_does_not_block_a_record(board):
+    arch = board.tmp / "archive"
+    arch.mkdir()
+    whole = gzip.compress((log_line(board.t + 1, "robot.server", MID, "kept") * 5000).encode())
+    (arch / "stack.log-20261224-1.gz").write_bytes(whole[:len(whole) // 2])
+    (arch / "stack.log-20261224-2.gz").write_bytes(b"not gzip")
+    fake, store = s3()
+    assert "error" not in run(board, store, [MID])[MID]
+    assert mc.manifest_of(store, MID)["notes"]["log_segments_cut"] == [
+        "stack.log-20261224-1.gz", "stack.log-20261224-2.gz"]
+    assert b"a refusal" in held(fake, MID)["logs/process.log"]       # the live log is still read
+
+
+def test_a_cut_records_motor_rows_go_on_past_its_last_step(board):
+    m = json.loads((board.root / CUT / "meta.json").read_text())
+    (board.root / CUT / "meta.json").write_text(json.dumps({**m, "body": "hardware"}))
+    age(board.root / CUT, 1000)                  # the robot server's last scan, long after the last step
+    flog = board.tmp / "frames"
+    flog.mkdir()
+    late = time.time() - 1200
+    (flog / "frames-1.jsonl").write_text(json.dumps({"seq": 1, "wall": late}) + "\n")
+    board.source.ask["frame_log"] = str(flog)
+    fake, store = s3()
+    run(board, store, [CUT])
+    assert b'"seq": 1' in held(fake, CUT)["logs/motor.jsonl"]
+
 
 def test_the_log_is_read_through_its_rotated_segments(tmp_path):
     arch = tmp_path / "log-archive"
@@ -528,6 +613,54 @@ def test_both_servers_start_from_one_directory_on_the_board():
     assert not [x for x in body.splitlines() if x.strip().startswith(("cd ", "pushd "))]
 
 
+# ---------- a source that is not as expected ----------
+
+def test_no_missions_directory_is_an_error_never_none(tmp_path, capsys):
+    for argv in (["list"], ["collect", "--all", "--staging", str(tmp_path / "s")], ["prune"]):
+        to = [] if argv == ["list"] else ["--to", str(tmp_path / "t")]
+        assert mc.main([*argv, "--source", str(tmp_path / "typo"), *to]) == 1
+        assert "no missions directory" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads everything")
+def test_a_record_that_cannot_be_read_is_said(board):
+    fake, store = s3()
+    (board.root / MID / "sensors").chmod(0)
+    try:
+        got = run(board, store)
+        assert "cannot be read" in got[MID]["error"] and "error" not in got[CUT]
+        assert mc.prune(board.source, store, say=lambda *_: None)[MID] == "stays: unreadable"
+    finally:
+        (board.root / MID / "sensors").chmod(0o755)
+
+
+def test_an_empty_record_fails_no_run(board):
+    (board.root / "20261224T150000.000001Z-bed").mkdir()
+    fake, store = s3()
+    got = run(board, store)["20261224T150000.000001Z-bed"]
+    assert "empty, left alone" in got["left"]
+
+
+def test_a_relative_path_is_from_where_it_was_typed(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    ask = mc.Source("missions", saw="saw", frame_log="frames").ask
+    assert (ask["saw"], ask["frame_log"]) == (str(tmp_path / "saw"), str(tmp_path / "frames"))
+
+
+def test_the_board_answers_only_under_the_lock(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PICAR_BOARD_LOCK_DIR", str(tmp_path))
+    owner = tmp_path / ".picar-board.owner"
+    ask = {"stack": True, "root": str(tmp_path), "verb": "hashes", "name": MID, "token": "abc"}
+    soon, past = (datetime.now(timezone.utc) + timedelta(minutes=m) for m in (5, -5))
+    for line in ("", f"x, until {soon.isoformat()}, token other", f"x, until {past.isoformat()}, token abc"):
+        owner.write_text(line + "\n")
+        assert mb.main([json.dumps(ask)]) == mb.REFUSED
+        assert "lock is not held" in capsys.readouterr().err
+    owner.write_text(f"x, until {soon.isoformat()}, token abc\n")
+    assert mb.main([json.dumps(ask)]) == mb.REFUSED
+    assert "no such record" in capsys.readouterr().err
+
+
 # ---------- the retention ----------
 
 def test_prune_deletes_only_after_seven_days_and_only_when_asked(board):
@@ -536,17 +669,19 @@ def test_prune_deletes_only_after_seven_days_and_only_when_asked(board):
     now = time.time()
     say = lambda *_: None       # noqa: E731
     early = mc.prune(board.source, store, delete=True, now=now + 6.9 * DAY, say=say)
-    assert all(v.startswith("stays: verified 6.9") for v in early.values())
+    assert early == {MID: "stays: verified 6.9 days ago, kept for 7", CUT: "stays: unfinished, never deleted"}
     dry = mc.prune(board.source, store, now=now + 7.1 * DAY, say=say)
-    assert set(dry.values()) == {"may go"} and (board.root / MID).is_dir()
+    assert dry[MID] == "may go" and (board.root / MID).is_dir()
     done = mc.prune(board.source, store, delete=True, now=now + 7.1 * DAY, say=say)
-    assert set(done.values()) == {"deleted"} and list(board.root.iterdir()) == []
+    assert done == {MID: "deleted", CUT: early[CUT]}
+    assert [p.name for p in board.root.iterdir()] == [CUT]
     assert mc.is_whole(store, MID) and mc.is_whole(store, CUT)
     assert board.saw.is_dir()                                       # the twin's copy is not the record's
 
 
 @pytest.mark.parametrize("what", ["never collected", "bucket lost a file", "board file changed",
-                                  "a file the bucket lacks", "running", "bucket's date is newer"])
+                                  "a file the bucket lacks", "running", "bucket's date is newer",
+                                  "a report that landed late"])
 def test_prune_keeps_what_is_not_certain(board, what):
     fake, store = s3()
     now = time.time() + 30 * DAY
@@ -562,13 +697,29 @@ def test_prune_keeps_what_is_not_certain(board, what):
     elif what == "a file the bucket lacks":
         (d / ".odd").write_text("x")
     elif what == "running":
-        (d / "meta.json").write_text(json.dumps({"unfinished": True}))
+        # Only the state keeps it: the bucket's copy is made to match.
+        meta = json.dumps({"unfinished": True}).encode()
+        (d / "meta.json").write_bytes(meta)
     elif what == "bucket's date is newer":
         fake.age(-29)
+    elif what == "a report that landed late":
+        (board.saw / "debrief.json").write_text("{}")
     board.source.ask["live"] = [0.0] if what == "running" else []
     before = tree(d)
     got = mc.prune(board.source, store, delete=True, now=now, say=lambda *_: None)
     assert got[MID].startswith("stays: ") and tree(d) == before
+    says = {"never collected": "not in the store", "bucket lost a file": "not whole",
+            "board file changed": "not the ones", "a file the bucket lacks": "holds files",
+            "running": "running", "bucket's date is newer": "kept for 7",
+            "a report that landed late": "collect it again"}
+    assert says[what] in got[MID]
+
+
+def test_an_unfinished_record_is_refused_by_the_board_too(board):
+    got = board.source.call("hashes", name=CUT)
+    with pytest.raises(mc.CollectError, match="never deleted"):
+        board.source.call("delete", name=CUT, digest=mb.digest(got["record"]))
+    assert (board.root / CUT / "meta.json").is_file()
 
 
 def test_the_board_checks_again_before_it_deletes(board):

@@ -28,7 +28,8 @@ file is refused before anything is sent.
 
 `prune` is the retention (the user, 2026-12-12: 7 days after the bucket's
 copy was verified). It lists what may go; only `--delete` deletes, and only
-records whose every file hashes to what the bucket holds.
+finished records whose every file hashes to what the bucket holds. An
+unfinished record is never deleted (3.373.A, "Where it lives").
 
 Frames, scans and maps show the house: they go to the private bucket and to
 the staging directory (mode 700, emptied after each record), nowhere else.
@@ -201,12 +202,16 @@ class Source:
         self.local = directory is not None
         self.ask = {k: v for k, v in ask.items() if v is not None}
         if self.local:
+            for key in ("saw", "frame_log"):        # as typed here, not from the source's own folder
+                if key in self.ask:
+                    self.ask[key] = str(Path(self.ask[key]).expanduser().resolve())
             self.ask["root"] = str(Path(directory).resolve())
         else:
             self.ask["stack"] = True
 
     def command(self, verb, **more) -> list:
-        ask = json.dumps({**self.ask, **more, "verb": verb})
+        token = {} if self.local else {"token": os.environ.get("PICAR_BOARD_TOKEN", "")}
+        ask = json.dumps({**self.ask, **token, **more, "verb": verb})
         code = Path(mission_board.__file__).read_text()
         return [sys.executable, "-c", code, ask] if self.local else board_lock.remote(code, ask)
 
@@ -222,6 +227,13 @@ class Source:
             return json.loads(r.stdout)
         except ValueError:
             raise CollectError(f"{verb}: the answer was cut") from None
+
+    def records(self) -> list:
+        """Every record. No directory at all is an error, never "none"."""
+        got = self.call("list")
+        if not got["root_found"]:
+            raise CollectError("no missions directory at the source")
+        return got["records"]
 
     def pull(self, name, into: Path) -> dict:
         """The record into `into`, checked against the manifest that ends the
@@ -344,12 +356,14 @@ def file_record(store, name, staged: Path, pulled: dict, source: str, say=lambda
         raise CollectError(f"the store's copy is not whole: {len(held)} of {count} files, "
                            f"{sum(held.values())} of {size} bytes")
     same = old is not None and old["record"] == record and old["extra"] == extra
-    if not same or old.get("newest_mtime_ns") != pulled["newest_mtime_ns"]:
+    keys = ("newest_mtime_ns", "parts")
+    if (not same or any(old.get(k) != pulled[k] for k in keys)
+            or (not parts_final(old) and parts_final(pulled))):
         now = clock()
         manifest = {"format": FORMAT, "name": name, "source": source,
                     **{k: pulled.get(k) for k in ("state", "unfinished", "why", "kind", "body", "outcome",
                                                   "started_at", "ended_at", "newest_mtime_ns", "skipped",
-                                                  "notes")},
+                                                  "notes", "parts", "pulled_at")},
                     "files": count, "bytes": size,
                     # The retention counts from here: new bytes start it over.
                     "verified_at": old["verified_at"] if same else round(now, 3),
@@ -362,10 +376,16 @@ def file_record(store, name, staged: Path, pulled: dict, source: str, say=lambda
     return {"files": count, "bytes": size, "sent": len(todo), "kept": len(kept)}
 
 
+def parts_final(m) -> bool:
+    """Read late enough that no line of this mission can still be logged."""
+    return m.get("ended_at") is None or m["pulled_at"] > m["ended_at"] + mission_board.LATE_LOG_S
+
+
 def up_to_date(store, row) -> bool:
-    """The store's copy is whole and the source has not changed since."""
+    """The store's copy is whole, the source has not changed since, and
+    neither have the parts beside it."""
     m = manifest_of(store, row["name"])
-    return (m is not None and m.get("newest_mtime_ns") == row["newest_mtime_ns"]
+    return (m is not None and m.get("parts") == row["parts"] and parts_final(m) and m.get("newest_mtime_ns") == row["newest_mtime_ns"]
             and len(m["record"]) == row["files"]
             and sum(v[0] for v in m["record"].values()) == row["bytes"]
             and is_whole(store, row["name"], m))
@@ -374,12 +394,14 @@ def up_to_date(store, row) -> bool:
 def collect(source, store, staging: Path, ids=None, say=print) -> dict:
     """Every record asked for (`ids` None: all). {name: result}; a result
     with `error` was not taken."""
-    rows = {r["name"]: r for r in source.call("list")["records"]}
+    rows = {r["name"]: r for r in source.records()}
     results = {}
     for name in (ids if ids is not None else rows):
         row = rows.get(name)
         if row is None:
             results[name] = {"error": "no such record"}
+        elif row["state"] == "unreadable":
+            results[name] = {"error": f"it cannot be read ({row['why']})"}
         elif row["state"] not in mission_board.TAKEN:
             left = f"{row['state']}, left alone ({row['why'] or 'closed under a minute ago'})"
             results[name] = {"error": left} if ids is not None else {"left": left}
@@ -416,7 +438,7 @@ def line(name, r) -> str:
     if r.get("already"):
         return f"{name}  {mark}: whole in the store already, 0 files sent"
     return (f"{name}  {mark}: {r['files']} files, {r['bytes']:,} bytes, whole in the store "
-            f"({r['sent']} sent, {r['kept']} fuller copies kept)")
+            f"({r['sent']} files sent, {r['kept']} fuller copies kept)")
 
 
 # ---------- the retention ----------
@@ -425,6 +447,8 @@ def prunable(source, store, row, now) -> tuple:
     """(digest, None) when the source's copy may go, else (None, why not)."""
     if row["state"] not in mission_board.TAKEN:
         return None, row["state"]
+    if row["unfinished"]:               # 3.373.A, "Where it lives": never deleted
+        return None, "unfinished, never deleted"
     if row["skipped"]:
         return None, "it holds files the bucket does not"
     m = manifest_of(store, row["name"])
@@ -438,6 +462,8 @@ def prunable(source, store, row, now) -> tuple:
     since = max(float(m["verified_at"]), listing[MANIFEST][2] or 0.0)
     if now - since < KEEP_S:
         return None, f"verified {(now - since) / 86400:.1f} days ago, kept for 7"
+    if not up_to_date(store, row):
+        return None, "changed since, or its late parts are not in the store: collect it again"
     got = source.call("hashes", name=row["name"])
     if got["skipped"] or got["record"] != {rel: v[:2] for rel, v in m["record"].items()}:
         return None, "its files are not the ones the store holds"
@@ -450,7 +476,7 @@ def prune(source, store, delete=False, now=None, say=print) -> dict:
     if delete and not store.remote:
         raise CollectError("--delete needs the bucket's copy, not a directory's")
     results = {}
-    for row in source.call("list")["records"]:
+    for row in source.records():
         name = row["name"]
         try:
             digest, why = prunable(source, store, row, now)
@@ -537,14 +563,12 @@ def main(argv=None) -> int:
     source = Source(args.source, root=args.root, logs=args.log, saw=args.saw, frame_log=args.frame_log)
     try:
         if args.verb == "list":
-            got = source.call("list")
-            if not got["root_found"]:
-                raise CollectError("no missions directory at the source")
-            for r in got["records"]:
+            got = source.records()
+            for r in got:
                 print(f"{r['name']}  {r['state']}{', UNFINISHED' if r['unfinished'] else ''}  "
                       f"{r['files']} files  {r['bytes']:,} bytes  {r['body']}"
                       + (f"  ({r['why']})" if r["why"] else ""))
-            print(f"{len(got['records'])} records, {sum(r['bytes'] for r in got['records']):,} bytes")
+            print(f"{len(got)} records, {sum(r['bytes'] for r in got):,} bytes")
             return 0
         if args.profile:
             os.environ["AWS_PROFILE"] = args.profile

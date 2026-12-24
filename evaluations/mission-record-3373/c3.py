@@ -5,20 +5,25 @@
 command; one cut by a restart is marked unfinished, never lost.
 
     python evaluations/mission-record-3373/c3.py desktop --work DIR [--house H]
-    python evaluations/mission-record-3373/c3.py compare --name ID --source-list F --store-list F --manifest F
+    python tools/jetson/board_lock.py run --priority normal --max 2400 --why "3.373.C C3" -- \\
+        python evaluations/mission-record-3373/c3.py board --profile P
 
-`desktop` runs the two missions on this machine (robot server, brain and the
+Run `desktop` under `tools/desktop_lock.py shared`. It runs the two missions on this machine (robot server, brain and the
 stand-in local VLM of tests/demo_local_tier.py; the cloud at a dead address:
 no paid call), both servers logging to one file as on the board, SIGKILLs
 both servers in the second, starts them again, and collects into a directory.
-`compare` is the board part's check: a listing taken on the board (`find -type
-f -printf '%s %P\n'`) against `aws s3 ls --recursive`, both taken apart from
-the collector. Both add counts only to c3.json: no frame, scan or map.
+
+`board` does the same on the Jetson's own picar-stack with a simulated body,
+into the walks bucket. A /run drop-in points the cloud at a dead address (no
+paid call) and is taken away at the end, whatever happened. The listings it
+compares are `find` on the board and `aws s3 ls`, both apart from the
+collector. Both parts add counts only to c3.json: no frame, scan or map.
 """
 
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -31,6 +36,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from tests import demo_local_tier as lt          # noqa: E402
+from tools.rover.mission_collect import bucket_name          # noqa: E402
+from tools.rover.test_day import Board          # noqa: E402
 
 OUT = Path(__file__).with_name("c3.json")
 TOOL = str(ROOT / "tools/rover/mission_collect.py")
@@ -56,6 +63,11 @@ def verdict(source: dict, store: dict, manifest: dict) -> dict:
             "state": manifest["state"], "unfinished": manifest["unfinished"], "why": manifest["why"],
             "equal": record == source and len(held) == manifest["files"]
             and sum(held.values()) == manifest["bytes"]}
+
+
+def sent_none(said: str) -> int:
+    """How many records the collector says it sent nothing for."""
+    return len(re.findall(r"\b0 files sent", said))
 
 
 def log_servers(text: str) -> dict:
@@ -159,27 +171,168 @@ def desktop(args) -> dict:
             "source_kept": listing(records / cut) == source}
         before = listing(store)
         r = collect(whole, cut)
-        out["4_again"] = {"exit": r.returncode, "said_0_sent": r.stdout.count("0 files sent"),
+        out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
                           "store_same": listing(store) == before}
     finally:
         stack.down(all_=True)
+    out["met"] = met(out)
+    return out
+
+
+def met(out) -> bool:
     a, b, c, d = (out[k] for k in ("1_whole", "2_cut", "3_running", "4_again"))
-    out["met"] = bool(
+    return bool(
         a["exit"] == 0 and a["equal"] and not a["unfinished"] and all(a["log_lines"].values())
         and b["exit"] == 0 and b["equal"] and b["unfinished"] and b["end_rows"] == 0 and b["source_kept"]
         and c["was_running"] and c["still_running"] and c["sent"] == 0 and c["said"]
         and d["exit"] == 0 and d["said_0_sent"] == 2 and d["store_same"])
+
+
+SERVICE = "~/vision-picar-service"
+DROPIN = "/run/systemd/system/picar-stack.service.d/c3-3373.conf"
+KEYS = {"VISION_URL": "http://127.0.0.1:9", "INVENTORY_BUCKET": "", "ROBOT_MODE": "sim",
+        "SIM_MAP": "scaled_house"}
+UNITS = "picar-stack picar-ngrok picar-local-vlm picar-backup picar-metrics"
+
+
+class Jetson:
+    def __init__(self):
+        self.board = Board()
+
+    def api(self, method, path, body=None) -> dict:
+        data = f" -H 'content-type: application/json' -d '{json.dumps(body)}'" if body is not None else ""
+        # The secret stays on the board: read there, never printed.
+        return json.loads(self.board.sh(
+            f"set -a; . ~/.vision-picar-local-secrets; set +a; curl -sS -m 60 -X {method} "
+            f"-H \"x-app-secret: $LOCAL_SECRET\"{data} http://127.0.0.1:{path}", change=False))
+
+    def brain(self, method, path, body=None):
+        return self.api(method, "8001/brain" + path, body)
+
+    def up(self, limit=120):
+        end = time.monotonic() + limit
+        while time.monotonic() < end:
+            try:
+                robot = self.api("GET", "8000/health")
+                if self.brain("GET", "/health") and robot:
+                    return robot
+            except Exception:  # noqa: BLE001 -- not up yet
+                pass
+            time.sleep(2)
+        raise RuntimeError("the board's servers did not come up")
+
+    def listing(self, name) -> dict:
+        out = self.board.sh(f"find {SERVICE}/recordings/missions/{name} -type f -printf '%s %P\\n'", change=False)
+        return {rel: int(size) for size, rel in (x.split(" ", 1) for x in out.splitlines())}
+
+    def others(self, *mine) -> dict:
+        """Every record already there, by name: [files, bytes]."""
+        out = self.board.sh(f"cd {SERVICE}/recordings/missions 2>/dev/null && "
+                            "find . -mindepth 2 -type f -printf '%s %P\\n' || true", change=False)
+        got = {}
+        for size, rel in (x.split(" ", 1) for x in out.splitlines()):
+            n = got.setdefault(rel.split("/")[0], [0, 0])
+            n[0] += 1
+            n[1] += int(size)
+        return {k: v for k, v in got.items() if k not in mine and k != "_none"}
+
+    def units(self) -> str:
+        return self.board.sh(f"systemctl is-active {UNITS} || true", change=False)
+
+
+def on_board(args) -> dict:
+    j, bucket = Jetson(), bucket_name()
+    env = {**os.environ, "RECORDING_BUCKET": bucket}
+
+    def collect(*ids):
+        r = subprocess.run([sys.executable, TOOL, "collect", *[x for i in ids for x in ("--id", i)]],
+                           capture_output=True, text=True, env=env)
+        print(r.stdout + r.stderr, flush=True)
+        return r
+
+    def in_bucket(name) -> dict:
+        r = subprocess.run(["aws", "s3", "ls", "--recursive", f"s3://{bucket}/missions/{name}/"],
+                           capture_output=True, text=True, env=env)
+        rows = [x.split(None, 3) for x in r.stdout.splitlines()]
+        return {key.split(f"missions/{name}/", 1)[1]: int(size) for _, _, size, key in rows}
+
+    def fetch(name, rel) -> str:
+        return subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/missions/{name}/{rel}", "-"],
+                              capture_output=True, text=True, env=env, check=True).stdout
+
+    def begin(target) -> str:
+        r = j.brain("POST", "/mission/start", {"target_object": target, "policy": "tiered",
+                                               "mission_time_limit_s": 120})
+        for _ in range(30):
+            rec = j.brain("GET", "/mission/status").get("record") or {}
+            if rec.get("dir"):
+                return Path(rec["dir"]).name
+            time.sleep(0.5)
+        raise RuntimeError(f"the mission has no record: {str(r)[:300]}")
+
+    def running():
+        return j.brain("GET", "/mission/status").get("running")
+
+    before, units, mine = j.others(), j.units(), []
+    out = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "units_before": units.split(),
+           "other_records": len(before), "other_bytes": sum(v[1] for v in before.values())}
+    text = "[Service]\n" + "".join(f'Environment="{k}={v}"\n' for k, v in KEYS.items())
+    try:
+        j.board.sh(f"sudo mkdir -p {os.path.dirname(DROPIN)} && printf '%s' '{text}' | sudo tee {DROPIN} "
+                   ">/dev/null && sudo systemctl daemon-reload && sudo systemctl restart picar-stack")
+        health = j.up()
+        if health.get("mode") != "sim":
+            raise RuntimeError(f"the body is {health.get('mode')!r}, not simulated: nothing was started")
+        out["revision"] = j.board.sh(f"git -C {SERVICE} rev-parse --short=9 HEAD", change=False)
+        whole = begin("red backpack")
+        mine.append(whole)
+        while running():
+            time.sleep(2)
+        out["whole_outcome"] = j.brain("GET", "/mission/status").get("outcome")
+        time.sleep(62)                                  # the settle
+        source = j.listing(whole)
+        r = collect(whole)
+        out["1_whole"] = {"exit": r.returncode, **verdict(source, in_bucket(whole),
+                                                          json.loads(fetch(whole, "collected.json"))),
+                          "log_lines": log_servers(fetch(whole, "logs/process.log")),
+                          "robot_rows_beside_the_brains": "sensors/scan.jsonl" in source}
+
+        cut = begin("refrigerator")
+        mine.append(cut)
+        time.sleep(4)
+        was = running()
+        r = collect(cut)
+        out["3_running"] = {"was_running": was, "exit": r.returncode, "said": "running" in r.stdout,
+                            "sent": len(in_bucket(cut)), "still_running": running()}
+        j.board.sh("for p in $(cat /sys/fs/cgroup$(systemctl show -P ControlGroup picar-stack)/cgroup.procs); do "
+                   "tr '\\0' ' ' < /proc/$p/cmdline | grep -qE '(robot.server|control.brain_server):app' "
+                   "&& kill -9 $p; done; true")
+        time.sleep(8)                                   # run.sh ends, systemd starts it again
+        j.up()
+        time.sleep(122)                                 # the quiet
+        source = j.listing(cut)
+        ends = j.board.sh(f"grep -c '\"kind\": \"end\"' {SERVICE}/recordings/missions/{cut}/trace.jsonl || true",
+                          change=False)
+        r = collect(cut)
+        out["2_cut"] = {"exit": r.returncode, "end_rows": int(ends),
+                        **verdict(source, in_bucket(cut), json.loads(fetch(cut, "collected.json"))),
+                        "source_kept": j.listing(cut) == source}
+        held = {n: in_bucket(n) for n in mine}
+        r = collect(whole, cut)
+        out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
+                          "store_same": {n: in_bucket(n) for n in mine} == held}
+    finally:
+        # As found, whatever happened above.
+        j.board.sh(f"sudo rm -f {DROPIN}; sudo rmdir {os.path.dirname(DROPIN)} 2>/dev/null; "
+                   "sudo systemctl daemon-reload; sudo systemctl "
+                   f"{'restart' if units.split()[0] == 'active' else 'stop'} picar-stack")
+        if units.split()[0] == "active":
+            j.up()
+        out["units_after"] = j.units().split()
+        out["5_others_same"] = j.others(*mine) == before
+        print(json.dumps(out, indent=1), flush=True)
+    out["met"] = met(out) and out["5_others_same"]
     return out
-
-
-def compare(args) -> dict:
-    source = {rel: int(size) for size, rel in
-              (x.split(" ", 1) for x in Path(args.source_list).read_text().splitlines())}
-    mark, store = f"missions/{args.name}/", {}
-    for x in Path(args.store_list).read_text().splitlines():
-        _, _, size, key = x.split(None, 3)
-        store[key.split(mark, 1)[1]] = int(size)
-    return verdict(source, store, json.loads(Path(args.manifest).read_text()))
 
 
 def main():
@@ -188,17 +341,17 @@ def main():
     d = sub.add_parser("desktop")
     d.add_argument("--work", required=True)
     d.add_argument("--house", default="scaled_house")
-    c = sub.add_parser("compare")
-    for name in ("--name", "--source-list", "--store-list", "--manifest"):
-        c.add_argument(name, required=True)
+    b = sub.add_parser("board")
+    b.add_argument("--profile", required=True)
     args = ap.parse_args()
-    if args.verb == "compare":
-        print(json.dumps(compare(args), indent=1))
-        return
-    got = desktop(args)
+    if args.verb == "board":
+        if not os.environ.get("PICAR_BOARD_TOKEN"):
+            raise SystemExit("take the board first: tools/jetson/board_lock.py run ... -- (see the docstring)")
+        os.environ["AWS_PROFILE"] = args.profile
+    got = desktop(args) if args.verb == "desktop" else on_board(args)
     print(json.dumps(got, indent=1))
     both = json.loads(OUT.read_text()) if OUT.exists() else {}
-    both.setdefault("desktop", []).append(got)
+    both.setdefault(args.verb, []).append(got)
     OUT.write_text(json.dumps(both, indent=1) + "\n")
 
 

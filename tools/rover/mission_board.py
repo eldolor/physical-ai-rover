@@ -20,6 +20,7 @@ Only `delete` changes anything. A record that a brain may still be writing is
 never pulled or deleted (`state_of`).
 """
 
+import datetime
 import glob
 import gzip
 import hashlib
@@ -33,6 +34,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import zlib
 
 QUIET_S = 120.0         # no brain writes a live record's files this rarely (a map every 30 s)
 SETTLE_S = 60.0         # after a finished record's last write: the report and debrief land late
@@ -74,6 +76,19 @@ def stack_settings(unit="picar-stack"):
                 if m:
                     out[name] = m.group(1)
     return out
+
+
+def held_by(token, directory="~"):
+    """Whether the board's lock is held under `token` now, by its owner line
+    (tools/jetson/board_lock.py's `until` is on this clock)."""
+    d = os.path.expanduser(os.environ.get("PICAR_BOARD_LOCK_DIR") or directory)
+    try:
+        with open(os.path.join(d, ".picar-board.owner")) as f:
+            m = re.search(r"until (\S+), token (\S+)$", f.read().strip())
+        return bool(m and token and m.group(2) == token
+                    and datetime.datetime.fromisoformat(m.group(1)).timestamp() > time.time())
+    except (OSError, ValueError):
+        return False
 
 
 def places(ask):
@@ -238,7 +253,14 @@ def state_of(d, files, live, now=None):
            "mission_id": m.get("mission_id"), "report_id": m.get("report_id"),
            "kind": m.get("kind"), "body": m.get("body"), "outcome": m.get("outcome"),
            "started_at": started,
-           "ended_at": number((end or {}).get("t")) or number((rows[-1] if rows else {}).get("t"))}
+           "ended_at": number((end or {}).get("t"))}
+    if out["ended_at"] is None and files:
+        # Cut: up to the last thing any writer filed. The robot server's scans
+        # go on after a brain that hung, and so do the motor's frames.
+        out["ended_at"] = max(mt for _, mt in files.values()) / 1e9
+    if not files:
+        out.update(state="empty", why="it holds no file")
+        return out
     if closed:
         failed = m.get("start_failed") is not None
         if failed:
@@ -277,15 +299,46 @@ def cmd_list(place, ask):
             continue                    # `_none`, and a delete's leftovers
         try:
             _, files, skipped, state = look(place, name, live)
-        except (Refused, OSError):
+        except Refused:
+            continue                    # a link, or no directory
+        except OSError as e:
+            rows.append({"name": name, "state": "unreadable", "why": "%s on %s" % (
+                e.strerror, os.path.basename(e.filename or name)), "unfinished": True, "files": 0,
+                "bytes": 0, "skipped": [], "body": None, "newest_mtime_ns": 0, "ended_at": None,
+                "parts": None})
             continue
         rows.append({"name": name, **state, "files": len(files), "skipped": skipped,
+                     "parts": parts_of(place, name, state),
                      "bytes": sum(s for s, _ in files.values()),
                      "newest_mtime_ns": max((mt for _, mt in files.values()), default=0)})
     json.dump({"root_found": os.path.isdir(root), "records": rows}, sys.stdout)
 
 
 # ---------- the parts filed beside the record ----------
+
+def report_dir(place, name, state):
+    """The mission's what-i-saw directory. Its name is the brain's `_slug` of
+    the mission id (control/inventory_store.py), rebuilt when a kill cut the
+    meta.json that says it."""
+    slug = re.sub(r"[^a-z0-9._-]+", "-", str(state["mission_id"] or name).lower()).strip("-")[:60]
+    for r in (state["report_id"], slug, name):
+        if r and SEGMENT.match(r) and os.path.isdir(os.path.join(place["saw"], r)):
+            return os.path.join(place["saw"], r)
+    return None
+
+
+def parts_of(place, name, state):
+    """What stands beside the record now: a report that landed late, or a log
+    an earlier run was not told of, makes this differ from what was filed."""
+    report = report_dir(place, name, state)
+    try:
+        seen = files_of(report)[0] if report else {}
+    except OSError:
+        seen = {}
+    return {"report": sorted([rel, size, mt] for rel, (size, mt) in seen.items()),
+            "logs": sorted(os.path.basename(p) for p in place["logs"] if os.path.isfile(p)),
+            "frame_log": bool(place["frame_log"])}
+
 
 def log_files(place, since):
     """The rotated segments that can hold lines after `since`, oldest first,
@@ -302,31 +355,41 @@ def log_files(place, since):
     return out
 
 
-def log_lines(paths, mission_id, until=None):
-    """Both servers' lines tagged with this mission, with each one's traceback."""
+def log_lines(paths, mission_id, until=None, broken=None):
+    """Both servers' lines tagged with this mission, with each one's traceback.
+    A segment a power cut left half compressed gives what it holds, and its
+    name goes into `broken`."""
     for path in paths:
-        mine, first = False, True
-        opener = gzip.open if path.endswith(".gz") else open
-        with opener(path, "rt", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                m = TEXT_LINE.match(line)
-                t, mid = (float(m.group(1)), m.group(2)) if m else (None, None)
-                if m is None and line.startswith("{"):
-                    try:
-                        row = json.loads(line)
-                        t, mid = number(row.get("t")), row.get("mission_id")
-                    except (ValueError, AttributeError):
-                        pass
-                if t is not None:
-                    if first and until is not None and t > until + LATE_LOG_S:
-                        break           # a segment that starts after the mission
-                    first = False
-                if mid is not None:
-                    mine = mid == mission_id
-                elif not (mine and MORE.match(line)):
-                    continue
-                if mine:
-                    yield line if line.endswith("\n") else line + "\n"
+        try:
+            yield from segment_lines(path, mission_id, until)
+        except (OSError, EOFError, zlib.error):
+            if broken is not None:
+                broken.append(os.path.basename(path))
+
+
+def segment_lines(path, mission_id, until):
+    mine, first = False, True
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = TEXT_LINE.match(line)
+            t, mid = (float(m.group(1)), m.group(2)) if m else (None, None)
+            if m is None and line.startswith("{"):
+                try:
+                    row = json.loads(line)
+                    t, mid = number(row.get("t")), row.get("mission_id")
+                except (ValueError, AttributeError):
+                    pass
+            if t is not None:
+                if first and until is not None and t > until + LATE_LOG_S:
+                    break           # a segment that starts after the mission
+                first = False
+            if mid is not None:
+                mine = mid == mission_id
+            elif not (mine and MORE.match(line)):
+                continue
+            if mine:
+                yield line if line.endswith("\n") else line + "\n"
 
 
 def motor_lines(directory, start, end):
@@ -384,9 +447,11 @@ def add_lines(tar, arcname, lines):
 
 
 def cmd_pull(place, ask, out=None):
+    at = time.time()                    # before anything is read: later parts are later
     name = ask["name"]
     live = brains(place["root"])
     d, files, skipped, state = look(place, name, live)
+    parts = parts_of(place, name, state)
     if state["state"] not in TAKEN:
         raise Refused("%s (%s)" % (state["state"], state["why"] or "closed under a minute ago"))
     record, extra, notes, changed = {}, {}, {}, False
@@ -398,7 +463,10 @@ def cmd_pull(place, ask, out=None):
                 record[rel], short = add(tar, "record/" + rel, f, size)
             changed |= short
         paths = log_files(place, since)
-        got = add_lines(tar, "extra/logs/process.log", log_lines(paths, mid, until))
+        broken = []
+        got = add_lines(tar, "extra/logs/process.log", log_lines(paths, mid, until, broken))
+        if broken:
+            notes["log_segments_cut"] = broken
         if got:
             extra["logs/process.log"] = got
         else:
@@ -416,9 +484,7 @@ def cmd_pull(place, ask, out=None):
                 extra["logs/motor.jsonl"] = got
             else:
                 notes["motor_log"] = "no row inside the mission"
-        report = next((p for p in (os.path.join(place["saw"], r)
-                                   for r in (state["report_id"], name) if r and SEGMENT.match(r))
-                       if os.path.isdir(p)), None)
+        report = report_dir(place, name, state)
         if report is None:
             notes["what_i_saw"] = "no report"
         else:
@@ -433,6 +499,7 @@ def cmd_pull(place, ask, out=None):
         changed |= files_of(d, RESERVED)[0] != files
         body = json.dumps({"name": name, **state, "record": record, "extra": extra,
                            "skipped": skipped, "notes": notes, "changed": changed,
+                           "parts": parts, "pulled_at": int(at),
                            "newest_mtime_ns": max((mt for _, mt in files.values()), default=0)}).encode()
         info = tarfile.TarInfo("manifest.json")
         info.size = len(body)
@@ -469,6 +536,8 @@ def cmd_delete(place, ask):
     d, files, skipped, state = look(place, name, brains(root))
     if state["state"] not in TAKEN:
         raise Refused(state["state"])
+    if state["unfinished"]:
+        raise Refused("an unfinished record is never deleted")
     if skipped:
         raise Refused("it holds files the bucket does not: %s" % ", ".join(skipped[:5]))
     if digest(hashed(d, files)) != ask["digest"]:
@@ -483,6 +552,9 @@ def main(argv):
     ask = json.loads(argv[0])
     place = places(ask)
     try:
+        # Asked again on every call: a hold can end while its session works on.
+        if ask.get("stack") and ask["verb"] != "list" and not held_by(ask.get("token")):
+            raise Refused("the board's lock is not held under this session's token")
         {"list": cmd_list, "pull": cmd_pull, "hashes": cmd_hashes,
          "delete": cmd_delete}[ask["verb"]](place, ask)
     except Refused as e:
