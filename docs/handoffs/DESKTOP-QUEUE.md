@@ -68,6 +68,8 @@ Waiting for their owners: `plan/3.353-find-gym-tuning` and
 branch's commit and a bundle of the commits not on `dev` or `main` are on the
 desktop, in `~/.local/state/vision-picar/branch-cleanup-2026-12-24/`.
 
+**(cloud ros-alignment orchestrator session_01JbXvZtjWnq29T6biN9t2Fa, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes):** `claim/3.360`, `claim/3.360.F` (released; 3.360.F is on `dev` at `8ee488838`), and `claim/3.228`, `claim/3.260` (released 2026-12-24 after bookkeeping).
+
 (cloud body-agnostic orchestrator session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes): `plan/3.411-body-doc-drift`, `claim/3.411`, `claim/3.267` and `claim/3.294` (released; 3.411 is on `dev` at `84bf4c7c6`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.412-bridge-log-after-auth`, `claim/3.412` and `claim/3.375` (released; 3.412 is on `dev` at `6651949d1`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.413-locked-venv-failures` and `claim/3.413` (released; 3.413 is on `dev` at `c92348741`; all its content is in `dev`).

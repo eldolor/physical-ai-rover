@@ -290,6 +290,7 @@ section's own file has the numbers, failed criteria and review rounds.
 
 * 3.38-3.40: smear 0.03 m. 3.67: inflation 0.35 m.
 * 3.360.A (`e87f7d4d1`): the localization scorer (`evaluations/localization-3360/`); criterion 1 FAILED on the tape half (7 of 14 checks over the bar, desktop simulator; the jump half met, 3 of 3), criterion 2 met. No change to SLAM, nav2, the brain or safety.
+* 3.360.F (`8ee488838`, docs only): 3.360.B's heading bar. Criterion 3's 5 degree bar stays as written; two readings of one pose may differ by at most 1.25 degrees and 3.75 cm (a quarter of the bar, the author's choice); B-0, a reading test on the Rover at rest, gates the soak. Two reviewers agreed.
 * 3.50.D: the bridge saves the pose graph at every mission end
   (`PICAR_MAP_DIR`), localises on it from the dock at start, falls back to a
   fresh map; re-maps on entering unknown or on request (`POST /world/remap`);
