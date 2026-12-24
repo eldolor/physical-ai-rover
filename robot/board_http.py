@@ -14,6 +14,11 @@ waits on the network: one thread sends them, one at a time, in order.
 
 * **Wheel commands (`T:1`) are one slot, newest wins.** A stop is never
   queued behind older speeds, and an older speed is never sent after it.
+* **A light command (`T:132`, 3.252.D) is one slot too, newest wins**: it
+  replaces a light still queued, in that one's place and with its age, so
+  a person dragging a slider never fills the set-up queue (which drops its
+  oldest, the heartbeat's set-up among them) nor holds a speed back by more
+  than one request.
 * **A stop goes first, then set-up commands in their order, then a speed.**
   A set-up command the board never answers therefore cannot hold a stop,
   and while it waits it ages the route, so no speed is sent past it for
@@ -78,6 +83,10 @@ class _Tag:
 
 def _is_wheel(obj: dict) -> bool:
     return obj.get("T") == 1
+
+
+def _is_light(obj: dict) -> bool:
+    return obj.get("T") == 132
 
 
 def _is_zero(obj: dict) -> bool:
@@ -191,11 +200,20 @@ class HttpCommandSender:
                 if logging:
                     self._emit({"dir": "tx", "route": "http", "mono": now, "wall": wall,
                                 "id": tag.id, "cmd": dict(obj), "ok": ok, "refused": False})
-                if len(self._setup) >= SETUP_QUEUE_MAX:
-                    old = self._setup.popleft()
-                    self.dropped += 1
-                    self._gone(old[2], "queue_full")
-                self._setup.append((now, obj, tag))
+                light = None
+                if _is_light(obj):
+                    light = next((i for i, q in enumerate(self._setup) if _is_light(q[1])), None)
+                if light is not None:
+                    since, _, old = self._setup[light]
+                    self.coalesced += 1
+                    self._gone(old, "coalesced", by=tag.id)
+                    self._setup[light] = (since, obj, tag)
+                else:
+                    if len(self._setup) >= SETUP_QUEUE_MAX:
+                        old = self._setup.popleft()
+                        self.dropped += 1
+                        self._gone(old[2], "queue_full")
+                    self._setup.append((now, obj, tag))
             if not self._running:
                 # 3.331.B: after close() nothing more is sent (as before);
                 # the log says so rather than leaving a tx with no end.

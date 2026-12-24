@@ -241,6 +241,43 @@ def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
     assert max(waits) < 0.15
 
 
+def test_a_flood_of_lights_keeps_one_queued_and_drops_no_set_up():
+    """Review (/code-review): every T:132 went into the 32-slot set-up
+    queue, which drops its oldest, so a slider dragged on the twin could
+    push the heartbeat's set-up out. A light now replaces a light queued."""
+    import threading
+    gate = threading.Event()
+    gate.set()
+
+    def delay():
+        gate.wait(0.09)
+        return 0.0
+
+    robot, board, face = _car("http", delay_s=delay)
+    try:
+        assert robot._http.flush(1.0)
+        start, dropped = len(face.received), robot._http.dropped
+        gate.clear()
+        asked = face.requests
+        robot.set_lights(1, 1)                      # on the wire, held
+        assert _wait(lambda: face.requests > asked, timeout=0.05)
+        robot._send({"T": 136, "cmd": 200})         # the heartbeat's set-up
+        for i in range(100):
+            robot.set_lights(i % 256, 255 - i % 256)
+        gate.set()
+        assert robot._http.flush(1.0)
+        got = [c for _, c in face.received[start:] if isinstance(c, dict)]
+        lights = [c for c in got if c.get("T") == 132]
+        assert {"T": 136, "cmd": 200} in got, got
+        assert robot._http.dropped == dropped
+        assert len(lights) == 2, lights             # the held one and the newest
+        assert lights[-1] == {"T": 132, "IO4": 99, "IO5": 156}
+        assert board.lights == [99, 156]
+    finally:
+        gate.set()
+        _close(robot, board, face)
+
+
 # ---------- DL3: the server's shutdown switches both off ----------
 
 
