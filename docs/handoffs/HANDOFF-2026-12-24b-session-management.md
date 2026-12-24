@@ -14,8 +14,8 @@ management handoff"), at 200K context tokens. Read this file, then
 | its worker | `local_7eecddd6-7dc5-428f-a3c0-a450c3afc051` | 3.418.A's paired live run (desktop simulator), 20 valid trips or a 4 h cap, exclusive desktop lock a trip at a time |
 | Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M, then 3.373.C. Tells you and twin-ux when the Jetson is free |
 | its worker | `local_738796d8-eea4-4ef9-bdc9-79e2a51f4d33` | 36 runs on the Jetson, 17 ended by ~17:30 UTC, due ~21:00 UTC. Never start it again |
-| twin-ux | `local_7d8477d2-b792-448b-b233-f6b077455601` | 3.399.K (waits on the desktop lock), then the flaky test below, then 3.392.C (scrub hostnames and addresses first), 3.399.I's first half, F onward. 3.399.E goes on the Jetson once it is free |
-| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Next its Lambda deploy (second opinion; asks you if it may add AWS cost), M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
+| twin-ux | `local_7d8477d2-b792-448b-b233-f6b077455601` | 3.399.K (waits on the desktop lock), then the flaky test below, then 3.392.C (scrub hostnames and addresses first), 3.399.I's first half, F onward. 3.399.E goes on the Jetson only after 3.373.C, and only on the user's yes (below) |
+| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Its Lambda deploy is Desktop's (below). M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
 | ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F (docs only), then 0 (M8) |
@@ -30,6 +30,13 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   body-agnostic.
 * When 3.252.D's claim is released, tell Desktop that 3.252.M may start.
 * M8's hold on docs pushes is over: 3.417 is on `dev` (`a7a503e78`).
+* The walks Lambda deploy from `a7a503e78`: the user said yes by pop-up,
+  2026-12-24 ~21:40 UTC. Desktop runs it (`DESKTOP-QUEUE.md`, first open
+  request) and reports to you.
+* The Jetson stays on `1b8355a64` until 3.373.C is done (the user, by pop-up,
+  2026-12-24 ~21:42 UTC): a `dev` install also brings 3.410's changes to
+  `robot/safety.py` and the brain. Then ask the user again.
+* 3.373.M's 36 runs ended 21:20 UTC; missions checks the numbers, then lands it.
 * The next cloud message is M9.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
