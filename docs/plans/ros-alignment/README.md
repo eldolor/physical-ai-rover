@@ -419,6 +419,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 | [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
+| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 <!-- /sections -->
 
 ## By category
@@ -478,6 +479,7 @@ board --category <name>` lists one category's open steps.
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
 | [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
+| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
