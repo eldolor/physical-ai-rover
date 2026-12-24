@@ -415,6 +415,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 | [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 <!-- /sections -->
 
 ## By category
@@ -894,4 +895,5 @@ board --category <name>` lists one category's open steps.
 | [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 <!-- /categories -->
