@@ -193,7 +193,7 @@ mode's `mode.other` for any other), never a connection word, and hides when
 the robot is not connected or its mode is not known. The rooms line
 (`#mission-summary`) is gone. Home's order: the result (`#eng-result` or
 `#mission-card`), Board health, the found picture (`#saw`; its image at most
-150 px tall, the viewer shows it whole), then the job and the search box,
+120 px tall, the viewer shows it whole), then the job and the search box,
 then "How the search went" (`#debrief`) and the trip home
 (`#mission-return`). The debrief opens with its button
 (`setDebriefOpen()` sets `data-open`; closed, CSS hides its tiles and lines

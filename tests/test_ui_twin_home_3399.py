@@ -96,6 +96,11 @@ def _open(browser, twin_server, *, engineer, size, theme, store=None, status=Non
     page.emulate_media(color_scheme=theme)
     if store is not None:
         _serve(page, store, status)
+        # Board health in Engineer mode, as a real autopilot with no metrics
+        # logger answers (the shots found it pushes the box down).
+        page.route("**/brain-stub/metrics", lambda r: r.fulfill(
+            status=200, content_type="application/json",
+            body=json.dumps({"configured": False, "stale": True, "age_s": None})))
         page.click("#btn-settings")
         page.fill("#cfg-server-url", twin_server)
         page.click("#btn-connect")
@@ -143,6 +148,8 @@ def test_after_a_search_the_box_and_start_are_on_the_first_screen(
     # The result is said first: the card (standard) or the result line.
     result = page.locator("#eng-result" if engineer else "#mission-card")
     expect(result).to_be_visible(timeout=8000)
+    if engineer:
+        expect(page.locator("#board-health")).to_be_visible(timeout=8000)
     g = _on_first_screen(page)
     assert result.bounding_box()["y"] < g["brain-target"]["top"]
     if ending == "found":                    # the picture before the box

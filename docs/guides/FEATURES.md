@@ -1299,7 +1299,7 @@ running mission read "so far": the logger posts them every 10 minutes
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
 target, under the one-sentence card and above the search box, at most
-150 px tall (3.399.E): one tap opens it full size and says
+120 px tall (3.399.E): one tap opens it full size and says
 whether the identity was confirmed. No box is drawn on that picture: the
 report's `box` is `null` today, because perception's report does not expose it.
 "What it saw" lists each thing it placed on the map, with a small picture
