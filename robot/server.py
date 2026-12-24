@@ -111,13 +111,13 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, contextmanager, nullcontext
 from pathlib import Path
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from config.schema import load as load_robot_config
 from robot.body import description_of
@@ -126,6 +126,7 @@ from robot.identity import (
     MissionTraceMiddleware, clean_mission_id, clear_mission_id, configure_logging,
     current_mission_id, log_identity, request_mission_id, set_mission_id,
 )
+from robot import audio as audio_mod
 from robot import demo_recorder
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
@@ -288,6 +289,21 @@ class ResumeRequest(BaseModel):
     """3.163.B: `lift: false` opens a mission only when no Stop is latched
     (a schedule never lifts a person's Stop)."""
     lift: bool = True
+
+
+class LightsRequest(BaseModel):
+    """3.252.D: the front lights, 0-255 each. Strict integers: a float, a
+    string or a bool is refused (422), and a value out of range too --
+    never clamped silently (DL1)."""
+    model_config = {"extra": "forbid"}
+    base: StrictInt = Field(ge=0, le=255)
+    head: StrictInt = Field(ge=0, le=255)
+
+
+class SoundRequest(BaseModel):
+    """3.252.D: one of robot/audio.py's bundled sounds, by name."""
+    model_config = {"extra": "forbid"}
+    sound: Literal[tuple(audio_mod.SOUNDS)]       # type: ignore[valid-type]
 
 
 class SimBatteryRequest(BaseModel):
@@ -941,6 +957,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     demo_cfg = demo_recorder.settings(config)
 
     robot = get_robot(cfg)
+    # 3.252.D: the speakers, off unless ROBOT_AUDIO names a device. Never
+    # stops the server from starting.
+    audio = audio_mod.Audio.from_env()
     # 3.373.B: refusals and the 2 Hz scan into the brain's mission record,
     # the same directory the brain writes (brain.mission_record_dir, or
     # MISSION_RECORD_DIR); MISSION_RECORD=off or the brain block's off: none.
@@ -2058,6 +2077,20 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
+    def lights_off() -> None:
+        """3.252.D (DL3): both lamps off as the server stops, AFTER the
+        wheels' stop (on the web route a stop goes first anyway), and before
+        close(), whose flush carries it to the board. Guarded: a light never
+        keeps the body from closing."""
+        try:
+            out = robot.set_lights(0, 0)
+            if out.get("ok"):
+                logger.info("shutdown: the lights commanded off")
+            elif out.get("reason") != "no_lights":
+                logger.warning(f"shutdown: the lights' off was not sent: {out}")
+        except Exception:  # noqa: BLE001 -- the close still runs
+            logger.exception("shutdown: switching the lights off failed")
+
     def shutdown_stop(close_body: bool = True, after_stop=None) -> None:
         """3.268 Y4: the body stopped, then closed, as the server goes down.
 
@@ -2095,6 +2128,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 after_stop()
             except Exception:  # noqa: BLE001 -- the close still runs
                 logger.exception("shutdown: starting the nav2 goal's end failed")
+        lights_off()
         body = robot if hasattr(robot, "close") else getattr(robot, "inner", None)
         close = getattr(body, "close", None)
         if close is None:
@@ -2317,6 +2351,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             wait_shutdown_goal_end(goal_end.get("h"))
             if demo is not None:
                 demo.close()        # after the stop: it only closes files
+            audio.close()           # 3.252.D: a sound still playing ends
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
@@ -3060,6 +3095,23 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # Even if robot.stop() raised (3.76 K1): the goal still ends.
                 _start_goal_end(gen)
         return {"executed": True, "result": result, "driver": driver}
+
+    @app.post(prefix + "/lights", dependencies=[Depends(require_secret)])
+    def lights(req: LightsRequest):
+        """3.252.D: the front lights (`base` IO4, `head` IO5; 0-255). From
+        any driver, with no rank and no authority claimed: a light moves
+        nothing. It does not count as a command for the watchdog either.
+        On the motor board's web route a stop submitted after it still
+        reaches the board first (board_http.py's order, DL2). A body with
+        no lights answers `no_lights`, 200."""
+        return robot.set_lights(req.base, req.head)
+
+    @app.post(prefix + "/sound", dependencies=[Depends(require_secret)])
+    def sound(req: SoundRequest):
+        """3.252.D: play one bundled sound and return at once (the player
+        is a subprocess). `busy` while one plays (dropped, never queued);
+        `no_audio` with ROBOT_AUDIO unset or no player."""
+        return audio.play(req.sound)
 
     @app.post(prefix + "/safety/tilt/clear", dependencies=[Depends(require_secret)])
     def tilt_clear(x_driver: str = Header(default="")):
@@ -4383,6 +4435,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # Description only, like the camera.
             "depth": (robot.depth_status()
                       if callable(getattr(robot, "depth_status", None)) else None),
+            # 3.252.D: the lights as last sent and the speakers. Description
+            # only: a body with no lamps or no speakers is not the release's.
+            "lights": (robot.lights_status()
+                       if callable(getattr(robot, "lights_status", None)) else None),
+            "audio": audio.status(),
             # 3.137: the battery ladder -- its level, the last reading, the
             # countdown under Reserve, the power-off's steps. Description only
             # (control/health.py): a flat pack is the car's, not the release's.
@@ -4467,6 +4524,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     app.state.safety = safety                  # 3.278 (Y8), for tests: the body it judges by
     app.state.stairs_guard = stairs_guard      # 3.278 (Y8), for tests
     app.state.speed_limit = speed_limit        # 3.250, for tests
+    app.state.audio = audio                    # 3.252.D, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}
     return app

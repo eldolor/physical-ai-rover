@@ -207,6 +207,7 @@ class FakeEsp32:
         self.servo_pos = [float(SERVO_CENTRE), float(SERVO_CENTRE)]    # [pan, tilt]
         self.servo_goal = [SERVO_CENTRE, SERVO_CENTRE]
         self.gimbal_commands = []       # every gimbal command handled, for tests
+        self.light_commands = []        # every T:132 handled, for tests (3.252.D)
         # Whether a gimbal command has moved the servos since this board was
         # made: only then does the board own the body's camera pan (before,
         # the body server's /look still sets it, as it did before 3.220).
@@ -256,6 +257,8 @@ class FakeEsp32:
         self.module_type = self.saved_module      # setup(): mm_settings(mainType, moduleType)
         self.steady = False                       # bool steadyMode = false;
         self.steady_y = 0.0
+        # 3.252.D: ROS_Driver.ino setup() -> led_pwm_ctrl(0, 0): both lamps off.
+        self.lights = [0, 0]                      # [IO4, IO5]
         raw = self._raw_counts()
         self._raw_counts_at_boot = raw
         self._last_counts = [0, 0]
@@ -423,6 +426,12 @@ class FakeEsp32:
                 # then on -- a servo re-enabled holds where it is.
                 self.gimbal_commands.append(cmd)
                 self.servo_goal = [round(p) for p in self.servo_pos]
+            elif t == 132:
+                # 3.252.D: CMD_LED_CTRL -> led_pwm_ctrl(IO4, IO5). A missing
+                # key reads 0 (ArduinoJson). The range is not checked here:
+                # the host refuses anything outside 0-255 before it sends.
+                self.lights = [int(cmd.get("IO4", 0)), int(cmd.get("IO5", 0))]
+                self.light_commands.append(cmd)
             elif t == 137:
                 # CMD_GIMBAL_STEADY -> gimbalSteadySet(s, y)
                 self.steady = bool(cmd.get("s"))

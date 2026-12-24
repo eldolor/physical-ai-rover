@@ -515,6 +515,14 @@ class RosDriveRobot(RobotInterface):
         from robot.interface import scan_expected_of
         return scan_expected_of(self.inner)
 
+    def set_lights(self, base: int, head: int) -> dict:
+        """3.252.D: the wrapped body's lights. A light moves nothing, so it
+        never goes through ROS."""
+        return self.inner.set_lights(base, head)
+
+    def lights_status(self):
+        return self.inner.lights_status()
+
     def describe(self):
         """Y7 (3.277): the wrapped body's description (it is the body)."""
         from robot.body import description_of
