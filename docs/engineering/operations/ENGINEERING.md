@@ -194,7 +194,8 @@ inert when the variable is unset, which a robot server in `mode: hardware`
 refuses unless `PICAR_INSECURE=1` (Y19 S2), and so does the brain on a
 bind that is not loopback (`refuse_open_lan()` reads uvicorn's `--host` or
 `UVICORN_HOST`; a bind set any other way, `uvicorn.run(host=)`, `--uds`
-or gunicorn, is not seen; 3.285). The Jetson scripts that source
+or gunicorn, is not seen; 3.285). The walks service refuses the same bind by the same rule, and always in Lambda,
+where `PICAR_INSECURE` is no escape (`control/admin_server.refuse_open_service()`, 3.417). The Jetson scripts that source
 `~/.vision-picar-local-secrets` refuse it unless it is mode 600
 (`tools/jetson/secrets_mode.sh`). `/health` stays open on both servers, and so does `/` (the twin
 page) on the robot server.
@@ -274,11 +275,14 @@ bash service/lambda/build.sh <deploy-bucket> [region]   # exits 2 before buildin
 stderr and exits 2 before building or uploading anything. The printed command expands
 `$VISION_SHARED_SECRET` and `$WALKS_SHARED_SECRET`
 (`service/lambda/build.sh`), but the secrets files define `VISION_SECRET`
-and `WALKS_SECRET`. Pasted without the exports, both parameters deploy
-empty, and `cloudformation/serverless.yaml` then omits each function's
-`APP_SHARED_SECRET`, which means **no authentication** on either function.
+and `WALKS_SECRET`. Pasted without the exports, `VisionSharedSecret` deploys
+empty, and `cloudformation/serverless.yaml` then omits the vision function's
+`APP_SHARED_SECRET`, which means **no authentication** on it.
 Failure signature: an unauthenticated request to a gated route succeeds
-instead of answering 401. Check the deployed functions' variable NAMES
+instead of answering 401. `WalksSharedSecret` is required and never blank
+since 3.417 (no default, `AllowedPattern`): an empty one fails the stack
+update in CloudFormation's parameter check, before either function changes,
+because the walks function refuses to start without its secret. Check the deployed functions' variable NAMES
 (not values) with `aws lambda get-function-configuration --function-name
 <name> --query 'keys(Environment.Variables)'`, taking each name from
 `aws cloudformation describe-stack-resource --stack-name
