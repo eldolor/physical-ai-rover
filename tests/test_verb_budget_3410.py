@@ -14,6 +14,7 @@ clock, turns slowed to the live stack's rate.
 """
 import logging
 import math
+from types import SimpleNamespace
 
 import pytest
 
@@ -173,6 +174,46 @@ def test_a_direct_verb_ends_at_its_requests_deadline(monkeypatch):
         REQUEST_DEADLINE.reset(token)
     assert (out["ended"], out["reason"]) == ("timeout", VERB_MAX_REASON)
     assert clock.t <= 103.1
+
+
+class _Bridge:
+    """The bridge's end of `RosDriveRobot`: every twist it is sent, onto a
+    body whose wheels turn at a third of what is asked."""
+
+    def __init__(self, clock):
+        self.clock, self.body, self.twists = clock, _Slow(clock), []
+
+    def post(self, path, json, timeout=None):
+        assert path == "/cmd_vel"
+        self.twists.append((self.clock.t, json["linear_m_s"], json["angular_rad_s"]))
+        self.body.set_wheel_velocity(json["linear_m_s"] / 0.04, 0.0)
+        return SimpleNamespace(raise_for_status=lambda: None)
+
+
+@pytest.mark.parametrize("left_s", [1.5, 0.0, -2.0], ids=["mid back-out", "just past", "long past"])
+def test_a_ros_verb_its_request_ran_out_on_ends_on_a_zero_twist(monkeypatch, left_s):
+    """The real `_run()`: whether the deadline falls mid back-out or before
+    the verb starts, the last twist on the wire is zero. Red with `_run()`'s
+    closing zero taken out."""
+    clock = _Clock()
+    monkeypatch.setattr(ros_drive, "time", clock)
+    bridge = _Bridge(clock)
+    robot = ros_drive.RosDriveRobot(bridge.body, "http://bridge")
+    robot._http = bridge
+    monkeypatch.setattr(robot, "describe", lambda: SimpleNamespace(verbs=SimpleNamespace(step_m=0.30)))
+    token = REQUEST_DEADLINE.set(clock.t + left_s)
+    try:
+        out = robot.reverse(speed=5, duration=3.3)
+    finally:
+        REQUEST_DEADLINE.reset(token)
+    assert cut_by_time(out)
+    assert bridge.twists[-1][1:] == (0.0, 0.0)
+    moving = [t for t, v, w in bridge.twists if v or w]
+    if left_s > 0:
+        assert out["moved_m"] < 0.0 and moving and max(moving) <= 100.0 + left_s
+    else:
+        assert out["moved_m"] == 0.0 and not moving      # no time left: it never sets off
+    assert clock.t <= 100.0 + max(0.0, left_s) + 0.5
 
 
 def test_a_settle_does_not_outlast_its_request(monkeypatch):
