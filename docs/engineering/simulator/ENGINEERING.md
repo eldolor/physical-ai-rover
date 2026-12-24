@@ -477,6 +477,17 @@ structure's joint grid with friction alternating with the latency, run on
 every core, `evaluations/mujoco-3329/fit/results/pivot_structure.json` keeping each grid's 25 best rows).
 Videos are never committed.
 
+Each harness's `results/` holds the records measured at B-2's kp 200, kept as
+they are; `results-kp20/` beside it holds the same harness's records at the
+firmware's kp 20 (3.409). Every record header stamps `_pid`, the gains it
+ran on. Each harness refuses to write a record into `results/` on gains
+other than kp 200 (`refuse_frozen`), so a kp 20 run names its folder:
+`--out` in the two `bars.py` and `b4_sweep.py`; `--results` in `drive.py`
+(its `--out` is the video folder), `b4_lag.py` and the two `runs.py`.
+`b4_lag.py` reads its lag sweep from the folder it is given. Tests re-running a kp 200 record use `recorded_gains`
+(`tests/mujoco_records.py`); `tests/test_mujoco_kp20_3409.py` re-runs the
+kp 20 records on the defaults.
+
 ## Interfaces
 
 The simulator implements the body contract (`robot/interface.py`). What

@@ -7,8 +7,10 @@ PID, kp 200 (ki 2000 and kd 0 are unchanged). 3.329's B and C records, and
 their C2 and R1 rows, were measured on those defaults and do not store the
 gains. Since 3.402 the defaults are the firmware's (kp 20), so a test that
 re-runs one of those records asks for `recorded_gains`: params.yaml then
-reads `motor.pid_kp` 200 for that test, unless the caller states it. The records stay as measured; re-recording them at kp 20
-is 3.402's follow-up, asked first (the user, 2026-12-21).
+reads `motor.pid_kp` 200 for that test, unless the caller states it. The records stay as measured.
+3.409 re-recorded them at kp 20 beside them, in each harness's
+`results-kp20/` (the user, 2026-12-23: "Record beside, keep frozen");
+`tests/test_mujoco_kp20_3409.py` re-runs those on the defaults.
 """
 
 from __future__ import annotations
