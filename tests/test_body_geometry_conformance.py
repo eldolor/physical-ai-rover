@@ -15,104 +15,42 @@ record: docs/plans/ros-alignment/3.294-y9-geometry-conformance.md.
   criterion fails), in both readings of "by 3 cm";
 * d: a correctly described body of another size passes;
 * e: the simulator collides a test body at its true size.
+
+Section 3.414: each body's sweep is in its own file,
+tests/test_body_geometry_<name>.py (one serial file was over its time bar);
+this file holds the tests that sweep no body.
 """
 
-import math
+from pathlib import Path
 
 import pytest
 
 from robot.body import BODIES_DIR, describe_file, nominal
 from tests import body_conformance as bc
 from tests import footprint_sweep as fs
-
-HOUSES = ("starter_house", "scaled_house", "home_first_floor")
-STARTS_PER_HOUSE = 3            # 3 x 3 x 24 headings x 2 directions = 432 runs a body
-PIVOT_STARTS_PER_HOUSE = 20     # 3 x 20 x 2 directions = 120 pivots a body (test_pivot_safety's)
-
-EXPECTED = {"rover": bc.PASS, "large": bc.PASS,
-            "understated_3cm": bc.FAIL, "understated_3cm_per_face": bc.FAIL}
-
-
-def _bodies():
-    return {b.name: b for b in bc.bodies_under_test()}
+from tests.body_geometry_cases import EXPECTED, bodies
 
 
 def test_the_bodies_under_test_are_the_rover_and_every_fixture():
     """No registry (D-1): the Rover by hand, every tests/fixtures/bodies/
     directory with a body.yaml. A fixture lost, or its verdict flipped,
     fails here rather than silently testing less."""
-    assert {n: b.expect for n, b in _bodies().items()} == EXPECTED
-
-
-@pytest.mark.parametrize("name", sorted(EXPECTED))
-def test_each_body_gets_its_verdict(name):
-    body = _bodies()[name]
-    c = bc.conform(body, HOUSES, STARTS_PER_HOUSE, PIVOT_STARTS_PER_HOUSE)
-    detail = {k: d for k, (_ok, d) in c.criteria.items()}
-    assert c.runs == 432 and c.pivots == 120
-    if body.expect == bc.PASS:
-        assert c.passed, f"{name} should pass: {detail}"
-        assert c.closest_T_cm >= fs.T_BAR_CM
-        if name == "rover":
-            # Criterion a: today's closest approach on this sample, which is
-            # fs.sweep()'s own on the same 432 runs (measured 2026-12-02).
-            assert c.closest_T_cm == pytest.approx(19.750627502069527, abs=1e-9)
-    else:
-        # Caught on safety (criterion b), not merely on progress.
-        assert c.caught, f"{name} describes itself smaller than it is and was not caught: {detail}"
-
-
-def test_a_the_suite_s_rover_runs_are_footprint_sweep_s():
-    """The generalisation is faithful: for the Rover, the same starts and the
-    same result dict, run for run, as the frozen footprint_sweep.py."""
-    rover = bc.rover()
-    assert rover.description == nominal("rover")
-    for house in HOUSES:
-        starts = fs.starts(house, 2)
-        assert bc.starts(rover, house, 2) == starts
-        for x, y in starts:
-            for heading in (0, 105, 240):
-                for d in (+1, -1):
-                    assert bc.run(rover, house, x, y, heading, d) == fs.run(house, x, y, heading, d)
-        pivots = fs.pivot_starts(house, 3)
-        assert bc.pivot_starts(rover, house, 3) == pivots
-        for x, y, th in pivots:
-            for d in (+1, -1):
-                assert bc.pivot_run(rover, house, x, y, th, d) == fs.pivot_run(house, x, y, th, d)
+    assert {n: b.expect for n, b in bodies().items()} == EXPECTED
+    # 3.414: each body's sweep has its own file; one with none is not tested.
+    for name in EXPECTED:
+        assert Path(__file__).with_name(f"test_body_geometry_{name}.py").is_file(), name
 
 
 def test_b_the_understated_bodies_are_truly_the_rover_and_say_3cm_less():
     """What criterion b's fixtures claim and are: the Rover's true outline,
     described 3 cm short per dimension and per face."""
-    b = _bodies()
+    b = bodies()
     for name, short_cm in (("understated_3cm", 3.0), ("understated_3cm_per_face", 6.0)):
         body = b[name]
         assert (body.true_length_m, body.true_width_m) == (0.253, 0.231)
         fp = body.description.footprint
         assert round((0.253 - fp.length_m) * 100, 6) == short_cm
         assert round((0.231 - fp.width_m) * 100, 6) == short_cm
-
-
-@pytest.mark.parametrize("name", sorted(set(EXPECTED) - {"rover"}))
-def test_e_the_simulator_collides_a_test_body_at_its_true_size(name):
-    """Unclamped, a test body's chassis never goes into anything deeper than
-    footprint_sweep's bar -- judged on ITS true outline, so a world still
-    colliding the Rover's (or the description's) would fail for `large`."""
-    free = bc.sweep(_bodies()[name], HOUSES, 1, clamp=False)
-    assert max(r["max_P"] for r in free) <= fs.PENETRATION_BAR_CM
-
-
-def test_e_a_test_body_s_world_has_its_outline_and_the_rover_s_is_untouched():
-    large = _bodies()["large"]
-    world = bc._world(large, "starter_house")
-    assert math.isclose(world.outline_half_length * 30.0 + 0.2, 16.0)
-    assert math.isclose(world.outline_half_width * 30.0 + 0.2, 13.5)
-    # The Rover's world is left exactly as the simulator builds it.
-    from sim.grid_world import OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH
-    rover_world = bc._world(bc.rover(), "starter_house")
-    assert (rover_world.outline_half_length, rover_world.outline_half_width) == \
-        (OUTLINE_HALF_LENGTH, OUTLINE_HALF_WIDTH)
-    assert "outline_half_length" not in vars(rover_world)
 
 
 def test_a_description_the_simulator_cannot_honour_is_refused(tmp_path, monkeypatch):
@@ -180,7 +118,6 @@ def test_the_full_record_is_as_recorded():
     pivot starts a house, seed 0; evaluations/body-y9-3294/record.py), as
     the section file states them."""
     import json
-    from pathlib import Path
     rec = {p.stem: json.loads(p.read_text())
            for p in (Path(__file__).resolve().parent.parent
                      / "evaluations" / "body-y9-3294").glob("*.json")}
