@@ -112,9 +112,11 @@ def wait_end(brain, limit_s):
     return brain.get("/mission/status").json(), round(time.time() - t0)
 
 
-def run_tiered(house, target, record_root, extra=None, during=None):
+def run_tiered(house, target, record_root, extra=None, during=None, service=None, sightings="no"):
     """tests/demo_local_tier.py's three servers, one mission, recording on.
-    3.373.I: `extra` start fields, and `during(robot, brain)` once it runs."""
+    3.373.I: `extra` start fields, and `during(robot, brain)` once it runs.
+    3.373.F: `sightings`, what the local model says to a frame's question, by
+    `service` (the local VLM's program; none: demo_local_tier's)."""
     robot_p, brain_p, vlm_p = lt.free_port(), lt.free_port(), lt.free_port()
     env = {k: v for k, v in os.environ.items()
            if k not in ("APP_SHARED_SECRET", "LOCAL_SECRET", "LOCAL_VLM_SECRET", "MISSION_RECORD")}
@@ -123,7 +125,7 @@ def run_tiered(house, target, record_root, extra=None, during=None):
     logs = Path(os.environ.get("EXPLORE_LOGDIR", "/tmp")) / f"c1-tiered-{int(time.time())}"
     logs.mkdir(parents=True, exist_ok=True)
     procs = [
-        subprocess.Popen([lt.PY, "-c", lt.SERVICE, str(vlm_p), "yes", "no"], cwd=lt.ROOT, env=env,
+        subprocess.Popen([lt.PY, "-c", service or lt.SERVICE, str(vlm_p), "yes", sightings], cwd=lt.ROOT, env=env,
                          stdout=open(logs / "vlm.log", "w"), stderr=subprocess.STDOUT),
         subprocess.Popen([lt.PY, "-m", "uvicorn", "robot.server:app", "--port", str(robot_p),
                           "--host", "127.0.0.1", "--log-level", "warning"], cwd=lt.ROOT, env=env,

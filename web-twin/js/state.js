@@ -33,6 +33,12 @@ export const state = {
   // 3.399.C: the last refused move (cleared when the robot moves), when an
   // odometry reading and the autopilot last answered, and its last running status.
   driveRefusal: null, lastOdometryAt: 0, brainHeardAt: 0, lastOdometryAskedAt: 0, lastRunStatus: null, lastVeto: null, vetoSeen: null, vetoAt: 0,
+  // 3.399.D: the robot's refusal total (vetoes and faults) at its last
+  // /health, this mission's baseline, whether this page saw the autopilot
+  // idle since it connected, the total just before this page's Start, and
+  // the autopilot's log as this page collected it (its tail is 20 lines).
+  refusalTotal: null, refusalBase: null, brainSawIdle: false, preStartRefusals: null,
+  brainLogKept: { mission: null, lines: [] },
   // 3.132 F2: this page's D-pad presses in flight, when the last ended
   // (performance.now()), a count of a person's STOPs, and the robot
   // server's watchdog lapse from /health.

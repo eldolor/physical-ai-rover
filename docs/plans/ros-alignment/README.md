@@ -413,6 +413,11 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
 | [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 <!-- /sections -->
 
 ## By category
@@ -683,6 +688,7 @@ board --category <name>` lists one category's open steps.
 | [3.189](3.189-cloud-ros-build.md) | Build the ROS image and run the live stack in a cloud session |
 | [3.193](3.193-nogo-mask-edge-redraw.md) | The bridge's no-go mask: a zone's whole edge, and its redraw after leaving |
 | [3.211](3.211-navfn-plan-failures.md) | nav2's NavFn A* fails to extract plans: the trip home aborts |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 
 ### `simulator`: houses, movers, chaos and soak, the engine re-evaluation
 
@@ -753,6 +759,8 @@ board --category <name>` lists one category's open steps.
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 
 ### `twin`: the twin and the consoles
 
@@ -890,4 +898,6 @@ board --category <name>` lists one category's open steps.
 | [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 | [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 <!-- /categories -->

@@ -8,9 +8,12 @@ are pinned from `evaluations/mission-record-3373/f-c4.json`.
 """
 
 import hashlib
+import importlib
 import json
 import logging
 import socket
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -519,3 +522,196 @@ def test_c4_with_no_reading_from_after_a_step_began():
     assert (explore["reproduced"], explore["equal_with_stand_ins"]) == (0, 3059)
     assert (got["surveys"]["reproduced"], got["surveys"]["steps"]) == (74, 3532)
     assert got["surveys"]["by_recorded_choice"]["goal frontier"]["reproduced"] == 18
+
+
+# ---------- C4 again: the 25 missions and their scorer ----------
+
+@pytest.fixture(scope="module")
+def f2():
+    """f2_live.py and f2_score.py, as run by hand."""
+    sys.path.insert(0, str(EVIDENCE))
+    try:
+        yield importlib.import_module("f2_live"), importlib.import_module("f2_score")
+    finally:
+        sys.path.remove(str(EVIDENCE))
+
+
+def test_the_missions_are_c1s_own_list(f2):
+    """The same policies, houses and targets as C1's 25; five tiered finds
+    have a local model that says yes to a frame."""
+    c1 = [json.loads(x) for x in (EVIDENCE / "c1.jsonl").read_text().splitlines()]
+    mine = [m[:3] for m in f2[0].MISSIONS]
+    assert sorted(mine, key=str) == sorted(((r["kind"], r["house"], r["target"]) for r in c1), key=str)
+    says = [m[3] for m in f2[0].MISSIONS]
+    assert (says.count("no"), says.count("yes"), says.count("no,no,yes")) == (5, 3, 2)
+    assert says[10:] == [None] * 15
+
+
+def test_the_stand_in_answers_a_frame_in_turn_and_an_arrival_yes(f2, monkeypatch):
+    from service.local_vlm import driver, server
+    asked, made = [], []
+    monkeypatch.setattr(driver.EdgeDriver, "ask",
+                        lambda self, jpeg, words, deadline_s, box=False: asked.append(words))
+    monkeypatch.setattr(server, "create_app", lambda make: made.append(make))
+    monkeypatch.setitem(sys.modules, "uvicorn", types.SimpleNamespace(run=lambda *a, **k: None))
+    monkeypatch.setattr(sys, "argv", ["-c", "1", "yes", "no,no,yes"])
+    space = {}
+    exec(compile(f2[0].SERVICE, "service", "exec"), space)      # noqa: S102 -- the harness's own program
+    vlm = object.__new__(space["Driver"])
+    for box in (True, True, True, False, True):
+        vlm.ask(b"", "bed", 1.0, box=box)
+    assert asked == ["plain thing", "plain thing", "yes thing", "yes thing", "plain thing"]
+
+
+def test_a_mission_is_run_again_only_if_it_wrote_no_step(f2):
+    none, some = {"n": 3, "wrote_steps": 0}, {"n": 3, "wrote_steps": 5, "whole": False}
+    assert f2[0].to_run([], 3) and f2[0].to_run([none], 3) and f2[0].to_run([some], 4)
+    assert not f2[0].to_run([some], 3) and not f2[0].to_run([none, some], 3)
+    assert not f2[0].to_run([none, none], 3)
+    assert f2[1].last_tries([{"n": 0}, {**none, "n": 2}, none, some]) == [{**none, "n": 2}, some]
+
+
+def test_the_verdict_needs_every_mission_whole_and_played(f2):
+    kinds = ["tiered"] * 10 + ["explore"] * 10 + ["survey"] * 5
+    live = [{"n": n, "kind": k, "whole": True, "dirty": False} for n, k in enumerate(kinds, 1)]
+    c4 = {"met": True, "refused": [], "by_policy": {
+        "tiered": {"missions": 10, "steps": 100, "reproduced": 95},
+        "explore": {"missions": 10, "steps": 100, "reproduced": 94}}}
+    got = f2[1].verdict(live, c4)
+    assert got["c4_met"] and got["trusted_alone"] == ["tiered"]
+    cut = f2[1].verdict(live[:23] + live[24:], c4)          # killed as it ran: no row
+    assert not cut["c4_met"] and cut["not_whole"] == [24] and cut["trusted_alone"] == ["tiered"]
+    assert f2[1].verdict([{**live[0], "dirty": True}, *live[1:]], c4)["not_whole"] == [1]
+    assert not f2[1].verdict([{**live[0], "whole": False}, *live[1:]], c4)["c4_met"]
+    assert not f2[1].verdict([*live[:24], {**live[24], "whole": False}], c4)["c4_met"]
+    assert not f2[1].verdict(live, {**c4, "met": False})["c4_met"]
+    assert f2[1].verdict([{**live[0], "whole": False}, *live[1:]], c4)["trusted_alone"] == []
+    c4["by_policy"]["tiered"]["missions"] = 9               # one of its records was refused
+    assert f2[1].verdict(live, c4)["trusted_alone"] == []
+
+
+@pytest.mark.parametrize("make", [tiered_record, explore_record])
+def test_the_peeking_check_catches_a_replay_that_copies(f2, tmp_path, make):
+    d = make(tmp_path)
+    before = _hashes(d)
+    got = f2[1].peeking(d, tmp_path / "lie")
+    assert got["replay_moved"] == 0 and got["changed"] == got["steps"] == got["copycat_moved"] > 0
+    assert _hashes(d) == before
+
+
+def test_a_goal_is_moved_in_the_event_and_in_nav2s_reply_alike(f2):
+    """Else the reply would read as someone else's goal, and the check would
+    fail for a reason that is not peeking."""
+    step = {"kind": "step", "action": "WAIT", "scene": {}}
+    trace = [{**step, "action": "GOAL"},
+             {"kind": "explore", "event": {"event": "goal_sent", "kind": "frontier", "goal": [1.0, 2.0]}},
+             {**step, "inputs": {"goal": [{"state": "active", "x_m": 1.01, "y_m": 2.0},
+                                          {"state": "active", "x_m": 5.0, "y_m": 5.0}, None]}}]
+    f2[1].lie(trace)
+    assert trace[1]["event"]["goal"] == pytest.approx([1.7, 1.4])
+    own, other, none = trace[2]["inputs"]["goal"]
+    assert (own["x_m"], own["y_m"]) == pytest.approx((1.71, 1.4)) and other["x_m"] == 5.0 and none is None
+
+
+def test_the_old_stand_ins_score_is_the_record_without_its_inputs(f2, tmp_path):
+    d = explore_record(tmp_path)
+    rows = f2[1].rows(d)
+    for r in rows:
+        if r["kind"] == "step":
+            r["inputs"], r["inputs_after"] = {"clock": [1.0]}, {}
+    _write(d / "trace.jsonl", rows)
+    old = f2[1].copy_with(d, f2[1].no_inputs, tmp_path / "old")
+    assert all(s.inputs.reads is not None for s in mr.load_record(d).steps)
+    assert all(s.inputs.reads is None for s in mr.load_record(old).steps)
+
+
+def test_a_record_with_no_row_is_listed(f2, tmp_path):
+    d = tiered_record(tmp_path)
+    (tmp_path / "f2.jsonl").write_text("")                  # a file beside the records is not one
+    assert f2[1].left_over(tmp_path, [{"record": d.name}]) == []
+    assert [(r["record"], r["steps"]) for r in f2[1].left_over(tmp_path, [{"record": "x"}])] == [(d.name, 7)]
+
+
+def test_no_policy_is_trusted_when_a_check_failed(f2):
+    checks = {"verdict": {"c4_met": True, "trusted_alone": ["tiered"]}, "records_unchanged": True,
+              "no_peeking": [{"steps": 5, "replay_moved": 0, "copycat_moved": 5}],
+              "own_revision": [{"different": 0, "records": 2, "of": 2}]}
+    assert f2[1].with_checks(checks)["verdict"] == {
+        "c4_met": True, "trusted_alone": ["tiered"], "checks_clean": True}
+    for bad in ({"records_unchanged": False},
+                {"no_peeking": [{"steps": 5, "replay_moved": 1, "copycat_moved": 5}]},
+                {"no_peeking": [{"steps": 5, "replay_moved": 0, "copycat_moved": 0}]},
+                {"own_revision": [{"different": 1, "records": 2, "of": 2}]},
+                {"own_revision": [{"different": 0, "records": 1, "of": 2}]}):
+        assert f2[1].with_checks({**checks, **bad})["verdict"] == {
+            "c4_met": False, "trusted_alone": [], "checks_clean": False}
+
+
+def _f2(name):
+    return json.loads((EVIDENCE / f"f2-{name}.json").read_text())
+
+
+def test_c4_again_is_failed_on_the_cut_survey():
+    """Decided before any score (`3.373-mission-recording.md`): survey 24 was
+    killed from outside, so C4 is failed, whatever the finds' share."""
+    live, checks = _f2("live"), _f2("checks")
+    assert [r["n"] for r in live["tries"]] == [n for n in range(1, 26) if n != 24]
+    assert all(r["whole"] and r["dirty"] is False and r["git_revision"] == "f4c79c37c"
+               and r["steps_with_inputs"] == r["step_rows"] for r in live["tries"])
+    assert [(r["steps"], r["unfinished"]) for r in live["left_no_row"]] == [(663, True)]
+    assert checks["verdict"]["c4_met"] is False and checks["verdict"]["not_whole"] == [24]
+    assert checks["verdict"]["checks_clean"] is True
+
+
+@pytest.mark.parametrize("name", ["c4", "c4-strict"])
+def test_c4_again_each_policy_alone(name):
+    """Each policy's own answer on its ten finds: every step held and equal."""
+    got = _f2(name)
+    assert got["strict"] is (name == "c4-strict") and got["refused"] == [] and "met" not in got
+    for policy, steps in (("tiered", 11772), ("explore", 3652)):
+        s = got["by_policy"][policy]
+        assert (s["missions"], s["steps"], s["reproduced"], s["not_held"]) == (10, steps, steps, 0)
+    assert (got["total"]["reproduced"], got["total"]["steps"]) == (15424, 15424)
+    assert (got["surveys"]["missions"], got["surveys"]["reproduced"], got["surveys"]["steps"]) == (
+        4, 3086, 3086)
+    assert _f2("checks")["verdict"]["trusted_alone"] == ["explore", "tiered"]
+
+
+def test_what_the_missions_with_a_yes_did():
+    """How thin the evidence for a yes is: three of the five never moved, and
+    no yes came with the target in view."""
+    tries = _f2("live")["tries"]
+    yes = {r["n"]: r for r in tries if r["frame_question"] in ("yes", "no,no,yes")}
+    assert sorted(yes) == [2, 5, 7, 8, 9] and not any(r["target_detected"] for r in yes.values())
+    assert [set(yes[n]["actions"]) for n in (5, 7, 9)] == [{"LEFT", "RIGHT"}] * 3
+    assert sum(yes[n]["wrote_steps"] for n in (5, 7, 9)) == 5807
+    assert sum(yes[n]["actions"]["FORWARD"] for n in (2, 8)) == 186
+    assert [r["n"] for r in tries if r["actions"].get("STOP") and r["kind"] == "tiered"] == [1, 3, 4, 10]
+    felt = [(r["kind"], r["felt"]) for r in tries if r["felt"]]
+    assert sum(n for k, n in felt if k == "explore") == 3 and sum(n for k, n in felt if k == "survey") == 7
+    assert not any(r["hazard_refused"] for r in tries)
+
+
+def test_what_the_recorded_inputs_changed():
+    """The same records with 3.373.L's inputs taken away: explore holds no
+    step and 138 of its choices differ; tiered misses two stops."""
+    old = _f2("c4-old")
+    tiered, explore = old["by_policy"]["tiered"], old["by_policy"]["explore"]
+    assert (tiered["reproduced"], tiered["equal_with_stand_ins"]) == (11770, 11770)
+    assert (explore["reproduced"], explore["equal_with_stand_ins"]) == (0, 3514)
+    assert explore["other_steps"] == {"steps": 404, "reproduced": 0, "equal_with_stand_ins": 297}
+    assert explore["by_recorded_choice"]["goal approach"]["equal_with_stand_ins"] == 0
+    assert (old["surveys"]["reproduced"], old["surveys"]["equal_with_stand_ins"]) == (131, 2931)
+
+
+def test_c4_agains_checks():
+    got = _f2("checks")
+    assert got["held_but_different"] == [] and got["records_unchanged"] is True
+    peek = got["no_peeking"]
+    assert len(peek) == 24 and sum(p["steps"] for p in peek) == 18510
+    assert all(p["replay_moved"] == 0 and p["changed"] == p["copycat_moved"] == p["steps"] for p in peek)
+    assert [(r["revision"], r["records"], r["steps"], r["different"]) for r in got["own_revision"]] == [
+        ("f4c79c37c", 24, 18510, 0)]
+    split = got["tiered_by_frame_answer"]
+    assert [(k, v["missions"], v["steps"], v["reproduced"]) for k, v in split.items()] == [
+        ("always no", 5, 2042, 2042), ("some or all yes", 5, 9730, 9730)]

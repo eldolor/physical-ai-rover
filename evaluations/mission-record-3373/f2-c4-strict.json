@@ -1,0 +1,656 @@
+{
+ "bar": 0.95,
+ "strict": true,
+ "refused": [],
+ "total": {
+  "missions": 20,
+  "steps": 15424,
+  "reproduced": 15424,
+  "share": 1.0,
+  "not_held": 0,
+  "not_held_by_input": {},
+  "held_but_different": 0,
+  "equal_with_stand_ins": 15424,
+  "equal_with_stand_ins_share": 1.0,
+  "different_by_choice": {},
+  "best_constant": {
+   "choice": "verb RIGHT 45",
+   "steps": 7211,
+   "share": 0.4675
+  },
+  "other_steps": {
+   "steps": 8213,
+   "reproduced": 8213,
+   "equal_with_stand_ins": 8213
+  },
+  "by_recorded_choice": {
+   "verb RIGHT": {
+    "steps": 7221,
+    "reproduced": 7221,
+    "equal_with_stand_ins": 7221
+   },
+   "verb LEFT": {
+    "steps": 4231,
+    "reproduced": 4231,
+    "equal_with_stand_ins": 4231
+   },
+   "wait goal": {
+    "steps": 3248,
+    "reproduced": 3248,
+    "equal_with_stand_ins": 3248
+   },
+   "verb FORWARD": {
+    "steps": 345,
+    "reproduced": 345,
+    "equal_with_stand_ins": 345
+   },
+   "goal frontier": {
+    "steps": 184,
+    "reproduced": 184,
+    "equal_with_stand_ins": 184
+   },
+   "verb LOOK_LEFT": {
+    "steps": 47,
+    "reproduced": 47,
+    "equal_with_stand_ins": 47
+   },
+   "verb LOOK_RIGHT": {
+    "steps": 47,
+    "reproduced": 47,
+    "equal_with_stand_ins": 47
+   },
+   "verb LOOK_CENTER": {
+    "steps": 47,
+    "reproduced": 47,
+    "equal_with_stand_ins": 47
+   },
+   "verb REVERSE": {
+    "steps": 40,
+    "reproduced": 40,
+    "equal_with_stand_ins": 40
+   },
+   "goal approach": {
+    "steps": 9,
+    "reproduced": 9,
+    "equal_with_stand_ins": 9
+   },
+   "verb STOP": {
+    "steps": 4,
+    "reproduced": 4,
+    "equal_with_stand_ins": 4
+   },
+   "wait other": {
+    "steps": 1,
+    "reproduced": 1,
+    "equal_with_stand_ins": 1
+   }
+  }
+ },
+ "by_policy": {
+  "explore": {
+   "missions": 10,
+   "steps": 3652,
+   "reproduced": 3652,
+   "share": 1.0,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "equal_with_stand_ins": 3652,
+   "equal_with_stand_ins_share": 1.0,
+   "different_by_choice": {},
+   "best_constant": {
+    "choice": "wait goal",
+    "steps": 3248,
+    "share": 0.8894
+   },
+   "other_steps": {
+    "steps": 404,
+    "reproduced": 404,
+    "equal_with_stand_ins": 404
+   },
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 3248,
+     "reproduced": 3248,
+     "equal_with_stand_ins": 3248
+    },
+    "goal frontier": {
+     "steps": 184,
+     "reproduced": 184,
+     "equal_with_stand_ins": 184
+    },
+    "verb LOOK_LEFT": {
+     "steps": 47,
+     "reproduced": 47,
+     "equal_with_stand_ins": 47
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 47,
+     "reproduced": 47,
+     "equal_with_stand_ins": 47
+    },
+    "verb LOOK_CENTER": {
+     "steps": 47,
+     "reproduced": 47,
+     "equal_with_stand_ins": 47
+    },
+    "verb REVERSE": {
+     "steps": 40,
+     "reproduced": 40,
+     "equal_with_stand_ins": 40
+    },
+    "verb LEFT": {
+     "steps": 19,
+     "reproduced": 19,
+     "equal_with_stand_ins": 19
+    },
+    "goal approach": {
+     "steps": 9,
+     "reproduced": 9,
+     "equal_with_stand_ins": 9
+    },
+    "verb RIGHT": {
+     "steps": 7,
+     "reproduced": 7,
+     "equal_with_stand_ins": 7
+    },
+    "verb FORWARD": {
+     "steps": 3,
+     "reproduced": 3,
+     "equal_with_stand_ins": 3
+    },
+    "wait other": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   }
+  },
+  "tiered": {
+   "missions": 10,
+   "steps": 11772,
+   "reproduced": 11772,
+   "share": 1.0,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "equal_with_stand_ins": 11772,
+   "equal_with_stand_ins_share": 1.0,
+   "different_by_choice": {},
+   "best_constant": {
+    "choice": "verb RIGHT 45",
+    "steps": 7211,
+    "share": 0.6126
+   },
+   "other_steps": {
+    "steps": 4561,
+    "reproduced": 4561,
+    "equal_with_stand_ins": 4561
+   },
+   "by_recorded_choice": {
+    "verb RIGHT": {
+     "steps": 7214,
+     "reproduced": 7214,
+     "equal_with_stand_ins": 7214
+    },
+    "verb LEFT": {
+     "steps": 4212,
+     "reproduced": 4212,
+     "equal_with_stand_ins": 4212
+    },
+    "verb FORWARD": {
+     "steps": 342,
+     "reproduced": 342,
+     "equal_with_stand_ins": 342
+    },
+    "verb STOP": {
+     "steps": 4,
+     "reproduced": 4,
+     "equal_with_stand_ins": 4
+    }
+   }
+  }
+ },
+ "surveys": {
+  "missions": 4,
+  "steps": 3086,
+  "reproduced": 3086,
+  "share": 1.0,
+  "not_held": 0,
+  "not_held_by_input": {},
+  "held_but_different": 0,
+  "equal_with_stand_ins": 3086,
+  "equal_with_stand_ins_share": 1.0,
+  "different_by_choice": {},
+  "best_constant": {
+   "choice": "wait goal",
+   "steps": 2772,
+   "share": 0.8983
+  },
+  "other_steps": {
+   "steps": 314,
+   "reproduced": 314,
+   "equal_with_stand_ins": 314
+  },
+  "by_recorded_choice": {
+   "wait goal": {
+    "steps": 2772,
+    "reproduced": 2772,
+    "equal_with_stand_ins": 2772
+   },
+   "goal frontier": {
+    "steps": 130,
+    "reproduced": 130,
+    "equal_with_stand_ins": 130
+   },
+   "wait other": {
+    "steps": 49,
+    "reproduced": 49,
+    "equal_with_stand_ins": 49
+   },
+   "verb REVERSE": {
+    "steps": 28,
+    "reproduced": 28,
+    "equal_with_stand_ins": 28
+   },
+   "verb LOOK_LEFT": {
+    "steps": 27,
+    "reproduced": 27,
+    "equal_with_stand_ins": 27
+   },
+   "verb LOOK_RIGHT": {
+    "steps": 27,
+    "reproduced": 27,
+    "equal_with_stand_ins": 27
+   },
+   "verb LOOK_CENTER": {
+    "steps": 27,
+    "reproduced": 27,
+    "equal_with_stand_ins": 27
+   },
+   "verb LEFT": {
+    "steps": 15,
+    "reproduced": 15,
+    "equal_with_stand_ins": 15
+   },
+   "verb FORWARD": {
+    "steps": 6,
+    "reproduced": 6,
+    "equal_with_stand_ins": 6
+   },
+   "verb RIGHT": {
+    "steps": 4,
+    "reproduced": 4,
+    "equal_with_stand_ins": 4
+   },
+   "stop": {
+    "steps": 1,
+    "reproduced": 1,
+    "equal_with_stand_ins": 1
+   }
+  }
+ },
+ "by_mission": [
+  {
+   "mission": 0,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 84,
+   "reproduced": 84,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 84,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 1,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 2036,
+   "reproduced": 2036,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 2036,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 2,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 100,
+   "reproduced": 100,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 100,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 3,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 11,
+   "reproduced": 11,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 11,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 4,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 2055,
+   "reproduced": 2055,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 2055,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 5,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1834,
+   "reproduced": 1834,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1834,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 6,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1875,
+   "reproduced": 1875,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1875,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 7,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1887,
+   "reproduced": 1887,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1887,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 8,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1877,
+   "reproduced": 1877,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1877,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 9,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 13,
+   "reproduced": 13,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 13,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 10,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 63,
+   "reproduced": 63,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 63,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 11,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 398,
+   "reproduced": 398,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 398,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 12,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 65,
+   "reproduced": 65,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 65,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 13,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 24,
+   "reproduced": 24,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 24,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 14,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 62,
+   "reproduced": 62,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 62,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 15,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 750,
+   "reproduced": 750,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 750,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 16,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 753,
+   "reproduced": 753,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 753,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 17,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 805,
+   "reproduced": 805,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 805,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 18,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 711,
+   "reproduced": 711,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 711,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 19,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 21,
+   "reproduced": 21,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 21,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 20,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 848,
+   "reproduced": 848,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 848,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 21,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 801,
+   "reproduced": 801,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 801,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 22,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 791,
+   "reproduced": 791,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 791,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 23,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 646,
+   "reproduced": 646,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 646,
+   "equal_with_stand_ins_share": 1.0
+  }
+ ],
+ "finds_share_at_bar": true
+}

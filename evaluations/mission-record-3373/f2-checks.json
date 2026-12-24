@@ -1,0 +1,240 @@
+{
+ "source": "the desktop simulator, the live local stack",
+ "verdict": {
+  "finds": 20,
+  "surveys": 4,
+  "every_find_whole": true,
+  "not_whole": [
+   24
+  ],
+  "none_refused": true,
+  "finds_share_at_bar": true,
+  "c4_met": false,
+  "trusted_alone": [
+   "explore",
+   "tiered"
+  ],
+  "checks_clean": true
+ },
+ "tiered_by_frame_answer": {
+  "always no": {
+   "missions": 5,
+   "steps": 2042,
+   "reproduced": 2042,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "best_constant": {
+    "choice": "verb RIGHT 45",
+    "steps": 1875,
+    "share": 0.9182
+   },
+   "other_steps": {
+    "steps": 167,
+    "reproduced": 167,
+    "equal_with_stand_ins": 167
+   },
+   "different_by_choice": {}
+  },
+  "some or all yes": {
+   "missions": 5,
+   "steps": 9730,
+   "reproduced": 9730,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "best_constant": {
+    "choice": "verb RIGHT 45",
+    "steps": 5336,
+    "share": 0.5484
+   },
+   "other_steps": {
+    "steps": 4394,
+    "reproduced": 4394,
+    "equal_with_stand_ins": 4394
+   },
+   "different_by_choice": {}
+  }
+ },
+ "held_but_different": [],
+ "no_peeking": [
+  {
+   "mission": 1,
+   "steps": 84,
+   "changed": 84,
+   "replay_moved": 0,
+   "copycat_moved": 84
+  },
+  {
+   "mission": 2,
+   "steps": 2036,
+   "changed": 2036,
+   "replay_moved": 0,
+   "copycat_moved": 2036
+  },
+  {
+   "mission": 3,
+   "steps": 100,
+   "changed": 100,
+   "replay_moved": 0,
+   "copycat_moved": 100
+  },
+  {
+   "mission": 4,
+   "steps": 11,
+   "changed": 11,
+   "replay_moved": 0,
+   "copycat_moved": 11
+  },
+  {
+   "mission": 5,
+   "steps": 2055,
+   "changed": 2055,
+   "replay_moved": 0,
+   "copycat_moved": 2055
+  },
+  {
+   "mission": 6,
+   "steps": 1834,
+   "changed": 1834,
+   "replay_moved": 0,
+   "copycat_moved": 1834
+  },
+  {
+   "mission": 7,
+   "steps": 1875,
+   "changed": 1875,
+   "replay_moved": 0,
+   "copycat_moved": 1875
+  },
+  {
+   "mission": 8,
+   "steps": 1887,
+   "changed": 1887,
+   "replay_moved": 0,
+   "copycat_moved": 1887
+  },
+  {
+   "mission": 9,
+   "steps": 1877,
+   "changed": 1877,
+   "replay_moved": 0,
+   "copycat_moved": 1877
+  },
+  {
+   "mission": 10,
+   "steps": 13,
+   "changed": 13,
+   "replay_moved": 0,
+   "copycat_moved": 13
+  },
+  {
+   "mission": 11,
+   "steps": 63,
+   "changed": 63,
+   "replay_moved": 0,
+   "copycat_moved": 63
+  },
+  {
+   "mission": 12,
+   "steps": 398,
+   "changed": 398,
+   "replay_moved": 0,
+   "copycat_moved": 398
+  },
+  {
+   "mission": 13,
+   "steps": 65,
+   "changed": 65,
+   "replay_moved": 0,
+   "copycat_moved": 65
+  },
+  {
+   "mission": 14,
+   "steps": 24,
+   "changed": 24,
+   "replay_moved": 0,
+   "copycat_moved": 24
+  },
+  {
+   "mission": 15,
+   "steps": 62,
+   "changed": 62,
+   "replay_moved": 0,
+   "copycat_moved": 62
+  },
+  {
+   "mission": 16,
+   "steps": 750,
+   "changed": 750,
+   "replay_moved": 0,
+   "copycat_moved": 750
+  },
+  {
+   "mission": 17,
+   "steps": 753,
+   "changed": 753,
+   "replay_moved": 0,
+   "copycat_moved": 753
+  },
+  {
+   "mission": 18,
+   "steps": 805,
+   "changed": 805,
+   "replay_moved": 0,
+   "copycat_moved": 805
+  },
+  {
+   "mission": 19,
+   "steps": 711,
+   "changed": 711,
+   "replay_moved": 0,
+   "copycat_moved": 711
+  },
+  {
+   "mission": 20,
+   "steps": 21,
+   "changed": 21,
+   "replay_moved": 0,
+   "copycat_moved": 21
+  },
+  {
+   "mission": 21,
+   "steps": 848,
+   "changed": 848,
+   "replay_moved": 0,
+   "copycat_moved": 848
+  },
+  {
+   "mission": 22,
+   "steps": 801,
+   "changed": 801,
+   "replay_moved": 0,
+   "copycat_moved": 801
+  },
+  {
+   "mission": 23,
+   "steps": 791,
+   "changed": 791,
+   "replay_moved": 0,
+   "copycat_moved": 791
+  },
+  {
+   "mission": 25,
+   "steps": 646,
+   "changed": 646,
+   "replay_moved": 0,
+   "copycat_moved": 646
+  }
+ ],
+ "own_revision": [
+  {
+   "revision": "f4c79c37c",
+   "records": 24,
+   "of": 24,
+   "steps": 18510,
+   "different": 0
+  }
+ ],
+ "records_unchanged": true
+}

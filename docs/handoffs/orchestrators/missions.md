@@ -2,14 +2,25 @@
 scope: missions
 kind: desktop
 session: local_8b02bb11-17f4-4035-9a37-164e8ac73f90 (desktop; took over from local_0c4baabf, 2026-12-23 12:45 UTC)
-handoff: HANDOFF-2026-12-23-missions-orchestrator.md
+handoff: HANDOFF-2026-12-24-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.F (C4 measured again on new records), one worker, started 2026-12-23; next 3.373.M (Jetson)
+running: nothing; next 3.373.M (Jetson), for the successor
 paused: no
-updated: 2026-12-23 16:41
+updated: 2026-12-24 11:45
 ---
 
 # missions
+
+## Notes, 2026-12-24
+
+* 3.373.F, C4 again, on dev `c05b86a15` (desktop simulator): C4 FAILED, because survey
+  24's record was cut by an outside kill and the committed rule fails C4 on a cut record.
+  Not rerun: decided by the orchestrator, under the user's approval (2026-12-03), before
+  any score. Tiered (11,772 of 11,772 steps) and explore (3,652 of 3,652) each pass their
+  own 95% line, so part 2 may replay both. A second opinion reran 8 records and agreed.
+* 3.376.G on dev `8137335d5`: a test that hung a push gate for 2 h (desktop). Test only.
+* The board's brain, `1b8355a64`, contains 3.373.L, so 3.373.M now measures a cost the
+  board already carries.
 
 ## Notes, 2026-12-23
 

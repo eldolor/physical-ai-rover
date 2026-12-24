@@ -21,7 +21,7 @@ chassis closer than the bars allow; the sweep sees it on ground truth.
 are imported from it, unchanged; only the chassis' size is a parameter
 here. footprint_sweep.py is frozen (CLAUDE.md section 6), so its Rover
 constants are not touched: for the Rover this module's runs are pinned
-equal to `fs.run()` / `fs.pivot_run()` (tests/test_body_geometry_conformance.py).
+equal to `fs.run()` / `fs.pivot_run()` (tests/test_body_geometry_rover.py).
 
 **How bodies are picked, with no registry (D-1: Tier 2 not scheduled):**
 `bodies_under_test()` lists them explicitly -- the Rover (`bodies/rover/`,

@@ -225,6 +225,19 @@
     </div>
     <div class="panel" id="home-mission-panel">
       <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Remote brain &middot; runs on the robot</span></div>
+      <!-- 3.399.D: Engineer mode's result line, first: outcome and reason, then
+           the policy the brain reports, step, mission id and this mission's
+           refusals. Drawn by renderResultLine(); every value by textContent. -->
+      <section class="eng-result eng-only" id="eng-result" aria-label="Mission result" hidden>
+        <div class="eng-result-head" id="eng-result-head"></div>
+        <div class="eng-result-meta" id="eng-result-meta"></div>
+        <div class="eng-result-actions">
+          <button class="ghost" id="btn-result-log" type="button">Log</button>
+          <button class="ghost" id="btn-result-debug" type="button">Copy debug info</button>
+        </div>
+        <div class="hint" id="eng-result-status" role="status"></div>
+        <textarea class="debug-text" id="eng-result-text" readonly aria-label="Debug info" hidden></textarea>
+      </section>
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
       <!-- 3.399.B: it never says Ready while Start is off. The reason is said
@@ -974,15 +987,17 @@
     <div class="panel">
       <div class="section-label">Debug / support</div>
       <div class="lede">Something broke? Copy the details into your bug report.</div>
+      <!-- 3.399.D: what the copy holds, said before it is shared. -->
       <div class="hint">
-        Includes the last 20 unexpected errors from this browser plus basic
-        context (URL, device) &mdash; enough to diagnose most issues without
-        reproducing them live.
+        Includes the app's version, the robot's and the autopilot's health,
+        the search, its last 50 log lines and this browser's last 20 errors.
+        Never your access codes, maps or pictures.
       </div>
       <div class="btn-row" style="margin-top:8px;">
         <button id="btn-copy-debug" class="ghost">Copy debug info</button>
       </div>
-      <div class="hint" id="copy-debug-status"></div>
+      <div class="hint" id="copy-debug-status" role="status"></div>
+      <textarea class="debug-text" id="copy-debug-text" readonly aria-label="Debug info" hidden></textarea>
     </div>
   </div>
 

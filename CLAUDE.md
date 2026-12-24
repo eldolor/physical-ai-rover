@@ -188,7 +188,7 @@ board` lists open steps. **Whoever merges moves the section's line to
 * **Deploys** (what is live, and from which commit: `docs/guides/MERGED-STATE.md`, "Deployed state"): Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
-* **The board's brain is `7b951bab1`** (2026-12-23, 3.399.C; JetPack 7.2.1; `~/vision-picar-service`; loaded): update it only when asked (`tools/jetson/README.md`).
+* **The board's brain is `1b8355a64`** (2026-12-24, 3.399.D; JetPack 7.2.1; `~/vision-picar-service`; loaded): update it only when asked (`tools/jetson/README.md`).
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
@@ -415,7 +415,7 @@ how to record a Stage 0 walk is in `docs/guides/FEATURES.md` 1.2.b. In short:
   * the depth-grid cone, chosen by BODY bearing, because the grid
     publishes `pan_deg` and a peek swings the camera;
   * the chassis' swept corridor off the scan, in the body frame, with the
-    lidar 4 cm ahead of centre (`LIDAR_X_M`).
+    lidar 4 cm ahead of centre (`bodies/rover/body.yaml`, the lidar's `x_m`).
 - **A zone reported `unusable` never enters a comparison** (M3). As a
   distance it would stop the robot on every dropout; as clear it would
   drive through what the sensor could not see. `GET /depth` publishes the
@@ -436,7 +436,7 @@ how to record a Stage 0 walk is in `docs/guides/FEATURES.md` 1.2.b. In short:
 - **`service/vision_analyze/` keeps its own copies of
   `vision_core.py`/`rooms_core.py`, deliberately.** It is a self-contained
   build context, and it calls Bedrock's Converse API where `brain/vision.py`
-  calls Anthropic directly. Mirror prompt or room-logic changes by hand.
+  calls Anthropic directly. Mirror prompt or room-logic changes by hand. `tests/test_vision_parity.py` fails when one side changes alone (3.415).
   Its tests live in `service/vision_analyze/tests/`, not `tests/`, because
   the two `tests` packages would collide. Except `config/models.json` (Y17, 3.284): `build.sh` copies it in; `docker build` needs `--build-context config=config`.
 - **Model strings differ between the simulator and the cloud on purpose.**
