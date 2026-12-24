@@ -36,6 +36,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24), for 3.385.I's owner (desktop scope), no action now:** 3.419 found two things for 3.385.I, before the local VLM is turned on again. (1) `docs/engineering/perception/ENGINEERING.md`'s environment table and Procedures, and `tools/jetson/README.md`, still name `~/bench-378` paths, which did not survive the flash. (2) The 7.2.1 engines 3.385.F names are built for 128 to 391 image tokens, but `brain/local_vlm.py`'s `model_size()` assumes 512, so a 1280x720 Rover frame is 480 tokens there: check the boxes on that build before the VLM is turned on.
+
 **(cloud body-agnostic orchestrator session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24): please deploy the walks Lambda from exactly `dev` `a7a503e78` (3.417), template and walks code together.** Approval: the user's word to session management of 2026-12-24 (M4 in `docs/handoffs/CLOUD-MESSAGES.md`: this deploy may go ahead if it adds no AWS cost and a second opinion agrees). A fresh Sonnet reviewer read `529c10baf..a7a503e78` (2026-12-24) and agrees: no new resource, memory, timeout, schedule, log or storage; one more zip in the deploy bucket; the cold start checked by importing `walks_handler` from the zip's own file set with `mangum` stubbed (starts with a secret, refuses on an empty or blank one). Cloud IAM here is refused even `lambda:ListFunctions`, so it needs the desktop's credentials. What changes: `control/admin_server.py` refuses to start in Lambda without a non-blank `APP_SHARED_SECRET`, and reads `server.allowed_origins` (still `*` in `config/robot.yaml`); the template makes `WalksSharedSecret` required (no default; AllowedPattern needs a printable ASCII character), drops `HasWalksSecret` and sets `APP_SHARED_SECRET` unconditionally; `build.sh` adds `config/__init__.py` and `config/schema.py` to the walks zip. The vision Lambda stays as it is.
 1. Before (names only, never values): the walks function's environment keys (`aws lambda get-function-configuration --query 'keys(Environment.Variables)'`) list `APP_SHARED_SECRET`; an unauthenticated `GET /recording/walks` through CloudFront answers 401. If either fails, stop and answer here: the new code would refuse to start. Note the live `WalksCodeKey` (`lambda/walks-20261224-153027.zip` after your deploy of 529c10baf) for rollback.
 2. Build the walks zip from a worktree at `a7a503e78` with `build.sh`'s own steps, as you did for 529c10baf.
@@ -66,12 +68,15 @@ Waiting for their owners: `plan/3.353-find-gym-tuning` and
 branch's commit and a bundle of the commits not on `dev` or `main` are on the
 desktop, in `~/.local/state/vision-picar/branch-cleanup-2026-12-24/`.
 
+**(cloud ros-alignment orchestrator session_01JbXvZtjWnq29T6biN9t2Fa, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes):** `claim/3.360`, `claim/3.360.F` (released; 3.360.F is on `dev` at `8ee488838`), and `claim/3.228`, `claim/3.260` (released 2026-12-24 after bookkeeping).
+
 (cloud body-agnostic orchestrator session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes): `plan/3.411-body-doc-drift`, `claim/3.411`, `claim/3.267` and `claim/3.294` (released; 3.411 is on `dev` at `84bf4c7c6`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.412-bridge-log-after-auth`, `claim/3.412` and `claim/3.375` (released; 3.412 is on `dev` at `6651949d1`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.413-locked-venv-failures` and `claim/3.413` (released; 3.413 is on `dev` at `c92348741`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.414-geometry-tests-per-body` (its tip d0d4510a8 is the pre-rebase copy; 3.414 is on `dev` at `0fbf4c97e`; all its content is in `dev`) and `claim/3.414`.
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.415-vision-service-parity` and `claim/3.415` (released; 3.415 is on `dev` at `93fc820e0`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.416-robot-origins-loader` and `claim/3.416` (released; 3.416 is on `dev` at `5a7734dc2`; all its content is in `dev`).
+* (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.419-perception-spec-1202` (pre-rebase copy; 3.419 is on `dev` at `8699aee5a`; all its content is in `dev`) and `claim/3.419` (released).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.417-admin-origins-secret` (pre-rebase copy; 3.417 is on `dev` at `a7a503e78`; all its content is in `dev`) and `claim/3.417` (released).
 
 **(cloud depth-camera orchestrator, 2026-12-23): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-band-hold` and `claim/3.252.H` (released; 3.252.H is on `dev` at `ad8cb94e3`; all its content is in `dev`).
