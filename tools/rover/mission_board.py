@@ -320,8 +320,11 @@ def report_dir(place, name, state):
     """The mission's what-i-saw directory. Its name is the brain's `_slug` of
     the mission id (control/inventory_store.py), rebuilt when a kill cut the
     meta.json that says it."""
-    slug = re.sub(r"[^a-z0-9._-]+", "-", str(state["mission_id"] or name).lower()).strip("-")[:60]
-    for r in (state["report_id"], slug, name):
+    mid = str(state["mission_id"] or name).lower()
+    # The brain slugs the id as typed ("red backpack"); the record holds it
+    # cleaned ("red_backpack"), so both spellings are tried.
+    slugs = [re.sub(r"[^a-z0-9._-]+", "-", m).strip("-")[:60] for m in (mid.replace("_", "-"), mid)]
+    for r in (state["report_id"], *slugs, name):
         if r and SEGMENT.match(r) and os.path.isdir(os.path.join(place["saw"], r)):
             return os.path.join(place["saw"], r)
     return None
@@ -358,11 +361,12 @@ def log_files(place, since):
 def log_lines(paths, mission_id, until=None, broken=None):
     """Both servers' lines tagged with this mission, with each one's traceback.
     A segment a power cut left half compressed gives what it holds, and its
-    name goes into `broken`."""
+    name goes into `broken`. One that cannot be opened fails the pull: the
+    next run may read it."""
     for path in paths:
         try:
             yield from segment_lines(path, mission_id, until)
-        except (OSError, EOFError, zlib.error):
+        except (gzip.BadGzipFile, EOFError, zlib.error):
             if broken is not None:
                 broken.append(os.path.basename(path))
 

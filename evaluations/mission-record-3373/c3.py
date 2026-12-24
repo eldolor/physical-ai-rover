@@ -257,15 +257,19 @@ def on_board(args) -> dict:
         return {key.split(f"missions/{name}/", 1)[1]: int(size) for _, _, size, key in rows}
 
     def fetch(name, rel) -> str:
-        return subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/missions/{name}/{rel}", "-"],
-                              capture_output=True, text=True, env=env, check=True).stdout
+        r = subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/missions/{name}/{rel}", "-"],
+                           capture_output=True, text=True, env=env)
+        if r.returncode:                                # never the command: it names the bucket
+            raise RuntimeError(f"{rel} could not be read from the bucket")
+        return r.stdout
 
     def begin(target) -> str:
+        had = (j.brain("GET", "/mission/status").get("record") or {}).get("dir")
         r = j.brain("POST", "/mission/start", {"target_object": target, "policy": "tiered",
                                                "mission_time_limit_s": 120})
         for _ in range(30):
             rec = j.brain("GET", "/mission/status").get("record") or {}
-            if rec.get("dir"):
+            if rec.get("dir") and rec["dir"] != had:
                 return Path(rec["dir"]).name
             time.sleep(0.5)
         raise RuntimeError(f"the mission has no record: {str(r)[:300]}")
@@ -273,6 +277,10 @@ def on_board(args) -> dict:
     def running():
         return j.brain("GET", "/mission/status").get("running")
 
+    def stop(signum, _frame):
+        raise SystemExit(f"signal {signum}")            # so that the board is put back
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, stop)
     before, units, mine = j.others(), j.units(), []
     out = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "units_before": units.split(),
            "other_records": len(before), "other_bytes": sum(v[1] for v in before.values())}
@@ -283,10 +291,18 @@ def on_board(args) -> dict:
         health = j.up()
         if health.get("mode") != "sim":
             raise RuntimeError(f"the body is {health.get('mode')!r}, not simulated: nothing was started")
+        # What the brain runs with, past any other drop-in or the secrets file.
+        dead = j.board.sh("tr '\\0' '\\n' < /proc/$(pgrep -of 'control.brain_server:app')/environ | "
+                          f"grep -cx 'VISION_URL={KEYS['VISION_URL']}' || true", change=False)
+        if dead != "1":
+            raise RuntimeError("the brain's cloud address is not the dead one: nothing was started")
         out["revision"] = j.board.sh(f"git -C {SERVICE} rev-parse --short=9 HEAD", change=False)
         whole = begin("red backpack")
         mine.append(whole)
+        end = time.monotonic() + 240
         while running():
+            if time.monotonic() > end:
+                raise RuntimeError("the first mission did not end in 240 s")
             time.sleep(2)
         out["whole_outcome"] = j.brain("GET", "/mission/status").get("outcome")
         time.sleep(62)                                  # the settle
@@ -327,10 +343,16 @@ def on_board(args) -> dict:
                    "sudo systemctl daemon-reload; sudo systemctl "
                    f"{'restart' if units.split()[0] == 'active' else 'stop'} picar-stack")
         if units.split()[0] == "active":
-            j.up()
+            try:
+                j.up()
+            except RuntimeError as e:
+                out["put_back_error"] = str(e)
+        out["dropin_gone"] = j.board.sh(f"test ! -e {DROPIN} && echo yes || true", change=False) == "yes"
         out["units_after"] = j.units().split()
         out["5_others_same"] = j.others(*mine) == before
         print(json.dumps(out, indent=1), flush=True)
+    out["put_back"] = (out["dropin_gone"] and out["units_after"] == out["units_before"]
+                       and "put_back_error" not in out)
     out["met"] = met(out) and out["5_others_same"]
     return out
 

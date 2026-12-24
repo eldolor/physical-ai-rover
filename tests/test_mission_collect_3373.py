@@ -530,6 +530,26 @@ def test_a_log_segment_a_power_cut_left_half_does_not_block_a_record(board):
     assert b"a refusal" in held(fake, MID)["logs/process.log"]       # the live log is still read
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads everything")
+def test_a_log_that_cannot_be_opened_is_not_taken_as_none(board):
+    fake, store = s3()
+    board.log.chmod(0)
+    try:
+        assert "PermissionError" in run(board, store, [MID])[MID]["error"] and not fake.objects
+    finally:
+        board.log.chmod(0o644)
+    assert run(board, store, [MID])[MID]["sent"] and "logs/process.log" in held(fake, MID)
+
+
+def test_a_report_is_found_by_the_name_the_brain_gives_it(tmp_path):
+    """The brain slugs the id as typed; the record holds it cleaned."""
+    from robot.identity import clean_mission_id
+    raw = "20261224T120000.000001Z-red backpack"
+    (tmp_path / slug(raw)).mkdir()
+    state = {"mission_id": clean_mission_id(raw), "report_id": None}
+    assert mb.report_dir({"saw": str(tmp_path)}, "x", state) == str(tmp_path / slug(raw))
+
+
 def test_a_cut_records_motor_rows_go_on_past_its_last_step(board):
     m = json.loads((board.root / CUT / "meta.json").read_text())
     (board.root / CUT / "meta.json").write_text(json.dumps({**m, "body": "hardware"}))

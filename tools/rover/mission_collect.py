@@ -373,7 +373,8 @@ def file_record(store, name, staged: Path, pulled: dict, source: str, say=lambda
         store.put(name, MANIFEST, json.dumps(manifest, indent=1).encode())
         if manifest_of(store, name) != json.loads(json.dumps(manifest)):
             raise CollectError("collected.json did not read back as written")
-    return {"files": count, "bytes": size, "sent": len(todo), "kept": len(kept)}
+    return {"files": count, "bytes": size, "sent": len(todo), "kept": len(kept),
+            "log_cut": pulled["notes"].get("log_segments_cut")}
 
 
 def parts_final(m) -> bool:
@@ -438,7 +439,9 @@ def line(name, r) -> str:
     if r.get("already"):
         return f"{name}  {mark}: whole in the store already, 0 files sent"
     return (f"{name}  {mark}: {r['files']} files, {r['bytes']:,} bytes, whole in the store "
-            f"({r['sent']} files sent, {r['kept']} fuller copies kept)")
+            f"({r['sent']} files sent, {r['kept']} fuller copies kept)"
+            + (f"; damaged log segments, read as far as they go: {', '.join(r['log_cut'])}"
+               if r.get("log_cut") else ""))
 
 
 # ---------- the retention ----------
