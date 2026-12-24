@@ -49,13 +49,18 @@ def test_the_pair_is_the_safety_layer_s_own_one_object():
 
 
 def test_a_body_of_another_size_gets_the_same_creep_bar():
-    """The outline enters through `Geometry`; the creep bar and the stop
-    distance's base do not move with it."""
+    """The outline enters the distance a bar is compared with (the corridor's
+    room, through `Geometry`); the creep bar and the stop distance's base do
+    not move with it."""
     large = describe_file(FIXTURES / "large" / "body.yaml")
     assert large.footprint.length_m != nominal().footprint.length_m
     rover = safety.SafetyController(None, 20.0, body=nominal())
     other = safety.SafetyController(None, 20.0, body=large)
     assert rover.geometry != other.geometry
+    # The same point dead ahead: the bigger body has less room to it.
+    near = safety._corridor_room(40.0, 0.0, rover.geometry)
+    far = safety._corridor_room(40.0, 0.0, other.geometry)
+    assert near is not None and far is not None and far < near
     for v in (0.0, 0.01, -0.02, motion.CREEP_M_S, -motion.CREEP_M_S):
         assert rover.required_clearance_cm(v, True) == motion.CREEP_MARGIN_CM
         assert other.required_clearance_cm(v, True) == motion.CREEP_MARGIN_CM

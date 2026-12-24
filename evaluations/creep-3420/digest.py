@@ -11,21 +11,26 @@ Parts (all by default):
          600 runs: sha256 of every run's result
   cone   3.278's: path_zone_indices() over 210 cases and the corridor rule
          over 2,080 body-frame points
-  creep  the creep pair's own consumers: required_clearance_cm() at stop
+  creep  the bar the creep pair sets: required_clearance_cm() at stop
          distances 5 and 20 cm over 41 speeds, asked and not asked;
          stop_distance_cm() over the same speeds; and tests/creep_sweep.py
          (40 near starts a house, seed 0) on the verb path and the wheel
-         loop, instant sensing: sha256 of every value and every run
+         loop, instant sensing: sha256 of every value and every run. Not
+         hashed here: the stairs guard's and the band hold's use of
+         CREEP_MARGIN_CM (their own tests cover them; the band hold is off,
+         ROBOT_BAND_HOLD is cleared below) and brain/explore.py's calls
 Prints one line per part: its sha256 and a short summary.
 """
 import hashlib
 import importlib.util
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()))
+os.environ.pop("ROBOT_BAND_HOLD", None)     # every run judges the same path
 logging.disable(logging.CRITICAL)
 
 _Y8 = Path.cwd() / "evaluations" / "body-y8-3278" / "digest.py"
