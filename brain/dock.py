@@ -778,9 +778,11 @@ class ReturnTrip:
             first = self._escaping == ESCAPE_BACKS
             self._escaping = 0
             self.log.append("escape REVERSE refused: on to the goal from here")
-            if first and NUDGE_S > 0 and self._nudge_here():
+            if first and NUDGE_S > 0 and self._ahead_under_bar() and self._nudge_here():
                 # Bug pass: as `_back_off`'s refusal, one bounded creep forward
-                # (once per place) before the goal is sent again.
+                # (once per place) before the goal is sent again. 3.418 (review):
+                # not with more ahead than the safety bar. Up to 3 cm of room it
+                # is a wiggle; at 5-20 cm it drives on into the dead end.
                 self._moves.append("nudge")
         elif self._escape_again and only_lined_up(self._last_result, ESCAPE_SHORT_M):
             # 3.410: once per escape the back-out is asked for again.
@@ -789,6 +791,13 @@ class ReturnTrip:
         else:
             self._escaping -= 1
         return None
+
+    def _ahead_under_bar(self) -> bool:
+        try:
+            f, _ = self.safety.forward_clearance()
+            return f is not None and f < self.safety.min_distance_cm
+        except Exception:  # noqa: BLE001 -- unknown: no creep forward on a guess
+            return False
 
     def _back_off(self) -> None:
         from robot.interface import only_lined_up

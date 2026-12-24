@@ -57,6 +57,20 @@ def test_an_unobserved_way_ahead_is_still_not_wedged(no_room, forward):
     assert docking.wedged(_Safety(forward)) is False
 
 
+@pytest.mark.parametrize("bar, moves", [(5.0, []), (20.0, ["nudge"])])
+def test_a_refused_escape_does_not_creep_on_into_the_dead_end(monkeypatch, bar, moves):
+    # Review: with 7 cm ahead and nothing vetting astern, the creep forward
+    # would spend the room there is. Under the safety bar it stays (3.228).
+    from tests.test_tight_home_3228 import _Body, _Nav, _trip
+    monkeypatch.setattr(docking, "turn_room_cm", lambda safety: -2.0)
+    nav = _Nav([])
+    trip = _trip(_Body(near_m=0.20), nav, bar=bar)
+    assert trip.safety.forward_clearance()[0] > 5.0
+    trip.step()
+    assert trip.escapes == 1 and "escape REVERSE refused" in trip.log[-1]
+    assert trip._moves == moves
+
+
 def test_the_bar_is_what_the_server_asks_of_a_usual_forward():
     """The two are kept apart on purpose, and this fails when they part by
     over 1 cm: re-measure `wedged()` (`tests/wedged_bar_sweep.py`) then."""

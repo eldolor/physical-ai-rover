@@ -311,21 +311,37 @@ def open_trip(args):
 
 def home_mission(args):
     import brain.dock as docking
+    from sim.mock_robot import MockRobot
     from tests import dock_sweep
+    from tests.footprint_sweep import truth
     arm, case = args
     _set_arm(arm)
     limit = random.Random(f"3418-{SEEDS}-home-{case}").uniform(*HOME_LIMIT_S)
     seen, begin, was = [], docking.ReturnTrip._begin_escape, dock_sweep.LIMIT_S
+    real_trip, real_step, gap = docking.ReturnTrip.step, MockRobot.step, {"on": False, "cm": math.inf}
+
+    def trip_step(self):
+        gap["on"] = True
+        return real_trip(self)
+
+    def step(self, dt):
+        r = real_step(self, dt)
+        if gap["on"]:
+            gap["cm"] = min(gap["cm"], truth(self.world)[1])
+        return r
 
     def counted(self, why):
         seen.append(why)
         return begin(self, why)
     docking.ReturnTrip._begin_escape, dock_sweep.LIMIT_S = counted, limit
+    docking.ReturnTrip.step, MockRobot.step = trip_step, step
     try:
         row = dock_sweep.run_one(("on",) + tuple(case))
     finally:
         docking.ReturnTrip._begin_escape, dock_sweep.LIMIT_S = begin, was
-    return {**row, "arm": arm, "limit_s": round(limit, 1), "escapes": len(seen), "escape_why": seen}
+        docking.ReturnTrip.step, MockRobot.step = real_trip, real_step
+    return {**row, "arm": arm, "limit_s": round(limit, 1), "escapes": len(seen), "escape_why": seen,
+            "min_gap_cm": None if gap["cm"] == math.inf else round(gap["cm"], 2)}
 
 
 # ---- verdicts ----
@@ -339,6 +355,8 @@ def mcnemar(gain, loss):
 
 
 def pairs(rows, key, good):
+    if not rows:
+        return {"pairs": 0, "dev": 0, "fix": 0, "contacts": 0, "min_gap_cm": None}
     dev = {key(r): r for r in rows if r["arm"] == "dev"}
     fix = {key(r): r for r in rows if r["arm"] == "fix"}
     assert dev.keys() == fix.keys()
@@ -408,6 +426,8 @@ def main(what, dest, workers=1):
                                                            for d, f in zip(dev, fix)),
                  **{n: {"docked": sum(map(_docked, rs)), "escaped": sum(bool(r["escapes"]) for r in rs),
                         "rooms": sum(r["rooms"] for r in rs), "trip_s_median": med([r["trip_s"] for r in rs if "trip_s" in r]),
+                        "contacts": sum(r["min_gap_cm"] is not None and r["min_gap_cm"] <= 0.0 for r in rs),
+                        "min_gap_cm": min(r["min_gap_cm"] for r in rs if r["min_gap_cm"] is not None),
                         "reserve_escape": sum("escape_s" in (r.get("home_pred") or {}) for r in rs)}
                     for n, rs in (("dev", dev), ("fix", fix))}}
         else:
@@ -418,7 +438,7 @@ def main(what, dest, workers=1):
                 v[name] = {"can_spin": len(spin), **{f"false_{a}": sum(r[a] for r in spin) for a in arms},
                            "new_false": sum(r["fix"] and not r["dev"] for r in spin),
                            "cannot_spin": sum(not r["can_spin"] for r in poses if name in (r["house"], "pooled")),
-                           "near": sum((r["turn_room_cm"] or 0.0) < 10.0 for r in spin)}
+                           "near": sum(r["turn_room_cm"] is not None and r["turn_room_cm"] < 10.0 for r in spin)}
             false = [r for r in poses if r["can_spin"] and r["fix"]
                      and not r["dev"]][:OPEN_TRIPS]
             rows = pool.map(open_trip, [(a, i, p) for a in arms for i, p in enumerate(false)], chunksize=1)
