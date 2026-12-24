@@ -1192,7 +1192,7 @@ uploaded. On a real robot schedules stay off until the unattended checks pass
 **How the search went** (3.359). When a find or a survey ends, a debrief
 card shows under the search box, closed: one tap on **Details** opens it
 (3.399.E, so the next search's box and Start stay on the first screen; the
-standing paragraph above the box is hidden once a search has run). In both
+standing paragraph above the box is hidden while an ended search's result shows). In both
 voices: time taken, distance
 driven, floor seen (or steps), and cloud checks with their cost (measured
 from the tokens the cloud reported, `~` where estimated, "price unknown" for

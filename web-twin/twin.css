@@ -125,8 +125,8 @@ body:not(.debug-readouts) .tilt-record-line[data-record="off"] { display: none; 
 /* 3.399.E: Record's own line for the vision service. */
 .record-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .record-head .section-label { margin-bottom: 0; }
-/* 3.399.E: the standing paragraph only before a search (renderBrainStatus). */
-#home-mission-panel.has-mission .mission-lede { display: none; }
+/* 3.399.E: no standing paragraph over an ended search's result (renderBrainStatus). */
+#home-mission-panel.search-ended .mission-lede { display: none; }
 
 canvas { border-radius: 6px; display: block; max-width: 100%; }
 
