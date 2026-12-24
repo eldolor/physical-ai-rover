@@ -1118,7 +1118,6 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 .conn-dot.actionable { cursor: pointer; }
 .conn-dot.actionable:hover { background: var(--surface-raised); }
 .conn-dot:not(.actionable) { pointer-events: none; }
-.conn-dot.hidden { display: none; }
 .conn-dot.needs-setup { color: var(--accent-alert); }
 .conn-dot.needs-setup .dot { background: var(--accent-alert); }
 /* 3.232: connected once, not answering now */
