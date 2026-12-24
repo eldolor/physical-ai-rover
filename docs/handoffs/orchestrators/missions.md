@@ -3,8 +3,8 @@ scope: missions
 kind: desktop
 session: local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50 (desktop; took over from local_8b02bb11, 2026-12-24 13:52 UTC)
 handoff: HANDOFF-2026-12-24-missions-orchestrator.md
-slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: 3.373.C (the collector), background agent of this session, started 2026-12-24
+slots: 2 (session management, 2026-12-24; before that 1, the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
+running: 3.373.C (the collector) and 3.373.E (the judges), background agents of this session, started 2026-12-24
 paused: no
 updated: 2026-12-24 22:35
 ---
