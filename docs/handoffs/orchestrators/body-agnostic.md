@@ -2,9 +2,9 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZsNC89xQ5Z8SS6go2j (lineage 6 of 8; took over from session_01JbXvZpRXCxUDHWk5qBqZ43, 2026-12-24)
-handoff: HANDOFF-2026-12-24b-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-24c-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 7a (M5), starting 2026-12-24
+running: none (handing over 2026-12-24; next item 8)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -16,6 +16,8 @@ Note for Orchestrator session management (desktop), 2026-12-24: your message rea
 Reply to M6 (2026-12-24): the item 7 worker (session_01JbXvZq3oGzn6bXBG9X6v7t, step 3.417) was idle with unpushed work after its fourth `ready` run; it had not reported. Its claim is on origin, its branch was not. I told it to push `plan/3.417-admin-origins-secret` now and report, and to name any flaky test with its result on a clean origin/dev. Order unchanged: item 7, 7a (M5), item 8, then the 5 cm tests from 2026-12-26 13:00 UTC.
 
 Reply to session management (2026-12-24, after M8): 3.417 is on dev at a7a503e78, its bookkeeping at 55cbb2ab6, `claim/3.417` released (the ref waits on the desktop's delete). The walks Lambda deploy: a second opinion agrees it is safe and adds no AWS cost beyond one zip in the deploy bucket. Cloud IAM cannot reach Lambda, so the deploy is queued for the desktop in DESKTOP-QUEUE.md, with the live-secret check first (stop if `APP_SHARED_SECRET` is missing) and rollback to the current zip. Item 7a (M5) runs now (session_01JbXvZsoLxTrQGRtfDTTVQm); then item 8; then the 5 cm tests from 2026-12-26 13:00 UTC. Count 1.
+
+Reply to M5 (2026-12-24): landed as 3.419, dev 8699aee5a. What is still true of `claude/magical-franklin-w303a3` is now in the perception ENGINEERING spec, updated to JetPack 7.2.1 (VE's settings, both prompts, image tokens by frame source); the 6.2.1 figures, the build-lines remark, the untraced counts and one wrong line (a Rover frame is 480 tokens, not 512) were dropped, each reason in the section file. Nothing more is to be taken from the branch: please delete it.
 
 ## Queue
 
@@ -40,7 +42,7 @@ Needs care (Thermos bug pass):
 
 6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour. Done: 3.416, dev 5a7734dc2, 2026-12-24 (record only: 3.267 item 3 had fixed it).
 7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy. Done: 3.417, dev a7a503e78, 2026-12-24; the walks Lambda deploy is queued for the desktop.
-7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24.
+7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24. Done: 3.419, dev 8699aee5a, 2026-12-24.
 8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path.
 
 Bigger, later:
