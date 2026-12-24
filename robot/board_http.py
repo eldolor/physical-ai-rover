@@ -17,8 +17,9 @@ waits on the network: one thread sends them, one at a time, in order.
 * **A light command (`T:132`, 3.252.D) is one slot too, newest wins**: it
   replaces a light still queued, in that one's place and with its age, so
   a person dragging a slider never fills the set-up queue (which drops its
-  oldest, the heartbeat's set-up among them) nor holds a speed back by more
-  than one request.
+  oldest, the heartbeat's set-up among them). A light that failed is put
+  back only when no newer one waits, and a light never goes twice in a row
+  ahead of a waiting speed, so it holds a speed back by one request at most.
 * **A stop goes first, then set-up commands in their order, then a speed.**
   A set-up command the board never answers therefore cannot hold a stop,
   and while it waits it ages the route, so no speed is sent past it for
@@ -115,6 +116,7 @@ class HttpCommandSender:
         self._cond = threading.Condition()
         # Each pending item is (when it first waited, command, its _Tag).
         self._setup = collections.deque()
+        self._light_went = False        # 3.252.D: the last request carried a light
         self._wheel = None
         self._inflight_at: Optional[float] = None
         self._last_wheel: Optional[dict] = None     # the newest one issued
@@ -273,9 +275,14 @@ class HttpCommandSender:
         with self._cond:
             while self._running:
                 stop_waits = self._wheel is not None and _is_zero(self._wheel[1])
-                if self._setup and not stop_waits:
+                # 3.252.D (Thermos): a light never goes twice in a row ahead
+                # of a waiting speed, so a stream of lights cannot starve one.
+                speed_waits = (self._wheel is not None and self._light_went
+                               and self._setup and _is_light(self._setup[0][1]))
+                if self._setup and not stop_waits and not speed_waits:
                     since, obj, tag = self._setup.popleft()
                     self._inflight_at = since
+                    self._light_went = _is_light(obj)
                     return "setup", obj, tag
                 if self._wheel is not None:
                     (since, obj, tag), self._wheel = self._wheel, None
@@ -286,6 +293,7 @@ class HttpCommandSender:
                         self.expired += 1
                         tag.expired = True
                     self._inflight_at = since
+                    self._light_went = False
                     return "wheel", obj, tag
                 if self._reassert and self._last_wheel is not None:
                     if not self._cond.wait(REASSERT_PERIOD_S):
@@ -372,6 +380,13 @@ class HttpCommandSender:
                     if kind == "setup" and heard:
                         self.dropped += 1       # refused by the board: never block the wheels on it
                         self._gone(tag, "refused_by_board")
+                    elif kind == "setup" and _is_light(obj) and any(
+                            _is_light(q[1]) for q in self._setup):
+                        # 3.252.D (Thermos): a newer light is queued; this
+                        # one put back in front would land after it.
+                        newer = next(q[2] for q in self._setup if _is_light(q[1]))
+                        self.coalesced += 1
+                        self._gone(tag, "coalesced", by=newer.id)
                     elif kind == "setup":
                         self._setup.appendleft((since, obj, tag))
                     elif self._wheel is None:
