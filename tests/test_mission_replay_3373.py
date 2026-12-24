@@ -572,15 +572,22 @@ def test_a_mission_is_run_again_only_if_it_wrote_no_step(f2):
 
 
 def test_the_verdict_needs_every_mission_whole_and_played(f2):
-    live = [{"n": i, "kind": "tiered" if i < 20 else "survey", "whole": True} for i in range(25)]
-    c4 = {"met": True, "refused": [], "by_policy": {"tiered": {"steps": 100, "reproduced": 95},
-                                                     "explore": {"steps": 100, "reproduced": 94}}}
+    kinds = ["tiered"] * 10 + ["explore"] * 10 + ["survey"] * 5
+    live = [{"n": n, "kind": k, "whole": True, "dirty": False} for n, k in enumerate(kinds, 1)]
+    c4 = {"met": True, "refused": [], "by_policy": {
+        "tiered": {"missions": 10, "steps": 100, "reproduced": 95},
+        "explore": {"missions": 10, "steps": 100, "reproduced": 94}}}
     got = f2[1].verdict(live, c4)
     assert got["c4_met"] and got["trusted_alone"] == ["tiered"]
-    assert not f2[1].verdict(live[:24], c4)["c4_met"]
+    cut = f2[1].verdict(live[:23] + live[24:], c4)          # killed as it ran: no row
+    assert not cut["c4_met"] and cut["not_whole"] == [24] and cut["trusted_alone"] == ["tiered"]
+    assert f2[1].verdict([{**live[0], "dirty": True}, *live[1:]], c4)["not_whole"] == [1]
     assert not f2[1].verdict([{**live[0], "whole": False}, *live[1:]], c4)["c4_met"]
     assert not f2[1].verdict([*live[:24], {**live[24], "whole": False}], c4)["c4_met"]
     assert not f2[1].verdict(live, {**c4, "met": False})["c4_met"]
+    assert f2[1].verdict([{**live[0], "whole": False}, *live[1:]], c4)["trusted_alone"] == []
+    c4["by_policy"]["tiered"]["missions"] = 9               # one of its records was refused
+    assert f2[1].verdict(live, c4)["trusted_alone"] == []
 
 
 @pytest.mark.parametrize("make", [tiered_record, explore_record])

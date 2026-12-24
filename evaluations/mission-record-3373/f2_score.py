@@ -167,15 +167,21 @@ def held_but_different(live: list, got: dict) -> list:
 
 
 def verdict(live: list, c4: dict) -> dict:
-    """C4 by the plan: the share, and every mission there, whole and played."""
+    """C4 by the plan: the share, and every mission there, whole and played.
+    A mission killed as it ran left no row, so it is named by its number. The
+    line for each policy alone is its own answer, never C4's."""
     finds = [r for r in live if r["kind"] != "survey"]
+    whole = [r for r in live if r["whole"] and r.get("dirty") is False]
+    there = {r["n"] for r in whole}
     return {"finds": len(finds), "surveys": len(live) - len(finds),
-            "every_find_whole": len(finds) == FINDS and all(r["whole"] for r in finds),
-            "none_refused": not c4["refused"], "share_met": c4["met"],
-            "c4_met": (len(finds) == FINDS and len(live) == FINDS + SURVEYS
-                       and all(r["whole"] for r in live) and c4["met"]),
+            "every_find_whole": len(finds) == FINDS and all(r in whole for r in finds),
+            "not_whole": [n for n in range(1, FINDS + SURVEYS + 1) if n not in there],
+            "none_refused": not c4["refused"], "finds_share_at_bar": c4["met"],
+            "c4_met": len(there) == FINDS + SURVEYS and c4["met"],
             "trusted_alone": sorted(p for p, s in c4["by_policy"].items()
-                                    if s["steps"] and s["reproduced"] >= mr.C4_BAR * s["steps"])}
+                                    if s["missions"] == FINDS // 2      # each of its finds played
+                                    and sum(r["kind"] == p for r in whole) == FINDS // 2
+                                    and s["reproduced"] >= mr.C4_BAR * s["steps"])}
 
 
 def last_tries(tries: list) -> list:
@@ -197,23 +203,29 @@ def main() -> int:
     records = [args.records.resolve() / r["record"] for r in live if r["record"]]
     before = {d.name: hashes(d) for d in records}
 
+    def counts(got):
+        """mr.c4's `met` knows the finds' share only. The verdict is in the
+        checks file, so no counts file says "met" for C4."""
+        got["finds_share_at_bar"] = got.pop("met")
+        return got
+
     def write(name, got):
         (args.out / f"{args.prefix}-{name}.json").write_text(json.dumps(got, indent=1) + "\n")
 
     played, refused = replay_all(records)
     c4 = mr.c4(played, refused)
-    write("c4", c4)
     got = {r["record"]: r for r in played}
     checks = {"source": "the desktop simulator, the live local stack", "verdict": verdict(live, c4),
               "tiered_by_frame_answer": split(live, got),
               "held_but_different": held_but_different(live, got)}
+    write("c4", counts(c4))
     write("checks", checks)
     print(json.dumps(checks["verdict"]), flush=True)
     with tempfile.TemporaryDirectory(prefix="f2-score-") as t:
         tmp = Path(t)
-        write("c4-strict", mr.c4(*replay_all(records, strict=True), strict=True))
+        write("c4-strict", counts(mr.c4(*replay_all(records, strict=True), strict=True)))
         old = [copy_with(d, no_inputs, tmp / "old") for d in records]
-        write("c4-old", mr.c4(*replay_all(old)))
+        write("c4-old", counts(mr.c4(*replay_all(old))))
         playable = [d for d in records if d.name in got]
         checks["no_peeking"] = [{"mission": r["n"], **peeking(d, tmp / "lie")}
                                 for r in live for d in playable if d.name == r["record"]]
