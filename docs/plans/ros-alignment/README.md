@@ -412,6 +412,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 <!-- /sections -->
 
 ## By category
@@ -751,6 +752,7 @@ board --category <name>` lists one category's open steps.
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 
 ### `twin`: the twin and the consoles
 
