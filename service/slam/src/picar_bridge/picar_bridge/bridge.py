@@ -2257,7 +2257,11 @@ class Bridge(Node):
 
 
 def _handler(bridge):
-    traced = mission_trace.traced(lambda text: bridge.get_logger().info(mission_trace.tag(text)))
+    def admits(headers):
+        return auth_rules.gate_admits(headers.get("x-app-secret"), bridge.secret)
+
+    traced = mission_trace.traced(lambda text: bridge.get_logger().info(mission_trace.tag(text)),
+                                  admits)
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, obj, headers=None):
@@ -2272,7 +2276,7 @@ def _handler(bridge):
 
         def _authorised(self):
             # 3.267 open work 7: constant time, either form (auth.py).
-            if not auth_rules.gate_admits(self.headers.get("x-app-secret"), bridge.secret):
+            if not admits(self.headers):
                 self._send(401, {"error": "bad or missing x-app-secret"})
                 return False
             return True

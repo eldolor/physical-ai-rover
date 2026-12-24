@@ -275,7 +275,11 @@ the cleaned id (`robot/identity.py`'s rule, copied: letters, digits, `-._:`,
 160 characters) in a thread-local for that call only and puts it back after,
 and logs one `mission=<id> <METHOD> <path>` line per (id, method, path) every
 30 s (at most 512 keys, the least recently seen dropped first), so the 20 Hz `/cmd_vel` stream leaves one line, not twenty a second. A
-request with no id logs no request line. Every `get_logger()` call in
+request with no id logs no request line. Nor does one that fails the secret
+check (3.412): `traced()` takes the handler's own `auth_rules.gate_admits`
+test and runs it before the line and before its key is stored, on every route,
+the open `/health` included, so a caller without the secret adds nothing to
+the log or the table. Every `get_logger()` call in
 `bridge.py` is `mission_trace.tag(message)`: `mission=<id> <message>`, `-`
 when the thread serves no mission request, as the executor's, the timers' and
 the start-up threads' lines do. The bridge never adopts an id for the

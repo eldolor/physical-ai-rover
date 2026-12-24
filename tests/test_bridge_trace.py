@@ -20,7 +20,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "service/slam/src/picar_bridge"
 sys.path.insert(0, str(PKG))
-from picar_bridge import trace  # noqa: E402
+from picar_bridge import auth, trace  # noqa: E402
 
 from robot import identity  # noqa: E402
 from robot.ros_drive import RosDriveRobot  # noqa: E402
@@ -32,15 +32,23 @@ BRIDGE_PY = (PKG / "picar_bridge/bridge.py").read_text()
 # ---------------- C1: the bridge side ----------------
 
 class _Rig:
-    def __init__(self, every_s=30.0, clock=None):
+    def __init__(self, every_s=30.0, clock=None, secret=""):
         self.lines = []
         self.seen = []
         rig = self
         rlog = trace.RequestLog(every_s, clock) if clock else trace.RequestLog(every_s)
-        traced = trace.traced(lambda text: rig.lines.append(trace.tag(text)), rlog)
+        self.rlog = rlog
+        admits = lambda h: auth.gate_admits(h.get("x-app-secret"), secret)  # as bridge.py
+        traced = trace.traced(lambda text: rig.lines.append(trace.tag(text)), admits, rlog)
 
         class H(http.server.BaseHTTPRequestHandler):
             def _ok(self):
+                # the bridge's routes check after the decorator ran; /health never does
+                if self.path != "/health" and not admits(self.headers):
+                    self.send_response(401)
+                    self.send_header("content-length", "0")
+                    self.end_headers()
+                    return
                 rig.seen.append(trace.current())
                 rig.lines.append(trace.tag("inside the route"))   # a bridge log call
                 self.send_response(200)
@@ -63,9 +71,11 @@ class _Rig:
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
-    def call(self, method, path, mission=None, body=b""):
+    def call(self, method, path, mission=None, body=b"", secret=None):
         c = http.client.HTTPConnection("127.0.0.1", self.srv.server_port, timeout=5)
         headers = {"x-mission-id": mission} if mission is not None else {}
+        if secret is not None:
+            headers["x-app-secret"] = secret
         c.request(method, path, body=body, headers=headers)
         r = c.getresponse()
         data = r.read()
@@ -128,6 +138,23 @@ def test_a_twenty_hertz_stream_leaves_one_line_per_id_and_window():
         rig.close()
 
 
+def test_a_request_that_fails_the_secret_check_leaves_no_line_and_no_key():
+    rig = _Rig(secret="s3cret")
+    try:
+        for i, bad in enumerate((None, "", "wrong")):
+            assert rig.call("POST", "/cmd_vel", f"junk{i}", b"{}", secret=bad)[0] == 401
+            rig.call("GET", "/health", f"junk-health{i}", secret=bad)   # open route
+        assert not any(ln.split()[1] in ("GET", "POST") for ln in rig.lines), rig.lines
+        assert len(rig.rlog._last) == 0
+        # a refused call under a live id does not spend that id's window
+        rig.call("POST", "/goal", "m1", secret="wrong")
+        rig.lines.clear()
+        assert rig.call("POST", "/goal", "m1", secret="s3cret") == (200, b"ok")
+        assert rig.lines == ["mission=m1 POST /goal", "mission=m1 inside the route"]
+    finally:
+        rig.close()
+
+
 def test_a_query_string_stays_out_of_the_line(rig):
     rig.call("GET", "/tf?target=a&source=b", "m1")
     assert rig.lines[0] == "mission=m1 GET /tf"
@@ -144,6 +171,11 @@ def test_the_bridge_uses_it_on_every_log_call_and_every_route():
     for do in ("do_GET", "do_POST", "do_DELETE"):
         assert re.search(rf"@traced\s+def {do}\(", BRIDGE_PY), do
     assert "def get_logger" not in BRIDGE_PY
+    # 3.412: the request log and the routes ask the same secret check
+    assert re.search(r"mission_trace\.traced\([^\n]*\n\s*admits\)", BRIDGE_PY)
+    assert re.search(r"def admits\(headers\):\s+return auth_rules\.gate_admits\("
+                     r"headers\.get\(\"x-app-secret\"\), bridge\.secret\)", BRIDGE_PY)
+    assert "if not admits(self.headers):" in BRIDGE_PY
 
 
 # ---------------- C2: the robot server's clients ----------------
@@ -263,7 +295,7 @@ def test_the_drives_background_threads_carry_the_process_mission():
 
 def test_a_failing_log_call_never_stops_the_request():
     class H(http.server.BaseHTTPRequestHandler):
-        @trace.traced(lambda text: 1 / 0)
+        @trace.traced(lambda text: 1 / 0, lambda headers: True)
         def do_GET(self):  # noqa: N802
             self.send_response(200)
             self.send_header("content-length", "2")
