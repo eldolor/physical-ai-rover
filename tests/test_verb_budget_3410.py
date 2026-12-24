@@ -343,3 +343,11 @@ def test_any_other_creep_back_is_not_asked_again(answer):
     agent, _ = _creeping([answer])
     agent._do_pending()
     assert agent._pending == [("OPEN",)]
+
+
+def test_a_dropped_repeat_does_not_spend_the_next_reverses():
+    agent, _ = _escaping([dict(CUT, backed_m=0.0) for _ in range(3)])
+    agent._do_pending()                       # queues the repeat ...
+    agent._pending = [("CREEP", []), "REVERSE", ("OPEN",)]     # ... which is dropped
+    agent._do_pending()
+    assert agent._pending[0] == "REVERSE", "the later REVERSE lost its own repeat"

@@ -25,7 +25,7 @@
    "longest_s": 7.0,
    "post_action_timeouts": 0,
    "post_action_other": [
-    "[Errno 111] Connection refused (no answer for 0.0 s)"
+    ": [Errno 111] Connection refused (no answer for 0.0 s)"
    ],
    "hung_up": 0,
    "load_before": [

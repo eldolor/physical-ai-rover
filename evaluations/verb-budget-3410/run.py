@@ -61,8 +61,7 @@ def score_run(rec):
             if reverse:
                 lined = 0
     brain = (run_dir / "explore_brain.log").read_text(errors="replace")
-    failed = [ln for ln in brain.splitlines() if "RobotUnreachable: POST /action" in ln
-              or "robot link" in ln and "POST /action failed" in ln]
+    failed = [ln for ln in brain.splitlines() if "POST /action failed" in ln]
     ret = (rec.get("status") or {}).get("return") or {}
     with_turn = [q for q in requests if q["line_ups"]]
     return {"nook": rec["nook"], "valid": rec["valid"], "invalid_why": rec.get("invalid_why"),
@@ -72,7 +71,7 @@ def score_run(rec):
             "line_up_s": [q["s"] for q in with_turn],
             "longest_s": max((q["s"] for q in requests), default=None),
             "post_action_timeouts": sum("timed out" in ln for ln in failed),
-            "post_action_other": [ln.split("POST /action failed: ")[-1] for ln in failed
+            "post_action_other": [ln.split("POST /action failed")[-1] for ln in failed
                                   if "timed out" not in ln],
             "hung_up": sum("hung up mid-verb" in ln for ln in
                            (run_dir / "explore_robot.log").read_text(errors="replace").splitlines()),

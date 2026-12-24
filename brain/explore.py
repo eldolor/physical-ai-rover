@@ -3971,6 +3971,8 @@ class ExploreAgent(MissionAgent):
     def _do_pending(self):
         self._pended = True            # 3.88 A: this tick ran a queued verb
         item = self._pending.pop(0)
+        if item != "REVERSE":
+            self._reverse_repeat = False      # 3.410: the repeat goes in front; it was dropped
         if isinstance(item, tuple) and item[0] == "OPEN":
             # Turn towards whichever side the lidar finds more room: a
             # quarter first. 3.43: if the pivot guard refuses it, the next
