@@ -19,6 +19,7 @@ asks -- because a guessed price on a confirm button is worse than none.
 """
 
 import json
+import re
 from pathlib import Path
 from statistics import median
 from typing import Optional
@@ -60,6 +61,22 @@ DEFAULT_TOKENS_OUT = 130
 # tests/test_models_parity.py holds the two equal.
 JUDGE_OUT_TOKENS = 600
 COLLISION_OUT_TOKENS = 300
+
+
+# 3.373.E: what a mission judge's call reads at most, in tokens: a 1280x720
+# frame (1,229 at a token for 750 pixels; 1,199 measured on Opus 5 and Fable
+# 5.1, EVAL-navigate-models-2026-09-22.md section 7) and its prompt, counted
+# at 3 characters a token (tests/test_mission_judge_3373.py). Always priced at
+# this, not at the record's own frames, so the confirm names a ceiling.
+MISSION_JUDGE_IN_TOKENS = 2400
+
+
+def judge_choices() -> list:
+    """The models a person may pick to judge a mission: the /navigate choices
+    (each confirmed by a real call) that have a price here. One without a
+    price is not offered: its cost could not be named before the call."""
+    return [{"id": c["id"], "label": re.sub(r"\s*\(.*\)$", "", c["label"])}
+            for c in MODELS["bedrock"]["navigate_choices"] if price_of(c["id"])]
 
 
 def price_of(model_id: Optional[str]) -> Optional[tuple]:

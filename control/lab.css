@@ -500,3 +500,10 @@ ul.bk-vols, ul.bk-roots { list-style: none; margin: 0; padding: 0; }
 .bh-now-rest td { padding: 0 var(--space-4) 0 0; }
 .bh-now-rest td + td { text-align: right; padding-right: 0; }
 .bh-now-checks { margin: var(--space-2) 0 0; padding-left: var(--space-3); font-size: var(--fs-small); }
+
+/* ---------- 3.373.E: a mission's judges ---------- */
+
+.judge-row summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; color: var(--accent-primary); }
+.judge-row, .no-model-row { padding: var(--space-2) 0; }
+.agreement-line { margin: var(--space-2) 0; color: var(--text); }
+.judge-choice { min-height: var(--target); cursor: pointer; }

@@ -1,0 +1,193 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+3.373.E criterion C6: two models judge the same 5 simulator missions.
+
+    python evaluations/mission-record-3373/e.py --records <3.373-f2 dir> --work <dir outside the tree>
+    ... --pay --shots <dir>       PAID: only after the user's yes; needs AWS_PROFILE
+
+Without --pay it copies the 5 records to --work, starts the walks service on
+them and reads the free estimate: no model is asked. With --pay it drives the
+Lab's own card in a browser at 390 px, as a person would: tick both models,
+Judge, read the confirm, press Cancel once (the first mission), then Judge.
+A model that missed steps is asked once more, as the plan says.
+
+The cap: every request is charged to the ledger at the ceiling its confirm
+named, before it is sent, and one that would pass the cap is not sent. Counts
+and scores go to e.json, never a frame, a map or a model's words.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from control import admin_prices                                                      # noqa: E402
+
+CAP_USD = 5.00
+MODELS = ["us.anthropic.claude-opus-5-5", "us.openai.gpt-6-astra"]
+MISSIONS = ["20261223T173655.823777Z-red_backpack", "20261223T195028.132577Z-desk",
+            "20261223T223016.088462Z-bed", "20261224T015844.730398Z-toilet",
+            "20261224T040415.595807Z-survey"]
+PHONE = {"width": 390, "height": 844}
+
+
+def hashes(d: Path) -> str:
+    """One hash over the record's own files, a judge's left out."""
+    h = hashlib.sha256()
+    for p in sorted(x for x in d.rglob("*") if x.is_file() and not x.name.startswith("judge-")):
+        h.update(str(p.relative_to(d)).encode() + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def billed(judge: dict) -> float:
+    """What a judge's reported tokens cost. GPT-6 Astra's usage may leave its
+    image tokens out (3.80.Q), so this is what was reported, not a bill."""
+    pin, pout = admin_prices.price_of(judge["model_id"])
+    return (judge["usage"]["input_tokens"] * pin + judge["usage"]["output_tokens"] * pout) / 1e6
+
+
+def brief(state: dict) -> dict:
+    return {"steps": state["steps"], "no_model": {k: state["card"][k] for k in ("score", "verdict", "not_scored")},
+            "judges": [{**{k: j[k] for k in ("model_id", "version", "asked", "answered", "sensible", "score",
+                                             "verdict", "sample", "usage", "stale")},
+                        "said": [s.get("sensible") for s in j["steps"]],
+                        "errors": [s["error"] for s in j["steps"] if "error" in s]} for j in state["judges"]],
+            "agreement": state["agreement"]}
+
+
+def ask(page, models, cancel=False) -> str:
+    """Tick `models`, press Judge, and answer the confirm; its own words."""
+    card = page.locator("#judged")
+    for box in card.locator("input[type=checkbox]").all():
+        box.set_checked(box.get_attribute("value") in models)
+    card.locator("button.btn-judge").click()
+    page.locator("#confirm").wait_for(state="visible", timeout=30_000)
+    words = page.locator("#confirm-body").inner_text()
+    if cancel:
+        page.click("#confirm-cancel")
+        page.wait_for_timeout(1500)
+    else:
+        page.click("#confirm-ok")
+        card.locator(".status.ok, .status.err").wait_for(timeout=420_000)
+    return words
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--records", type=Path, required=True)
+    ap.add_argument("--work", type=Path, required=True)
+    ap.add_argument("--port", type=int, default=18373)
+    ap.add_argument("--pay", action="store_true")
+    ap.add_argument("--shots", type=Path)
+    ap.add_argument("--out", type=Path, default=Path(__file__).with_name("e.json"))
+    args = ap.parse_args()
+    if args.work.resolve().is_relative_to(ROOT):
+        ap.error("--work goes outside the tree")
+    if args.pay and (not os.environ.get("AWS_PROFILE") or not args.shots):
+        ap.error("--pay needs AWS_PROFILE and --shots")
+    for m in MISSIONS:
+        meta = json.loads((args.records / m / "meta.json").read_text())
+        assert str(meta["body"]).startswith("sim:"), f"{m} is not a simulator record"
+        if not (args.work / m).exists():
+            shutil.copytree(args.records / m, args.work / m)
+    log = open(args.work / "server.log", "a")
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "MISSION_RECORD_DIR": str(args.work.resolve()),
+           "WALK_JUDGE_ENABLED": "1", "RECORDING_BACKEND": "local"}
+    env.pop("APP_SHARED_SECRET", None)
+    if not args.pay:
+        env.update(AWS_ACCESS_KEY_ID="none", AWS_SECRET_ACCESS_KEY="none")      # cannot spend
+        env.pop("AWS_PROFILE", None)
+    server = subprocess.Popen([sys.executable, "-m", "uvicorn", "control.admin_server:app", "--host",
+                               "127.0.0.1", "--port", str(args.port)], cwd=args.work, env=env,
+                              stdout=log, stderr=log)
+    base = f"http://127.0.0.1:{args.port}"
+    try:
+        for _ in range(120):
+            try:
+                httpx.get(base + "/health", timeout=2)
+                break
+            except httpx.TransportError:
+                time.sleep(0.5)
+        named = {}
+        for m in MISSIONS:
+            e = httpx.get(f"{base}/recording/missions/{m}/judges/estimate", params={"model_id": MODELS},
+                          timeout=60).raise_for_status().json()
+            named[m] = {x["judge_model_id"]: x["usd"] for x in e["estimates"]}
+            print(m, e["steps"], "steps", e["calls"], "calls", named[m])
+        total = sum(sum(v.values()) for v in named.values())
+        print(f"named in all: ${total:.2f}, cap ${CAP_USD:.2f}")
+        if args.pay:
+            pay(args, base, named)
+    finally:
+        server.terminate()
+        server.wait(30)
+
+
+def pay(args, base, named):
+    from playwright.sync_api import sync_playwright
+    ledger, reported, rows = 0.0, 0.0, []
+    out = {"source": "the desktop simulator, 5 of C4's second run's records", "models": MODELS,
+           "cap_usd": CAP_USD, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "missions": rows}
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_context(viewport=PHONE).new_page()
+        posts = []
+        page.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
+        for m in MISSIONS:
+            d = args.work / m
+            before = hashes(d)
+            row = {"mission": m, "tries": []}
+            page.goto(base + "/lab", wait_until="load")
+            page.evaluate("""(id) => {
+              const el = document.createElement("section");
+              el.className = "panel"; el.id = "judged";
+              document.querySelector("#panel-walks").prepend(el);
+              return Lab.missionJudges(el, id);
+            }""", m)
+            if m == MISSIONS[0]:
+                n = len(posts)
+                row["cancel"] = {"confirm": ask(page, MODELS, cancel=True), "requests_sent": len(posts) - n,
+                                 "files": len(list(d.glob("judge-*")))}
+            want = MODELS
+            for _ in range(2):               # once, and once more for a model that missed steps
+                ceiling = sum(named[m][x] for x in want)
+                if ledger + ceiling > CAP_USD:
+                    row["stopped"] = "the cap"
+                    break
+                ledger += ceiling
+                t = time.time()
+                words = ask(page, want)
+                state = httpx.get(f"{base}/recording/missions/{m}/judges", timeout=60).raise_for_status().json()
+                got = [j for j in state["judges"] if j["model_id"] in want]
+                spent = sum(billed(j) for j in got)
+                reported += spent
+                row["tries"].append({"asked": want, "confirm": words, "seconds": round(time.time() - t, 1),
+                                     "named_usd": round(ceiling, 4), "reported_usd": round(spent, 4),
+                                     "status": page.locator("#judged .status").inner_text(), **brief(state)})
+                want = [x for x in MODELS if next((j["score"] for j in state["judges"]
+                                                   if j["model_id"] == x), None) is None]
+                if not want:
+                    break
+            row["record_unchanged"] = hashes(d) == before
+            page.locator("#judged").screenshot(path=str(args.shots / f"e-{MISSIONS.index(m) + 1}.png"))
+            row["card_text"] = page.locator("#judged").inner_text().split("A judge's score")[0].split("\n")
+            rows.append(row)
+            out.update(ledger_usd=round(ledger, 4), reported_usd=round(reported, 4))
+            args.out.write_text(json.dumps(out, indent=1) + "\n")
+            print(m, row["tries"][-1]["agreement"] if row["tries"] else "not asked", f"ledger ${ledger:.2f}")
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

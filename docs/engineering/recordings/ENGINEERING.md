@@ -121,6 +121,62 @@ parses `recorded_at` from the timestamp, not from mtime, and, when
 `claude`, `haiku`, `sonnet`, `opus`, `qwen`, `llama` or `pixtral`. Any
 other tag stays in the recovered target (Known gaps).
 
+### A mission's judges (3.373.E)
+
+`control/mission_judge_routes.py`, `register_mission_judge_routes()`, mounted
+by `control/admin_server.py` behind the walks secret. The gateway's
+`ANY /recording/{proxy+}` and CloudFront's `/recording/*` carry its routes.
+The opinions are pure functions in `control/walk_eval.py`: `judge_steps()`
+(the sample), `mission_judge_prompt()`, `judge_step()` (one paid call),
+`mission_judge_record()` (one model's score) and `judge_agreement()`.
+`score_mission()` and the walk card do not read any of it.
+
+| Route | Does |
+|---|---|
+| `GET /recording/missions/{mission}/judges` | Free. `{mission, card, steps, judge_enabled, choices, judges[], agreement[]}`. `card` is `score_mission()` over the record as it is. A judge with another prompt version or other steps than today's sample is `stale`. 404 for a name with no `meta.json` whose `source` is `mission`, 400 for one the store refuses. |
+| `GET .../judges/estimate?model_id=&model_id=` | Free. `{steps, calls, estimates[]}`, one row per model in the walk estimate's shape, so `Lab.costLines()` and `Lab.confirm()` serve both. 0 calls with the judge off. |
+| `POST .../judges` `{model_ids, calls}` | Paid. `calls` is the number the person confirmed: 409 when the server counts another. 422 for a model not in `choices`, 409 with the judge off, with no step to judge, or while this process is judging the same mission with the same model, 503 when a frame cannot be read; none of these asks a model. Answers as the GET does, after the calls. |
+
+* **The store.** `mission_store()`: `brain.mission_record_dir` on a local
+  store, the prefix `missions/` in the walks' bucket on S3.
+* **The file.** `judge-<model>.json`, one per model: `version`, `model_id`,
+  `judged_at`, `asked`, `answered`, `sensible`, `score`, `verdict`,
+  `sample[]` (`trace.jsonl` `seq`), `steps[{seq, file, action, sensible,
+  better_action, why}]` or `error` in place of an opinion, `usage`. `score`
+  is null unless every asked step was answered. An incomplete answer never
+  replaces a complete one to the same steps: it is noted there as
+  `last_incomplete`. A record deleted while it was judged gets no file, and
+  the reply says `not_stored`.
+* **Which steps.** `JUDGE_SAMPLE_FRAMES` of the `step` rows with a stored
+  frame, evenly spaced, `WAIT` left out while there is any other choice.
+  Asking about a mission that is still being recorded judges the steps it had
+  then, and the file is `stale` once more arrive.
+* **The models offered** are `admin_prices.judge_choices()`: the
+  `navigate_choices` of `config/models.json` with a price there. Each client
+  goes to its model's pinned region (`bedrock.regions`).
+* **The cost named** prices every call at `MISSION_JUDGE_IN_TOKENS` (2,400: a
+  1280x720 frame and the longest prompt) and `JUDGE_OUT_TOKENS` (600, the
+  cap), so it is a ceiling for frames up to that size.
+* **Retries.** botocore's own are off (`total_max_attempts` 1), because it
+  retries a read timeout that may have been billed. `_ask()` retries only
+  `UNBILLED` refusals, `ATTEMPTS` (4) in all, 1, 2 and 4 s apart plus up to
+  0.5 s. No call starts later than `DEADLINE_S` (240) after the first, and
+  one in flight ends within `READ_TIMEOUT_S` (90). `WORKERS` (8) calls run at
+  once over all the models. An error is stored by its code, never its
+  message, which can hold the account id.
+* **The card.** `Lab.missionJudges(element, missionId)` in `control/lab.js`
+  draws the no-model score, one row per model, a line per pair for the
+  agreement, and the pick. No page calls it yet (3.373.G). When the answer is
+  lost (the gateway gives up at 30 s) it reads the stored files every 10 s
+  for up to 6 minutes and does not ask again.
+* **Tests.** `tests/test_mission_judge_3373.py` (fakes, no paid call) and the
+  3.373.E half of `tests/test_ui_lab.py`.
+* **Known limits.** The guard against judging the same mission twice at once
+  is per process, so two Lambda instances could both ask. A reply lost in a
+  timeout may have been billed and is in no `usage`. GPT-6 Astra's `usage`
+  may leave its image tokens out (3.80.Q). The deployed walks service sets no
+  `WALK_JUDGE_ENABLED`, so there the judge is off.
+
 ## Parameters and configuration
 
 | Key or constant | Default | Unit | Read in | Why |

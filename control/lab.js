@@ -289,11 +289,10 @@
     if (!list.length || list.some(function (e) { return !e; })) {
       return ["The cost could not be worked out: this may make paid calls."];
     }
-    var total = 0, nav = 0, judge = 0, upper = false, unknown = false;
+    var total = 0, nav = 0, upper = false, unknown = false;
     list.forEach(function (e) {
       total += e.calls;
       nav += e.navigate_calls;
-      judge += e.judge_calls;
       upper = upper || e.upper_bound;
       if (e.usd == null) unknown = true;
     });
@@ -305,7 +304,14 @@
     }
     var parts = [];
     if (nav) parts.push(nav + " to " + (shortModel(list[0].model_id) || "the default model"));
-    if (judge) parts.push(judge + " to the judge (" + shortModel(list[0].judge_model_id) + ")");
+    // One part per judge model: a mission can ask several (3.373.E).
+    var byJudge = {};
+    list.forEach(function (e) {
+      if (e.judge_calls) byJudge[e.judge_model_id] = (byJudge[e.judge_model_id] || 0) + e.judge_calls;
+    });
+    Object.keys(byJudge).forEach(function (m) {
+      parts.push(byJudge[m] + " to the judge (" + shortModel(m) + ")");
+    });
     var out = [(upper ? "Up to " : "") + calls(total) + ": " + parts.join(", ") + "."];
     out.push(unknown
       ? "Price unknown for this model, so no dollar estimate."
@@ -314,6 +320,170 @@
     return out;
   };
 
+  // ---------- 3.373.E: a mission's judges ----------
+
+  // The gateway answers 504 at 30 s while the calls go on, so a lost answer
+  // is waited for in the stored files, never asked for again. The server
+  // starts no call after 240 s and one can take 90 s.
+  var JUDGE_POLL_FOR_MS = 360000;
+
+  function badge(record) {
+    if (!record || record.score == null) return '<span class="score-badge none">no score</span>';
+    return '<span class="score-badge ' + escapeHtml(record.verdict) + (record.stale ? " stale" : "") + '">' +
+      escapeHtml(record.score) + " " + escapeHtml(record.verdict) + "</span>";
+  }
+
+  function judgeStep(s) {
+    var said = "error" in s ? "no answer: " + s.error
+      : (s.sensible ? "sensible" : "not sensible") +
+        (!s.sensible && s.better_action ? ", better " + s.better_action : "") +
+        (s.why ? ". " + s.why : "");
+    return '<div class="eval-line">Step ' + escapeHtml(s.seq) + ", " + escapeHtml(s.action) + ": " +
+      escapeHtml(said) + "</div>";
+  }
+
+  function judgeRow(j) {
+    var line = j.score == null
+      ? "answered " + j.answered + " of " + j.asked + " steps, so it has no score"
+      : j.sensible + " of " + j.asked + " steps sensible";
+    if (j.stale) line += ". Judged on other steps or with an older prompt";
+    if (j.last_incomplete) {
+      line += ". Asked again later, it answered only " + j.last_incomplete.answered + " of " +
+        j.last_incomplete.asked + ", so this score stands";
+    }
+    if (j.not_stored) line += ". This answer could not be stored";
+    return '<div class="walk judge-row"><span class="walk-name">' + escapeHtml(shortModel(j.model_id)) + " " +
+      badge(j) + '</span><div class="eval-line">' + escapeHtml(line) + ".</div>" +
+      "<details><summary>What it said</summary>" + j.steps.map(judgeStep).join("") + "</details></div>";
+  }
+
+  function agreementLine(a) {
+    var names = a.models.map(shortModel).join(" and ");
+    return '<p class="eval-line agreement-line">' + escapeHtml(a.share == null
+      ? names + " are not compared: " + a.why + "."
+      : names + " agreed on " + a.agreed + " of " + a.compared + " steps (" + Math.round(a.share * 100) +
+        "%): both sensible on " + a.both_sensible + ", both not on " + a.both_not + ".") + "</p>";
+  }
+
+  // Draws one mission's scores in `el`: the no-model score, each judge's
+  // own, how often they agree, and the pick that asks more of them. Each
+  // model stands alone; nothing here adds two up.
+  Lab.missionJudges = function (el, missionId) {
+    var url = "/recording/missions/" + encodeURIComponent(missionId) + "/judges";
+    var state = null, busy = false, note = ["", ""], ticked = {};
+
+    function call(path, options) {
+      return fetch(path, options).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (r.ok) return data;
+          var err = new Error(typeof data.detail === "string" ? data.detail : "HTTP " + r.status);
+          err.status = r.status;
+          throw err;
+        });
+      });
+    }
+    function get() { return call(url, { headers: Lab.headers() }); }
+
+    function say(text, cls) { note = [text, cls || ""]; draw(); }
+
+    function picked() {
+      return state.choices.map(function (c) { return c.id; }).filter(function (id) { return ticked[id]; });
+    }
+
+    function draw() {
+      if (!state) {
+        el.innerHTML = '<p class="status ' + note[1] + '" role="status">' + escapeHtml(note[0]) + "</p>";
+        return;
+      }
+      var open = Array.prototype.map.call(el.querySelectorAll(".judge-row details"), function (d) { return d.open; });
+      var why = !state.judge_enabled ? "The judge is off on this server."
+        : !state.steps ? "No step of this mission has a frame to judge." : "";
+      el.innerHTML = '<h3 class="section-label">Scores</h3>' +
+        '<div class="no-model-row"><span class="walk-name">no model ' + badge(state.card) + "</span>" +
+        '<div class="eval-line">' + escapeHtml(state.card.score == null
+          ? "Not scored: " + state.card.not_scored + "." : "From the outcome and the robot's own log.") + "</div></div>" +
+        state.judges.map(judgeRow).join("") + state.agreement.map(agreementLine).join("") +
+        '<p class="hint">A judge\'s score is the share of the sampled steps it found sensible. ' +
+        "It is that model's opinion.</p>" +
+        (why ? '<p class="eval-line">' + escapeHtml(why) + "</p>"
+          : '<div role="group" aria-label="Models to ask">' + state.choices.map(function (c) {
+            return '<label class="row judge-choice"><input type="checkbox" class="walk-check" value="' +
+              escapeHtml(c.id) + '"' + (ticked[c.id] ? " checked" : "") + (busy ? " disabled" : "") + "> " +
+              escapeHtml(c.label) + "</label>";
+          }).join("") + '</div><button type="button" class="btn-judge">Judge\u2026</button>') +
+        '<p class="status ' + note[1] + '" role="status">' + escapeHtml(note[0]) + "</p>";
+      el.querySelectorAll(".judge-row details").forEach(function (d, i) { d.open = !!open[i]; });
+      var button = el.querySelector(".btn-judge");
+      if (!button) return;
+      button.disabled = busy || !picked().length;
+      button.onclick = ask;
+      el.querySelectorAll(".judge-choice input").forEach(function (box) {
+        box.onchange = function () { ticked[box.value] = box.checked; button.disabled = busy || !picked().length; };
+      });
+    }
+
+    // When each model's file was last written, by the server's own clock.
+    function stamps(s) {
+      var out = {};
+      s.judges.forEach(function (j) {
+        out[j.model_id] = j.judged_at + "|" + (j.last_incomplete ? j.last_incomplete.judged_at : "");
+      });
+      return out;
+    }
+
+    function waitFor(models, before, until) {
+      return new Promise(function (r) { setTimeout(r, window.LAB_JUDGE_POLL_MS || 10000); }).then(get)
+        .catch(function () { return null; }).then(function (s) {
+          var now = s ? stamps(s) : {};
+          if (models.every(function (m) { return now[m] && now[m] !== before[m]; })) return s;
+          if (Date.now() < until) return waitFor(models, before, until);
+          throw new Error("no answer came back. The calls may have been made and billed, so look again before asking again");
+        });
+    }
+
+    function ask() {
+      var models = picked(), estimate = null, before = null;
+      if (busy || !models.length) return;
+      busy = true;
+      say("Working out the cost\u2026", "busy");
+      var query = models.map(function (m) { return "model_id=" + encodeURIComponent(m); }).join("&");
+      // The stamps are read before the calls, or an older file would pass
+      // for the answer. Nothing is asked when either read fails.
+      Promise.all([call(url + "/estimate?" + query, { headers: Lab.headers() }), get()])
+        .then(function (got) {
+          estimate = got[0];
+          before = stamps(got[1]);
+          return Lab.confirm("Judge this mission?", [missionId,
+            "Each model judges the same " + estimate.steps + " steps."].concat(Lab.costLines(estimate.estimates)), "Judge");
+        })
+        .then(function (yes) {
+          if (!yes) return null;
+          say("Asking " + models.map(shortModel).join(" and ") + "\u2026", "busy");
+          return call(url, {
+            method: "POST", headers: Lab.headers({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ model_ids: models, calls: estimate.calls }),
+          }).catch(function (e) {
+            // A 4xx or a 503 is the server's own refusal, before any call.
+            if (e.status && (e.status < 500 || (e.status === 503 && !/^HTTP/.test(e.message)))) throw e;
+            say("Still waiting for the answer\u2026", "busy");
+            return waitFor(models, before, Date.now() + JUDGE_POLL_FOR_MS);
+          });
+        })
+        .then(function (s) {
+          busy = false;
+          if (s) { state = s; ticked = {}; }
+          say(s ? "Judged." : "", s ? "ok" : "");
+        })
+        .catch(function (e) {
+          busy = false;
+          say("Failed: " + e.message.replace(/\.$/, "") + ".", "err");
+        });
+    }
+
+    say("Loading\u2026", "busy");
+    return get().then(function (s) { state = s; say(""); })
+      .catch(function (e) { say("Failed: " + e.message.replace(/\.$/, "") + ".", "err"); });
+  };
 
   window.Lab = Lab;
 

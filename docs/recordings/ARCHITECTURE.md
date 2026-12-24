@@ -290,6 +290,25 @@ feel a contact would beat one that can.
 outranks a failed one almost by construction. The behavior half is shown
 beside the score so it can be read alone.
 
+### A mission's judges are kept apart, and never averaged
+
+**Decision.** A person can ask one or more cloud models to judge a mission.
+All of them see the same sampled steps. Each model's score is stored in its
+own file and shown in its own row, beside the score that uses no model. The
+card shows how often two models agree. A model that missed a step has no
+score. The cost is named, and confirmed, before any call.
+
+**Why.** A judge's score is an opinion. Two models that differ say that the
+mission is hard to judge, and one mean would hide it.
+
+**Rejected.** Mixing a judge into the no-model score, as the walk card does:
+that score would then change with the model picked. Scoring a model over the
+steps it did answer: that is another sample.
+
+**Trade-off.** There is no single number for a mission that was judged. Two
+models that approve everything agree fully and say little, so the counts are
+shown with the share.
+
 ### A person stepping in is recorded, and never scored
 
 **Decision.** A mission's record holds each time a person stepped in: a

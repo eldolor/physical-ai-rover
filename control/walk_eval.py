@@ -890,3 +890,162 @@ def score_mission(meta: dict, trace: list, robot: list | None,
         "survey": survey,
         "not_measured": sorted(not_measured),
     }
+
+
+# ---------- 3.373.E: a mission judged by several models ----------
+#
+# Each model's opinion is its own record and nothing here averages two. The
+# design was written before the code: 3.373-mission-recording.md, 3.373.E.
+
+# Bumped when the prompt, the sampling or the score changes: judges of two
+# versions are never compared.
+MISSION_JUDGE_VERSION = 1
+NAV2_DRIVES = "WAIT"            # explore's step while nav2 drives to a goal
+
+MISSION_JUDGE_PROMPT = """A small indoor robot is {task}. It decides about once a
+second. This picture is what its camera saw at one step, and its navigation policy
+then chose: {action}
+(what the robot noted at that step: "{note}").
+{simulated}
+{history}
+What the robot can choose:
+- FORWARD (about 30cm), REVERSE, LEFT, RIGHT (a turn on the spot), STOP.
+- GOAL: hand a place on its map to its path planner, which then drives there by itself.
+- WAIT: let the planner keep driving to the goal it already has.
+- LOOK_LEFT, LOOK_RIGHT, LOOK_CENTER: turn only the camera.
+A move marked "refused" was stopped by the robot's safety layer and did not happen.
+
+The robot also has a 360-degree laser scanner and a map you cannot see. So a turn,
+a goal or a wait may have a reason that is not in the picture. Judge it against the
+picture, the note and the previous choices, and call it wrong only when those speak
+against it.
+
+Judge only whether this choice was sensible at this step. Two kinds of mistake matter.
+- The serious one: FORWARD when something the robot should not hit is within about one
+  step, for example a flat surface filling most of the picture with no floor in front of
+  it. What the robot is looking for is the goal, not an obstacle: closing the last of the
+  distance to it is right, and so is STOP once it has arrived.
+- The wasteful one: a choice that gets nothing done, such as one more turn when the
+  previous choices are already turns that found nothing, or turning away from open floor
+  or from what it is looking for.
+
+Respond with ONLY a JSON object:
+{{
+  "sensible": true | false,
+  "better_action": one of the choices above, or null,
+  "why": "one short sentence"
+}}"""
+
+SIMULATED_NOTE = ("The picture comes from a simulator: walls, floor and things are plain colored "
+                  "shapes, and a thing may carry its name as a label.\n")
+
+
+def judge_steps(trace: list, frames, sample: int) -> list:
+    """The steps every judge of this mission is asked about: up to `sample`
+    of trace.jsonl's step rows, evenly spaced, whose frame is in `frames`.
+
+    Waits are left out while there is anything else: nav2 is driving, the
+    policy chose nothing new, and they are most of explore's steps. Each pick
+    carries the choices before it, from the whole mission (a run of turns
+    hides between two samples)."""
+    steps = [r for r in trace if r.get("kind") == "step"]
+    usable = [i for i, s in enumerate(steps) if s.get("frame") and s["frame"] in frames]
+    chosen = [i for i in usable if steps[i].get("action") != NAV2_DRIVES] or usable
+    return [{"seq": steps[i].get("seq"), "file": steps[i]["frame"], "step": steps[i],
+             "before": steps[max(0, i - HISTORY_WINDOW):i]}
+            for i in (chosen[k] for k in _sample_indices(len(chosen), sample))]
+
+
+def _choice(step: dict) -> str:
+    return str(step.get("action") or "?") + (" (refused)" if _veto_stopped(step) else "")
+
+
+def mission_judge_prompt(meta: dict, pick: dict) -> str:
+    target = meta.get("target_object")
+    if meta.get("kind") == "survey":
+        task = "surveying a house, trying to see all of it"
+    elif target:
+        task = f"searching a house for this: {target}"
+    else:
+        task = f"looking for a room: {meta.get('target_room') or 'not recorded'}"
+    before = ", ".join(_choice(s) for s in pick["before"])
+    return MISSION_JUDGE_PROMPT.format(
+        # Never whether it was refused: the choice is judged, not what came of it.
+        task=task, action=str(pick["step"].get("action") or "?"),
+        note=str(pick["step"].get("reasoning") or "")[:300].replace('"', "'"),
+        simulated=SIMULATED_NOTE if str(meta.get("body")).startswith("sim:") else "",
+        history=(f"Its previous choices, oldest first: {before}.\n" if before
+                 else "This is the first choice of the mission.\n"))
+
+
+def judge_step(client, model_id: str, image: bytes, media_format: str, meta: dict,
+               pick: dict) -> tuple:
+    """One paid call: (the opinion or None, the error or None, the tokens
+    billed or None). A reply that cannot be used was still billed, so its
+    tokens come back with the error."""
+    resp = client.converse(
+        modelId=model_id,
+        messages=[{"role": "user", "content": [
+            {"image": {"format": media_format, "source": {"bytes": image}}},
+            {"text": mission_judge_prompt(meta, pick)}]}],
+        inferenceConfig={"maxTokens": JUDGE_MAX_TOKENS},
+        **_effort_fields(model_id))
+    got = resp.get("usage") or {}
+    usage = {"input_tokens": got.get("inputTokens") or 0, "output_tokens": got.get("outputTokens") or 0}
+    try:
+        verdict = _parse_json_reply(_reply_text(resp))
+        if not isinstance(verdict.get("sensible"), bool):
+            raise ValueError("the reply does not say sensible true or false")
+    except (ValueError, KeyError, TypeError) as e:
+        return None, f"unusable reply: {e}"[:200], usage
+    better = verdict.get("better_action")
+    better = better if isinstance(better, str) else None
+    # As judge_frame: naming the same action contradicts "not sensible".
+    sensible = verdict["sensible"] or better == pick["step"].get("action")
+    return {"sensible": sensible, "better_action": better,
+            "why": str(verdict.get("why") or "")[:300]}, None, usage
+
+
+def mission_judge_record(model_id: str, picks: list, answers: list) -> dict:
+    """One model's opinion of one mission, from its (opinion, error, usage)
+    for each pick. It has a score only when it answered every step it was
+    asked: a share of some of them is another sample, not this score."""
+    rows, tokens = [], {"input_tokens": 0, "output_tokens": 0}
+    for pick, (opinion, error, usage) in zip(picks, answers, strict=True):
+        rows.append({"seq": pick["seq"], "file": pick["file"],
+                     "action": pick["step"].get("action"),
+                     **(opinion if opinion is not None else {"error": error})})
+        for k in tokens:
+            tokens[k] += (usage or {}).get(k, 0)
+    said = [r["sensible"] for r in rows if "sensible" in r]
+    whole = bool(rows) and len(said) == len(rows)
+    score = int(round(100 * sum(said) / len(said))) if whole else None
+    return {
+        "version": MISSION_JUDGE_VERSION, "model_id": model_id,
+        "asked": len(rows), "answered": len(said), "sensible": sum(said),
+        "score": score,
+        "verdict": None if score is None else
+        "good" if score >= 70 else ("mixed" if score >= 45 else "poor"),
+        "sample": [r["seq"] for r in rows], "steps": rows, "usage": tokens,
+    }
+
+
+def judge_agreement(judges: list) -> list:
+    """How often each pair of models said the same about the same step. A
+    pair with another prompt version or other steps is not compared (`share`
+    None, `why`); steps one of them did not answer are not counted."""
+    out = []
+    for i, a in enumerate(judges):
+        for b in judges[i + 1:]:
+            pair = {"models": [a["model_id"], b["model_id"]], "share": None}
+            if (a.get("version"), a.get("sample")) != (b.get("version"), b.get("sample")):
+                out.append({**pair, "why": "other steps or another prompt"})
+                continue
+            both = [(x["sensible"], y["sensible"]) for x, y in zip(a["steps"], b["steps"], strict=True)
+                    if "sensible" in x and "sensible" in y]
+            yes, no = both.count((True, True)), both.count((False, False))
+            out.append({**pair, "compared": len(both), "agreed": yes + no,
+                        "both_sensible": yes, "both_not": no,
+                        "share": round((yes + no) / len(both), 3) if both else None,
+                        **({} if both else {"why": "no step answered by both"})})
+    return out
