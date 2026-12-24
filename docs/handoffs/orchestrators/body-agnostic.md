@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZpRXCxUDHWk5qBqZ43 (lineage 5 of 8; took over from session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24)
 handoff: HANDOFF-2026-12-24a-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 5 (vision service parity test; worker starting, Sonnet, 2026-12-24)
+running: item 6 (robot server origins through the brain's loader; worker starting, 2026-12-24)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -28,7 +28,7 @@ Quick and low risk:
 2. The ROS bridge logs a request before its auth check (3.375's open finding): log after the check. About 2 hours. Done: 3.412, dev 6651949d1, 2026-12-24.
 3. Y20 criterion 1 (FAILED: 11 failed, 2 errors in the locked venv, no owners): check them on `dev`, then fix or give each an owner. Also check whether `service/slam/Dockerfile.humble`'s base is digest-pinned. Half a day to a day. Done: 3.413, dev c92348741, 2026-12-24 (3 survey pins to open step 3.413.A).
 4. Y9's geometry test file: 176 s serial against a 150 s bar (3.294). Split the file per body. A few hours, tests only. Done: 3.414, dev 0fbf4c97e, 2026-12-24.
-5. A parity test that catches drift between `service/vision_analyze/`'s copied prompt and parser code and `brain/vision.py`. Half a day.
+5. A parity test that catches drift between `service/vision_analyze/`'s copied prompt and parser code and `brain/vision.py`. Half a day. Done: 3.415, dev 93fc820e0, 2026-12-24.
 
 Needs care (Thermos bug pass):
 

@@ -436,7 +436,7 @@ how to record a Stage 0 walk is in `docs/guides/FEATURES.md` 1.2.b. In short:
 - **`service/vision_analyze/` keeps its own copies of
   `vision_core.py`/`rooms_core.py`, deliberately.** It is a self-contained
   build context, and it calls Bedrock's Converse API where `brain/vision.py`
-  calls Anthropic directly. Mirror prompt or room-logic changes by hand.
+  calls Anthropic directly. Mirror prompt or room-logic changes by hand. `tests/test_vision_parity.py` fails when one side changes alone (3.415).
   Its tests live in `service/vision_analyze/tests/`, not `tests/`, because
   the two `tests` packages would collide. Except `config/models.json` (Y17, 3.284): `build.sh` copies it in; `docker build` needs `--build-context config=config`.
 - **Model strings differ between the simulator and the cloud on purpose.**
