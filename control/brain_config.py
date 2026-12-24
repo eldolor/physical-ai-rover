@@ -597,10 +597,11 @@ def load_allowed_origins(config_path=None) -> list:
 
     3.267 item 3: parsed by config/schema.py's `allowed_origins()`, the robot
     server's own parser, so a malformed list fails both servers with the same
-    `ConfigError` (a ValueError). Imported here, lazily: the walks Lambda
-    imports this module but never calls this function, and ships no
-    `config/schema.py`; and no import-time cycle with schema's lazy
-    `load(brain=True)` edge back to this module (tests/test_layering.py)."""
+    `ConfigError` (a ValueError). Imported here, lazily: no import-time
+    cycle with schema's lazy `load(brain=True)` edge back to this module
+    (tests/test_layering.py). Since 3.417 the walks service calls it too
+    (`control/admin_server.create_app`), and the walks Lambda ships
+    `config/__init__.py` and `config/schema.py` for it."""
     from config import schema     # lazy: see the docstring
 
     path = Path(config_path) if config_path else _DEFAULT_CONFIG

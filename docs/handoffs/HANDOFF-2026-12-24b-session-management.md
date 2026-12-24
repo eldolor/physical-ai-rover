@@ -10,16 +10,17 @@ management handoff"), at 200K context tokens. Read this file, then
 
 | Who | Session | State |
 |---|---|---|
-| Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21); 3.360.A and 3.248.D if still open; 3.252.M once 3.252.D is released |
+| Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; (waits on the user, asked in its chat); 3.248.D; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21), which need the free Jetson, since it found no frames on the desktop; 3.252.M once 3.252.D is released, or recorded as not run if the frames are gone. 3.360.A is done (`e87f7d4d1`) |
 | its worker | `local_7eecddd6-7dc5-428f-a3c0-a450c3afc051` | 3.418.A's paired live run (desktop simulator), 20 valid trips or a 4 h cap, exclusive desktop lock a trip at a time |
 | Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M, then 3.373.C. Tells you and twin-ux when the Jetson is free |
 | its worker | `local_738796d8-eea4-4ef9-bdc9-79e2a51f4d33` | 36 runs on the Jetson, 17 ended by ~17:30 UTC, due ~21:00 UTC. Never start it again |
 | twin-ux | `local_7d8477d2-b792-448b-b233-f6b077455601` | 3.399.K (waits on the desktop lock), then the flaky test below, then 3.392.C (scrub hostnames and addresses first), 3.399.I's first half, F onward. 3.399.E goes on the Jetson once it is free |
-| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 at `300bc13fe`: criteria 1-7 met, criterion 8 (`ready`) not yet. Then its Lambda deploy (second opinion; asks you if it may add AWS cost), M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
+| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Next its Lambda deploy (second opinion; asks you if it may add AWS cost), M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
+| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F (docs only), then 0 (M8) |
 
-At 0: ros-alignment, data-retention. Paused by the user: physics-sim, remote-link.
+At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
 ## In flight
 
@@ -28,7 +29,8 @@ At 0: ros-alignment, data-retention. Paused by the user: physics-sim, remote-lin
   clean `dev`, in a cloud container. twin-ux has it. Pass its dev sha to
   body-agnostic.
 * When 3.252.D's claim is released, tell Desktop that 3.252.M may start.
-* The next cloud message is M8.
+* M8's hold on docs pushes is over: 3.417 is on `dev` (`a7a503e78`).
+* The next cloud message is M9.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
@@ -46,4 +48,4 @@ worker above 85%.
   `release` followed at once by `claim` fixes it. Checked at 17:33 UTC: 3.418,
   3.418.A, 3.399.K and 3.373.M were all live.
 * The app refuses to start a session on a turn an event began; propose it.
-* No question for the user is open.
+* One request is open with the user, in the Desktop chat: open one shelf link from the Lab page.

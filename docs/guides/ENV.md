@@ -15,7 +15,7 @@ their own variables and are not listed here.
 | Variable | What it does | yaml twin | `""` | Read in |
 |---|---|---|---|---|
 | `ALLOW_RECORDING` | 1/true/yes: this brain may record walks | `brain.allow_recording` | unset | `control/brain_config.py` |
-| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `control/fleet_routes.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
+| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite); the walks service refuses to start without it in Lambda (3.417) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `control/fleet_routes.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
 | `ARRIVAL_LOW_TARGET` | off/on: arrival on a target at or under the lidar's height: bottom edge, lidar and camera agreeing, close-in holds and steps small, a per-frame line (3.374) | `brain.arrival_low_target` | unset | `control/brain_config.py` |
 | `BATTERY_LOW_V` | The ladder's Low level, a test day's override (3.137.E) | `battery.low_v` | unset | `robot/server.py` |
 | `BATTERY_POWEROFF_CMD` | The power-off command | `battery.poweroff_cmd` | *exception* | `robot/server.py` |
@@ -65,7 +65,7 @@ their own variables and are not listed here.
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
-| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
+| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain or the walks service on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
 | `PICAR_LOG_LEVEL` | The level of the stderr log handler every server installs (3.45; always on since Y18, INFO when unset) | no yaml twin | unset | `robot/identity.py` |
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |

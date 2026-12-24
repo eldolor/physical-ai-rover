@@ -194,7 +194,8 @@ inert when the variable is unset, which a robot server in `mode: hardware`
 refuses unless `PICAR_INSECURE=1` (Y19 S2), and so does the brain on a
 bind that is not loopback (`refuse_open_lan()` reads uvicorn's `--host` or
 `UVICORN_HOST`; a bind set any other way, `uvicorn.run(host=)`, `--uds`
-or gunicorn, is not seen; 3.285). The Jetson scripts that source
+or gunicorn, is not seen; 3.285). The walks service refuses the same bind by the same rule, and always in Lambda,
+where `PICAR_INSECURE` is no escape (`control/admin_server.refuse_open_service()`, 3.417). The Jetson scripts that source
 `~/.vision-picar-local-secrets` refuse it unless it is mode 600
 (`tools/jetson/secrets_mode.sh`). `/health` stays open on both servers, and so does `/` (the twin
 page) on the robot server.
@@ -231,7 +232,8 @@ exceptions (among them the two outbound secrets below).
 | `fleet-blobs-to-glacier-ir` | 90 | days | `recordings-s3.yaml` | 3.380.J, decision 8: objects under `fleet/` over 128 KB move to Glacier Instant Retrieval |
 | `NavigateModelId` | `us.anthropic.claude-opus-5-5` (since 3.382) | model id | `serverless.yaml` -> `BEDROCK_NAVIGATE_MODEL_ID` | Chosen by measurement; owned by cloud-vision. Keep in step with the code default |
 | `RoomModelId` | `us.anthropic.claude-opus-5-5` | model id | `serverless.yaml` -> `BEDROCK_ROOM_MODEL_ID` on the vision function | The model `/room` names a survey's rooms with (3.70 S2) and `/room-prior` asks a find's room prior with (3.190.C); owned by cloud-vision. Keep in step with `vision_core.py`'s `ROOM_MODEL_ID` default, for `NavigateModelId`'s reason: the variable wins over the code |
-| `VisionSharedSecret` / `WalksSharedSecret` | `""` | secret | `serverless.yaml` | Empty means the function runs with NO auth. `build.sh` says so |
+| `VisionSharedSecret` | `""` | secret | `serverless.yaml` | Empty means the function runs with NO auth. `build.sh` says so |
+| `WalksSharedSecret` | none (required) | secret | `serverless.yaml` | Must hold a printable ASCII character (`AllowedPattern`, 3.417): the walks function refuses to start without its secret, so an empty or blank one fails the stack update instead |
 | `VisionFunction` `Timeout` | 30 | s | `serverless.yaml` | A vision call is 1-3 s and Robot view allows two in flight |
 | `WalksFunction` `Timeout` | 900 | s | `serverless.yaml` | Lambda's ceiling, sized for a replay, which re-asks every frame and outlived the old 60 s load-balancer limit. Deployed replay is off unless the stack is given `ReplayVisionUrl` (see Known gaps) |
 | `ExpireAfterDays` (deploy bucket) | 365 | days | `deploy-bucket.yaml` | The zips are the only pre-built rollback path, at about 39 MB a build, and what a failed `serverless.yaml` update rolls back to: 30 days left a deploy a month after the last build unable to roll back (3.76 H2-7). Applies only once the deploy-bucket stack is updated with `ExpireAfterDays=365`. |
@@ -274,11 +276,14 @@ bash service/lambda/build.sh <deploy-bucket> [region]   # exits 2 before buildin
 stderr and exits 2 before building or uploading anything. The printed command expands
 `$VISION_SHARED_SECRET` and `$WALKS_SHARED_SECRET`
 (`service/lambda/build.sh`), but the secrets files define `VISION_SECRET`
-and `WALKS_SECRET`. Pasted without the exports, both parameters deploy
-empty, and `cloudformation/serverless.yaml` then omits each function's
-`APP_SHARED_SECRET`, which means **no authentication** on either function.
+and `WALKS_SECRET`. Pasted without the exports, `VisionSharedSecret` deploys
+empty, and `cloudformation/serverless.yaml` then omits the vision function's
+`APP_SHARED_SECRET`, which means **no authentication** on it.
 Failure signature: an unauthenticated request to a gated route succeeds
-instead of answering 401. Check the deployed functions' variable NAMES
+instead of answering 401. `WalksSharedSecret` is required and never blank
+since 3.417 (no default, `AllowedPattern`): an empty one fails the stack
+update in CloudFormation's parameter check, before either function changes,
+because the walks function refuses to start without its secret. Check the deployed functions' variable NAMES
 (not values) with `aws lambda get-function-configuration --function-name
 <name> --query 'keys(Environment.Variables)'`, taking each name from
 `aws cloudformation describe-stack-resource --stack-name
