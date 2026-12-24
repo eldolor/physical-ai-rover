@@ -40,7 +40,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M10.
+* The next cloud message is M11.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
@@ -49,8 +49,14 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
 ## Quota
 
-Weekly 72% at 12:29 Central on 12-24; resets 2026-12-26 07:00 Central. No new
-worker above 85%.
+The user, 2026-12-24 ~22:35 UTC: "Don't worry about the 85% rule. Take it all
+the way to 100%." So the 85% stop is off until the reset, 2026-12-26 07:00
+Central; the skill's text is unchanged, and whether it holds for later weeks
+was not said. Weekly 75% at 16:30 Central on 12-24, about 0.8 points an hour.
+Extra usage is off, so at 100% every session stops: branches are pushed at
+every stage, and no Jetson install or deploy starts above 95%.
+Counts since then: twin-ux 2 after 3.399.K lands (no shared files), the others
+1, ros-alignment and data-retention 0 (no step left to run in the cloud).
 
 ## Learned
 

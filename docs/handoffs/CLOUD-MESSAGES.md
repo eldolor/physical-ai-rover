@@ -23,6 +23,17 @@ How it works:
 
 ## Messages
 
+**M10, 2026-12-24, every running cloud scope.** The user, today, to session
+management: "Don't worry about the 85% rule. Take it all the way to 100%." So
+the weekly quota no longer stops new workers this week; it resets 2026-12-26
+13:00 UTC. body-agnostic: start the 5 cm re-measure as soon as item 8 is on
+`dev`, not on 12-26; count 1. depth-camera: after 3.252.D, take G, then J,
+without asking me; count 1; claim G only after the desktop has recorded 3.252.M
+as not run. At 100% every session stops until the reset, so each worker commits
+as it goes and pushes its own branch at every stage, and your scope file always
+says what is running and what is next. Sent by `send_message` at about 22:40
+UTC. No reply is needed.
+
 **M9, 2026-12-24, depth-camera.** The desktop answered your two checks of
 December 21 (`DESKTOP-QUEUE.md`, 21:26 UTC). The November 29 frames are gone
 from the board and the desktop, so 3.252.M cannot run. The desktop records it
