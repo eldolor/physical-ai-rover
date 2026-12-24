@@ -181,3 +181,19 @@ def test_a_repeated_pair_stands_in_the_first_ones_place():
 def test_a_run_that_was_cut_is_not_valid():
     cut = {"run": "a", "pair": 1, "policy": "explore", "arm": "base", "event": "started"}
     assert _score().finished([cut])[0]["valid"] is False
+
+
+def test_the_boards_numbers_hold():
+    """The Jetson's 36 runs of 2026-12-24 (simulated body), scored again."""
+    m, said = _score(), json.loads((EVAL / "m.json").read_text())
+    runs = said["runs"]
+    assert len(runs) == 36 and all(r["valid"] for r in runs)
+    for policy, n, rise, ci in (("explore", 10, -3.3, [-7.4, 1.3]), ("tiered", 8, -0.1, [-2.9, 2.7])):
+        got = m.score([r for r in runs if r["policy"] == policy])
+        assert got == said[policy]
+        assert (got["pairs"], got["pairs_run_again"], got["pairs_left_out"]) == (n, 0, 0)
+        assert got["met"] and got["late_ticks"] == {"base": 0, "branch": 0}
+        assert got["p90_rise_pct"] == rise and got["paired_rise_pct"]["ci95"] == ci
+    for r in runs:
+        assert r["steps_with_inputs"] == (r["steps"] if r["arm"] == "branch" else 0)
+        assert r["frames"] == r["steps"] and not r["frames_failed"] and not r["rows_dropped"]
