@@ -3,15 +3,17 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZtjWnq29T6biN9t2Fa (lineage 3 of 8; took over from session_01JbXvZt3uK19GzkVedNpV1U, 2026-12-23 ~18:20 UTC)
 handoff: HANDOFF-2026-12-23-ros-alignment-orchestrator.md
-slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
-running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
+slots: 1 (2026-12-24: no seven_day reading, so at most one worker)
+running: 3.360.F (3.360.B's heading bar, docs only), session_01JbXvZqE8stEmisxGM3hNqf, opus, est 1.5 h, started 2026-12-24 18:45 UTC
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-24 (session_01JbXvZtjWnq29T6biN9t2Fa, bookkeeping for 3.260.J, 3.228.C, 3.360.A)
+updated: 2026-12-24 18:50 (session_01JbXvZtjWnq29T6biN9t2Fa, 3.360.F started)
 ---
 
 # ros-alignment
 
 ## Queue
+
+Started 2026-12-24 (the orchestrator, under the user's approval of 2026-12-03 and 2026-12-21): 3.360.F, the heading bar for 3.360.B that the user asked for on December 23, written before the Rover run with a second opinion. Docs only, one cloud worker.
 
 The user, 2026-12-23, by pop-up ("Approve all"): approved this plan as one batch. In order: (1) trace the 2 board rows with no owner line and add the line or hand them to their scope; (2) drop 3.308.C (it runs only if A2 fails with B, and A2 was met with B), after a fresh reviewer agrees; (3) queue 3.248.D for the desktop after 3.260.J, 3.228.C and 3.360.A; (4) check the desktop's answers on those three and do the bookkeeping; (5) 3.401.B and a re-run of 3.397's criterion 3 on the board wait on 3.236's braking data; (6) the Rover steps wait on the replacement Rover, 3.315.A stays parked on 3.222, 3.307.C stays held; (7) hand over to a fresh orchestrator before the next cloud worker starts; (8) a daily report, one wake a day, branch deletes queued for the desktop. No spending.
 
