@@ -452,6 +452,7 @@
     "debug.gathering": "Gathering the details\u2026",
     "debug.copiedWhat": "Copied: the app's version, the robot's and the autopilot's health, the search and its log, and recent errors. No access codes, maps or pictures.",
     "debug.selectIt": "Couldn't copy it. Select the text below and copy it.",
+    "debug.failed": "Couldn't gather the details ({why}). Try again.",
     "setup.moved": "The link moved the {what} to a new address. Enter its access code in Settings — the one saved here was cleared, so it isn't sent to the new address.",
     "svc.vision": "vision service",
     "svc.robot": "robot",

@@ -28,15 +28,26 @@ export function addressKind(url) {
   }
   return "tunnel";
 }
-// Every URL loses its address (named by kind), its query and its fragment; an
-// x-app-secret header's value and any secret=, code=, token= or key= value go.
-// A value already scrubbed ("[access code]") is left as it is.
+// Every URL loses its address (named by kind), its query and its fragment; a
+// bare address left after that (an IPv4 with or without a port, a bracketed
+// IPv6, a name with a port, or a .local, .lan, .ts.net or ngrok name) becomes
+// "[address]"; an x-app-secret header's value and any secret=, code=, token=
+// or key= value go. A value already scrubbed ("[access code]") is left as it
+// is. A file name with a line number after a slash (a stack's
+// "/app.js:5545") is not a host, nor a version after one ("Chrome/120.0.0.0").
+const BARE_ADDRESS = new RegExp([
+  "\\[[0-9a-f]*:[0-9a-f:.]*\\](?::\\d+)?",
+  "(?<![\\w./])(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d+)?\\b",
+  "\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:local|lan|ts\\.net|ngrok[a-z-]*\\.app|ngrok\\.io)\\b(?::\\d+)?",
+  "(?<![\\w./-])[a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)*:\\d{2,5}\\b",
+].join("|"), "gi");
 export function scrubSecrets(text) {
   return text
     .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s"'\\/?#<>]+)([^\s"'\\?#<>]*)([?#][^\s"'\\<>]*)?/gi,
              function (m, origin, path, query) {
                return "[" + (addressKind(origin) || "address") + "]" + path + (query ? "?[removed]" : "");
              })
+    .replace(BARE_ADDRESS, "[address]")
     .replace(/(x-app-secret(?:\\?["'])?\s*[:=]?\s*(?:\\?["'])?)(?!\[)[^\s"'\\,;&]+/gi, "$1[removed]")
     .replace(/([\w-]*(?:secret|code|token|key)=)(?!\[)[^\s"'\\&#,;]+/gi, "$1[removed]");
 }

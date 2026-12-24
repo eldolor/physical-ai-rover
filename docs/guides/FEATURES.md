@@ -1370,9 +1370,10 @@ any mission.
   picture (fields are picked one by one; a data URL or a long base64 run is
   removed), nor a host name or address: each server and the page are named
   only as "this machine", "local network" or "tunnel", and every URL in the
-  text, errors included, loses its address, query and fragment, as do an
-  `x-app-secret` header's value and any `secret=`, `code=`, `token=` or
-  `key=` value. A server that does not answer within 4 s is named under
+  text, errors included, loses its address, query and fragment. A bare
+  address (an IP, a name with a port, a `.local` or tunnel name) becomes
+  "[address]", and an `x-app-secret` header's value and any `secret=`,
+  `code=`, `token=` or `key=` value are removed. A server that does not answer within 4 s is named under
   `timed_out` and the copy goes on without it. A second tap while it gathers
   does nothing. The panel says what is included before the tap. Where the
   browser allows, the clipboard is written in the tap itself; when it

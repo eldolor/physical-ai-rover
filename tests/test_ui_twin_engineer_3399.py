@@ -67,7 +67,7 @@ def servers(tmp_path):
 def twin(browser):  # noqa: F811
     made = []
 
-    def open_(robot, brain, *, size=(430, 740), engineer=True, tab="home", query=""):
+    def open_(robot, brain, *, size=(430, 740), engineer=True, tab="home", query="", before=None):
         ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, legacy_tab=None)
         seed = {"vp_active_tab": tab, "vp_debug_readouts": "1" if engineer else "0",
                 "vp_server_url": robot, "vp_cfg_server_secret": CODE,
@@ -78,6 +78,8 @@ def twin(browser):  # noqa: F811
         page = ctx.new_page()
         page.errors = []
         page.on("pageerror", lambda e: page.errors.append(str(e)))
+        if before:
+            before(page)                       # routes the page's first requests meet
         page.goto(robot + "/" + query, wait_until="load")
         page.wait_for_function("() => !!document.body.dataset.tab")
         made.append((ctx, page))
@@ -642,3 +644,107 @@ def test_a_copy_across_a_stop_keeps_the_watched_log(twin, servers):
     text = page.evaluate("() => window.__copied[window.__copied.length - 1]")
     assert "stale" not in text, text
     assert json.loads(text)["mission"]["mission_id"] == mid
+
+
+# ---------- 3.399.D's second review ----------
+
+def test_the_copy_scrubs_bare_addresses(twin, servers):
+    """Second review 1: an address with no scheme, in the errors ring buffer
+    and in the autopilot's log; a stack's file and line and the browser's
+    version stay."""
+    robot, brain, _ = servers
+    err = [{"t": "2026-12-23T00:00:0%dZ" % i, "type": "error", "message": m} for i, m in enumerate([
+        "Failed to parse URL from 192.168.1.5:8000/health",
+        "rover-planted.local is not a valid URL",
+        "dial [fd00::5]:8001 failed",
+        "connected to jetson-planted:8000",
+        "tunnel abc-planted.ngrok-free.app, box-planted.tail1.ts.net and srv-planted.lan",
+        "at f (http://127.0.0.1:8000/app.js:5545:12)"])]
+    page = twin(robot, brain)
+    page.evaluate("e => localStorage.setItem('vp_debug_log', JSON.stringify(e))", err)
+    fields = {"on": False, "log_tail": ["connected to 10.20.30.40:8000 planted"]}
+    patch_status(page, brain, fields)
+    start_search(page)
+    fields["on"] = True
+    page.wait_for_timeout(1500)
+    text = copied(page, "#btn-result-debug")
+    for planted in ("192.168.1.5", "rover-planted", "fd00::5", "jetson-planted", "abc-planted", "box-planted",
+                    "srv-planted", "10.20.30.40"):
+        assert planted not in text, planted
+    info = json.loads(text)
+    msgs = [e["message"] for e in info["errors"]]
+    assert msgs[0] == "Failed to parse URL from [address]/health", msgs[0]
+    assert msgs[2] == "dial [address] failed", msgs[2]
+    assert msgs[5] == "at f ([this machine]/app.js:5545:12)", msgs[5]
+    assert [e["t"] for e in info["errors"]] == [e["t"] for e in err]
+    assert "connected to [address] planted" in info["log"], info["log"]
+    assert info["twin"]["user_agent"] == page.evaluate("() => navigator.userAgent")
+
+
+def test_a_copy_that_cannot_be_gathered_says_so_and_frees_the_button(twin, servers):
+    """Second review 2: gathering throws (the browser's user agent, planted);
+    the line says so, and the next tap copies."""
+    robot, brain, _ = servers
+    page = twin(robot, brain, tab="settings")
+    page.evaluate("""() => Object.defineProperty(navigator, 'userAgent',
+                       { get() { throw new Error('planted ua'); }, configurable: true })""")
+    page.click("#btn-copy-debug")
+    expect(page.locator("#copy-debug-status")).to_contain_text("Couldn't gather the details (planted ua)",
+                                                              timeout=10000)
+    page.evaluate("() => { delete navigator.userAgent; }")
+    assert json.loads(copied(page))["robot"]["health"] == "ok"
+
+
+def test_a_start_before_the_first_status_keeps_its_baseline(twin, servers):
+    """Second review 3: a Start tapped before this page has any status (the
+    connect's own poll held) knows no mission before it; the ended one's
+    status that comes next must not drop the Start's count."""
+    robot, brain, _ = servers
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)
+    old = status(brain)
+    assert not old["running"] and old["mission_id"], old
+    counts = {"safety_distance": 7}
+    seen = {"n": 0, "stale": False}
+    held = []
+
+    @quiet
+    def planted(route):
+        r = route.fetch()
+        body = r.json()
+        body["refusal_counts"] = dict(counts)
+        route.fulfill(response=r, json=body)
+
+    @quiet
+    def starting(route):
+        r = route.fetch()
+        counts["safety_distance"] = 8          # refused while the start is answered
+        page.wait_for_timeout(700)
+        route.fulfill(response=r)
+
+    def statuses(route):
+        seen["n"] += 1
+        if seen["n"] == 2:
+            held.append(route)                 # the connect's first poll
+        elif seen["stale"]:
+            seen["stale"] = False
+            route.fulfill(json=old)            # the ended mission's status, after the Start
+        else:
+            quiet(lambda r: r.continue_())(route)
+
+    def first_route(ctx_page):
+        ctx_page.route(robot + "/health", planted)
+        ctx_page.route(brain + "/mission/start", starting)
+        ctx_page.route(brain + "/mission/status", statuses)
+    page = twin(robot, brain, before=first_route)
+    end = time.monotonic() + 20
+    while not held and time.monotonic() < end:
+        page.wait_for_timeout(200)
+    assert held, seen
+    page.wait_for_timeout(1500)                # the robot's counts read
+    seen["stale"] = True
+    start_search(page)
+    with contextlib.suppress(sync_api.Error):
+        held[0].fulfill(json=old)
+    line_says(page, r"\b1 refused this mission")

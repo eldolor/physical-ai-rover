@@ -84,10 +84,18 @@ MUTANTS = {
     "url-query-kept": (LOG, '(query ? "?[removed]" : "")', '(query || "")', T, "scrubs_secrets"),
     "header-value-kept": (LOG, "/(x-app-secret(?:", "/(x-app-secretXX(?:", T, "scrubs_secrets"),
     "key-value-kept": (LOG, "(?:secret|code|token|key)=)", "(?:secretXX)=)", T, "scrubs_secrets"),
-    "start-baseline-never-spent": (APP, "    if (state.preStartRefusals && !s.running && id !== state.preStartRefusals.after) "
-                                   "state.preStartRefusals = null;\n", "", T, "ended_start"),
+    "start-baseline-never-spent": (APP, "        && id !== state.preStartRefusals.after) state.preStartRefusals = null;",
+                                   "        && false) state.preStartRefusals = null;", T, "ended_start"),
     "null-ids-merged": (APP, " || (id == null && status.running && kept.running === false)", "", T, "null_mission"),
     "stale-copy-kept": (APP, "reads[2].value && gen === brainPollGen)", "reads[2].value)", T, "across_a_stop"),
+    # ---- 3.399.D's second review ----
+    "bare-address-kept": (LOG, '    .replace(BARE_ADDRESS, "[address]")\n', "", T, "bare_addresses"),
+    "bare-ipv4-kept": (LOG, r'  "(?<![\\w./])(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d+)?\\b",' + "\n", "", T, "bare_addresses"),
+    "stack-line-scrubbed": (LOG, r'  "(?<![\\w./-])[a-z]', r'  "\\b[a-z]', T, "bare_addresses"),
+    "gather-failure-unsaid": (APP, "      } catch (e) {\n        failed(e);\n      } finally {", "      } finally {", T,
+                              "cannot_be_gathered"),
+    "unknown-after-drops": (APP, "    if (state.preStartRefusals && state.preStartRefusals.after !== undefined && !s.running",
+                            "    if (state.preStartRefusals && !s.running", T, "before_the_first_status"),
 }
 
 

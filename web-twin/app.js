@@ -5542,7 +5542,10 @@ import { createReading, readingView } from "./js/reading.js";
     // The Start's baseline is spent once a mission other than the one before
     // it is seen not running (it ended, or was never seen run): a mission
     // joined later must not count from that Start (review).
-    if (state.preStartRefusals && !s.running && id !== state.preStartRefusals.after) state.preStartRefusals = null;
+    // An `after` that is undefined is unknown (no status seen before the
+    // Start, as after a reconnect): never a reason to drop it (second review).
+    if (state.preStartRefusals && state.preStartRefusals.after !== undefined && !s.running
+        && id !== state.preStartRefusals.after) state.preStartRefusals = null;
     let base = state.refusalBase;
     if (base && base.mission === id) {
       if (base.total == null) base.total = total;                          // another robot's count
@@ -7173,9 +7176,10 @@ import { createReading, readingView } from "./js/reading.js";
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
-      // 3.399.D: this mission's refusals count from here; `after` is the mission before it.
+      // 3.399.D: this mission's refusals count from here; `after` is the mission
+      // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
-        after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : null };
+        after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
@@ -10767,13 +10771,26 @@ import { createReading, readingView } from "./js/reading.js";
   // itself with the text still to come, so a browser that grants it only
   // during a tap (Safari) keeps the grant; else, or if that write fails,
   // writeText once the text is ready, and then the box to select.
+  // A copy that cannot be gathered says so and frees the guard (second review).
   let debugGathering = false;
   function copyDebugInfo(statusEl, box) {
     if (debugGathering) return;
+    function failed(e) {
+      try { statusEl.textContent = t("debug.failed", {why: (e && e.message) || "unknown error"}); }
+      catch (e2) { statusEl.textContent = "Couldn't gather the details."; }
+    }
     debugGathering = true;
-    box.hidden = true;
-    statusEl.textContent = t("debug.gathering");
-    const gathered = debugInfoText();
+    let gathered;
+    try {
+      box.hidden = true;
+      statusEl.textContent = t("debug.gathering");
+      gathered = debugInfoText();
+    } catch (e) {
+      debugGathering = false;
+      failed(e);
+      return;
+    }
+    gathered.catch(function () { /* said below */ });
     const clip = navigator.clipboard;
     function writeText(text) {
       if (!clip || !clip.writeText) throw new Error("no clipboard");
@@ -10793,7 +10810,7 @@ import { createReading, readingView } from "./js/reading.js";
     wrote = wrote.then(function () { return true; }, function () { return false; });
     (async function () {
       try {
-        const text = await gathered;
+        const text = await gathered;           // a rejection is said below
         let errors = 0;
         try { errors = JSON.parse(text).errors.length; } catch (e) { /* best-effort */ }
         if (await wrote) {
@@ -10806,6 +10823,8 @@ import { createReading, readingView } from "./js/reading.js";
           box.select();
           statusEl.textContent = t("debug.selectIt");
         }
+      } catch (e) {
+        failed(e);
       } finally {
         debugGathering = false;
       }

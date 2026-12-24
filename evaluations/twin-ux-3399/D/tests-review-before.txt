@@ -16,3 +16,15 @@ E   AssertionError: assert ['null-a 0 pl...ll-b planted'] == ['null-b planted']
 FAILED tests/test_ui_twin_engineer_3399.py::test_an_ended_start_leaves_no_baseline_for_a_joined_mission[chromium]
 FAILED tests/test_ui_twin_engineer_3399.py::test_null_mission_ids_do_not_merge_two_missions_logs[chromium]
 2 failed, 24 deselected in 24.48s
+
+# the second review's 3 new tests on the page of c30de1992 (before its fixes), in a detached worktree, shared lock
+E   AssertionError: ['planted ua']
+E   AssertionError: 192.168.1.5
+E   AssertionError: Locator expected to contain text 'Couldn't gather the details (planted ua)'
+E   Failed: no '\\b1 refused this mission' in 'running — hallway, facing ?, free space some, sees red backpack, refrigerator' | 'frontier (picker: explore) · step 67/4800 · mission 20261224t041408.189
+FAILED tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_bare_addresses[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_a_copy_that_cannot_be_gathered_says_so_and_frees_the_button[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_a_start_before_the_first_status_keeps_its_baseline[chromium]
+ERROR tests/test_ui_twin_engineer_3399.py::test_a_copy_that_cannot_be_gathered_says_so_and_frees_the_button[chromium]
+3 failed, 26 deselected, 1 error in 54.22s
+# (the baseline test's line read "0 refused this mission"; the Start's one refusal was lost)
