@@ -3,6 +3,7 @@
 """3.373.M: the board loop (`m_board.sh`) and its rows (`m_row.py`), with
 stub commands and a stub harness. The board is out of reach."""
 
+import importlib.util
 import json
 import subprocess
 from pathlib import Path
@@ -137,3 +138,46 @@ def test_different_harnesses_or_an_old_runs_files_stop_the_loop(board):
     (root / "base" / "tools" / "jetson" / "headroom_mission.sh").write_text(HARNESS + "\n")
     assert run("e2 1 explore base\n").returncode == 2
     assert not (root / "ran").exists()
+
+
+# ---------- the score ----------
+
+def _score():
+    spec = importlib.util.spec_from_file_location("m_score", EVAL / "m_score.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run(run, pair, arm, p90, late=0, valid=True):
+    return {"run": run, "pair": pair, "policy": "explore", "arm": arm, "event": "ended",
+            "valid": valid, "wheel_late_ticks": late, "mb_per_min": 1.0,
+            "tick_time_s": {"n": 200, "p50": 0.5, "p90": p90}}
+
+
+def test_the_score_is_the_ratio_of_the_means_and_the_bar_is_ten():
+    m = _score()
+    at = [_run("a", 1, "base", 1.0), _run("b", 1, "branch", 1.2),
+          _run("c", 2, "branch", 3.18), _run("d", 2, "base", 3.0)]
+    got = m.score(at)
+    assert got["p90_rise_pct"] == 9.5 and got["met"]           # 4.38 over 4.0
+    assert got["paired_rise_pct"]["each"] == [20.0, 6.0]
+    assert got["paired_rise_ms"]["mean"] == 190.0
+    assert not m.score([*at[:3], _run("d", 2, "base", 2.9)])["met"]
+    assert not m.score([at[0], _run("b", 1, "branch", 1.0, late=1)])["met"]
+
+
+def test_a_repeated_pair_stands_in_the_first_ones_place():
+    m = _score()
+    good = [_run("a", 1, "base", 1.0), _run("b", 1, "branch", 1.0)]
+    bad = [_run("c", 2, "base", 1.0), _run("d", 2, "branch", 9.0, valid=False)]
+    assert (m.score(good + bad)["pairs"], m.score(good + bad)["pairs_left_out"]) == (1, 1)
+    again = [_run("cr", 2, "base", 1.0), _run("dr", 2, "branch", 1.1)]
+    got = m.score(good + bad + again)
+    assert (got["pairs"], got["pairs_run_again"], got["pairs_left_out"]) == (2, 1, 0)
+    assert got["paired_rise_pct"]["each"] == [0.0, 10.0]
+
+
+def test_a_run_that_was_cut_is_not_valid():
+    cut = {"run": "a", "pair": 1, "policy": "explore", "arm": "base", "event": "started"}
+    assert _score().finished([cut])[0]["valid"] is False
