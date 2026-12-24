@@ -29,7 +29,7 @@ from the board and the desktop, so 3.252.M cannot run. The desktop records it
 as not run once you release 3.252.D. depthai is not installed on the board, so
 the OAK-D cannot run there until it is. Please write the install into your
 queue as a step of its own, with the version `robot/oakd_depth.py` needs. Do
-not start it: the user keeps the board on `1b8355a64` until 3.373.C is done.
+not start it: twin-ux's install and then 3.373.C have the board first.
 If new hardwood frames are needed, say so in your scope file, for the next
 Rover session. Your count stays 1, for 3.252.D only.
 
