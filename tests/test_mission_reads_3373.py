@@ -361,6 +361,23 @@ def test_a_failed_clearance_fails_its_own_way_only(tmp_path):
     assert not replay.stage.missing
 
 
+@pytest.mark.parametrize("reply", [None, 12.0, (), (12.0,), (12.0, "scan", "more"),
+                                   {"cm": 12.0, "source": "scan"}, "ab", object()], ids=repr)
+def test_a_clearance_of_an_unexpected_shape_reaches_the_policy_as_it_came(tmp_path, reply):
+    """3.373.M: the row unpacked the reply outside any `try`, so another shape
+    raised into the policy. On the row it is its own way's failed read."""
+    thing, reads = _reads(forward=reply, reverse=(40.0, "scan"))
+    assert thing.forward_clearance() is reply
+    assert thing.reverse_clearance() == (40.0, "scan")
+    kept = reads.take()[0]
+    assert kept == {"clearance": [{"way": "forward", "cm": None, "source": None},
+                                  {"way": "reverse", "cm": 40.0, "source": "scan"}]}
+    safety = _replayed(tmp_path, kept).agent.safety
+    assert safety.reverse_clearance() == (40.0, "scan")
+    with pytest.raises(ConnectionError):
+        safety.forward_clearance()
+
+
 def test_a_read_the_mission_never_made_is_named(tmp_path):
     """Thermos: one read more than the row holds got the last value unnamed."""
     pose = {"x_m": 1.0, "y_m": 2.0, "heading_deg": 3.0, "map_id": "m", "frame_id": "f"}
