@@ -20,6 +20,8 @@ import pytest
 
 pytest.importorskip("playwright")
 
+from playwright import sync_api  # noqa: E402
+
 from tests.test_ui import (TIERED_BRAIN_HEALTH, _json, browser,  # noqa: F401,E402
                            open_twin, private_twin_server, tiered_status, twin_server)
 from tests.test_ui_operator_words import ENDINGS, ended, jargon_hits  # noqa: E402
@@ -257,15 +259,16 @@ def test_the_header_names_the_robots_real_mode(browser, twin_server, engineer): 
         for tab in TABS:
             _tab(page, tab)
             assert eyebrow.is_visible(), f"no mode on {tab}"
+    if not engineer:
+        assert not jargon_hits(eyebrow.inner_text())
     page.unroute(twin_server + "/health")
     page.click("#btn-settings")
     page.fill("#cfg-server-url", "http://127.0.0.1:9")
     page.click("#btn-connect")
-    none = "not connected" if engineer else "Not connected"
-    page.wait_for_function("w => document.getElementById('header-mode').textContent.endsWith(w)",
-                           arg=none, timeout=8000)
-    if not engineer:
-        assert not jargon_hits(eyebrow.inner_text())
+    # 3.399.E: with no robot the mode line says nothing; the one status beside
+    # it says "Not connected", on every tab.
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Not connected", timeout=8000)
+    sync_api.expect(eyebrow).to_be_hidden()
     assert not errors, errors
     page.close()
 
@@ -336,9 +339,11 @@ def test_on_record_no_robot_is_not_said_beside_a_ready_vision_service(browser, t
     page.click("#btn-settings")
     page.fill("#cfg-server-url", "http://127.0.0.1:9")
     page.click("#btn-connect")
-    page.wait_for_function(
-        "() => document.getElementById('header-mode').textContent.endsWith('Not connected')", timeout=8000)
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Not connected", timeout=8000)
     _tab(page, "record")
-    assert page.locator("#header-mode").inner_text().strip().lower() == "digital twin"
+    # 3.399.E: the robot's one status, and no mode line, beside Record's own
+    # vision line.
+    sync_api.expect(page.locator("#header-mode")).to_be_hidden()
+    sync_api.expect(page.locator("#header-conn-text")).to_have_text("Not connected")
     assert not errors, errors
     page.context.close()

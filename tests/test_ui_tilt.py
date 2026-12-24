@@ -198,35 +198,48 @@ def test_a_restart_that_drops_record_mode_shows_off(browser, twin_server, engine
                                           if engineer else "Edge test off")
     sync_api.expect(page.locator("#toast-stack")).to_contain_text(
         "tilt record ended" if engineer else "Edge test ended")
+    # 3.399.E (3.399 decision 4, amending 3.390's third criterion): off is
+    # Engineer mode's line; standard mode has the toast, then no line.
     sync_api.expect(page.locator("#tilt-alert")).to_be_hidden()      # nothing tripped
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     if d and not engineer:                                           # with the toast: the moment
         page.screenshot(path=str(Path(d) / "twin-3.390-record-off.png"), full_page=False)
     for tab in ("home", "record", "drive"):                          # on every tab
         page.locator(f"#tab-btn-{tab}").click()
-        sync_api.expect(line).to_be_visible()
+        if engineer:
+            sync_api.expect(line).to_be_visible()
+        else:
+            sync_api.expect(line).to_be_hidden()
     assert errors == []
     page.close()
 
 
-def test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing(browser, twin_server):
+@pytest.mark.parametrize("engineer", [False, True])
+def test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing(browser, twin_server, engineer):
     """C3: a server that never recorded says off; one whose /health has no
-    `tilt` (older than 3.247) shows no line."""
+    `tilt` (older than 3.247) shows no line. 3.399.E (decision 4): off is
+    said in Engineer mode; standard mode shows no line until a test runs."""
     holder = {"now": dict(WATCHING)}
-    page, errors = open_twin(browser, twin_server, engineer=False, tab="home")
+    page, errors = open_twin(browser, twin_server, engineer=engineer, tab="home")
     _restart_rig(page, holder)
     line = page.locator("#tilt-record-line")
+    ended = "tilt record ended" if engineer else "Edge test ended"
     sync_api.expect(line).to_have_attribute("data-record", "off", timeout=5000)
-    sync_api.expect(line).to_contain_text("Edge test off")
-    sync_api.expect(page.locator("#toast-stack")).not_to_contain_text("Edge test ended")
+    sync_api.expect(line).to_contain_text("tilt record off" if engineer else "Edge test off")
+    if engineer:
+        sync_api.expect(line).to_be_visible()
+    else:
+        sync_api.expect(line).to_be_hidden()
+    sync_api.expect(page.locator("#toast-stack")).not_to_contain_text(ended)
     holder["now"] = None
     sync_api.expect(line).to_be_hidden(timeout=5000)
-    sync_api.expect(page.locator("#toast-stack")).not_to_contain_text("Edge test ended")
+    sync_api.expect(page.locator("#toast-stack")).not_to_contain_text(ended)
     # Bug pass: recording, then /health without `tilt`: the line goes and the toast says so.
     holder["now"] = {**RECORDING, "record_active": True, "record_suspended": None}
     sync_api.expect(line).to_have_attribute("data-record", "on", timeout=5000)
+    sync_api.expect(line).to_be_visible()
     holder["now"] = None
     sync_api.expect(line).to_be_hidden(timeout=5000)
-    sync_api.expect(page.locator("#toast-stack")).to_contain_text("Edge test ended")
+    sync_api.expect(page.locator("#toast-stack")).to_contain_text(ended)
     assert errors == []
     page.close()

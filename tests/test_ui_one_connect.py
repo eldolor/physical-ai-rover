@@ -394,16 +394,17 @@ def test_repeated_tries_do_not_stack_toasts(phone):
 @pytest.mark.parametrize("body, word", [
     (None, "Not reachable"), ({"status": "ok", "env_label": "", "mode": "sim"}, "Not reachable"),
     ({"status": "ok", "env_label": ""}, "Ready")])
-def test_records_header_is_ready_only_when_the_vision_service_answered(phone, body, word):
-    """It was a green "Ready" for any address in the box, with everything down."""
+def test_records_vision_line_is_ready_only_when_the_vision_service_answered(phone, body, word):
+    """It was a green "Ready" for any address in the box, with everything down.
+    3.399.E: Record's own line, no longer the header's."""
     p = phone(seed={"vp_active_tab": "home", "vp_server_url": "http://127.0.0.1:9"})
     p.page.add_init_script("localStorage.setItem('vp_vision_url', '%s/vis');" % p.origin)
     p.page.route("**/vis/health", lambda r: r.abort() if body is None else r.fulfill(
         status=200, content_type="application/json", body=_json(body)))
     page = p.open()
     page.click('.tab-btn[data-tab="record"]')
-    expect(page.locator("#header-conn-text")).to_have_text(word)
-    green = "connected" in page.locator("#header-conn-dot").get_attribute("class").split()
+    expect(page.locator("#record-vision-text")).to_have_text(word)
+    green = "connected" in page.locator("#record-vision-dot").get_attribute("class").split()
     assert green == (word == "Ready")
 
 
@@ -444,8 +445,8 @@ def test_a_page_the_robot_serves_asks_for_no_vision_address(phone, stack):
     expect(note).to_contain_text("cloud-hosted page")
     assert jargon_hits(note.inner_text()) == []
     page.click('.tab-btn[data-tab="record"]')
-    expect(page.locator("#header-conn-text")).to_have_text("No cloud answers")
-    assert "actionable" not in page.locator("#header-conn-dot").get_attribute("class")
+    expect(page.locator("#record-vision-text")).to_have_text("No cloud answers")
+    assert "actionable" not in page.locator("#record-vision-dot").get_attribute("class")
 
 
 def test_the_robots_code_never_goes_to_the_vision_service(phone, stack):
@@ -586,5 +587,5 @@ def test_a_vision_service_that_never_answers_is_said(phone):
     p.page.add_init_script(SLOW % _json({p.origin + "/vis": None}))
     page = p.open()
     page.click('.tab-btn[data-tab="record"]')
-    expect(page.locator("#header-conn-text")).to_have_text("Checking…")
-    expect(page.locator("#header-conn-text")).to_have_text("Not reachable", timeout=12000)
+    expect(page.locator("#record-vision-text")).to_have_text("Checking…")
+    expect(page.locator("#record-vision-text")).to_have_text("Not reachable", timeout=12000)
