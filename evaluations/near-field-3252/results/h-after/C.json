@@ -1,0 +1,3344 @@
+{
+ "arm": "C",
+ "tag": "h-after",
+ "summary": {
+  "missions": 55,
+  "left_out": 0,
+  "inside_ticks": 0,
+  "inside_ids": 0,
+  "refusals_inside": 0,
+  "turn_refusals": {
+   "true": 109,
+   "open": 0,
+   "other": 0,
+   "inside": 0
+  },
+  "straight_refusals": {
+   "true": 96,
+   "open": 0,
+   "other": 0,
+   "inside": 0
+  },
+  "hazard_moves_refused": 205,
+  "marked_low": 104,
+  "false_hazards": 0,
+  "false_open_hazards": 0,
+  "low_contacts": 36,
+  "other_contacts": 0,
+  "coverage_median": 0.5642,
+  "outcomes": {
+   "exhausted": 44,
+   "out_of_budget": 11
+  }
+ },
+ "wall_s": 727,
+ "rows": [
+  {
+   "arm": "C",
+   "house": "complex_house_hazards",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.5,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.5129,
+   "ticks": 1092,
+   "capped": false,
+   "hazard_moves_refused": 6,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 9
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     11,
+     11
+    ],
+    [
+     26,
+     18
+    ],
+    [
+     36,
+     24
+    ],
+    [
+     51,
+     7
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 5,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3091,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 41,
+     "stale_grid": 7,
+     "slip": 15
+    }
+   },
+   "wall_s": 87.4
+  },
+  {
+   "arm": "C",
+   "house": "complex_house_hazards",
+   "x": 5.5,
+   "y": 40.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 198.5,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.1247,
+   "ticks": 244,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     3,
+     26
+    ],
+    [
+     7,
+     43
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 109,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 3,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 15.7
+  },
+  {
+   "arm": "C",
+   "house": "complex_house_hazards",
+   "x": 13.5,
+   "y": 7.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 984.3,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.4887,
+   "ticks": 970,
+   "capped": false,
+   "hazard_moves_refused": 16,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 12
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     9,
+     7
+    ],
+    [
+     13,
+     15
+    ],
+    [
+     19,
+     17
+    ],
+    [
+     26,
+     18
+    ],
+    [
+     36,
+     24
+    ],
+    [
+     52,
+     31
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 9,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 7,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1781,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 34,
+     "stale_grid": 3,
+     "slip": 28
+    }
+   },
+   "wall_s": 75.0
+  },
+  {
+   "arm": "C",
+   "house": "complex_house_hazards",
+   "x": 40.5,
+   "y": 40.5,
+   "heading": 270,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 987.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4887,
+   "ticks": 973,
+   "capped": false,
+   "hazard_moves_refused": 5,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 4
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     36,
+     24
+    ],
+    [
+     51,
+     7
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3194,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 39,
+     "reverse": 53,
+     "stale_grid": 4
+    }
+   },
+   "wall_s": 69.0
+  },
+  {
+   "arm": "C",
+   "house": "complex_house_hazards",
+   "x": 45.5,
+   "y": 8.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 1047.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4608,
+   "ticks": 1035,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     3,
+     26
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2063,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 63,
+     "stale_grid": 3,
+     "slip": 42
+    }
+   },
+   "wall_s": 85.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:0",
+   "x": 6.5,
+   "y": 3.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 703.3,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.5792,
+   "ticks": 606,
+   "capped": false,
+   "hazard_moves_refused": 6,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     10,
+     4
+    ],
+    [
+     10,
+     12
+    ],
+    [
+     16,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 6,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 677,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 21,
+     "slip": 12,
+     "stale_grid": 4
+    }
+   },
+   "wall_s": 52.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:0",
+   "x": 35.5,
+   "y": 20.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 564.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3747,
+   "ticks": 564,
+   "capped": false,
+   "hazard_moves_refused": 1,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     35,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 268,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 13,
+     "reverse": 14,
+     "slip": 13
+    }
+   },
+   "wall_s": 41.8
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:0",
+   "x": 36.5,
+   "y": 14.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 399.2,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.3619,
+   "ticks": 379,
+   "capped": false,
+   "hazard_moves_refused": 6,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     35,
+     10
+    ],
+    [
+     47,
+     19
+    ],
+    [
+     48,
+     17
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 6,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 870,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 5,
+     "reverse": 18,
+     "stale_grid": 4
+    }
+   },
+   "wall_s": 29.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:0",
+   "x": 53.5,
+   "y": 17.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 168.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.166,
+   "ticks": 212,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     47,
+     19
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 174,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 6,
+     "slip": 1
+    }
+   },
+   "wall_s": 11.8
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:0",
+   "x": 12.5,
+   "y": 22.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 493.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5193,
+   "ticks": 443,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 164,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 20,
+     "reverse": 23
+    }
+   },
+   "wall_s": 34.5
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:2",
+   "x": 34.5,
+   "y": 17.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.647,
+   "ticks": 1093,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1232,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 73,
+     "slip": 34,
+     "stale_grid": 4
+    }
+   },
+   "wall_s": 79.5
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:2",
+   "x": 4.5,
+   "y": 11.5,
+   "heading": 15,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 315.1,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.1639,
+   "ticks": 393,
+   "capped": false,
+   "hazard_moves_refused": 11,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     8,
+     14
+    ],
+    [
+     11,
+     15
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 11,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 244,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 9,
+     "slip": 1
+    }
+   },
+   "wall_s": 25.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:2",
+   "x": 24.5,
+   "y": 14.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1201.9,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.722,
+   "ticks": 1047,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     11,
+     15
+    ],
+    [
+     23,
+     31
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 998,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 45,
+     "slip": 25,
+     "stale_grid": 7
+    }
+   },
+   "wall_s": 86.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:2",
+   "x": 15.5,
+   "y": 13.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 492.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2488,
+   "ticks": 503,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1246,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 32,
+     "slip": 16
+    }
+   },
+   "wall_s": 34.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:2",
+   "x": 34.5,
+   "y": 5.5,
+   "heading": 345,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 675.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4433,
+   "ticks": 650,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1259,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 31,
+     "slip": 19,
+     "stale_grid": 2
+    }
+   },
+   "wall_s": 46.6
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:3",
+   "x": 38.5,
+   "y": 19.5,
+   "heading": 30,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 858.3,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.9753,
+   "ticks": 829,
+   "capped": false,
+   "hazard_moves_refused": 21,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     8,
+     23
+    ],
+    [
+     11,
+     6
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 18,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 497,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 7,
+     "reverse": 21,
+     "slip": 16
+    }
+   },
+   "wall_s": 61.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:3",
+   "x": 17.5,
+   "y": 36.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 437.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5242,
+   "ticks": 388,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     8,
+     23
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 813,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 19,
+     "slip": 8
+    }
+   },
+   "wall_s": 32.2
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:3",
+   "x": 22.5,
+   "y": 14.5,
+   "heading": 285,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 667.3,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.9557,
+   "ticks": 669,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     7,
+     17
+    ],
+    [
+     8,
+     23
+    ],
+    [
+     28,
+     31
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 813,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 23,
+     "slip": 5,
+     "stale_grid": 3
+    }
+   },
+   "wall_s": 54.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:3",
+   "x": 14.5,
+   "y": 28.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 561.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.7271,
+   "ticks": 569,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 559,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 5,
+     "stale_grid": 5,
+     "reverse": 20
+    }
+   },
+   "wall_s": 45.7
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:3",
+   "x": 19.5,
+   "y": 34.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 767.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.8187,
+   "ticks": 783,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     8,
+     23
+    ],
+    [
+     11,
+     6
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1232,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 10,
+     "reverse": 37,
+     "stale_grid": 3
+    }
+   },
+   "wall_s": 64.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:4",
+   "x": 20.5,
+   "y": 23.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 552.4,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.859,
+   "ticks": 577,
+   "capped": false,
+   "hazard_moves_refused": 5,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 12
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     14,
+     4
+    ],
+    [
+     15,
+     11
+    ],
+    [
+     23,
+     16
+    ],
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 2,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1776,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 23,
+     "slip": 9,
+     "stale_grid": 2
+    }
+   },
+   "wall_s": 42.6
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 13.5,
+   "heading": 150,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 554.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5943,
+   "ticks": 755,
+   "capped": false,
+   "hazard_moves_refused": 39,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 4
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     23,
+     16
+    ],
+    [
+     25,
+     27
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 39,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2050,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 14,
+     "slip": 49
+    }
+   },
+   "wall_s": 48.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 20.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 443.8,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.8067,
+   "ticks": 477,
+   "capped": false,
+   "hazard_moves_refused": 6,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 11
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     14,
+     4
+    ],
+    [
+     15,
+     11
+    ],
+    [
+     23,
+     16
+    ],
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 2,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 941,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 11,
+     "reverse": 18,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 34.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:4",
+   "x": 17.5,
+   "y": 20.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 342.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5642,
+   "ticks": 479,
+   "capped": false,
+   "hazard_moves_refused": 3,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 149,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 19,
+     "slip": 5,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 27.6
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 8.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 378.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4723,
+   "ticks": 358,
+   "capped": false,
+   "hazard_moves_refused": 2,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     14,
+     4
+    ],
+    [
+     15,
+     11
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 2,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 712,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 15,
+     "slip": 17
+    }
+   },
+   "wall_s": 27.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:5",
+   "x": 12.5,
+   "y": 20.5,
+   "heading": 120,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 291.8,
+   "low_contacts": 4,
+   "other_contacts": 0,
+   "coverage": 0.5,
+   "ticks": 353,
+   "capped": false,
+   "hazard_moves_refused": 5,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     5,
+     14
+    ],
+    [
+     7,
+     7
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 5,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1466,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 10,
+     "slip": 2
+    }
+   },
+   "wall_s": 24.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:5",
+   "x": 20.5,
+   "y": 12.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 399.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.6853,
+   "ticks": 426,
+   "capped": false,
+   "hazard_moves_refused": 1,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 7
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     16,
+     14
+    ],
+    [
+     30,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 470,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 6,
+     "reverse": 13,
+     "stale_grid": 2
+    }
+   },
+   "wall_s": 28.9
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:5",
+   "x": 15.5,
+   "y": 23.5,
+   "heading": 45,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 451.7,
+   "low_contacts": 3,
+   "other_contacts": 0,
+   "coverage": 0.7478,
+   "ticks": 492,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 8
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     5,
+     14
+    ],
+    [
+     7,
+     7
+    ],
+    [
+     7,
+     19
+    ],
+    [
+     8,
+     12
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 757,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 20,
+     "stale_grid": 1,
+     "slip": 9
+    }
+   },
+   "wall_s": 32.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:5",
+   "x": 27.5,
+   "y": 12.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 339.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5776,
+   "ticks": 427,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 4
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     16,
+     14
+    ],
+    [
+     30,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 764,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 12,
+     "slip": 2,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 29.5
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:5",
+   "x": 23.5,
+   "y": 8.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 424.1,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 1.0,
+   "ticks": 495,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 10
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     4,
+     19
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     16,
+     14
+    ],
+    [
+     30,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 635,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 11,
+     "reverse": 14,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 32.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:9",
+   "x": 49.5,
+   "y": 37.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 476.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1492,
+   "ticks": 520,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 158,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 8,
+     "slip": 23
+    }
+   },
+   "wall_s": 30.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:9",
+   "x": 59.5,
+   "y": 25.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 119.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0688,
+   "ticks": 229,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 2,
+     "stale_grid": 1,
+     "slip": 1
+    }
+   },
+   "wall_s": 11.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:9",
+   "x": 44.5,
+   "y": 20.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.378,
+   "ticks": 1077,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     27,
+     18
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1030,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 14,
+     "reverse": 47,
+     "slip": 15
+    }
+   },
+   "wall_s": 88.9
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:9",
+   "x": 23.5,
+   "y": 42.5,
+   "heading": 165,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1201.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5852,
+   "ticks": 1096,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     41,
+     53
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2141,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 7,
+     "reverse": 55,
+     "slip": 18
+    }
+   },
+   "wall_s": 88.0
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:9",
+   "x": 7.5,
+   "y": 32.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.6962,
+   "ticks": 1086,
+   "capped": false,
+   "hazard_moves_refused": 3,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     8,
+     54
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 937,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 50,
+     "slip": 8,
+     "stale_grid": 10
+    }
+   },
+   "wall_s": 85.6
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:10",
+   "x": 31.5,
+   "y": 16.5,
+   "heading": 105,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 872.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.8808,
+   "ticks": 764,
+   "capped": false,
+   "hazard_moves_refused": 1,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 7
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     13,
+     25
+    ],
+    [
+     15,
+     28
+    ],
+    [
+     20,
+     3
+    ],
+    [
+     27,
+     32
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 640,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 28,
+     "slip": 12,
+     "stale_grid": 11
+    }
+   },
+   "wall_s": 66.3
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:10",
+   "x": 24.5,
+   "y": 8.5,
+   "heading": 135,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 774.5,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.9089,
+   "ticks": 754,
+   "capped": false,
+   "hazard_moves_refused": 2,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 8
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     13,
+     25
+    ],
+    [
+     18,
+     36
+    ],
+    [
+     20,
+     3
+    ],
+    [
+     29,
+     8
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 2,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 714,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 27,
+     "stale_grid": 8,
+     "slip": 10
+    }
+   },
+   "wall_s": 58.8
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:10",
+   "x": 18.5,
+   "y": 18.5,
+   "heading": 255,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 896.9,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.9244,
+   "ticks": 855,
+   "capped": false,
+   "hazard_moves_refused": 2,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 9
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     13,
+     25
+    ],
+    [
+     20,
+     3
+    ],
+    [
+     27,
+     32
+    ],
+    [
+     29,
+     8
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 2,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 802,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 6,
+     "reverse": 37,
+     "slip": 23
+    }
+   },
+   "wall_s": 63.2
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:10",
+   "x": 9.5,
+   "y": 31.5,
+   "heading": 315,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 135.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1686,
+   "ticks": 214,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     13,
+     25
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 302,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 4,
+     "stale_grid": 1,
+     "reverse": 6
+    }
+   },
+   "wall_s": 12.8
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:10",
+   "x": 32.5,
+   "y": 25.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 661.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.9864,
+   "ticks": 579,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     20,
+     3
+    ],
+    [
+     29,
+     8
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 831,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 27,
+     "slip": 5,
+     "stale_grid": 8
+    }
+   },
+   "wall_s": 50.9
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:11",
+   "x": 40.5,
+   "y": 23.5,
+   "heading": 135,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.2,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.9564,
+   "ticks": 1115,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     24,
+     29
+    ],
+    [
+     27,
+     32
+    ],
+    [
+     35,
+     21
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 930,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 34,
+     "stale_grid": 14,
+     "slip": 12
+    }
+   },
+   "wall_s": 90.8
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:11",
+   "x": 12.5,
+   "y": 18.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 950.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5288,
+   "ticks": 930,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 863,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 37,
+     "slip": 18,
+     "stale_grid": 8
+    }
+   },
+   "wall_s": 73.7
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:11",
+   "x": 24.5,
+   "y": 21.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 805.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4475,
+   "ticks": 780,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1199,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 7,
+     "stale_grid": 5,
+     "reverse": 39
+    }
+   },
+   "wall_s": 56.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:11",
+   "x": 18.5,
+   "y": 21.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 1186.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.8513,
+   "ticks": 1115,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     34,
+     23
+    ],
+    [
+     35,
+     21
+    ],
+    [
+     36,
+     6
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 918,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 38,
+     "stale_grid": 13,
+     "slip": 14
+    }
+   },
+   "wall_s": 91.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:11",
+   "x": 20.5,
+   "y": 21.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1200.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.7918,
+   "ticks": 1054,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     34,
+     23
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1938,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 52,
+     "stale_grid": 12,
+     "slip": 15
+    }
+   },
+   "wall_s": 91.3
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:12",
+   "x": 27.5,
+   "y": 13.5,
+   "heading": 195,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 566.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1868,
+   "ticks": 590,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1329,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "slip": 30,
+     "reverse": 35
+    }
+   },
+   "wall_s": 44.3
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:12",
+   "x": 16.5,
+   "y": 17.5,
+   "heading": 345,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1201.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.7273,
+   "ticks": 1072,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1144,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 63,
+     "slip": 16,
+     "stale_grid": 3
+    }
+   },
+   "wall_s": 96.6
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:12",
+   "x": 30.5,
+   "y": 19.5,
+   "heading": 150,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1201.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.587,
+   "ticks": 1076,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     34,
+     19
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1468,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 63,
+     "slip": 33,
+     "stale_grid": 2
+    }
+   },
+   "wall_s": 90.5
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:12",
+   "x": 14.5,
+   "y": 32.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 414.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1452,
+   "ticks": 450,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 260,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 18,
+     "slip": 2,
+     "stale_grid": 3
+    }
+   },
+   "wall_s": 29.3
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:12",
+   "x": 43.5,
+   "y": 21.5,
+   "heading": 120,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "out_of_budget",
+   "sim_s": 1202.3,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.7943,
+   "ticks": 1050,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 4
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     3,
+     21
+    ],
+    [
+     34,
+     19
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1591,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 49,
+     "slip": 13,
+     "stale_grid": 9
+    }
+   },
+   "wall_s": 95.7
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:13",
+   "x": 21.5,
+   "y": 10.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 420.4,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5023,
+   "ticks": 471,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     22,
+     30
+    ],
+    [
+     27,
+     18
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 355,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 23,
+     "slip": 5,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 33.2
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:13",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 402.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4734,
+   "ticks": 453,
+   "capped": false,
+   "hazard_moves_refused": 38,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     21,
+     33
+    ],
+    [
+     22,
+     30
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 30,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 8,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 402,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 19,
+     "slip": 7,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 28.2
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:13",
+   "x": 21.5,
+   "y": 19.5,
+   "heading": 285,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 307.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4249,
+   "ticks": 337,
+   "capped": false,
+   "hazard_moves_refused": 8,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 5
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     27,
+     18
+    ],
+    [
+     33,
+     16
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 257,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 12,
+     "slip": 6,
+     "stale_grid": 1
+    }
+   },
+   "wall_s": 24.1
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:13",
+   "x": 4.5,
+   "y": 29.5,
+   "heading": 270,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 612.6,
+   "low_contacts": 2,
+   "other_contacts": 0,
+   "coverage": 0.9879,
+   "ticks": 529,
+   "capped": false,
+   "hazard_moves_refused": 3,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 14
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     4,
+     4
+    ],
+    [
+     7,
+     19
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     13,
+     8
+    ],
+    [
+     21,
+     33
+    ],
+    [
+     22,
+     30
+    ],
+    [
+     27,
+     18
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 563,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "stale_grid": 1,
+     "reverse": 20,
+     "slip": 8
+    }
+   },
+   "wall_s": 48.4
+  },
+  {
+   "arm": "C",
+   "house": "procthor:val:13",
+   "x": 34.5,
+   "y": 20.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": null,
+   "outcome": "exhausted",
+   "sim_s": 265.6,
+   "low_contacts": 3,
+   "other_contacts": 0,
+   "coverage": 0.2853,
+   "ticks": 347,
+   "capped": false,
+   "hazard_moves_refused": 15,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     33,
+     16
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 11,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 62,
+   "band_hold": {
+    "passed": 0,
+    "voids": {
+     "reverse": 11,
+     "slip": 14
+    }
+   },
+   "wall_s": 19.4
+  }
+ ]
+}

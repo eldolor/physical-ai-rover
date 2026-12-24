@@ -309,6 +309,7 @@ class MockRobot(RobotInterface):
         body_params: Optional[BodyParams] = None,
         slip_low: Optional[bool] = None,
         low_steps=None,
+        wheel_spin: Optional[bool] = None,
     ):
         self.world = world
         # 3.263: tracks slipping against a low thing (`SIM_SLIP_LOW=1`, or
@@ -322,6 +323,14 @@ class MockRobot(RobotInterface):
         self.slip_m = 0.0
         self.slip_s = 0.0
         self.slip_fwd_m = 0.0          # signed: forward slip less reverse slip
+        # 3.252.H: the wheels turn and the body does not move, anywhere
+        # (`SIM_WHEEL_SPIN=1`, or `wheel_spin`): every translation counts its
+        # commanded travel on the encoders and moves the body none of it (a
+        # chassis lifted off the floor, or tracks spinning on a rug). Turns
+        # are untouched. Off: every house as it was. Counted in `slip_m`.
+        if wheel_spin is None:
+            wheel_spin = os.environ.get("SIM_WHEEL_SPIN", "") == "1"
+        self.wheel_spin = bool(wheel_spin)
         # 3.230.B: the low step (HOLD_BELOW_M_S). `low_steps` is a threshold
         # in m/s for every low cell, or {cell: threshold} for those cells
         # alone (a cell must also be low to be a step); None reads
@@ -649,7 +658,8 @@ class MockRobot(RobotInterface):
             move_cells = want_cells
             if sets is not None and sets["cap"] is not None and abs(want_cells) > sets["cap"]:
                 move_cells = math.copysign(sets["cap"], want_cells)
-            got_cells = self.world.translate(move_cells, solid=trans_solid)
+            got_cells = (0.0 if self.wheel_spin
+                         else self.world.translate(move_cells, solid=trans_solid))
             short = abs(got_cells) < abs(want_cells) - 1e-12
             if short:
                 blocked = True
@@ -664,7 +674,12 @@ class MockRobot(RobotInterface):
             # count what was commanded, the body stays. Not by a step
             # (3.230.B): a step holds the wheels, and the encoders stop.
             counted_m = got_m
-            if (self.slip_low and short and not held_by_step
+            if self.wheel_spin and want_cells:
+                counted_m = want_cells * DEFAULT_CELL_M      # 3.252.H: all of it, nowhere
+                self.slip_m += abs(counted_m - got_m)
+                self.slip_fwd_m += counted_m - got_m
+                self.slip_s += dt_i
+            elif (self.slip_low and short and not held_by_step
                     and self._held_by_low(want_cells)):
                 counted_m = want_cells * DEFAULT_CELL_M
                 self.slip_m += abs(counted_m - got_m)
