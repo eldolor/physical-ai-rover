@@ -18,8 +18,9 @@ management handoff"), at 200K context tokens. Read this file, then
 | body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 at `300bc13fe`: criteria 1-7 met, criterion 8 (`ready`) not yet. Then its Lambda deploy (second opinion; asks you if it may add AWS cost), M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
+| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F (docs only), then 0 (M8) |
 
-At 0: ros-alignment, data-retention. Paused by the user: physics-sim, remote-link.
+At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
 ## In flight
 
@@ -28,7 +29,8 @@ At 0: ros-alignment, data-retention. Paused by the user: physics-sim, remote-lin
   clean `dev`, in a cloud container. twin-ux has it. Pass its dev sha to
   body-agnostic.
 * When 3.252.D's claim is released, tell Desktop that 3.252.M may start.
-* The next cloud message is M8.
+* M8 holds everyone's docs pushes to `dev` until 3.417 lands or 20:30 UTC.
+* The next cloud message is M9.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
