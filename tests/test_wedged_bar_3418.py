@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """
-tests/test_wedged_bar_3418.py -- `wedged()`'s forward bar is its own
+tests/test_wedged_bar_3418.py -- `wedged()` past the stop distance
 (`docs/plans/ros-alignment/3.418-wedged-bar.md`). It read `min_distance_cm`
 until 3.370 moved that from 20 to 5 cm, and the trip home's escape went quiet.
 """
@@ -38,19 +38,23 @@ def test_the_live_let_go_readings_are_wedged_at_the_shipped_bar(no_room, cm, sou
 
 
 @pytest.mark.parametrize("bar", [3.0, 5.0, 20.0, 50.0])
-def test_the_stop_distance_no_longer_moves_it(no_room, bar):
+def test_no_stop_distance_takes_the_20_cm_away(no_room, bar):
     assert docking.wedged(_Safety((19.0, "depth_grid"), bar)) is True
-    assert docking.wedged(_Safety((21.0, "depth_grid"), bar)) is False
+    assert docking.wedged(_Safety((21.0, "depth_grid"), bar)) is (bar > 21.0)
+
+
+@pytest.mark.parametrize("room, near, further", [(-2.0, True, True), (1.9, True, True), (2.1, True, False),
+                                                 (9.9, True, False), (10.1, False, False), (None, False, False)])
+def test_past_the_stop_distance_only_a_body_that_cannot_turn(monkeypatch, room, near, further):
+    # The full 10 cm margin at 20 cm ahead escaped from 142 of 2,920 poses it could spin at.
+    monkeypatch.setattr(docking, "turn_room_cm", lambda safety: room)
+    assert docking.wedged(_Safety((4.0, "depth_grid"))) is near
+    assert docking.wedged(_Safety((12.0, "depth_grid"))) is further
 
 
 @pytest.mark.parametrize("forward", [(0.0, "ahead_not_observed"), (0.0, "path_not_observed"), (None, "no_scan")])
 def test_an_unobserved_way_ahead_is_still_not_wedged(no_room, forward):
     assert docking.wedged(_Safety(forward)) is False
-
-
-def test_room_to_turn_is_still_not_wedged(monkeypatch):
-    monkeypatch.setattr(docking, "turn_room_cm", lambda safety: docking.TURN_MARGIN_CM + 0.1)
-    assert docking.wedged(_Safety((6.0, "depth_grid"))) is False
 
 
 def test_the_bar_is_what_the_server_asks_of_a_usual_forward():

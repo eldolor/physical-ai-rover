@@ -6,8 +6,11 @@ tests/wedged_bar_sweep.py -- 3.418's in-process pairs
 
     python tests/wedged_bar_sweep.py nooks|chain|open|home <out.json> [workers]
 
-Two arms on the same seeds, apart in one number: the forward bar of
-`brain/dock.py`'s `wedged()`, 5 cm (dev since 3.370) or the shipped value.
+Two arms on the same seeds: `brain/dock.py`'s `wedged()` as shipped, and as
+on dev since 3.370 (`WEDGED_AHEAD_CM` at the 5 cm safety bar, which leaves
+3.418's second case nothing to add). `SEEDS` = `second` since amendment 3; the
+rows in `evaluations/wedged-bar-3418/first/` are the first proposal's, seeds
+`""`, nooks 0-39, a 20 cm bar with the full turn margin.
 
 * `nooks` (criterion 1): 3.228.B's 40 nooks (`tight_home_sweep`), the robot
   creeping in through the server's vet to a seeded forward reading, 3 depths.
@@ -17,7 +20,7 @@ Two arms on the same seeds, apart in one number: the forward bar of
   escape run first, before nav2's turn, as `ReturnTrip.step()` does live.
 * `open` (criteria 3 and 4): seeded poses the body fits at. A false escape
   is `wedged()` where the true footprint can spin. Then whole trips from
-  `scaled_house`'s false escapes, the robot having driven up to the pose.
+  the new false escapes, the robot having driven up to the pose.
 * `home` (criterion 8): `dock_sweep`'s missions in the three houses, each cut
   by a seeded time limit, so the trip home starts wherever the mission was.
 """
@@ -31,8 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+SEEDS = "second"
 DEV_BAR_CM = 5.0
 SERVER_BAR_CM = 5.0                     # config/robot.yaml's safety.min_distance_cm
+SHORT_RUNWAY_M = 0.25                   # the live let-go rooms astern were 16-19 cm
 DEPTHS_CM = ((4.0, 8.0), (8.0, 13.0), (13.0, 19.0))
 HOUSES = ("scaled_house", "home_first_floor", "complex_house")
 POSES = 1000
@@ -135,9 +140,9 @@ def nook_trip(args):
     from robot.safety import SafetyViolation
     from sim.maps import build_world
     from tests.tight_home_sweep import HOUSE
-    arm, seed, depth, (c, d) = args
+    arm, seed, depth, runway, (c, d) = args
     _set_arm(arm)
-    rng = random.Random(f"3418-nook-{seed}-{depth}")
+    rng = random.Random(f"3418-{SEEDS}-nook-{seed}-{depth}")
     want, side, turn = rng.uniform(*DEPTHS_CM[depth]), rng.uniform(-0.3, 0.3) / 30.0, math.radians(rng.uniform(-0.3, 0.3))
     grid = build_world(HOUSE)
     p = (-d[1], d[0])
@@ -148,6 +153,10 @@ def nook_trip(args):
         grid.x = c[0] - 2 * d[0] + 0.5 + side * p[0]
         grid.y = c[1] - 2 * d[1] + 0.5 + side * p[1]
         grid.theta = math.atan2(d[1], d[0]) + turn
+        if runway == "short":
+            # Its last SHORT_RUNWAY_M only: the box's face is 1 cell past the nook's middle, less half a cell.
+            on = 0.5 - (server.body.footprint.length_m / 2 + want / 100 + SHORT_RUNWAY_M) / 0.30
+            grid.x, grid.y = (c[0] + 0.5 + on * d[0] + side * p[0], c[1] + 0.5 + on * d[1] + side * p[1])
         server._retrace_sample()
         for speed, duration, most in ((50, 1.0, 4), (5, 0.2, 60)):
             for _ in range(most):
@@ -159,7 +168,7 @@ def nook_trip(args):
                 except SafetyViolation:
                     break
     row = home_trip(grid, arrive)
-    return {"arm": arm, "seed": seed, "depth": depth, "want_cm": round(want, 2),
+    return {"arm": arm, "seed": seed, "depth": depth, "runway": runway, "want_cm": round(want, 2),
             "in_nook": math.hypot(row["x"] - c[0] - 0.5, row["y"] - c[1] - 0.5) < 0.75, **row}
 
 
@@ -193,7 +202,7 @@ def chain_trip(args):
     from tests.footprint_sweep import truth
     arm, start, i = args
     _set_arm(arm)
-    rng = random.Random(f"3418-{start['trip']}-{i}")
+    rng = random.Random(f"3418-{SEEDS}-{start['trip']}-{i}")
     x, y, deg = start["pose"]
     if i:
         x, y, deg = x + rng.uniform(-0.01, 0.01), y + rng.uniform(-0.015, 0.015), deg + rng.uniform(-1.0, 1.0)
@@ -248,7 +257,7 @@ def open_poses(house):
     from tests.tight_home_sweep import can_spin, rover_mock_class
     grid = build_world(house)
     robot = rover_mock_class()(grid, render=False)
-    rng, rows = random.Random(f"3418-open-{house}"), []
+    rng, rows = random.Random(f"3418-{SEEDS}-open-{house}"), []
     h, w = len(grid.layout), max(map(len, grid.layout))
     while len(rows) < POSES:
         grid.x, grid.y, grid.theta = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(-math.pi, math.pi)
@@ -305,7 +314,7 @@ def home_mission(args):
     from tests import dock_sweep
     arm, case = args
     _set_arm(arm)
-    limit = random.Random(f"3418-home-{case}").uniform(*HOME_LIMIT_S)
+    limit = random.Random(f"3418-{SEEDS}-home-{case}").uniform(*HOME_LIMIT_S)
     seen, begin, was = [], docking.ReturnTrip._begin_escape, dock_sweep.LIMIT_S
 
     def counted(self, why):
@@ -335,7 +344,12 @@ def pairs(rows, key, good):
     assert dev.keys() == fix.keys()
     gain = sum(good(fix[k]) and not good(dev[k]) for k in dev)
     loss = sum(good(dev[k]) and not good(fix[k]) for k in dev)
-    return {"pairs": len(dev), "dev": sum(map(good, dev.values())), "fix": sum(map(good, fix.values())),
+    net = {}                            # a cluster (one nook, one pose) counts once: its key's first part
+    for k in dev:
+        net[k[0]] = net.get(k[0], 0) + good(fix[k]) - good(dev[k])
+    up, down = sum(n > 0 for n in net.values()), sum(n < 0 for n in net.values())
+    return {"clusters": {"n": len(net), "up": up, "down": down, "p": round(mcnemar(up, down), 6)},
+            "pairs": len(dev), "dev": sum(map(good, dev.values())), "fix": sum(map(good, fix.values())),
             "gain": gain, "loss": loss, "p": round(mcnemar(gain, loss), 6),
             "escaped": {"dev": sum((r["escapes"] or 0) > 0 for r in dev.values()),
                         "fix": sum((r["escapes"] or 0) > 0 for r in fix.values())},
@@ -362,18 +376,22 @@ def _quiet():
 
 def main(what, dest, workers=1):
     from multiprocessing import Pool
+    import brain.dock as docking
     from tests.tight_home_sweep import nooks
     _quiet()
     arms = ("dev", "fix")
     with Pool(workers, initializer=_quiet) as pool:
         if what == "nooks":
-            rows = pool.map(nook_trip, [(a, i, k, n) for a in arms for i, n in enumerate(nooks(40))
-                                        for k in range(len(DEPTHS_CM))], chunksize=1)
+            rows = pool.map(nook_trip, [(a, i, k, way, n) for a in arms for i, n in enumerate(nooks(80)) if i >= 40
+                                        for k in range(len(DEPTHS_CM)) for way in ("long", "short")], chunksize=1)
             good = [r for r in rows if r["in_nook"]]
-            v = {"all": pairs(good, lambda r: (r["seed"], r["depth"]), _docked),
-                 "never_entered": (len(rows) - len(good)) // 2}
-            for k in range(len(DEPTHS_CM)):
-                v[f"depth {DEPTHS_CM[k]}"] = pairs([r for r in good if r["depth"] == k], lambda r: r["seed"], _docked)
+            v = {"never_entered": (len(rows) - len(good)) // 2}
+            for way in ("long", "short"):
+                mine = [r for r in good if r["runway"] == way]
+                v[way] = pairs(mine, lambda r: (r["seed"], r["depth"]), _docked)
+                for k in range(len(DEPTHS_CM)):
+                    v[f"{way}, {DEPTHS_CM[k]}"] = pairs([r for r in mine if r["depth"] == k],
+                                                        lambda r: (r["seed"], k), _docked)
         elif what == "chain":
             rows = pool.map(chain_trip, [(a, s, i) for a in arms for s in live_starts()
                                          for i in range(OFFSETS + 1)], chunksize=1)
@@ -398,18 +416,20 @@ def main(what, dest, workers=1):
             for name in HOUSES + ("pooled",):
                 spin = [r for r in poses if r["can_spin"] and name in (r["house"], "pooled")]
                 v[name] = {"can_spin": len(spin), **{f"false_{a}": sum(r[a] for r in spin) for a in arms},
+                           "new_false": sum(r["fix"] and not r["dev"] for r in spin),
+                           "cannot_spin": sum(not r["can_spin"] for r in poses if name in (r["house"], "pooled")),
                            "near": sum((r["turn_room_cm"] or 0.0) < 10.0 for r in spin)}
-            false = [r for r in poses if r["house"] == "scaled_house" and r["can_spin"] and r["fix"]
+            false = [r for r in poses if r["can_spin"] and r["fix"]
                      and not r["dev"]][:OPEN_TRIPS]
             rows = pool.map(open_trip, [(a, i, p) for a in arms for i, p in enumerate(false)], chunksize=1)
-            v["trips"] = pairs(rows, lambda r: r["pose"], _docked)
+            v["trips"] = pairs(rows, lambda r: (r["pose"],), _docked)
             both = [(a, b) for a, b in zip(rows[:len(false)], rows[len(false):]) if _docked(a) and _docked(b)]
             v["trips"].update(both_docked=len(both),
                               extra_s_median=med([_live_s(b) - _live_s(a) for a, b in both]),
                               extra_m_median=med([b["metres"] - a["metres"] for a, b in both]),
                               extra_s_max=max([_live_s(b) - _live_s(a) for a, b in both], default=None))
             rows = poses + rows
-    Path(dest).write_text(json.dumps({"bar_cm": SHIPPED_BAR_CM, "verdict": v}, indent=1)[:-2]
+    Path(dest).write_text(json.dumps({"bar_cm": SHIPPED_BAR_CM, "cannot_turn_cm": docking.CANNOT_TURN_CM, "seeds": SEEDS, "verdict": v}, indent=1)[:-2]
                           + ',\n "rows": [\n' + ",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
     print(json.dumps(v, indent=1))
 

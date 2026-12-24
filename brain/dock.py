@@ -97,13 +97,16 @@ MAX_HOLDS = 20              # polls a move waits for the mission's own cancelled
 # `Collision Ahead`). At creep speed because a track is short: a nook entered
 # to the 20 cm bar leaves ~10 cm of it, which a REVERSE at CREEP_SPEED (20,
 # 0.12 m/s: a 20 cm bar) can never use (3.229.B: refused at 0.7 cm `retrace`).
-# Wedged: forward under WEDGED_AHEAD_CM AND no room to turn -- a scan return
-# within the chassis' corner radius plus TURN_MARGIN_CM of its centre. The
-# forward bar is its own (3.418): it was `min_distance_cm`, and 3.370's 20 -> 5
-# cm took it along, so robots boxed in with 6-9 cm ahead went to nav2. 20 is
-# what 3.228.B measured, and what a FORWARD at the usual speed needs (the
-# server's `required_clearance_cm`, 19.5; `tests/test_wedged_bar_3418.py`
-# holds the two within 1 cm). The
+# Wedged: no room to turn -- a scan return within the chassis' corner radius
+# plus TURN_MARGIN_CM of its centre -- AND forward under the safety bar; or
+# (3.418) forward under WEDGED_AHEAD_CM and the turn room under CANNOT_TURN_CM.
+# The bar alone was enough at 20 cm (3.228.B). 3.370 made it 5 and robots
+# boxed in with 6-9 cm ahead went to nav2, which could not turn them. 20 is
+# what a FORWARD at the usual speed needs (the server's
+# `required_clearance_cm`, 19.5; `tests/test_wedged_bar_3418.py` holds the two
+# within 1 cm). At 20 cm the full turn margin escapes twice as often as it
+# needs to (3.418's first results), so there the corners must really not
+# clear: the pivot guard's 1.3 cm (3.19) and the scan's noise. The
 # escape then backs out while there is no room to turn.
 # 0 turns the escape off (and its reserve). ESCAPE_RESERVE_S: what the time
 # reserve adds for it when the robot is wedged at the decision.
@@ -111,6 +114,7 @@ ESCAPE_BACKS = 3
 ESCAPE_BACK_S = 3.3          # NUDGE_S's ~10 cm at NUDGE_SPEED
 ESCAPE_SHORT_M = 0.05       # 3.410: an escape REVERSE cut by time under half its ~0.10 m
 WEDGED_AHEAD_CM = 20.0
+CANNOT_TURN_CM = 2.0
 TURN_MARGIN_CM = 10.0       # 5 before the 8-seed smoke run (section B's amendment 1)
 UNMOVED_M = 0.15            # an abort with the robot moved less is the start's problem
 ESCAPE_RESERVE_S = 15.0
@@ -255,17 +259,23 @@ def no_turn_room(safety) -> bool:
 
 
 def wedged(safety) -> bool:
-    """3.228.B: forward under WEDGED_AHEAD_CM AND no room to turn on the
-    spot (`no_turn_room`): a start nav2 may not plan or turn from. Both,
-    so a wall beside the body or a narrow corridor alone is not wedged
-    (review). False when either reading is unknown."""
+    """3.228.B: boxed in, a start nav2 may not plan or turn from. Forward
+    under the safety bar AND no room to turn on the spot (`no_turn_room`);
+    or (3.418) forward under WEDGED_AHEAD_CM, where a usual FORWARD is
+    refused, and under CANNOT_TURN_CM of turn room. Always both, so a wall
+    beside the body or a narrow corridor alone is not wedged (review).
+    False when either reading is unknown."""
     try:
         f, source = safety.forward_clearance()
+        bar = safety.min_distance_cm
     except Exception:  # noqa: BLE001 -- unknown: not wedged on a guess
         return False
     if source in ("ahead_not_observed", "path_not_observed"):
         return False    # bug pass: a blind reading is not a measured wall ahead
-    return f is not None and f < WEDGED_AHEAD_CM and no_turn_room(safety)
+    if f is None or f >= max(bar, WEDGED_AHEAD_CM):
+        return False
+    room = turn_room_cm(safety)
+    return room is not None and room < (TURN_MARGIN_CM if f < bar else CANNOT_TURN_CM)
 
 
 def _asked(is_wedged) -> bool:

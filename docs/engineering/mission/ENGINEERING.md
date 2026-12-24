@@ -793,13 +793,13 @@ refusal because the just-cancelled goal still holds the robot is a wait
 (`MAX_HOLDS` polls), not a person's preemption. Every move goes through the agent's `SafetyController`; a person's Stop, a preemption
 or Reserve still propagates from the cancel and from each verb.
 
-**A tight-spot start (3.228.B, F4).** `wedged(safety)` is true when the
-forward clearance is under `WEDGED_AHEAD_CM` (20 cm) and there is no room to
-turn on the spot. The bar is `brain/dock.py`'s own since 3.418. Before, it was
-`min_distance_cm`, and 3.370's 20 -> 5 cm took it along: robots boxed in with
-6-9 cm ahead no longer escaped. A test holds it within 1 cm of what the robot
-server asks of a FORWARD at speed 50 (19.5 cm), so a change to either is
-measured again. No room to turn is
+**A tight-spot start (3.228.B, F4).** `wedged(safety)` is true in two cases:
+forward under the safety bar with no room to turn on the spot, or (3.418)
+forward under `WEDGED_AHEAD_CM` (20 cm) with the turn room under
+`CANNOT_TURN_CM` (2 cm), a body whose corners do not clear. The bar alone was
+enough while it was 20 cm; at 5 (3.370) robots boxed in with 6-9 cm ahead no
+longer escaped. A test holds `WEDGED_AHEAD_CM` within 1 cm of what the robot
+server asks of a FORWARD at speed 50 (19.5 cm). No room to turn is
 `turn_room_cm()` (the nearest scan return, the self box's own left out, less
 the chassis' corner radius, 17.1 cm) under `TURN_MARGIN_CM` (10 cm; room for
 a turn and a drive out to the side). Unknown readings are not wedged. The
@@ -1742,7 +1742,7 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_arrival_reconfirm.py` (26) | 3.53: once the cloud is back, exactly one paid call on all 12 clear starts for a cloud that sees the target and one that does not; the outcome unchanged; no robot method called; free and bounded probing (`expired`); two paid attempts, half a window apart, then `failed`, and a server-side outage that clears in the window `confirmed`; a cancel never pays, also when it lands between the probe and the call; a cap refusal counts no paid call; a hung call is never doubled (a second attempt only once it has ended, 3.76 G1); only an unconfirmed arrival records anything; the metrics row re-sent, not added; through `brain_server`, a new mission drops it, a refused start and a Stop after the ending (also one in the loop's last sleep) do not; the brain's own loop asks |
 | `tests/test_review_376g.py` (14) | 3.76 G1, G4: a late answer that outlived its guard is used once it lands (not paid twice, not held to the retry), also on the last attempt, in the window's last interval, and when it lands at the guard itself; its error landing during a probe is not counted twice, and the attempt then due is sent at once; a last call ending in an error ends the check with that error; a call ending after a cancel ships its cost; a call out all window with the cloud never up is `expired`; a confirmation still out delays the ask without ending the window or blocking a probe; a window that ends with nothing out is not "still in flight"; the cloud watch's `age_s` survives a wall-clock step |
 | `tests/test_robot_contract.py` | `_HaltGate` passes the body conformance suite as a backend |
-| `tests/test_wedged_bar_3418.py` (13), `tests/wedged_bar_sweep.py` | 3.418: the live let-go readings (4.5-8.7 cm ahead, no turn room) are wedged at the shipped 5 cm stop distance, which no longer moves the bar; an unobserved way ahead and room to turn still are not; the bar stays within 1 cm of the server's for a usual FORWARD. The sweep: nooks, the ROS chain, open poses and ordinary missions, both bars |
+| `tests/test_wedged_bar_3418.py` (18), `tests/wedged_bar_sweep.py` | 3.418: the live let-go readings (4.5-8.7 cm ahead, no turn room) are wedged at the shipped 5 cm stop distance; past it only a body with under 2 cm of turn room is; an unobserved way ahead never is; `WEDGED_AHEAD_CM` stays within 1 cm of the server's for a usual FORWARD. The sweep: nooks, the ROS chain, open poses and ordinary missions, both bars |
 | `tests/test_tight_home_3228.py` (16) | 3.228.B: an in-process body still refuses `astern_occluded`, a body the server re-vets gets that REVERSE, and only that (a short `retrace` and a forward refusal stay); only a plain True defers; the gate and `RemoteRobot` pass the answer; `wedged()` reads the bar and the turn room; a wedged start backs out at creep speed before the goal (`ESCAPE_BACKS` at most), an open one goes straight to it, an unmoved abort while wedged backs out, a refused escape REVERSE ends the escape, off means no check; the reserve counts the escape only when wedged and within `ESCAPE_RESERVE_S`; one sweep nook (`tests/tight_home_sweep.py`) fails before (`nav2_aborted`, the planner) and docks after, with no contact |
 | `tests/test_brain_self_box_3229.py` (8) | 3.229: built through `MissionRunner` on the sim with the Rover's mast in every scan and its box reported, the brain's forward and reverse clearances equal the server's (274.5 cm `depth_grid`, 0.0 `astern_occluded`); explore's escape sends its FORWARD and its REVERSE is refused only as `astern_occluded`; the return's back-off likewise, and its nudge is sent; a body with no box is unchanged; the gate returns (or raises) the body's own answer, ungated, and an unreadable box is no box |
 | `tests/test_review_376c.py` (13) | 3.76 batch C: Stop ends explore's own nav2 goal (not a person's), also one accepted as Stop lands on another thread; no goal after the end; a person at the D-pad ends explore; explore waits on `ros` just after its goal; "took over" parsed; one start at a time while building, and a Stop during the build means no start; unreachable or 401 robot named at start |
