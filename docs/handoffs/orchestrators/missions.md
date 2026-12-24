@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: local_8b02bb11-17f4-4035-9a37-164e8ac73f90 (desktop; took over from local_0c4baabf, 2026-12-23 12:45 UTC)
+session: local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50 (desktop; took over from local_8b02bb11, 2026-12-24 13:52 UTC)
 handoff: HANDOFF-2026-12-24-missions-orchestrator.md
 slots: 1 (the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: nothing; next 3.373.M (Jetson), for the successor
+running: 3.373.M (Jetson), local_738796d8-eea4-4ef9-bdc9-79e2a51f4d33, started 2026-12-24
 paused: no
-updated: 2026-12-24 11:45
+updated: 2026-12-24 14:00
 ---
 
 # missions
