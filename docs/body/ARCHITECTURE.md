@@ -183,7 +183,8 @@ serial line or the board's web route, like every other command to the
 board. A light moves nothing, so any driver may set one and none claims
 authority by it. A stop still comes first: on the web route a stop
 submitted after a light reaches the board before it. The robot server
-switches both off as it stops, after the wheels' stop.
+switches both off as it starts and as it stops, after the wheels' stop: a
+server that crashed with them lit never starts reporting them off.
 
 The speakers are a USB audio device on the Jetson, not on the board, so
 they are the robot server's (`robot/audio.py`), not the body contract's.
@@ -243,7 +244,7 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
 | Camera unavailable (a stale phone, no driver on the car) | Raises, and the robot server turns that into "service unavailable" with the real message | A missing frame is never a stale picture passed off as new |
 | A teleop phone stops sending | The frame read fails immediately after a staleness window. It never blocks | A stalled phone ends the mission at its first read |
 | Sensor absent | The honest "unusable" answer | No consumer ever reads an absent sensor as clear, as blocked, or as zero motion |
-| Motor board reboots mid-run | The odometer jump is absorbed and the board is set up again, the lights included (its boot switches them off) | Odometry never decreases and never jumps |
+| Motor board reboots mid-run | The odometer jump is absorbed and the board is set up again, the lights included when the reboot is seen (its boot switches them off; on stock firmware a reboot at rest near the odometers' origin can go unseen) | Odometry never decreases and never jumps |
 | No speakers, or no player program | `no_audio` for every sound; nothing raises | The robot server starts and reads healthy without speakers (3.252.D, DS1) |
 | Someone calls stop during a verb | The shared verb loop ends at its next period | A stop ends any verb within one control period, and is never overwritten. Met (handoff 2c, 2026-10-03): the loop re-checks after each wheel command and zeroes the wheels if a stop landed in between |
 | Robot server unreachable | The remote body raises a transport error distinct from a refusal | "Nobody heard it" is never mistaken for "it was refused" |

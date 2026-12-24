@@ -35,6 +35,10 @@ SOUNDS = {"test_tone": "test_tone.wav"}
 DEFAULT_PLAYER = "aplay"
 # How long close() waits for a sound it terminated, before a kill.
 CLOSE_WAIT_S = 0.5
+# A player still running this long is hung (a wedged device): killed, so
+# one hung player never answers every later sound `busy`. The bundled
+# sounds are under a second.
+PLAY_MAX_S = 10.0
 
 
 class Audio:
@@ -74,13 +78,21 @@ class Audio:
         """The last sound's end, if it has ended. Under `_lock`."""
         if self._proc is None:
             return
-        code = self._proc.poll()
+        code, hung = self._proc.poll(), False
+        if code is None and time.monotonic() - self._started_at > PLAY_MAX_S:
+            try:
+                self._proc.kill()
+                code = self._proc.wait(timeout=CLOSE_WAIT_S)
+            except (OSError, subprocess.TimeoutExpired):
+                return
+            hung = True
         if code is None:
             return
         self.last_exit = code
         if code != 0:
             self.failed += 1
-            self.last_error = f"{self.player_name} exited {code}"
+            self.last_error = (f"{self.player_name} hung over {PLAY_MAX_S:.0f} s: killed"
+                               if hung else f"{self.player_name} exited {code}")
         self._proc = self._playing = self._started_at = None
 
     def play(self, name: str) -> dict:

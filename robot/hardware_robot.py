@@ -329,7 +329,8 @@ class HardwareRobot(RobotInterface):
         self.gimbal_commands = 0
         self._module_sent_at = 0.0
         # 3.252.D: the front lights (T:132; IO4 base, IO5 head) as last
-        # asked, and whether that send went out. The firmware switches both
+        # asked, and whether `_send` took it: written to the serial line, or
+        # QUEUED on the web route (not proof the board obeyed). The firmware switches both
         # off at boot, so `_set_up()` sends them again after a reboot.
         self._lights_lock = threading.Lock()
         self._lights = (0, 0)
@@ -407,8 +408,10 @@ class HardwareRobot(RobotInterface):
             self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
             self._point_open_loop()
         with self._lights_lock:
-            if self._lights != (0, 0):
-                # 3.252.D: the boot switched them off; the host still wants them.
+            if self._lights != (0, 0) or self._lights_ok is None:
+                # 3.252.D: after a reboot, the boot switched them off and the
+                # host still wants them. At start, off (Thermos): a server
+                # that crashed with them lit must not report them off.
                 self._lights_ok = self._send(self._lights_cmd(*self._lights))
 
     # ---------- the front lights (3.252.D) ----------

@@ -55,7 +55,16 @@ def _car(route, delay_s=0.0, firmware=None):
     robot = HardwareRobot(board.path, sensors=body,
                           command_url=face.url if face is not None else None)
     assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
+    if face is not None:
+        assert robot._http.flush(1.0)
     return robot, board, face
+
+
+def _after_start(cmds):
+    """The commands after the start-up's off (Thermos 4), which is pinned
+    on its own."""
+    assert cmds[:1] == [{"T": 132, "IO4": 0, "IO5": 0}], cmds
+    return cmds[1:]
 
 
 def _close(robot, board, face):
@@ -91,12 +100,13 @@ def test_dl1_in_process_the_board_gets_exactly_t132(route):
     try:
         out = robot.set_lights(255, 0)
         assert out == {"ok": True, "base": 255, "head": 0}
-        assert _wait(lambda: _lights_on_board(board, face)), "no T:132 reached the board"
-        assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+        assert _wait(lambda: len(_lights_on_board(board, face)) >= 2), "no T:132 reached the board"
+        assert _wait(lambda: len(_lights_on_board(board, face)) >= 2)
+        assert _after_start(_lights_on_board(board, face)) == [{"T": 132, "IO4": 255, "IO5": 0}]
         assert board.lights == [255, 0]
         if face is not None:
             # The web route carries it; the serial line carries nothing.
-            assert board.light_commands == [{"T": 132, "IO4": 255, "IO5": 0}]
+            assert _after_start(board.light_commands) == [{"T": 132, "IO4": 255, "IO5": 0}]
         status = robot.lights_status()
         assert (status["base"], status["head"], status["sent"], status["route"]) == \
             (255, 0, True, route)
@@ -111,8 +121,9 @@ def test_dl1_through_the_server(monkeypatch, route):
         with TestClient(_app_with(monkeypatch, robot)) as client:
             r = client.post("/lights", json={"base": 255, "head": 0})
             assert r.status_code == 200 and r.json() == {"ok": True, "base": 255, "head": 0}
-            assert _wait(lambda: _lights_on_board(board, face))
-            assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+            assert _wait(lambda: len(_lights_on_board(board, face)) >= 2)
+            assert _after_start(_lights_on_board(board, face)) == \
+                [{"T": 132, "IO4": 255, "IO5": 0}]
             health = client.get("/health").json()
             assert health["lights"]["base"] == 255 and health["lights"]["head"] == 0
             for bad in BAD:
@@ -120,7 +131,8 @@ def test_dl1_through_the_server(monkeypatch, route):
                 assert r.status_code == 422, (bad, r.status_code, r.text)
             time.sleep(0.05)
             # Refused, never clamped: nothing more went to the board.
-            assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+            assert _after_start(_lights_on_board(board, face)) == \
+                [{"T": 132, "IO4": 255, "IO5": 0}]
             assert board.lights == [255, 0]
     finally:
         _close(robot, board, face)
@@ -145,6 +157,23 @@ def test_drive_ros_passes_the_lights_to_the_wrapped_body():
     wrapper = SimpleNamespace(inner=inner)
     assert RosDriveRobot.set_lights(wrapper, 7, 8) == {"ok": True, "base": 7, "head": 8}
     assert RosDriveRobot.lights_status(wrapper)["base"] == 7
+
+
+@pytest.mark.parametrize("route", ["serial", "http"])
+def test_the_start_switches_the_lights_off(route):
+    """Thermos 4: a server that crashed with them lit must not start
+    reporting them off while the lamps still burn."""
+    body = MockRobot(build_scaled_world(), render=False)
+    board = FakeEsp32(body)
+    board.lights = [200, 200]                  # lit by the last run, no reboot
+    face = FakeEsp32Http(board) if route == "http" else None
+    robot = HardwareRobot(board.path, sensors=body,
+                          command_url=face.url if face is not None else None)
+    try:
+        assert _wait(lambda: board.lights == [0, 0]), board.lights
+        assert robot.lights_status()["sent"] is True
+    finally:
+        _close(robot, board, face)
 
 
 def test_a_board_reboot_gets_the_lights_again():
@@ -278,6 +307,87 @@ def test_a_flood_of_lights_keeps_one_queued_and_drops_no_set_up():
         _close(robot, board, face)
 
 
+class _StubRoute:
+    """HttpCommandSender with `_request` stubbed: what the board got."""
+
+    @staticmethod
+    def make(request):
+        from robot.board_http import HttpCommandSender
+
+        class Stub(HttpCommandSender):
+            def _request(self, obj):
+                return request(obj)
+        return Stub("http://127.0.0.1:9")
+
+
+def test_a_failed_light_never_lands_after_a_newer_one():
+    """Thermos 1: L1 times out with L2 queued; L1 used to go back in front,
+    the next light replaced it, and the board ended on L2 -- lit after an
+    off. Now the board ends on the newest light."""
+    import threading
+    got, gate, n = [], threading.Event(), [0]
+
+    def request(obj):
+        n[0] += 1
+        if n[0] == 1:
+            gate.wait(2)
+            raise TimeoutError("lost")
+        got.append(obj)
+        return 200
+    s = _StubRoute.make(request)
+    try:
+        s.submit({"T": 132, "IO4": 1, "IO5": 1})
+        assert _wait(lambda: n[0] == 1)
+        s.submit({"T": 132, "IO4": 2, "IO5": 2})
+        gate.set()
+        time.sleep(0.005)                           # inside RETRY_PAUSE_S
+        s.submit({"T": 132, "IO4": 0, "IO5": 0})
+        assert s.flush(1.0, settled=True)
+    finally:
+        s.close()
+    lights = [c["IO4"] for c in got if c.get("T") == 132]
+    assert lights and lights[-1] == 0, lights
+
+
+def test_a_stream_of_lights_does_not_starve_a_speed():
+    """Thermos 2: a light every 20 ms over 40 ms requests kept the set-up
+    queue full, every speed waited past COMMAND_STALE_S and went out as a
+    zero. Now a light never goes twice in a row ahead of a speed."""
+    import threading
+    got = []
+
+    def request(obj):
+        time.sleep(0.04)
+        got.append(obj)
+        return 200
+    s = _StubRoute.make(request)
+    run = [True]
+
+    def lights():
+        i = 0
+        while run[0]:
+            s.submit({"T": 132, "IO4": i % 256, "IO5": 0})
+            i += 1
+            time.sleep(0.02)
+    t = threading.Thread(target=lights)
+    t.start()
+    try:
+        time.sleep(0.1)
+        ok = []
+        for _ in range(30):
+            ok.append(s.submit({"T": 1, "L": 0.1, "R": 0.1}))
+            time.sleep(0.05)
+    finally:
+        run[0] = False
+        t.join()
+        s.close()
+    speeds = [c for c in got if c.get("T") == 1 and c.get("L")]
+    print(f"Thermos 2: 30 speeds asked, {ok.count(False)} refused, {len(speeds)} delivered, "
+          f"{s.expired} expired")
+    assert ok.count(False) == 0 and s.expired == 0
+    assert len(speeds) >= 10
+
+
 # ---------- DL3: the server's shutdown switches both off ----------
 
 
@@ -408,6 +518,23 @@ def test_ds1_no_device_or_no_player_is_no_audio_and_the_server_is_healthy(monkey
         assert health.status_code == 200 and health.json()["status"] == "ok"
         assert health.json()["audio"]["enabled"] is False
         assert _healthy(client, monkeypatch) is True
+
+
+def test_a_hung_player_is_killed_and_the_next_sound_plays(monkeypatch, tmp_path):
+    """Thermos 5: a player wedged on its device answered every later
+    sound `busy` until a restart."""
+    player, _ = _fake_player(tmp_path, 60.0)
+    monkeypatch.setattr(audio_mod, "PLAY_MAX_S", 0.2)
+    a = audio_mod.Audio("default", str(player))
+    try:
+        assert a.play("test_tone")["ok"]
+        assert a.play("test_tone")["reason"] == "busy"
+        time.sleep(0.3)
+        assert a.play("test_tone")["ok"]
+        st = a.status()
+        assert st["failed"] == 1 and "hung" in st["last_error"], st
+    finally:
+        a.close()
 
 
 def test_a_player_that_cannot_start_is_no_audio(tmp_path):
