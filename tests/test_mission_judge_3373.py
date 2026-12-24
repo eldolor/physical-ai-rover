@@ -459,3 +459,45 @@ def test_in_the_bucket_missions_sit_beside_the_walks():
     assert s.describe() == "s3://b/missions"
     assert mission_judge_routes._folder(s, MISSION)._key("sensors", "scan.jsonl") == \
         f"missions/{MISSION}/sensors/scan.jsonl"
+
+
+# ---------- C6 as measured (2026-12-24, the desktop simulator, a paid run) ----------
+
+
+def test_c6_as_measured():
+    """evaluations/mission-record-3373/e.json, recomputed from what each
+    model said, not from the scores beside it."""
+    from tests.conftest import REPO_ROOT
+    d = json.loads((REPO_ROOT / "evaluations" / "mission-record-3373" / "e.json").read_text())
+    assert d["models"] == [OPUS, ASTRA] and len(d["missions"]) == 5
+    scores, agreed, tokens, named = [], [], {OPUS: [0, 0], ASTRA: [0, 0]}, 0.0
+    for r in d["missions"]:
+        assert r["done"] and r["record_unchanged"] and len(r["tries"]) == 1      # no repeat was needed
+        t = r["tries"][0]
+        named += t["named_usd"]
+        assert "16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra)." in t["confirm"]
+        assert "about $0.67" in t["confirm"]
+        said = {j["model_id"]: j["said"] for j in t["judges"]}
+        a, b = said[OPUS], said[ASTRA]
+        assert len(a) == len(b) == 8 and None not in a + b                         # criterion 1
+        for j in t["judges"]:
+            assert j["score"] == round(100 * sum(j["said"]) / 8) and not j["errors"]
+            assert f"{j['score']} {j['verdict']}" in " ".join(r["card_text"])      # criterion 2
+            tokens[j["model_id"]][0] += j["usage"]["input_tokens"]
+            tokens[j["model_id"]][1] += j["usage"]["output_tokens"]
+        same = sum(x == y for x, y in zip(a, b, strict=True))
+        assert t["agreement"][0]["agreed"] == same and f"agreed on {same} of 8" in " ".join(r["card_text"])
+        assert f"no model {t['no_model']['score']} " in " ".join(r["card_text"])
+        scores.append((t["no_model"]["score"], round(100 * sum(a) / 8), round(100 * sum(b) / 8)))
+        agreed.append(same)
+    assert scores == [(97, 38, 38), (38, 25, 38), (84, 100, 100), (14, 100, 100), (77, 100, 100)]
+    assert agreed == [8, 7, 8, 8, 8]
+    assert d["missions"][0]["cancel"]["requests_sent"] == 0 == d["missions"][0]["cancel"]["files"]
+    opus = (tokens[OPUS][0] * 4.4 + tokens[OPUS][1] * 22) / 1e6                    # criterion 3
+    astra = (tokens[ASTRA][0] * 11 + tokens[ASTRA][1] * 55) / 1e6
+    assert (round(opus, 3), round(astra, 3)) == (0.255, 0.353)
+    assert opus + astra == pytest.approx(d["reported_usd"], abs=5e-4)
+    with_image = astra + 40 * 610 * 11 / 1e6
+    assert round(with_image, 3) == 0.621
+    assert opus + with_image < named < d["cap_usd"]
+    assert named == pytest.approx(d["ledger_usd"], abs=1e-3)
