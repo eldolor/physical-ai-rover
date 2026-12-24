@@ -28,6 +28,8 @@ MIRRORED = {"_EMPTY_SCHEMA", "_FENCE", "_loads_object", "_parse_scene_json"}
 # In both, and not equal: the prompt's difference is pinned below; the client
 # and the logger are transport.
 DIFFERENT = {"SCENE_PROMPT", "_get_client", "logger"}
+# Compared by value, so no other top-level statement may touch them.
+COMPARED = MIRRORED | {"SCENE_PROMPT", "ROOM_FEATURES", "identify_room"}
 BRAIN_ONLY = {"MODEL", "_client", "_MEDIA_TYPES", "_image_to_base64",
               "describe_image", "describe_frame", "describe_base64"}
 
@@ -48,7 +50,8 @@ PROMPT_EDITS = [
 
 def _top_level(path):
     """{name: node} of a module's top-level functions, classes and assignments,
-    docstrings dropped. A name bound twice raises: the second binding would
+    docstrings dropped. A compared name bound twice, or touched by any other
+    top-level statement (an append, a key assignment), fails: the change would
     otherwise hide from the comparison."""
     names = {}
     for node in ast.parse((REPO_ROOT / path).read_text()).body:
@@ -60,7 +63,10 @@ def _top_level(path):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             found = [(t.id, node.value) for t in targets if isinstance(t, ast.Name)]
         else:
-            continue
+            found = []
+        if not found:
+            touched = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} & COMPARED
+            assert not touched, f"{path} changes {sorted(touched)} after defining it"
         for name, value in found:
             assert name not in names, f"{path} binds {name} twice"
             names[name] = value
@@ -99,12 +105,18 @@ def test_the_scene_prompt_differs_only_as_listed():
 @pytest.mark.parametrize("path, sender", [
     (VISION[0], "describe_base64"), (VISION[1], "describe_image_bytes")])
 def test_the_compared_prompt_and_parser_are_the_ones_used(path, sender):
-    """A prompt written inline in the call would leave SCENE_PROMPT in step
-    with its mirror and unsent."""
-    used = {n.id for n in ast.walk(_top_level(path)[sender]) if isinstance(n, ast.Name)}
-    assert "SCENE_PROMPT" in used
-    if "_parse_scene_json" not in used:
-        pytest.fail(f"{path}: {sender} no longer parses with _parse_scene_json")
+    """A prompt written inline in the call, or added to there, would leave
+    SCENE_PROMPT in step with its mirror and not what is sent."""
+    nodes = list(ast.walk(_top_level(path)[sender]))
+    texts = [ast.unparse(v) for n in nodes if isinstance(n, ast.Dict)
+             for k, v in zip(n.keys, n.values)
+             if isinstance(k, ast.Constant) and k.value == "text"]
+    assert texts == ["SCENE_PROMPT"], f"{path}: {sender} sends {texts}"
+    assert not [n for n in nodes if isinstance(n, ast.keyword) and n.arg == "system"], (
+        f"{path}: {sender} sends a system prompt the other side is not compared on")
+    calls = {n.func.id for n in nodes
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    assert "_parse_scene_json" in calls, f"{path}: {sender} parses with something else"
 
 
 def test_every_name_in_brain_vision_is_classified():
