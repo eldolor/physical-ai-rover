@@ -322,7 +322,9 @@ either place means the env var (the template parameter) still wins.
 
 **Mirror a prompt or room change.** Any change to `brain/vision.py`'s
 schema or to `brain/rooms.py` is copied into `vision_core.py` /
-`rooms_core.py` by hand. Then check the copies from the repo root:
+`rooms_core.py` by hand. `tests/test_vision_parity.py` (3.415) fails when one side
+changes alone: the scene prompt (outside its listed differences), the reply parser and
+the room logic. To read the differences yourself, from the repo root:
 
 ```bash
 diff <(sed -n '/^ROOM_FEATURES/,/^}/p' brain/rooms.py) \

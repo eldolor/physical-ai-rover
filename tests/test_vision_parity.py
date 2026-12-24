@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""The vision service's copies of brain/'s prompt, reply parser and room logic
+(section 3.415).
+
+service/vision_analyze/ is a self-contained build context, so it keeps its own
+copies and they are mirrored by hand (CLAUDE.md section 6). This is the guard
+on that hand step: change one side alone and a test here fails.
+
+The sources are read with `ast`, never imported. Docstrings and comments are
+free to differ; the code and the prompt text are not. The transport (Anthropic
+API there, Bedrock Converse here) differs on purpose and is not compared.
+The room-prior copy has its own pins in tests/test_room_prior.py.
+"""
+
+import ast
+
+import pytest
+
+from tests.conftest import REPO_ROOT
+
+SERVICE = "service/vision_analyze"
+VISION = ("brain/vision.py", f"{SERVICE}/vision_core.py")
+ROOMS = ("brain/rooms.py", f"{SERVICE}/rooms_core.py")
+
+# brain/vision.py: every top-level name is in exactly one of these three.
+MIRRORED = {"_EMPTY_SCHEMA", "_FENCE", "_loads_object", "_parse_scene_json"}
+# In both, and not equal: the prompt's difference is pinned below; the client
+# and the logger are transport.
+DIFFERENT = {"SCENE_PROMPT", "_get_client", "logger"}
+BRAIN_ONLY = {"MODEL", "_client", "_MEDIA_TYPES", "_image_to_base64",
+              "describe_image", "describe_frame", "describe_base64"}
+
+ROOM_NAMES = {"ROOM_FEATURES", "identify_room"}
+
+# The service's SCENE_PROMPT is the brain's with these edits, as both stood in
+# the initial import (d33c6e23d). Text outside them must stay identical.
+PROMPT_EDITS = [
+    ("You are viewing the world through a small indoor robot.\n"
+     "Look at the image and describe:",
+     "You are viewing a photo of a room, taken by the owner of a small indoor robot "
+     "to help it understand the space.\nDescribe:"),
+    ("4. important objects\n",
+     '4. important objects (name each one specifically, e.g. "red backpack" '
+     'not just "bag")\n'),
+]
+
+
+def _top_level(path):
+    """{name: node} of a module's top-level functions, classes and assignments,
+    docstrings dropped. A name bound twice raises: the second binding would
+    otherwise hide from the comparison."""
+    names = {}
+    for node in ast.parse((REPO_ROOT / path).read_text()).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if ast.get_docstring(node) is not None:
+                node.body = node.body[1:]
+            found = [(node.name, node)]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            found = [(t.id, node.value) for t in targets if isinstance(t, ast.Name)]
+        else:
+            continue
+        for name, value in found:
+            assert name not in names, f"{path} binds {name} twice"
+            names[name] = value
+    return names
+
+
+def _same(name, paths):
+    brain, service = (_top_level(p)[name] for p in paths)
+    assert ast.dump(brain) == ast.dump(service), (
+        f"{name} differs between {paths[0]} and {paths[1]}. The service keeps a "
+        "copy (CLAUDE.md section 6): mirror the change by hand")
+
+
+@pytest.mark.parametrize("name", sorted(MIRRORED))
+def test_the_reply_parser_is_mirrored(name):
+    _same(name, VISION)
+
+
+@pytest.mark.parametrize("name", sorted(ROOM_NAMES))
+def test_the_room_logic_is_mirrored(name):
+    _same(name, ROOMS)
+
+
+def test_the_scene_prompt_differs_only_as_listed():
+    brain, service = (ast.literal_eval(_top_level(p)["SCENE_PROMPT"]) for p in VISION)
+    for theirs, ours in PROMPT_EDITS:
+        assert brain.count(theirs) == 1 and service.count(ours) == 1, (
+            f"SCENE_PROMPT: a line listed as different has changed: {theirs!r}. "
+            "Mirror the change, or update PROMPT_EDITS if the difference is meant")
+        brain = brain.replace(theirs, ours)
+    assert brain == service, (
+        f"SCENE_PROMPT differs between {VISION[0]} and {VISION[1]} outside "
+        "PROMPT_EDITS: mirror the change by hand (CLAUDE.md section 6)")
+
+
+@pytest.mark.parametrize("path, sender", [
+    (VISION[0], "describe_base64"), (VISION[1], "describe_image_bytes")])
+def test_the_compared_prompt_and_parser_are_the_ones_used(path, sender):
+    """A prompt written inline in the call would leave SCENE_PROMPT in step
+    with its mirror and unsent."""
+    used = {n.id for n in ast.walk(_top_level(path)[sender]) if isinstance(n, ast.Name)}
+    assert "SCENE_PROMPT" in used
+    if "_parse_scene_json" not in used:
+        pytest.fail(f"{path}: {sender} no longer parses with _parse_scene_json")
+
+
+def test_every_name_in_brain_vision_is_classified():
+    brain, service = (set(_top_level(p)) for p in VISION)
+    assert brain == MIRRORED | DIFFERENT | BRAIN_ONLY, (
+        "brain/vision.py gained or lost a top-level name. Say in this file "
+        "whether the vision service mirrors it")
+    assert brain & service == MIRRORED | DIFFERENT, (
+        "the set of names both sides define changed: classify it here")
+
+
+@pytest.mark.parametrize("path", ROOMS)
+def test_both_room_modules_hold_only_the_mirrored_names(path):
+    assert set(_top_level(path)) == ROOM_NAMES, (
+        f"{path} gained or lost a top-level name: mirror it, and list it here")
