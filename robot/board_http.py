@@ -431,6 +431,14 @@ class HttpCommandSender:
                             f"a light got no answer in {LIGHT_TRIES} tries and was "
                             f"dropped ({error})")[:200]
                         self._gone(tag, "light_unanswered")
+                        if self._last_wheel is None and self._wheel is None and self._running:
+                            # Nothing left to probe the route (review): a
+                            # zero goes until one is answered, which clears
+                            # `_dead_since`. Never a speed: none was issued.
+                            # (Under `_cond`, an RLock: submit() re-enters.)
+                            self.submit(dict(ZERO))
+                        # Otherwise the repeats of the newest wheel command
+                        # (`_reassert`, set above) probe it.
                     elif kind == "setup" and _is_light(obj) and any(
                             _is_light(q[1]) for q in self._setup):
                         # 3.252.D (Thermos): a newer light is queued; this

@@ -528,6 +528,35 @@ def test_a_dead_route_stays_stale_after_its_only_light_is_dropped():
         s.close()
 
 
+def test_a_route_with_only_lights_recovers_after_a_drop():
+    """Review: with no wheel command ever issued, a dropped light left
+    nothing to probe the route, so it read down for good after the board
+    came back. A zero now goes until it is answered."""
+    import threading
+    from robot import board_http
+    dead = threading.Event()
+    dead.set()
+    got = []
+
+    def request(obj):
+        if dead.is_set():
+            time.sleep(board_http.COMMAND_TIMEOUT_S)
+            raise TimeoutError("dead")
+        got.append(obj)
+        return 200
+    s = _StubRoute.make(request)
+    try:
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        assert _wait(lambda: s.lights_dropped == 1, timeout=2.0)
+        dead.clear()
+        assert _wait(lambda: not s.stale() and s.status()["undelivered_age_s"] is None,
+                     timeout=1.0)
+        assert s.submit({"T": 1, "L": 0.1, "R": 0.1}) is True
+    finally:
+        s.close()
+    assert got[0] == board_http.ZERO, got
+
+
 def test_a_dropped_light_shows_in_the_robots_health(monkeypatch):
     robot, board, face = _car("http")
     try:
