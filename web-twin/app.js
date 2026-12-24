@@ -2525,9 +2525,50 @@ import { createReading, readingView } from "./js/reading.js";
     return joySpeeds(joy.x, joy.y, joy.geometry);
   }
 
-  function joyPost(gen) {
+  // 3.399.K: the 10-a-second limit counts posts as they go out. A move's
+  // timer and the refresh were two clocks: a refresh tick that ran late
+  // posted, and the move's timer still armed posted again 7 to 9 ms later
+  // (the desktop under load). Now any post takes the timer's place, when it
+  // is asked for and again when it is sent, since it carries the newest
+  // command; `lastPostAt` is stamped when a post is sent, not when it is
+  // queued behind a slow one; and no drive goes out inside JOY_MOVE_MS of
+  // the last post. Zeros are stops and are never held back.
+  function joyCancelTimer() {
+    if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+  }
+
+  function joySend() {
+    const body = joyBody();
+    if (body && (body.left_rad_s || body.right_rad_s)
+        && performance.now() - joy.lastPostAt < JOY_MOVE_MS) {
+      // Asked for as a stop (the deadzone) but out of it again by the time
+      // it goes, inside JOY_MOVE_MS of the last post: the robot still has
+      // that one, and this drive waits out the rest on the timer.
+      joyPostSoon(hold.gen);
+      return null;
+    }
+    joyCancelTimer();
     joy.lastPostAt = performance.now();
-    holdPost(gen, joyBody);
+    return body;
+  }
+
+  function joyPost(gen) {
+    joyCancelTimer();
+    holdPost(gen, joySend);
+  }
+
+  // A drive command, posted at once when the last post went out
+  // JOY_MOVE_MS ago, else on one timer at that age (a press too: a release
+  // and a new press inside 100 ms wait out the rest). Never a zero: those
+  // are stops and go at once.
+  function joyPostSoon(gen) {
+    if (joy.moveTimer) return;        // a post of the newest command is already due
+    const wait = Math.ceil(JOY_MOVE_MS - (performance.now() - joy.lastPostAt));
+    if (wait <= 0) { joyPost(gen); return; }
+    joy.moveTimer = setTimeout(function () {
+      joy.moveTimer = null;
+      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
+    }, wait);
   }
 
   function joyDrawKnob() {
@@ -2584,7 +2625,7 @@ import { createReading, readingView } from "./js/reading.js";
     const gen = hold.gen;
     followDrive();
     joy.idle = false;
-    joyPost(gen);
+    joyPostSoon(gen);
     hold.refresh = setInterval(function () {
       // A move's post within the last JOY_MOVE_MS already refreshed it: at
       // most one post per JOY_MOVE_MS, so 10 a second, however fast the drag.
@@ -2614,19 +2655,12 @@ import { createReading, readingView } from "./js/reading.js";
       // again re-arbitrates).
       if (!joy.idle) {
         joy.idle = true;
-        if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
         joyPost(gen);
       }
       return;
     }
     joy.idle = false;
-    if (joy.moveTimer) return;        // a post of the newest command is already due
-    const wait = JOY_MOVE_MS - (performance.now() - joy.lastPostAt);
-    if (wait <= 0) { joyPost(gen); return; }
-    joy.moveTimer = setTimeout(function () {
-      joy.moveTimer = null;
-      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
-    }, wait);
+    joyPostSoon(gen);
   }
 
   function joyPress(e) {

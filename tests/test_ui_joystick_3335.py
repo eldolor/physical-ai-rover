@@ -22,13 +22,14 @@ from unittest import mock
 
 import httpx
 import pytest
+import yaml
 
 pytest.importorskip("playwright")
 
 from playwright import sync_api  # noqa: E402,F401
 
 from robot import demo_recorder  # noqa: E402
-from tests.test_ui import PHONE, _live_twin_server, browser, private_twin_server  # noqa: F401,E402
+from tests.test_ui import PHONE, REPO_ROOT, _live_twin_server, browser, private_twin_server  # noqa: F401,E402
 from tests.test_ui_dpad_hold import (  # noqa: E402
     STOP_BOUND_S, WATCHDOG_BOUND_S, _bound, _moving, _odometry, _open, _posts, _record,
     _touch, _until_moving, _until_zero)
@@ -269,9 +270,12 @@ def test_a_wiggle_posts_at_most_ten_a_second(browser, private_twin_server):
             if (performance.now() - t0 > 2500) { clearInterval(id); done(); }
         }, 8);
     })""", [cx, cy, radius])
+    # 3.399.K: the limit is on the drag's posts. The release's zero is a stop,
+    # sent at once by holdEnd() and never throttled, so it is not counted.
+    t_up = page.evaluate("() => performance.now()")
     page.mouse.up()
     page.wait_for_timeout(300)
-    ts = [p["t"] for p in _wheel_posts(_posts(page))]
+    ts = [p["t"] for p in _wheel_posts(_posts(page)) if p["t"] < t_up]
     worst = max(sum(1 for u in ts if t <= u < t + 1000) for t in ts)
     distinct = len({(p["body"]["left_rad_s"], p["body"]["right_rad_s"])
                     for p in _drive_posts(_posts(page))})
@@ -279,6 +283,180 @@ def test_a_wiggle_posts_at_most_ten_a_second(browser, private_twin_server):
     assert worst <= 10, worst
     assert distinct >= 5, distinct
     _assert_capped(page, url)
+    assert not errors, errors
+    page.close()
+
+
+# 3.399.K: the two ways the page once sent more than 10 a second, each made
+# certain rather than left to the machine's load. Before the fix a refresh tick
+# that ran late posted and the move's armed timer posted again 7 to 9 ms later
+# (12 of 18 loaded runs of the wiggle, 2026-12-23); and `lastPostAt` was the
+# time a post was queued, so one sent late behind a slow answer was followed
+# by the next well inside 100 ms.
+JOY_MOVE_MS = 100
+
+_CATCH_REFRESH = """() => {
+    const real = window.setInterval;
+    window.setInterval = function (cb, ms, ...rest) {
+        if (typeof cb === 'function' && String(cb).includes('lastPostAt')) window.__joyRefresh = cb;
+        return real.call(window, cb, ms, ...rest);
+    };
+    const fetch0 = window.fetch;                 // posts whose answer has not come
+    window.__inflight = 0;
+    window.fetch = function (url, opts) {
+        const p = fetch0.apply(this, arguments);
+        if (opts && opts.method === 'POST' && /\\/wheels$/.test(String(url).split('?')[0])) {
+            window.__inflight++;
+            const off = () => { window.__inflight--; };
+            p.then(off, off);
+        }
+        return p;
+    };
+}"""
+
+_LATE_REFRESH = """async ([cx, cy, r]) => {
+    const el = document.getElementById('joystick'), posts = window.__posts;
+    const move = (x, y) => el.dispatchEvent(new PointerEvent('pointermove',
+        {pointerId: 1, bubbles: true, clientX: cx + x * r, clientY: cy - y * r}));
+    const flush = async () => { for (let k = 0; k < 5; k++) await null; };
+    const out = [];
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+    // Three good rounds, of at most ten: a round whose answer is slow says
+    // nothing about the timer and is tried again.
+    for (let round = 0; round < 10 && out.filter(r => !r.error).length < 3; round++) {
+        // Quiet for 110 ms, so the next move posts at once.
+        while (performance.now() - posts[posts.length - 1].t < 110) await sleep(2);
+        const n = posts.length;
+        move(0.2 * round - 0.2, 0.9); await flush();
+        if (posts.length !== n + 1) { out.push({round, error: 'the move did not post'}); continue; }
+        const sent = posts[n].t;
+        // Its answer in, so the next post goes straight out, as it does when
+        // the robot answers in 5 to 70 ms.
+        while (window.__inflight > 0 && performance.now() - sent < 80) await sleep(1);
+        if (window.__inflight > 0) { out.push({round, error: 'no answer in 80 ms'});
+                                     while (window.__inflight > 0) await sleep(5); continue; }
+        move(0.2 * round, 0.6);            // inside 100 ms: its post is put on the timer
+        // A loaded machine: the timer is due, and the refresh tick runs first.
+        while (performance.now() - sent < 105) {}
+        window.__joyRefresh();
+        await flush();
+        await new Promise(res => setTimeout(res, 60));
+        out.push({round, sent, after: posts.slice(n + 1).map(p => p.t - sent)});
+    }
+    return out;
+}"""
+
+
+def test_a_late_refresh_and_a_moves_timer_post_once(browser, private_twin_server):
+    url = private_twin_server
+    page, errors, cx, cy, radius = _joy_open(browser, url)
+    page.evaluate(_CATCH_REFRESH)
+    _record(page)
+    _press(page, cx, cy, 0.0, 1.0, radius)
+    assert _until_moving(url), "the joystick never drove the wheels"
+    assert page.evaluate("() => typeof window.__joyRefresh") == "function"
+    rounds = page.evaluate(_LATE_REFRESH, [cx, cy, radius])
+    page.mouse.up()
+    print(f"\n[3.399.K] a late refresh, posts after the move's (ms): "
+          f"{[[round(v) for v in r['after']] if 'after' in r else r['error'] for r in rounds]}")
+    good = [r for r in rounds if "error" not in r]
+    assert len(good) == 3, rounds
+    # The refresh's post carries the newest command; the timer's is gone. A
+    # later refresh tick may post too, but never inside JOY_MOVE_MS.
+    for r in good:
+        ts = [0.0, *r["after"]]
+        assert len(ts) >= 2, r
+        assert min(b - a for a, b in zip(ts, ts[1:])) >= JOY_MOVE_MS - 2, r
+    assert not errors, errors
+    page.close()
+
+
+_SLOW_ONCE = """() => {
+    const real = window.fetch;
+    window.__slow = {armed: false, done: false, ms: 160};
+    window.fetch = function (url, opts) {
+        const p = real.apply(this, arguments);
+        if (window.__slow.armed && !window.__slow.done && opts && opts.method === 'POST'
+                && /\\/wheels$/.test(String(url).split('?')[0])) {
+            window.__slow.done = true;
+            return p.then(res => new Promise(ok => setTimeout(() => ok(res), window.__slow.ms)));
+        }
+        return p;
+    };
+}"""
+
+
+def test_a_slow_answer_does_not_bunch_the_next_posts(browser, private_twin_server):
+    url = private_twin_server
+    page, errors, cx, cy, radius = _joy_open(browser, url)
+    page.evaluate(_SLOW_ONCE)              # under the recorder: it times the send
+    _record(page)
+    _press(page, cx, cy, 0.0, 1.0, radius)
+    assert _until_moving(url), "the joystick never drove the wheels"
+    gaps = page.evaluate("""([cx, cy, r]) => new Promise(done => {
+        const el = document.getElementById('joystick'), t0 = performance.now();
+        const n = window.__posts.length;
+        const id = setInterval(() => {
+            const a = (performance.now() - t0) / 150;
+            el.dispatchEvent(new PointerEvent('pointermove', {pointerId: 1, bubbles: true,
+                clientX: cx + Math.sin(a) * 0.8 * r, clientY: cy - (0.3 + 0.6 * Math.abs(Math.cos(a))) * r}));
+            if (performance.now() - t0 > 300) window.__slow.armed = true;
+            if (performance.now() - t0 > 1200) {
+                clearInterval(id);
+                const ts = window.__posts.slice(n).map(p => p.t);
+                done({slowed: window.__slow.done, gaps: ts.slice(1).map((t, i) => t - ts[i])});
+            }
+        }, 8);
+    })""", [cx, cy, radius])
+    page.mouse.up()
+    print(f"\n[3.399.K] one answer 160 ms late, gaps (ms): {[round(g) for g in gaps['gaps']]}")
+    assert gaps["slowed"], gaps
+    assert max(gaps["gaps"]) >= 150, gaps            # the slow answer really held a post back
+    # The page rounds its wait up (setTimeout truncates); 2 ms is for timer and
+    # performance.now() coarsening.
+    assert min(gaps["gaps"]) >= JOY_MOVE_MS - 2, gaps
+    assert not errors, errors
+    page.close()
+
+
+def test_a_post_sent_late_takes_the_place_of_a_moves_timer(browser, private_twin_server):
+    """Review of 3.399.K: a drive post out with its answer 60 ms late; the
+    knob into the deadzone (a zero queued behind it) and out again (a timer
+    armed off the drive's send). Once the answer is in, the queued post
+    would carry the newest command, a drive, inside JOY_MOVE_MS of the last:
+    it waits for the timer instead. Before the review it went at once (65 ms
+    after the last), and the timer posted again."""
+    url = private_twin_server
+    page, errors, cx, cy, radius = _joy_open(browser, url)
+    page.evaluate(_SLOW_ONCE)
+    _record(page)
+    _press(page, cx, cy, 0.0, 1.0, radius)
+    assert _until_moving(url), "the joystick never drove the wheels"
+    out = page.evaluate("""async ([cx, cy, r]) => {
+        const el = document.getElementById('joystick'), posts = window.__posts;
+        const move = (x, y) => el.dispatchEvent(new PointerEvent('pointermove',
+            {pointerId: 1, bubbles: true, clientX: cx + x * r, clientY: cy - y * r}));
+        const sleep = ms => new Promise(res => setTimeout(res, ms));
+        while (performance.now() - posts[posts.length - 1].t < 110) await sleep(2);
+        window.__slow.ms = 60;
+        window.__slow.armed = true;
+        const n = posts.length;
+        move(0.3, 0.9);                    // posts at once; its answer is late
+        await sleep(10);
+        move(0.0, 0.0);                    // the deadzone: a zero, queued behind it
+        await sleep(10);
+        move(-0.3, 0.8);                   // out again: a timer
+        await sleep(260);
+        return {slowed: window.__slow.done, ts: posts.slice(n).map(p => p.t - posts[n].t),
+                zero: posts.slice(n).map(p => !(p.body.left_rad_s || p.body.right_rad_s))};
+    }""", [cx, cy, radius])
+    page.mouse.up()
+    ts = out["ts"]
+    gaps = [b - a for a, b in zip(ts, ts[1:])]
+    print(f"\n[3.399.K] a post sent late, posts at (ms): {[round(t) for t in ts]} zero={out['zero']}")
+    assert out["slowed"], out
+    assert len(ts) >= 2, out
+    assert min(gaps) >= JOY_MOVE_MS - 2, out
     assert not errors, errors
     page.close()
 
@@ -505,9 +683,23 @@ def test_the_buttons_come_back_and_the_choice_survives_a_reload(browser, private
 
 # ---- bar 6: recorded ----
 
+def _demo_config(path):
+    """config/robot.yaml with the recorder's free-disk floor off. 3.399.K:
+    the default 2000 MB floor refused every episode when the gate's /tmp (a
+    tmpfs) had 1888 MB free (2026-12-24); the floor is
+    tests/test_demo_recorder.py's to test, not this file's."""
+    raw = yaml.safe_load(open(os.path.join(REPO_ROOT, "config", "robot.yaml")))
+    raw["demo"] = {**(raw.get("demo") or {}), "min_free_mb": 0}
+    with open(path, "w") as f:
+        yaml.safe_dump(raw, f)
+    return path
+
+
 def test_a_joystick_drive_is_recorded_post_for_post(browser):
     with tempfile.TemporaryDirectory() as demos, \
-            mock.patch.dict(os.environ, {"DEMO_RECORD": "1", "DEMO_DIR": demos}), \
+            mock.patch.dict(os.environ, {
+                "DEMO_RECORD": "1", "DEMO_DIR": os.path.join(demos, "demos"),
+                "ROBOT_CONFIG_PATH": _demo_config(os.path.join(demos, "robot.yaml"))}), \
             _live_twin_server() as url:
         page, errors, cx, cy, radius = _joy_open(browser, url)
         _record(page)
@@ -524,7 +716,7 @@ def test_a_joystick_drive_is_recorded_post_for_post(browser):
         page.wait_for_timeout(800)                   # the next samples take the last answers
         sent = _wheel_posts(_posts(page))
         page.close()
-        eps = demo_recorder.episodes(demos)
+        eps = demo_recorder.episodes(os.path.join(demos, "demos"))
         assert eps, "no episode was written"
         samples = [s for ep in eps for s in demo_recorder.read_episode(ep)["samples"]]
         rec = [c for s in samples for c in s["commands"]
