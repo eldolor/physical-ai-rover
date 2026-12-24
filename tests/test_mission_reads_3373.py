@@ -362,7 +362,7 @@ def test_a_failed_clearance_fails_its_own_way_only(tmp_path):
 
 
 @pytest.mark.parametrize("reply", [None, 12.0, (), (12.0,), (12.0, "scan", "more"),
-                                   {"cm": 12.0, "source": "scan"}, "ab", object()], ids=repr)
+                                   {"cm": 12.0, "source": "scan"}, "ab", object()], ids=lambda r: "an object" if type(r) is object else repr(r))
 def test_a_clearance_of_an_unexpected_shape_reaches_the_policy_as_it_came(tmp_path, reply):
     """3.373.M: the row unpacked the reply outside any `try`, so another shape
     raised into the policy. On the row it is its own way's failed read."""
