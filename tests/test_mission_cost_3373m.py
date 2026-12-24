@@ -74,7 +74,7 @@ def test_the_loop_runs_the_plan_under_its_own_lock_and_puts_the_board_back(board
     assert done["valid"] and done["steps"] == 2 and done["steps_with_inputs"] == 1
     assert done["gpu_load_mean_pct"] == 20 and done["tj_max_c"] == 50.5
     assert (home / ".picar-board.owner").read_text() == ""
-    assert "systemctl start picar-stack picar-ngrok" in (root / "sudo").read_text()
+    assert "systemctl start picar-stack\nsystemctl start picar-ngrok" in (root / "sudo").read_text()
 
 
 def test_a_failed_run_has_its_row_and_no_run_starts_twice(board):
@@ -109,7 +109,7 @@ def test_a_setup_fault_stops_the_loop_before_it_uses_up_the_plan(board):
     r = run("".join(f"t{i} {i} tiered base\n" for i in range(1, 5)))
     assert "STOP: two runs in a row" in r.stdout
     assert {x["run"] for x in _rows(root)} == {"t1", "t2"}
-    assert "systemctl start picar-stack picar-ngrok" in (root / "sudo").read_text()
+    assert "systemctl start picar-stack\nsystemctl start picar-ngrok" in (root / "sudo").read_text()
 
 
 def test_what_an_earlier_mission_left_stops_the_loop_if_it_cannot_be_moved(board):
@@ -122,8 +122,18 @@ def test_what_an_earlier_mission_left_stops_the_loop_if_it_cannot_be_moved(board
 
 def test_a_record_with_no_trace_still_gives_its_ticks(board):
     root, _, run = board
-    h = root / "base" / "tools" / "jetson" / "headroom_mission.sh"
-    h.write_text(h.read_text() + "rm recordings/missions/m1/trace.jsonl\n")
+    for arm in ("base", "branch"):
+        h = root / arm / "tools" / "jetson" / "headroom_mission.sh"
+        h.write_text(HARNESS + "rm recordings/missions/m1/trace.jsonl\n")
     run("e1 1 explore base\n")
     done = _rows(root)[1]
     assert done["valid"] and done["steps"] == 0 and done["tick_time_s"]["p90"] == 0.7
+
+
+def test_different_harnesses_or_an_old_runs_files_stop_the_loop(board):
+    root, _, run = board
+    (root / "out" / "e1").mkdir(parents=True)
+    assert "is there already" in run("e1 1 explore base\n").stdout
+    (root / "base" / "tools" / "jetson" / "headroom_mission.sh").write_text(HARNESS + "\n")
+    assert run("e2 1 explore base\n").returncode == 2
+    assert not (root / "ran").exists()

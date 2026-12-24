@@ -12,8 +12,9 @@
 # The lock: this loop holds the board's lock itself (a hold by hand,
 # tools/jetson/board_lock.py), for WAIT_S at most waiting behind a session's
 # hold, and hands its own token to each run. Nothing outside the board keeps
-# it alive. If the loop is killed, the run in progress keeps the lock and
+# it alive. If the loop is killed (-9), the run in progress keeps the lock and
 # puts the board back (board_lock_check.sh, headroom_mission.sh's teardown).
+# A TERM waits for the run in progress to end; stop that run to stop sooner.
 #
 # It never starts a run twice: a run with a row in rows.jsonl is refused, and
 # a killed loop leaves its run's `started` row with no `ended` one.
@@ -26,8 +27,11 @@ LOCK="$HOME/.picar-board.lock"; OWNER="$HOME/.picar-board.owner"
 for arm in base branch; do
   [ -e "$ROOT/$arm/tools/jetson/headroom_mission.sh" ] || { echo "STOP: no checkout $ROOT/$arm"; exit 2; }
 done
+cmp "$ROOT/base/tools/jetson/headroom_mission.sh" "$ROOT/branch/tools/jetson/headroom_mission.sh" \
+  || { echo "STOP: the two checkouts have different harnesses"; exit 2; }
 
 VLM_WAS="$(systemctl is-active picar-local-vlm)"
+STACK_WAS="$(systemctl is-active picar-stack)"; NGROK_WAS="$(systemctl is-active picar-ngrok)"
 exec 9>>"$LOCK"
 flock -w "$WAIT_S" 9 || { echo "STOP: the board is held: $(cat "$OWNER")"; exit 75; }
 TOKEN="$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
@@ -39,7 +43,8 @@ put_back() {
   # Each run's own teardown did all this already; again in case one was killed.
   docker rm -f "$NAME" >/dev/null 2>&1
   local p pids flag=/run/picar-vlm-hold
-  if [ "$(systemctl is-active picar-stack)" != active ]; then
+  # `activating` is the unit's own start, after a teardown's isolate.
+  if ! systemctl is-active picar-stack | grep -qxE 'active|activating'; then
     pids="$(for p in 8000 8001 8002 8003 8004 8080; do lsof -nP -tiTCP:$p -sTCP:LISTEN; done)"
     [ -n "$pids" ] && { echo "== left behind, stopped: $pids"; kill $pids 2>/dev/null; sleep 3; }
   fi
@@ -47,7 +52,9 @@ put_back() {
   if [ -e "$flag" ] && [ ! -d "/proc/$(cut -d' ' -f1 "$flag")" ]; then sudo rm -f "$flag"; fi
   [ "$VLM_WAS" = active ] && sudo systemctl start picar-local-vlm
   [ "$(systemctl is-active gdm)" = active ] || sudo systemctl isolate graphical.target
-  sudo systemctl start picar-stack picar-ngrok
+  # A teardown's isolate starts both, whatever they were.
+  if [ "$STACK_WAS" = active ]; then sudo systemctl start picar-stack; else sudo systemctl stop picar-stack; fi
+  if [ "$NGROK_WAS" = active ]; then sudo systemctl start picar-ngrok; else sudo systemctl stop picar-ngrok; fi
   echo "== put back $(date -Iseconds): stack $(systemctl is-active picar-stack), ngrok $(systemctl is-active picar-ngrok), vlm $(systemctl is-active picar-local-vlm), desktop $(systemctl is-active gdm)"
   [ "$(cat "$OWNER")" = "$LINE" ] && : > "$OWNER"
 }
@@ -58,9 +65,11 @@ echo "== loop $(date -Iseconds), $(grep -c . "$PLAN") runs"
 unstarted=0
 while read -r run pair policy arm || [ -n "$run" ]; do
   [ -n "$run" ] || continue
-  if grep -q "\"run\": \"$run\"," "$ROWS" 2>/dev/null; then echo "== $run has a row, not started again"; continue; fi
+  if grep -qF "\"run\": \"$run\"," "$ROWS" 2>/dev/null; then echo "== $run has a row, not started again"; continue; fi
   [ $(( $(date +%s) + RUN_MAX_S )) -lt "$END" ] || { echo "STOP: no time left for $run under the hold"; break; }
-  tree="$ROOT/$arm"; out="$ROOT/out/$run"; mkdir -p "$out" "$ROOT/kept/$run"
+  tree="$ROOT/$arm"; out="$ROOT/out/$run"
+  [ -e "$out" ] && { echo "STOP: $out is there already, and its files would read as this run's"; break; }
+  mkdir -p "$out" "$ROOT/kept/$run"
   # Every mission starts from the same recordings: the frame links alone. What
   # an earlier one learned (inventory, sightings) would steer the next.
   find "$tree/recordings" -mindepth 1 -maxdepth 1 ! -type l -exec mv -t "$ROOT/kept/$run" {} +
