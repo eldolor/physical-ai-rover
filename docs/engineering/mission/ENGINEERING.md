@@ -823,7 +823,7 @@ brain server's tick timeout, and its next episode goes on from that heading.
 `reserve_reason(..., is_wedged=)` adds `ESCAPE_RESERVE_S` (15 s) to the
 trip when the time left is within that of `T_home` and `is_wedged()` (the
 runner passes `wedged(agent.safety)`, asked only in that window) says so;
-`last["escape_s"]` records it.
+`last["escape_s"]` records it. Both of `wedged()`'s cases count here.
 * **The dock** (`status.dock`, `{x_m, y_m, theta, source}`) is read from the
   world's pose at `start()` by `dock_from_pose()`: the pose's `dock` when it
   carries a readable one, `source: saved_map` (3.156.E: under `world: ros` on
