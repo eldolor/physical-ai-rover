@@ -1157,12 +1157,192 @@ def run_tmp():
         shutil.rmtree(path, ignore_errors=True)
 
 
+# ---------- the gate log (3.396.G) ----------
+#
+# Every pytest run inside one `ready` or push gate also goes, byte for byte,
+# to one file: gate_dir()/logs/<date>-<time>-<sha9>-<pid>.log. A failed run
+# prints that path and its FAILED/ERROR lines. On December 23, 2026 a fast
+# tier failed one test whose name no one kept.
+GATE_LOGS = "logs"
+GATE_LOG_KEEP = 30
+GATE_LOG_NAMES = 20             # FAILED/ERROR lines printed on a failure, at most
+_GATE_LOG_RE = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{1,9}-\d+\.log$")
+_ANSI_RE = re.compile(rb"\x1b\[[0-9;]*[A-Za-z]")
+_GATE_LOG = []                  # [GateLog] while a run holds one
+
+
+class GateLog:
+    def __init__(self, path):
+        self.path, self.f, self.off = path, None, None
+
+    def turn_off(self, why: str):
+        if self.off is None:
+            self.off = why
+            print(f"gate log: off ({why}); the run goes on without it (3.396.G)", flush=True)
+        try:
+            if self.f is not None:
+                self.f.close()
+        except OSError:
+            pass
+        self.f = None
+
+    def write(self, data: bytes):
+        if self.f is None:
+            return
+        try:
+            self.f.write(data)
+        except (OSError, ValueError) as e:
+            self.turn_off(f"write failed: {e}")
+
+
+def _prune_gate_logs(d: str, keep: int) -> None:
+    """Keep the newest `keep` - 1 of the gate's own logs in `d`, so the run
+    about to start makes `keep`. Anything else in `d` stays."""
+    try:
+        own = sorted(n for n in os.listdir(d) if _GATE_LOG_RE.match(n))
+    except OSError:
+        return
+    for name in own[:max(0, len(own) - (keep - 1))]:
+        try:
+            os.unlink(os.path.join(d, name))
+        except OSError:
+            pass
+
+
+@contextmanager
+def gate_log(root: str):
+    """One gate run's log (3.396.G). A log that cannot be made or written
+    says so once and changes nothing else."""
+    if _GATE_LOG:
+        yield _GATE_LOG[-1]
+        return
+    sha = (git("rev-parse", "HEAD", check=False, cwd=root) or "")[:9] or "0"
+    log = GateLog("")
+    try:
+        d = os.path.join(gate_dir(), GATE_LOGS)
+        os.makedirs(d, exist_ok=True)
+        _prune_gate_logs(d, GATE_LOG_KEEP)
+        log.path = os.path.join(d, f"{time.strftime('%Y%m%d-%H%M%S')}-{sha}-{os.getpid()}.log")
+        log.f = open(log.path, "ab", buffering=0)
+    except OSError as e:
+        log.turn_off(f"cannot open it: {e}")
+    _GATE_LOG.append(log)
+    try:
+        yield log
+    finally:
+        _GATE_LOG.remove(log)
+        try:
+            if log.f is not None:
+                log.f.close()
+        except OSError:
+            pass
+        log.f = None
+
+
+GATE_DRAIN_S = 2.0              # after pytest exits: what is still in the pipe, at most this long
+GATE_LINE_MAX = 1 << 12         # of a line with no newline yet, only this much is kept to read
+
+
+def _run_teed(cmd, log: GateLog, **kw) -> tuple:
+    """`cmd` with its stdout and stderr, together, both printed as they come
+    and written to `log`: (returncode, its FAILED/ERROR lines, read from the
+    short test summary only). It stops reading when pytest exits, not at the
+    pipe's end, and drains what is left for at most GATE_DRAIN_S, so a
+    process a test left running that holds the pipe, or keeps writing to it,
+    cannot hold the gate. A terminal that goes away (`| head`) stops the
+    printing only: the log and the verdict go on."""
+    import select
+    try:
+        sys.stdout.flush()              # the gate's own lines first, in order
+    except (OSError, ValueError):
+        pass
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+    fd = proc.stdout.fileno()
+    out = getattr(sys.stdout, "buffer", None)
+    failed, part, st = [], b"", {"summary": False, "print": True}
+
+    def scan(raw):
+        line = _ANSI_RE.sub(b"", raw).rstrip(b"\r")
+        if b"short test summary info" in line:
+            st["summary"] = True
+        elif st["summary"] and line.startswith((b"FAILED ", b"ERROR ")):
+            failed.append(line.decode("utf-8", "replace"))
+
+    def take(chunk):
+        nonlocal part
+        log.write(chunk)
+        if st["print"]:
+            try:
+                if out is not None:
+                    out.write(chunk)
+                    out.flush()
+                else:
+                    sys.stdout.write(chunk.decode("utf-8", "replace"))
+                    sys.stdout.flush()
+            except (OSError, ValueError):
+                st["print"] = False         # the log keeps it all
+        lines = (part + chunk).split(b"\n")
+        part = lines.pop()[:GATE_LINE_MAX]
+        for raw in lines:
+            scan(raw)
+
+    try:
+        while proc.poll() is None:
+            if select.select([fd], [], [], 0.5)[0]:
+                chunk = os.read(fd, 1 << 16)
+                if not chunk:
+                    break
+                take(chunk)
+        until = time.monotonic() + GATE_DRAIN_S
+        while time.monotonic() < until and select.select([fd], [], [], 0)[0]:
+            chunk = os.read(fd, 1 << 16)
+            if not chunk:
+                break
+            take(chunk)
+        if part:
+            scan(part)
+        rc = proc.wait()
+    except BaseException:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=30)
+        except BaseException:           # a second Ctrl-C, or it would not stop
+            pass
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        raise
+    finally:
+        proc.stdout.close()
+    return rc, failed
+
+
+@contextmanager
+def _unnamed_failures():
+    """Inside it, a failed run inside a gate log does not print its names
+    (3.396.G): the timing pass's first try, whose retry names what still
+    fails."""
+    _QUIET.append(True)
+    try:
+        yield
+    finally:
+        _QUIET.pop()
+
+
+_QUIET = []
+
+
 def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
     systemd-oomd kills the test run, not the app it was started from.
     `capped` (the fast tier, 3.391): the scope also gets the suite's memory
-    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so."""
+    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so.
+    Inside a gate log (3.396.G) its output is teed there too, and a failure
+    prints the log's path and the failed tests, except inside
+    `_unnamed_failures()` (the timing pass's first try, which is retried)."""
     dl = _desktop_lock()
     env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
            **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1][0]} if _RUN_TMP else {}),
@@ -1172,8 +1352,25 @@ def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) 
     cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
     # The run's temp-root lock goes to pytest too: a pytest that outlives
     # this process keeps its root from the next run's sweep (3.391 D).
-    rc = subprocess.run(cmd, cwd=root, env=env, preexec_fn=dl.oom_first,
-                        pass_fds=tuple(fd for _, fd in _RUN_TMP)).returncode
+    kw = dict(cwd=root, env=env, preexec_fn=dl.oom_first, pass_fds=tuple(fd for _, fd in _RUN_TMP))
+    log = _GATE_LOG[-1] if _GATE_LOG else None
+    if log is None:
+        rc = subprocess.run(cmd, **kw).returncode
+    else:
+        log.write(f"=== {time.strftime('%Y-%m-%dT%H:%M:%S')} pytest {' '.join(args)}\n".encode())
+        # Unbuffered: through a pipe a child's stdout is block-buffered, and
+        # a `-s` print would arrive after what it came before.
+        kw["env"] = {**env, "PYTHONUNBUFFERED": "1"}
+        rc, failed = _run_teed(cmd, log, **kw)
+        log.write(f"=== exit {rc}\n".encode())
+        if rc not in (0, 5) and not _QUIET:
+            where = log.path if log.off is None else f"none ({log.off})"
+            more = len(failed) - GATE_LOG_NAMES
+            try:
+                print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
+                      + (f"  and {more} more\n" if more > 0 else ""), end="", flush=True)
+            except (OSError, ValueError):
+                pass                    # a terminal gone: the verdict below is the run's
     # OOMPolicy=stop ends the run with SIGKILL or SIGTERM: only then is the
     # journal worth reading (a plain test failure returns 1 at once).
     if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
@@ -1243,7 +1440,8 @@ def run_timing_pass(py: str, root: str) -> bool:
             extra = {"PICAR_TIMING_FAILED_OUT": out, "PICAR_SILENT_STOP_DIR": gate_dir(),
                      "PICAR_SILENT_STOP_SHA": sha.replace("?", "unknown"), "PICAR_SILENT_STOP_TRY": "1st"}
             plugin = ["-p", "tools.timing_failed_ids", "-p", "tools.silent_stop_trace"]
-            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
+            with _unnamed_failures():               # 3.396.G: the retry names what still fails
+                rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
             if rc in (0, 5):
                 print(f"timing pass: passed (load after {_load()})", flush=True)
                 return True
@@ -1252,7 +1450,8 @@ def run_timing_pass(py: str, root: str) -> bool:
             # Only exit 1 (tests failed) is retried: an interrupted or broken
             # run (2-4) may have left most tests unrun after its first failure.
             if rc != 1 or not failed:
-                print(f"timing pass: pytest exited {rc}; not retried", flush=True)
+                where = f" (gate log: {_GATE_LOG[-1].path})" if _GATE_LOG and _GATE_LOG[-1].f else ""
+                print(f"timing pass: pytest exited {rc}; not retried{where}", flush=True)
                 return False
             said = _failure_lines(out, "1st")
             again = _load()
@@ -1311,8 +1510,13 @@ def _run_ui(py: str, root: str, ui: list, seen, extra_env) -> bool:
 
 
 def run_tests(root: str, full: bool, files=()) -> bool:
-    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D)."""
-    with run_tmp():
+    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D), and
+    a gate log (3.396.G), except inside a test (PYTEST_CURRENT_TEST) or under
+    PICAR_GATE_LOG=0: the suite's own tests of the gate stub pytest and must
+    not fill the real `logs/`."""
+    from contextlib import nullcontext
+    want = not os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("PICAR_GATE_LOG") != "0"
+    with run_tmp(), (gate_log(root) if want else nullcontext()):
         return _run_tests(root, full, files)
 
 
