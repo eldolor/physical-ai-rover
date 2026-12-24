@@ -414,6 +414,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 | [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 <!-- /sections -->
 
 ## By category
@@ -892,4 +893,5 @@ board --category <name>` lists one category's open steps.
 | [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
 | [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 <!-- /categories -->
