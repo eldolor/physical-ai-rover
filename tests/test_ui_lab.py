@@ -754,13 +754,23 @@ def test_a_lost_answer_that_stored_one_model_shows_that_one(browser, admin_serve
         route.fulfill(status=504, content_type="application/json", body="{}")
         current["state"] = _mission_state(BOTH[0])
 
-    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(), answer=answer, posted=posted)
+    page, card, requests, _ = _judges_card(browser, admin_server, _mission_state(), answer=answer, posted=posted)
+    reads = []
+
+    def flaky(route):                    # the stored file is seen once, then every read fails
+        if route.request.method != "GET" or not posted:
+            return route.fallback()
+        reads.append(1)
+        return route.fallback() if len(reads) == 1 else route.abort()
+    page.route("**/recording/missions/*/judges", flaky)
     page.evaluate("() => { window.LAB_JUDGE_POLL_MS = 100; window.LAB_JUDGE_POLL_FOR_MS = 400; }")
     _pick_both_and_ask(card)
     confirm(page)
     sync_api.expect(card.locator(".status")).to_contain_text("may have been made and billed")
     sync_api.expect(card.locator(".judge-row")).to_have_count(1)
-    assert len(posted) == 1
+    sync_api.expect(card.locator(f"input[value='{OPUS}']")).not_to_be_checked()
+    sync_api.expect(card.locator(f"input[value='{ASTRA}']")).to_be_checked()
+    assert len(posted) == 1 and len(reads) > 1
     page.context.close()
 
 

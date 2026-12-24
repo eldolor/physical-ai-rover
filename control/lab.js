@@ -435,9 +435,12 @@
       return new Promise(function (r) { setTimeout(r, window.LAB_JUDGE_POLL_MS || 10000); }).then(get)
         .catch(function () { return null; }).then(function (s) {
           var now = s ? stamps(s) : {};
+          // Each model that was stored is shown and unticked, whatever
+          // becomes of the others: asking it again would pay for it twice.
+          if (s) state = s;
+          models.forEach(function (m) { if (now[m] && now[m] !== before[m]) ticked[m] = false; });
           if (models.every(function (m) { return now[m] && now[m] !== before[m]; })) return s;
           if (Date.now() < until) return waitFor(models, before, until);
-          if (s) state = s;        // the models that were stored are shown
           throw new Error("no answer came back. The calls may have been made and billed, so look again before asking again");
         });
     }

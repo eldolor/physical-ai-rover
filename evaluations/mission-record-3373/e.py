@@ -14,8 +14,8 @@ A model that missed steps is asked once more, as the plan says.
 
 The cap: every request is charged to the ledger at the ceiling its confirm
 named, and the ledger written to --out, before it is sent; one that would pass
-the cap is not sent. A second run goes on from --out: its ledger counts, and a
-mission that was asked is not asked again. Counts
+the cap is not sent. A second run goes on from --out: its ledger counts, and
+only a model with no stored score is asked, within the same two tries. Counts
 and scores go to e.json, never a frame, a map or a model's words.
 """
 
@@ -156,13 +156,13 @@ def pay(args, base, named):
         posts = []
         page.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
         for m in MISSIONS:
-            if any(r["mission"] == m for r in rows):
-                print(m, "was asked before")
-                continue
             d = args.work / m
-            before = hashes(d)
-            row = {"mission": m, "tries": []}
-            rows.append(row)
+            row = next((r for r in rows if r["mission"] == m), None)
+            if row is None:
+                row = {"mission": m, "record_hash": hashes(d), "tries": [], "done": False}
+                rows.append(row)
+            if row["done"]:
+                continue
             page.goto(base + "/lab", wait_until="load")
             page.evaluate("""(id) => {
               const el = document.createElement("section");
@@ -170,34 +170,46 @@ def pay(args, base, named):
               document.querySelector("#panel-walks").prepend(el);
               return Lab.missionJudges(el, id);
             }""", m)
-            if m == MISSIONS[0]:
+            if m == MISSIONS[0] and "cancel" not in row:
                 n = len(posts)
                 row["cancel"] = {"confirm": ask(page, MODELS, cancel=True), "requests_sent": len(posts) - n,
                                  "files": len(list(d.glob("judge-*")))}
-            want = MODELS
-            for _ in range(2):               # once, and once more for a model that missed steps
+
+            def look():
+                return httpx.get(f"{base}/recording/missions/{m}/judges", timeout=60).raise_for_status().json()
+
+            def fill(state):                 # what the last try left stored
+                got = [j for j in state["judges"] if j["model_id"] in row["tries"][-1]["asked"]]
+                spent = sum(billed(j) for j in got)
+                out["reported_usd"] = round(out["reported_usd"] + spent, 4)
+                row["tries"][-1].update(reported_usd=round(spent, 4), **brief(state))
+                save()
+
+            state = look()
+            if row["tries"] and "judges" not in row["tries"][-1]:
+                fill(state)                  # an earlier run stopped before it could read this
+            while len(row["tries"]) < 2:     # once, and once more for a model that missed steps
+                want = [x for x in MODELS if not any(j["model_id"] == x and j["score"] is not None
+                                                     for j in state["judges"])]
+                if not want:
+                    break
                 ceiling = sum(named[m][x] for x in want)
                 if out["ledger_usd"] + ceiling > CAP_USD:
                     row["stopped"] = "the cap"
                     break
                 out["ledger_usd"] = round(out["ledger_usd"] + ceiling, 4)
+                row["tries"].append({"asked": want, "named_usd": round(ceiling, 4)})
                 save()
                 t = time.time()
                 words = ask(page, want)
-                state = httpx.get(f"{base}/recording/missions/{m}/judges", timeout=60).raise_for_status().json()
-                got = [j for j in state["judges"] if j["model_id"] in want]
-                spent = sum(billed(j) for j in got)
-                out["reported_usd"] = round(out["reported_usd"] + spent, 4)
-                row["tries"].append({"asked": want, "confirm": words, "seconds": round(time.time() - t, 1),
-                                     "named_usd": round(ceiling, 4), "reported_usd": round(spent, 4),
-                                     "status": page.locator("#judged .status").inner_text(), **brief(state)})
-                want = [x for x in MODELS if next((j["score"] for j in state["judges"]
-                                                   if j["model_id"] == x), None) is None]
-                if not want:
-                    break
-            row["record_unchanged"] = hashes(d) == before
+                row["tries"][-1].update(confirm=words, seconds=round(time.time() - t, 1),
+                                        status=page.locator("#judged .status").inner_text())
+                state = look()
+                fill(state)
+            row["record_unchanged"] = hashes(d) == row["record_hash"]
             page.locator("#judged").screenshot(path=str(args.shots / f"e-{MISSIONS.index(m) + 1}.png"))
             row["card_text"] = page.locator("#judged").inner_text().split("A judge's score")[0].split("\n")
+            row["done"] = True
             save()
             print(m, row["tries"][-1]["agreement"] if row["tries"] else "not asked", f"ledger ${out['ledger_usd']:.2f}")
         browser.close()

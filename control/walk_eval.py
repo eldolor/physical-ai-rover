@@ -957,8 +957,10 @@ def judge_steps(trace: list, frames, sample: int) -> list:
 
 
 def _choice(step: dict) -> str:
-    # Anywhere in the detail: explore's last approach says "closing in: Blocked ...".
-    refused = step.get("executed") is False and "Blocked " in str(step.get("detail"))
+    # Anywhere in the detail: explore's last approach says "closing in: Blocked
+    # ...", and its own hazard check "FORWARD refused by explore: ...".
+    detail = str(step.get("detail"))
+    refused = step.get("executed") is False and ("Blocked " in detail or " refused by explore" in detail)
     return str(step.get("action") or "?") + (" (refused)" if refused else "")
 
 

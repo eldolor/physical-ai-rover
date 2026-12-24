@@ -129,17 +129,19 @@ def test_the_prompt_has_the_choice_and_not_what_came_of_it():
      "hall, free space some", "FORWARD (refused)"),
     ({"action": "FORWARD", "executed": False, "detail": "closing in: Blocked FORWARD: distance=19.4cm"},
      "hall, free space some", "FORWARD (refused)"),
+    ({"action": "FORWARD", "executed": False, "detail": "FORWARD refused by explore: a known low thing"},
+     "hall, free space some", "FORWARD (refused)"),
     ({"action": "FORWARD", "executed": True, "detail": {"action": "drive_forward", "moved_m": 0.1}},
      "hall, free space some", "FORWARD"),
     ({"action": "GOAL", "executed": True, "detail": "goal sent (frontier) to (1.6, 1.5)"},
      "goal sent (frontier) to (1.6, 1.5) -- hall, free space some", "GOAL"),
-], ids=["blocked", "closing-in", "moved", "goal"])
+], ids=["blocked", "closing-in", "hazard", "moved", "goal"])
 def test_explores_note_does_not_say_what_came_of_the_move(step, note, mark):
     """Found by the code review: explore's reasoning starts with the reply."""
     step = {**step, "seq": 1, "reasoning": f"{step['detail']} -- hall, free space some"}
     text = walk_eval.mission_judge_prompt({}, {"step": step, "before": [step]})
     assert f'at that step: "{note}")' in text and f"oldest first: {mark}." in text
-    assert "Blocked" not in text and "moved_m" not in text
+    assert "Blocked" not in text and "refused by explore" not in text and "moved_m" not in text
 
 
 def test_the_named_cost_covers_the_longest_prompt_on_a_720p_frame():
