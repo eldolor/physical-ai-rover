@@ -12,6 +12,7 @@ test was seen to fail on the page before 3.399.E.
 """
 
 import base64
+import contextlib
 import json
 
 import pytest
@@ -21,11 +22,12 @@ pytest.importorskip("playwright")
 from playwright import sync_api  # noqa: E402
 
 from brain import what_i_saw as wis  # noqa: E402
+from brain.request import parse as parse_request  # noqa: E402
 from tests.test_ui import _json, browser, open_twin, twin_server  # noqa: F401,E402
 from tests.test_ui_debrief_3359 import MID, _models_debrief, _serve, _sim_b64  # noqa: E402
 from tests.test_ui_tilt import WATCHING  # noqa: E402
 from tests.test_ui_twin_status_3399 import CODE, START  # noqa: E402
-from tests.test_ui_twin_stuck_3399 import _servers  # noqa: E402
+from tests.test_ui_twin_stuck_3399 import _servers, quiet  # noqa: E402
 
 expect = sync_api.expect
 SIZES = [(430, 740), (390, 664)]
@@ -199,6 +201,84 @@ def test_the_standing_paragraph_hides_after_a_search_and_returns_for_another_aut
     _tab(page, "home")
     expect(page.locator(lede)).to_be_visible(timeout=8000)
     assert "/mission/status" in asked, asked     # asked, and not answered
+    assert not errors, errors
+    page.context.close()
+
+
+def test_the_standing_paragraph_shows_through_a_search_and_after_a_lost_autopilot(
+        browser, twin_server, ended):  # noqa: F811
+    """Review 3: it steps aside only for an ended search's result. A new
+    search's start brings it back before its first status (that status held
+    here), it stays while the search runs, and an autopilot lost after the
+    ending brings it back."""
+    store, debrief = ended
+    lede = "#home-mission-panel .mission-lede.op-only"
+    found = _status(debrief, "found")
+    running = {"running": True, "outcome": "running", "job": "find", "target_object": "unicorn",
+               "step": 3, "mission_id": "m-next", "rooms_searched": []}
+    now = {"status": found, "mode": "answer"}
+    held = []
+
+    @quiet
+    def brain(route):
+        req = route.request
+        path = req.url.split("/brain-stub", 1)[1].split("?")[0]
+        if now["mode"] == "down":
+            return route.abort()
+        if path == "/mission/request/parse":         # read by the brain's own rules
+            return route.fulfill(json={**parse_request(req.post_data_json["text"], []).to_dict(),
+                                       "names_read": 0})
+        if path == "/mission/start" and req.method == "POST":
+            now["mode"] = "hold"
+            return route.fulfill(json={"started": True})
+        if path == "/mission/status":
+            if now["mode"] == "hold":
+                held.append(route)               # the first status after the start, not yet
+                return None
+            return route.fulfill(json=now["status"])
+        if path == "/health":
+            return route.fulfill(json={"status": "ok", "mission_running": bool(now["status"]["running"]),
+                                       "identity": {"git_revision": "t"}})
+        if path == "/mission/reports":
+            return route.fulfill(json={"reports": store.list()})
+        if path.startswith("/mission/reports/"):
+            mid, _, name = path[len("/mission/reports/"):].partition("/")
+            if name:
+                return route.fulfill(status=200, content_type="image/jpeg", body=store.image(mid, name))
+            return route.fulfill(json=store.get(mid))
+        return route.fulfill(status=404, json={"detail": "x"})
+
+    page, errors = _open(browser, twin_server, engineer=False, size=(390, 664), theme="light")
+    page.route("**/brain-stub/**", brain)
+    page.click("#btn-settings")
+    page.fill("#cfg-server-url", twin_server)
+    page.click("#btn-connect")
+    page.fill("#cfg-brain-url", twin_server + "/brain-stub")
+    page.click("#btn-brain-connect")
+    _tab(page, "home")
+    expect(page.locator("#mission-card")).to_contain_text("Found", timeout=8000)
+    expect(page.locator(lede)).to_be_hidden()
+    # A new search: back at the start, before any status says it runs.
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    expect(page.locator(lede)).to_be_visible(timeout=3000)
+    assert now["mode"] == "hold"
+    # Running: it stays.
+    now.update(status=running, mode="answer")
+    for route in held:
+        with contextlib.suppress(sync_api.Error):
+            route.fulfill(json=running)
+    expect(page.locator(START)).to_have_text("Stop", timeout=10000)
+    expect(page.locator(lede)).to_be_visible()
+    page.wait_for_timeout(1500)                  # more running statuses
+    expect(page.locator(lede)).to_be_visible()
+    # Ended: it steps aside; then the autopilot is lost: it comes back.
+    now["status"] = {**found, "mission_id": "m-next", "target_object": "unicorn"}
+    expect(page.locator(START)).to_have_text("Start", timeout=10000)
+    expect(page.locator(lede)).to_be_hidden()
+    now["mode"] = "down"
+    expect(page.locator(lede)).to_be_visible(timeout=20000)
     assert not errors, errors
     page.context.close()
 

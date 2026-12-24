@@ -7195,6 +7195,7 @@ import { createReading, readingView } from "./js/reading.js";
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
+      setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
       state.brainMissionRunning = true;
       state.brainTarget = survey ? null : target.toLowerCase();
       brainTargetTyped = false;        // 3.201: the next API find may show itself

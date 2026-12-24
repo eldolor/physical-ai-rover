@@ -200,7 +200,8 @@ then "How the search went" (`#debrief`) and the trip home
 with `#debrief-more`). `renderBrainStatus()` sets `search-ended` on
 `#home-mission-panel` once a mission has ended (not running, outcome not
 idle), which hides the standing paragraphs (`.mission-lede`); a lost
-autopilot (`markBrainLost()`) or another autopilot's address clears it.
+autopilot (`markBrainLost()`), another autopilot's address and a start the
+autopilot took (`startBrainMissionWith()`) clear it.
 `tests/test_ui_twin_home_3399.py` (red first).
 
 ## Interfaces
