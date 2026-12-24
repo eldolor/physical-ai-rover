@@ -471,8 +471,12 @@
         .then(function (got) {
           estimate = got[0];
           before = stamps(got[1]);
+          var again = got[1].judges.filter(function (j) { return j.score != null && models.indexOf(j.model_id) >= 0; })
+            .map(function (j) { return shortModel(j.model_id); });
           return Lab.confirm("Judge this mission?", [missionId,
-            "Each model judges the same " + estimate.steps + " steps."].concat(Lab.costLines(estimate.estimates)), "Judge");
+            "Each model judges the same " + estimate.steps + " steps."]
+            .concat(again.length ? ["A full new answer replaces the score of " + again.join(" and ") + "."] : [])
+            .concat(Lab.costLines(estimate.estimates)), "Judge");
         })
         .then(function (yes) {
           if (!yes) return null;

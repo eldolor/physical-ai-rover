@@ -719,6 +719,10 @@ def test_the_pick_says_ask_again_beside_a_score_that_exists(browser, admin_serve
     sync_api.expect(button).to_have_text("Tick a model to ask")
     card.locator(f"input[value='{OPUS}']").check()
     sync_api.expect(button).to_have_text("Judge again…")
+    button.click()
+    replaced = "A full new answer replaces the score of opus-5-5."
+    sync_api.expect(page.locator("#confirm-body")).to_contain_text(replaced)
+    page.click("#confirm-cancel")
     card.locator(f"input[value='{ASTRA}']").check()
     sync_api.expect(button).to_have_text("Judge…")
     page.context.close()
