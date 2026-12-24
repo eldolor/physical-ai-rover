@@ -408,10 +408,11 @@ class HardwareRobot(RobotInterface):
             self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
             self._point_open_loop()
         with self._lights_lock:
-            if self._lights != (0, 0) or self._lights_ok is None:
+            if self._lights != (0, 0) or not self._lights_ok:
                 # 3.252.D: after a reboot, the boot switched them off and the
                 # host still wants them. At start, off (Thermos): a server
-                # that crashed with them lit must not report them off.
+                # that crashed with them lit must not report them off; and
+                # an off the line refused is tried again (review).
                 self._lights_ok = self._send(self._lights_cmd(*self._lights))
 
     # ---------- the front lights (3.252.D) ----------

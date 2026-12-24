@@ -388,6 +388,36 @@ def test_a_stream_of_lights_does_not_starve_a_speed():
     assert len(speeds) >= 10
 
 
+def test_a_dead_route_still_reads_stale_under_a_stream_of_lights():
+    """Review: a failed light dropped for a newer one took its queue time
+    with it, so a light every 20 ms kept a dead route's age near 0.1 s and
+    a speed was accepted. The age now survives the coalesce."""
+    import threading
+
+    def request(obj):
+        time.sleep(0.1)
+        raise TimeoutError("dead")
+    s = _StubRoute.make(request)
+    run = [True]
+
+    def lights():
+        i = 0
+        while run[0]:
+            s.submit({"T": 132, "IO4": i % 256, "IO5": 0})
+            i += 1
+            time.sleep(0.02)
+    t = threading.Thread(target=lights)
+    t.start()
+    try:
+        time.sleep(0.8)
+        assert s.stale()
+        assert s.submit({"T": 1, "L": 0.1, "R": 0.1}) is False
+    finally:
+        run[0] = False
+        t.join()
+        s.close()
+
+
 # ---------- DL3: the server's shutdown switches both off ----------
 
 
@@ -535,6 +565,33 @@ def test_a_hung_player_is_killed_and_the_next_sound_plays(monkeypatch, tmp_path)
         assert st["failed"] == 1 and "hung" in st["last_error"], st
     finally:
         a.close()
+
+
+def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
+    """Review: a player in an uninterruptible wait ignores SIGKILL; it
+    must not keep every later sound busy nor every status call waiting."""
+    import subprocess
+    monkeypatch.setattr(audio_mod, "PLAY_MAX_S", 0.0)
+    a = audio_mod.Audio("default", "/bin/true")
+    a.player, a.off_reason = "/bin/true", None
+
+    class Stuck:
+        def poll(self):
+            return None
+
+        def kill(self):
+            pass
+
+        def wait(self, timeout=None):
+            raise subprocess.TimeoutExpired("aplay", timeout)
+    a._proc, a._playing, a._started_at = Stuck(), "test_tone", time.monotonic() - 1
+    t0 = time.monotonic()
+    st = a.status()
+    st2 = a.status()
+    assert st["playing"] is None and st["failed"] == 1 and "hung" in st["last_error"]
+    assert time.monotonic() - t0 < 1.2, "a status call waited again"
+    assert st2["failed"] == 1
+    a.close()
 
 
 def test_a_player_that_cannot_start_is_no_audio(tmp_path):

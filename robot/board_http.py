@@ -384,7 +384,11 @@ class HttpCommandSender:
                             _is_light(q[1]) for q in self._setup):
                         # 3.252.D (Thermos): a newer light is queued; this
                         # one put back in front would land after it.
-                        newer = next(q[2] for q in self._setup if _is_light(q[1]))
+                        i = next(j for j, q in enumerate(self._setup) if _is_light(q[1]))
+                        q_since, q_obj, newer = self._setup[i]
+                        # The route's age survives the coalesce (review): a
+                        # dead route still reads stale under a light stream.
+                        self._setup[i] = (min(since, q_since), q_obj, newer)
                         self.coalesced += 1
                         self._gone(tag, "coalesced", by=newer.id)
                     elif kind == "setup":
