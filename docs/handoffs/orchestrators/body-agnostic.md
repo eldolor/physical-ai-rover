@@ -1,10 +1,10 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZrE1xgipAdhPtsDsWq (lineage 3 of 8)
+session: session_01JbXvZrR3zNCmZ53dQrrypR (lineage 4 of 8; took over from session_01JbXvZrE1xgipAdhPtsDsWq, 2026-12-24)
 handoff: HANDOFF-2026-12-24-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none
+running: item 1 (four outdated doc lines), one Sonnet worker, started 2026-12-24
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
