@@ -114,5 +114,5 @@ on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
    3.373.D and 3.373.I done 2026-12-22. 3.373.J and 3.373.K done 2026-12-23. Next 3.373.L, then 3.373.F.
 4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
    3.369.A's rerun with per-layout output and a capped budget.
-5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm; the stale 20 cm
+5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm went to body-agnostic (from December 26; relayed by the session management session, 2026-12-24); the stale 20 cm
    defaults; `test_day.py putback` when the board is next on.

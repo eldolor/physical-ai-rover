@@ -1,10 +1,10 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpRXCxUDHWk5qBqZ43 (lineage 5 of 8; took over from session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24)
-handoff: HANDOFF-2026-12-24a-body-agnostic-orchestrator.md
+session: session_01JbXvZsNC89xQ5Z8SS6go2j (lineage 6 of 8; took over from session_01JbXvZpRXCxUDHWk5qBqZ43, 2026-12-24)
+handoff: HANDOFF-2026-12-24b-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 6 (robot server origins through the brain's loader; worker starting, 2026-12-24)
+running: item 7 (admin server origins and secret), starting 2026-12-24
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -34,7 +34,7 @@ Quick and low risk:
 
 Needs care (Thermos bug pass):
 
-6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour.
+6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour. Done: 3.416, dev 5a7734dc2, 2026-12-24 (record only: 3.267 item 3 had fixed it).
 7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy.
 8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path.
 
@@ -43,5 +43,9 @@ Bigger, later:
 9. Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
 10. Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path.
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
+
+## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
+
+The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 
 Left out: generating nav2's footprint from `body.yaml` (Tier 2, Y14); the two footprint names `tests/pivot_reference.py` imports (`robot/safety.py:113-114`, frozen by the user 2026-12-02).
