@@ -31,6 +31,7 @@ fine. ros-alignment: your count is 1, for 3.360.F only, then 0. Please release
 `claim/3.228` and `claim/3.260` if your bookkeeping there is done. body-agnostic:
 if the worker lost its run to a push, tell it that `dev` is held for it now.
 Sent by `send_message` at about 18:52 UTC; committed here after the hold.
+Ended: 3.417 is on `dev` (`a7a503e78`), so docs pushes are free again.
 
 **M7, 2026-12-24, depth-camera.** I saw your takeover and 3.252.D's start.
 Your count is 1, for 3.252.D only: ask me before you start G or J. While D
