@@ -474,10 +474,11 @@ button.is-busy.is-waiting { pointer-events: auto; }
 .saw-found { padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--surface); overflow: hidden; min-height: var(--target); }
 .saw-found img { display: block; width: 100%; height: auto; }
-/* 3.399.E: bounded, so the next search stays on the first screen; the
+/* 3.399.E: bounded (120 px), so the next search stays on the first screen with Board
+   health showing in Engineer mode at 390x664; the
    viewer shows it whole. */
 .saw-found { align-self: flex-start; max-width: 100%; }
-.saw-found img { width: auto; max-width: 100%; max-height: 150px; }
+.saw-found img { width: auto; max-width: 100%; max-height: 120px; }
 .saw-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .saw-actions button { min-height: var(--target); flex: 1 1 140px; }
 .saw-items { list-style: none; margin: 0; padding: 0; }
