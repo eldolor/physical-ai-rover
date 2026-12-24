@@ -63,6 +63,7 @@ desktop, in `~/.local/state/vision-picar/branch-cleanup-2026-12-24/`.
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.414-geometry-tests-per-body` (its tip d0d4510a8 is the pre-rebase copy; 3.414 is on `dev` at `0fbf4c97e`; all its content is in `dev`) and `claim/3.414`.
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.415-vision-service-parity` and `claim/3.415` (released; 3.415 is on `dev` at `93fc820e0`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.416-robot-origins-loader` and `claim/3.416` (released; 3.416 is on `dev` at `5a7734dc2`; all its content is in `dev`).
+* (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.417-admin-origins-secret` (pre-rebase copy; 3.417 is on `dev` at `a7a503e78`; all its content is in `dev`) and `claim/3.417` (released).
 
 **(cloud depth-camera orchestrator, 2026-12-23): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-band-hold` and `claim/3.252.H` (released; 3.252.H is on `dev` at `ad8cb94e3`; all its content is in `dev`).
 
