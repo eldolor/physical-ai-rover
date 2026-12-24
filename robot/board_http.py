@@ -22,8 +22,9 @@ waits on the network: one thread sends them, one at a time, in order.
   ahead of a waiting speed, so it holds a speed back by one request at most.
   A light ages the route only while it is on the wire; a request nobody
   answered ages it from when it left until any request is answered
-  (`_dead_since`), so a dead route reads stale under lights and a live one
-  is never held by one. A light tried `LIGHT_TRIES` times unanswered is
+  (`_dead_since`), so a dead route reads stale under lights; a live one is
+  held by a light only after two unanswered tries, until the probe that
+  follows the drop is answered. A light tried `LIGHT_TRIES` times unanswered is
   dropped (`lights_dropped`, `last_error`, a WARNING): unbounded, it aged
   the route for good and every speed behind it was refused (review).
 * **A stop goes first, then set-up commands in their order, then a speed.**
@@ -312,8 +313,12 @@ class HttpCommandSender:
                     self._inflight_at = time.monotonic() if self._light_went else since
                     return "setup", obj, tag
                 if self._wheel is not None:
+                    # The route's age, not only this command's: a speed put
+                    # back after a failure carries its own send time, and
+                    # `_dead_since` holds what nobody answered (Thermos).
+                    age = self._age_locked(time.monotonic())
                     (since, obj, tag), self._wheel = self._wheel, None
-                    if not _is_zero(obj) and time.monotonic() - since > COMMAND_STALE_S:
+                    if not _is_zero(obj) and age is not None and age > COMMAND_STALE_S:
                         # It waited out a dead route: nobody may still want it.
                         obj = dict(ZERO)
                         self._last_wheel, self._last_tag = obj, tag
@@ -326,6 +331,15 @@ class HttpCommandSender:
                     if not self._cond.wait(REASSERT_PERIOD_S):
                         # Nothing newer in a period: say the newest again.
                         self._reassert -= 1
+                        age = self._age_locked(time.monotonic())
+                        if (not _is_zero(self._last_wheel) and age is not None
+                                and age > COMMAND_STALE_S):
+                            # 3.252.D (Thermos): after a dropped light these
+                            # repeats probe a dead route; never with a speed.
+                            self._last_wheel = dict(ZERO)
+                            self.expired += 1
+                            if self._last_tag is not None:
+                                self._last_tag.expired = True
                         self._inflight_at = time.monotonic()
                         self._cond.notify_all()         # flush(settled=True) counts these
                         return "again", self._last_wheel, self._last_tag

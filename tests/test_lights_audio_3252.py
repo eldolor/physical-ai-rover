@@ -557,12 +557,55 @@ def test_a_route_with_only_lights_recovers_after_a_drop():
     assert got[0] == board_http.ZERO, got
 
 
+def test_no_speed_repeat_goes_on_a_dead_route_after_a_light_is_dropped():
+    """Thermos: a speed answered, the route died, a light was tried twice
+    and dropped; the newest speed's repeats then went out at route ages
+    0.29, 0.41 and 0.53 s. They go as zeros now."""
+    import threading
+    from robot import board_http
+    dead = threading.Event()
+    late = []
+
+    def request(obj):
+        if obj.get("T") == 1 and not _is_zero_cmd(obj):
+            age = s.status()["undelivered_age_s"]
+            if dead.is_set() and age is not None and age > board_http.COMMAND_STALE_S:
+                late.append((obj, age))
+        if dead.is_set():
+            time.sleep(board_http.COMMAND_TIMEOUT_S)
+            raise TimeoutError("dead")
+        return 200
+    s = _StubRoute.make(request)
+    try:
+        assert s.submit({"T": 1, "L": 0.2, "R": 0.2})
+        assert s.flush(1.0, settled=True)
+        dead.set()
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        assert _wait(lambda: s.lights_dropped == 1, timeout=2.0)
+        time.sleep(0.5)
+    finally:
+        s.close()
+    assert late == [], late
+
+
+def _is_zero_cmd(obj):
+    return not obj.get("L") and not obj.get("R")
+
+
 def test_a_dropped_light_shows_in_the_robots_health(monkeypatch):
+    """`dropped` counts them, and `sent` reads False for a set queued
+    before the drop (Thermos): the lamps may not show it."""
     robot, board, face = _car("http")
     try:
         assert robot.lights_status()["dropped"] == 0
+        robot.set_lights(0, 0)
+        assert robot._http.flush(1.0)
+        assert robot.lights_status()["sent"] is True
         monkeypatch.setattr(robot._http, "lights_dropped", 1)
         assert robot.lights_status()["dropped"] == 1
+        assert robot.lights_status()["sent"] is False
+        robot.set_lights(0, 0)
+        assert robot.lights_status()["sent"] is True
     finally:
         _close(robot, board, face)
 
@@ -743,7 +786,8 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
     a.close()
 
 
-@pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default"])
+@pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default",
+                                    "sysdefault:1", "dmix:CARD=Gone"])
 def test_a_named_device_that_is_absent_is_no_audio(monkeypatch, tmp_path, device):
     """Review (second opinion): ROBOT_AUDIO naming an absent card answered
     ok and only /health's `failed` showed it. Now it is no_audio, and the
@@ -776,6 +820,20 @@ def test_an_absent_device_through_the_server_is_no_audio_and_healthy(monkeypatch
 
 @pytest.mark.parametrize("device", ["plughw:CARD=Device,DEV=0", "hw:0,0", "default"])
 def test_a_present_device_plays(tmp_path, device):
+    a = audio_mod.Audio(device, str(_fake_player(tmp_path, seconds=0.05)[0]))
+    try:
+        assert a.play("test_tone")["ok"] is True
+    finally:
+        a.close()
+
+
+@pytest.mark.parametrize("device", ["pulse", "bluealsa", "null"])
+def test_a_device_with_no_kernel_card_is_left_to_the_player(monkeypatch, tmp_path, device):
+    """Thermos: `pulse` and the like need no card under /proc/asound, so
+    the player is started even on a host with none."""
+    empty = tmp_path / "none"
+    empty.mkdir()
+    monkeypatch.setattr(audio_mod, "ASOUND_DIR", empty)
     a = audio_mod.Audio(device, str(_fake_player(tmp_path, seconds=0.05)[0]))
     try:
         assert a.play("test_tone")["ok"] is True
