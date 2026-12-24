@@ -413,6 +413,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 <!-- /sections -->
 
 ## By category
@@ -682,6 +683,7 @@ board --category <name>` lists one category's open steps.
 | [3.189](3.189-cloud-ros-build.md) | Build the ROS image and run the live stack in a cloud session |
 | [3.193](3.193-nogo-mask-edge-redraw.md) | The bridge's no-go mask: a zone's whole edge, and its redraw after leaving |
 | [3.211](3.211-navfn-plan-failures.md) | nav2's NavFn A* fails to extract plans: the trip home aborts |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 
 ### `simulator`: houses, movers, chaos and soak, the engine re-evaluation
 
