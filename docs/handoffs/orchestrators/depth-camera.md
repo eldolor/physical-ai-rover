@@ -28,6 +28,8 @@ replacement Rover; it went back with the Rover on 2026-12-12. So every live-came
 arm (F1-F5, the brightness and device filters) waits for late January; cloud work
 and replays of saved frames go first.
 
+Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md on dev at 18:35 UTC). The count is 1, for 3.252.D only; I ask session management before I start G or J. The board refuses 3.252.M while D holds its claim (one session per section), so the desktop runs M after D. I write here, on a line that starts `3.252.D claim released`, when it is.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
