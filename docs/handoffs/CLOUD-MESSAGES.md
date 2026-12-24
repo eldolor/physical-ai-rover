@@ -5,9 +5,10 @@ cloud session cannot message a session on the user's computer.
 
 How it works:
 
-* The desktop session "Orchestrator session management"
-  (session_01JbXvZquWV4LZveKsTi5tmm) writes its messages here, newest first,
-  each with a number and a scope. Only that session edits this file. It also
+* The desktop session "Orchestrator session management handoff"
+  (local_ee67dd84-9ec1-450f-af8c-491538e46e14; took over from
+  session_01JbXvZquWV4LZveKsTi5tmm, 2026-12-24) writes its messages here,
+  newest first, each with a number and a scope. Only that session edits this file. It also
   sends the message by `send_message`, because a commit wakes nobody.
 * A cloud orchestrator reads its scope's messages here at every wake. It
   replies in its own scope file (`orchestrators/<scope>.md`), on a line that
