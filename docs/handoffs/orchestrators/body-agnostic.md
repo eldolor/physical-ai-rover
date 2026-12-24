@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZrR3zNCmZ53dQrrypR (lineage 4 of 8; took over from session_01JbXvZrE1xgipAdhPtsDsWq, 2026-12-24)
 handoff: HANDOFF-2026-12-24-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 1 (four outdated doc lines), one Sonnet worker, started 2026-12-24
+running: item 2 (3.N bridge logs after auth; session_01JbXvZrCNk7NTMT7e5Wh5qr, Sonnet, started 2026-12-24)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -24,7 +24,7 @@ Tier 2 (Y10-Y15) and Y21 stay parked until a second body is picked (the user, 20
 The user, 2026-12-24: first saved as a plan only; then "start a fresh orchestrator session and work on the items that you wanted": items 1-8, in the order below, one worker at a time. Items 9-11 stay parked until the user asks or a reason appears. Each item becomes its own 3.N section (`plan_section.py new`) with `*Owner: body-agnostic.*`. Tier 2 excluded. From a read-only review of Tiers 0, 1 and 3 on 2026-12-24 (two reviewers; main claims checked in the code). Sizes are the reviewers' estimates, not measured. Suggested order: 1-5, then 6-8, then 9-11 only with a reason.
 
 Quick and low risk:
-1. Fix four outdated doc lines: CLAUDE.md's `LIDAR_X_M`, Y18's missing "Done" line in `PLAN-body-agnostic.md`, 3.267's admin `!=` item, 3.294's retrace note (3.311 already derives it). Under an hour.
+1. Fix four outdated doc lines: CLAUDE.md's `LIDAR_X_M`, Y18's missing "Done" line in `PLAN-body-agnostic.md`, 3.267's admin `!=` item, 3.294's retrace note (3.311 already derives it). Under an hour. Done: 3.411, dev 84bf4c7c6, 2026-12-24.
 2. The ROS bridge logs a request before its auth check (3.375's open finding): log after the check. About 2 hours.
 3. Y20 criterion 1 (FAILED: 11 failed, 2 errors in the locked venv, no owners): check them on `dev`, then fix or give each an owner. Also check whether `service/slam/Dockerfile.humble`'s base is digest-pinned. Half a day to a day.
 4. Y9's geometry test file: 176 s serial against a 150 s bar (3.294). Split the file per body. A few hours, tests only.
