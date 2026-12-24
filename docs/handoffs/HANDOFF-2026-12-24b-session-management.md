@@ -55,7 +55,8 @@ Central; the skill's text is unchanged, and whether it holds for later weeks
 was not said. Weekly 75% at 16:30 Central on 12-24, about 0.8 points an hour.
 Extra usage is off, so at 100% every session stops: branches are pushed at
 every stage, and no Jetson install or deploy starts above 95%.
-Counts since then: twin-ux 2 after 3.399.K lands (no shared files), the others
+Counts since then: twin-ux 2 after 3.399.K lands (no shared files), missions 2
+(3.373.C and 3.373.E, Bedrock cap $5 from the approved plan), the others
 1, ros-alignment and data-retention 0 (no step left to run in the cloud).
 
 ## Learned
