@@ -909,7 +909,7 @@
     "mode.sim": "sim mode",
     "mode.teleop": "teleop mode",
     "mode.hardware": "hardware mode",
-    "mode.other": "{mode} mode",
+    "mode.other": "{mode} mode"
   }
 } /* END STRINGS */;
 
