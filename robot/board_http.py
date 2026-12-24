@@ -135,6 +135,9 @@ class HttpCommandSender:
         # last request was answered). Ages the route after a light is dropped.
         self._dead_since: Optional[float] = None
         self.lights_dropped = 0         # ...lights given up after LIGHT_TRIES
+        # ...the newest light's fate: None (none yet), "queued", "delivered"
+        # or "dropped". An older light dropped behind a newer one is not it.
+        self.newest_light: Optional[str] = None
         self._wheel = None
         self._inflight_at: Optional[float] = None
         self._last_wheel: Optional[dict] = None     # the newest one issued
@@ -231,6 +234,8 @@ class HttpCommandSender:
                 light = None
                 if _is_light(obj):
                     light = next((i for i, q in enumerate(self._setup) if _is_light(q[1])), None)
+                if _is_light(obj):
+                    self.newest_light = "queued"
                 if light is not None:
                     since, _, old = self._setup[light]
                     self.coalesced += 1
@@ -281,6 +286,7 @@ class HttpCommandSender:
                     "coalesced": self.coalesced, "refused": self.refused,
                     "expired": self.expired,
                     "dropped": self.dropped, "lights_dropped": self.lights_dropped,
+                    "newest_light": self.newest_light,
                     "last_error": self.last_error}
 
     def close(self) -> None:
@@ -420,6 +426,8 @@ class HttpCommandSender:
                     self._delivered_at = answered_at
                     if _is_light(obj):
                         self._light_fails = 0
+                        if not any(_is_light(q[1]) for q in self._setup):
+                            self.newest_light = "delivered"
                 else:
                     self.failed += 1
                     self.last_error = error
@@ -431,9 +439,13 @@ class HttpCommandSender:
                         # Two lost in a row at the board's measured rate (6
                         # in 2,600) is about 1 light in 190,000.
                         self._light_fails = 0 if heard else self._light_fails + 1
+                    newest = kind == "setup" and _is_light(obj) and not any(
+                        _is_light(q[1]) for q in self._setup)
                     if kind == "setup" and heard:
                         self.dropped += 1       # refused by the board: never block the wheels on it
                         self._gone(tag, "refused_by_board")
+                        if newest:
+                            self.newest_light = "dropped"
                     elif (kind == "setup" and _is_light(obj)
                           and self._light_fails >= LIGHT_TRIES):
                         # 3.252.D (review): a light the board never answers
@@ -445,6 +457,8 @@ class HttpCommandSender:
                             f"a light got no answer in {LIGHT_TRIES} tries and was "
                             f"dropped ({error})")[:200]
                         self._gone(tag, "light_unanswered")
+                        if newest:
+                            self.newest_light = "dropped"
                         if self._last_wheel is None and self._wheel is None and self._running:
                             # Nothing left to probe the route (review): a
                             # zero goes until one is answered, which clears

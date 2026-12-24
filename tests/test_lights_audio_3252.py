@@ -588,6 +588,33 @@ def test_no_speed_repeat_goes_on_a_dead_route_after_a_light_is_dropped():
     assert late == [], late
 
 
+def test_an_older_light_dropped_behind_a_newer_one_leaves_it_sent():
+    """Review: L1 timed out twice while L2 waited; L1's drop marked L2's
+    set unsent though L2 was then delivered. Only the newest light's fate
+    counts."""
+    import threading
+    from robot import board_http
+    gate = threading.Event()
+
+    def request(obj):
+        if obj.get("T") == 132 and obj["IO4"] == 1:
+            gate.wait(2)
+            time.sleep(board_http.COMMAND_TIMEOUT_S)
+            raise TimeoutError("lost")
+        return 200
+    s = _StubRoute.make(request)
+    try:
+        s.submit({"T": 132, "IO4": 1, "IO5": 0})
+        time.sleep(0.02)
+        s.submit({"T": 132, "IO4": 2, "IO5": 0})
+        assert s.newest_light == "queued"
+        gate.set()
+        assert s.flush(2.0, settled=True)
+    finally:
+        s.close()
+    assert s.newest_light == "delivered", (s.newest_light, s.lights_dropped)
+
+
 def _is_zero_cmd(obj):
     return not obj.get("L") and not obj.get("R")
 
@@ -602,6 +629,7 @@ def test_a_dropped_light_shows_in_the_robots_health(monkeypatch):
         assert robot._http.flush(1.0)
         assert robot.lights_status()["sent"] is True
         monkeypatch.setattr(robot._http, "lights_dropped", 1)
+        monkeypatch.setattr(robot._http, "newest_light", "dropped")
         assert robot.lights_status()["dropped"] == 1
         assert robot.lights_status()["sent"] is False
         robot.set_lights(0, 0)
@@ -787,12 +815,13 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default",
-                                    "sysdefault:1", "dmix:CARD=Gone"])
+                                    "sysdefault:1", "dmix:CARD=Gone", "hdmi:1",
+                                    "default:1", "plug:hw:1", "sysdefault"])
 def test_a_named_device_that_is_absent_is_no_audio(monkeypatch, tmp_path, device):
     """Review (second opinion): ROBOT_AUDIO naming an absent card answered
     ok and only /health's `failed` showed it. Now it is no_audio, and the
     player is never started. `default` needs some card: here, none."""
-    if device == "default":
+    if device in ("default", "sysdefault"):      # need some card: here, none
         empty = tmp_path / "none"
         empty.mkdir()
         monkeypatch.setattr(audio_mod, "ASOUND_DIR", empty)

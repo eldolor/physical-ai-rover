@@ -335,7 +335,6 @@ class HardwareRobot(RobotInterface):
         self._lights_lock = threading.Lock()
         self._lights = (0, 0)
         self._lights_ok: Optional[bool] = None      # None: never sent
-        self._lights_mark = 0       # the web route's lights_dropped when last queued
         self.lights_sets = 0
         try:
             self._fd = open_serial(port, baud)
@@ -415,7 +414,6 @@ class HardwareRobot(RobotInterface):
                 # that crashed with them lit must not report them off; and
                 # an off the line refused, or the web route dropped, is
                 # tried again (review, Thermos).
-                self._lights_mark = self._lights_drops()
                 self._lights_ok = self._send(self._lights_cmd(*self._lights))
 
     # ---------- the front lights (3.252.D) ----------
@@ -430,23 +428,20 @@ class HardwareRobot(RobotInterface):
         The range is the caller's to check (the route refuses, 422)."""
         base, head = int(base), int(head)
         with self._lights_lock:
-            mark = self._lights_drops()
             ok = self._send(self._lights_cmd(base, head))
             self._lights, self._lights_ok = (base, head), ok
-            self._lights_mark = mark
             self.lights_sets += 1
         out = {"ok": bool(ok), "base": base, "head": head}
         if not ok:
             out["reason"] = "not_sent"
         return out
 
-    def _lights_drops(self) -> int:
-        return 0 if self._http is None else self._http.lights_dropped
-
     def _lights_sent(self) -> Optional[bool]:
-        """Under `_lights_lock`. False once the web route dropped a light
-        after this set was queued (Thermos): the lamps may not show it."""
-        if self._lights_ok and self._lights_drops() != self._lights_mark:
+        """Under `_lights_lock`. False when the web route dropped the newest
+        light, this set's (Thermos; review): the lamps may not show it. An
+        older light dropped behind it does not count."""
+        if (self._lights_ok and self._http is not None
+                and self._http.newest_light == "dropped"):
             return False
         return self._lights_ok
 
