@@ -2542,8 +2542,9 @@ import { createReading, readingView } from "./js/reading.js";
     if (body && (body.left_rad_s || body.right_rad_s)
         && performance.now() - joy.lastPostAt < JOY_MOVE_MS) {
       // Asked for as a stop (the deadzone) but out of it again by the time
-      // it goes, inside JOY_MOVE_MS of the last post: the robot still has
-      // that one, and this drive waits out the rest on the timer.
+      // it goes, inside JOY_MOVE_MS of the last post: this drive waits out
+      // the rest on the timer, and the robot keeps the last post's command
+      // (a drive, or a stop) until then.
       joyPostSoon(hold.gen);
       return null;
     }

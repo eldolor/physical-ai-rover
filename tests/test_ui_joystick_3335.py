@@ -336,7 +336,12 @@ _LATE_REFRESH = """async ([cx, cy, r]) => {
         while (window.__inflight > 0 && performance.now() - sent < 80) await sleep(1);
         if (window.__inflight > 0) { out.push({round, error: 'no answer in 80 ms'});
                                      while (window.__inflight > 0) await sleep(5); continue; }
+        const m = posts.length, at = performance.now() - sent;
         move(0.2 * round, 0.6);            // inside 100 ms: its post is put on the timer
+        await flush();
+        if (at >= 90 || posts.length !== m) {
+            out.push({round, error: 'the second move was not inside 100 ms'}); continue;
+        }
         // A loaded machine: the timer is due, and the refresh tick runs first.
         while (performance.now() - sent < 105) {}
         window.__joyRefresh();
@@ -700,7 +705,8 @@ def _demo_config(path):
     the default 2000 MB floor refused every episode when the gate's /tmp (a
     tmpfs) had 1888 MB free (2026-12-24); the floor is
     tests/test_demo_recorder.py's to test, not this file's."""
-    raw = yaml.safe_load(open(os.path.join(REPO_ROOT, "config", "robot.yaml")))
+    with open(os.environ.get("ROBOT_CONFIG_PATH") or os.path.join(REPO_ROOT, "config", "robot.yaml")) as f:
+        raw = yaml.safe_load(f)
     raw["demo"] = {**(raw.get("demo") or {}), "min_free_mb": 0}
     with open(path, "w") as f:
         yaml.safe_dump(raw, f)
