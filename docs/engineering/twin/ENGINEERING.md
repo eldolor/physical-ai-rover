@@ -197,9 +197,10 @@ the robot is not connected or its mode is not known. The rooms line
 then "How the search went" (`#debrief`) and the trip home
 (`#mission-return`). The debrief opens with its button
 (`setDebriefOpen()` sets `data-open`; closed, CSS hides its tiles and lines
-with `#debrief-more`). `renderBrainStatus()` sets `has-mission` on
-`#home-mission-panel` while a mission runs or after one ended (outcome not
-idle), which hides the standing paragraphs (`.mission-lede`).
+with `#debrief-more`). `renderBrainStatus()` sets `search-ended` on
+`#home-mission-panel` once a mission has ended (not running, outcome not
+idle), which hides the standing paragraphs (`.mission-lede`); a lost
+autopilot (`markBrainLost()`) or another autopilot's address clears it.
 `tests/test_ui_twin_home_3399.py` (red first).
 
 ## Interfaces
