@@ -433,14 +433,13 @@ def test_a_post_sent_late_takes_the_place_of_a_moves_timer(browser, private_twin
     _record(page)
     _press(page, cx, cy, 0.0, 1.0, radius)
     assert _until_moving(url), "the joystick never drove the wheels"
-    out = page.evaluate("""async ([cx, cy, r]) => {
+    script = """async ([cx, cy, r]) => {
         const el = document.getElementById('joystick'), posts = window.__posts;
         const move = (x, y) => el.dispatchEvent(new PointerEvent('pointermove',
             {pointerId: 1, bubbles: true, clientX: cx + x * r, clientY: cy - y * r}));
         const sleep = ms => new Promise(res => setTimeout(res, ms));
         while (performance.now() - posts[posts.length - 1].t < 110) await sleep(2);
-        window.__slow.ms = 60;
-        window.__slow.armed = true;
+        window.__slow = {armed: true, done: false, ms: 60};
         const n = posts.length;
         move(0.3, 0.9);                    // posts at once; its answer is late
         await sleep(10);
@@ -450,13 +449,25 @@ def test_a_post_sent_late_takes_the_place_of_a_moves_timer(browser, private_twin
         await sleep(260);
         return {slowed: window.__slow.done, ts: posts.slice(n).map(p => p.t - posts[n].t),
                 zero: posts.slice(n).map(p => !(p.body.left_rad_s || p.body.right_rad_s))};
-    }""", [cx, cy, radius])
+    }"""
+    # A loaded machine can let the late answer in before the knob is out of
+    # the deadzone again: the queued post then goes as a zero, rightly at
+    # once, and the case was not made. Tried again, up to five times.
+    tries = []
+    for _ in range(5):
+        out = page.evaluate(script, [cx, cy, radius])
+        tries.append(out)
+        if out["slowed"] and len(out["ts"]) >= 2 and not out["zero"][1]:
+            break
+        page.mouse.move(cx, cy - radius)   # out again, driving, for the next try
+        page.wait_for_timeout(200)
     page.mouse.up()
     ts = out["ts"]
-    gaps = [b - a for a, b in zip(ts, ts[1:])]
-    print(f"\n[3.399.K] a post sent late, posts at (ms): {[round(t) for t in ts]} zero={out['zero']}")
-    assert out["slowed"], out
-    assert len(ts) >= 2, out
+    print(f"\n[3.399.K] a post sent late, posts at (ms): {[round(t) for t in ts]} "
+          f"zero={out['zero']} tries={len(tries)}")
+    assert out["slowed"] and len(ts) >= 2 and not out["zero"][1], tries
+    # No drive inside JOY_MOVE_MS of the post before it; zeros are stops.
+    gaps = [ts[i] - ts[i - 1] for i in range(1, len(ts)) if not out["zero"][i]]
     assert min(gaps) >= JOY_MOVE_MS - 2, out
     assert not errors, errors
     page.close()
