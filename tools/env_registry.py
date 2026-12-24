@@ -531,6 +531,9 @@ ROWS = {
     "ROBOT_CAMERA_TILT_DEG": ("The open-loop camera tilt with the gimbal off (3.239)",
                               "hardware.camera_tilt_deg"),
     "ROBOT_GIMBAL": ("on/off: drive the pan-tilt through the board (3.220)", "hardware.gimbal"),
+    "ROBOT_AUDIO": ("3.252.D: the ALSA device the speakers play on; unset, no audio "
+                    "(`robot/audio.py`)", NO_YAML_TWIN),
+    "ROBOT_AUDIO_PLAYER": ("3.252.D: the player program (default `aplay`)", NO_YAML_TWIN),
     "ROBOT_DEPTH": ("The depth camera driver (`oakd`)", "hardware.depth"),
     "ROBOT_DEPTH_DROP": ("on/off/evidence: the OAK-D's drop block (amendment 8: env only; "
                          "`hardware.depth_drop` is refused by name since 3.269)", NO_YAML_TWIN),

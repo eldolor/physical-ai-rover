@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+robot/audio.py
+
+`PLAN-ros-alignment.md` 3.252.D -- the Rover's speakers, a USB audio device
+on the Jetson (not on the motor board). Off unless `ROBOT_AUDIO` names an
+ALSA device (`default`, `plughw:CARD=Device,DEV=0`, ...).
+
+* **A fixed set of short sounds, bundled in the repo** (`robot/sounds/`):
+  a request names one of `SOUNDS`, never a path or a text.
+* **In a subprocess, never on the server's event loop.** `play()` starts the
+  player (`ROBOT_AUDIO_PLAYER`, default `aplay`) and returns; it never waits
+  for the sound to end.
+* **One sound at a time.** A request while one plays is answered `busy` and
+  dropped, never queued.
+* **No device or no player: `no_audio`**, and nothing raises: the server
+  starts and stays healthy without speakers.
+
+Speech and the events that make a sound (a mission start, a find, a low
+battery) are not built: the user's call, one question at a time.
+"""
+
+import os
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+SOUND_DIR = Path(__file__).resolve().parent / "sounds"
+# name -> file. The route accepts these names and no other.
+SOUNDS = {"test_tone": "test_tone.wav"}
+DEFAULT_PLAYER = "aplay"
+# How long close() waits for a sound it terminated, before a kill.
+CLOSE_WAIT_S = 0.5
+
+
+class Audio:
+    """The speakers, or their honest absence."""
+
+    def __init__(self, device: Optional[str], player: str = DEFAULT_PLAYER):
+        self.device = (device or "").strip() or None
+        self.player_name = (player or "").strip() or DEFAULT_PLAYER
+        self.player = shutil.which(self.player_name) if self.device else None
+        if self.device is None:
+            self.off_reason = "ROBOT_AUDIO unset"
+        elif self.player is None:
+            self.off_reason = f"player not found: {self.player_name}"
+        else:
+            self.off_reason = None
+        self._lock = threading.Lock()
+        self._proc: Optional[subprocess.Popen] = None
+        self._playing: Optional[str] = None
+        self._started_at: Optional[float] = None
+        self._closed = False
+        self.played = 0
+        self.busy = 0
+        self.failed = 0
+        self.last_exit: Optional[int] = None
+        self.last_error: Optional[str] = None
+
+    @classmethod
+    def from_env(cls) -> "Audio":
+        return cls(os.environ.get("ROBOT_AUDIO", ""),
+                   os.environ.get("ROBOT_AUDIO_PLAYER") or DEFAULT_PLAYER)
+
+    @property
+    def enabled(self) -> bool:
+        return self.off_reason is None
+
+    def _reap_locked(self) -> None:
+        """The last sound's end, if it has ended. Under `_lock`."""
+        if self._proc is None:
+            return
+        code = self._proc.poll()
+        if code is None:
+            return
+        self.last_exit = code
+        if code != 0:
+            self.failed += 1
+            self.last_error = f"{self.player_name} exited {code}"
+        self._proc = self._playing = self._started_at = None
+
+    def play(self, name: str) -> dict:
+        if name not in SOUNDS:
+            return {"ok": False, "reason": "unknown_sound", "sound": name}
+        if not self.enabled:
+            return {"ok": False, "reason": "no_audio", "detail": self.off_reason}
+        with self._lock:
+            if self._closed:
+                return {"ok": False, "reason": "no_audio", "detail": "closed"}
+            self._reap_locked()
+            if self._proc is not None:
+                self.busy += 1
+                return {"ok": False, "reason": "busy", "playing": self._playing}
+            path = SOUND_DIR / SOUNDS[name]
+            try:
+                self._proc = subprocess.Popen(
+                    [self.player, "-q", "-D", self.device, str(path)],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True)
+            except OSError as e:
+                self.failed += 1
+                self.last_error = f"{type(e).__name__}: {e}"[:200]
+                return {"ok": False, "reason": "no_audio", "detail": self.last_error}
+            self._playing, self._started_at = name, time.monotonic()
+            self.played += 1
+            return {"ok": True, "sound": name}
+
+    def status(self) -> dict:
+        """For `/health` -- description, never a verdict (M5)."""
+        with self._lock:
+            self._reap_locked()
+            return {"enabled": self.enabled, "reason": self.off_reason,
+                    "device": self.device, "player": self.player_name,
+                    "playing": self._playing,
+                    "playing_s": (None if self._started_at is None
+                                  else round(time.monotonic() - self._started_at, 3)),
+                    "sounds": sorted(SOUNDS), "played": self.played, "busy": self.busy,
+                    "failed": self.failed, "last_exit": self.last_exit,
+                    "last_error": self.last_error}
+
+    def close(self) -> None:
+        """End a sound still playing; nothing plays after this."""
+        with self._lock:
+            self._closed = True
+            proc, self._proc = self._proc, None
+            self._playing = self._started_at = None
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            proc.terminate()
+            proc.wait(timeout=CLOSE_WAIT_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.wait(timeout=CLOSE_WAIT_S)
+            except subprocess.TimeoutExpired:
+                pass
+        except OSError:
+            pass

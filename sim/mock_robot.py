@@ -312,6 +312,10 @@ class MockRobot(RobotInterface):
         wheel_spin: Optional[bool] = None,
     ):
         self.world = world
+        # 3.252.D: the front lights as last set (base IO4, head IO5): the
+        # simulator has no lamps, so they are kept and reported, nothing more.
+        self._lights = (0, 0)
+        self.lights_sets = 0
         # 3.263: tracks slipping against a low thing (`SIM_SLIP_LOW=1`, or
         # `slip_low`). None reads the env; off keeps every house's encoders
         # exactly as they were. `slip_m` / `slip_s` are the truth a sweep
@@ -1393,6 +1397,16 @@ class MockRobot(RobotInterface):
     def scan_expected(self) -> bool:
         """3.274: the simulator casts a scan every call -- a lidar body."""
         return True
+
+    def set_lights(self, base: int, head: int) -> dict:
+        """3.252.D: kept, as the Rover's board keeps them; nothing is lit."""
+        self._lights = (int(base), int(head))
+        self.lights_sets += 1
+        return {"ok": True, "base": self._lights[0], "head": self._lights[1]}
+
+    def lights_status(self) -> dict:
+        return {"base": self._lights[0], "head": self._lights[1],
+                "sets": self.lights_sets, "route": "sim"}
 
     def get_scan(self, max_range_m: Optional[float] = None) -> dict:
         """A 360-degree scan cast from the robot's own position -- R2.

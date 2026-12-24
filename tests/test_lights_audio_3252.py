@@ -1,0 +1,420 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_lights_audio_3252.py
+
+PLAN-ros-alignment.md 3.252.D: the front lights (`T:132`) and the speakers
+through the robot server, the simulator and the fakes first. Bars DL1-DL3
+and DS1-DS2 are in docs/plans/ros-alignment/3.252-near-field-phantoms.md.
+
+The lights run on the real backend, `HardwareRobot`, over the fake board's
+serial line and its web route (`FakeEsp32Http`), in process and through the
+robot server's routes. The speakers run on a fake player, a shell script
+that sleeps, so no test needs a sound device.
+"""
+
+import os
+import stat
+import time
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+import robot.server as server
+from robot import audio as audio_mod
+from robot.hardware_robot import HardwareRobot
+from robot.interface import RobotInterface
+from robot.ros_drive import RosDriveRobot
+from sim.fake_esp32 import FakeEsp32, FakeEsp32Http
+from sim.maps.scaled_house import build_scaled_world
+from sim.mock_robot import MockRobot
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch):
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    monkeypatch.delenv("ROBOT_DRIVE", raising=False)
+    monkeypatch.delenv("ROBOT_AUDIO", raising=False)
+    monkeypatch.delenv("ROBOT_AUDIO_PLAYER", raising=False)
+
+
+def _wait(cond, timeout=2.0, step=0.005):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if cond():
+            return True
+        time.sleep(step)
+    return cond()
+
+
+def _car(route, delay_s=0.0, firmware=None):
+    body = MockRobot(build_scaled_world(), render=False)
+    board = FakeEsp32(body, firmware=firmware)
+    face = FakeEsp32Http(board, delay_s=delay_s) if route == "http" else None
+    robot = HardwareRobot(board.path, sensors=body,
+                          command_url=face.url if face is not None else None)
+    assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
+    return robot, board, face
+
+
+def _close(robot, board, face):
+    robot.close()
+    if face is not None:
+        face.close()
+    board.close()
+
+
+def _lights_on_board(board, face):
+    """What reached the board: on the web route, what its face handled."""
+    if face is not None:
+        return [c for _, c in face.received if isinstance(c, dict) and c.get("T") == 132]
+    return list(board.light_commands)
+
+
+def _app_with(monkeypatch, robot):
+    monkeypatch.setattr(server, "get_robot", lambda *a, **kw: robot)
+    return server.create_app()
+
+
+BAD = [{"base": 256, "head": 0}, {"base": -1, "head": 0}, {"base": 0, "head": 300},
+       {"base": 1.5, "head": 0}, {"base": "255", "head": 0}, {"base": True, "head": 0},
+       {"base": 255}, {"base": 1, "head": 2, "flash": 1}, {"base": None, "head": 0}]
+
+
+# ---------- DL1: the exact command, both routes; out of range refused ----------
+
+
+@pytest.mark.parametrize("route", ["serial", "http"])
+def test_dl1_in_process_the_board_gets_exactly_t132(route):
+    robot, board, face = _car(route)
+    try:
+        out = robot.set_lights(255, 0)
+        assert out == {"ok": True, "base": 255, "head": 0}
+        assert _wait(lambda: _lights_on_board(board, face)), "no T:132 reached the board"
+        assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+        assert board.lights == [255, 0]
+        if face is not None:
+            # The web route carries it; the serial line carries nothing.
+            assert board.light_commands == [{"T": 132, "IO4": 255, "IO5": 0}]
+        status = robot.lights_status()
+        assert (status["base"], status["head"], status["sent"], status["route"]) == \
+            (255, 0, True, route)
+    finally:
+        _close(robot, board, face)
+
+
+@pytest.mark.parametrize("route", ["serial", "http"])
+def test_dl1_through_the_server(monkeypatch, route):
+    robot, board, face = _car(route)
+    try:
+        with TestClient(_app_with(monkeypatch, robot)) as client:
+            r = client.post("/lights", json={"base": 255, "head": 0})
+            assert r.status_code == 200 and r.json() == {"ok": True, "base": 255, "head": 0}
+            assert _wait(lambda: _lights_on_board(board, face))
+            assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+            health = client.get("/health").json()
+            assert health["lights"]["base"] == 255 and health["lights"]["head"] == 0
+            for bad in BAD:
+                r = client.post("/lights", json=bad)
+                assert r.status_code == 422, (bad, r.status_code, r.text)
+            time.sleep(0.05)
+            # Refused, never clamped: nothing more went to the board.
+            assert _lights_on_board(board, face) == [{"T": 132, "IO4": 255, "IO5": 0}]
+            assert board.lights == [255, 0]
+    finally:
+        _close(robot, board, face)
+
+
+def test_dl1_the_simulator_keeps_the_values_and_health_reports_them():
+    with TestClient(server.create_app()) as client:
+        r = client.post("/lights", json={"base": 10, "head": 200}, headers={"x-driver": "brain"})
+        assert r.json() == {"ok": True, "base": 10, "head": 200}
+        lights = client.get("/health").json()["lights"]
+        assert (lights["base"], lights["head"], lights["route"]) == (10, 200, "sim")
+        assert client.post("/lights", json={"base": 0, "head": 256}).status_code == 422
+
+
+def test_a_body_with_no_lights_says_so():
+    assert RobotInterface.set_lights(object(), 1, 2) == {"ok": False, "reason": "no_lights"}
+    assert RobotInterface.lights_status(object()) is None
+
+
+def test_drive_ros_passes_the_lights_to_the_wrapped_body():
+    inner = MockRobot(build_scaled_world(), render=False)
+    wrapper = SimpleNamespace(inner=inner)
+    assert RosDriveRobot.set_lights(wrapper, 7, 8) == {"ok": True, "base": 7, "head": 8}
+    assert RosDriveRobot.lights_status(wrapper)["base"] == 7
+
+
+def test_a_board_reboot_gets_the_lights_again():
+    """The firmware switches both off at boot; the host still wants them on.
+    Our fork's board clock is what makes a standing board's reboot seen."""
+    robot, board, face = _car("serial", firmware="fork")
+    try:
+        robot.set_lights(40, 50)
+        assert _wait(lambda: board.lights == [40, 50])
+        reboots = robot.board_reboots
+        board.reboot()
+        assert board.lights == [0, 0]
+        assert _wait(lambda: robot.board_reboots > reboots, timeout=3.0), "reboot unseen"
+        assert _wait(lambda: board.lights == [40, 50]), board.lights
+    finally:
+        _close(robot, board, face)
+
+
+# ---------- DL2: a stop after a light reaches the board first (web route) ----------
+
+
+def _is_stop(cmd):
+    return cmd.get("T") == 1 and not cmd.get("L") and not cmd.get("R")
+
+
+@pytest.mark.timing
+def test_dl2_a_stop_after_a_light_reaches_the_board_first_50_of_50(monkeypatch):
+    """Through the server over its routes: light A is held at the board
+    (under the sender's 0.10 s patience), light B and a Stop queue behind
+    it; the board must handle the Stop before B, every trial."""
+    import threading
+    gate = threading.Event()
+    gate.set()
+
+    def delay():
+        gate.wait(0.09)
+        return 0.0
+
+    robot, board, face = _car("http", delay_s=delay)
+    first, queued, trials = 0, 0, 50
+    try:
+        with TestClient(_app_with(monkeypatch, robot)) as client:
+            for trial in range(trials):
+                a, b = (trial + 1, 0), (0, trial + 1)
+                assert robot._http.flush(1.0)
+                start = len(face.received)
+                gate.clear()
+                asked = face.requests
+                t0 = time.monotonic()
+                assert client.post("/lights", json={"base": a[0], "head": a[1]}).json()["ok"]
+                assert _wait(lambda: face.requests > asked, timeout=0.05), "A never left"
+                assert client.post("/lights", json={"base": b[0], "head": b[1]}).json()["ok"]
+                assert client.post("/stop").json()["executed"]
+                in_time = time.monotonic() - t0 < 0.08     # both queued while A was held
+                gate.set()
+                assert robot._http.flush(1.0)
+                got = [c for _, c in face.received[start:] if isinstance(c, dict)]
+                i_b = next(i for i, c in enumerate(got)
+                           if c == {"T": 132, "IO4": b[0], "IO5": b[1]})
+                stops = [i for i, c in enumerate(got) if _is_stop(c)]
+                assert stops, f"trial {trial}: no stop reached the board: {got}"
+                if in_time:
+                    queued += 1
+                    first += stops[0] < i_b
+    finally:
+        gate.set()
+        _close(robot, board, face)
+    print(f"DL2: stop first in {first} of {queued} queued trials ({trials} run)")
+    assert queued >= 45, f"only {queued} of {trials} trials queued behind A: the harness, not the bar"
+    assert first == queued, f"the stop went first in {first} of {queued}"
+
+
+def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
+    """Reported, not judged: the stop waits behind a light that left."""
+    robot, board, face = _car("http", delay_s=0.03)
+    waits = []
+    try:
+        for i in range(10):
+            assert robot._http.flush(1.0)
+            asked = face.requests
+            robot.set_lights(i, i)
+            assert _wait(lambda: face.requests > asked, timeout=0.05)
+            t0 = time.monotonic()
+            robot.stop()
+            assert _wait(lambda: any(_is_stop(c) for t, c in face.received if t >= t0
+                                     and isinstance(c, dict)), timeout=1.0)
+            landed = next(t for t, c in face.received if t >= t0 and isinstance(c, dict)
+                          and _is_stop(c))
+            waits.append(landed - t0)
+    finally:
+        _close(robot, board, face)
+    print(f"DL2 (reported): a stop behind a light on the wire landed in "
+          f"max {max(waits) * 1000:.0f} ms over {len(waits)}")
+    assert max(waits) < 0.15
+
+
+# ---------- DL3: the server's shutdown switches both off ----------
+
+
+@pytest.mark.parametrize("route", ["serial", "http"])
+def test_dl3_the_servers_shutdown_sends_io4_0_and_io5_0(monkeypatch, route):
+    robot, board, face = _car(route)
+    try:
+        with TestClient(_app_with(monkeypatch, robot)) as client:
+            assert client.post("/lights", json={"base": 200, "head": 100}).json()["ok"]
+            assert _wait(lambda: board.lights == [200, 100])
+        # The lifespan's close() flushed the web route.
+        assert _lights_on_board(board, face)[-1] == {"T": 132, "IO4": 0, "IO5": 0}
+        assert board.lights == [0, 0]
+        if face is not None:
+            got = [c for _, c in face.received if isinstance(c, dict)]
+            last_light = max(i for i, c in enumerate(got) if c.get("T") == 132)
+            # The wheels' stop went before the lights' off.
+            assert any(_is_stop(c) for c in got[:last_light]), got
+    finally:
+        if face is not None:
+            face.close()
+        board.close()
+
+
+def test_dl3_the_simulator_switches_them_off_too():
+    app = server.create_app()
+    with TestClient(app) as client:
+        client.post("/lights", json={"base": 9, "head": 9})
+        robot = app.state.battery["robot"]
+    assert robot.lights_status()["base"] == 0 and robot.lights_status()["head"] == 0
+
+
+def test_dl3_a_light_that_raises_still_closes_the_body(monkeypatch):
+    robot, board, face = _car("serial")
+    closed = []
+    real_close = robot.close
+
+    def boom(base, head):
+        raise RuntimeError("no lamp")
+    robot.set_lights = boom
+    robot.close = lambda: (closed.append(True), real_close())
+    try:
+        with TestClient(_app_with(monkeypatch, robot)):
+            pass
+        assert closed
+    finally:
+        board.close()
+
+
+# ---------- DS1: the speakers ----------
+
+
+def _fake_player(tmp_path, seconds=2.0):
+    """A player that writes its arguments and sleeps, as aplay plays."""
+    log = tmp_path / "player.log"
+    script = tmp_path / "fake-aplay"
+    script.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\nexec sleep {seconds}\n")
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return script, log
+
+
+def test_ds1_a_sound_returns_at_once_and_a_second_reads_busy(monkeypatch, tmp_path):
+    player, log = _fake_player(tmp_path, 2.0)
+    monkeypatch.setenv("ROBOT_AUDIO", "plughw:CARD=Device,DEV=0")
+    monkeypatch.setenv("ROBOT_AUDIO_PLAYER", str(player))
+    app = server.create_app()
+    took, busy = [], []
+    with TestClient(app) as client:
+        t0 = time.monotonic()
+        r = client.post("/sound", json={"sound": "test_tone"})
+        took.append(time.monotonic() - t0)
+        assert r.status_code == 200 and r.json() == {"ok": True, "sound": "test_tone"}
+        for _ in range(10):
+            t0 = time.monotonic()
+            r = client.post("/sound", json={"sound": "test_tone"})
+            busy.append(time.monotonic() - t0)
+            assert r.json() == {"ok": False, "reason": "busy", "playing": "test_tone"}
+        audio = client.get("/health").json()["audio"]
+        assert audio["enabled"] and audio["playing"] == "test_tone"
+        assert audio["played"] == 1 and audio["busy"] == 10
+        assert _wait(lambda: log.exists())
+        args = log.read_text().split()
+        assert args[:3] == ["-q", "-D", "plughw:CARD=Device,DEV=0"]
+        assert args[3].endswith("robot/sounds/test_tone.wav") and os.path.exists(args[3])
+        assert client.post("/sound", json={"sound": "/etc/passwd"}).status_code == 422
+        assert client.post("/sound", json={"sound": "test_tone", "x": 1}).status_code == 422
+    print(f"DS1: /sound answered in {took[0] * 1000:.1f} ms while playing; "
+          f"busy answers max {max(busy) * 1000:.1f} ms")
+    assert took[0] < 0.050 and max(busy) < 0.050
+    # The shutdown ended the sound still playing.
+    assert app.state.audio.status()["playing"] is None
+
+
+def test_ds1_the_next_sound_plays_once_the_last_one_ends(tmp_path):
+    player, _ = _fake_player(tmp_path, 0.1)
+    a = audio_mod.Audio("default", str(player))
+    try:
+        assert a.play("test_tone")["ok"]
+        assert a.play("test_tone")["reason"] == "busy"
+        assert _wait(lambda: a.status()["playing"] is None, timeout=2.0)
+        assert a.play("test_tone")["ok"]
+        assert a.status()["last_exit"] == 0
+    finally:
+        a.close()
+    assert a.play("test_tone")["reason"] == "no_audio"
+
+
+def _healthy(client, monkeypatch):
+    """control.health's own verdict on this server's /health."""
+    import control.health as health
+    monkeypatch.setattr(health, "_get", lambda url, path, secret, timeout:
+                        client.get(path).json())
+    report = health.check_robot("http://robot")
+    assert "lights" in report["description"] and "audio" in report["description"]
+    return report["status"] == health.OK
+
+
+@pytest.mark.parametrize("env", [{}, {"ROBOT_AUDIO": "default",
+                                      "ROBOT_AUDIO_PLAYER": "/nonexistent/aplay"}])
+def test_ds1_no_device_or_no_player_is_no_audio_and_the_server_is_healthy(monkeypatch, env):
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    with TestClient(server.create_app()) as client:
+        r = client.post("/sound", json={"sound": "test_tone"})
+        assert r.status_code == 200
+        assert r.json()["ok"] is False and r.json()["reason"] == "no_audio"
+        health = client.get("/health")
+        assert health.status_code == 200 and health.json()["status"] == "ok"
+        assert health.json()["audio"]["enabled"] is False
+        assert _healthy(client, monkeypatch) is True
+
+
+def test_a_player_that_cannot_start_is_no_audio(tmp_path):
+    bad = tmp_path / "not-executable"
+    bad.write_text("")
+    a = audio_mod.Audio("default", str(bad))
+    a.player = str(bad)          # found, as if on PATH, but it cannot run
+    a.off_reason = None
+    out = a.play("test_tone")
+    assert out["ok"] is False and out["reason"] == "no_audio"
+    assert a.status()["failed"] == 1
+
+
+# ---------- DS2: the wheel loop with a sound playing ----------
+
+
+def _hold_wheels(client, seconds, sound=False):
+    end = time.monotonic() + seconds
+    next_sound = 0.0
+    while time.monotonic() < end:
+        r = client.post("/wheels", json={"left_rad_s": 0.5, "right_rad_s": 0.5},
+                        headers={"x-driver": "brain"}).json()
+        assert r["executed"] is True, r
+        if sound and time.monotonic() >= next_sound:
+            client.post("/sound", json={"sound": "test_tone"})
+            next_sound = time.monotonic() + 0.1
+        time.sleep(0.05)
+    client.post("/stop", headers={"x-driver": "brain"})    # no person's latch
+    return dict(client.get("/health").json()["wheel_loop"])
+
+
+@pytest.mark.timing
+def test_ds2_the_wheel_loop_keeps_time_with_a_sound_playing(monkeypatch, tmp_path):
+    player, _ = _fake_player(tmp_path, 0.5)
+    monkeypatch.setenv("ROBOT_AUDIO", "default")
+    monkeypatch.setenv("ROBOT_AUDIO_PLAYER", str(player))
+    with TestClient(server.create_app()) as client:
+        silent = _hold_wheels(client, 3.0)
+        both = _hold_wheels(client, 3.0, sound=True)
+        audio = client.get("/health").json()["audio"]
+    sounding = {k: both[k] - silent[k] for k in ("moving_ticks", "late_ticks")}
+    print(f"DS2: silent {silent}; with sound {sounding}, max_dt {both['max_dt_s']} s; "
+          f"played {audio['played']}, busy {audio['busy']}")
+    assert audio["played"] >= 3, audio
+    assert silent["moving_ticks"] > 40 and sounding["moving_ticks"] > 40
+    assert silent["late_ticks"] == 0, "the silent run already had a late tick: the load"
+    assert sounding["late_ticks"] == 0, sounding
