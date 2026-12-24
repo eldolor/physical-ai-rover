@@ -1008,6 +1008,9 @@ section 4). Where the loop is meant to run:
 * The loop's traceback stays in `perception.err`, and its last lines go to
   `run.log`.
 
+`MISSION_LIMIT_S` gives the run's mission its own time limit (3.373.M). Unset
+or empty leaves `mission_time_limit_s` from the config, 1,200 s.
+
 ## Verification
 
 | Test | What it proves |

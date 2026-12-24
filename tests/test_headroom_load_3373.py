@@ -159,3 +159,28 @@ def test_a_mission_over_midnight_keeps_its_frames(tmp_path):
 def test_a_run_with_no_loop_by_design_keeps_its_verdict(tmp_path):
     s, _ = _summary(tmp_path, NOON, [], wanted=False)
     assert s["valid"] is True and s["perception_wanted"] is False and "perception_fps" not in s
+
+
+@pytest.mark.parametrize("limit, sent", [(None, None), ("", None), ("600", 600.0)])
+def test_a_run_can_give_its_mission_its_own_time_limit(tmp_path, limit, sent):
+    """3.373.M: unset or empty leaves the config's own limit."""
+    program = re.findall(r"<<'PY' >> [^\n]*\n(.*?)\nPY\n", SCRIPT, re.S)[0]
+    (tmp_path / "httpx.py").write_text(
+        "import json\n"
+        "class Reply:\n"
+        "    status_code, text = 200, ''\n"
+        "    def json(self): return {'running': False, 'outcome': 'found'}\n"
+        "class Client:\n"
+        "    def __init__(self, **k): pass\n"
+        "    def get(self, path): return Reply()\n"
+        "    def post(self, path, json):\n"
+        f"        open({str(tmp_path / 'sent.json')!r}, 'w').write(__import__('json').dumps(json))\n"
+        "        return Reply()\n")
+    env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(tmp_path), "POLICY": "tiered",
+           "APP_SHARED_SECRET": "x", **({} if limit is None else {"MISSION_LIMIT_S": limit})}
+    r = subprocess.run([sys.executable, "-", str(tmp_path), "1500"], input=program, env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    body = json.loads((tmp_path / "sent.json").read_text())
+    assert body == {"target_object": "red backpack", "policy": "tiered",
+                    **({"mission_time_limit_s": sent} if sent else {})}
