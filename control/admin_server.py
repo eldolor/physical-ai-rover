@@ -503,7 +503,7 @@ def _encodable(secret: str) -> bool:
     """False for a str with a lone surrogate (a stray non-UTF-8 byte in the
     secrets file, which POSIX decodes as `\\udcXX`): it has no UTF-8 bytes.
     A copy of `robot/secret_gate.encodable`, as the brain keeps one: the walks
-    Lambda ships no robot/ (tests/test_secret_gates_3267.py pins the copy)."""
+    Lambda ships no robot/ (tests/test_admin_refusal_3417.py pins the copy)."""
     try:
         secret.encode("utf-8")
     except UnicodeEncodeError:
@@ -515,7 +515,7 @@ def _bind_host(argv, environ) -> str:
     """The host uvicorn was told to bind: `--host H` / `--host=H` on its
     command line, else UVICORN_HOST, else its default. A copy of the brain's
     (`control/brain_server._bind_host`, pinned by
-    tests/test_secret_gates_3267.py): this module never imports the brain
+    tests/test_admin_refusal_3417.py): this module never imports the brain
     server, which pulls the brain's dependencies into the walks Lambda."""
     for i, arg in enumerate(argv):
         if arg == "--host" and i + 1 < len(argv):

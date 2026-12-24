@@ -94,10 +94,12 @@ Parameters:
     # 3.417: required, and never blank. control/admin_server.py refuses to
     # start in Lambda without APP_SHARED_SECRET, so an empty value must fail
     # here, in the parameter check, before the function changes; a value
-    # already on the stack is kept by `aws cloudformation deploy`.
-    AllowedPattern: '.*\S.*'
+    # already on the stack is kept by `aws cloudformation deploy`. One
+    # printable ASCII character, so the check is never looser than the
+    # code's str.strip() (Java's \s is ASCII only, Python strips U+00A0).
+    AllowedPattern: '[\s\S]*[!-~][\s\S]*'
     ConstraintDescription: >
-      must be set and not blank (the walks function refuses to start without it).
+      must hold a printable ASCII character (the walks function refuses to start without a secret).
     Description: >
       x-app-secret for the recordings function. DELIBERATELY A DIFFERENT
       SECRET from the vision one: reviewing and DELETING recorded walks is a

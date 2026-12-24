@@ -315,10 +315,12 @@ def test_c7_the_walks_secret_is_required_and_never_blank():
     assert "Default" not in p
     assert p["NoEcho"] is True
     pattern = re.compile(p["AllowedPattern"])     # CloudFormation matches the whole value
-    for bad in ("", " ", "   ", "\t"):
+    for bad in ("", " ", "   ", "\t", "\u00a0", "\u3000 \u00a0"):   # Python strips them all
         assert not pattern.fullmatch(bad), repr(bad)
-    for good in (SECRET, " a ", "x"):
-        assert pattern.fullmatch(good), good
+        assert not bad.strip()
+    for good in (SECRET, " a ", "x", "ab\r\n", "geheim\u00e4-geheim"):
+        assert pattern.fullmatch(good), repr(good)
+        assert good.strip()
 
 
 def test_c7_the_function_always_gets_the_secret():
