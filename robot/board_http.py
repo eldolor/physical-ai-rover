@@ -20,6 +20,9 @@ waits on the network: one thread sends them, one at a time, in order.
   oldest, the heartbeat's set-up among them). A light that failed is put
   back only when no newer one waits, and a light never goes twice in a row
   ahead of a waiting speed, so it holds a speed back by one request at most.
+  A light the board does not answer `LIGHT_TRIES` times in a row is dropped
+  (`lights_dropped`, `last_error`, a WARNING): unbounded, it aged the route
+  for good and every speed behind it was refused (review).
 * **A stop goes first, then set-up commands in their order, then a speed.**
   A set-up command the board never answers therefore cannot hold a stop,
   and while it waits it ages the route, so no speed is sent past it for
@@ -51,7 +54,10 @@ import json
 import threading
 import time
 import urllib.parse
+from logging import getLogger
 from typing import Optional
+
+log = getLogger(__name__)
 
 # One request's patience. Measured on the Rover's board from the Jetson,
 # 2026-11-25: p50 24 ms, p99 73-116 ms; 6 of 2,600 never answered in 1 s.
@@ -67,6 +73,9 @@ REASSERT_PERIOD_S = 0.05
 # and a bare loop on it would spin a core beside the wheel loop.
 RETRY_PAUSE_S = 0.02
 SETUP_QUEUE_MAX = 32
+# 3.252.D (review): unanswered tries before a light is dropped. Two is one
+# retry, the same patience a speed gets inside the board's heartbeat.
+LIGHT_TRIES = 2
 ZERO = {"T": 1, "L": 0.0, "R": 0.0}
 
 
@@ -117,6 +126,8 @@ class HttpCommandSender:
         # Each pending item is (when it first waited, command, its _Tag).
         self._setup = collections.deque()
         self._light_went = False        # 3.252.D: the last request carried a light
+        self._light_fails = 0           # ...unanswered tries of the light in hand
+        self.lights_dropped = 0         # ...lights given up after LIGHT_TRIES
         self._wheel = None
         self._inflight_at: Optional[float] = None
         self._last_wheel: Optional[dict] = None     # the newest one issued
@@ -253,7 +264,8 @@ class HttpCommandSender:
                     "sent": self.sent, "failed": self.failed,
                     "coalesced": self.coalesced, "refused": self.refused,
                     "expired": self.expired,
-                    "dropped": self.dropped, "last_error": self.last_error}
+                    "dropped": self.dropped, "lights_dropped": self.lights_dropped,
+                    "last_error": self.last_error}
 
     def close(self) -> None:
         with self._cond:
@@ -357,6 +369,7 @@ class HttpCommandSender:
                 self._drop_connection()
                 error = f"{type(e).__name__}: {e}"[:200]
             answered_at = time.monotonic()
+            gave_up = None
             with self._cond:
                 since, self._inflight_at = self._inflight_at, None
                 if self._on_event is not None and tag is not None:
@@ -372,14 +385,38 @@ class HttpCommandSender:
                 if error is None:
                     self.sent += 1
                     self._delivered_at = answered_at
+                    if _is_light(obj):
+                        self._light_fails = 0
                 else:
                     self.failed += 1
                     self.last_error = error
                     self._failed_at = answered_at
                     self._reassert = REASSERT_SENDS
+                    if kind == "setup" and _is_light(obj):
+                        # A coalesced newer light inherits the count: it is
+                        # the same unanswered wait on the route (below).
+                        self._light_fails = 0 if heard else self._light_fails + 1
                     if kind == "setup" and heard:
                         self.dropped += 1       # refused by the board: never block the wheels on it
                         self._gone(tag, "refused_by_board")
+                    elif (kind == "setup" and _is_light(obj)
+                          and self._light_fails >= LIGHT_TRIES):
+                        # 3.252.D (review): a light the board never answers
+                        # would age the route for good and refuse every speed.
+                        self._light_fails = 0
+                        self.dropped += 1
+                        self.lights_dropped += 1
+                        self.last_error = gave_up = (
+                            f"a light got no answer in {LIGHT_TRIES} tries and was "
+                            f"dropped ({error})")[:200]
+                        self._gone(tag, "light_unanswered")
+                        newer = next((j for j, q in enumerate(self._setup)
+                                      if _is_light(q[1])), None)
+                        if newer is not None and self._delivered_at < since:
+                            # Nothing answered since it first waited: the
+                            # route is dead, and its age survives the drop.
+                            q_since, q_obj, q_tag = self._setup[newer]
+                            self._setup[newer] = (min(since, q_since), q_obj, q_tag)
                     elif kind == "setup" and _is_light(obj) and any(
                             _is_light(q[1]) for q in self._setup):
                         # 3.252.D (Thermos): a newer light is queued; this
@@ -388,10 +425,19 @@ class HttpCommandSender:
                         q_since, q_obj, newer = self._setup[i]
                         # The route's age survives the coalesce (review): a
                         # dead route still reads stale under a light stream.
-                        self._setup[i] = (min(since, q_since), q_obj, newer)
+                        # A route that answered since (a speed went between)
+                        # is alive: the newer light keeps its own age.
+                        if self._delivered_at < since:
+                            q_since = min(since, q_since)
+                        self._setup[i] = (q_since, q_obj, newer)
                         self.coalesced += 1
                         self._gone(tag, "coalesced", by=newer.id)
                     elif kind == "setup":
+                        if _is_light(obj):
+                            # A light ages the route only while nothing else
+                            # gets through: a speed answered since says the
+                            # route is alive (review).
+                            since = max(since, self._delivered_at)
                         self._setup.appendleft((since, obj, tag))
                     elif self._wheel is None:
                         # Nothing newer was issued: this is still the newest.
@@ -405,5 +451,7 @@ class HttpCommandSender:
                         # never be sent (3.331.B; once only, `_gone`).
                         self._gone(tag, "closed")
                 self._cond.notify_all()
+            if gave_up is not None:
+                log.warning("board web route: %s", gave_up)
             if error is not None and self._running:
                 time.sleep(RETRY_PAUSE_S)
