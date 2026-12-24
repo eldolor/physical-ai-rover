@@ -312,7 +312,7 @@ def test_debug_info_has_what_diagnoses(twin, servers):
     assert info["robot"]["health"] == "ok" and info["robot"]["revision"] == rh["git_revision"], info["robot"]
     assert info["robot"]["version"] == rh["version"] and info["robot"]["mode"] == "sim", info["robot"]
     assert info["autopilot"]["health"] == "ok" and info["autopilot"]["revision"] == bh["git_revision"], info
-    picked = {"address", "health", "problem", "version", "revision", "mode"}
+    picked = {"where", "health", "problem", "version", "revision", "mode"}
     assert set(info["robot"]) <= picked and set(info["autopilot"]) <= picked, (info["robot"], info["autopilot"])
     m = info["mission"]
     assert m["policy"] == "frontier" and m["picker_policy"] == "explore", m
@@ -436,3 +436,209 @@ def test_standard_mode_copies_the_same_in_plain_words(twin, servers):
     text = panel.inner_text()
     assert jargon_hits(text) == [], (jargon_hits(text), text)
     assert not page.locator("#eng-result").is_visible()
+
+
+# ---------- 3.399.D's review: what the copy must not carry, and how it is gathered ----------
+
+ADDRESS_KINDS = """async () => {
+  const m = await import('./js/debuglog.js');
+  const urls = ['http://127.0.0.1:8000', 'http://localhost:8001/', 'http://[::1]:8000', 'http://twin.localhost',
+                'http://192.168.1.20:8000', 'http://10.0.0.5', 'http://172.16.4.1:8001', 'http://rover.local:8000',
+                'http://jetson:8000', 'http://[fd12::1]:8000',
+                'http://172.32.0.1', 'https://abc.ngrok.app', 'https://8.8.8.8', '', null];
+  return urls.map(u => [u, m.addressKind(u)]);
+}"""
+
+
+def test_the_copy_names_no_address_only_its_kind(twin, servers):
+    """Review 1: a copy for a bug report never carries a host name or address."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    text = copied(page)
+    info = json.loads(text)
+    host = re.match(r"https?://([^:/]+)", robot).group(1)
+    assert host not in text and "localhost" not in text, text
+    assert info["robot"]["where"] == "this machine" and info["autopilot"]["where"] == "this machine", info
+    assert info["twin"]["where"] == "this machine" and "page" not in info["twin"], info["twin"]
+    assert "address" not in info["robot"] and "address" not in info["autopilot"], info
+    kinds = dict(page.evaluate(ADDRESS_KINDS))
+    assert kinds == {
+        "http://127.0.0.1:8000": "this machine", "http://localhost:8001/": "this machine",
+        "http://[::1]:8000": "this machine", "http://twin.localhost": "this machine",
+        "http://192.168.1.20:8000": "local network", "http://10.0.0.5": "local network",
+        "http://172.16.4.1:8001": "local network", "http://rover.local:8000": "local network",
+        "http://jetson:8000": "local network", "http://[fd12::1]:8000": "local network",
+        "http://172.32.0.1": "tunnel", "https://abc.ngrok.app": "tunnel", "https://8.8.8.8": "tunnel",
+        "": None, None: None}, kinds
+
+
+def test_the_copy_scrubs_secrets_it_does_not_hold(twin, servers):
+    """Review 3: header values, key=value pairs and every URL's query and
+    fragment, in the errors ring buffer too; ordinary words stay."""
+    robot, brain, _ = servers
+    plain = "the robot said no and stopped at the door"
+    err = [{"t": "2026-12-23T00:00:00Z", "type": "error",
+            "message": "GET https://planted-host.example:8443/x/y?secret=qs-planted-1&b=2#frag-planted-2 failed"},
+           {"t": "2026-12-23T00:00:01Z", "type": "error",
+            "message": 'headers {"x-app-secret": "hdr-planted-3"} and x-app-secret: hdr-planted-4'},
+           {"t": "2026-12-23T00:00:02Z", "type": "error",
+            "message": "token=tok-planted-5 api_key=key-planted-6 code=code-planted-7 robotSecret=sec-planted-8"},
+           {"t": "2026-12-23T00:00:03Z", "type": "error", "message": plain}]
+    page = twin(robot, brain)
+    page.evaluate("e => localStorage.setItem('vp_debug_log', JSON.stringify(e))", err)
+    text = copied(page)
+    for planted in ("planted-host", "qs-planted-1", "frag-planted-2", "hdr-planted-3", "hdr-planted-4",
+                    "tok-planted-5", "key-planted-6", "code-planted-7", "sec-planted-8"):
+        assert planted not in text, planted
+    msgs = [e["message"] for e in json.loads(text)["errors"]]
+    assert msgs[0] == "GET [tunnel]/x/y?[removed] failed", msgs[0]
+    assert msgs[3] == plain, msgs[3]
+
+
+def test_the_copy_gives_up_on_a_silent_server_and_a_second_tap_waits(twin, servers):
+    """Review 2: a robot whose /health and an autopilot whose status never
+    answer; the copy comes within its timeout, says what timed out, and a
+    second tap while it gathers copies nothing more."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    start_search(page)
+    line_says(page, "running")
+    held = []
+    hang = {"on": False}
+
+    def maybe_hold(route):
+        if hang["on"]:
+            held.append(route)          # never answered
+        else:
+            quiet(lambda r: r.continue_())(route)
+    page.route(robot + "/health", maybe_hold)
+    page.route(brain + "/mission/status", maybe_hold)
+    hang["on"] = True
+    before = page.evaluate("() => window.__copied.length")
+    t0 = time.monotonic()
+    page.click("#btn-result-debug")
+    page.click("#btn-result-debug")
+    page.wait_for_function("n => window.__copied.length > n", arg=before, timeout=9000)
+    took = time.monotonic() - t0
+    page.wait_for_timeout(1500)
+    assert page.evaluate("() => window.__copied.length") == before + 1
+    info = json.loads(page.evaluate("() => window.__copied[window.__copied.length - 1]"))
+    assert took < 7, took
+    assert "robot health" in info["timed_out"] and "autopilot status" in info["timed_out"], info["timed_out"]
+    assert info["robot"]["health"] == "timed out", info["robot"]
+    assert info["mission"] and info["mission"]["running"] is True, info["mission"]
+
+
+CLIP_WRITE = """() => {
+  window.__via = [];
+  const clip = {
+    write: items => {
+      window.__via.push(window.event && window.event.type === 'click' ? 'write in the tap' : 'write later');
+      return items[0].getType('text/plain').then(b => b.text()).then(t => { window.__copied.push(t); });
+    },
+    writeText: t => { window.__via.push('writeText'); window.__copied.push(t); return Promise.resolve(); },
+  };
+  Object.defineProperty(navigator, 'clipboard', { value: clip, configurable: true });
+}"""
+
+
+def test_the_copy_writes_the_clipboard_in_the_tap(twin, servers):
+    """Review 2: a ClipboardItem whose text is still coming, written in the
+    tap itself, so a browser that grants the clipboard only then keeps it."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    page.evaluate(CLIP_WRITE)
+    info = json.loads(copied(page))
+    assert page.evaluate("() => window.__via") == ["write in the tap"]
+    assert info["robot"]["health"] == "ok", info["robot"]
+    expect(page.locator("#copy-debug-status")).to_contain_text("Copied")
+
+
+def test_an_ended_start_leaves_no_baseline_for_a_joined_mission(twin, servers):
+    """Review 4: this page's search is first seen ended; a search started
+    elsewhere later counts from when it was seen, not from that Start."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    counts = {"safety_distance": 7}
+
+    @quiet
+    def planted(route):
+        r = route.fetch()
+        body = r.json()
+        body["refusal_counts"] = dict(counts)
+        route.fulfill(response=r, json=body)
+    page.route(robot + "/health", planted)
+    ended = {"on": True, "running": False, "outcome": "cancelled", "end_reason": "planted end"}
+    patch_status(page, brain, ended)
+    page.wait_for_timeout(1500)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)                     # seen ended at once: the button is Start again
+    end = time.monotonic() + 15
+    while not status(brain)["running"] and time.monotonic() < end:
+        page.wait_for_timeout(200)
+    first = status(brain)["mission_id"]
+    line_says(page, r"^cancelled.*planted end")
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)
+    ended["on"] = False
+    counts["safety_distance"] = 12
+    page.wait_for_timeout(2500)
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
+    joined = status(brain)["mission_id"]
+    assert joined != first
+    _, meta = line_says(page, "mission " + re.escape(joined) + r".*refused (this mission|while this page watched)")
+    assert re.search(r"\b0 refused", meta), meta
+
+
+def test_null_mission_ids_do_not_merge_two_missions_logs(twin, servers):
+    """Review 5: an autopilot that names no mission; a known id going null
+    starts the log afresh (as before), and so does running again after not."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    fields = {"on": False, "mission_id": None}
+    patch_status(page, brain, fields)
+    start_search(page)
+    line_says(page, "running")
+    fields.update(on=True, log_tail=["null-a %d planted" % i for i in range(5)])
+    page.wait_for_timeout(1500)
+    assert json.loads(copied(page, "#btn-result-debug"))["log"] == fields["log_tail"]
+    fields.update(running=False, outcome="cancelled", end_reason="planted end")
+    page.wait_for_timeout(1500)
+    fields.update(running=True, outcome=None, end_reason=None, log_tail=["null-b planted"])
+    page.wait_for_timeout(7000)          # the idle ping finds it running again
+    line_says(page, "running")
+    assert json.loads(copied(page))["log"] == ["null-b planted"]
+
+
+def test_a_copy_across_a_stop_keeps_the_watched_log(twin, servers):
+    """Review 5: the copy's own status read is answered after a Stop; the
+    stale answer must not replace the log and mission this page watched."""
+    robot, brain, _ = servers
+    page = twin(robot, brain)
+    start_search(page)
+    line_says(page, r"step [1-9]")
+    mid = status(brain)["mission_id"]
+    held = []
+    hold = {"on": False}
+
+    def maybe_hold(route):
+        if hold["on"]:
+            held.append(route)
+        else:
+            quiet(lambda r: r.continue_())(route)
+    page.route(brain + "/mission/status", maybe_hold)
+    hold["on"] = True
+    before = page.evaluate("() => window.__copied.length")
+    page.click("#btn-result-debug")
+    page.click(START)                                    # the Stop: polling's generation moves on
+    line_says(page, r"^cancelled", timeout=3000)
+    hold["on"] = False
+    stale = {"running": True, "mission_id": "stale-planted", "log_tail": ["stale line planted"]}
+    for r in held:
+        with contextlib.suppress(sync_api.Error):
+            r.fulfill(json=stale)
+    page.wait_for_function("n => window.__copied.length > n", arg=before, timeout=9000)
+    text = page.evaluate("() => window.__copied[window.__copied.length - 1]")
+    assert "stale" not in text, text
+    assert json.loads(text)["mission"]["mission_id"] == mid

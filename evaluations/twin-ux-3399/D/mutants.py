@@ -13,6 +13,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 APP, HTML, CSS = "web-twin/app.js", "web-twin/index.html", "web-twin/twin.css"
+LOG = "web-twin/js/debuglog.js"
 T = "tests/test_ui_twin_engineer_3399.py"
 MUTANTS = {
     # ---- criterion 6: the result line ----
@@ -33,12 +34,12 @@ MUTANTS = {
                   "failed_mission or found_mission"),
     "ending-not-coloured": (APP, '    const kind = status.running ? "running" : status.error ? "alert" : BRAIN_OUTCOME_CLASS[r.outcome] || null;',
                             '    const kind = status.running ? "running" : null;', T, "430 and (failed_mission or found_mission)"),
-    "refusals-cumulative": (APP, "    state.refusalBase = { mission: id, total: pre != null && pre <= total ? pre : total,",
+    "refusals-cumulative": (APP, "    state.refusalBase = { mission: id, total: pre != null && pre.total <= total ? pre.total : total,",
                             "    state.refusalBase = { mission: id, total: 0,", T, "refusal_count or earlier_refusals"),
     "refusals-count-stops": (APP, '      if ((k === "veto" || k === "fault") && typeof counts[reason] === "number") n += counts[reason];',
                              '      if (typeof counts[reason] === "number") n += counts[reason];', T, "refusal_count"),
-    "refusals-from-first-status": (APP, "      state.preStartRefusals = state.refusalTotal;   // 3.399.D: this mission's refusals count from here\n",
-                                   "", T, "refusal_count"),
+    "refusals-from-first-status": (APP, "      state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,",
+                                   "      state.preStartRefusals = null && { total: state.refusalTotal,", T, "refusal_count"),
     "joined-claims-the-mission": (APP, '                          scope: pre != null || state.brainSawIdle ? "mission" : "page", final: null };',
                                   '                          scope: "mission", final: null };', T, "joins_a_running"),
     "log-button-dead": (APP, '    log.scrollIntoView({ block: "start" });\n', "", T, "log_button"),
@@ -57,19 +58,36 @@ MUTANTS = {
                        "    kept.lines = k.concat(tail.slice(overlap));", T, "last_50"),
     "codes-kept": (APP, '    heldCodes().forEach(function (code) { text = text.split(code).join("[access code]"); });\n', "",
                    T, "no_code"),
-    "data-url-kept": (APP, '    return text.replace(/data:[a-z]+\\/[\\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")\n      .replace(',
-                      "    return text.replace(", T, "no_code"),
+    "data-url-kept": (APP, '    return scrubSecrets(text).replace(/data:[a-z]+\\/[\\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")\n      .replace(',
+                      "    return scrubSecrets(text).replace(", T, "no_code"),
     "base64-kept": (APP, '\n      .replace(/[A-Za-z0-9+/=]{200,}/g, "[removed]");', ";", T, "no_code"),
     "whole-health-copied": (APP, "    out.revision = ident.git_revision || null;\n    return out;",
                             "    out.revision = ident.git_revision || null;\n    out.body = body;\n    return out;", T,
                             "what_diagnoses or no_code"),
-    "refused-says-console": (APP, "      box.value = text;\n      box.hidden = false;\n",
-                             "      console.log(text);\n", T, "refused_clipboard"),
-    "refused-not-selected": (APP, "      box.focus();\n      box.select();\n", "", T, "refused_clipboard"),
+    "refused-says-console": (APP, "          box.value = text;\n          box.hidden = false;\n",
+                             "          console.log(text);\n", T, "refused_clipboard"),
+    "refused-not-selected": (APP, "          box.focus();\n          box.select();\n", "", T, "refused_clipboard"),
     "copy-mode-not-said": (APP, '              mode: engineerMode() ? "engineer" : "standard",', '              mode: "engineer",',
                            T, "plain_words"),
     "hint-in-jargon": (HTML, "        the search, its last 50 log lines and this browser's last 20 errors.",
                        "        the search, its last 50 log_tail lines and this browser's last 20 errors.", T, "plain_words"),
+    # ---- 3.399.D's review ----
+    "server-address-copied": (APP, "    const out = { where: addressKind(url) };   // review: a kind, never the address",
+                              "    const out = { where: url };", T, "names_no_address"),
+    "page-address-copied": (APP, "      twin: { version: twinVersion(), where: addressKind(location.href),",
+                            "      twin: { version: twinVersion(), where: location.origin,", T, "names_no_address"),
+    "private-is-tunnel": (LOG, r"  if (/^10\./.test(host)", r"  if (false && /^10\./.test(host)", T, "names_no_address"),
+    "copy-waits-forever": (APP, "  var DEBUG_READ_MS = 4000;", "  var DEBUG_READ_MS = 400000;", T, "silent_server"),
+    "second-tap-copies-again": (APP, "    if (debugGathering) return;\n", "", T, "silent_server"),
+    "clipboard-after-the-wait": (APP, '    if (clip && clip.write && typeof ClipboardItem === "function") {',
+                                 "    if (false) {", T, "in_the_tap"),
+    "url-query-kept": (LOG, '(query ? "?[removed]" : "")', '(query || "")', T, "scrubs_secrets"),
+    "header-value-kept": (LOG, "/(x-app-secret(?:", "/(x-app-secretXX(?:", T, "scrubs_secrets"),
+    "key-value-kept": (LOG, "(?:secret|code|token|key)=)", "(?:secretXX)=)", T, "scrubs_secrets"),
+    "start-baseline-never-spent": (APP, "    if (state.preStartRefusals && !s.running && id !== state.preStartRefusals.after) "
+                                   "state.preStartRefusals = null;\n", "", T, "ended_start"),
+    "null-ids-merged": (APP, " || (id == null && status.running && kept.running === false)", "", T, "null_mission"),
+    "stale-copy-kept": (APP, "reads[2].value && gen === brainPollGen)", "reads[2].value)", T, "across_a_stop"),
 }
 
 

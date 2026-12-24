@@ -1368,9 +1368,16 @@ any mission.
   each status carries 20) and the browser's last 20 errors. Never an access
   code (every code the page holds is replaced by "[access code]"), a map or a
   picture (fields are picked one by one; a data URL or a long base64 run is
-  removed), nor the page's query string. The panel says what is included
-  before the tap. When the clipboard refuses, the text is shown in a box,
-  selected, to copy by hand (a phone has no console).
+  removed), nor a host name or address: each server and the page are named
+  only as "this machine", "local network" or "tunnel", and every URL in the
+  text, errors included, loses its address, query and fragment, as do an
+  `x-app-secret` header's value and any `secret=`, `code=`, `token=` or
+  `key=` value. A server that does not answer within 4 s is named under
+  `timed_out` and the copy goes on without it. A second tap while it gathers
+  does nothing. The panel says what is included before the tap. Where the
+  browser allows, the clipboard is written in the tap itself; when it
+  refuses, the text is shown in a box, selected, to copy by hand (a phone
+  has no console).
 
 All fields except the debug/onboarding flags persist in `localStorage`
 (wrapped in try/catch -- private browsing can throw) so a re-opened PWA

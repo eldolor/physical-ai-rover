@@ -1,0 +1,18 @@
+# the review's 7 new tests and the changed what_diagnoses, on the page of d5504364f (before the fixes), shared lock
+/home/anshu/vision-picar/.claude/worktrees/plan-3.399/tests/test_ui_twin_engineer_3399.py:635: AssertionError: {
+FAILED tests/test_ui_twin_engineer_3399.py::test_debug_info_has_what_diagnoses[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_the_copy_names_no_address_only_its_kind[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_secrets_it_does_not_hold[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_the_copy_gives_up_on_a_silent_server_and_a_second_tap_waits[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_the_copy_writes_the_clipboard_in_the_tap[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_an_ended_start_leaves_no_baseline_for_a_joined_mission[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_null_mission_ids_do_not_merge_two_missions_logs[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_a_copy_across_a_stop_keeps_the_watched_log[chromium]
+8 failed, 18 deselected in 76.40s (0:01:16)
+
+# rerun of two on the same page in a detached worktree of d5504364f, after ended_start's first run failed on its own helper (it waited for Stop) and was rewritten
+E   AssertionError: frontier (picker: explore) · step 0/4800 · mission 20261224t024641.572967z-unicorn · 5 refused this mission
+E   AssertionError: assert ['null-a 0 pl...ll-b planted'] == ['null-b planted']
+FAILED tests/test_ui_twin_engineer_3399.py::test_an_ended_start_leaves_no_baseline_for_a_joined_mission[chromium]
+FAILED tests/test_ui_twin_engineer_3399.py::test_null_mission_ids_do_not_merge_two_missions_logs[chromium]
+2 failed, 24 deselected in 24.48s

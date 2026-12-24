@@ -31,7 +31,7 @@ import { qrEncode, qrRenderToCanvas } from "./js/qr.js";
 import { ICON, applyStaticIcons } from "./js/icons.js";
 import { PREF, prefGet, prefSet } from "./js/prefs.js";
 import { escapeHtml, setEmptyState, clearEmptyState, LOG_EMPTY, showToast, setButtonBusy } from "./js/ui.js";
-import { DEBUG_LOG_KEY, pushDebugLog } from "./js/debuglog.js";
+import { DEBUG_LOG_KEY, pushDebugLog, addressKind, scrubSecrets } from "./js/debuglog.js";
 import { renderTargetHistory, saveTargetToHistory } from "./js/history.js";
 import { state } from "./js/state.js";
 import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/connstatus.js";
@@ -5539,6 +5539,10 @@ import { createReading, readingView } from "./js/reading.js";
     const s = state.lastBrainStatus, total = state.refusalTotal;
     if (!s || total == null) return;
     const id = s.mission_id || null;
+    // The Start's baseline is spent once a mission other than the one before
+    // it is seen not running (it ended, or was never seen run): a mission
+    // joined later must not count from that Start (review).
+    if (state.preStartRefusals && !s.running && id !== state.preStartRefusals.after) state.preStartRefusals = null;
     let base = state.refusalBase;
     if (base && base.mission === id) {
       if (base.total == null) base.total = total;                          // another robot's count
@@ -5549,7 +5553,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!s.running) return;          // an ended mission this page never saw run: no count
     const pre = state.preStartRefusals;
     state.preStartRefusals = null;
-    state.refusalBase = { mission: id, total: pre != null && pre <= total ? pre : total,
+    state.refusalBase = { mission: id, total: pre != null && pre.total <= total ? pre.total : total,
                           scope: pre != null || state.brainSawIdle ? "mission" : "page", final: null };
   }
   function refusalsWords(status) {
@@ -5594,12 +5598,17 @@ import { createReading, readingView } from "./js/reading.js";
     if (line.kind) el.dataset.kind = line.kind; else delete el.dataset.kind;
   }
   // The brain's log tail is its last 20 lines; this page keeps up to 50 of
-  // one mission, joining each tail onto the last where they overlap.
+  // one mission, joining each tail onto the last where they overlap. Another
+  // mission starts it afresh: another id (a known one gone null included), or,
+  // with no id to tell them apart, running again after it was not (review).
   var LOG_KEPT = 50;
   function keepBrainLog(status) {
     const tail = status.log_tail || [];
     const kept = state.brainLogKept, id = status.mission_id || null;
-    if (kept.mission !== id) { kept.mission = id; kept.lines = []; }
+    if (kept.mission !== id || (id == null && status.running && kept.running === false)) {
+      kept.mission = id; kept.lines = [];
+    }
+    kept.running = !!status.running;
     const k = kept.lines;
     let overlap = Math.min(k.length, tail.length);
     for (; overlap > 0; overlap--) {
@@ -6315,11 +6324,11 @@ import { createReading, readingView } from "./js/reading.js";
   const WATCHDOG_POLL_SLACK = 10;   // control/health.py WATCHDOG_POLL_SLACK
   const TICK_SLACK_S = 1.0;         // control/health.py TICK_SLACK_S
 
-  async function probeHealth(url, secret) {
+  async function probeHealth(url, secret, signal) {
     if (!url) return { status: "not configured" };
     try {
       const headers = tunnelHeaders(url, secret ? { "x-app-secret": secret } : {});
-      const res = await fetch(url.replace(/\/$/, "") + "/health", { headers: headers });
+      const res = await fetch(url.replace(/\/$/, "") + "/health", { headers: headers, signal: signal });
       if (!res.ok) return { status: "unreachable", problem: "HTTP " + res.status };
       return { status: "ok", body: await res.json() };
     } catch (e) {
@@ -7164,7 +7173,9 @@ import { createReading, readingView } from "./js/reading.js";
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
-      state.preStartRefusals = state.refusalTotal;   // 3.399.D: this mission's refusals count from here
+      // 3.399.D: this mission's refusals count from here; `after` is the mission before it.
+      state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
+        after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : null };
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
@@ -10636,20 +10647,19 @@ import { createReading, readingView } from "./js/reading.js";
   // health (control/health.py's verdict list, as the Settings check reads
   // it) and revision, the modes, the mission's line, the last refusal and
   // the autopilot's log, its last LOG_KEPT lines. Picked field by field, never a
-  // whole server answer: no map, no picture, no code. Every access code this
-  // page holds is then scrubbed from the text, and any long base64 run, in
-  // case an error message carried one. A clipboard that refuses shows the
-  // text in a box to select (a phone has no console).
+  // whole server answer: no map, no picture, no code, no address (a server
+  // is named by kind: addressKind()). Every access code this page holds is
+  // then scrubbed from the text, then scrubSecrets()'s patterns (every URL's
+  // address, query and fragment; header and key= values), and any long
+  // base64 run, in case an error message carried one. A clipboard that
+  // refuses shows the text in a box to select (a phone has no console).
   function twinVersion() {
     const base = document.querySelector("base[href]");
     const m = base && /\/v\/([^/]+)\/?/.exec(base.getAttribute("href"));
     return m ? m[1] : "unversioned";
   }
-  function originOf(url) {
-    try { return url ? new URL(url).origin : null; } catch (e) { return null; }
-  }
   function healthSummary(url, probe, problemOf) {
-    const out = { address: originOf(url) };
+    const out = { where: addressKind(url) };   // review: a kind, never the address
     if (probe.status !== "ok") {
       out.health = probe.status;
       if (probe.problem) out.problem = probe.problem;
@@ -10679,25 +10689,48 @@ import { createReading, readingView } from "./js/reading.js";
     return codes.filter(function (c) { return c.length >= 3; })
       .sort(function (a, b) { return b.length - a.length; });
   }
+  // Codes under 3 characters are not scrubbed by value: one or two letters
+  // would blank them inside ordinary words. scrubSecrets() still takes them
+  // where they follow a header or a key=.
   function scrubDebug(text) {
     heldCodes().forEach(function (code) { text = text.split(code).join("[access code]"); });
-    return text.replace(/data:[a-z]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")
+    return scrubSecrets(text).replace(/data:[a-z]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")
       .replace(/[A-Za-z0-9+/=]{200,}/g, "[removed]");
+  }
+  // Each read of the copy is given up after DEBUG_READ_MS (review): a server
+  // that never answers must not hold the copy for good. The copy names what
+  // timed out.
+  var DEBUG_READ_MS = 4000;
+  function readInTime(read) {
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, DEBUG_READ_MS);
+    return read(ctl.signal).then(function (value) { return { value: value, late: ctl.signal.aborted }; },
+                                 function () { return { value: null, late: ctl.signal.aborted }; })
+      .finally(function () { clearTimeout(timer); });
   }
   async function debugInfoText() {
     let errors = [];
     try { errors = JSON.parse(localStorage.getItem(DEBUG_LOG_KEY) || "[]"); } catch (e) { /* best-effort */ }
     const robotUrl = state.serverUrl || addressOf("robot");
     const brainUrl = state.brainUrl || addressOf("brain");
-    const probes = await Promise.all([
-      probeHealth(robotUrl, codeOf("robot") || state.serverSecret || ""),
-      probeHealth(brainUrl, codeOf("brain") || state.brainSecret || ""),
+    const gen = brainPollGen;
+    const reads = await Promise.all([
+      readInTime(function (signal) { return probeHealth(robotUrl, codeOf("robot") || state.serverSecret || "", signal); }),
+      readInTime(function (signal) { return probeHealth(brainUrl, codeOf("brain") || state.brainSecret || "", signal); }),
+      state.brainConnected ? readInTime(function (signal) { return brainApi("GET", "/mission/status", null, signal); })
+        : Promise.resolve(null),
     ]);
+    const late = [];
+    const probes = ["robot health", "autopilot health"].map(function (what, i) {
+      if (reads[i].late) { late.push(what); return { status: "timed out" }; }
+      return reads[i].value;
+    });
+    // The last status seen, unless the autopilot answered in time and no
+    // Stop or end of watching came meanwhile (then its answer is stale, and
+    // must not rewrite the log this page kept).
     let status = state.lastBrainStatus;
-    if (state.brainConnected) {
-      try { status = await brainApi("GET", "/mission/status"); } catch (e) { /* the last one seen */ }
-    }
-    if (status) keepBrainLog(status);
+    if (reads[2] && reads[2].late) late.push("autopilot status");
+    else if (reads[2] && reads[2].value && gen === brainPollGen) { status = reads[2].value; keepBrainLog(status); }
     const robotBody = probes[0].status === "ok" ? probes[0].body || {} : (state.lastAuthorityHealth || {});
     const refusal = robotBody.watchdog ? robotBody.last_stop_reason : robotBody.last_refusal;
     const mission = status ? {
@@ -10712,12 +10745,13 @@ import { createReading, readingView } from "./js/reading.js";
     const kept = state.brainLogKept;
     const log = status && kept.mission === (status.mission_id || null) ? kept.lines.slice() : [];
     const text = JSON.stringify({
-      twin: { version: twinVersion(), page: location.origin + location.pathname,
+      twin: { version: twinVersion(), where: addressKind(location.href),
               mode: engineerMode() ? "engineer" : "standard",
               user_agent: navigator.userAgent, timestamp: new Date().toISOString() },
       robot: Object.assign(healthSummary(robotUrl, probes[0], robotProblem),
                            { mode: robotBody.mode || state.robotMode || null }),
       autopilot: healthSummary(brainUrl, probes[1], brainProblem),
+      timed_out: late,
       mission: mission,
       last_refusal: refusal ? { reason: refusal.reason || null, detail: refusal.detail || null,
                                 driver: refusal.driver || null,
@@ -10728,24 +10762,54 @@ import { createReading, readingView } from "./js/reading.js";
     }, null, 2);
     return scrubDebug(text);
   }
-  async function copyDebugInfo(statusEl, box) {
+  // One copy at a time: a second tap while it gathers does nothing (review).
+  // Where the browser has ClipboardItem, the clipboard is written in the tap
+  // itself with the text still to come, so a browser that grants it only
+  // during a tap (Safari) keeps the grant; else, or if that write fails,
+  // writeText once the text is ready, and then the box to select.
+  let debugGathering = false;
+  function copyDebugInfo(statusEl, box) {
+    if (debugGathering) return;
+    debugGathering = true;
     box.hidden = true;
     statusEl.textContent = t("debug.gathering");
-    const text = await debugInfoText();
-    let errors = 0;
-    try { errors = JSON.parse(text).errors.length; } catch (e) { /* best-effort */ }
-    try {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
-      await navigator.clipboard.writeText(text);
-      statusEl.textContent = t("debug.copiedWhat");
-      showToast(errors ? t("debug.copiedErrors", {n: errors}) : t("debug.copied"), "ok");
-    } catch (e) {
-      box.value = text;
-      box.hidden = false;
-      box.focus();
-      box.select();
-      statusEl.textContent = t("debug.selectIt");
+    const gathered = debugInfoText();
+    const clip = navigator.clipboard;
+    function writeText(text) {
+      if (!clip || !clip.writeText) throw new Error("no clipboard");
+      return clip.writeText(text);
     }
+    let wrote;
+    if (clip && clip.write && typeof ClipboardItem === "function") {
+      try {
+        wrote = clip.write([new ClipboardItem({ "text/plain": gathered.then(function (text) {
+          return new Blob([text], { type: "text/plain" });
+        }) })]);
+      } catch (e) { wrote = Promise.reject(e); }
+      wrote = wrote.catch(function () { return gathered.then(writeText); });
+    } else {
+      wrote = gathered.then(writeText);
+    }
+    wrote = wrote.then(function () { return true; }, function () { return false; });
+    (async function () {
+      try {
+        const text = await gathered;
+        let errors = 0;
+        try { errors = JSON.parse(text).errors.length; } catch (e) { /* best-effort */ }
+        if (await wrote) {
+          statusEl.textContent = t("debug.copiedWhat");
+          showToast(errors ? t("debug.copiedErrors", {n: errors}) : t("debug.copied"), "ok");
+        } else {
+          box.value = text;
+          box.hidden = false;
+          box.focus();
+          box.select();
+          statusEl.textContent = t("debug.selectIt");
+        }
+      } finally {
+        debugGathering = false;
+      }
+    })();
   }
   document.getElementById("btn-copy-debug").onclick = function () {
     copyDebugInfo(document.getElementById("copy-debug-status"), document.getElementById("copy-debug-text"));
