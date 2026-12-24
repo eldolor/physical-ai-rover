@@ -495,9 +495,10 @@ def test_c6_as_measured():
     assert d["missions"][0]["cancel"]["requests_sent"] == 0 == d["missions"][0]["cancel"]["files"]
     opus = (tokens[OPUS][0] * 4.4 + tokens[OPUS][1] * 22) / 1e6                    # criterion 3
     astra = (tokens[ASTRA][0] * 11 + tokens[ASTRA][1] * 55) / 1e6
+    assert tokens == {OPUS: [32446, 5110], ASTRA: [22515, 1910]}
     assert (round(opus, 3), round(astra, 3)) == (0.255, 0.353)
     assert opus + astra == pytest.approx(d["reported_usd"], abs=5e-4)
     with_image = astra + 40 * 610 * 11 / 1e6
     assert round(with_image, 3) == 0.621
-    assert opus + with_image < named < d["cap_usd"]
-    assert named == pytest.approx(d["ledger_usd"], abs=1e-3)
+    assert (d["ledger_usd"], d["cap_usd"]) == (3.3265, 5.0)
+    assert named == pytest.approx(d["ledger_usd"], abs=1e-3) and opus + with_image < named

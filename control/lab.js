@@ -423,7 +423,7 @@
             return '<label class="row judge-choice"><input type="checkbox" class="walk-check" value="' +
               escapeHtml(c.id) + '"' + (ticked[c.id] ? " checked" : "") + (busy ? " disabled" : "") + "> " +
               "<span>" + escapeHtml(c.label) +
-              (judged(c.id) ? ": judged above, asking again replaces it" : "") + "</span></label>";
+              (judged(c.id) ? ": asked above, tick to ask again" : "") + "</span></label>";
           }).join("") + '</div><button type="button" class="btn-judge"></button>') +
         '<p class="status ' + note[1] + '" role="status">' + escapeHtml(note[0]) + "</p>";
       el.querySelectorAll(".judge-row details").forEach(function (d, i) { d.open = !!open[i]; });
