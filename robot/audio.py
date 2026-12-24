@@ -80,11 +80,16 @@ class Audio:
             return
         code, hung = self._proc.poll(), False
         if code is None and time.monotonic() - self._started_at > PLAY_MAX_S:
+            # Given up on whatever the kill does (review): a player stuck in
+            # an uninterruptible wait outlives SIGKILL, and it must not keep
+            # every later sound `busy` or every status call waiting.
             try:
                 self._proc.kill()
                 code = self._proc.wait(timeout=CLOSE_WAIT_S)
-            except (OSError, subprocess.TimeoutExpired):
-                return
+            except subprocess.TimeoutExpired:
+                code = -9
+            except OSError:
+                code = -9
             hung = True
         if code is None:
             return
