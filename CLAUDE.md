@@ -415,7 +415,7 @@ how to record a Stage 0 walk is in `docs/guides/FEATURES.md` 1.2.b. In short:
   * the depth-grid cone, chosen by BODY bearing, because the grid
     publishes `pan_deg` and a peek swings the camera;
   * the chassis' swept corridor off the scan, in the body frame, with the
-    lidar 4 cm ahead of centre (`LIDAR_X_M`).
+    lidar 4 cm ahead of centre (`bodies/rover/body.yaml`, the lidar's `x_m`).
 - **A zone reported `unusable` never enters a comparison** (M3). As a
   distance it would stop the robot on every dropout; as clear it would
   drive through what the sensor could not see. `GET /depth` publishes the

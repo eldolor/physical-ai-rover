@@ -497,6 +497,8 @@ working days for one session.
 * **Enforcing test:** `tests/test_trace_header.py`.
 * **Size:** 2 days.
 
+**Done 2026-12-02 as section 3.309:** a and b met in the simulator (every line of both servers and all 15 cloud calls carried the ID; the vision service logs it, shipping with its next Lambda deploy). Follow-up 3.375 carried the ID to the ROS bridge; its live check on the real ROS stack is open (`ros-alignment/3.309-y18-mission-trace.md`, `3.375-y18-ros-mission-id.md`).
+
 #### Y19: Security hardening
 
 **Done 2026-12-01 as section 3.267:** every criterion met (`ros-alignment/3.267-y19-security.md`). **The stack change is NOT deployed:** deploying `cloudformation/serverless.yaml` is the user's decision. Five follow-ups are open in the section file.
