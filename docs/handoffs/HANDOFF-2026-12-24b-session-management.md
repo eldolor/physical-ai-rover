@@ -10,7 +10,7 @@ management handoff"), at 200K context tokens. Read this file, then
 
 | Who | Session | State |
 |---|---|---|
-| Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21); 3.360.A and 3.248.D if still open; 3.252.M once 3.252.D is released |
+| Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; (waits on the user, asked in its chat); 3.248.D; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21), which need the free Jetson, since it found no frames on the desktop; 3.252.M once 3.252.D is released, or recorded as not run if the frames are gone. 3.360.A is done (`e87f7d4d1`) |
 | its worker | `local_7eecddd6-7dc5-428f-a3c0-a450c3afc051` | 3.418.A's paired live run (desktop simulator), 20 valid trips or a 4 h cap, exclusive desktop lock a trip at a time |
 | Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M, then 3.373.C. Tells you and twin-ux when the Jetson is free |
 | its worker | `local_738796d8-eea4-4ef9-bdc9-79e2a51f4d33` | 36 runs on the Jetson, 17 ended by ~17:30 UTC, due ~21:00 UTC. Never start it again |
@@ -46,4 +46,4 @@ worker above 85%.
   `release` followed at once by `claim` fixes it. Checked at 17:33 UTC: 3.418,
   3.418.A, 3.399.K and 3.373.M were all live.
 * The app refuses to start a session on a turn an event began; propose it.
-* No question for the user is open.
+* One request is open with the user, in the Desktop chat: open one shelf link from the Lab page.
