@@ -335,6 +335,7 @@ class HardwareRobot(RobotInterface):
         self._lights_lock = threading.Lock()
         self._lights = (0, 0)
         self._lights_ok: Optional[bool] = None      # None: never sent
+        self._lights_mark = 0       # the web route's lights_dropped when last queued
         self.lights_sets = 0
         try:
             self._fd = open_serial(port, baud)
@@ -408,11 +409,13 @@ class HardwareRobot(RobotInterface):
             self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
             self._point_open_loop()
         with self._lights_lock:
-            if self._lights != (0, 0) or not self._lights_ok:
+            if self._lights != (0, 0) or not self._lights_sent():
                 # 3.252.D: after a reboot, the boot switched them off and the
                 # host still wants them. At start, off (Thermos): a server
                 # that crashed with them lit must not report them off; and
-                # an off the line refused is tried again (review).
+                # an off the line refused, or the web route dropped, is
+                # tried again (review, Thermos).
+                self._lights_mark = self._lights_drops()
                 self._lights_ok = self._send(self._lights_cmd(*self._lights))
 
     # ---------- the front lights (3.252.D) ----------
@@ -427,18 +430,30 @@ class HardwareRobot(RobotInterface):
         The range is the caller's to check (the route refuses, 422)."""
         base, head = int(base), int(head)
         with self._lights_lock:
+            mark = self._lights_drops()
             ok = self._send(self._lights_cmd(base, head))
             self._lights, self._lights_ok = (base, head), ok
+            self._lights_mark = mark
             self.lights_sets += 1
         out = {"ok": bool(ok), "base": base, "head": head}
         if not ok:
             out["reason"] = "not_sent"
         return out
 
+    def _lights_drops(self) -> int:
+        return 0 if self._http is None else self._http.lights_dropped
+
+    def _lights_sent(self) -> Optional[bool]:
+        """Under `_lights_lock`. False once the web route dropped a light
+        after this set was queued (Thermos): the lamps may not show it."""
+        if self._lights_ok and self._lights_drops() != self._lights_mark:
+            return False
+        return self._lights_ok
+
     def lights_status(self) -> dict:
         with self._lights_lock:
             return {"base": self._lights[0], "head": self._lights[1],
-                    "sent": self._lights_ok, "sets": self.lights_sets,
+                    "sent": self._lights_sent(), "sets": self.lights_sets,
                     "route": "serial" if self._http is None else "http",
                     # 3.252.D (review): lights the web route gave up on
                     # unanswered; the lamps may not show `base`/`head`.

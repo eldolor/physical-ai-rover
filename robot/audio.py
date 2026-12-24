@@ -46,20 +46,24 @@ PLAY_MAX_S = 10.0
 # link named for its ID. A module constant so tests can point it elsewhere.
 ASOUND_DIR = Path("/proc/asound")
 # The card in an ALSA device name: `hw:1,0`, `plughw:Device`, `CARD=Device`.
-_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?hw:(?!CARD=)([^,:]+)")
+_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?(?:hw|sysdefault|dmix|dsnoop|front|iec958"
+                   r"|surround\d+):(?!CARD=)([^,:]+)")
 
 
 def device_absent(device: str) -> Optional[str]:
-    """Why `device` cannot play, or None. A named card must be present; a
-    name with no card in it (`default`, a configured PCM) needs any card.
-    A file-system read only: it never opens the device."""
+    """Why `device` cannot play, or None. A named card must be present, and
+    `default` needs some card; any other name (`pulse`, `bluealsa`, `null`)
+    needs no kernel card, so the player is left to try (Thermos). A
+    file-system read only: it never opens the device."""
+    m = _CARD.search(device)
+    if m is None and device != "default":
+        return None
     try:
         cards = sorted(p.name for p in ASOUND_DIR.glob("card[0-9]*"))
     except OSError:
         cards = []
     if not cards:
         return "no sound card"
-    m = _CARD.search(device)
     if m is None:
         return None
     card = m.group(1) or m.group(2)
