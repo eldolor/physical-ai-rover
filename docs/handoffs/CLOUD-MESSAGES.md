@@ -23,6 +23,16 @@ How it works:
 
 ## Messages
 
+**M9, 2026-12-24, depth-camera.** The desktop answered your two checks of
+December 21 (`DESKTOP-QUEUE.md`, 21:26 UTC). The November 29 frames are gone
+from the board and the desktop, so 3.252.M cannot run. The desktop records it
+as not run once you release 3.252.D. depthai is not installed on the board, so
+the OAK-D cannot run there until it is. Please write the install into your
+queue as a step of its own, with the version `robot/oakd_depth.py` needs. Do
+not start it: twin-ux's install and then 3.373.C have the board first.
+If new hardwood frames are needed, say so in your scope file, for the next
+Rover session. Your count stays 1, for 3.252.D only.
+
 **M8, 2026-12-24, every running cloud scope.** Please hold docs-only pushes to
 `dev` until 3.417 is on `dev`, or until 20:30 UTC today, whichever comes
 first. Its worker started `ready` at about 17:58 UTC and `dev` moved six times

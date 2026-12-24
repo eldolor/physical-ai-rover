@@ -160,6 +160,7 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G headroom, VLM off) | -- | 120 | 0 / 10,892 | 28/28 | 4,300 | 0 | 52.7 °C | -- | -- | -- | -- |
 | 2026-12-23 | `05077aa68`, JetPack 7.2.1, Jazzy image (3.373.J: six explore missions, recording on against off, VLM off; **no perception load ran**) | -- | -- | 0 / 53,306 | -- | 5,340 | 0 | 49.5 °C | -- | -- | -- | -- |
 | 2026-12-23 | `244c8d933`, JetPack 7.2.1, Jazzy image (3.373.K: twelve explore missions, recording on against off, VLM off, perception at 4.0 frames a second) | -- | -- | 0 / 131,781 | -- | 3,984 | 0 | 51.5 °C | -- | -- | -- | -- |
+| 2026-12-24 | `ba7aff8d6` with and without 3.373.L's files, JetPack 7.2.1, Jazzy image (3.373.M: 20 explore and 16 tiered missions, the policy's reads recorded against not, VLM off, perception at 4.0 frames a second) | -- | -- | 0 / 342,920 | -- | 3,928 | 0 | 54.5 °C | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
@@ -316,6 +317,10 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-20 | `e07ab2151` (3.387.B: posts a snapshot every 30 s) | stack down, idle, JetPack 7.2.1 | 1,801 / 1,801.6 | 1.10% (`CPUUsageNSec`, same PID) | 23.3 MB | -- (stack down) | 0.8 MB/h | 45.6-47.0 C | 4,348-4,655 | MET (3.387 criterion 5) |
 
 ## Runs
+
+### 2026-12-24, the policy's reads recorded against not, with perception running, JetPack 7.2.1, `ba7aff8d6` (3.373.M; VALID; MET)
+
+Two checkouts under `~/bench-3373m`, the base `ba7aff8d6` and the branch the same tree with 3.373.L's files and the clearance guard, recording on in both. Image `vision-picar-ros:latest`, simulated body, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 08:11 to 15:20 Central. Ten explore pairs at 1,200 s and eight tiered pairs at 600 s, the order alternating by round; all 36 runs valid, none repeated. The installed brain `1b8355a64` untouched, the board put back as found. Mean tick p90: explore 0.762 s base, 0.737 s branch, -3.3%, the paired rises' 95% interval -7.4% to +1.3%; tiered 3.204 s base, 3.200 s branch, -0.1%, interval -2.9% to +2.7% (bar +10% for each). Late wheel ticks 0 in every run (4,638 to 20,136 moving). Perception 4.0 frames a second in every run, p50 70 to 72 ms, p90 118 to 121 ms, GPU 15.6 to 19.1% on average. Disk, base to branch: explore 1.34 to 1.46 MB a minute, tiered 0.79 to 0.80; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 3,928 MB. Explore found the target 9 of 10 times on the base and 7 of 10 on the branch; every tiered run ended `out_of_budget`. Counts: `evaluations/mission-record-3373/m.json`; the plan's 3.373.M.
 
 ### 2026-12-23, mission recording on against off with perception running, JetPack 7.2.1, `244c8d933` (3.373.K; VALID; MET)
 

@@ -420,6 +420,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 | [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
 | [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
+| [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 <!-- /sections -->
 
 ## By category
@@ -645,6 +646,7 @@ board --category <name>` lists one category's open steps.
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
 | [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
 | [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
+| [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
