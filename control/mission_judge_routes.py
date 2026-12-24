@@ -182,13 +182,15 @@ def register_mission_judge_routes(app, missions: WalkStore, require_secret: Call
 
     def keep(mission: str, new: dict) -> dict:
         """Store one model's answers, and return what its file now holds. An
-        incomplete answer never replaces a complete one to the same question:
-        it is noted on it. The calls are paid by now, so nothing here raises."""
+        incomplete answer never replaces a complete one, even one to older
+        steps: it is noted on it. The calls are paid by now, so nothing here
+        raises."""
         name = judge_file(new["model_id"])
         try:
-            old = missions.read_json(mission, name)
-            if (new["score"] is None and isinstance(old, dict) and old.get("score") is not None
-                    and (old.get("version"), old.get("sample")) == (new["version"], new["sample"])):
+            # A whole answer replaces the file whatever it held, so it is
+            # stored even when the old one cannot be read.
+            old = missions.read_json(mission, name) if new["score"] is None else None
+            if isinstance(old, dict) and old.get("score") is not None:
                 new = {**old, "last_incomplete": {k: new[k] for k in
                                                   ("judged_at", "asked", "answered", "usage")}}
             if not missions.file_exists(mission, "meta.json"):

@@ -979,7 +979,7 @@ def mission_judge_prompt(meta: dict, pick: dict) -> str:
     if meta.get("kind") == "survey":
         task = "surveying a house, trying to see all of it"
     elif target:
-        task = f"searching a house for this: {target}"
+        task = f"searching a house for this: {str(target)[:100]}"
     else:
         task = f"looking for a room: {meta.get('target_room') or 'not recorded'}"
     before = ", ".join(_choice(s) for s in pick["before"])

@@ -144,7 +144,7 @@ The opinions are pure functions in `control/walk_eval.py`: `judge_steps()`
   `sample[]` (`trace.jsonl` `seq`), `steps[{seq, file, action, sensible,
   better_action, why}]` or `error` in place of an opinion, `usage`. `score`
   is null unless every asked step was answered. An incomplete answer never
-  replaces a complete one to the same steps: it is noted there as
+  replaces a complete one, even one to older steps: it is noted there as
   `last_incomplete`. A record deleted while it was judged gets no file, and
   the reply says `not_stored`.
 * **Which steps.** `JUDGE_SAMPLE_FRAMES` of the `step` rows with a stored

@@ -64,7 +64,7 @@ def brief(state: dict) -> dict:
             "judges": [{**{k: j[k] for k in ("model_id", "version", "asked", "answered", "sensible", "score",
                                              "verdict", "sample", "usage", "stale")},
                         "said": [s.get("sensible") for s in j["steps"]],
-                        "errors": [s["error"] for s in j["steps"] if "error" in s]} for j in state["judges"]],
+                        "errors": [s["error"].split(":")[0] for s in j["steps"] if "error" in s]} for j in state["judges"]],
             "agreement": state["agreement"]}
 
 

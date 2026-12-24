@@ -745,6 +745,25 @@ def test_a_lost_answer_waits_for_the_stored_one_and_does_not_ask_again(browser, 
     page.context.close()
 
 
+def test_a_lost_answer_that_stored_one_model_shows_that_one(browser, admin_server):
+    """Found by the bug pass: the stored model stayed hidden, so a person
+    could pay for it again."""
+    posted = []
+
+    def answer(route, current):
+        route.fulfill(status=504, content_type="application/json", body="{}")
+        current["state"] = _mission_state(BOTH[0])
+
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(), answer=answer, posted=posted)
+    page.evaluate("() => { window.LAB_JUDGE_POLL_MS = 100; window.LAB_JUDGE_POLL_FOR_MS = 400; }")
+    _pick_both_and_ask(card)
+    confirm(page)
+    sync_api.expect(card.locator(".status")).to_contain_text("may have been made and billed")
+    sync_api.expect(card.locator(".judge-row")).to_have_count(1)
+    assert len(posted) == 1
+    page.context.close()
+
+
 def test_a_refused_judge_request_says_why(browser, admin_server):
     page, card, _, _ = _judges_card(
         browser, admin_server, _mission_state(), posted=[],

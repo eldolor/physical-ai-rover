@@ -437,6 +437,7 @@
           var now = s ? stamps(s) : {};
           if (models.every(function (m) { return now[m] && now[m] !== before[m]; })) return s;
           if (Date.now() < until) return waitFor(models, before, until);
+          if (s) state = s;        // the models that were stored are shown
           throw new Error("no answer came back. The calls may have been made and billed, so look again before asking again");
         });
     }
@@ -466,7 +467,7 @@
             // A 4xx or a 503 is the server's own refusal, before any call.
             if (e.status && (e.status < 500 || (e.status === 503 && !/^HTTP/.test(e.message)))) throw e;
             say("Still waiting for the answer\u2026", "busy");
-            return waitFor(models, before, Date.now() + JUDGE_POLL_FOR_MS);
+            return waitFor(models, before, Date.now() + (window.LAB_JUDGE_POLL_FOR_MS || JUDGE_POLL_FOR_MS));
           });
         })
         .then(function (s) {

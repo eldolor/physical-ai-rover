@@ -354,6 +354,17 @@ def test_a_model_that_misses_steps_has_no_score_and_keeps_an_earlier_one(lab):
     assert json.loads((d / mission_judge_routes.judge_file(OPUS)).read_text())["score"] == 100
 
 
+def test_an_incomplete_answer_keeps_a_complete_one_to_older_steps(lab, monkeypatch):
+    """Found by the bug pass: the paid score was replaced by no score."""
+    c, root, fakes = lab
+    _record(root)
+    c.post(URL, json={"model_ids": [OPUS], "calls": 8})
+    monkeypatch.setattr(admin_server, "JUDGE_SAMPLE_FRAMES", 4)
+    fakes[OPUS].says = lambda n: Refused("ReadTimeout")
+    j = c.post(URL, json={"model_ids": [OPUS], "calls": 4}).json()["judges"][0]
+    assert (j["score"], j["stale"], j["last_incomplete"]["asked"]) == (100, True, 4)
+
+
 def test_only_an_unbilled_refusal_is_tried_again(lab):
     c, root, fakes = lab
     _record(root)
