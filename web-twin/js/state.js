@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
 // web-twin/js/state.js -- moved verbatim from web-twin/app.js (3.132 Stage 2B),
 // dedented by the IIFE's two spaces, with `export` added. The rule a move
 // follows is in app.js's banner.

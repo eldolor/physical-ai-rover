@@ -3,19 +3,23 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZtjWnq29T6biN9t2Fa (lineage 3 of 8; took over from session_01JbXvZt3uK19GzkVedNpV1U, 2026-12-23 ~18:20 UTC)
 handoff: HANDOFF-2026-12-23-ros-alignment-orchestrator.md
-slots: 0 (2026-12-22: no cloud step left in the queue; the rest needs the Rover or the desktop)
-running: none (2026-12-22 13:40 UTC). 3.401.A on dev 29a678a46; 3.397 on dev dc44f9c22 (open on criterion 3); 3.405 on dev 7e7d5e361.
+slots: 1 (2026-12-24: no seven_day reading, so at most one worker)
+running: 3.360.F (3.360.B's heading bar, docs only), session_01JbXvZqE8stEmisxGM3hNqf, opus, est 1.5 h, started 2026-12-24 18:45 UTC
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-23 18:20 (session_01JbXvZtjWnq29T6biN9t2Fa, took over; no cloud step free, slots 0)
+updated: 2026-12-24 18:50 (session_01JbXvZtjWnq29T6biN9t2Fa, 3.360.F started)
 ---
 
 # ros-alignment
 
 ## Queue
 
+Started 2026-12-24 (the orchestrator, under the user's approval of 2026-12-03 and 2026-12-21): 3.360.F, the heading bar for 3.360.B that the user asked for on December 23, written before the Rover run with a second opinion. Docs only, one cloud worker.
+
 The user, 2026-12-23, by pop-up ("Approve all"): approved this plan as one batch. In order: (1) trace the 2 board rows with no owner line and add the line or hand them to their scope; (2) drop 3.308.C (it runs only if A2 fails with B, and A2 was met with B), after a fresh reviewer agrees; (3) queue 3.248.D for the desktop after 3.260.J, 3.228.C and 3.360.A; (4) check the desktop's answers on those three and do the bookkeeping; (5) 3.401.B and a re-run of 3.397's criterion 3 on the board wait on 3.236's braking data; (6) the Rover steps wait on the replacement Rover, 3.315.A stays parked on 3.222, 3.307.C stays held; (7) hand over to a fresh orchestrator before the next cloud worker starts; (8) a daily report, one wake a day, branch deletes queued for the desktop. No spending.
 
 Done or settled, 2026-12-23 (the orchestrator, under the user's approval): (1) no row lacks an owner on a fresh `origin/dev` (`15eb493e`); the count came from a stale local ref while a newer section's claim (3.408.B, owner twin-ux) was live. (2) 3.308.C is NOT dropped: the fresh reviewer disagreed. A2 was met with B (p90 1.78 s on the Jetson in sim mode, bar 2.0 s), but C has a second trigger, "or B costs accuracy in E", and E waits on the Rover; F's rule also names C's pace. C stays open until E reads. (3) 3.248.D queued for the desktop in `DESKTOP-QUEUE.md`, after 3.360.A.
+
+2026-12-24, the orchestrator, under the user's approval (2026-12-03): item (4) is done for 3.260.J (L-J met, `467c1513`), 3.228.C's simulator half (B1 met, `b682af1d`) and 3.360.A (criterion 1 FAILED, 2 met, `e87f7d4d1`).
 
 The user, 2026-12-21: proceed with anything the orchestrator recommends; reach out only about spending money. Manage every session the 3.335.C session started (the physics-sim test fix included) as well as ros-alignment's steps. In order:
 
@@ -24,13 +28,13 @@ The user, 2026-12-21: proceed with anything the orchestrator recommends; reach o
 
 Done 2026-12-20 to 12-21: 3.335.C (the joystick, and a person's `/wheels` ends a nav2 goal) on dev `c7a8f93b6`; 3.335.D and E wait on the Rover. 3.175.J: J2-J4 FAILED, not shipped (record `b6c64913a`, code on `plan/3.175-j-fade` and `scratch/3175j-ji`). 3.376.B (missions scope): record only on dev `2a71540a3` and `44e312e81`, criteria 1, 2, 3 any-step and 5 FAILED, code on `plan/3.376-reverse-refused`. 3.405 (the scrub-test flake) on dev `7e7d5e361`, 2026-12-22, bars 1 to 5 met.
 
-Queued for the desktop orchestrator, 2026-12-21 (the user's word; `DESKTOP-QUEUE.md` `78268ce1`), one at a time after 3.230.D-live: 3.260.J L-J, then 3.228.C's simulator half, then 3.360.A. They stay ours; the desktop claims and runs them.
+Queued for the desktop orchestrator (`DESKTOP-QUEUE.md`): only 3.248.D is still queued. 3.260.J, 3.228.C's simulator half and 3.360.A are done (2026-12-21 and 22).
 
 Not cloud work (the orchestrator, under the user's approval, 2026-12-12 and 2026-12-21):
-3.91.C has only criterion 9 left, a live mission on the Rover; 3.260.J has
-only L-J left, a desktop live run; 3.360.A needs `WORLD_MODE=ros` (the ROS
-container, desktop); 3.228.C is the desktop half (the ROS container; no Docker
-daemon in a cloud session, checked 2026-12-21), then a Rover survey;
+3.91.C has only criterion 9 left, a live mission on the Rover; 3.248.D is
+measured on the desktop; 3.228.C has only step 4 left, the supervised Rover
+survey; 3.360.A is done, and before 3.360.B runs on the Rover its heading bar
+is rewritten and given a second opinion (the user, 2026-12-23);
 3.116.D is on the Rover; 3.308.C is not triggered, because A2 was met with B
 (p90 1.78 s on the board), and E waits on the Rover.
 3.248.C (reversing on a clear lidar astern) is the missions queue's (item 7; the orchestrator, 2026-12-10).

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """The twin's scripts, for the tests that read its source (3.132 Stage 2B).
 
 web-twin/app.js is the entry module; the code moved out of it lives in

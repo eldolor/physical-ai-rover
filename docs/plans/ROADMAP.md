@@ -53,10 +53,8 @@ None of this needs the Rover.
 | Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
 | Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
 | Safety and motion | A durable log of every safety stop | 3.361.A to C |
-| Safety and motion | The dock return gives up a goal the safety check refuses | 3.260.J |
 | Search and perception | Combining answers over time | 3.91.C |
 | Search and perception | Asking the search question every Nth step | 3.308.C |
-| Search and perception | Localisation over long sessions: the scorer | 3.360.A |
 | Search and perception | The Rover's missions kept as replayable walks | 3.357.A, 3.363.A |
 | Search and perception | The search's spin guard, explore as the default search, the turn ratio | 3.353.C, 3.353.E, 3.353.I |
 | Search and perception | The mission backlog from the Rover's first runs, in its order | 3.370 |
@@ -129,7 +127,9 @@ Built or designed; the next step is a measurement on the real robot.
 | Safety and motion | Getting out of corners on the real body | Not met on the Rover | 3.248.B, 3.253.B, 3.256.B |
 | Safety and motion | Back up when the lidar sees clear floor behind | Failed in the simulator (4 of 8 criteria); dropped 2026-12-22, not merged | 3.248.C, 3.376.B |
 | Safety and motion | Drop zones from the depth camera | Failed on real frames; switched off | 3.249.B |
+| Safety and motion | The trip home from tight nooks, after the one time budget per request | Failed in the simulator (2 of 5 nooks docked); the budget itself met its bars and landed | 3.410.A |
 | Search and perception | Exploring on lidar alone, and on three sensors | Failed in the simulator; nothing shipped | 3.228.C, 3.237.D |
+| Search and perception | The localisation scorer against the truth, with tape noise | Failed on the heading bar in the desktop simulator (7 of 14 checks); the dry run met its bar | 3.360.A |
 | Search and perception | Room labels | 46 of 90 right against a 95% bar | 3.70 |
 | Search and perception | The on-board model on full-size frames | Failed its three criteria | 3.308.B, 3.308.C, 3.308.E |
 | Search and perception | Finds on the Jetson | 10 of 19, against 39 of 40 in the simulator | 3.143, 3.342 |

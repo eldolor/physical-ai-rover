@@ -2683,6 +2683,9 @@ class MissionRunner:
             f"{self._stuck_episodes} of {self.retry_limit})")
         self._refused_forwards = 0
         try:
+            # 3.410: one that only lined up is not asked for again here: two in
+            # one tick could reach B3.3's tick timeout. The next episode's
+            # backs out from the heading this one left.
             self.agent.safety.check_and_execute("REVERSE")
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")

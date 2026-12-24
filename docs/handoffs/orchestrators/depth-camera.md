@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
+session: session_01JbXvZrLnG8e5pRtvqfW2ym (took over from session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-24 ~18:25 UTC; lineage 4 of 8)
 handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
-slots: 0 (2026-12-23: nothing claimable in the cloud; 1 again when 3.252.M or D frees)
-running: none (3.252.H on dev at ad8cb94e3, parked; nothing else claimable in the cloud: D waits on 3.335.C, M on the desktop's answer)
+slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
+running: 3.252.D (lights and speakers), session_01JbXvZtkmi1jXUc964Tc8B1, started 2026-12-24 18:27 UTC; 3.335.C is done and no live claim touches D's files. M waits on the desktop's answer of December 21
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-23 21:10 (session_01JbXvZpJdyFDHHkoDsbho3B, idle)
+updated: 2026-12-24 18:28 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D started)
 ---
 
 # depth-camera
@@ -28,11 +28,13 @@ replacement Rover; it went back with the Rover on 2026-12-12. So every live-came
 arm (F1-F5, the brightness and device filters) waits for late January; cloud work
 and replays of saved frames go first.
 
+Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md on dev at 18:35 UTC). The count is 1, for 3.252.D only; I ask session management before I start G or J. The board refuses 3.252.M while D holds its claim (one session per section), so the desktop runs M after D. I write here, on a line that starts `3.252.D claim released`, when it is.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
 
-1. 3.252.D: the front lights (`T:132`) and the speakers through the robot
+1. 3.252.D (started 2026-12-24, session_01JbXvZtkmi1jXUc964Tc8B1): the front lights (`T:132`) and the speakers through the robot
    server, simulator and fakes first.
 2. 3.252.E: done, on dev at `5d437d8e4` (2026-12-22). Then, by the user's
    order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L: done, on dev at `7cf096aae` (2026-12-22; L1 met, L2 and L3 FAILED by L-mirror); then H.

@@ -2895,83 +2895,86 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  // The header status answers "can I use what I'm looking at?", which is a
-  // different question on each tab. Record's Guide me and Robot view never
-  // touch robot/server.py at all -- they talk to the vision service -- so
-  // showing them a red "Not connected" about the robot was both irrelevant
-  // and alarming. Home and Drive are the tabs that need the robot.
+  // 3.399.E: the header names one robot status, the same on every tab: what
+  // Home and Drive need, the robot. Record's Guide me and Robot view never
+  // touch robot/server.py -- they talk to the vision service -- so whether
+  // that answered is Record's own line (renderRecordVisionStatus), not the
+  // header's.
   function renderHeaderConnStatus() {
     const dot = document.getElementById("header-conn-dot");
     const text = document.getElementById("header-conn-text");
-    const tab = document.body.dataset.tab || "home";
-
-    // Settings' own panels already report every connection in full.
-    dot.classList.toggle("hidden", tab === "settings");
     renderHeaderMode();
+    renderRecordVisionStatus();
 
-    let label, connected, connecting = false, needsSetup = false, actionable = false, quiet = false;
-    if (tab === "home" || tab === "drive") {
-      quiet = !!(state.connected && state.robotQuiet && !state.connecting);     // 3.232
-      connected = state.connected && !state.robotQuiet;
-      connecting = state.connecting && (!state.connected || state.robotQuiet);
-      // 3.137.C: quiet after its own power-off is the expected end, in grey.
-      const badge = connecting ? null : shutDownBadge();
-      if (badge) quiet = false;
-      label = badge ? t("robot." + badge + "Label") : quiet ? t("robot.quietLabel")
-        : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
-      actionable = !connected && !connecting && !badge;
-    } else {
-      // Guide me and Robot view need one thing: somewhere to send the image.
-      // "Ready" is what the service last answered, not an address in a box (3.398).
-      const visionUrl = addressOf("vision");
-      const checked = visionUrl && visionCheck.url === visionUrl ? visionCheck.ok : null;
-      connected = checked === true;
-      connecting = !!visionUrl && checked === null;
-      needsSetup = !connected && !connecting;
-      label = !visionUrl ? "Setup needed" : connecting ? "Checking\u2026"
-        : connected ? "Ready" : t("vision.notReadyLabel");
-      if (noVisionHere()) {          // 3.398: nothing to set up on this page
-        needsSetup = false;
-        quiet = true;
-        label = t("vision.notHereLabel");
-      }
-      actionable = needsSetup;
-    }
-
-    dot.classList.toggle("connected", connected);
-    dot.classList.toggle("connecting", connecting);
-    dot.classList.toggle("needs-setup", needsSetup);
-    dot.classList.toggle("quiet", quiet);
-    dot.classList.toggle("actionable", actionable);
-    text.textContent = label;
-    dot.setAttribute("aria-label", actionable ? label + " \u2014 open settings" : label);
+    const quiet0 = !!(state.connected && state.robotQuiet && !state.connecting);     // 3.232
+    const connected = state.connected && !state.robotQuiet;
+    const connecting = state.connecting && (!state.connected || state.robotQuiet);
+    // 3.137.C: quiet after its own power-off is the expected end, in grey.
+    const badge = connecting ? null : shutDownBadge();
+    const quiet = badge ? false : quiet0;
+    const label = badge ? t("robot." + badge + "Label") : quiet ? t("robot.quietLabel")
+      : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
+    const actionable = !connected && !connecting && !badge;
+    paintConnDot(dot, text, {label: label, connected: connected, connecting: connecting,
+                             needsSetup: false, quiet: quiet, actionable: actionable});
 
     const hint = document.getElementById("drive-connect-hint");
     if (hint) hint.style.display = state.connected ? "none" : "";
   }
 
+  function paintConnDot(dot, text, s) {
+    dot.classList.toggle("connected", s.connected);
+    dot.classList.toggle("connecting", s.connecting);
+    dot.classList.toggle("needs-setup", s.needsSetup);
+    dot.classList.toggle("quiet", s.quiet);
+    dot.classList.toggle("actionable", s.actionable);
+    text.textContent = s.label;
+    dot.setAttribute("aria-label", s.actionable ? s.label + " \u2014 open settings" : s.label);
+  }
+
+  // Guide me and Robot view need one thing: somewhere to send the image.
+  // "Ready" is what the service last answered, not an address in a box (3.398).
+  function renderRecordVisionStatus() {
+    const dot = document.getElementById("record-vision-dot");
+    const text = document.getElementById("record-vision-text");
+    if (!dot || !text) return;
+    const visionUrl = addressOf("vision");
+    const checked = visionUrl && visionCheck.url === visionUrl ? visionCheck.ok : null;
+    let connected = checked === true;
+    let connecting = !!visionUrl && checked === null;
+    let needsSetup = !connected && !connecting;
+    let quiet = false;
+    let label = !visionUrl ? "Setup needed" : connecting ? "Checking\u2026"
+      : connected ? "Ready" : t("vision.notReadyLabel");
+    if (noVisionHere()) {          // 3.398: nothing to set up on this page
+      needsSetup = false;
+      quiet = true;
+      label = t("vision.notHereLabel");
+    }
+    paintConnDot(dot, text, {label: label, connected: connected, connecting: connecting,
+                             needsSetup: needsSetup, quiet: quiet, actionable: needsSetup});
+  }
+
   // 3.132 Stage 3: the header names the robot's real mode, from its /health
   // (renderWatchdog keeps state.robotMode), instead of a fixed "sim mode".
+  // 3.399.E: the mode only; with no robot, or none known yet, nothing -- the
+  // status beside it already says so.
   const MODE_KEYS = { sim: "mode.sim", teleop: "mode.teleop", hardware: "mode.hardware" };
   function renderHeaderMode() {
     const el = document.getElementById("header-mode");
     if (!el) return;
-    // Record works without a robot (review): there, no robot reads as
-    // nothing, not "Not connected" beside the vision service's "Ready".
-    if (!state.connected && document.body.dataset.tab === "record") {
-      el.textContent = "Digital twin";
-      el.dataset.mode = "none";
-      return;
-    }
-    const mode = !state.connected ? "mode.none"
-      : MODE_KEYS[state.robotMode] || (state.robotMode ? "mode.other" : "mode.checking");
-    const words = t(mode, {mode: state.robotMode || ""});
-    el.textContent = "Digital twin \u00b7 " + words;
-    el.dataset.mode = state.connected ? (state.robotMode || "") : "none";
+    const key = state.connected && state.robotMode
+      ? MODE_KEYS[state.robotMode] || (engineerMode() ? "mode.other" : null) : null;
+    el.textContent = key ? t(key, {mode: state.robotMode}) : "";
+    el.hidden = !key;
+    el.dataset.mode = key ? state.robotMode : "none";
   }
 
   // Tapping the status when something is missing goes where it can be fixed.
   document.getElementById("header-conn-dot").onclick = function () {
+    if (this.classList.contains("actionable")) switchTab("settings");
+  };
+  document.getElementById("record-vision-dot").onclick = function () {
     if (this.classList.contains("actionable")) switchTab("settings");
   };
 
@@ -4451,9 +4454,7 @@ import { createReading, readingView } from "./js/reading.js";
     // cleared by the timer commitAction sets when it begins (3.86).
     renderDriveNote();
 
-    const rooms = Array.from(state.searchedRooms).sort();
-    let summary = rooms.length ? rooms.join(", ") + " searched." : "No rooms searched yet.";
-    document.getElementById("mission-summary").textContent = summary;
+    // 3.399.E: the header's rooms line is gone (it showed before any search).
   }
 
   function renderLog() {
@@ -5220,6 +5221,9 @@ import { createReading, readingView } from "./js/reading.js";
 
   function setDebriefOpen(open) {
     state.debriefOpen = open;
+    // 3.399.E: closed, the card is its title and this button; the tiles and
+    // lines open with the rest.
+    document.getElementById("debrief").toggleAttribute("data-open", !!open);
     var more = document.getElementById("debrief-more");
     var btn = document.getElementById("debrief-toggle");
     more.hidden = !open;
@@ -5887,12 +5891,19 @@ import { createReading, readingView } from "./js/reading.js";
     fix.textContent = fix.hidden ? "" : t("card.fix");
   }
 
+  // 3.399.E: after a search has ended, Home leads with its result and the
+  // next search's box; the standing paragraph steps aside.
+  function setSearchEnded(on) {
+    document.getElementById("home-mission-panel").classList.toggle("search-ended", on);
+  }
+
   function renderBrainStatus(status) {
     state.lastBrainStatus = status;      // 3.132: redrawn in the other voice
     state.brainHeardAt = Date.now();     // 3.399.C: what the card says after a loss
     if (status && status.running) state.lastRunStatus = status;
     trackStill();
     const outcome = readOutcome(status).outcome;
+    setSearchEnded(!status.running && outcome !== "idle");
     const late = outcome === "arrived_unconfirmed" ? lateWords(status) : "";
     const survey = status.job === "survey";
     // 3.70 S5: a running mission's job is the picker's, whoever started it;
@@ -6497,6 +6508,7 @@ import { createReading, readingView } from "./js/reading.js";
     setBrainText("brain-tel-outcome", t("state.brainLost"), "alert");
     renderResultLine();               // 3.399.D: no last status shown as current
     renderSchedules();
+    setSearchEnded(false);            // 3.399.E (review): no ended search shown as current
     const lostEl = document.getElementById("brain-connection-status"), lostUrl = state.brainUrl;
     setVoicedConnStatus(lostEl, function () {
       setConnStatus(lostEl, "err", "Not connected", t("brain.lostDetail", {url: lostUrl, why: e.message}));
@@ -7183,6 +7195,7 @@ import { createReading, readingView } from "./js/reading.js";
       await brainApi("POST", "/mission/start", body);
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
+      setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
       state.brainMissionRunning = true;
       state.brainTarget = survey ? null : target.toLowerCase();
       brainTargetTyped = false;        // 3.201: the next API find may show itself
@@ -7351,6 +7364,7 @@ import { createReading, readingView } from "./js/reading.js";
       // its status says whether it runs one.
       state.brainMissionRunning = false;
       state.lastRunStatus = null;
+      setSearchEnded(false);           // 3.399.E (review)
     }
     state.brainUrl = url;
     if (!retry) {

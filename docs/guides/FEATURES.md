@@ -39,9 +39,16 @@ brain/control loop against real pixels.
   `POST /mission/stop` if a mission runs; with no robot connected, only the
   mission's stop. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
-- **The header names the robot's real mode** from its `/health` `mode`:
-  Simulator, Phone camera or Rover (Engineer mode: `sim mode`, `teleop
-  mode`, `hardware mode`), or Not connected.
+- **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
+  the name, the robot's mode once its `/health` names it (Simulator, Phone
+  camera or Rover; Engineer mode: `sim mode`, `teleop mode`, `hardware
+  mode`), and one robot status, the same on every tab: Connected,
+  Connecting, Not answering, Shut down, Powering off or Not connected. A
+  tap on Not connected opens Settings. Theme is on Settings; whether the
+  vision service answered is said on Record.
+- **The edge test's line** sits under the header on every tab: in standard
+  mode only while a test is on or paused, with a toast when one ends;
+  Engineer mode also shows it off (3.399 decision 4, after 3.390).
 - **A saved tab from before** opens where it moved: `guide` on Record,
   `sim` and `autonomous` on Home. A first visit opens Home.
 - **The first run (Stage 3B; one step since 3.398).** A device with no robot
@@ -1183,7 +1190,10 @@ uploaded. On a real robot schedules stay off until the unattended checks pass
 `docs/evaluations/twin-3.163-*.png`.
 
 **How the search went** (3.359). When a find or a survey ends, a debrief
-card shows under the mission card, in both voices: time taken, distance
+card shows under the search box, closed: one tap on **Details** opens it
+(3.399.E, so the next search's box and Start stay on the first screen; the
+standing paragraph above the box is hidden while an ended search's result shows). In both
+voices: time taken, distance
 driven, floor seen (or steps), and cloud checks with their cost (measured
 from the tokens the cloud reported, `~` where estimated, "price unknown" for
 a model with no price). Its lines say how close the robot came -- the best
@@ -1193,7 +1203,7 @@ was in view and there is no camera score -- the funnel from pictures looked
 at to a confirmed find, the first glimpse, why the cloud was asked and how
 often it agreed with the robot's camera; a survey adds the rooms named,
 when 90% of the floor it would see had been seen, and what it noticed.
-**Details** opens the closest calls (each sighting that did not become the
+Open, it also shows the closest calls (each sighting that did not become the
 find, with its picture, score and what stopped it), the last 12 cloud
 checks (step, why, what the robot's camera said, what the cloud said,
 whether the robot did what it said), where the time went as a bar, and a
@@ -1288,7 +1298,8 @@ running mission read "so far": the logger posts them every 10 minutes
 
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
-target, under the one-sentence card: one tap opens it full size and says
+target, under the one-sentence card and above the search box, at most
+120 px tall (3.399.E): one tap opens it full size and says
 whether the identity was confirmed. No box is drawn on that picture: the
 report's `box` is `null` today, because perception's report does not expose it.
 "What it saw" lists each thing it placed on the map, with a small picture
@@ -1309,8 +1320,8 @@ any mission.
 
 ## 4. Settings tab
 
-- **Theme** (3.371) -- the header's "Theme" button, on every tab and on
-  the Lab console, cycles System (the phone's or computer's own setting),
+- **Theme** (3.371) -- its own panel on Settings (the header's until
+  3.399.E) and a button on the Lab console, cycles System (the phone's or computer's own setting),
   Light and Dark; the choice is kept in this browser and shared by the twin
   and the Lab on the deployed site. The phone's top bar follows it.
 - **Lab console** (3.371, Engineer mode, the deployed site) -- under
@@ -1345,8 +1356,9 @@ any mission.
     browser only from its own origin, so a page the robot serves fills in
     nothing and says Guide me and Robot view need the cloud-hosted page. Its
     Connect reads `/health` and says "Not the vision service" when the robot,
-    the autopilot or the walks service answered. Record's header says Ready
-    only when the service last answered (it asks each time the tab opens).
+    the autopilot or the walks service answered. Record's own line, beside
+    "Guide me to", says Ready only when the service last answered (it asks
+    each time the tab opens); the header keeps the robot's status (3.399.E).
   - **System health** -- one line for the robot and the autopilot.
 - **Share setup** -- a QR code encoding all of the above (URLs + secrets)
   so a second phone can be configured with no typing. Explicitly flagged

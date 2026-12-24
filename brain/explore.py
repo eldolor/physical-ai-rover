@@ -70,9 +70,9 @@ from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_ma
 from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
-from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, AutonomyLapsed,
+from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
-                             driver_priority)
+                             cut_by_time, driver_priority, only_lined_up)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
                                  ros_silent_from_headers, setup_fault_message)
@@ -275,6 +275,9 @@ HAZARD_STEP_M = 0.02
 CREEP_SPEED = 5
 CREEP_PIECES = 3
 CREEP_ROOM_CM = 1.0
+# 3.410: an escape's REVERSE its time ran out on, having backed out less than
+# this (half of the 0.15 m a default verb asks for), spent it lining up.
+REVERSE_SHORT_M = 0.075
 # 3.172 F1: the REVERSE refused and the front not open enough for 3.85's
 # FORWARD: one creep forward of about 10 cm (0.03 m/s), under the same vet.
 # Bounded on purpose: at 3.158.B's trap 3-15 cm freed a full swing and 20 cm
@@ -821,6 +824,7 @@ class ExploreAgent(MissionAgent):
         self._looked: list = []        # view-gap centres already visited
         self._backed_off: list = []    # targets a refused face has backed off from (3.69)
         self._nudged: list = []             # 3.172: where the robot stood at each nudge
+        self._reverse_repeat = False        # 3.410: the REVERSE queued next is the one repeat
         self._reverse_refused = False       # 3.172: this escape's REVERSE was refused
         self.recall: list = []              # 3.172 F5: carried places of the target, best first
         self._recalled = False              # 3.70.M3: a recall was handed to this mission
@@ -3961,11 +3965,14 @@ class ExploreAgent(MissionAgent):
             self.escapes_charged += 1
         self._event("escape", why=why, n=self.escapes, **info)
         self._reverse_refused = False
+        self._reverse_repeat = False
         self._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
 
     def _do_pending(self):
         self._pended = True            # 3.88 A: this tick ran a queued verb
         item = self._pending.pop(0)
+        if item != "REVERSE":
+            self._reverse_repeat = False      # 3.410: the repeat goes in front; it was dropped
         if isinstance(item, tuple) and item[0] == "OPEN":
             # Turn towards whichever side the lidar finds more room: a
             # quarter first. 3.43: if the pivot guard refuses it, the next
@@ -4029,17 +4036,19 @@ class ExploreAgent(MissionAgent):
             # creep can carry a sock inside it). A record, no behaviour.
             # 3.89: cut by the body's VERB_MAX_S, by its reason -- the real
             # board also ends 'timeout' when a verb runs out its own periods.
-            cut = (out[0] != "WAIT" and out[1] and isinstance(out[2], dict)
-                   and out[2].get("stopped_short") == "timeout"
-                   and VERB_MAX_TAG in str(out[2].get("reason") or ""))
+            cut = out[0] != "WAIT" and out[1] and cut_by_time(out[2])
             self._event("creep", way=ends[0], executed=bool(out[1]),
                         waited=out[0] == "WAIT", piece=piece, cut_by_time=cut,
                         nudge=bool(timed), **seen)
             if out[0] == "WAIT":
                 self._requeue(ends[0], ("CREEP", ends, piece, *item[3:]))
-            elif cut and piece < CREEP_PIECES and self._creep_room(ends[0]):
+            elif cut and (piece < CREEP_PIECES and self._creep_room(ends[0])
+                          or piece == 1 and ends[0] == "REVERSE"
+                          and only_lined_up(out[2], REVERSE_SHORT_M)):
                 # 3.89: its time ran out short of the line -- on, the same way
                 # (only that way: the other end would give back what it gained).
+                # 3.410: a first creep back that only lined up is asked for once
+                # more; the brain's own rear reading is 0 in a nook.
                 self._pending.insert(0, ("CREEP", ends[:1], piece + 1, *item[3:]))
             elif not out[1] and len(ends) > 1:
                 self._pending.insert(0, ("CREEP", ends[1:], piece))
@@ -4125,6 +4134,13 @@ class ExploreAgent(MissionAgent):
                     self._last_seen = None
             return out
         out = self._verb(item)
+        if item == "REVERSE" and out[0] != "WAIT":
+            # 3.410: its time went on lining up -- asked for once more, before
+            # what was queued behind it (the CREEP, a FACE).
+            again, self._reverse_repeat = self._reverse_repeat, False
+            if not again and out[1] and only_lined_up(out[2], REVERSE_SHORT_M):
+                self._reverse_repeat = True
+                self._pending.insert(0, "REVERSE")
         if (item == "REVERSE" and out[0] != "WAIT" and not out[1]
                 and self._pending and self._pending[0] == ("CREEP",)):
             if self._front_open():

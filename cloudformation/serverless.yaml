@@ -90,8 +90,16 @@ Parameters:
       leaves replay answering "no vision service configured" (handoff 3c).
   WalksSharedSecret:
     Type: String
-    Default: ""
     NoEcho: true
+    # 3.417: required, and never blank. control/admin_server.py refuses to
+    # start in Lambda without APP_SHARED_SECRET, so an empty value must fail
+    # here, in the parameter check, before the function changes; a value
+    # already on the stack is kept by `aws cloudformation deploy`. One
+    # printable ASCII character, so the check is never looser than the
+    # code's str.strip() (Java's \s is ASCII only, Python strips U+00A0).
+    AllowedPattern: '[\s\S]*[!-~][\s\S]*'
+    ConstraintDescription: >
+      must hold a printable ASCII character (the walks function refuses to start without a secret).
     Description: >
       x-app-secret for the recordings function. DELIBERATELY A DIFFERENT
       SECRET from the vision one: reviewing and DELETING recorded walks is a
@@ -112,7 +120,6 @@ Parameters:
 Conditions:
   HasEnvLabel: !Not [!Equals [!Ref EnvLabel, ""]]
   HasVisionSecret: !Not [!Equals [!Ref VisionSharedSecret, ""]]
-  HasWalksSecret: !Not [!Equals [!Ref WalksSharedSecret, ""]]
   HasReplayVisionUrl: !Not [!Equals [!Ref ReplayVisionUrl, ""]]
   HasFleetAdminSecret: !Not [!Equals [!Ref FleetAdminSecret, ""]]
 
@@ -270,7 +277,7 @@ Resources:
           RECORDING_BUCKET:
             Fn::ImportValue: !Sub "${RecordingsStackName}-BucketName"
           RECORDING_PREFIX: recordings
-          APP_SHARED_SECRET: !If [HasWalksSecret, !Ref WalksSharedSecret, !Ref "AWS::NoValue"]
+          APP_SHARED_SECRET: !Ref WalksSharedSecret     # 3.417: required, never blank
           ENV_LABEL: !If [HasEnvLabel, !Ref EnvLabel, !Ref "AWS::NoValue"]
           # Replay re-asks /navigate (handoff 3c). BOTH are needed: with only
           # the URL, control/admin_server.py falls back to APP_SHARED_SECRET

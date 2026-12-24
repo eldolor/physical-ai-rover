@@ -574,8 +574,6 @@
     "mode.teleop": "Phone camera",
     "mode.hardware": "Rover",
     "mode.other": "Connected",
-    "mode.checking": "Connected",
-    "mode.none": "Not connected",
     "hint.brainUnreachable": "Autopilot unreachable at {host} — retrying every few seconds. Start comes back on its own.",
     "hint.brainNone": "No autopilot connected — open Settings to connect one.",
     "hint.survey": "Drives everywhere it can reach and names the rooms as it goes, then stops.",
@@ -911,9 +909,7 @@
     "mode.sim": "sim mode",
     "mode.teleop": "teleop mode",
     "mode.hardware": "hardware mode",
-    "mode.other": "{mode} mode",
-    "mode.checking": "mode unknown",
-    "mode.none": "not connected"
+    "mode.other": "{mode} mode"
   }
 } /* END STRINGS */;
 

@@ -412,11 +412,14 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 | [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
+| [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
+| [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
 <!-- /sections -->
 
 ## By category
@@ -475,6 +478,7 @@ board --category <name>` lists one category's open steps.
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
@@ -759,6 +763,8 @@ board --category <name>` lists one category's open steps.
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
 | [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
+| [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
+| [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
 
 ### `twin`: the twin and the consoles
 

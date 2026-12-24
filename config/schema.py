@@ -24,8 +24,9 @@ import it (the simulator's programs through robot.factory); brain/ does not.
 control/ reaches it at ONE place, lazily: `control.brain_config.
 load_allowed_origins()` calls `allowed_origins()` below (3.267 item 3), so
 `server.allowed_origins` has one parser for both servers. Lazy on both sides,
-so neither package imports the other at import time, and the walks Lambda
-(which never builds CORS from the yaml) does not ship this file.
+so neither package imports the other at import time. The walks service
+reaches it through the same function (3.417), so the walks Lambda ships
+this file and `__init__.py` (`service/lambda/build.sh`).
 
 The `brain:` block is delegated to `control.brain_config.load_brain_config()`
 (which keeps its own validation) only with `load(..., brain=True)`. The robot

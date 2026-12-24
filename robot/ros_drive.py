@@ -51,8 +51,8 @@ from typing import Optional, Tuple
 import httpx
 
 from robot.identity import mission_headers
-from robot.interface import (DRIVER_MANUAL, VERB_MAX_REASON, VERB_MAX_S, VERB_STALL_S,
-                             VERB_START_STALL_S, RobotInterface,
+from robot.interface import (DRIVER_MANUAL, REQUEST_DEADLINE, VERB_MAX_REASON, VERB_MAX_S,
+                             VERB_STALL_S, VERB_START_STALL_S, RobotInterface,
                              WheelFeedbackLost, driver_priority, verb_stop_baseline)
 
 logger = logging.getLogger("ros_drive")
@@ -302,7 +302,7 @@ class RosDriveRobot(RobotInterface):
         """Stream twists until `progress()` is within `tolerance` of `target`
         (signed), the verb is superseded, the wheels stall, or its time is up
         -- three times what the plan should take plus 3 s, and never more than
-        `VERB_MAX_S` (3.89). Returns the progress made and whether that cap
+        `VERB_MAX_S` (3.89) or what is left of its request (3.410). Returns the progress made and whether that cap
         cut it short of the target. Only a verb planned long enough for the
         cap to bind (a creep, ~1.3 s and up) can be cut: every other verb
         keeps its own deadline and its result is as before 3.89.
@@ -314,8 +314,12 @@ class RosDriveRobot(RobotInterface):
         """
         expected_s = abs(target) / max_rate
         started = time.monotonic()
-        capped = 3 * expected_s + 3.0 > VERB_MAX_S
-        deadline = started + min(3 * expected_s + 3.0, VERB_MAX_S)
+        # 3.410: this verb may be one of several in its request; what is left
+        # of the request's time caps it too.
+        ends = REQUEST_DEADLINE.get()
+        cap_s = VERB_MAX_S if ends is None else min(VERB_MAX_S, ends - started)
+        capped = 3 * expected_s + 3.0 > cap_s
+        deadline = started + min(3 * expected_s + 3.0, cap_s)
         done = progress()
         stalled = False
         moved = False      # 3.353.H: the start window holds until the first progress

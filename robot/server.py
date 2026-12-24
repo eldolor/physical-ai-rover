@@ -2551,6 +2551,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if body:
                 with verbs_lock:
                     batt["body_verbs"] -= 1
+        if body and is_autonomy(driver):
+            # 3.410: how long the caller waited, against its 10 s.
+            logger.info(f"{req.action} for {driver} answered in {time.monotonic() - now:.2f}s")
         if is_autonomy(driver) and isinstance(outcome, dict):
             # 3.84: a person's Stop latched by the time the brain's verb
             # ended -- it cut the verb, ended it before its first motion, or
@@ -2672,6 +2675,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.250: the speed cap binds autonomy's verbs, read as the verb starts
         # (a direct verb already running keeps the speed it began at).
         cap = speed_limit.cap() if driver_priority(driver) < DRIVER_MANUAL else None
+        # 3.410: an autonomous client gives up on its own call (RemoteRobot, 10 s),
+        # so everything its request does shares one verb's time from its arrival.
+        arrived_at = now if is_autonomy(driver) else None
         try:
             if by_velocity and not ros_up(now):
                 # 3.24 G3: the ROS stack is down. A PERSON drives on through
@@ -2733,7 +2739,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
                             line_up=line_up_for(req.action, driver),
-                            legs=legs_for(req.action, driver), cap_m_s=cap
+                            legs=legs_for(req.action, driver), cap_m_s=cap,
+                            arrived_at=arrived_at,
                         )
                     if (isinstance(result, dict) and result.get("superseded")
                             and state["driver"] != driver):
@@ -2779,7 +2786,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
                             line_up=line_up_for(req.action, driver),
-                            legs=legs_for(req.action, driver), cap_m_s=cap
+                            legs=legs_for(req.action, driver), cap_m_s=cap,
+                            arrived_at=arrived_at,
                         )
                     finally:
                         VERB_STOP_BASELINE.reset(baseline)

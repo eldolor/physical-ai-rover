@@ -258,7 +258,7 @@ move the robot on its own.
 | A mission is alive but no longer ticking | Health verdict UNHEALTHY for the brain | Detected within the mission's own tick deadline |
 | Metrics service unreachable | Row dropped, warning logged | Never delays or fails a mission |
 | A board's token is stolen or the board is lost | The owner revokes it, or enrols the rover afresh, which revokes the old token | The token's next call is refused; it never reached another rover's data or an admin route |
-| A secret is unset on an exposed process | The gate is inert. The build refuses to start without both deploy secrets; the run script refuses to start without its secrets file | Nothing reachable through the tunnel runs without a secret |
+| A secret is unset on an exposed process | The gate is inert. The build refuses to start without both deploy secrets; the run script refuses to start without its secrets file; the walks function, and the brain and walks service on a bind that is not loopback, refuse to start without theirs (3.285, 3.417) | Nothing reachable through the tunnel runs without a secret |
 | The tunnel stops while servers restart | Restart leaves the tunnel alone and warns if it is not running | Restarting servers never takes the tunnel down |
 | A deleted stack is "restored" by habit | The old templates are kept as history only | Nothing deployed depends on them |
 

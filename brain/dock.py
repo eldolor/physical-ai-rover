@@ -104,6 +104,7 @@ MAX_HOLDS = 20              # polls a move waits for the mission's own cancelled
 # reserve adds for it when the robot is wedged at the decision.
 ESCAPE_BACKS = 3
 ESCAPE_BACK_S = 3.3          # NUDGE_S's ~10 cm at NUDGE_SPEED
+ESCAPE_SHORT_M = 0.05       # 3.410: an escape REVERSE cut by time under half its ~0.10 m
 TURN_MARGIN_CM = 10.0       # 5 before the 8-seed smoke run (section B's amendment 1)
 UNMOVED_M = 0.15            # an abort with the robot moved less is the start's problem
 ESCAPE_RESERVE_S = 15.0
@@ -542,6 +543,9 @@ class ReturnTrip:
         self._quantum_m = None          # a creep's whole move, once one moved more than asked
         self._escape_checked = ESCAPE_BACKS <= 0   # 3.228.B: the start's wedge check, once
         self._escaping = 0              # escape REVERSEs left to try
+        self._back_again = False        # 3.410: this back-off is the one repeat
+        self._last_result = None        # the last verb's answer
+        self._escape_again = False      # 3.410: the escape's one uncounted repeat, spent or not
         self.escapes = 0                # escapes begun (the start's and after unmoved aborts)
         self._goal_from = None          # where the current goal was sent from
         self.holds = 0                  # 3.288.E: a person's holds during the trip
@@ -578,6 +582,7 @@ class ReturnTrip:
         self.target = (self.dock["x_m"], self.dock["y_m"]) if self.direct else staging_point(self.dock)
         self.state, self.tries, self.fine, self.fine_tries = "goal", 0, False, 0
         self._moves, self._escaping, self._holds = [], 0, 0
+        self._back_again = False
         self.refused, self._fine_refused, self._fine_clock = 0, 0, None
         self._still = self._veto_anchor = self._veto_why = self._stuck_at = None
         self.stuck_rounds = 0
@@ -733,7 +738,7 @@ class ReturnTrip:
 
     def _begin_escape(self, why: str) -> None:
         self.escapes += 1
-        self._escaping = ESCAPE_BACKS
+        self._escaping, self._escape_again = ESCAPE_BACKS, True
         self.log.append(f"{why}; backing out before the goal")
 
     def _escape_step(self) -> None:
@@ -744,7 +749,8 @@ class ReturnTrip:
             self._escaping = 0
             self.log.append("free to turn: on to the goal")
             return None
-        before = self.refused
+        from robot.interface import only_lined_up
+        before, self._last_result = self.refused, None
         if not self._move("escape", "REVERSE", speed=NUDGE_SPEED, duration=ESCAPE_BACK_S):
             # Held by the mission's own cancelled goal: `_move` queued it by
             # name; the escape's count retries it instead, MAX_HOLDS polls at most.
@@ -761,15 +767,25 @@ class ReturnTrip:
                 # Bug pass: as `_back_off`'s refusal, one bounded creep forward
                 # (once per place) before the goal is sent again.
                 self._moves.append("nudge")
+        elif self._escape_again and only_lined_up(self._last_result, ESCAPE_SHORT_M):
+            # 3.410: once per escape the back-out is asked for again.
+            self._escape_again = False
+            self.log.append("escape REVERSE ran out of time lining up: again")
         else:
             self._escaping -= 1
         return None
 
     def _back_off(self) -> None:
-        before = self.refused
+        from robot.interface import only_lined_up
+        before, self._last_result = self.refused, None
         if not self._move("back", "REVERSE", speed=CREEP_SPEED, duration=BACK_OFF_S):
             return
         self.reversals += 1
+        again, self._back_again = self._back_again, False
+        if not again and only_lined_up(self._last_result, ESCAPE_SHORT_M):
+            self._back_again = True         # 3.410: once more, before the goal
+            self._moves.insert(0, "back")
+            return
         if NUDGE_S > 0 and self.refused > before and self._nudge_here():
             self._moves.append("nudge")
 
@@ -887,7 +903,7 @@ class ReturnTrip:
         from robot.motion import SafetyViolation
         self.actions += 1
         try:
-            self.safety.check_and_execute(action, **kw)
+            self._last_result = self.safety.check_and_execute(action, **kw)
             self.refused = 0
         except SafetyViolation as e:
             self.refused += 1

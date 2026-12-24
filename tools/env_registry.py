@@ -479,7 +479,8 @@ ROWS = {
     "PICAR_TEXT_CACHE": ("The CLIP text encoder's cache directory", NO_YAML_TWIN),
     # every server
     "APP_SHARED_SECRET": ("The secret a caller must send (`x-app-secret`); unset, routes are "
-                          "open (local dev and the suite)", NO_YAML_TWIN),
+                          "open (local dev and the suite); the walks service refuses to start "
+                          "without it in Lambda (3.417)", NO_YAML_TWIN),
     "ROUTE_PREFIX": ("A path prefix the server answers under (the tunnel's `/brain`)",
                      NO_YAML_TWIN),
     "ENV_LABEL": ("The deployment's name, for the twin's banner", NO_YAML_TWIN),
@@ -553,7 +554,8 @@ ROWS = {
     "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
                     "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
-    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain on a non-loopback bind, start with "
+    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain or the walks service on a "
+                       "non-loopback bind, start with "
                        "no APP_SHARED_SECRET (every route open)", NO_YAML_TWIN),
     "PICAR_MEMLOCK": ("`0`: skip locking the robot server's memory (robot/locked_serve.py)",
                       NO_YAML_TWIN),
