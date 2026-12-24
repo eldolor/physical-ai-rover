@@ -135,7 +135,7 @@ The opinions are pure functions in `control/walk_eval.py`: `judge_steps()`
 |---|---|
 | `GET /recording/missions/{mission}/judges` | Free. `{mission, card, steps, judge_enabled, choices, judges[], agreement[]}`. `card` is `score_mission()` over the record as it is. A judge with another prompt version or other steps than today's sample is `stale`. 404 for a name with no `meta.json` whose `source` is `mission`, 400 for one the store refuses. |
 | `GET .../judges/estimate?model_id=&model_id=` | Free. `{steps, calls, estimates[]}`, one row per model in the walk estimate's shape, so `Lab.costLines()` and `Lab.confirm()` serve both. 0 calls with the judge off. |
-| `POST .../judges` `{model_ids, calls}` | Paid. `calls` is the number the person confirmed: 409 when the server counts another. 422 for a model not in `choices`, 409 with the judge off, with no step to judge, or while this process is judging the same mission with the same model, 503 when a frame cannot be read; none of these asks a model. Answers as the GET does, after the calls. |
+| `POST .../judges` `{model_ids, calls}` | Paid. `calls` is the number the person confirmed: 409 when the server counts another. 422 for a model not in `choices`, 409 with the judge off, with no step to judge, or while this process is judging the same mission with the same model, 503 with "No model was asked" when the record, a frame or the client cannot be had; none of these asks a model. Answers as the GET does, after the calls. |
 
 * **The store.** `mission_store()`: `brain.mission_record_dir` on a local
   store, the prefix `missions/` in the walks' bucket on S3.

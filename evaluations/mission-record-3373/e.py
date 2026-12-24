@@ -13,7 +13,9 @@ Judge, read the confirm, press Cancel once (the first mission), then Judge.
 A model that missed steps is asked once more, as the plan says.
 
 The cap: every request is charged to the ledger at the ceiling its confirm
-named, before it is sent, and one that would pass the cap is not sent. Counts
+named, and the ledger written to --out, before it is sent; one that would pass
+the cap is not sent. A second run goes on from --out: its ledger counts, and a
+mission that was asked is not asked again. Counts
 and scores go to e.json, never a frame, a map or a model's words.
 """
 
@@ -136,18 +138,31 @@ def main():
 
 def pay(args, base, named):
     from playwright.sync_api import sync_playwright
-    ledger, reported, rows = 0.0, 0.0, []
     out = {"source": "the desktop simulator, 5 of C4's second run's records", "models": MODELS,
-           "cap_usd": CAP_USD, "started": time.strftime("%Y-%m-%dT%H:%M:%S"), "missions": rows}
+           "cap_usd": CAP_USD, "started": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "ledger_usd": 0.0, "reported_usd": 0.0, "missions": []}
+    if args.out.exists():
+        out = json.loads(args.out.read_text())
+    elif any(args.work.glob("*/judge-*")):
+        raise SystemExit("--work holds judges and --out does not say what they cost")
+    rows = out["missions"]
+
+    def save():
+        args.out.write_text(json.dumps(out, indent=1) + "\n")
+
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_context(viewport=PHONE).new_page()
         posts = []
         page.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
         for m in MISSIONS:
+            if any(r["mission"] == m for r in rows):
+                print(m, "was asked before")
+                continue
             d = args.work / m
             before = hashes(d)
             row = {"mission": m, "tries": []}
+            rows.append(row)
             page.goto(base + "/lab", wait_until="load")
             page.evaluate("""(id) => {
               const el = document.createElement("section");
@@ -162,16 +177,17 @@ def pay(args, base, named):
             want = MODELS
             for _ in range(2):               # once, and once more for a model that missed steps
                 ceiling = sum(named[m][x] for x in want)
-                if ledger + ceiling > CAP_USD:
+                if out["ledger_usd"] + ceiling > CAP_USD:
                     row["stopped"] = "the cap"
                     break
-                ledger += ceiling
+                out["ledger_usd"] = round(out["ledger_usd"] + ceiling, 4)
+                save()
                 t = time.time()
                 words = ask(page, want)
                 state = httpx.get(f"{base}/recording/missions/{m}/judges", timeout=60).raise_for_status().json()
                 got = [j for j in state["judges"] if j["model_id"] in want]
                 spent = sum(billed(j) for j in got)
-                reported += spent
+                out["reported_usd"] = round(out["reported_usd"] + spent, 4)
                 row["tries"].append({"asked": want, "confirm": words, "seconds": round(time.time() - t, 1),
                                      "named_usd": round(ceiling, 4), "reported_usd": round(spent, 4),
                                      "status": page.locator("#judged .status").inner_text(), **brief(state)})
@@ -182,10 +198,8 @@ def pay(args, base, named):
             row["record_unchanged"] = hashes(d) == before
             page.locator("#judged").screenshot(path=str(args.shots / f"e-{MISSIONS.index(m) + 1}.png"))
             row["card_text"] = page.locator("#judged").inner_text().split("A judge's score")[0].split("\n")
-            rows.append(row)
-            out.update(ledger_usd=round(ledger, 4), reported_usd=round(reported, 4))
-            args.out.write_text(json.dumps(out, indent=1) + "\n")
-            print(m, row["tries"][-1]["agreement"] if row["tries"] else "not asked", f"ledger ${ledger:.2f}")
+            save()
+            print(m, row["tries"][-1]["agreement"] if row["tries"] else "not asked", f"ledger ${out['ledger_usd']:.2f}")
         browser.close()
 
 

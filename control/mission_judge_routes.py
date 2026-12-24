@@ -165,11 +165,11 @@ def register_mission_judge_routes(app, missions: WalkStore, require_secret: Call
                 out[r["model_id"]] = r
         return out
 
-    def state(mission: str, meta: dict, trace: list, picks: list, judges: dict) -> dict:
+    def state(mission: str, scored: dict, picks: list, judges: dict) -> dict:
         now = (walk_eval.MISSION_JUDGE_VERSION, [p["seq"] for p in picks])
         ordered = [{**judges[m], "stale": (judges[m].get("version"), judges[m].get("sample")) != now}
                    for m in sorted(judges)]
-        return {"mission": mission, "card": card(mission, meta, trace), "steps": len(picks),
+        return {"mission": mission, "card": scored, "steps": len(picks),
                 "judge_enabled": enabled(), "choices": admin_prices.judge_choices(),
                 "judges": ordered, "agreement": walk_eval.judge_agreement(ordered)}
 
@@ -203,7 +203,7 @@ def register_mission_judge_routes(app, missions: WalkStore, require_secret: Call
     @app.get("/recording/missions/{mission}/judges", dependencies=[Depends(require_secret)])
     def mission_judges(mission: str):
         meta, trace, picks = load(mission)
-        return JSONResponse(state(mission, meta, trace, picks, stored(mission)))
+        return JSONResponse(state(mission, card(mission, meta, trace), picks, stored(mission)))
 
     @app.get("/recording/missions/{mission}/judges/estimate", dependencies=[Depends(require_secret)])
     def mission_judges_estimate(mission: str, model_id: list[str] = Query(default=[])):
@@ -224,25 +224,34 @@ def register_mission_judge_routes(app, missions: WalkStore, require_secret: Call
         ids = picked(req.model_ids)
         if not enabled():
             raise HTTPException(status_code=409, detail="The judge is off on this server.")
-        meta, trace, picks = load(mission)
+        try:
+            meta, trace, picks = load(mission)
+        except HTTPException:
+            raise
+        except Exception as e:  # noqa: BLE001 -- a store that cannot answer
+            raise HTTPException(status_code=503, detail=f"The record could not be read ({type(e).__name__}). "
+                                                        "No model was asked.")
         if not picks:
             raise HTTPException(status_code=409, detail="No step of this mission has a frame to judge.")
         if req.calls != len(picks) * len(ids):
             raise HTTPException(status_code=409, detail=(
                 f"This would make {len(picks) * len(ids)} calls, not the {req.calls} confirmed. Ask again."))
-        # Read once, before anything is spent: every model gets the same bytes,
-        # and a frame that cannot be read costs nothing.
+        # Everything that can fail comes before anything is spent, and says so:
+        # the card waits on any other 5xx, whose calls may have been made.
+        # Every model gets the same bytes, read once.
         try:
             images = [missions.read_bytes(mission, p["file"]) for p in picks]
+            scored = card(mission, meta, trace)
+            clients = {m: client(m) for m in ids}
         except Exception as e:  # noqa: BLE001
-            raise HTTPException(status_code=503, detail=f"A frame could not be read ({type(e).__name__}). "
+            logger.warning("mission judge could not start on %s: %s", mission, type(e).__name__)
+            raise HTTPException(status_code=503, detail=f"The judging could not start ({type(e).__name__}). "
                                                         "No model was asked.")
         with lock:
             if any((mission, m) in asking for m in ids):
                 raise HTTPException(status_code=409, detail="This mission is being judged already.")
             asking.update((mission, m) for m in ids)
         try:
-            clients = {m: client(m) for m in ids}
             deadline = time.monotonic() + DEADLINE_S
             done = {}
             with ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -259,4 +268,4 @@ def register_mission_judge_routes(app, missions: WalkStore, require_secret: Call
         except Exception as e:  # noqa: BLE001 -- the answers are paid for: return them
             logger.warning("could not list %s's judges: %s", mission, type(e).__name__)
             judges = {}
-        return JSONResponse(state(mission, meta, trace, picks, {**judges, **done}))
+        return JSONResponse(state(mission, scored, picks, {**judges, **done}))

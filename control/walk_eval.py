@@ -957,7 +957,21 @@ def judge_steps(trace: list, frames, sample: int) -> list:
 
 
 def _choice(step: dict) -> str:
-    return str(step.get("action") or "?") + (" (refused)" if _veto_stopped(step) else "")
+    # Anywhere in the detail: explore's last approach says "closing in: Blocked ...".
+    refused = step.get("executed") is False and "Blocked " in str(step.get("detail"))
+    return str(step.get("action") or "?") + (" (refused)" if refused else "")
+
+
+def _note(step: dict) -> str:
+    """What the step recorded, without what came of the choice. Explore's
+    reasoning starts with the reply to its move ("Blocked ...", how far it
+    got); a goal, a wait and a stop start with why, which stays unless it
+    was refused."""
+    note, detail = str(step.get("reasoning") or ""), str(step.get("detail") or "")
+    if detail and note.startswith(detail) and (
+            step.get("executed") is False or step.get("action") not in ("GOAL", NAV2_DRIVES, "STOP")):
+        note = note[len(detail):].removeprefix(" -- ")
+    return note[:300].replace('"', "'")
 
 
 def mission_judge_prompt(meta: dict, pick: dict) -> str:
@@ -972,7 +986,7 @@ def mission_judge_prompt(meta: dict, pick: dict) -> str:
     return MISSION_JUDGE_PROMPT.format(
         # Never whether it was refused: the choice is judged, not what came of it.
         task=task, action=str(pick["step"].get("action") or "?"),
-        note=str(pick["step"].get("reasoning") or "")[:300].replace('"', "'"),
+        note=_note(pick["step"]),
         simulated=SIMULATED_NOTE if str(meta.get("body")).startswith("sim:") else "",
         history=(f"Its previous choices, oldest first: {before}.\n" if before
                  else "This is the first choice of the mission.\n"))

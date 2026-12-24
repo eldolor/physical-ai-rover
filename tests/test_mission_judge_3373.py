@@ -124,6 +124,24 @@ def test_the_prompt_has_the_choice_and_not_what_came_of_it():
     assert "surveying a house" in survey and "simulator" not in survey
 
 
+@pytest.mark.parametrize("step,note,mark", [
+    ({"action": "FORWARD", "executed": False, "detail": "Blocked FORWARD: distance=19.4cm"},
+     "hall, free space some", "FORWARD (refused)"),
+    ({"action": "FORWARD", "executed": False, "detail": "closing in: Blocked FORWARD: distance=19.4cm"},
+     "hall, free space some", "FORWARD (refused)"),
+    ({"action": "FORWARD", "executed": True, "detail": {"action": "drive_forward", "moved_m": 0.1}},
+     "hall, free space some", "FORWARD"),
+    ({"action": "GOAL", "executed": True, "detail": "goal sent (frontier) to (1.6, 1.5)"},
+     "goal sent (frontier) to (1.6, 1.5) -- hall, free space some", "GOAL"),
+], ids=["blocked", "closing-in", "moved", "goal"])
+def test_explores_note_does_not_say_what_came_of_the_move(step, note, mark):
+    """Found by the code review: explore's reasoning starts with the reply."""
+    step = {**step, "seq": 1, "reasoning": f"{step['detail']} -- hall, free space some"}
+    text = walk_eval.mission_judge_prompt({}, {"step": step, "before": [step]})
+    assert f'at that step: "{note}")' in text and f"oldest first: {mark}." in text
+    assert "Blocked" not in text and "moved_m" not in text
+
+
 def test_the_named_cost_covers_the_longest_prompt_on_a_720p_frame():
     pick = {"step": {"action": "LOOK_CENTER", "reasoning": "x" * 900}, "before": [
         {"action": "LOOK_CENTER", "executed": False, "detail": "Blocked x"}] * walk_eval.HISTORY_WINDOW}
@@ -288,6 +306,36 @@ def test_a_frame_that_cannot_be_read_stops_it_before_any_call(lab, monkeypatch):
     monkeypatch.setattr(mission_judge_routes.LocalWalkStore, "read_bytes", read)
     r = c.post(URL, json={"model_ids": [OPUS], "calls": 8})
     assert r.status_code == 503 and "No model was asked" in r.json()["detail"] and not fakes[OPUS].calls
+
+
+def test_a_client_that_cannot_be_built_says_no_model_was_asked(lab, monkeypatch):
+    c, root, fakes = lab
+    _record(root)
+
+    def no_region(m):
+        raise ValueError("You must specify a region.")
+    monkeypatch.setattr(mission_judge_routes, "bedrock_client", no_region)
+    r = c.post(URL, json={"model_ids": [OPUS], "calls": 8})
+    assert r.status_code == 503 and "No model was asked" in r.json()["detail"]
+
+
+def test_a_store_that_fails_after_the_calls_does_not_lose_the_answers(lab, monkeypatch):
+    c, root, fakes = lab
+    _record(root)
+    store = mission_judge_routes.LocalWalkStore
+
+    def broken(*a, **kw):
+        raise OSError("gone")
+
+    def last(n):
+        if n == 0:
+            for name in ("read_text", "read_bytes", "file_exists", "list_files", "write_bytes"):
+                monkeypatch.setattr(store, name, broken)
+        return True
+    fakes[OPUS].says = last
+    r = c.post(URL, json={"model_ids": [OPUS], "calls": 8})
+    assert r.status_code == 200
+    assert [(j["score"], j["not_stored"]) for j in r.json()["judges"]] == [(100, True)]
 
 
 def test_a_model_that_misses_steps_has_no_score_and_keeps_an_earlier_one(lab):
