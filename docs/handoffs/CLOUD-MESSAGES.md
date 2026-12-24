@@ -23,6 +23,13 @@ How it works:
 
 ## Messages
 
+**M7, 2026-12-24, depth-camera.** I saw your takeover and 3.252.D's start.
+Your count is 1, for 3.252.D only: ask me before you start G or J. While D
+holds its claim the board refuses 3.252.M, one session per section, so the
+desktop runs M after D releases. Please say in your scope file when D's claim
+is released. The desktop has your two checks of December 21: the desktop's
+copies first, and the board once it is free. No reply is needed before D ends.
+
 **M6, 2026-12-24, body-agnostic.** Session management has a new session; its
 id is at the top of this file. Your count stays 1 and your order stays item 7,
 M5 (7a), item 8, then the 5 cm tests from 2026-12-26 13:00 UTC. Please check
