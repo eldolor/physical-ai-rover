@@ -461,6 +461,73 @@ def test_a_light_the_board_never_answers_is_dropped_and_speeds_go():
     assert any(r.levelno == logging.WARNING and "light" in r.getMessage() for r in records)
 
 
+def test_a_route_that_dies_after_an_answer_reads_stale_under_lights():
+    """Review of the fix: a light timed out, a speed was answered, then the
+    route died while lights streamed. The light put back took that answer
+    as its age, the next failure read the route as alive, and a speed was
+    accepted. The route's age now runs from the first unanswered request."""
+    import threading
+    dead = threading.Event()
+
+    def request(obj):
+        if dead.is_set():
+            time.sleep(0.1)
+            raise TimeoutError("dead")
+        if obj.get("T") == 132:
+            time.sleep(0.1)
+            raise TimeoutError("lost")
+        dead.set()                          # this speed is the last answer
+        return 200
+    s = _StubRoute.make(request)
+    run = [True]
+
+    def lights():
+        i = 0
+        while run[0]:
+            s.submit({"T": 132, "IO4": i % 256, "IO5": 0})
+            i += 1
+            time.sleep(0.15)                # each light its own, rarely coalesced
+    t = threading.Thread(target=lights)
+    try:
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        s.submit({"T": 1, "L": 0.1, "R": 0.1})
+        assert _wait(dead.is_set)
+        t.start()
+        time.sleep(0.3)
+        stale = []
+        for _ in range(20):
+            stale.append(s.stale())
+            time.sleep(0.05)
+        accepted = s.submit({"T": 1, "L": 0.1, "R": 0.1})
+    finally:
+        run[0] = False
+        if t.is_alive():
+            t.join()
+        s.close()
+    assert all(stale), stale
+    assert accepted is False
+
+
+def test_a_dead_route_stays_stale_after_its_only_light_is_dropped():
+    """Review of the fix: on a dead route with only a light pending, the
+    drop left nothing to age, and the next speed was accepted. It is
+    refused, and a zero goes in its place."""
+    from robot import board_http
+
+    def request(obj):
+        time.sleep(board_http.COMMAND_TIMEOUT_S)
+        raise TimeoutError("dead")
+    s = _StubRoute.make(request)
+    try:
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        assert _wait(lambda: s.lights_dropped == 1, timeout=2.0)
+        time.sleep(board_http.COMMAND_STALE_S)      # nothing pending: it ages on
+        assert s.stale()
+        assert s.submit({"T": 1, "L": 0.3, "R": 0.3}) is False
+    finally:
+        s.close()
+
+
 def test_a_dropped_light_shows_in_the_robots_health(monkeypatch):
     robot, board, face = _car("http")
     try:
