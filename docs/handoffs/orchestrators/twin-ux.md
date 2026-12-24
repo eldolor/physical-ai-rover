@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: desktop
-session: the 3.392 session (desktop), started as orchestrator by the user, 2026-12-21
+session: local_7d8477d2-b792-448b-b233-f6b077455601 (desktop; took over from local_a15de51b, 2026-12-24)
 handoff: `HANDOFF-2026-12-24-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (the orchestrator, 2026-12-21: weekly quota ahead of pace, one agent at a time)
-running: none (3.399.E next)
+running: 3.399.E (builder starting, 2026-12-24)
 paused: no
-updated: 2026-12-24 01:30
+updated: 2026-12-24 14:00
 ---
 
 # twin-ux
