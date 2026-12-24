@@ -1,10 +1,10 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpRXCxUDHWk5qBqZ43 (lineage 5 of 8; took over from session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24)
+session: session_01JbXvZsNC89xQ5Z8SS6go2j (lineage 6 of 8; took over from session_01JbXvZpRXCxUDHWk5qBqZ43, 2026-12-24)
 handoff: HANDOFF-2026-12-24b-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none (handing over 2026-12-24; next item 7)
+running: item 7 (admin server origins and secret), starting 2026-12-24
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
