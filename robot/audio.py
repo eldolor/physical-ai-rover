@@ -46,17 +46,25 @@ PLAY_MAX_S = 10.0
 # link named for its ID. A module constant so tests can point it elsewhere.
 ASOUND_DIR = Path("/proc/asound")
 # The card in an ALSA device name: `hw:1,0`, `plughw:Device`, `CARD=Device`.
-_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?(?:hw|sysdefault|dmix|dsnoop|front|iec958"
-                   r"|surround\d+):(?!CARD=)([^,:]+)")
+_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?(?:hw|default|sysdefault|dmix|dsnoop|front"
+                   r"|hdmi|iec958|surround\d+):(?!CARD=)([^,:]+)")
+# ALSA's own PCMs on the kernel's cards: with no card named they need some
+# card. Any other name (`pulse`, `bluealsa`, `null`) needs none.
+_KERNEL = re.compile(r"(?:plug)?hw|default|sysdefault|dmix|dsnoop|front|hdmi|iec958"
+                     r"|surround\d+")
 
 
 def device_absent(device: str) -> Optional[str]:
     """Why `device` cannot play, or None. A named card must be present, and
-    `default` needs some card; any other name (`pulse`, `bluealsa`, `null`)
+    ALSA's kernel PCMs (`default`, `sysdefault`, `dmix`, ...) need some card;
+    any other name (`pulse`, `bluealsa`, `null`)
     needs no kernel card, so the player is left to try (Thermos). A
     file-system read only: it never opens the device."""
-    m = _CARD.search(device)
-    if m is None and device != "default":
+    name = device
+    while name.startswith("plug:"):         # `plug:hw:1`, `plug:dmix`
+        name = name[len("plug:"):]
+    m = _CARD.search(name)
+    if m is None and not _KERNEL.fullmatch(name.split(":", 1)[0]):
         return None
     try:
         cards = sorted(p.name for p in ASOUND_DIR.glob("card[0-9]*"))
