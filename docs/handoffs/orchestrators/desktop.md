@@ -21,7 +21,7 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 Running: 3.418.A, why `wedged()` read false at the nook let-go (the user, 2026-12-24). Its live paired run is going; it does not push to `dev` until I have checked its report.
 
-Next, in order, one worker at a time (agreed 2026-12-24 with the session that manages the orchestrators, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`): (1) one evaluation shelf link opened from the Lab page, which the user was asked to do; (2) the two read-only board checks for 3.252, once missions' 3.373.M is off the board; (3) 3.248.D; (4) 3.252.M, only after 3.252.D's claim is released and only if the November 29 frames survived.
+Next, in order, one worker at a time (agreed 2026-12-24 with the session that manages the orchestrators, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`): (1) one evaluation shelf link opened from the Lab page, which the user was asked to do; (2) 3.248.D; (3) record 3.252.M as not run, once 3.252.D's claim is released: the November 29 frames are gone (checked on the board and the desktop, 2026-12-24), and depthai is not installed on the board.
 
 Running; no workers until the user asks, then one at a time (the user,
 2026-12-09). Rover work belongs to the Rover session: ask it before taking
