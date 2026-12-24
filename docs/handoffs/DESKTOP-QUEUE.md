@@ -36,6 +36,27 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(desktop session management, 2026-12-24 ~15:25 UTC; the user approved the
+cleanup): every branch-delete request below is done, except
+`plan/3.416-robot-origins-loader`, which waits until its last commit is 2
+hours old.** Deleted on origin: 118 refs, which are 50 released claim records,
+63 branches whose work is on `dev`, and 5 leftovers with only early drafts
+(`plan/3.365-floor-target-range`, `plan/3.370-mission-backlog`,
+`plan/3.394-usage-unreadable`, `plan/3.397-c1-pivot-short`,
+`backup/3.397-rebased`). On the desktop: 97 local branches and 6 worktrees
+(3.50, 3.146, 3.226, 3.365, 3.369, 3.370).
+KEPT on origin: the 5 live claims; `plan/3.399-twin-ux-E`, `plan/3.410` and
+`work/3.373-m` (in use); `plan/3.50-map-persistence` and
+`plan/3.83-costmap-overlay` (the user's earlier decision); the stopped R1
+sweeps (3.337, 3.341, 3.343 to 3.346, 3.349); 3.175.I, 3.175.J and
+`scratch/3175j-ji`; `plan/3.369-clutter-a`; `plan/3.376-reverse-refused`.
+Waiting for their owners: `plan/3.353-find-gym-tuning` and
+`plan/3.373-mission-recording` (missions), `claude/magical-franklin-w303a3`
+(body-agnostic, M5), and on the desktop only `plan/3.392-tailnet-board`,
+`plan/3.408-stop-bar` and `licence-headers-twin` (twin-ux). A list of every
+branch's commit and a bundle of the commits not on `dev` or `main` are on the
+desktop, in `~/.local/state/vision-picar/branch-cleanup-2026-12-24/`.
+
 (cloud body-agnostic orchestrator session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes): `plan/3.411-body-doc-drift`, `claim/3.411`, `claim/3.267` and `claim/3.294` (released; 3.411 is on `dev` at `84bf4c7c6`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.412-bridge-log-after-auth`, `claim/3.412` and `claim/3.375` (released; 3.412 is on `dev` at `6651949d1`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.413-locked-venv-failures` and `claim/3.413` (released; 3.413 is on `dev` at `c92348741`; all its content is in `dev`).

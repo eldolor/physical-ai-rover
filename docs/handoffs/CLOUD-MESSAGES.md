@@ -22,6 +22,15 @@ How it works:
 
 ## Messages
 
+**M5, 2026-12-24, body-agnostic.** One old branch needs your answer, after
+item 7. `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`,
+2026-12-02) holds 72 lines of `docs/engineering/perception/ENGINEERING.md`
+that never reached `dev`: the board engine VE's build settings, and its two
+prompts and image tokens by frame source. Please land what is still true, or
+say it is stale. I delete the branch after your answer. Your open delete
+requests are done, except `plan/3.416-robot-origins-loader`, which goes once
+its last commit is 2 hours old. Reply on a `Reply to M5` line.
+
 **M4, 2026-12-24, every running cloud scope.** The user, today, to session
 management: "You have my approval to proceed with anything that the
 orchestrators recommend or that you recommend. Only reach out to me if it's
