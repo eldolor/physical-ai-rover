@@ -42,6 +42,11 @@ from tools.rover.test_day import Board          # noqa: E402
 OUT = Path(__file__).with_name("c3.json")
 TOOL = str(ROOT / "tools/rover/mission_collect.py")
 LIMIT_S = 300
+# Each server's own logger names, as the lines carry them.
+LOGGERS = {"robot": ("server", "safety"), "brain": ("brain_server", "mission_runner", "vision_agent")}
+# No house has one, so the second mission is still searching when it is cut
+# (run 1 found its refrigerator in 3 s).
+NOWHERE = "piano"
 
 
 def listing(d: Path) -> dict:
@@ -72,8 +77,7 @@ def sent_none(said: str) -> int:
 
 def log_servers(text: str) -> dict:
     names = [x.split(" ", 3)[2] for x in text.splitlines() if " mission=" in x]
-    return {"robot": sum(n.startswith("robot") for n in names),
-            "brain": sum(n.startswith(("control", "brain")) for n in names)}
+    return {who: sum(n in LOGGERS[who] for n in names) for who in LOGGERS}
 
 
 class Stack:
@@ -153,7 +157,7 @@ def desktop(args) -> dict:
             source, listing(store / whole), json.loads((store / whole / "collected.json").read_text())),
             "log_lines": log_servers((store / whole / "logs/process.log").read_text())}
 
-        cut = start(brain, "refrigerator")
+        cut = start(brain, NOWHERE)
         time.sleep(4)
         running = brain.get("/mission/status").json().get("running")
         r = collect(cut)
@@ -315,7 +319,7 @@ def on_board(args) -> dict:
                           "log_lines": log_servers(fetch(whole, "logs/process.log")),
                           "robot_rows_beside_the_brains": "sensors/scan.jsonl" in source}
 
-        cut = begin("refrigerator")
+        cut = begin(NOWHERE)
         mine.append(cut)
         time.sleep(4)
         was = running()

@@ -1,0 +1,58 @@
+{
+ "desktop": [
+  {
+   "house": "scaled_house",
+   "revision": "829fc7d57",
+   "whole_outcome": "found",
+   "1_whole": {
+    "exit": 0,
+    "source_files": 91,
+    "source_bytes": 780293,
+    "store_record_files": 91,
+    "store_record_bytes": 780293,
+    "store_files": 99,
+    "store_bytes": 844691,
+    "manifest_files": 99,
+    "manifest_bytes": 844691,
+    "state": "finished",
+    "unfinished": false,
+    "why": null,
+    "equal": true,
+    "log_lines": {
+     "robot": 0,
+     "brain": 1
+    }
+   },
+   "3_running": {
+    "was_running": false,
+    "exit": 1,
+    "said": true,
+    "sent": 0,
+    "still_running": false
+   },
+   "2_cut": {
+    "exit": 0,
+    "end_rows": 0,
+    "source_files": 19,
+    "source_bytes": 122325,
+    "store_record_files": 19,
+    "store_record_bytes": 122325,
+    "store_files": 26,
+    "store_bytes": 142126,
+    "manifest_files": 26,
+    "manifest_bytes": 142126,
+    "state": "cut",
+    "unfinished": true,
+    "why": "no end row",
+    "equal": true,
+    "source_kept": true
+   },
+   "4_again": {
+    "exit": 0,
+    "said_0_sent": 2,
+    "store_same": true
+   },
+   "met": false
+  }
+ ]
+}
