@@ -50,7 +50,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 
-The board, before any Rover visit (not started; the user keeps the board on `1b8355a64` until 3.373.C is done, M9 2026-12-24):
+The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
 5a. depthai on the board: the desktop found no depthai installed after the JetPack 7.2.1 flash (DESKTOP-QUEUE.md, 2026-12-24 21:26 UTC), so `robot/oakd_depth.py`'s `OakdSource` cannot open the OAK-D there. Install `depthai==2.33.0.0` (the version 3.222 put on the board, the user 2026-11-26; `OakdSource` is written for depthai 2.x) in the environment the robot server runs in, plus Luxonis's udev rule, under the board lock. Whether a 2.33.0.0 wheel exists for the board's Python 3.12.3 on aarch64 is not known: check it first, and if none exists, ask before any other version. Done means `python -c 'import depthai; print(depthai.__version__)'` prints 2.33.0.0 there and `tests/test_oakd_depth.py` passes on the board. Desktop work, under the board lock; it must land before 6.
 
