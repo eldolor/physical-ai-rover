@@ -28,16 +28,17 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   (3.399.C, `05b9fe31e`) failed 3.417's gate 2 of 2 times and 1 of 5 alone on a
   clean `dev`, in a cloud container. twin-ux has it. Pass its dev sha to
   body-agnostic.
-* When 3.252.D's claim is released, tell Desktop that 3.252.M may start.
+* When 3.252.D's claim is released, tell Desktop to record 3.252.M as not run:
+  the November 29 frames are gone. depthai is not on the board either (M9).
 * M8's hold on docs pushes is over: 3.417 is on `dev` (`a7a503e78`).
 * The walks Lambda deploy from `a7a503e78`: the user said yes by pop-up,
-  2026-12-24 ~21:40 UTC. Desktop runs it (`DESKTOP-QUEUE.md`, first open
+  2026-12-24 ~21:35 UTC. Desktop runs it (`DESKTOP-QUEUE.md`, first open
   request) and reports to you.
 * The Jetson stays on `1b8355a64` until 3.373.C is done (the user, by pop-up,
-  2026-12-24 ~21:42 UTC): a `dev` install also brings 3.410's changes to
+  2026-12-24 ~21:36 UTC): a `dev` install also brings 3.410's changes to
   `robot/safety.py` and the brain. Then ask the user again.
 * 3.373.M's 36 runs ended 21:20 UTC; missions checks the numbers, then lands it.
-* The next cloud message is M9.
+* The next cloud message is M10.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
