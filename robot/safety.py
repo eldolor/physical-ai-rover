@@ -162,6 +162,7 @@ SAFETY_SCAN_RANGE_M = 0.6
 # ever earns the small margin -- nav2's twists never do.
 # CREEP_M_S and CREEP_MARGIN_CM: robot/motion.py (Y8 moved them so the brain
 # reads them without this module), re-exported above: one object each.
+# Body-independent, like the margins here (3.420; robot/motion.py says why).
 # Reaction time in the stopping distance -- the longer of two blind times:
 #   * the live veto's (`LIVE_REACT_S`): one control period (0.05 s) plus the actuator path
 #     (R4's bridge -> controller -> wheels chain, 40-150 ms; 0.10);

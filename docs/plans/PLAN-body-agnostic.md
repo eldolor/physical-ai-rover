@@ -328,6 +328,8 @@ working days for one session.
 
 **Done 2026-12-02 as section 3.278:** (a) FAILED by exactly the two names kept for the frozen `tests/pivot_reference.py` (the user's decision), every other hit gone; (b), (c) (sweep, cone and mission digests identical) and (d) met. `robot/tilt_guard.py` `HALF_TRACK_M` and `hardware_robot.py` `MOVE_M` done; `HALF_BASE_M`, `hazards.KEEPOUT_R_M` and the sim's tilt limits are recorded for later (`ros-alignment/3.278-y8-description-consumers.md`).
 
+**Follow-up 3.420 (2026-12-24): `CREEP_M_S` and `CREEP_MARGIN_CM` are body-independent** and stay in `robot/motion.py`, not body.yaml. Clearances are measured from each body's own outline (`Geometry`) before any bar is compared, so the creep margin is the gap kept to that outline at any size. It took its 3 cm from `CORRIDOR_SIDE_MARGIN_CM`, which this phase kept in the safety layer as "a margin, not geometry" (decision 6), with `PIVOT_MARGIN_CM`, `DROP_MARGIN_CM`, `T_REACT_S` and `DECEL_M_S2`. What could set them per body (a range sensor's accuracy, braking) is not in the description; a second body that differs there moves the whole family together (`ros-alignment/3.420-creep-into-body.md`).
+
 * **Change:**
   * These read the description: `brain/explore.py`, `arrival.py`, `hazards.py`, `dock.py` and
     `felt.py` (over `GET /body` via `RemoteRobot`); `world/nogo.py`; `robot/stairs_guard.py` and
