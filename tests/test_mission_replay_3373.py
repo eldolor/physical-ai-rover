@@ -623,3 +623,64 @@ def test_the_old_stand_ins_score_is_the_record_without_its_inputs(f2, tmp_path):
     old = f2[1].copy_with(d, f2[1].no_inputs, tmp_path / "old")
     assert all(s.inputs.reads is not None for s in mr.load_record(d).steps)
     assert all(s.inputs.reads is None for s in mr.load_record(old).steps)
+
+
+def test_a_record_with_no_row_is_listed(f2, tmp_path):
+    d = tiered_record(tmp_path)
+    (tmp_path / "f2.jsonl").write_text("")                  # a file beside the records is not one
+    assert f2[1].left_over(tmp_path, [{"record": d.name}]) == []
+    assert [(r["record"], r["steps"]) for r in f2[1].left_over(tmp_path, [{"record": "x"}])] == [(d.name, 7)]
+
+
+def _f2(name):
+    return json.loads((EVIDENCE / f"f2-{name}.json").read_text())
+
+
+def test_c4_again_is_failed_on_the_cut_survey():
+    """Decided before any score (`3.373-mission-recording.md`): survey 24 was
+    killed from outside, so C4 is failed, whatever the finds' share."""
+    live, checks = _f2("live"), _f2("checks")
+    assert [r["n"] for r in live["tries"]] == [n for n in range(1, 26) if n != 24]
+    assert all(r["whole"] and r["dirty"] is False and r["git_revision"] == "f4c79c37c"
+               and r["steps_with_inputs"] == r["step_rows"] for r in live["tries"])
+    assert [(r["steps"], r["unfinished"]) for r in live["left_no_row"]] == [(663, True)]
+    assert checks["verdict"]["c4_met"] is False and checks["verdict"]["not_whole"] == [24]
+
+
+@pytest.mark.parametrize("name", ["c4", "c4-strict"])
+def test_c4_again_each_policy_alone(name):
+    """Each policy's own answer on its ten finds: every step held and equal."""
+    got = _f2(name)
+    assert got["strict"] is (name == "c4-strict") and got["refused"] == [] and "met" not in got
+    for policy, steps in (("tiered", 11772), ("explore", 3652)):
+        s = got["by_policy"][policy]
+        assert (s["missions"], s["steps"], s["reproduced"], s["not_held"]) == (10, steps, steps, 0)
+    assert (got["total"]["reproduced"], got["total"]["steps"]) == (15424, 15424)
+    assert (got["surveys"]["missions"], got["surveys"]["reproduced"], got["surveys"]["steps"]) == (
+        4, 3086, 3086)
+    assert _f2("checks")["verdict"]["trusted_alone"] == ["explore", "tiered"]
+
+
+def test_what_the_recorded_inputs_changed():
+    """The same records with 3.373.L's inputs taken away: explore holds no
+    step and 138 of its choices differ; tiered misses two stops."""
+    old = _f2("c4-old")
+    tiered, explore = old["by_policy"]["tiered"], old["by_policy"]["explore"]
+    assert (tiered["reproduced"], tiered["equal_with_stand_ins"]) == (11770, 11770)
+    assert (explore["reproduced"], explore["equal_with_stand_ins"]) == (0, 3514)
+    assert explore["other_steps"] == {"steps": 404, "reproduced": 0, "equal_with_stand_ins": 297}
+    assert explore["by_recorded_choice"]["goal approach"]["equal_with_stand_ins"] == 0
+    assert (old["surveys"]["reproduced"], old["surveys"]["equal_with_stand_ins"]) == (131, 2931)
+
+
+def test_c4_agains_checks():
+    got = _f2("checks")
+    assert got["held_but_different"] == [] and got["records_unchanged"] is True
+    peek = got["no_peeking"]
+    assert len(peek) == 24 and sum(p["steps"] for p in peek) == 18510
+    assert all(p["replay_moved"] == 0 and p["changed"] == p["copycat_moved"] == p["steps"] for p in peek)
+    assert [(r["revision"], r["records"], r["steps"], r["different"]) for r in got["own_revision"]] == [
+        ("f4c79c37c", 24, 18510, 0)]
+    split = got["tiered_by_frame_answer"]
+    assert [(k, v["missions"], v["steps"], v["reproduced"]) for k, v in split.items()] == [
+        ("always no", 5, 2042, 2042), ("some or all yes", 5, 9730, 9730)]

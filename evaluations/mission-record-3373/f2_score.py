@@ -190,6 +190,14 @@ def last_tries(tries: list) -> list:
     return [r for _, r in sorted({r["n"]: r for r in tries if r["n"]}.items())]
 
 
+def left_over(root: Path, tries: list) -> list:
+    """Records no try names: a mission killed as it ran. Listed, never scored."""
+    named = {r.get("record") for r in tries}
+    return [{"record": d.name, "steps": sum(r["kind"] == "step" for r in rows(d)),
+             "unfinished": json.loads((d / "meta.json").read_text()).get("unfinished")}
+            for d in sorted(root.iterdir()) if d.is_dir() and d.name not in named]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--records", type=Path, required=True)
@@ -242,7 +250,8 @@ def main() -> int:
                 "different": sum(moved(here[k], theirs.get(k, [])) for k in here)})
     checks["records_unchanged"] = before == {d.name: hashes(d) for d in records}
     write("checks", checks)
-    write("live", {"source": checks["source"], "tries": tries})
+    write("live", {"source": checks["source"], "tries": tries,
+                   "left_no_row": left_over(args.records.resolve(), tries)})
     return 0
 
 
