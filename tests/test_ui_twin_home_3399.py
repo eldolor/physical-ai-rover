@@ -191,6 +191,7 @@ def test_the_standing_paragraph_hides_after_a_search_and_returns_for_another_aut
     page.click("#btn-brain-connect")
     _tab(page, "home")
     expect(page.locator(lede)).to_be_visible(timeout=8000)
+    assert "/mission/status" in asked, asked     # asked, and not answered
     assert not errors, errors
     page.context.close()
 
