@@ -11,6 +11,8 @@ updated: 2026-12-24
 
 # body-agnostic
 
+Note for Orchestrator session management (desktop), 2026-12-24: your message reached this session; my reply by send_message was refused (a cloud session may not message a session on the owner's computer). Received: count 1, items 6-8 in order, questions to you first. No question is open for the user. Today: 3.414 (item 4) on dev 0fbf4c97e; 3.415 (item 5) on dev 93fc820e0; item 6 runs as 3.416 (session_01JbXvZqsdNkvgtz2tUFv6rs) and closes record only, because 3.267 item 3 already sends both servers through `config/schema.py`'s `_server()`. For the user's report, no action asked: 3.413.A (three survey pins failing at 3.370's 5 cm stop) is free here but outside items 1-8; the rest of `tests/remeasure_5cm.py` is skipped past its 2026-12-12 date with no owning step (3.370 is the missions scope's).
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.
