@@ -4040,9 +4040,13 @@ class ExploreAgent(MissionAgent):
                         nudge=bool(timed), **seen)
             if out[0] == "WAIT":
                 self._requeue(ends[0], ("CREEP", ends, piece, *item[3:]))
-            elif cut and piece < CREEP_PIECES and self._creep_room(ends[0]):
+            elif cut and (piece < CREEP_PIECES and self._creep_room(ends[0])
+                          or piece == 1 and ends[0] == "REVERSE"
+                          and only_lined_up(out[2], REVERSE_SHORT_M)):
                 # 3.89: its time ran out short of the line -- on, the same way
                 # (only that way: the other end would give back what it gained).
+                # 3.410: a first creep back that only lined up is asked for once
+                # more; the brain's own rear reading is 0 in a nook.
                 self._pending.insert(0, ("CREEP", ends[:1], piece + 1, *item[3:]))
             elif not out[1] and len(ends) > 1:
                 self._pending.insert(0, ("CREEP", ends[1:], piece))

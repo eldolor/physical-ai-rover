@@ -318,3 +318,28 @@ def test_explore_moves_on_after_a_back_out_that_moved():
     agent, _ = _escaping([dict(CUT, backed_m=0.12)])
     agent._do_pending()
     assert agent._pending == [("CREEP",), ("OPEN",)]
+
+
+def _creeping(results, ends=("REVERSE",)):
+    agent, asked = _agent(results)
+    agent._creep_room = lambda way: False     # inside a nook: astern_occluded, 0.0 cm
+    agent._pending = [("CREEP", list(ends)), ("OPEN",)]
+    return agent, asked
+
+
+def test_a_creep_back_that_only_lined_up_is_asked_again_once():
+    """Live, nook 0's survey, 2026-12-23: the creep's REVERSE turned 60 deg,
+    ran out of time, and the escape went on to OPEN without backing out."""
+    agent, asked = _creeping([dict(CUT, backed_m=0.0) for _ in range(3)])
+    agent._do_pending()
+    assert agent._pending[0][:2] == ("CREEP", ["REVERSE"])
+    agent._do_pending()
+    assert [a for a, _ in asked] == ["REVERSE", "REVERSE"]
+    assert agent._pending == [("OPEN",)]
+
+
+@pytest.mark.parametrize("answer", [dict(CUT, backed_m=0.12), dict(CUT), {"moved_m": 0.0}])
+def test_any_other_creep_back_is_not_asked_again(answer):
+    agent, _ = _creeping([answer])
+    agent._do_pending()
+    assert agent._pending == [("OPEN",)]

@@ -5,8 +5,11 @@ evaluations/verb-budget-3410/run.py -- 3.410 criteria 3 and 4: named nooks
 through 3.228.C's harness (`evaluations/tight-home-3228c/run_nooks.py`).
 
     eval "$(python tools/plan_section.py env)"; export PICAR_ROS_NETWORK=host PICAR_LOCK_PRIORITY=normal
-    python evaluations/verb-budget-3410/run.py <out_dir> [nooks=8,0,2,7,9]
+    python evaluations/verb-budget-3410/run.py <out_dir> [nooks=8,0,2,7,9] [stand=3]
     python evaluations/verb-budget-3410/run.py --score <out_dir> <score.json>
+
+`stand` 2 enters from two cells out, as 2026-12-21's runs of these five nooks
+did (3.228.C's amendment 4 moved it to three after them; 3.410 amendment 2).
 
 An invalid nook (the drive-in did not reach the mouth) is run again, at most
 twice, its earlier record kept as `nook-<k>-attempt<n>.json`. The score reads
@@ -25,9 +28,11 @@ RERUNS = 2
 ANSWERED = re.compile(r"(\w+) for (\S+) answered in ([\d.]+)s")
 
 
-def run(out_dir, wanted):
+def run(out_dir, wanted, stand=3):
     sys.path.insert(0, str(ROOT / "evaluations" / "tight-home-3228c"))
     import run_nooks as rn
+    if stand == 2:
+        rn.stand_free = lambda cell: False
     out_dir.mkdir(parents=True, exist_ok=True)
     known = rn.nooks(max(wanted) + 1)
     try:
@@ -56,6 +61,8 @@ def score_run(rec):
             if reverse:
                 lined = 0
     brain = (run_dir / "explore_brain.log").read_text(errors="replace")
+    failed = [ln for ln in brain.splitlines() if "RobotUnreachable: POST /action" in ln
+              or "robot link" in ln and "POST /action failed" in ln]
     ret = (rec.get("status") or {}).get("return") or {}
     with_turn = [q for q in requests if q["line_ups"]]
     return {"nook": rec["nook"], "valid": rec["valid"], "invalid_why": rec.get("invalid_why"),
@@ -64,9 +71,9 @@ def score_run(rec):
             "requests": len(requests), "with_line_up": len(with_turn),
             "line_up_s": [q["s"] for q in with_turn],
             "longest_s": max((q["s"] for q in requests), default=None),
-            "post_action_timeouts": sum("RobotUnreachable: POST /action" in ln
-                                        or "robot link" in ln and "POST /action failed" in ln
-                                        for ln in brain.splitlines()),
+            "post_action_timeouts": sum("timed out" in ln for ln in failed),
+            "post_action_other": [ln.split("POST /action failed: ")[-1] for ln in failed
+                                  if "timed out" not in ln],
             "hung_up": sum("hung up mid-verb" in ln for ln in
                            (run_dir / "explore_robot.log").read_text(errors="replace").splitlines()),
             "load_before": [round(x, 2) for x in rec["load_before"]], "run_dir": run_dir.name}
@@ -90,4 +97,5 @@ if __name__ == "__main__":
     if sys.argv[1] == "--score":
         score(Path(sys.argv[2]), sys.argv[3])
     else:
-        run(Path(sys.argv[1]), [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "8,0,2,7,9").split(",")])
+        run(Path(sys.argv[1]), [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "8,0,2,7,9").split(",")],
+            int(sys.argv[3]) if len(sys.argv) > 3 else 3)
