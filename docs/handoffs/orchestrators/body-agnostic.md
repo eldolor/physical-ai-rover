@@ -2,8 +2,8 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrE1xgipAdhPtsDsWq (lineage 3 of 8)
-handoff: HANDOFF-2026-12-12b-body-agnostic-orchestrator.md
-slots: 0
+handoff: HANDOFF-2026-12-24-body-agnostic-orchestrator.md
+slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: none
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
@@ -19,9 +19,9 @@ Nothing else open. A second body is not scheduled (D-1, 2026-12-01).
 
 Tier 2 (Y10-Y15) and Y21 stay parked until a second body is picked (the user, 2026-12-24, confirming D-1). Do not open them, and do not queue a step for them, before that choice.
 
-## Proposed follow-ups (not queued)
+## Follow-ups queued 2026-12-24 (items 1-8 in order; 9-11 parked)
 
-The user, 2026-12-24: a plan only, not to be started. Tier 2 excluded. From a read-only review of Tiers 0, 1 and 3 on 2026-12-24 (two reviewers; main claims checked in the code). Sizes are the reviewers' estimates, not measured. Suggested order: 1-5, then 6-8, then 9-11 only with a reason.
+The user, 2026-12-24: first saved as a plan only; then "start a fresh orchestrator session and work on the items that you wanted": items 1-8, in the order below, one worker at a time. Items 9-11 stay parked until the user asks or a reason appears. Each item becomes its own 3.N section (`plan_section.py new`) with `*Owner: body-agnostic.*`. Tier 2 excluded. From a read-only review of Tiers 0, 1 and 3 on 2026-12-24 (two reviewers; main claims checked in the code). Sizes are the reviewers' estimates, not measured. Suggested order: 1-5, then 6-8, then 9-11 only with a reason.
 
 Quick and low risk:
 1. Fix four outdated doc lines: CLAUDE.md's `LIDAR_X_M`, Y18's missing "Done" line in `PLAN-body-agnostic.md`, 3.267's admin `!=` item, 3.294's retrace note (3.311 already derives it). Under an hour.
