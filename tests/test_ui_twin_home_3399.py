@@ -161,6 +161,40 @@ def test_after_a_search_the_box_and_start_are_on_the_first_screen(
     page.context.close()
 
 
+def test_the_standing_paragraph_hides_after_a_search_and_returns_for_another_autopilot(
+        browser, twin_server, ended):  # noqa: F811
+    """Review: the paragraph came back only with the next status; another
+    autopilot's idle status brings it back, and so does its address alone."""
+    store, debrief = ended
+    lede = "#home-mission-panel .mission-lede.op-only"
+    page, errors = _open(browser, twin_server, engineer=False, size=(390, 664), theme="light")
+    expect(page.locator(lede)).to_be_visible(timeout=8000)
+    _serve(page, store, _status(debrief, "found"))
+    page.click("#btn-settings")
+    page.fill("#cfg-brain-url", twin_server + "/brain-stub")
+    page.click("#btn-brain-connect")
+    _tab(page, "home")
+    expect(page.locator("#mission-card")).to_contain_text("Found", timeout=8000)
+    expect(page.locator(lede)).to_be_hidden()
+    asked = []
+
+    def idle(route):
+        path = route.request.url.split("/brain-idle", 1)[1].split("?")[0]
+        asked.append(path)
+        if path == "/mission/status":
+            return route.abort()                 # not answered yet: the address alone
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(
+            {"status": "ok", "mission_running": False, "identity": {"git_revision": "t"}}))
+    page.route("**/brain-idle/**", idle)
+    page.click("#btn-settings")
+    page.fill("#cfg-brain-url", twin_server + "/brain-idle")
+    page.click("#btn-brain-connect")
+    _tab(page, "home")
+    expect(page.locator(lede)).to_be_visible(timeout=8000)
+    assert not errors, errors
+    page.context.close()
+
+
 @pytest.fixture
 def servers(tmp_path):
     with _servers(tmp_path) as s:

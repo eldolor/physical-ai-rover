@@ -5891,16 +5891,19 @@ import { createReading, readingView } from "./js/reading.js";
     fix.textContent = fix.hidden ? "" : t("card.fix");
   }
 
+  // 3.399.E: the standing paragraph is for before a search; once one runs or
+  // has ended, Home leads with it and the next search's box.
+  function setHasMission(on) {
+    document.getElementById("home-mission-panel").classList.toggle("has-mission", on);
+  }
+
   function renderBrainStatus(status) {
     state.lastBrainStatus = status;      // 3.132: redrawn in the other voice
     state.brainHeardAt = Date.now();     // 3.399.C: what the card says after a loss
     if (status && status.running) state.lastRunStatus = status;
     trackStill();
     const outcome = readOutcome(status).outcome;
-    // 3.399.E: the standing paragraph is for before a search; once one runs
-    // or has ended, Home leads with it and the next search's box.
-    document.getElementById("home-mission-panel").classList.toggle(
-      "has-mission", !!status.running || outcome !== "idle");
+    setHasMission(!!status.running || outcome !== "idle");
     const late = outcome === "arrived_unconfirmed" ? lateWords(status) : "";
     const survey = status.job === "survey";
     // 3.70 S5: a running mission's job is the picker's, whoever started it;
@@ -6505,6 +6508,7 @@ import { createReading, readingView } from "./js/reading.js";
     setBrainText("brain-tel-outcome", t("state.brainLost"), "alert");
     renderResultLine();               // 3.399.D: no last status shown as current
     renderSchedules();
+    setHasMission(!!state.brainMissionRunning);   // 3.399.E (review): only a search lost mid-run
     const lostEl = document.getElementById("brain-connection-status"), lostUrl = state.brainUrl;
     setVoicedConnStatus(lostEl, function () {
       setConnStatus(lostEl, "err", "Not connected", t("brain.lostDetail", {url: lostUrl, why: e.message}));
@@ -7359,6 +7363,7 @@ import { createReading, readingView } from "./js/reading.js";
       // its status says whether it runs one.
       state.brainMissionRunning = false;
       state.lastRunStatus = null;
+      setHasMission(false);            // 3.399.E (review)
     }
     state.brainUrl = url;
     if (!retry) {
