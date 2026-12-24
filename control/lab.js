@@ -390,6 +390,17 @@
       return state.choices.map(function (c) { return c.id; }).filter(function (id) { return ticked[id]; });
     }
 
+    function judged(id) { return state.judges.some(function (j) { return j.model_id === id; }); }
+
+    // What the button would do; a grey "Judge" beside a score read as if
+    // that model had not been asked.
+    function label(button) {
+      var models = picked();
+      button.disabled = busy || !models.length;
+      button.textContent = !models.length ? "Tick a model to ask"
+        : models.every(judged) ? "Judge again\u2026" : "Judge\u2026";
+    }
+
     function draw() {
       if (!state) {
         el.innerHTML = '<p class="status ' + note[1] + '" role="status">' + escapeHtml(note[0]) + "</p>";
@@ -406,19 +417,22 @@
         '<p class="hint">A judge\'s score is the share of the sampled steps it found sensible. ' +
         "It is that model's opinion.</p>" +
         (why ? '<p class="eval-line">' + escapeHtml(why) + "</p>"
-          : '<div role="group" aria-label="Models to ask">' + state.choices.map(function (c) {
+          : '<p class="field-label judge-ask" id="judge-ask">' +
+            (state.judges.length ? "Ask again, or ask another model" : "Ask a model to judge") + "</p>" +
+            '<div role="group" aria-labelledby="judge-ask">' + state.choices.map(function (c) {
             return '<label class="row judge-choice"><input type="checkbox" class="walk-check" value="' +
               escapeHtml(c.id) + '"' + (ticked[c.id] ? " checked" : "") + (busy ? " disabled" : "") + "> " +
-              escapeHtml(c.label) + "</label>";
-          }).join("") + '</div><button type="button" class="btn-judge">Judge\u2026</button>') +
+              "<span>" + escapeHtml(c.label) +
+              (judged(c.id) ? ": judged above, asking again replaces it" : "") + "</span></label>";
+          }).join("") + '</div><button type="button" class="btn-judge"></button>') +
         '<p class="status ' + note[1] + '" role="status">' + escapeHtml(note[0]) + "</p>";
       el.querySelectorAll(".judge-row details").forEach(function (d, i) { d.open = !!open[i]; });
       var button = el.querySelector(".btn-judge");
       if (!button) return;
-      button.disabled = busy || !picked().length;
+      label(button);
       button.onclick = ask;
       el.querySelectorAll(".judge-choice input").forEach(function (box) {
-        box.onchange = function () { ticked[box.value] = box.checked; button.disabled = busy || !picked().length; };
+        box.onchange = function () { ticked[box.value] = box.checked; label(button); };
       });
     }
 

@@ -649,7 +649,7 @@ def _judges_card(browser, admin_server, state, *, answer=None, posted=None):
 def _pick_both_and_ask(card):
     card.locator(f"input[value='{OPUS}']").check()
     card.locator(f"input[value='{ASTRA}']").check()
-    card.locator("button", has_text="Judge").click()
+    card.locator(".btn-judge").click()
 
 
 def test_mission_judges_name_models_calls_and_cost_and_cancel_spends_nothing(browser, admin_server):
@@ -662,7 +662,7 @@ def test_mission_judges_name_models_calls_and_cost_and_cancel_spends_nothing(bro
 
     page, card, requests, errors = _judges_card(browser, admin_server, _mission_state(),
                                                 answer=answer, posted=posted)
-    assert card.locator("button", has_text="Judge").is_disabled()      # nothing picked
+    assert card.locator(".btn-judge").is_disabled()      # nothing picked
     _pick_both_and_ask(card)
     body = page.locator("#confirm-body")
     sync_api.expect(body).to_contain_text(
@@ -705,6 +705,25 @@ def test_mission_judges_scores_stay_apart_beside_the_no_model_score(browser, adm
         rows.nth(1).locator("summary").click()
         card.screenshot(path=os.path.join(shot, "3373e-judges-390.png"))
     assert errors == []
+    page.context.close()
+
+
+def test_the_pick_says_ask_again_beside_a_score_that_exists(browser, admin_server):
+    """An unticked model and a grey "Judge" beside its own score read as if
+    it had not been asked."""
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(BOTH[0]))
+    sync_api.expect(card.locator(".judge-ask")).to_have_text("Ask again, or ask another model")
+    choices, button = card.locator(".judge-choice"), card.locator(".btn-judge")
+    sync_api.expect(choices.nth(0)).to_contain_text("Claude Opus 5.5: judged above, asking again replaces it")
+    sync_api.expect(choices.nth(1)).not_to_contain_text("judged above")
+    sync_api.expect(button).to_have_text("Tick a model to ask")
+    card.locator(f"input[value='{OPUS}']").check()
+    sync_api.expect(button).to_have_text("Judge again…")
+    card.locator(f"input[value='{ASTRA}']").check()
+    sync_api.expect(button).to_have_text("Judge…")
+    page.context.close()
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state())
+    sync_api.expect(card.locator(".judge-ask")).to_have_text("Ask a model to judge")
     page.context.close()
 
 
@@ -782,5 +801,5 @@ def test_a_refused_judge_request_says_why(browser, admin_server):
     _pick_both_and_ask(card)
     confirm(page)
     sync_api.expect(card.locator(".status")).to_contain_text("14 calls, not the 16")
-    sync_api.expect(card.locator("button", has_text="Judge")).to_be_enabled()
+    sync_api.expect(card.locator(".btn-judge")).to_be_enabled()
     page.context.close()

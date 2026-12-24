@@ -506,4 +506,6 @@ ul.bk-vols, ul.bk-roots { list-style: none; margin: 0; padding: 0; }
 .judge-row summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; color: var(--accent-primary); }
 .judge-row, .no-model-row { padding: var(--space-2) 0; }
 .agreement-line { margin: var(--space-2) 0; color: var(--text); }
-.judge-choice { min-height: var(--target); cursor: pointer; }
+.judge-choice { min-height: var(--target); cursor: pointer; flex-wrap: nowrap; }
+.judge-choice span { flex: 1 1 auto; min-width: 0; }
+.judge-ask { margin: var(--space-3) 0 0; }

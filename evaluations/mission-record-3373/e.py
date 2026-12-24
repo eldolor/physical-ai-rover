@@ -12,10 +12,13 @@ Lab's own card in a browser at 390 px, as a person would: tick both models,
 Judge, read the confirm, press Cancel once (the first mission), then Judge.
 A model that missed steps is asked once more, as the plan says.
 
-The cap: every request is charged to the ledger at the ceiling its confirm
-named, and the ledger written to --out, before it is sent; one that would pass
-the cap is not sent. A second run goes on from --out: its ledger counts, and
-only a model with no stored score is asked, within the same two tries. Counts
+The cap: a request is charged to the ledger at the ceiling its confirm named,
+and the ledger saved to --out, just before Judge is pressed in the confirm. One
+that would pass the cap is not sent. Anything unexpected (a refusal, a lost
+answer, an error that is not an unusable reply) stops the run, to be read
+before more is sent. A second run with the same --work and --out goes on from
+there: only a model with no stored score is asked, within the same two tries.
+Counts
 and scores go to e.json, never a frame, a map or a model's words.
 """
 
@@ -24,6 +27,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -68,18 +72,20 @@ def brief(state: dict) -> dict:
             "agreement": state["agreement"]}
 
 
-def ask(page, models, cancel=False) -> str:
-    """Tick `models`, press Judge, and answer the confirm; its own words."""
+def ask(page, models, charge=None) -> str:
+    """Tick `models`, press Judge, and answer the confirm: Cancel, or with
+    `charge` (called just before) Judge. Returns the confirm's own words."""
     card = page.locator("#judged")
     for box in card.locator("input[type=checkbox]").all():
         box.set_checked(box.get_attribute("value") in models)
     card.locator("button.btn-judge").click()
     page.locator("#confirm").wait_for(state="visible", timeout=30_000)
     words = page.locator("#confirm-body").inner_text()
-    if cancel:
+    if charge is None:
         page.click("#confirm-cancel")
         page.wait_for_timeout(1500)
     else:
+        charge(words)
         page.click("#confirm-ok")
         card.locator(".status.ok, .status.err").wait_for(timeout=420_000)
     return words
@@ -103,6 +109,9 @@ def main():
         assert str(meta["body"]).startswith("sim:"), f"{m} is not a simulator record"
         if not (args.work / m).exists():
             shutil.copytree(args.records / m, args.work / m)
+    with socket.socket() as probe:       # an earlier run's server may still be asking
+        if probe.connect_ex(("127.0.0.1", args.port)) == 0:
+            raise SystemExit(f"port {args.port} is in use: stop that server first")
     log = open(args.work / "server.log", "a")
     env = {**os.environ, "PYTHONPATH": str(ROOT), "MISSION_RECORD_DIR": str(args.work.resolve()),
            "WALK_JUDGE_ENABLED": "1", "RECORDING_BACKEND": "local"}
@@ -148,7 +157,9 @@ def pay(args, base, named):
     rows = out["missions"]
 
     def save():
-        args.out.write_text(json.dumps(out, indent=1) + "\n")
+        part = args.out.with_suffix(".part")
+        part.write_text(json.dumps(out, indent=1) + "\n")
+        os.replace(part, args.out)       # never half a ledger
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -172,22 +183,34 @@ def pay(args, base, named):
             }""", m)
             if m == MISSIONS[0] and "cancel" not in row:
                 n = len(posts)
-                row["cancel"] = {"confirm": ask(page, MODELS, cancel=True), "requests_sent": len(posts) - n,
+                row["cancel"] = {"confirm": ask(page, MODELS), "requests_sent": len(posts) - n,
                                  "files": len(list(d.glob("judge-*")))}
 
             def look():
                 return httpx.get(f"{base}/recording/missions/{m}/judges", timeout=60).raise_for_status().json()
 
-            def fill(state):                 # what the last try left stored
-                got = [j for j in state["judges"] if j["model_id"] in row["tries"][-1]["asked"]]
+            def stamps(state):
+                return {j["model_id"]: j["judged_at"] for j in state["judges"]}
+
+            def fill(state):                 # what the last try stored, by the files it wrote
+                last = row["tries"][-1]
+                got = [j for j in state["judges"] if j["model_id"] in last["asked"]
+                       and j["judged_at"] != last["before"].get(j["model_id"])]
                 spent = sum(billed(j) for j in got)
                 out["reported_usd"] = round(out["reported_usd"] + spent, 4)
-                row["tries"][-1].update(reported_usd=round(spent, 4), **brief(state))
+                last.update(reported_usd=round(spent, 4), wrote=[j["model_id"] for j in got], **brief(state))
                 save()
+                errors = {s["error"].split(":")[0] for j in got for s in j["steps"] if "error" in s}
+                if len(got) < len(last["asked"]) or errors - {"unusable reply"} or not all(
+                        j["answered"] for j in got):
+                    raise SystemExit(f"{m}: stopped, read this first. Wrote {last['wrote']}, errors "
+                                     f"{sorted(errors)}, card {last.get('status')!r}, "
+                                     f"ledger ${out['ledger_usd']:.2f}")
 
             state = look()
             if row["tries"] and "judges" not in row["tries"][-1]:
                 fill(state)                  # an earlier run stopped before it could read this
+            capped = False
             while len(row["tries"]) < 2:     # once, and once more for a model that missed steps
                 want = [x for x in MODELS if not any(j["model_id"] == x and j["score"] is not None
                                                      for j in state["judges"])]
@@ -195,17 +218,23 @@ def pay(args, base, named):
                     break
                 ceiling = sum(named[m][x] for x in want)
                 if out["ledger_usd"] + ceiling > CAP_USD:
-                    row["stopped"] = "the cap"
+                    capped = True
                     break
-                out["ledger_usd"] = round(out["ledger_usd"] + ceiling, 4)
-                row["tries"].append({"asked": want, "named_usd": round(ceiling, 4)})
-                save()
+
+                def charge(words):
+                    out["ledger_usd"] = round(out["ledger_usd"] + ceiling, 4)
+                    row["tries"].append({"asked": want, "named_usd": round(ceiling, 4), "confirm": words,
+                                         "before": stamps(state)})
+                    save()
                 t = time.time()
-                words = ask(page, want)
-                row["tries"][-1].update(confirm=words, seconds=round(time.time() - t, 1),
+                ask(page, want, charge)
+                row["tries"][-1].update(seconds=round(time.time() - t, 1),
                                         status=page.locator("#judged .status").inner_text())
                 state = look()
                 fill(state)
+            if capped:
+                save()
+                raise SystemExit(f"{m}: stopped at the cap, ledger ${out['ledger_usd']:.2f}")
             row["record_unchanged"] = hashes(d) == row["record_hash"]
             page.locator("#judged").screenshot(path=str(args.shots / f"e-{MISSIONS.index(m) + 1}.png"))
             row["card_text"] = page.locator("#judged").inner_text().split("A judge's score")[0].split("\n")
