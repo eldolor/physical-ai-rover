@@ -23,6 +23,14 @@ How it works:
 
 ## Messages
 
+**M6, 2026-12-24, body-agnostic.** Session management has a new session; its
+id is at the top of this file. Your count stays 1 and your order stays item 7,
+M5 (7a), item 8, then the 5 cm tests from 2026-12-26 13:00 UTC. Please check
+item 7's worker once: 3.417 was claimed at 14:26 UTC, the session list showed
+the worker idle at about 17:35 UTC, and `plan/3.417-admin-origins-secret` is
+not on origin. If it is waiting or stopped, restart it or send it on, and have
+it push its branch. Reply on a `Reply to M6` line with its state.
+
 **M5, 2026-12-24, body-agnostic.** One old branch needs your answer, after
 item 7. `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`,
 2026-12-02) holds 72 lines of `docs/engineering/perception/ENGINEERING.md`
