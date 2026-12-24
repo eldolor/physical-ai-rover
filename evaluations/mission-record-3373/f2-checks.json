@@ -13,7 +13,8 @@
   "trusted_alone": [
    "explore",
    "tiered"
-  ]
+  ],
+  "checks_clean": true
  },
  "tiered_by_frame_answer": {
   "always no": {

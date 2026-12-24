@@ -184,6 +184,35 @@ def verdict(live: list, c4: dict) -> dict:
                                     and s["reproduced"] >= mr.C4_BAR * s["steps"])}
 
 
+def with_checks(checks: dict) -> dict:
+    """No policy is trusted on a replay that peeks, that another copy of its
+    own revision contradicts, or that changed a record."""
+    clean = (checks["records_unchanged"]
+             and all(p["replay_moved"] == 0 and p["copycat_moved"] == p["steps"] for p in checks["no_peeking"])
+             and all(r["different"] == 0 and r["records"] == r["of"] for r in checks["own_revision"]))
+    verdict = {**checks["verdict"], "checks_clean": clean}
+    if not clean:
+        verdict.update(trusted_alone=[], c4_met=False)
+    return {**checks, "verdict": verdict}
+
+
+def deeds(record: Path) -> dict:
+    """What a mission did, in counts: what the text about it rests on."""
+    trace = rows(record)
+    steps = [r for r in trace if r["kind"] == "step"]
+    return {"actions": dict(collections.Counter(r["action"] for r in steps)),
+            "target_detected": sum((r.get("perception") or {}).get("status") == mr.DETECTED for r in steps),
+            "felt": sum(r["kind"] == "explore" and r["event"]["event"] == "felt" for r in trace),
+            "hazard_refused": sum(r["kind"] == "explore" and r["event"]["event"] == "hazard_nav_refused"
+                                  for r in trace)}
+
+
+def live_file(root: Path, tries: list) -> dict:
+    return {"source": "the desktop simulator, the live local stack",
+            "tries": [{**r, **(deeds(root / r["record"]) if r["record"] else {})} for r in tries],
+            "left_no_row": left_over(root, tries)}
+
+
 def last_tries(tries: list) -> list:
     """Each mission's last try, in the list's order (a try with no step row
     is followed by one more)."""
@@ -249,9 +278,8 @@ def main() -> int:
                 "steps": sum(map(len, theirs.values())),
                 "different": sum(moved(here[k], theirs.get(k, [])) for k in here)})
     checks["records_unchanged"] = before == {d.name: hashes(d) for d in records}
-    write("checks", checks)
-    write("live", {"source": checks["source"], "tries": tries,
-                   "left_no_row": left_over(args.records.resolve(), tries)})
+    write("checks", with_checks(checks))
+    write("live", live_file(args.records.resolve(), tries))
     return 0
 
 

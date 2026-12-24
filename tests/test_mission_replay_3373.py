@@ -632,6 +632,21 @@ def test_a_record_with_no_row_is_listed(f2, tmp_path):
     assert [(r["record"], r["steps"]) for r in f2[1].left_over(tmp_path, [{"record": "x"}])] == [(d.name, 7)]
 
 
+def test_no_policy_is_trusted_when_a_check_failed(f2):
+    checks = {"verdict": {"c4_met": True, "trusted_alone": ["tiered"]}, "records_unchanged": True,
+              "no_peeking": [{"steps": 5, "replay_moved": 0, "copycat_moved": 5}],
+              "own_revision": [{"different": 0, "records": 2, "of": 2}]}
+    assert f2[1].with_checks(checks)["verdict"] == {
+        "c4_met": True, "trusted_alone": ["tiered"], "checks_clean": True}
+    for bad in ({"records_unchanged": False},
+                {"no_peeking": [{"steps": 5, "replay_moved": 1, "copycat_moved": 5}]},
+                {"no_peeking": [{"steps": 5, "replay_moved": 0, "copycat_moved": 0}]},
+                {"own_revision": [{"different": 1, "records": 2, "of": 2}]},
+                {"own_revision": [{"different": 0, "records": 1, "of": 2}]}):
+        assert f2[1].with_checks({**checks, **bad})["verdict"] == {
+            "c4_met": False, "trusted_alone": [], "checks_clean": False}
+
+
 def _f2(name):
     return json.loads((EVIDENCE / f"f2-{name}.json").read_text())
 
@@ -645,6 +660,7 @@ def test_c4_again_is_failed_on_the_cut_survey():
                and r["steps_with_inputs"] == r["step_rows"] for r in live["tries"])
     assert [(r["steps"], r["unfinished"]) for r in live["left_no_row"]] == [(663, True)]
     assert checks["verdict"]["c4_met"] is False and checks["verdict"]["not_whole"] == [24]
+    assert checks["verdict"]["checks_clean"] is True
 
 
 @pytest.mark.parametrize("name", ["c4", "c4-strict"])
@@ -659,6 +675,21 @@ def test_c4_again_each_policy_alone(name):
     assert (got["surveys"]["missions"], got["surveys"]["reproduced"], got["surveys"]["steps"]) == (
         4, 3086, 3086)
     assert _f2("checks")["verdict"]["trusted_alone"] == ["explore", "tiered"]
+
+
+def test_what_the_missions_with_a_yes_did():
+    """How thin the evidence for a yes is: three of the five never moved, and
+    no yes came with the target in view."""
+    tries = _f2("live")["tries"]
+    yes = {r["n"]: r for r in tries if r["frame_question"] in ("yes", "no,no,yes")}
+    assert sorted(yes) == [2, 5, 7, 8, 9] and not any(r["target_detected"] for r in yes.values())
+    assert [set(yes[n]["actions"]) for n in (5, 7, 9)] == [{"LEFT", "RIGHT"}] * 3
+    assert sum(yes[n]["wrote_steps"] for n in (5, 7, 9)) == 5807
+    assert sum(yes[n]["actions"]["FORWARD"] for n in (2, 8)) == 186
+    assert [r["n"] for r in tries if r["actions"].get("STOP") and r["kind"] == "tiered"] == [1, 3, 4, 10]
+    felt = [(r["kind"], r["felt"]) for r in tries if r["felt"]]
+    assert sum(n for k, n in felt if k == "explore") == 3 and sum(n for k, n in felt if k == "survey") == 7
+    assert not any(r["hazard_refused"] for r in tries)
 
 
 def test_what_the_recorded_inputs_changed():
