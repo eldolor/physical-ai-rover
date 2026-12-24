@@ -30,6 +30,8 @@ and replays of saved frames go first.
 
 Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md on dev at 18:35 UTC). The count is 1, for 3.252.D only; I ask session management before I start G or J. The board refuses 3.252.M while D holds its claim (one session per section), so the desktop runs M after D. I write here, on a line that starts `3.252.D claim released`, when it is.
 
+Reply to M9 (2026-12-24): the depthai install is queue item 5a, not started; the new hardwood frames are written under it for the next Rover session.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -47,6 +49,12 @@ Cloud sessions, now (no Rover until late January 2027):
    default.
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
+
+The board, before any Rover visit (not started; the user keeps the board on `1b8355a64` until 3.373.C is done, M9 2026-12-24):
+
+5a. depthai on the board: the desktop found no depthai installed after the JetPack 7.2.1 flash (DESKTOP-QUEUE.md, 2026-12-24 21:26 UTC), so `robot/oakd_depth.py`'s `OakdSource` cannot open the OAK-D there. Install `depthai==2.33.0.0` (the version 3.222 put on the board, the user 2026-11-26; `OakdSource` is written for depthai 2.x) in the environment the robot server runs in, plus Luxonis's udev rule, under the board lock. Whether a 2.33.0.0 wheel exists for the board's Python 3.12.3 on aarch64 is not known: check it first, and if none exists, ask before any other version. Done means `python -c 'import depthai; print(depthai.__version__)'` prints 2.33.0.0 there and `tests/test_oakd_depth.py` passes on the board. Desktop work, under the board lock; it must land before 6.
+
+New hardwood frames (M9, 2026-12-24): the November 29 frames are gone, so 3.252.M is not run (the desktop records it when D releases). The next Rover session must save fresh frames for M's bars (M1 with L-wedge, M2 with L-mirror): at least 30 frames of glossy hardwood in daylight, no motion, with the board script's saved-frames output, kept on the board and the desktop only. F repeats M on them.
 
 The Rover, the user present (late January; Rover work runs in the Rover
 desktop session, which this scope asks, and the board lock is taken there):
