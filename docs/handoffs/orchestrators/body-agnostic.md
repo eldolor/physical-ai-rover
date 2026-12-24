@@ -36,6 +36,7 @@ Needs care (Thermos bug pass):
 
 6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour. Done: 3.416, dev 5a7734dc2, 2026-12-24 (record only: 3.267 item 3 had fixed it).
 7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy.
+7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24.
 8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path.
 
 Bigger, later:
