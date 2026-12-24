@@ -51,6 +51,8 @@ def pairs(runs: list) -> tuple:
 
 def score(runs: list) -> dict:
     kept, again, out = pairs(runs)
+    if not kept:
+        return {"pairs": 0, "pairs_run_again": again, "pairs_left_out": out, "met": False}
     at = {q: {a: [p[a]["tick_time_s"][q] for p in kept] for a in ("base", "branch")}
           for q in ("p50", "p90")}
     mean = {q: {a: statistics.mean(v) for a, v in arms.items()} for q, arms in at.items()}

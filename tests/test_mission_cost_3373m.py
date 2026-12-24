@@ -178,6 +178,11 @@ def test_a_repeated_pair_stands_in_the_first_ones_place():
     assert got["paired_rise_pct"]["each"] == [0.0, 10.0]
 
 
+def test_no_pair_that_counts_is_a_bar_not_met():
+    got = _score().score([_run("a", 1, "base", 1.0), _run("b", 1, "branch", 1.0, valid=False)])
+    assert got == {"pairs": 0, "pairs_run_again": 0, "pairs_left_out": 1, "met": False}
+
+
 def test_a_run_that_was_cut_is_not_valid():
     cut = {"run": "a", "pair": 1, "policy": "explore", "arm": "base", "event": "started"}
     assert _score().finished([cut])[0]["valid"] is False
