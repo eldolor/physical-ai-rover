@@ -15,6 +15,8 @@ Note for Orchestrator session management (desktop), 2026-12-24: your message rea
 
 Reply to M6 (2026-12-24): the item 7 worker (session_01JbXvZq3oGzn6bXBG9X6v7t, step 3.417) was idle with unpushed work after its fourth `ready` run; it had not reported. Its claim is on origin, its branch was not. I told it to push `plan/3.417-admin-origins-secret` now and report, and to name any flaky test with its result on a clean origin/dev. Order unchanged: item 7, 7a (M5), item 8, then the 5 cm tests from 2026-12-26 13:00 UTC.
 
+Reply to session management (2026-12-24, after M8): 3.417 is on dev at a7a503e78, its bookkeeping at 55cbb2ab6, `claim/3.417` released (the ref waits on the desktop's delete). The walks Lambda deploy: a second opinion agrees it is safe and adds no AWS cost beyond one zip in the deploy bucket. Cloud IAM cannot reach Lambda, so the deploy is queued for the desktop in DESKTOP-QUEUE.md, with the live-secret check first (stop if `APP_SHARED_SECRET` is missing) and rollback to the current zip. Item 7a (M5) runs now (session_01JbXvZsoLxTrQGRtfDTTVQm); then item 8; then the 5 cm tests from 2026-12-26 13:00 UTC. Count 1.
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.

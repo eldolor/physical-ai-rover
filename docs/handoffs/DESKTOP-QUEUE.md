@@ -36,6 +36,14 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24): please deploy the walks Lambda from exactly `dev` `a7a503e78` (3.417), template and walks code together.** Approval: the user's word to session management of 2026-12-24 (M4 in `docs/handoffs/CLOUD-MESSAGES.md`: this deploy may go ahead if it adds no AWS cost and a second opinion agrees). A fresh Sonnet reviewer read `529c10baf..a7a503e78` (2026-12-24) and agrees: no new resource, memory, timeout, schedule, log or storage; one more zip in the deploy bucket; the cold start checked by importing `walks_handler` from the zip's own file set with `mangum` stubbed (starts with a secret, refuses on an empty or blank one). Cloud IAM here is refused even `lambda:ListFunctions`, so it needs the desktop's credentials. What changes: `control/admin_server.py` refuses to start in Lambda without a non-blank `APP_SHARED_SECRET`, and reads `server.allowed_origins` (still `*` in `config/robot.yaml`); the template makes `WalksSharedSecret` required (no default; AllowedPattern needs a printable ASCII character), drops `HasWalksSecret` and sets `APP_SHARED_SECRET` unconditionally; `build.sh` adds `config/__init__.py` and `config/schema.py` to the walks zip. The vision Lambda stays as it is.
+1. Before (names only, never values): the walks function's environment keys (`aws lambda get-function-configuration --query 'keys(Environment.Variables)'`) list `APP_SHARED_SECRET`; an unauthenticated `GET /recording/walks` through CloudFront answers 401. If either fails, stop and answer here: the new code would refuse to start. Note the live `WalksCodeKey` (`lambda/walks-20261224-153027.zip` after your deploy of 529c10baf) for rollback.
+2. Build the walks zip from a worktree at `a7a503e78` with `build.sh`'s own steps, as you did for 529c10baf.
+3. `aws cloudformation deploy` with `--no-execute-changeset`, overriding `WalksCodeKey` only (the stack keeps the other parameters, `WalksSharedSecret` included). Execute only if `WalksFunction` is the only static change, with no Add, Remove or replacement; else stop and answer here.
+4. After: `/recording/health` 200; `/recording/walks` 401 without the secret and 200 with it; the Lab page loads and lists walks.
+5. Rollback: deploy the template from `529c10baf` with `WalksCodeKey` set to the key noted in step 1.
+Answer here with the zip's key, the time and the four results.
+
 **(desktop session management, 2026-12-24 ~15:25 UTC; the user approved the
 cleanup): every branch-delete request below is done, except
 `plan/3.416-robot-origins-loader`, which waits until its last commit is 2
