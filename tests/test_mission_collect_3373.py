@@ -778,6 +778,26 @@ def test_a_directory_store_never_frees_the_source(board):
         mc.prune(board.source, store, delete=True, now=time.time() + 30 * DAY)
 
 
+# ---------- C3 ----------
+
+def test_c3_on_the_desktop_is_pinned():
+    """Run 1 failed on two faults of the harness and stays recorded; run 2 met
+    every check. The board part adds its own rows when it has run."""
+    runs = json.loads((Path(__file__).resolve().parents[1]
+                       / "evaluations/mission-record-3373/c3.json").read_text())["desktop"]
+    assert [r["met"] for r in runs] == [False, True]
+    whole, cut, live, again = (runs[1][k] for k in ("1_whole", "2_cut", "3_running", "4_again"))
+    for r, record, stored in ((whole, (91, 787690), (99, 852090)), (cut, (19, 118955), (20, 127385))):
+        assert (r["source_files"], r["source_bytes"]) == record == (
+            r["store_record_files"], r["store_record_bytes"])
+        assert (r["store_files"], r["store_bytes"]) == stored == (r["manifest_files"], r["manifest_bytes"])
+        assert r["exit"] == 0 and r["equal"]
+    assert whole["unfinished"] is False and whole["log_lines"] == {"robot": 87, "brain": 173}
+    assert cut["unfinished"] is True and cut["end_rows"] == 0 and cut["source_kept"]
+    assert live["was_running"] and live["still_running"] and live["sent"] == 0
+    assert again["said_0_sent"] == 2 and again["store_same"]
+
+
 # ---------- the command ----------
 
 def test_one_collector_at_a_time_and_a_killed_ones_frames_are_cleared(tmp_path):

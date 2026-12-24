@@ -53,6 +53,60 @@
     "store_same": true
    },
    "met": false
+  },
+  {
+   "house": "scaled_house",
+   "revision": "5d6b9e1ad",
+   "whole_outcome": "found",
+   "1_whole": {
+    "exit": 0,
+    "source_files": 91,
+    "source_bytes": 787690,
+    "store_record_files": 91,
+    "store_record_bytes": 787690,
+    "store_files": 99,
+    "store_bytes": 852090,
+    "manifest_files": 99,
+    "manifest_bytes": 852090,
+    "state": "finished",
+    "unfinished": false,
+    "why": null,
+    "equal": true,
+    "log_lines": {
+     "robot": 87,
+     "brain": 173
+    }
+   },
+   "3_running": {
+    "was_running": true,
+    "exit": 1,
+    "said": true,
+    "sent": 0,
+    "still_running": true
+   },
+   "2_cut": {
+    "exit": 0,
+    "end_rows": 0,
+    "source_files": 19,
+    "source_bytes": 118955,
+    "store_record_files": 19,
+    "store_record_bytes": 118955,
+    "store_files": 20,
+    "store_bytes": 127385,
+    "manifest_files": 20,
+    "manifest_bytes": 127385,
+    "state": "cut",
+    "unfinished": true,
+    "why": "no end row",
+    "equal": true,
+    "source_kept": true
+   },
+   "4_again": {
+    "exit": 0,
+    "said_0_sent": 2,
+    "store_same": true
+   },
+   "met": true
   }
  ]
 }
