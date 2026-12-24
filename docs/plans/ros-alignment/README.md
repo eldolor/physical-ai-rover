@@ -416,6 +416,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 <!-- /sections -->
 
 ## By category
@@ -757,6 +758,7 @@ board --category <name>` lists one category's open steps.
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
 | [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 
 ### `twin`: the twin and the consoles
 
