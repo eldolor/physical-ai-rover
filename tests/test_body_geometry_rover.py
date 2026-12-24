@@ -10,8 +10,6 @@ tests/body_geometry_cases.py.
 
 import pytest
 
-pytest.register_assert_rewrite("tests.body_geometry_cases")
-
 from robot.body import nominal
 from tests import body_conformance as bc
 from tests import body_geometry_cases as cases

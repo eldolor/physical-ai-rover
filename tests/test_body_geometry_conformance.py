@@ -36,9 +36,15 @@ def test_the_bodies_under_test_are_the_rover_and_every_fixture():
     directory with a body.yaml. A fixture lost, or its verdict flipped,
     fails here rather than silently testing less."""
     assert {n: b.expect for n, b in bodies().items()} == EXPECTED
-    # 3.414: each body's sweep has its own file; one with none is not tested.
+    # 3.414: each body's sweep has its own file, naming that body; a body
+    # without one is never swept.
     for name in EXPECTED:
-        assert Path(__file__).with_name(f"test_body_geometry_{name}.py").is_file(), name
+        src = Path(__file__).with_name(f"test_body_geometry_{name}.py").read_text()
+        tests = ["test_each_body_gets_its_verdict"]
+        if name != "rover":
+            tests.append("test_e_the_simulator_collides_a_test_body_at_its_true_size")
+        for test in tests:
+            assert f'@pytest.mark.parametrize("name", ["{name}"])\ndef {test}(name):' in src, (name, test)
 
 
 def test_b_the_understated_bodies_are_truly_the_rover_and_say_3cm_less():

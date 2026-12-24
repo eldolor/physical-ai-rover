@@ -30,6 +30,9 @@ from pathlib import Path
 import httpx
 import pytest
 
+# 3.414: the geometry files' shared checks keep pytest's assert introspection.
+pytest.register_assert_rewrite("tests.body_geometry_cases")
+
 from robot.interface import RobotInterface
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

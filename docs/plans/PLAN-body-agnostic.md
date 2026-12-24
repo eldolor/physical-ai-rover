@@ -360,7 +360,8 @@ working days for one session.
   * **b.** A test body whose `body.yaml` understates its footprint by 3 cm **fails**: the suite
     catches a wrong description.
   * **c.** It runs in the fast tier, or the timing tier if over its budget (3.255).
-* **Enforcing test:** `tests/test_body_geometry_conformance.py`.
+* **Enforcing test:** `tests/test_body_geometry_conformance.py` (since 3.414, each body's sweep is in
+  `tests/test_body_geometry_<body>.py`).
 * **Size:** 2 days.
 
 **Done 2026-12-02 as section 3.294:** (a) met (the Rover passes, closest approach 19.7 cm = footprint_sweep's own), (b) met in both readings (1.5 cm a face is caught by the pivots alone: straight runs still stop at 18.16 cm), (c) per test met and the file's 150 s serial bar FAILED (176 s; kept in the fast tier, xdist spreads it), plus (d) a correct 320 x 270 mm body passes, (e) the sim collides a test body at its size, (f) the Rover's sweep digests identical. Test bodies under `tests/fixtures/bodies/`, no registry (`ros-alignment/3.294-y9-geometry-conformance.md`).

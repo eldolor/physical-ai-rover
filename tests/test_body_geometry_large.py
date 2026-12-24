@@ -12,8 +12,6 @@ import math
 
 import pytest
 
-pytest.register_assert_rewrite("tests.body_geometry_cases")
-
 from tests import body_conformance as bc
 from tests import body_geometry_cases as cases
 
