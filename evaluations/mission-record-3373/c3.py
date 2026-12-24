@@ -253,6 +253,8 @@ def on_board(args) -> dict:
     def in_bucket(name) -> dict:
         r = subprocess.run(["aws", "s3", "ls", "--recursive", f"s3://{bucket}/missions/{name}/"],
                            capture_output=True, text=True, env=env)
+        if r.returncode and r.stderr.strip():           # an empty prefix also exits 1, and says nothing
+            raise RuntimeError("the bucket could not be listed")
         rows = [x.split(None, 3) for x in r.stdout.splitlines()]
         return {key.split(f"missions/{name}/", 1)[1]: int(size) for _, _, size, key in rows}
 
@@ -320,9 +322,13 @@ def on_board(args) -> dict:
         r = collect(cut)
         out["3_running"] = {"was_running": was, "exit": r.returncode, "said": "running" in r.stdout,
                             "sent": len(in_bucket(cut)), "still_running": running()}
-        j.board.sh("for p in $(cat /sys/fs/cgroup$(systemctl show -P ControlGroup picar-stack)/cgroup.procs); do "
-                   "tr '\\0' ' ' < /proc/$p/cmdline | grep -qE '(robot.server|control.brain_server):app' "
-                   "&& kill -9 $p; done; true")
+        # Both in one kill, before run.sh sees one gone and sends the other a TERM.
+        out["killed"] = int(j.board.sh(
+            "hit=; for p in $(cat /sys/fs/cgroup$(systemctl show -P ControlGroup picar-stack)/cgroup.procs); do "
+            "tr '\\0' ' ' < /proc/$p/cmdline | grep -qE '(robot.server|control.brain_server):app' "
+            "&& hit=\"$hit $p\"; done; kill -9 $hit && set -- $hit && echo $#"))
+        if out["killed"] < 2:
+            raise RuntimeError("both servers were not killed")
         time.sleep(8)                                   # run.sh ends, systemd starts it again
         j.up()
         time.sleep(122)                                 # the quiet
@@ -353,7 +359,7 @@ def on_board(args) -> dict:
         print(json.dumps(out, indent=1), flush=True)
     out["put_back"] = (out["dropin_gone"] and out["units_after"] == out["units_before"]
                        and "put_back_error" not in out)
-    out["met"] = met(out) and out["5_others_same"]
+    out["met"] = met(out) and out["5_others_same"] and out["1_whole"]["robot_rows_beside_the_brains"]
     return out
 
 

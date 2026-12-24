@@ -717,7 +717,6 @@ def test_prune_keeps_what_is_not_certain(board, what):
     elif what == "a file the bucket lacks":
         (d / ".odd").write_text("x")
     elif what == "running":
-        # Only the state keeps it: the bucket's copy is made to match.
         meta = json.dumps({"unfinished": True}).encode()
         (d / "meta.json").write_bytes(meta)
     elif what == "bucket's date is newer":
@@ -733,6 +732,20 @@ def test_prune_keeps_what_is_not_certain(board, what):
             "running": "running", "bucket's date is newer": "kept for 7",
             "a report that landed late": "collect it again"}
     assert says[what] in got[MID]
+
+
+def test_a_second_look_at_the_same_files_does_not_start_the_seven_days_over(board):
+    fake, store = s3()
+    run(board, store, [MID])
+    fake.age(8)
+    m = mc.manifest_of(store, MID)
+    # As a first collect inside the 900 s left it, 8 days ago.
+    early = {**m, "verified_at": m["verified_at"] - 8 * DAY, "pulled_at": int(m["ended_at"] + 100)}
+    store.put(MID, mc.MANIFEST, json.dumps(early).encode())
+    say = lambda *_: None       # noqa: E731
+    assert "collect it again" in mc.prune(board.source, store, say=say)[MID]
+    assert run(board, store, [MID])[MID]["sent"] == 0
+    assert mc.prune(board.source, store, say=say)[MID] == "may go"
 
 
 def test_an_unfinished_record_is_refused_by_the_board_too(board):

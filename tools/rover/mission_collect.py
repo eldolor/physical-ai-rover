@@ -461,8 +461,9 @@ def prunable(source, store, row, now) -> tuple:
     if not is_whole(store, row["name"], m, listing):
         return None, "the store's copy is not whole"
     # The younger of two clocks: this desktop's when it verified, and the
-    # store's own on collected.json.
-    since = max(float(m["verified_at"]), listing[MANIFEST][2] or 0.0)
+    # store's own on the files. Not on collected.json, which a later look at
+    # the same files rewrites.
+    since = max(float(m["verified_at"]), *(listing[rel][2] or 0.0 for rel in (*m["record"], *m["extra"])))
     if now - since < KEEP_S:
         return None, f"verified {(now - since) / 86400:.1f} days ago, kept for 7"
     if not up_to_date(store, row):
