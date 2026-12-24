@@ -541,10 +541,11 @@ def test_a_log_that_cannot_be_opened_is_not_taken_as_none(board):
     assert run(board, store, [MID])[MID]["sent"] and "logs/process.log" in held(fake, MID)
 
 
-def test_a_report_is_found_by_the_name_the_brain_gives_it(tmp_path):
+@pytest.mark.parametrize("target", ["red backpack", "red, backpack"], ids=["two-words", "comma"])
+def test_a_report_is_found_by_the_name_the_brain_gives_it(tmp_path, target):
     """The brain slugs the id as typed; the record holds it cleaned."""
     from robot.identity import clean_mission_id
-    raw = "20261224T120000.000001Z-red backpack"
+    raw = "20261224T120000.000001Z-" + target
     (tmp_path / slug(raw)).mkdir()
     state = {"mission_id": clean_mission_id(raw), "report_id": None}
     assert mb.report_dir({"saw": str(tmp_path)}, "x", state) == str(tmp_path / slug(raw))

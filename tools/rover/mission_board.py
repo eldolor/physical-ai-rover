@@ -323,7 +323,7 @@ def report_dir(place, name, state):
     mid = str(state["mission_id"] or name).lower()
     # The brain slugs the id as typed ("red backpack"); the record holds it
     # cleaned ("red_backpack"), so both spellings are tried.
-    slugs = [re.sub(r"[^a-z0-9._-]+", "-", m).strip("-")[:60] for m in (mid.replace("_", "-"), mid)]
+    slugs = [re.sub(r"[^a-z0-9._-]+", "-", m).strip("-")[:60] for m in (re.sub(r"_+", "-", mid), mid)]
     for r in (state["report_id"], *slugs, name):
         if r and SEGMENT.match(r) and os.path.isdir(os.path.join(place["saw"], r)):
             return os.path.join(place["saw"], r)

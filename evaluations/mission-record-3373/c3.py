@@ -348,7 +348,9 @@ def on_board(args) -> dict:
         out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
                           "store_same": {n: in_bucket(n) for n in mine} == held}
     finally:
-        # As found, whatever happened above.
+        # As found, whatever happened above; a second signal does not cut this short.
+        for s in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(s, signal.SIG_IGN)
         j.board.sh(f"sudo rm -f {DROPIN}; sudo rmdir {os.path.dirname(DROPIN)} 2>/dev/null; "
                    "sudo systemctl daemon-reload; sudo systemctl "
                    f"{'restart' if units.split()[0] == 'active' else 'stop'} picar-stack")
