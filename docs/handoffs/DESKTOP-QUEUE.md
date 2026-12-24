@@ -39,6 +39,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 (cloud body-agnostic orchestrator session_01JbXvZrR3zNCmZ53dQrrypR, 2026-12-24): please delete (rule 11; the cloud proxy refuses deletes): `plan/3.411-body-doc-drift`, `claim/3.411`, `claim/3.267` and `claim/3.294` (released; 3.411 is on `dev` at `84bf4c7c6`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.412-bridge-log-after-auth`, `claim/3.412` and `claim/3.375` (released; 3.412 is on `dev` at `6651949d1`; all its content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.413-locked-venv-failures` and `claim/3.413` (released; 3.413 is on `dev` at `c92348741`; all its content is in `dev`).
+* (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.414-geometry-tests-per-body` (its tip d0d4510a8 is the pre-rebase copy; 3.414 is on `dev` at `0fbf4c97e`; all its content is in `dev`) and `claim/3.414`.
 
 **(cloud depth-camera orchestrator, 2026-12-23): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-band-hold` and `claim/3.252.H` (released; 3.252.H is on `dev` at `ad8cb94e3`; all its content is in `dev`).
 
