@@ -112,6 +112,9 @@ def main():
     with socket.socket() as probe:       # an earlier run's server may still be asking
         if probe.connect_ex(("127.0.0.1", args.port)) == 0:
             raise SystemExit(f"port {args.port} is in use: stop that server first")
+    pid = args.work / "server.pid"       # and one that closed its port may still be asking
+    if pid.exists() and Path(f"/proc/{pid.read_text()}").exists():
+        raise SystemExit(f"an earlier run's server (pid {pid.read_text()}) is alive: wait for it")
     log = open(args.work / "server.log", "a")
     env = {**os.environ, "PYTHONPATH": str(ROOT), "MISSION_RECORD_DIR": str(args.work.resolve()),
            "WALK_JUDGE_ENABLED": "1", "RECORDING_BACKEND": "local"}
@@ -122,6 +125,7 @@ def main():
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "control.admin_server:app", "--host",
                                "127.0.0.1", "--port", str(args.port)], cwd=args.work, env=env,
                               stdout=log, stderr=log)
+    pid.write_text(str(server.pid))
     base = f"http://127.0.0.1:{args.port}"
     try:
         for _ in range(120):
@@ -142,7 +146,7 @@ def main():
             pay(args, base, named)
     finally:
         server.terminate()
-        server.wait(30)
+        server.wait(360)                 # it finishes a request in flight: 240 s and a 90 s read
 
 
 def pay(args, base, named):
@@ -235,6 +239,8 @@ def pay(args, base, named):
             if capped:
                 save()
                 raise SystemExit(f"{m}: stopped at the cap, ledger ${out['ledger_usd']:.2f}")
+            if len([j for j in state["judges"] if j["model_id"] in MODELS and j["score"] is not None]) < 2:
+                raise SystemExit(f"{m}: no score after two tries, so C6 is failed. Nothing more is asked.")
             row["record_unchanged"] = hashes(d) == row["record_hash"]
             page.locator("#judged").screenshot(path=str(args.shots / f"e-{MISSIONS.index(m) + 1}.png"))
             row["card_text"] = page.locator("#judged").inner_text().split("A judge's score")[0].split("\n")
