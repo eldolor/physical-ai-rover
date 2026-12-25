@@ -99,6 +99,47 @@ def test_both_tries_are_kept_when_both_fail(run):
     assert not passed and [f["try"] for f in files] == ["1st", "2nd"]
 
 
+def test_the_later_file_sorts_last_across_a_second(tmp_path, monkeypatch):
+    # 3.396.H: a gate got ['2nd', '1st']. strftime() with no time reads a coarse
+    # clock, still in the old second for up to 1.8 ms after time_ns() turned
+    # (measured), so the second try's name took the old second and a small
+    # fraction. Here the second write starts from 1 ms before the turn to 3 ms after.
+    import time
+    from types import SimpleNamespace
+
+    import tools.silent_stop_trace as t
+    s, lag = 1_798_000_000 * 10**9, 1_800_000
+
+    class Clock:
+        def time_ns(self):
+            self.ns += 1000         # each reading takes 1 us
+            return self.ns
+
+        def localtime(self, secs=None):
+            return time.localtime((self.time_ns() - lag) // 10**9 if secs is None else secs)
+
+        def strftime(self, fmt, when=None):
+            return time.strftime(fmt, when or self.localtime())
+    clock = Clock()
+    monkeypatch.setattr(t, "time", clock)
+    monkeypatch.setenv(t.SHA, "abc")
+    wrong = []
+    for us in range(-1000, 3001, 200):
+        folder = tmp_path / str(us)
+        folder.mkdir()
+        monkeypatch.setenv(t.DIR, str(folder))
+        for which, at in (("1st", s + 400_000_000), ("2nd", s + 10**9 + us * 1000)):
+            clock.ns = at
+            monkeypatch.setenv(t.TRY, which)
+            t._write(SimpleNamespace(longrepr="x", when="call"))
+        files = sorted(folder.glob("*.json"))
+        rows = [json.loads(p.read_text()) for p in files]
+        said = [r["at"].replace("-", "").replace(":", "") in p.name for p, r in zip(files, rows)]
+        if [r["try"] for r in rows] != ["1st", "2nd"] or said != [True, True]:
+            wrong.append(us)
+    assert wrong == []
+
+
 def test_a_pass_and_another_tests_failure_leave_no_file(run):
     assert run(fails=0) == (True, [])
     passed, files = run(fails=0, other="False")
