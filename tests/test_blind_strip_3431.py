@@ -216,7 +216,7 @@ def _bound_controller(points_left):
     s = SafetyController(MockRobot(build_world("home_first_floor"), render=False),
                          blind_strip_memory=True)
     P = np.array(points_left, dtype=float).reshape(-1, 2)
-    s.blind_strip.points = lambda pose: (P[:, 0], P[:, 1])
+    s.blind_strip.points = lambda pose, moving=False: (P[:, 0], P[:, 1])
     return s
 
 
@@ -255,7 +255,7 @@ def test_a_point_inside_the_front_half_never_holds_a_turn_or_a_reverse():
 def test_a_memory_that_fails_refuses():
     s = _bound_controller([])
 
-    def boom(pose):
+    def boom(pose, moving=False):
         raise RuntimeError("x")
     s.blind_strip.points = boom
     assert s.blind_strip_clearance(+1) == (0.0, "blind_strip_failed")
@@ -285,13 +285,13 @@ def test_a_big_step_across_an_unread_stretch_forgets_everything():
     # frame places them and the memory answers what the band alone would.
     mem = bs.BlindStripMemory()
     _bound_ahead(mem)
-    mem.points(None)                                 # the pose unread for a while
+    mem.points(None, moving=True)                    # the heading unread, the wheels read
     x, _y = mem.points((9.0, 60.0))                  # then 60 degrees on
     assert len(x) == 0 and mem.stats()["cells"] == 0
     assert mem.forgot["lost_pose"] >= 1
     mem2 = bs.BlindStripMemory()
     _bound_ahead(mem2)
-    mem2.points(None)
+    mem2.points(None, moving=True)
     x, _y = mem2.points((9.0, 3.0))                  # a small step across a gap is a move
     assert len(x) >= 1 and mem2.forgot["lost_pose"] == 0
 
@@ -309,48 +309,54 @@ def test_a_corrective_line_up_the_memory_would_refuse_is_skipped():
     s._check_and_execute = lambda *a, **k: ran.append(a) or {}
     assert s._line_up_for_reverse(10.0, corrective=True) == (None, None)
     assert ran == []
-    s.blind_strip.points = lambda pose: (np.zeros(0), np.zeros(0))
+    s.blind_strip.points = lambda pose, moving=False: (np.zeros(0), np.zeros(0))
     s._line_up_for_reverse(10.0, corrective=True)
     assert ran
 
 
 def test_one_frame_read_twice_from_a_moved_pose_is_one_clear_look():
     # Review: on the car the wheel loop and /depth read one depth frame
-    # more than once while the wheels move on; stamped, it counts once.
+    # more than once while the wheels move on; numbered, it counts once.
     mem = bs.BlindStripMemory()
-    t = [100.0]
-    mem.clock = lambda: t[0]
     _bound_ahead(mem)
-    mem.observe((9.0, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.01, framed=True)
-    t[0] += 0.01                                     # the same frame, 0.3 cm on
-    mem.observe((9.3, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.02, framed=True)
+    mem.observe((9.0, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, frame=7)
+    mem.observe((9.3, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, frame=7)
     assert mem.stats()["bound"] >= 1
-    t[0] += 0.04                                     # the next frame
-    mem.observe((9.5, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.01, framed=True)
+    mem.observe((9.5, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, frame=8)
     assert mem.stats()["bound"] == 0
 
 
 def test_the_camera_floor_view_bounds_what_is_seen_clear():
     # Review: a real camera's lowest ray meets the floor past its minimum
     # range, so a low thing nearer reads no target. The OAK-D's band says
-    # where (`floor_from_cm`), and the controller sees clear only past it,
-    # by the depth frame's own age.
+    # where (`floor_from_cm`), and the controller sees clear only past it;
+    # the band's own age and frame number place and count it.
     from tests.test_oakd_depth import GEOM, render
     floor = GEOM.blocks(render())["floor"]
     assert floor["floor_from_cm"] >= floor["min_range_cm"]
     s = _bound_controller([])
     got = {}
     s.blind_strip.observe = lambda *a, **k: got.update(args=a, kw=k)
-
-    class Depth:
-        @staticmethod
-        def sensor_age_s():
-            return 0.05
-    s.robot.depth = Depth()
-    s._blind_strip_observe({"min_range_cm": 20.0, "max_range_cm": 150.0, "floor_from_cm": 26.0},
+    s.robot.sensor_age_s = lambda: 0.3
+    base = {"min_range_cm": 20.0, "max_range_cm": 150.0}
+    s._blind_strip_observe({**base, "floor_from_cm": 26.0, "age_s": 0.05, "frame": 12},
                            band(), FOV, 0.0, ORIGIN)
     assert got["args"][6] == 26.0
-    assert got["kw"] == {"age_s": 0.05, "framed": True}
-    del s.robot.depth
-    s._blind_strip_observe({"min_range_cm": 20.0, "max_range_cm": 150.0}, band(), FOV, 0.0, ORIGIN)
-    assert got["args"][6] == 20.0 and got["kw"]["framed"] is False
+    assert got["kw"]["age_s"] == 0.05 and got["kw"]["frame"] == 12
+    s._blind_strip_observe(base, band(), FOV, 0.0, ORIGIN)
+    assert got["args"][6] == 20.0 and got["kw"]["frame"] is None and got["kw"]["age_s"] == 0.3
+    # An edge it cannot read forgets nothing by sight.
+    s._blind_strip_observe({**base, "floor_from_cm": float("inf")}, band(), FOV, 0.0, ORIGIN)
+    assert got["args"][6] is None and got["args"][7] is None
+
+
+def test_a_reboot_with_the_wheels_unread_keeps_the_points():
+    # Review: a reboot leaves the wheels unread (no motion, 3.34), then
+    # restarts the odometers: a re-zero, not a move.
+    mem = bs.BlindStripMemory()
+    _bound_ahead(mem)
+    before = mem.points((9.0, 0.0))[0].copy()
+    mem.points(None)                                 # wheels unread
+    after = mem.points((-500.0, 170.0))[0]           # the board's new counters
+    assert mem.resets == 1 and mem.forgot["lost_pose"] == 0
+    assert np.allclose(before, after)

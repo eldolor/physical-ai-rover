@@ -745,7 +745,10 @@ def test_a_decimating_source_is_strided_once():
     try:
         assert _wait(lambda: cam.status()["frames"] == 1)
         assert cam.status()["failures"] == 0
-        assert cam.blocks() == DepthGeometry(BOARD_INTR, MOUNT).blocks(frame)
+        got = cam.blocks()
+        # 3.431: the reader stamps the floor block with its frame and age.
+        assert got["floor"].pop("frame") == 1 and got["floor"].pop("age_s") >= 0.0
+        assert got == DepthGeometry(BOARD_INTR, MOUNT).blocks(frame)
     finally:
         cam.close()
 
