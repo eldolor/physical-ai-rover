@@ -1106,7 +1106,7 @@ import { createReading, readingView } from "./js/reading.js";
     }
     if (state.roomsMode === "split") return "Drag a line across the room on the map to split it in two.";
     if (state.roomsMode === "place") return "Tap the map where “" + state.roomsPlaceName + "” is.";
-    return "Tap a name to change it. Names stay on the robot.";
+    return "Tap a name to change it. Names are kept on the robot, and in your private backup if it has one.";
   }
 
   // A mode that asks for the map (join, split, place) brings it into view:
@@ -5288,7 +5288,8 @@ import { createReading, readingView } from "./js/reading.js";
   // the frame its identity check judged, shown on the card (1 tap opens it,
   // its box drawn), and "What it saw": each thing it placed, with a
   // thumbnail and its room (a second tap opens the picture). Images come
-  // through the brain's secret-guarded routes as blobs; nothing is uploaded.
+  // through the brain's secret-guarded routes as blobs; this page uploads
+  // nothing (a board's own backup copies them, 3.380).
   // A brain without the routes (404) leaves the section hidden.
   var SAW_DELETE_ARM_MS = 4000;
 

@@ -258,7 +258,8 @@
            there is no guess. Only with find_prior_source on. -->
       <div class="mission-prior op-only" id="mission-prior" data-source="none" hidden></div>
       <!-- 3.162: what the last mission saw -- the frame it called found and
-           each thing it placed, from the robot's own disk (never uploaded). -->
+           each thing it placed, from the robot's own disk (this page
+           uploads nothing; a board's own backup copies them, 3.380). -->
       <div class="saw" id="saw" hidden>
         <button class="saw-found" id="saw-found" type="button" hidden aria-label="See the picture the robot judged">
           <img id="saw-found-img" alt="">
@@ -614,7 +615,7 @@
           <button id="btn-remap" type="button">Re-map now</button>
         </div>
         <!-- 3.160: rooms a person names once, kept with the saved map (on the
-             robot's own disk; never uploaded). -->
+             robot's own disk, and in its backup if it has one, 3.380). -->
         <div class="rooms-row" style="display: none">
           <button id="btn-rooms" type="button">Name rooms</button>
           <section id="rooms-panel" class="rooms-panel" hidden aria-label="Room names">
@@ -629,7 +630,8 @@
           </section>
         </div>
         <!-- 3.161: no-go zones a person draws (rectangles, and lines as walls),
-             kept with the saved map on the robot's own disk; never uploaded.
+             kept with the saved map on the robot's own disk, and in its backup
+             if it has one (3.380).
              Autonomy never plans into one; the D-pad is never refused. -->
         <div class="nogo-row" style="display: none">
           <button id="btn-nogo" type="button">No-go zones</button>
