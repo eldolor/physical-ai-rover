@@ -372,16 +372,21 @@ def test_debug_info_has_no_code_map_or_picture(twin, servers):
     err = [{"t": "2026-12-23T00:00:00Z", "type": "error",
             "message": "failed with x-app-secret %s on data:image/jpeg;base64,%s" % (CODE, "A" * 300)},
            {"t": "2026-12-23T00:00:01Z", "type": "error", "message": "bad frame " + "QUJD" * 80}]
-    page = twin(robot, brain, tab="drive", query="?secret=" + LINK_CODE)
+
     @quiet
     def planted_health(route):
         r = route.fetch()
         body = r.json()
         body["sim_map"] = MAP_MARK                 # what a whole answer would carry
         route.fulfill(response=r, json=body)
-    page.route(robot + "/health", planted_health)
-    page.route(robot + "/world/map", planted_map)
-    page.route(robot + "/frame", planted_frame)
+
+    def plant(page):
+        # Before the page opens (3.399.L): a parked Drive tab asks for a frame
+        # only as it connects, which can be over by the time it is open.
+        page.route(robot + "/health", planted_health)
+        page.route(robot + "/world/map", planted_map)
+        page.route(robot + "/frame", planted_frame)
+    page = twin(robot, brain, tab="drive", query="?secret=" + LINK_CODE, before=plant)
     page.evaluate("e => localStorage.setItem('vp_debug_log', JSON.stringify(e))", err)
     end = time.monotonic() + 20
     while (not seen["map"] or not seen["frame"]) and time.monotonic() < end:

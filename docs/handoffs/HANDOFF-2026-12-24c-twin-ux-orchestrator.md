@@ -8,6 +8,10 @@ Session management is `local_ee67dd84-9ec1-450f-af8c-491538e46e14`. The user's r
 
 Standing orders from (b) still hold: the user's 12/23 approval of all 16 steps, quota to 100% with no deploy or install above 95%, one worker now and two once 3.399.K is on dev, no two workers in `web-twin/app.js` at once.
 
+## Update, 12/25: start at item 4
+
+Items 1 to 3 of the order of work are done. 3.399.K and 3.399.L are on `dev` `7924c3439`, from one `ready`. The 13 owed runs passed 13 of 13 with both module copies beside each. The rows, MERGED-STATE and the claims are done. Start at item 4, the Jetson install. The branches `plan/3.399-KL`, `-KL2`, `-stuck-flake`, `-joystick-rate`, `-tap-rounding` and `-twin-ux-E`, `-E2`, `-E3` are all on dev or superseded; deletion waits for step 16. The State section below is as it was on 12/24.
+
 ## State
 
 * **3.399.K** (joystick limit): built, reviewed, not on dev. Rebased on `62db24e7f` as local branch `land-3399K2` (`198f3960f`); the same commits are the base of `plan/3.399-stuck-flake` on origin. Not claimed.
