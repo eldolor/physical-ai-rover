@@ -8,8 +8,11 @@ the safety layer refuses at least `BOXED_IN_REFUSED` moves ends a mission
 purpose is not boxed in: a pause, a person in the way, a held nav2 goal, a
 cloud answer owed and a dock return each have their case here.
 """
+import importlib.util
+import json
 import logging
 import math
+from pathlib import Path
 
 import pytest
 
@@ -357,3 +360,40 @@ def test_a_dock_return_is_never_judged(every_policy, monkeypatch):
         assert runner.tick()
         robot.pass_time(TICK_S)
     assert ticks[0] == 1000 and runner.is_running() and math.isfinite(grid.sim_time)
+
+
+# ---------- the bars, pinned on the recorded rows ----------
+
+EVAL = Path(__file__).resolve().parents[1] / "evaluations" / "boxed-in-search-3432"
+
+
+def _module(name):
+    spec = importlib.util.spec_from_file_location(f"boxed_in_3432_{name}", EVAL / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+@pytest.mark.parametrize("cm", [5, 20])
+@pytest.mark.parametrize("off, on, ended", [("known-frontier", "on-known-frontier", 50)])
+def test_the_recorded_bars_1_to_5(off, on, ended, cm):
+    bars = _module("bars")
+    d = bars.frontier(bars.at(bars.load(off), cm), bars.at(bars.load(on), cm))
+    assert d["ended"] == ended
+    assert d["1_2_ended_that_gained_later"] == []
+    assert d["3_found"][0] == d["3_found"][1] and d["3_rooms"][0] == d["3_rooms"][1]
+    assert d["3_metres_apart_max"] <= 0.05 and d["3_not_ended_that_differ"] == []
+    assert d["4_missed"] == [] and d["4_seconds_to_end"][1] <= 130.0
+    assert not d["5_stayed_not_ended"]
+    assert d["8_contacts"] == [0, 0]
+
+
+@pytest.mark.parametrize("which, row, headings", [("g4", 10, 1), ("3425", 23, 3), ("3425", 1, None)])
+def test_three_known_missions_run_as_recorded(which, row, headings):
+    """One that stands still, one that turns in place, one that finds."""
+    kept = next(r for r in _module("bars").load("on-known-frontier")
+                if (r["set"], r["row"], r["cm"]) == (which, row, 5))
+    got = _module("missions").mission("frontier", which, row, kept["house"], kept["start"], 5, BOXED_S)
+    assert json.loads(json.dumps(got)) == kept
+    assert got["outcome"] == ("found" if headings is None else BLOCKED)
+    assert headings is None or got["still"][-1]["headings"] == headings
