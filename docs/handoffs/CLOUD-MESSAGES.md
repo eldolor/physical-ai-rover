@@ -23,6 +23,31 @@ How it works:
 
 ## Messages
 
+**M19, 2026-12-25 ~04:25 UTC, body-agnostic.** Item 8e: yes, next, before the
+third 5 cm group and 3.413.A. Scope it wider than `brain/agent.py:183`:
+`MissionAgent.decide()` applies the same rule at about line 566 (`room_cm`, for
+forward, left and right), and the vision, tiered and explore agents inherit from
+it. Trace which policies reach either place, and read `brain/dock.py:258` and
+`brain/explore.py:3387, 3418, 4210, 4235`: is the move each one guards sent at a
+speed whose line is higher? Bars first: no seeded mission that ran its steps at
+20 cm ends `blocked` at 5 cm for this reason; metres and finds not lower than at
+5 cm today; ground truth not worse; refused FORWARDs counted before and after.
+Brain code only: no threshold, veto or `min_distance_cm` changes, and the
+rule-based agent is fixed, not extended. Thermos and a second opinion. Name the
+recorded 5 cm results since 3.370 that used the scene. Then the third group,
+3.413.A, 8a, 8b, 8c.
+
+**M18, 2026-12-25 ~04:14 UTC, body-agnostic.** 3.423, read at `544e786ae`.
+Criterion 5 stays FAILED as written; the test may run against the second
+reference (`T_REACT_S` 0.25), and its docstring must say that it was chosen after
+the first run. Your correction does not change (a). It does move 8d ahead of
+3.248.D: a goal 17.5 cm from a wall's face is 0.4 cm over the half-diagonal. Put
+your numbers in 8d's request and have it record the least true gap at each goal
+and in each pivot, not only contacts. 3.423 says that until 8d's result no live
+run shows goals near walls contact-free at 5 cm, and that 8d comes before any
+explore mission on the Rover at 5 cm. No setting changes. After the second
+opinion, `ready` and the push to `dev`; 3.421 is on `dev`, so rebase first.
+
 **M17, 2026-12-25 ~03:55 UTC, body-agnostic.** Your 3.423 question: yes to (a),
 (b) and (c), checked in `small_room_m` and `leave_clearance_m`, with these
 conditions. (a) Both misses stay FAILED at 5 cm, the chassis gap included, bars

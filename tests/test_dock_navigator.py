@@ -245,22 +245,28 @@ def test_off_builds_no_navigator(tmp_path, monkeypatch):
 def _g4():
     import importlib.util
     from pathlib import Path
-    path = Path(__file__).resolve().parents[1] / "evaluations/dock-3156e/g4_off.py"
-    spec = importlib.util.spec_from_file_location("g4_off_3156e", path)
+    evals = Path(__file__).resolve().parents[1] / "evaluations"
+    spec = importlib.util.spec_from_file_location("g4_off_3156e", evals / "dock-3156e/g4_off.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod, json.loads(path.with_name("g4-dev.json").read_text())
+    return mod, json.loads((evals / "remeasure-5cm-3423/g4-ref-5cm.json").read_text())
 
 
 @pytest.mark.parametrize("row", [1, 8, 12, 18])
 def test_g4_off_ends_as_dev_did(row):
     """3.156.E G4 (in process): with the return off, a mission that does not
-    explore ends as `dev`'s did on the same seeded start -- outcome, steps,
-    metres, end pose -- and holds no navigator. The full 20 were compared
-    against a `dev` worktree (0 differ, `evaluations/dock-3156e/`); four of
-    the fast rows (three finds, one 300-step budget end) are re-run here."""
-    g4, dev = _g4()
+    explore ends as the code before 3.156.E ended it on the same seeded start
+    -- outcome, steps, metres, end pose -- and holds no navigator.
+
+    3.423, at the 5 cm stop distance: the criterion as written FAILED on row
+    12 (1.005 m against that code's 1.035 m). The reference pinned here was
+    chosen after that first run: the same code (`11a025842`) with 3.216.C's
+    reaction time, the one later change that moves the row. Against it 20 of
+    20 rows are equal (`evaluations/remeasure-5cm-3423/g4_5cm.py`). Four of
+    the fast rows (three finds, one 300-step budget end) are re-run here; row
+    12 is the one of them the stop distance moves."""
+    g4, ref = _g4()
     house, start = g4.starts()[row]
     got = g4.one(house, start)
-    assert g4.compare([got], [dev[row]]) == []
+    assert g4.compare([got], [ref[row]]) == []
     assert not got["navigator"] and got["goals_sent"] == 0

@@ -200,7 +200,7 @@ class _Nav:
         return {}
 
 
-def _trip(body, nav, pose=None):
+def _trip(body, nav, pose=None, bar=20.0):
     pose = pose or {"usable": True, "x_m": 2.0, "y_m": 2.0, "heading_deg": 0.0}
     t = [0.0]
 
@@ -208,7 +208,7 @@ def _trip(body, nav, pose=None):
         t[0] += 1.0
         return t[0]
     return docking.ReturnTrip(docking.dock_from_pose({"usable": True, "x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0}), nav,
-                              SafetyController(body, 20.0), lambda: dict(pose), clock)
+                              SafetyController(body, bar), lambda: dict(pose), clock)
 
 
 def test_a_wedged_start_backs_out_at_creep_speed_before_the_goal():

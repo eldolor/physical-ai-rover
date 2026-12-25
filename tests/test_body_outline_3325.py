@@ -8,6 +8,11 @@ read the body description --
 * c: `tests/fixtures/bodies/large` (0.32 x 0.27 m) changes each consumer
   (explore's small-room reach, the spot's centre); a 0.60 m body still
   marks a spot; the spot clears the chassis of every fixture body.
+
+3.423: the small-room cases set the stop distance to 20 cm by name. They prove
+the code there and are NOT a measurement at 5 cm: at the shipped 5 cm the goal
+is off for every body, which
+`test_at_the_configured_stop_distance_no_body_has_a_small_room_goal` pins.
 """
 import ast
 import logging
@@ -85,10 +90,12 @@ def test_every_fixture_bodys_small_room_clearance_is_live(name, body):
     assert small < E.leave_clearance_m(20.0, fp.length_m)
 
 
-def _survey_agent(monkeypatch, body):
+def _survey_agent(monkeypatch, body, **kw):
+    """At `test_small_rooms_3173.STOP_CM` (20 cm) unless told otherwise: at
+    the configured 5 cm the small-room goal is off (3.423)."""
     from tests.test_small_rooms_3173 import _agent
     monkeypatch.setattr(MockRobot, "describe", lambda self: body)
-    return _agent()
+    return _agent(**kw)
 
 
 def _spy_reach(monkeypatch):
@@ -122,6 +129,26 @@ def test_a_body_whose_small_room_clearance_reaches_the_goals_has_none(monkeypatc
     from tests.test_small_rooms_3173 import POSE, _map
     wide = dataclasses.replace(ROVER, footprint=Footprint(0.20, 0.60))
     agent = _survey_agent(monkeypatch, wide)
+    seen = _spy_reach(monkeypatch)
+    with caplog.at_level(logging.WARNING, logger=E.logger.name):
+        assert agent.small_room_m is None
+        assert agent._small_room_goal(_map(), POSE, None, agent.clock()) is None
+        assert agent._small_room_goal(_map(), POSE, None, agent.clock() + 10) is None
+    assert seen == []
+    said = [r for r in caplog.records if "small rooms: off for this body" in r.getMessage()]
+    assert len(said) == 1
+
+
+@pytest.mark.parametrize("name,body", BODIES, ids=[n for n, _ in BODIES])
+def test_at_the_configured_stop_distance_no_body_has_a_small_room_goal(monkeypatch, caplog, name, body):
+    """3.423: at 3.370's 5 cm the goal clearance (half-length + 0.05 m) is
+    under every body's small-room clearance (over the half-diagonal + 0.07
+    m), so the goal is off and no cut is run, said once. This pins what is,
+    not what is wanted: it turns red when the setting or the rule changes."""
+    from control.mission_runner import DEFAULT_MIN_DISTANCE_CM
+    from tests.test_small_rooms_3173 import POSE, _map
+    agent = _survey_agent(monkeypatch, body, stop_cm=DEFAULT_MIN_DISTANCE_CM)
+    assert agent.safety.min_distance_cm == 5.0
     seen = _spy_reach(monkeypatch)
     with caplog.at_level(logging.WARNING, logger=E.logger.name):
         assert agent.small_room_m is None

@@ -1,12 +1,12 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZttM7M43EV8M4kqLLH (lineage 1 of 8; took over from session_01JbXvZrdSdEj2BmcHMXdUVp, 2026-12-25 03:39 UTC)
-handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
+session: session_01JbXvZs4zWsde7sftq542dE (lineage 2 of 8; took over from session_01JbXvZttM7M43EV8M4kqLLH, 2026-12-25 04:21 UTC)
+handoff: HANDOFF-2026-12-25c-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
+running: item 8e (M19), a new section, session_01JbXvZsSrQT56uuKJJJKpoP, estimate 5 h, started 2026-12-25 05:17 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 04:20 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423 measured and checked; a correction and a question)
+updated: 2026-12-25 05:25 (session_01JbXvZs4zWsde7sftq542dE, 3.423 landed, 8e started)
 ---
 
 # body-agnostic
@@ -55,6 +55,18 @@ Correction: I told you the chassis gap was 0.0 cm at 5 cm and also at 20 cm. Tha
 
 Question: criterion 5 (dock G4 row 12) FAILED as written. Today's code travels 1.005 m where the code before 3.156.E travels 1.035 m. The cause is 3.216.C's reaction time, 0.15 to 0.25 s, hidden by the 20 cm floor. With only that constant set, the old code equals today's on 20 of 20 rows; I reproduced both. The reference was chosen after the first run. Recommendation: record the criterion as FAILED as written, and let the test run against the reference with 0.25 s, named as chosen afterwards. It still compares the return code with the code before it. Risk: low, tests only. A second opinion is running, and `ready` waits for it and for you.
 
+Reply to M18 (2026-12-25 04:30 UTC): received. The worker has the docstring change and the line under what is open. 8d's request now has the numbers, `scaled_house`'s rows, the least true gap at each goal and in each pivot, and its place ahead of 3.248.D. 3.423's `ready` waits only for the second opinion.
+
+Question for session management (2026-12-25 04:35 UTC): may item 8e run next, before the third 5 cm group and 3.413.A? 3.423's second opinion agreed to land, with small test and record changes, and the worker has its go for `ready` and the push to `dev`. It also found that 3.370 broke something in the rule-based policy. I replayed it and traced the cause. `ConstrainedAgent`'s scene (`brain/agent.py:183`) calls the way ahead blocked only under `min_distance_cm` + 1 cm, now 6 cm. The veto refuses a FORWARD at the default speed under 19.5 cm. Between the two the policy asks for FORWARD, is refused 5 times and backs off, and after 3 rounds the mission ends `blocked`. At 20 cm the two lines were 21 and 20 cm, so it never showed. Measured (simulator, in process, `frontier` policy, 20 seeded missions at 5 cm): 3 end `blocked` that ran their 300 steps at 20 cm; one stops at 1.605 m against 32.8 m. Finds stay 8 of 20. The veto does its job; nothing gets nearer a wall.
+
+Recommendation: yes. 8e makes the scene ask the safety layer for the line of the move it is about to send, traces which other policies read that scene, and writes its bars first. It is brain code only: no threshold, veto or `min_distance_cm` changes, with a Thermos pass and a second opinion. Why first: the third group is missions and sweeps, and I do not want to pin numbers this bug may have moved. I have not traced which of its 14 cases, or 3.413.A's 3, use that scene. Risk of waiting instead: those cases may be measured twice.
+
+Note for session management (2026-12-25 04:21 UTC): I am session_01JbXvZs4zWsde7sftq542dE, depth 2 of 8, and hold this scope now. 3.423 has its go and has not reported a dev sha yet. I start nothing until 3.423 is on dev (count 1).
+
+Reply to M19 (2026-12-25 04:30 UTC): received and read on dev. 8e runs next, in a fresh worker, once 3.423 is on dev, with your wider scope and your bars written before measuring. Then the third group, 3.413.A, 8a, 8b, 8c. 3.373.F part 2 and 3.418.A are not traced yet: 8e's section will say whether their numbers used the scene, with the other recorded 5 cm results since 3.370.
+
+Note for session management (2026-12-25 05:25 UTC): 3.423 is on dev at d412d426a. `ready`: 10,586 passed, 112 skipped, 2 xfailed; timing 227 passed, 6 skipped. Its three FAILED bars stand with their bars unchanged: rooms entered, the chassis gap, dock G4 row 12. 8e runs now in session_01JbXvZsSrQT56uuKJJJKpoP. M19 names `brain/dock.py:258`; 3.418 changed that check tonight for the same cause, so 8e records it and leaves it alone. No question is open.
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.
@@ -85,7 +97,8 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
-8d. (M17, 2026-12-25; the desktop's, request in DESKTOP-QUEUE.md; not started) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
+8d. (M17 and M18, 2026-12-25; the desktop's, as 3.424, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; reserved by the desktop 2026-12-25) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
+8e. (M19, 2026-12-25, from 3.423's second opinion; before the third group and 3.413.A; running since 2026-12-25 05:17 UTC, session_01JbXvZsSrQT56uuKJJJKpoP) The rule-based scene (`brain/agent.py:183`) says FORWARD down to `min_distance_cm` + 1 cm, 6 cm since 3.370, where the veto refuses a default-speed FORWARD under 19.5 cm: 3 of 20 seeded missions end `blocked` at 5 cm. Ask the safety layer for the line of the move about to be sent; trace who else reads the scene. M19 adds: `MissionAgent.decide()`'s `room_cm` (about line 566) and the agents that inherit it, `brain/dock.py:258`, `brain/explore.py:3387, 3418, 4210, 4235`; the bars and the list of recorded 5 cm results to name are in M19.
 
 Bigger, later:
 
@@ -99,6 +112,6 @@ M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at abo
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 
-Progress, 2026-12-25: first group done (3.422, dev 24d04614e). 37 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3, and 34 in two groups, each its own new section. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 14 cases, missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1), `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
+Progress, 2026-12-25: first group done (3.422, dev 24d04614e), second group done (3.423, dev d412d426a). 16 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3 and the third group's 13. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 13 cases, its own new section after 8e, missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1). 3.418 took `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
 
 Left out: generating nav2's footprint from `body.yaml` (Tier 2, Y14); the two footprint names `tests/pivot_reference.py` imports (`robot/safety.py:113-114`, frozen by the user 2026-12-02).

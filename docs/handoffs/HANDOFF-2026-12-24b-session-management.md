@@ -61,17 +61,21 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M18.
+* The next cloud message is M20.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
-* body-agnostic: the user started session_01JbXvZrdSdEj2BmcHMXdUVp (Opus 5.6,
-  depth 0), which took over 2026-12-25 01:52 UTC. Its worker runs 3.422, the
-  5 cm re-measure; failures come to you.
+* body-agnostic starts its own successors again (depth 2 of 8 on 2026-12-25
+  04:20 UTC). 3.423 is cleared for `ready` and `dev`; then 8e, a fix in
+  `brain/agent.py` (M19), then the third 5 cm group. Failures come to you.
 * On `dev`: 3.373.E (`f8f4835cf`), 3.252.D (`d51c38e95`), 3.422 (`24d04614e`),
-  3.373.C with the 44 px test fix (`d0982ab3e`). Desktop order from 04:01 UTC:
-  3.418.A's `ready`; twin-ux's 13 repeats, then one `ready` for 3.399.K and L
-  (needs 3.421); Desktop's trace test and doc rows; 3.248.D; item 8d.
+  3.373.C with the 44 px test fix (`d0982ab3e`), 3.421's slow-bridge fix
+  (`f6940ad45`), 3.418.A (`b96a327f4`, criterion 7 INCOMPLETE). The desktop
+  overnight: Desktop's trace test and doc rows, then item 8d's live surveys
+  (before any explore mission on the Rover at 5 cm, M18), then 3.248.D. When
+  twin-ux's new session is up, its 13 repeats and one `ready` for 3.399.K and L
+  go in between two surveys: tell it and Desktop. The Jetson install of a named
+  `dev` follows K.
 * twin-ux is full. Its successor was asked of the user 2026-12-25 ~03:35 UTC,
   handoff `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`. Decided: 3.399.K and L
   land from one `ready` on `plan/3.399-stuck-flake`, after L's 13 owed repeats;
@@ -83,9 +87,13 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * Desktop corrects every doc that says the what-I-saw pictures stay on the
   robot, `PRIVACY-AND-SECURITY.md` first (3.380 copies them to the private
   bucket); twin-ux has the two comments in `web-twin/`.
-* 3.418.A may land with criterion 7 INCOMPLETE (19 of 20 live trips), decided
-  2026-12-25 with a second opinion: its ship rules, written before measuring,
-  do not include 7. Install the Jetson from a `dev` before 3.418.
+* 3.418.A landed with criterion 7 INCOMPLETE (19 of 20 live trips), decided
+  with a second opinion: its ship rules, written before measuring, do not
+  include 7. The Jetson install now includes it, since K lands after it: no
+  Rover drives there, and the rollback is `1b8355a64`.
+* The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
+  runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
+  The triage session reads the result at 6:17 AM.
 * Desktop corrects four "local only" doc rows after 3.418 (3.162, mission spec).
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
