@@ -3,13 +3,15 @@
 """3.432: missions of every policy, with each stretch in which the robot gained nothing.
 
     python evaluations/boxed-in-search-3432/missions.py run OUT.jsonl --arm=ARM --set=known|fresh
-        [--cm=5|20] [--jobs=4] [--rule=on|off] [--shard=I/N]
+        [--cm=5|20] [--jobs=4] [--rows=N] [--rule=SECONDS] [--force]
 
 `MissionRunner` -> policy -> `robot/safety.py` -> `MockRobot`, in process, on simulator time, to
-the real services' limits (1,200 s). `known`: 3.425's 80 starts (G4's 20 and 60 of seed 3425), on
+the real services' limits (1,200 s). Without `--rule` the rule is off; `--force` turns it on for
+a policy that says no. `known`: 3.425's 80 starts (G4's 20 and 60 of seed 3425), on
 which the fault was found. `fresh`: starts of seed 3432, nobody has looked at them. ARM:
 
     frontier   the rule-based search
+    movers     the same, with a person who walks at the robot and across its way (`approach:0.5`)
     explore    a find under explore, `tests/test_explore.py`'s `FakeNav` for nav2
     survey     a survey under explore, the same
     tiered     `FrameReportedPipeline` for the detector, a stand-in cloud, cloud search
@@ -22,7 +24,8 @@ these arms show what the rule does to such a policy, not what a model would do.
 
 A still stretch is the time since the robot's own path length (odometry) last grew by
 `GAIN_M`: `s`, the seconds in it that were no wait on purpose; `refused`, the verbs that came
-back not executed; `later`, whether the path grew again after it. `FakeNav` puts the robot at its
+back not executed (counted from the last gain, where the rule counts from the first refusal
+after it, so the rule may come a step or two later); `later`, whether the path grew again after it. `FakeNav` puts the robot at its
 goal without the wheels, so the harness adds that way to the odometry, as nav2's wheels would.
 The brain server sleeps 0.25 s between ticks, and so does this: a refused verb and a STOP take no
 simulator time of their own.
@@ -44,7 +47,7 @@ KNOWN_N, KNOWN_SEED, FRESH_N, FRESH_SEED = 20, 3425, 20, 3432
 LIMIT_S, CELL, GAIN_M, KEEP_S = 1200.0, 0.30, 0.05, 10.0
 TICK_S = 0.25                       # the brain server's `tick_interval_s`
 TARGET = "red backpack"
-ARMS = ("frontier", "explore", "survey", "tiered", "tiered-explore", "vision")
+ARMS = ("frontier", "movers", "explore", "survey", "tiered", "tiered-explore", "vision")
 
 
 def starts(which):
@@ -105,7 +108,8 @@ def build(arm, robot, grid, cm, rule, seed):
     from control.mission_runner import MissionRunner
     from sim.mock_world import MockWorld
     from tests.test_explore import FakeNav
-    kw = dict(world=quick(MockWorld(grid)), mission_time_limit_s=LIMIT_S, min_distance_cm=float(cm),
+    seen = MockWorld(grid)
+    kw = dict(world=seen if arm == "movers" else quick(seen), mission_time_limit_s=LIMIT_S, min_distance_cm=float(cm),
               clock=lambda: grid.sim_time, idle=robot.pass_time, return_to_dock=False)
     if rule is not None:
         kw["boxed_in_s"] = rule
@@ -122,15 +126,18 @@ def build(arm, robot, grid, cm, rule, seed):
         return MissionRunner(robot, policy="tiered", target_object=TARGET, vision_fn=tier, **kw)
     if arm == "vision":
         return MissionRunner(robot, policy="vision", target_object=TARGET, vision_fn=cloud, **kw)
-    return MissionRunner(robot, policy=arm, target_object=TARGET, **kw)
+    return MissionRunner(robot, policy="frontier", target_object=TARGET, **kw)
 
 
 def mission(arm, which, row, house, start, cm, rule):
-    from sim.maps import build_world
+    from sim.maps import build_movers, build_world
     from sim.mock_robot import MockRobot
     from tests.footprint_sweep import truth
     grid = build_world(house)
     grid.x, grid.y, grid.theta = start[0], start[1], math.radians(start[2] - 90)
+    if arm == "movers":
+        for m in build_movers(house, f"approach:0.5:{row}"):
+            grid.add_mover(m)
     robot = MockRobot(grid, render=False)
     jumped, contacts = [0.0], [0]
     at, read, step = [(grid.x, grid.y)], robot.get_odometry, robot.step
@@ -166,7 +173,7 @@ def mission(arm, which, row, house, start, cm, rule):
         if active >= KEEP_S or refused >= 5:
             stretches.append({"at_s": round(since, 1), "s": round(active, 1), "refused": refused,
                               "headings": len(headings), "later": later, "last": last_refused})
-    more, n = True, 0
+    more, n, been = True, 0, []
     while more:
         t0, held0 = grid.sim_time, runner._paused_s()
         cooling = runner._cooldown_until is not None
@@ -174,6 +181,7 @@ def mission(arm, which, row, house, start, cm, rule):
         if more:
             robot.pass_time(TICK_S)
         n += 1
+        been.append((grid.sim_time, grid.x * CELL, grid.y * CELL))
         entered.add(rooms.get((int(grid.x), int(grid.y))))
         h = runner.agent.history
         if odometry()["distance_m"] - base >= GAIN_M:
@@ -194,27 +202,35 @@ def mission(arm, which, row, house, start, cm, rule):
     close(False)
     s = runner.status()
     entered.discard(None)
+    late = [p for p in been if p[0] >= grid.sim_time - 300]
+    span = math.hypot(*(max(p[i] for p in late) - min(p[i] for p in late) for i in (1, 2)))
     return {"arm": arm, "set": which, "row": row, "house": house, "start": start, "cm": cm,
             "outcome": s["outcome"], "end_reason": s.get("end_reason"), "steps": s["step"], "ticks": n,
             "sim_s": round(grid.sim_time, 1), "metres": round(odometry()["distance_m"], 3),
             "rooms": len(entered), "contacts": contacts[0],
+            "last_300_s_span_m": round(span, 2),
             "end": [round(grid.x, 4), round(grid.y, 4), round(grid.heading_deg, 2)],
             "stuck_episodes": s.get("stuck_episodes"), "still": stretches}
 
 
 def _job(a):
     logging.disable(logging.CRITICAL)
-    return mission(*a)
+    if a[-1]:
+        from dataclasses import replace
+        from control import mission_policies as mp
+        for p in mp.BUILTINS:
+            mp._REGISTRY[p.name] = replace(p, ends_boxed_in=True)
+    return mission(*a[:-1])
 
 
 def main(argv):
-    opts = dict(a[2:].split("=") for a in argv if a.startswith("--"))
+    opts = dict((a[2:].split("=") + ["1"])[:2] for a in argv if a.startswith("--"))
     verb, out = [a for a in argv if not a.startswith("--")]
     assert verb == "run", verb
     os.chdir(HERE.parents[1])
     cms = [int(opts["cm"])] if "cm" in opts else [5, 20]
     rule = float(opts["rule"]) if "rule" in opts else None
-    todo = [(opts["arm"], w, i, h, s, cm, rule) for w, i, h, s in starts(opts["set"]) for cm in cms]
+    todo = [(opts["arm"], w, i, h, s, cm, rule, "force" in opts) for w, i, h, s in starts(opts["set"]) for cm in cms]
     if "rows" in opts:
         todo = todo[:int(opts["rows"])]
     with Pool(int(opts.get("jobs", 4))) as pool, open(out, "w") as f:
