@@ -5289,7 +5289,7 @@ import { createReading, readingView } from "./js/reading.js";
   // its box drawn), and "What it saw": each thing it placed, with a
   // thumbnail and its room (a second tap opens the picture). Images come
   // through the brain's secret-guarded routes as blobs; this page uploads
-  // nothing (a board's own backup copies them, 3.380).
+  // none of them (a board's own backup copies them, 3.380).
   // A brain without the routes (404) leaves the section hidden.
   var SAW_DELETE_ARM_MS = 4000;
 
