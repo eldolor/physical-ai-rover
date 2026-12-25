@@ -777,9 +777,9 @@ def test_a_late_frame_ends_no_newer_search(home, servers):
     asked = []
     page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
     frame.release()
+    assert page.locator(".toast").all_inner_texts() == []     # at once: a toast goes in seconds
     del asked[:]
     page.wait_for_timeout(2500)
-    assert page.locator(".toast").all_inner_texts() == []
     assert len(asked) >= 2, "the page stopped watching the newer search"
     expect(page.locator(START)).to_have_text("Stop")
 
