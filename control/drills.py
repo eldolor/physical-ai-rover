@@ -372,14 +372,18 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
     base = {k: v for k, v in os.environ.items()
             if k not in ("APP_SHARED_SECRET", "ROBOT_DRIVE", "ROBOT_SERIAL")}
     base.update({"SIM_MAP": sim_map, "SIM_BODY_SHM": shm})
-    body_port, sensor_port = _free_port(), _free_port()
-    body_url, sensor_url = f"http://127.0.0.1:{body_port}", f"http://127.0.0.1:{sensor_port}"
+    body_port = _free_port()
+    body_url = f"http://127.0.0.1:{body_port}"
     body = _program("sim.body_server:app", body_port, base)
     sensors = None
     results = []
     with httpx.Client() as http:
         try:
             _wait_healthy(http, body, body_url)
+            # 3.429: picked only now, because a reservation lasts 60 s
+            # (TIME_WAIT) and the body may take up to 60 s to be healthy.
+            sensor_port = _free_port()
+            sensor_url = f"http://127.0.0.1:{sensor_port}"
             sensors = _program("sim.sensor_server:app", sensor_port, base)
             _wait_healthy(http, sensors, sensor_url)
             # PICAR_INSECURE (3.267, Y19): `mode: hardware` refuses to start
