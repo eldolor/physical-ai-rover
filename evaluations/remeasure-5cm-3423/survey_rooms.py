@@ -68,10 +68,11 @@ def survey(house, k, n_starts, stop_cm):
         if pose != last:
             last = pose
             gap = fs.truth(grid)[1]
-            if least is None or gap < least["gap_cm"]:
+            if math.isfinite(gap) and (least is None or gap < least["gap_cm"]):
+                wall = _wall_cm(truth, grid.x * 0.3, grid.y * 0.3)
                 least = {"gap_cm": round(gap, 2), "room": here, "x_m": round(grid.x * 0.3, 3),
                          "y_m": round(grid.y * 0.3, 3), "heading_deg": round(grid.heading_deg, 1),
-                         "centre_to_face_cm": round(_wall_cm(truth, grid.x * 0.3, grid.y * 0.3), 2)}
+                         "centre_to_face_cm": None if wall is None else round(wall, 2)}
         if not runner.tick():
             break
     entered.discard(None)
