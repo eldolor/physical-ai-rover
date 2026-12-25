@@ -193,6 +193,20 @@ def test_a_room_is_named_in_two_taps_and_stored_with_the_saved_map(browser, twin
     page.context.close()
 
 
+def test_the_panel_says_where_the_names_are_kept(browser, twin_server, brain):
+    """A robot's backup (3.380) copies the names to its owner's private bucket,
+    so "on the robot" alone is not true of every robot (3.399.L)."""
+    m = _house()
+    page, errors, _ = _open(browser, twin_server, brain(m), m)
+    page.click("#btn-rooms")
+    sync_api.expect(page.locator("#rooms-list li").first).to_be_visible(timeout=5000)
+    sync_api.expect(page.locator("#rooms-hint")).to_have_text(
+        "Tap a name to change it. Names are kept on the robot, and in your private backup if it has one.")
+    assert page.evaluate(ux.JS_SCROLL)["scrollWidth"] <= 391
+    assert not errors, errors
+    page.context.close()
+
+
 def test_a_suggestion_is_one_tap(browser, twin_server, brain):
     m = _house()
     page, errors, _ = _open(browser, twin_server, brain(m, seeds=_centre(brain, m)), m)
