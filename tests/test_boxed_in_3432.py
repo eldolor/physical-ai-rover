@@ -402,6 +402,16 @@ def test_the_recorded_miss_with_a_person_about_at_20_cm():
     assert d["3_not_ended_that_differ"] == [] and d["4_missed"] == [] and d["8_contacts"] == [0, 0]
 
 
+def test_the_recorded_missions_behind_term_4_lose_nothing():
+    rows = _module("bars").load("bar10")
+    pairs = list(zip(rows[::2], rows[1::2]))
+    assert len(pairs) == 112
+    changed = [(a, b) for a, b in pairs if {**a, "rule": 0} != {**b, "rule": 0}]
+    assert len(changed) == 23 and all(a["long"] for a, _ in changed)
+    assert all((a["metres"], a["rooms"]) == (b["metres"], b["rooms"]) and a["outcome"] != "found"
+               and b["outcome"] == "blocked" for a, b in changed)
+
+
 @pytest.mark.parametrize("which, row, headings", [("g4", 10, 1), ("3425", 23, 3), ("3425", 1, None)])
 def test_three_known_missions_run_as_recorded(which, row, headings):
     """One that stands still, one that turns in place, one that finds."""
