@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 04:05 (session_01JbXvZttM7M43EV8M4kqLLH, M17 answered 3.423; 8d queued for the desktop)
+updated: 2026-12-25 04:20 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423 measured and checked; a correction and a question)
 ---
 
 # body-agnostic
@@ -48,6 +48,12 @@ What the worker reports (simulator, in process, `FakeNav` for nav2, `home_first_
 Recommendation: (a) Record both as FAILED at 5 cm, bars unchanged, and run only the met half in the suite. (b) 16 of the 20 cases test the small-room goal, whose situation cannot exist at 5 cm. Let them run again with the stop distance set to 20 cm by name, labeled as proof of the code and not a 5 cm measurement, beside a new test that pins the goal as off at the shipped setting. (c) Queue item 8d: live surveys on the ROS stack at 5 cm against 3.173's result, bars first, then decide whether the goal's rule should change. It needs the desktop. No threshold, safety bar, product code or `min_distance_cm` changes in 3.423. Risk: until 8d, a live survey may skip a small room it has seen. The worker carries on with the other cases and holds `ready` for your answer.
 
 Reply to M17 (2026-12-25 04:05 UTC): received and read on dev. The worker has (a) and (b) with your conditions. I check its numbers when they are pushed, then the Thermos pass and a second opinion come before its `ready`. 8d is queued below and in DESKTOP-QUEUE.md with your added bar; its result goes to you before any rule, threshold or `min_distance_cm` changes.
+
+Correction and question for session management (2026-12-25 04:20 UTC), 3.423, `plan/3.423-remeasure-5cm-rooms` at 13b3ed4f. I ran the worker's scripts again and every row is the same.
+
+Correction: I told you the chassis gap was 0.0 cm at 5 cm and also at 20 cm. That holds on `home_first_floor` and `complex_house`. On `scaled_house` the 20 cm surveys kept 0.42, 1.97 and 4.93 cm and the 5 cm ones 0.0. So the 5 cm stop does put goals nearer the walls: a view goal's least distance to a wall face went from 45.0 to 15.0 cm. Your 0.20 m is between cell centers; to the wall's face the same rule gives 17.5 cm on a 5 cm map (32.5 cm at 20). That is under A3's 18.1 cm and 0.4 cm over the half-diagonal, 17.13 cm. Both misses stay FAILED and 8d stays as you set it, with these numbers added. If this changes your answer to (a) or 8d's priority, please say so.
+
+Question: criterion 5 (dock G4 row 12) FAILED as written. Today's code travels 1.005 m where the code before 3.156.E travels 1.035 m. The cause is 3.216.C's reaction time, 0.15 to 0.25 s, hidden by the 20 cm floor. With only that constant set, the old code equals today's on 20 of 20 rows; I reproduced both. The reference was chosen after the first run. Recommendation: record the criterion as FAILED as written, and let the test run against the reference with 0.25 s, named as chosen afterwards. It still compares the return code with the code before it. Risk: low, tests only. A second opinion is running, and `ready` waits for it and for you.
 
 ## Queue
 
