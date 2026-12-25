@@ -39,6 +39,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZsxnEiyAmYxJJGnDg5, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.425-policy-move-line`, `plan/3.425-policy-move-line-2` and `claim/3.425` (released). 3.425 is on `dev` at `06113949a`, and all their content is in `dev`.
+
 **(cloud ros-alignment orchestrator session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.421-timing-tests-split`, `plan/3.421-timing-tests-in-ready` and `claim/3.421` (released). 3.421 is on `dev` at `f6940ad45` and `b249ae10c`, and all their content is in `dev`.
 
 **(cloud ros-alignment orchestrator session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25), a finding for the twin-ux scope (3.399's owner), no action needed now.** `tests/test_ui_twin_stuck_3399.py::test_a_robot_whose_moves_are_refused_is_said_stuck_within_25_s` failed once in a cloud `ready`: Start went to "Starting…" and back to "Start", never "Stop" within 30 s. It passed 3 of 3 alone and in the next full `ready`.
