@@ -96,7 +96,8 @@ AND `audio.enabled`; otherwise its `reason` says which (`ROBOT_CHIRPS
 unset`, `no audio: <why>`), and the lifespan starts no `chirp_loop` task.
 On, `chirp_loop` sleeps `CHIRP_POLL_S` (0.25 s), then runs `chirp_tick` in
 `asyncio.to_thread`: `robot.get_wheel_state()` (moving is `usable` and a
-non-zero commanded `velocity_rad_s` on either wheel; a direct verb's speeds
+commanded `velocity_rad_s` over `CHIRP_MOVING_RAD_S` (0.1 rad/s, 3.252.J)
+on either wheel, `audio_mod.wheels_moving()`; a direct verb's speeds
 read moving too, which the wheel loop's own count skips while a verb holds
 `motion_lock`), `chirper.tick()`, and a pick played through `audio.play()`.
 It takes no lock the wheel loop or a verb holds, and a poll that raises is
@@ -106,12 +107,50 @@ ends. `GET /health` `chirps` is `Chirper.status()`, description in
 `control/health.py`.
 
 A chirp is a sound like any other to `Audio.play()`: one that starts just
-before the wheels stop plays to its end (up to 1.3 s), and a `/sound` in
-that time answers `busy` with `playing: chirp_NN`. A later sound that must
-be heard (spoken lines, if the user decides on them) has to preempt a chirp
-or wait for it; today nothing does (Thermos, noted, not changed). Moving is
-any non-zero commanded speed: a body that reports a tiny non-zero
-setpoint at rest would chirp while parked, unchecked under `drive: ros`.
+before the wheels stop plays to its end (up to 1.3 s), and a `/sound` of a
+named sound in that time answers `busy` with `playing: chirp_NN`. A spoken
+line cuts it short instead (below). A commanded speed at or under
+`CHIRP_MOVING_RAD_S` reads as parked, so a body that reports a tiny
+non-zero setpoint at rest never chirps while parked (3.252.J, closing G's
+Thermos note).
+
+### Spoken lines (3.252.J)
+
+`robot/audio.py` `LINES` is the one table of words for the four events
+(`start`, `found` as `Found the {target}.`, `stuck`, `low_battery`;
+`found` with no target says `Found it.`). `speech_settings()` reads
+`ROBOT_SPEECH` (unset: off; a value it cannot read refuses the start) and
+`ROBOT_SPEECH_ENGINE` (default `espeak-ng`) in `create_app()` beside the
+chirps'. `Audio` is built with them: speech is on only when the setting is
+on, `audio.enabled`, and the engine is found on the path; otherwise
+`speech_off_reason` says which, and every say answers `no_audio` with it as
+`detail`.
+
+`POST /sound {"say", "target"}` (`SoundRequest`: exactly one of `sound` and
+`say`; `say` a name in `LINES`; `target` a string of at most 200
+characters and only with `say`) calls `Audio.say()`. `clean_target()`
+drops control characters and square brackets (`espeak-ng`'s `[[...]]`
+phoneme input), makes runs of spaces one, and cuts to `TARGET_MAX_CHARS`
+(40). Under the lock: reap; a chirp playing is terminated
+(`_cut_chirp_locked`: `CLOSE_WAIT_S`, then a kill; one that outlives the
+kill is never spoken over, and the say answers `busy`), counted
+`cut_chirps`; any other sound or line playing answers `busy`; the device
+check as `play()`. Then two `Popen`s, each in its own session: the engine
+`[engine, "--stdout", "--stdin"]` with pipes on stdin and stdout, and the
+player `[player, "-q", "-D", device]` reading the engine's stdout. The
+words go to the engine's stdin and it is closed: never argv, never a
+shell. The player is the one sound in flight (`_proc`), the engine its
+`_feeder`; a reap that ends the player kills and waits the engine, and the
+hung-player kill (`PLAY_MAX_S`) and `close()` end both.
+
+Every sound started, named or spoken, takes the next `id` (`_seq`), in its
+answer. `GET /sound` is `Audio.now_playing()`: a reap, then `id`,
+`playing` (`say:<event>` for a line) and `playing_s`, cheap enough to poll
+every 50 ms; the brain waits on it for the start line. `GET /health`
+`audio.speech` is `enabled`, `reason`, `engine`, `events`, `spoken`,
+`cut_chirps` and `last` (the event, never the words): description in
+`control/health.py`. The robot server never speaks on its own: only a
+`say` does, and only the brain sends one (`RemoteRobot.say`).
 
 On the serial line a light is written at once and never coalesced: a
 flood of `/lights` puts its bytes in the port ahead of a later stop, 2.6 ms

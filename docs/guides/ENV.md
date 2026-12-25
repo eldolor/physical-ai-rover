@@ -103,6 +103,8 @@ their own variables and are not listed here.
 | `ROBOT_MODE` | The backend: sim, hardware, teleop, replay | `mode` | unset | `robot/factory.py` |
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
+| `ROBOT_SPEECH` | 3.252.J: on/off: spoken lines on four mission events (needs `ROBOT_AUDIO`); unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_SPEECH_ENGINE` | 3.252.J: the speech program (default `espeak-ng`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_STAIRS_DIR` | Where the stairs guard keeps its frames (3.244) | no yaml twin | unset | `robot/stairs_guard.py` |
 | `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record` or `test_day restart --tilt-record` (3.390), spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
 | `ROBOT_URL` | Where the brain reaches the robot server | `brain.robot_url` | unset | `control/brain_config.py` |

@@ -707,6 +707,49 @@ watchdog trip), `_safe_stop()` (logs, never raises), `vision_fn.close()` if
 present, then ship one metrics row if `metrics_url` is set (kept as
 `_metrics_row`).
 
+### Spoken lines (3.252.J)
+
+The robot server picks the words (`robot/audio.py` `LINES`, the body
+ENGINEERING spec); the runner names the event through
+`self.robot.say(event, target=None)` and reads `sound_playing(id)`, both
+`RobotInterface` methods with honest defaults (`no_audio`, False): only
+`RemoteRobot` speaks (`POST /sound {"say", "target"}` and `GET /sound`,
+each with its own deadline, `SAY_TIMEOUT_S` 1 s and
+`SOUND_POLL_TIMEOUT_S` 0.5 s, outside 3.208's link record, never raising:
+`unreachable` on no answer, `no_audio` on a 4xx such as an older server's
+422). Rule 5 holds: the brain reaches the speaker only as an HTTP client.
+
+* **Start.** `_HaltGate` and `_GatedNavigator` take `before_motion`,
+  the runner's `_start_line`. `_HaltGate._guard` calls it for the wheel
+  moves (`WHEELS`: the four verbs and `set_wheel_velocity`; also through
+  `verb_plan`), after the running and link checks, and checks running
+  again after it; `_GatedNavigator.set_goal` calls it before a goal it
+  would send (not one `goals_allowed` refuses). `_start_line` runs once a
+  mission (`_start_said` under `_say_lock`): `say("start")`, and on `ok`
+  with an `id` polls `sound_playing` every `SAY_POLL_S` (50 ms) until it
+  ends, the mission stops, or `_start_wait_s()` passes: `SAY_START_WAIT_S`
+  (4 s), at most `tick_timeout_s / 2 - SAY_CALL_MARGIN_S` (1.5 s), so
+  B3.3's deadline is never at risk (none under a drill's 3 s). On
+  `no_audio`, `busy`, an error or no answer it goes on at once and never
+  asks again. The wait uses the wall clock (it waits on a real speaker).
+* **End.** `_end` calls `_say_end(outcome, battery)` after `_safe_stop()`
+  and `_db_close()`. `_end_event()`: `found` -> `found` (with
+  `memory.target_object`), `blocked` -> `stuck`, `out_of_budget` with
+  `battery` -> `low_battery`, anything else silent. `battery` is a
+  `_finish`/`_end` keyword set by the battery's ends: the floor, the
+  ladder's Reserve or power-off read by `_battery_spent`, the robot
+  server's `BatteryReserve` refusal (`_finish_preempted`), and a return
+  reserve whose reason starts `battery`. It rides in `_pending_end`, so a
+  trip home keeps it and a resume after a charge drops it. The line is
+  asked on a daemon thread (`mission-say`, `_say_thread`): on `busy` again
+  every `SAY_RETRY_EVERY_S` (0.25 s) for at most `SAY_END_RETRY_S` (5 s);
+  any other answer is final. With `return_to_dock` on the line plays as
+  the mission ends, after the trip home.
+* **Record.** `runner.speech` is `{"start": {event, before, ok, reason,
+  waited_s} | None, "end": {event, ok, reason, tries} | None}`, in
+  `status()` as `speech`; it holds no words. A start line that played
+  adds one log line (`said the start line before <move> (waited N s)`).
+
 ### The route-health gate (3.353.F)
 
 The board's Wi-Fi command route (3.217) can stop delivering while the robot
@@ -1425,7 +1468,8 @@ probes, paid_calls, reason, at, confirmed?}`, `state` one of `waiting`,
 the verdict, across undecided frames, the clock restarting after
 `ARRIVAL_GONE_FRAMES` (3) frames off the arrival rule (`brain/agent.py`).
 `debrief` (3.359): the end-of-mission debrief, null until built (the
-section above). `arrival_verdicts` lists the mission's decided identities, newest last, at
+section above). `speech` (3.252.J): what the start and end lines got,
+`runner.speech` (the section "Spoken lines"). `arrival_verdicts` lists the mission's decided identities, newest last, at
 most `ARRIVAL_VERDICTS_KEPT` (50): `{n, tier, confirmed, verdict_s,
 local_score, cloud_called}`, `n` counting from 1 past the cap.
 

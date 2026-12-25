@@ -3442,6 +3442,8 @@ class MissionRunner:
                 # 3.46: counts only; the list is GET /mission/inventory.
                 "inventory": (self.inventory.counts()
                               if self.inventory is not None else None),
+                # 3.252.J: what the start and end lines got (no words).
+                "speech": {k: (dict(v) if v else None) for k, v in self.speech.items()},
                 "log_tail": self._log[-LOG_TAIL_LINES:],
             }
 
