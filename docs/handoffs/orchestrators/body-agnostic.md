@@ -1,12 +1,12 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZtvCVZnbXoghtEnaD5 (lineage 3 of 8; took over from session_01JbXvZs4zWsde7sftq542dE, 2026-12-25 06:00 UTC)
-handoff: HANDOFF-2026-12-25e-body-agnostic-orchestrator.md
+session: session_01JbXvZtFSMDk7iP169SuPG5 (lineage 4 of 8; took over from session_01JbXvZtvCVZnbXoghtEnaD5, 2026-12-25 08:29 UTC)
+handoff: HANDOFF-2026-12-25e-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: the third group, started by the successor; then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+running: the third 5 cm group (11 of its 13 cases until 3.425 is on dev), session_01JbXvZqeETa4tmyD3Qouj6V, since 2026-12-25 08:29 UTC. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 08:30 (session_01JbXvZtvCVZnbXoghtEnaD5, handing over past 200K tokens; 3.425 parked)
+updated: 2026-12-25 08:31 (session_01JbXvZtFSMDk7iP169SuPG5: took over, third group started)
 ---
 
 # body-agnostic
