@@ -34,8 +34,9 @@ from multiprocessing import Pool
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for p in (ROOT / "evaluations" / "goal-learn-396", ROOT / "evaluations" / "explore-365",
-          ROOT / "evaluations" / "mat-stall-3230", ROOT):
+# goal-learn-396 last, so first on the path: explore-365 has a train.py too.
+for p in (ROOT / "evaluations" / "explore-365", ROOT / "evaluations" / "mat-stall-3230", ROOT,
+          ROOT / "evaluations" / "goal-learn-396"):
     sys.path.insert(0, str(p))
 
 
