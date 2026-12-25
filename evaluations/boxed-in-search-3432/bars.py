@@ -48,7 +48,7 @@ def frontier(off, on):
     hit = [(a, b) for a, b in ps if ended(b)]
     rest = [(a, b) for a, b in ps if not ended(b)]
     boxed = [(a, b) for a, b in ps if last_still(a)]
-    waits = [b["sim_s"] - last_still(a)["at_s"] for a, b in boxed if ended(b)]
+    waits = [b["still"][-1]["s"] for a, b in boxed if ended(b)]
     stay = [(a, b) for a, b in ps if a["outcome"] == "out_of_budget" and a["last_300_s_span_m"] <= 0.5] \
         if "last_300_s_span_m" in ps[0][0] else None
     name = lambda a: [a["house"], a["set"], a["row"], a["metres"], a["rooms"]]  # noqa: E731
@@ -67,6 +67,7 @@ def frontier(off, on):
         "5_stayed_not_ended": None if stay is None else [name(a) for a, b in stay if not ended(b)],
         "5_other_out_of_budget": [name(a) for a, b in rest if a["outcome"] == "out_of_budget"],
         "8_contacts": [sum(r["contacts"] for r in x) for x in zip(*ps)],
+        "8_walked_into": [sum(r.get("walked_into", 0) for r in x) for x in zip(*ps)],
         "outcomes": [dict(Counter(r["outcome"] for r in x)) for x in zip(*ps)]}
 
 
