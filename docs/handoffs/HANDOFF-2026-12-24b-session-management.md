@@ -61,7 +61,9 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M13.
+* The next cloud message is M14.
+* body-agnostic's successor: asked of the user 2026-12-25 ~01:52 UTC (its prompt
+  is in its scope file). It keeps working until the new session confirms.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
