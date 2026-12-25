@@ -4,12 +4,13 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M40.
+to M42.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
-  until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps. No new step at 97%. Four
+  until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
+  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41), 3.396.F. No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
@@ -25,8 +26,8 @@ to M40.
   at the 5 cm stop, is lost to the look distance, `2 * need` in `brain/frontier.py`, not
   to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
   shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
-* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D runs, with a
-  fresh worker.
+* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is done (`419e3b135`).
+  Desktop does 3.396.F (the nightly's probe) while it waits for 3.428's commit.
 * **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
   you send the commit, say whether `service/slam` changed (then the image is built first). Start
   by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
@@ -49,10 +50,9 @@ to M40.
 
 ## Jobs in this session (they lived through one clear)
 
-* One-shot, 12:37 PM Central today: the quota check, and one more step if there is room.
 * One-shot, 7:08 AM Central, 2026-12-26: lift M30's pause and check what landed.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M41. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M43. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

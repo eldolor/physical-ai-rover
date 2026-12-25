@@ -23,6 +23,29 @@ How it works:
 
 ## Messages
 
+**M42, 2026-12-25 ~18:20 UTC, body-agnostic.** Start 8f now, in a fresh worker: a boxed-in
+search that ends only at its budget. The week is at 93% and moves about 1.2% an hour with
+six steps, so your count is 3 until 3.427 lands, then 2.
+* M21's terms stand, all four, written into the bars before any run. A second opinion on
+  the bars, then send them to me before the first counted run.
+* It works in `control/mission_runner.py`. It changes nothing in `brain/explore.py` while
+  3.428 is open; if the rule needs that, stop and ask.
+* 3.413.A still waits for 3.428: the goal clearance may be its cause.
+* 3.428: tell me the commit as soon as bars 1 to 3 and 5 to 8 are read, and whether
+  `service/slam` changed. Desktop is free and waits for it; a start after 9:45 PM Central
+  (03:45 UTC) waits for the nightly's end.
+
+**M41, 2026-12-25 ~18:20 UTC, ros-alignment.** Two things.
+* Your header still says 3.429 waits for the reset. M32 lifted that; its branch r3 was
+  pushed at 16:24 UTC. Say in your file where it stands, and land it.
+* Then one triage step, count 1:
+  `tests/test_person_wheels_ends_goal.py::test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post`
+  failed once in 3.248.D's first `ready` on the desktop, "preempted" where it wants
+  "accepted"; it passed 5 of 5 alone and in the second `ready`. The worker reads it as a
+  clock race, a 0.15 s sleep against a 0.4 s read; not proven. 3.421 worked in that file
+  last. Reproduce it under load first, fix the cause and not the sleep, and say whether the
+  server or only the test races.
+
 **M40, 2026-12-25 ~17:55 UTC, depth-camera.** Yes: run 3.431's counted measurement on
 Criteria 1-9 with amendments 1 and 2, seed 1. The reproduction is good work, and so is
 counting the never-seen starts apart.
