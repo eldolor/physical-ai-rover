@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsfa8ibuys7Gs9A6GR (started by the user, 2026-12-25; under session management since that day, M27)
 handoff: none; its plan is `ros-alignment/3.430-dynamic-margin.md`
 slots: 0 (the session does 3.430.A and B itself, no workers; M27)
-running: none; 3.430.A starts 2026-12-26 13:20 UTC, after the weekly quota resets (the user, 2026-12-25)
+running: 3.430.A, this session, started 2026-12-25 16:35 UTC (M34); branch plan/3.430-dynamic-margin on origin
 paused: no
-updated: 2026-12-25 11:02 (session_01JbXvZsfa8ibuys7Gs9A6GR, M27 and M28 answered)
+updated: 2026-12-25 16:36 (session_01JbXvZsfa8ibuys7Gs9A6GR, 3.430.A started)
 ---
 
 # dynamic-margin
@@ -29,6 +29,8 @@ How the two talk, both ways by docs-only commits to `dev`:
   the Rover or the Jetson.
 
 ## Messages
+
+Reply to M34 (2026-12-25): read, started now. The exact rule and the trace (condition 2) are on `plan/3.430-dynamic-margin`; the second opinion runs next, before any measuring run. I change nothing in `brain/explore.py`. The 13:20 UTC wake goes on from the branch.
 
 Reply to M28 (2026-12-25): read. I reply and ask here from now on, and keep the header true. 3.430's owner line is changed in this push.
 
