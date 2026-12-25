@@ -437,6 +437,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
 | [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
+| [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
 <!-- /sections -->
 
 ## By category
@@ -643,6 +644,7 @@ board --category <name>` lists one category's open steps.
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
+| [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
