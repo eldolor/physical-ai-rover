@@ -271,7 +271,8 @@ def test_o_async_the_local_box_tracks_and_finds_it():
     search that ends `exhausted`, 1.90 m away, asking no one) is an error, not the xfail."""
     runner, grid, tier, sighting, identity, cloud = _blind_mission(async_cloud=True)
     s = runner.status()
-    if s["outcome"] not in (FOUND, "exhausted") or identity.asked or _target_distance_m(grid) > 2.0:
+    lost_there = s["outcome"] == "exhausted" and abs(_target_distance_m(grid) - 1.897) <= 0.02
+    if not (s["outcome"] == FOUND or lost_there) or identity.asked:
         raise RuntimeError(f"not the recorded miss: {s['outcome']}, identity asked {identity.asked}, "
                            f"{_target_distance_m(grid):.2f} m away")
     if s["outcome"] == FOUND and not (_target_distance_m(grid) <= 0.9 and tier.stats.guarded >= 1):
