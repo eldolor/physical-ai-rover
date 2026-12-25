@@ -43,7 +43,7 @@ EXCUSED = {
 
 
 @contextlib.contextmanager
-def _servers(cwd, **sim_env):
+def _servers(cwd, brain_app="control.brain_server:app", **sim_env):
     """A robot server and an autopilot of this test's own; `ends["brain"]()`
     ends the autopilot's process mid-test."""
     rp, bp = free_port(), free_port()
@@ -51,7 +51,7 @@ def _servers(cwd, **sim_env):
     with _live("robot.server:app", rp, env, cwd) as robot:
         inner = contextlib.ExitStack()
         try:
-            brain = inner.enter_context(_live("control.brain_server:app", bp, env, cwd))
+            brain = inner.enter_context(_live(brain_app, bp, env, cwd))
             yield robot, brain, {"brain": inner.close}
             with contextlib.suppress(httpx.HTTPError):
                 httpx.post(brain + "/mission/stop", headers=HDR, timeout=5)
@@ -68,8 +68,13 @@ def servers(tmp_path):
 @pytest.fixture
 def blocked(tmp_path):
     """A robot whose every FORWARD its safety refuses: a thing 20 cm ahead in
-    each column of the simulator's floor band (3.252's phantom, at share 1)."""
-    with _servers(tmp_path, SIM_DEPTH_PHANTOM="1,20,20") as s:
+    each column of the simulator's floor band (3.252's phantom, at share 1).
+
+    3.399.C's test relied on the rule-based scene asking for FORWARDs the veto
+    refuses. 3.425 fixed that: the robot turns away instead, and is not stuck.
+    `tests/insisting_brain.py` puts back that one comparison, so the page still
+    meets a run of real refusals."""
+    with _servers(tmp_path, brain_app="tests.insisting_brain:app", SIM_DEPTH_PHANTOM="1,20,20") as s:
         yield s
 
 
