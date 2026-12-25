@@ -1,0 +1,446 @@
+[
+ {
+  "bar": "1",
+  "row": "approach 5 s25 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 30 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 5 s25",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 5 s25 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 39 / 52"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 5 s25",
+  "verdict": "met",
+  "detail": "carried out 55/60; OFF 60"
+ },
+ {
+  "bar": "1",
+  "row": "approach 5 s50 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 22 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 5 s50",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 5 s50 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 40 / 52"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 5 s50",
+  "verdict": "met",
+  "detail": "carried out 55/60; OFF 60"
+ },
+ {
+  "bar": "1",
+  "row": "approach 20 s25 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 24 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 20 s25",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 20 s25 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 36 / 52"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 20 s25",
+  "verdict": "met",
+  "detail": "carried out 55/60; OFF 60"
+ },
+ {
+  "bar": "1",
+  "row": "approach 20 s50 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 24 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 20 s50",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 20 s50 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 40 / 52"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 20 s50",
+  "verdict": "met",
+  "detail": "carried out 55/60; OFF 60"
+ },
+ {
+  "bar": "1",
+  "row": "approach 20 s25-enc1.05 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 25 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 20 s25-enc1.05",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 20 s25-enc1.05 (seen 60)",
+  "verdict": "FAILED",
+  "detail": "ON contact 1 pushed 0; OFF 37 / 51"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 20 s25-enc1.05",
+  "verdict": "FAILED",
+  "detail": "carried out 0/60; OFF 0"
+ },
+ {
+  "bar": "1",
+  "row": "approach 20 s25-enc0.95 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF 25 / 60"
+ },
+ {
+  "bar": "2",
+  "row": "approach 20 s25-enc0.95",
+  "verdict": "met",
+  "detail": "G_end <= 6 cm in 60/60"
+ },
+ {
+  "bar": "1",
+  "row": "pivot 20 s25-enc0.95 (seen 60)",
+  "verdict": "FAILED",
+  "detail": "ON contact 1 pushed 0; OFF 38 / 55"
+ },
+ {
+  "bar": "2b",
+  "row": "pivot 20 s25-enc0.95",
+  "verdict": "FAILED",
+  "detail": "carried out 0/60; OFF 0"
+ },
+ {
+  "bar": "3",
+  "row": "approach 5 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot 5 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot-unseen 5 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "blind-ahead 5 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "approach 5 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot 5 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot-unseen 5 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "blind-ahead 5 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "approach 20 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot 20 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot-unseen 20 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "blind-ahead 20 s25",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "approach 20 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot 20 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "pivot-unseen 20 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "3",
+  "row": "blind-ahead 20 s50",
+  "verdict": "met",
+  "detail": "0 of 60 runs differ"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 5 s25 seen=False (28)",
+  "verdict": "met",
+  "detail": "ON 11 / 28 against OFF 11 / 28"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 5 s25 seen=True (32)",
+  "verdict": "met",
+  "detail": "ON 14 / 32 against OFF 14 / 32"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 5 s25 seen=False (48)",
+  "verdict": "met",
+  "detail": "ON 24 / 48 against OFF 24 / 48"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 5 s25 seen=True (12)",
+  "verdict": "met",
+  "detail": "ON 4 / 12 against OFF 4 / 12"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 5 s50 seen=False (28)",
+  "verdict": "met",
+  "detail": "ON 15 / 28 against OFF 15 / 28"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 5 s50 seen=True (32)",
+  "verdict": "met",
+  "detail": "ON 13 / 32 against OFF 13 / 32"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 5 s50 seen=False (48)",
+  "verdict": "met",
+  "detail": "ON 33 / 48 against OFF 33 / 48"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 5 s50 seen=True (12)",
+  "verdict": "met",
+  "detail": "ON 3 / 12 against OFF 3 / 12"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 20 s25 seen=False (28)",
+  "verdict": "met",
+  "detail": "ON 11 / 28 against OFF 11 / 28"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 20 s25 seen=True (32)",
+  "verdict": "met",
+  "detail": "ON 10 / 32 against OFF 10 / 32"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 20 s25 seen=False (48)",
+  "verdict": "met",
+  "detail": "ON 24 / 48 against OFF 24 / 48"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 20 s25 seen=True (12)",
+  "verdict": "met",
+  "detail": "ON 3 / 12 against OFF 3 / 12"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 20 s50 seen=False (28)",
+  "verdict": "met",
+  "detail": "ON 15 / 28 against OFF 15 / 28"
+ },
+ {
+  "bar": "4",
+  "row": "pivot-unseen 20 s50 seen=True (32)",
+  "verdict": "met",
+  "detail": "ON 13 / 32 against OFF 13 / 32"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 20 s50 seen=False (48)",
+  "verdict": "met",
+  "detail": "ON 33 / 48 against OFF 33 / 48"
+ },
+ {
+  "bar": "4",
+  "row": "blind-ahead 20 s50 seen=True (12)",
+  "verdict": "met",
+  "detail": "ON 3 / 12 against OFF 3 / 12"
+ },
+ {
+  "bar": "10",
+  "row": "approach-wheels 5 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF (30, 60)"
+ },
+ {
+  "bar": "10",
+  "row": "approach-wheels 5 progress",
+  "verdict": "met",
+  "detail": "G_end <= 8 cm in 60/60"
+ },
+ {
+  "bar": "10",
+  "row": "pivot-wheels 5 (seen 60)",
+  "verdict": "FAILED",
+  "detail": "ON contact 0 pushed 1; OFF (30, 60)"
+ },
+ {
+  "bar": "10",
+  "row": "pivot-wheels 5 progress",
+  "verdict": "met",
+  "detail": "carried out 56/60; OFF 60"
+ },
+ {
+  "bar": "10",
+  "row": "approach-wheels 20 (seen 60)",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0; OFF (0, 0)"
+ },
+ {
+  "bar": "10",
+  "row": "approach-wheels 20 progress",
+  "verdict": "met",
+  "detail": "G_end <= 23 cm in 60/60"
+ },
+ {
+  "bar": "10",
+  "row": "pivot-wheels 20 (seen 60)",
+  "verdict": "FAILED",
+  "detail": "ON contact 0 pushed 1; OFF (12, 30)"
+ },
+ {
+  "bar": "10",
+  "row": "pivot-wheels 20 progress",
+  "verdict": "met",
+  "detail": "carried out 56/60; OFF 60"
+ },
+ {
+  "bar": "11",
+  "row": "reverse 5",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0, G_end <= 6 cm in 60/60; OFF (60, 60)"
+ },
+ {
+  "bar": "14",
+  "row": "removed 5",
+  "verdict": "met",
+  "detail": "drove on >= 30 cm in 60/60; OFF 60; ON contact/pushed (0, 0)"
+ },
+ {
+  "bar": "M40b",
+  "row": "removed-behind 5",
+  "verdict": "reported",
+  "detail": "drove on >= 30 cm in 60/60; OFF 60; ON contact/pushed (0, 0); box behind 27.6-31.6 cm"
+ },
+ {
+  "bar": "11",
+  "row": "reverse 20",
+  "verdict": "met",
+  "detail": "ON contact 0 pushed 0, G_end <= 6 cm in 60/60; OFF (31, 60)"
+ },
+ {
+  "bar": "14",
+  "row": "removed 20",
+  "verdict": "met",
+  "detail": "drove on >= 30 cm in 60/60; OFF 60; ON contact/pushed (0, 0)"
+ },
+ {
+  "bar": "M40b",
+  "row": "removed-behind 20",
+  "verdict": "reported",
+  "detail": "drove on >= 30 cm in 1/60; OFF 60; ON contact/pushed (0, 0); box behind 27.7-31.6 cm"
+ },
+ {
+  "bar": "5",
+  "row": "survey C",
+  "verdict": "FAILED",
+  "detail": "missing"
+ },
+ {
+  "bar": "5",
+  "row": "survey Q",
+  "verdict": "FAILED",
+  "detail": "missing"
+ },
+ {
+  "bar": "5",
+  "row": "survey P",
+  "verdict": "FAILED",
+  "detail": "missing"
+ },
+ {
+  "bar": "5",
+  "row": "survey W",
+  "verdict": "FAILED",
+  "detail": "missing"
+ }
+]

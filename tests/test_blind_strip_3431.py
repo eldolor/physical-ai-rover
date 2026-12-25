@@ -360,3 +360,35 @@ def test_a_reboot_with_the_wheels_unread_keeps_the_points():
     after = mem.points((-500.0, 170.0))[0]           # the board's new counters
     assert mem.resets == 1 and mem.forgot["lost_pose"] == 0
     assert np.allclose(before, after)
+
+
+# ---------------- 3.431's counted runs (seed 1), pinned by start ----------------
+
+def _start(kind, i, min_cm, arm="ON", enc=1.0, speed=25):
+    from tests import blind_strip_sweep as sweep
+    return sweep.run(arm, float(min_cm), kind, speed, *sweep.starts(kind, 1, i + 1)[i], enc)
+
+
+@pytest.mark.parametrize("kind,min_cm", [("reverse", 5), ("reverse", 20), ("removed", 20),
+                                         ("approach-wheels", 5)])
+def test_counted_samples_hold_and_drive_on(kind, min_cm):
+    # Bars 10, 11 and 14 (met): the first four counted starts, memory on.
+    for i in range(4):
+        r = _start(kind, i, min_cm)
+        assert not r["contact"] and r["pushed"] == 0
+        if kind == "removed":
+            assert r["after_travel"] >= 30.0
+        if kind == "reverse":
+            assert r["G_end"] <= 6.0
+
+
+def test_counted_failures_stay_as_recorded():
+    # Bar 10 FAILED: wheel-loop pivot start 22 pushes in both arms (the
+    # sock beside the pass spans 1 cm of lens range and never binds).
+    on, off = _start("pivot-wheels", 22, 5), _start("pivot-wheels", 22, 5, arm="OFF")
+    assert on["pushed"] > 0 and off["pushed"] == on["pushed"] and on["sock_span_cm"] < 5.0
+    # Bar 1 FAILED: encoders 5% over, pivot start 36 touches with the memory on.
+    assert _start("pivot", 36, 20, enc=1.05)["contact"]
+    # M40 (b): a box about 30 cm behind, the sock gone: the memory holds the robot.
+    r = _start("removed-behind", 0, 20)
+    assert r["after_travel"] < 30.0 and not r["contact"]
