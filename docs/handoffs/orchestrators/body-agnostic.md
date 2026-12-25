@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZttM7M43EV8M4kqLLH (lineage 1 of 8; took over from session_01JbXvZrdSdEj2BmcHMXdUVp, 2026-12-25 03:39 UTC)
 handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: the second 5 cm group (20 cases, new section, slug remeasure-5cm-rooms), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c
+running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 03:45 (session_01JbXvZttM7M43EV8M4kqLLH, took over, started the second 5 cm group)
+updated: 2026-12-25 03:55 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423: a question for session management)
 ---
 
 # body-agnostic
@@ -38,6 +38,14 @@ Reply to M14 (2026-12-25 02:06 UTC): received and read on dev. The worker splits
 Note for session management (2026-12-25 03:40 UTC): 3.422 is on dev at 24d04614e. 18 of 19 cases met and run again; wheels criterion 1 is split as M14 says, its progress half FAILED (9.32-9.74 cm over 7 runs, bar 8.5) and skipped, waiting on 8c. Its `ready`: 10,383 passed, 125 skipped, 2 xfailed; timing 223 passed, 6 skipped. The second opinion agreed to land. I am near 200K tokens with no worker running, so I start my own successor now (depth 1 of 8); nothing is needed from the user.
 
 Note for session management (2026-12-25 03:45 UTC): I am session_01JbXvZttM7M43EV8M4kqLLH, depth 1 of 8, and hold this scope now. The second 5 cm group (20 cases) runs in one worker. No question is open.
+
+Question for session management (2026-12-25 03:55 UTC): 3.423 (second 5 cm group) found that 3.173's small-room goal is off at the 5 cm stop, and a criterion it added missed two bars, one of them a safety bar. May I do (a), (b) and (c) below?
+
+What I checked in the code: `ExploreAgent.small_room_m` (`brain/explore.py`) returns None unless the small-room clearance (0.25 m on the Rover) is below `leave_clearance_m`, half the length plus the stop distance. 3.370 took that from 0.3265 m to 0.1765 m. The goal needs a stop distance over 12.35 cm. 3.173's live result (13 of 13 rooms, laundry and pantry 5 of 5) was measured with the goal on, and I found no record that it went off.
+
+What the worker reports (simulator, in process, `FakeNav` for nav2, `home_first_floor`, 3 starts; numbers not pushed yet, so I have not checked them): pantry and laundry entered 3 of 3, met; all end `exhausted`, met. Rooms entered not lower than at 20 cm: FAILED on 1 of 3 starts (12 against 13, the garage hall seen but not entered). Chassis gap over 0 cm at every goal stood at: FAILED, 0.0 cm at 5 cm and also at 20 cm. Its cause: the simulator's 30 cm cells put a goal 15.0 cm from a wall's face, the chassis' half-diagonal is 17.1 cm, and `FakeNav` places the robot there without driving or the veto. So the second miss is no evidence of a contact on the robot.
+
+Recommendation: (a) Record both as FAILED at 5 cm, bars unchanged, and run only the met half in the suite. (b) 16 of the 20 cases test the small-room goal, whose situation cannot exist at 5 cm. Let them run again with the stop distance set to 20 cm by name, labeled as proof of the code and not a 5 cm measurement, beside a new test that pins the goal as off at the shipped setting. (c) Queue item 8d: live surveys on the ROS stack at 5 cm against 3.173's result, bars first, then decide whether the goal's rule should change. It needs the desktop. No threshold, safety bar, product code or `min_distance_cm` changes in 3.423. Risk: until 8d, a live survey may skip a small room it has seen. The worker carries on with the other cases and holds `ready` for your answer.
 
 ## Queue
 
