@@ -423,6 +423,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
+| [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 <!-- /sections -->
 
@@ -912,4 +913,5 @@ board --category <name>` lists one category's open steps.
 | [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
+| [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
 <!-- /categories -->
