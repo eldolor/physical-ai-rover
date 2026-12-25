@@ -785,8 +785,8 @@ def test_the_coverage_estimate_is_within_two_points_of_truth_at_the_end_of_a_sea
     assert s["outcome"] in (EXHAUSTED, OUT_OF_BUDGET), s["log_tail"]
     m = world.get_map()
     # 3.427: the truth floods from the START pose, as `reachable_cells` says. At
-    # the 5 cm stop FakeNav's last goal in `complex_house` stands a corner of the
-    # chassis in a wall, and nothing is reachable from there.
+    # the 5 cm stop FakeNav's last goal in `complex_house` stood a corner of the
+    # chassis in a wall (before 3.428), and nothing was reachable from there.
     truth = _truth_coverage(m, build_world(house))
     assert abs(map_coverage(m)["coverage"] - truth) <= 0.02
     assert truth >= AT_20CM[house] - 0.02

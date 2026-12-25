@@ -3,7 +3,6 @@
 """3.424's harness, with no stack: the refusals, the start-up checks, the step
 recorder and the scorer (`evaluations/live-surveys-5cm-3424/`)."""
 import datetime
-import logging
 import math
 import sys
 import time
@@ -12,7 +11,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from brain import explore
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from tests.footprint_sweep import CELL_CM, HALF_LENGTH
@@ -100,20 +98,19 @@ def test_the_running_servers_pass_only_as_the_section_says():
         assert survey.server_fault(*bad)
 
 
-def _brain_says(caplog, stop_cm):
-    """What `ExploreAgent.small_room_m` logs, as the brain's own log line."""
-    agent = SimpleNamespace(body=SimpleNamespace(footprint=SimpleNamespace(length_m=0.253, width_m=0.231)),
-                            safety=SimpleNamespace(min_distance_cm=stop_cm), _small_off_logged=False)
-    caplog.clear()
-    with caplog.at_level(logging.WARNING, logger=explore.logger.name):
-        explore.ExploreAgent.small_room_m.fget(agent)
-    return [f"1.0 WARNING explore mission=m {r.getMessage()}" for r in caplog.records]
+def _brain_said(stop_cm):
+    """The line `ExploreAgent.small_room_m` logged when these surveys ran, or none.
+    3.428 took it out of the brain, so it is written out here."""
+    from tests.rover_geometry import leave_clearance_m
+    goal = leave_clearance_m(stop_cm, 0.253)
+    return ("" if 0.25 < goal else "1.0 WARNING explore mission=m small rooms: off for this body "
+            f"(clearance 0.25 m is not below the goal clearance {goal:g} m)")
 
 
 @pytest.mark.parametrize("stop_cm, ok", [(5.0, True), (6.0, False), (20.0, False)])
-def test_the_brains_own_line_proves_its_stop_distance(caplog, tmp_path, stop_cm, ok):
+def test_the_brains_line_proved_its_stop_distance(tmp_path, stop_cm, ok):
     log = tmp_path / "b.log"
-    log.write_text("\n".join(_brain_says(caplog, stop_cm)))
+    log.write_text(_brain_said(stop_cm))
     assert (survey.small_room_fault(*truth.small_rooms(log)) is None) is ok
 
 

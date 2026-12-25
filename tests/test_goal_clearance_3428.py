@@ -3,9 +3,12 @@
 """3.428: where an explore goal may stand is a rule of its own, apart from the
 stop distance (docs/plans/ros-alignment/3.428-goal-clearance-own.md, bar 7)."""
 
+import importlib.util
 import inspect
 import json
 import math
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -252,3 +255,34 @@ def test_bar_5_contacts_and_house_119_as_recorded():
     house = json.loads((EVAL / "house-119.json").read_text())["stop_5_line_20"]
     at = {r["stop_cm"]: r for s in (5.0, 20.0) for r in _goals(s, False) if (r["case"], r["key"]) == ("procthor", 119)}
     assert _contacts([house]) == _contacts([at[20.0]]) != _contacts([at[5.0]])
+
+
+def _script():
+    spec = importlib.util.spec_from_file_location("goals_3428", EVAL / "goals.py")
+    m = importlib.util.module_from_spec(spec)
+    path = list(sys.path)
+    try:
+        spec.loader.exec_module(m)
+    finally:
+        sys.path[:] = path
+    return m
+
+
+def test_only_house_119_is_worse_than_its_own_20cm_row():
+    """The waiver's condition 2 (session management, M45): mission by mission, not by totals."""
+    rows = [json.loads(x) for x in (EVAL / "goals.jsonl").read_text().splitlines()]
+    assert _script().pairs(rows) == {("procthor", "119"): (
+        {("hop", "approach", "occupied"): 1}, {"approach": 1}, {"approach": 1})}
+
+
+@pytest.mark.parametrize("stop_cm", [5.0, 20.0])
+def test_house_119_still_gives_its_recorded_row(tmp_path, stop_cm):
+    """The code against the record, live. In a process of its own: the script patches what it watches."""
+    out = tmp_path / "rows.jsonl"
+    subprocess.run([sys.executable, str(EVAL / "goals.py"), str(out), "procthor", f"{stop_cm:g}",
+                    "--only=119", "--jobs=1"], check=True, timeout=300, cwd=EVAL.parents[1])
+    [row] = [json.loads(x) for x in out.read_text().splitlines()]
+    [rec] = [r for r in _goals(stop_cm, False) if (r["case"], r["key"]) == ("procthor", 119)]
+    # The committed rows keep these four fields of a contact.
+    row["contacts"] = [{k: c[k] for k in ("kind", "goal", "touched", "deep_cm")} for c in row["contacts"]]
+    assert {**row, "wall_s": 0} == {**rec, "wall_s": 0}

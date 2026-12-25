@@ -517,17 +517,31 @@ def test_two_seeded_held_missions_repeat_at_the_recorded_20cm(seed, monkeypatch)
     assert {k: row[k] for k in HELD_KEYS} == {k: rec[k] for k in HELD_KEYS}
 
 
-# 3.427: the same starts at the shipped 5 cm stop distance.
+# The same starts at the shipped 5 cm stop distance (3.428's rows, bars-5cm.jsonl).
 HELD_AT_5CM = {
-    0: {"episodes": [[46.2, 1.55, [9, 3], False], [148.06, 2.2, [18, 10], False]],
-        "episode_s": 3.75, "hold_s": 3.2, "returns": 0, "held_events": 2,
-        "latencies": [1.55, 2.2], "free_m2": 23.85, "goals_reached": 4, "ticks": 248},
-    10: {"episodes": [[6.9, 0.05, [13, 4], False], [9.3, 1.8, [13, 6], False],
-                      [13.13, 1.7, [13, 6], True], [135.1, 0.5, [13, 6], True],
-                      [136.35, 1.75, [13, 6], True], [142.01, 0.1, [13, 6], True],
-                      [143.16, 1.85, [13, 6], True]],
-         "episode_s": 7.75, "hold_s": 6.7, "returns": 5, "held_events": 5,
-         "latencies": [1.7, 1.7, 1.75, 1.85], "free_m2": 23.85, "goals_reached": 2, "ticks": 245}}
+     0: {"episodes": [[132.5, 2.85, [21, 2], False], [161.87, 1.35, [9, 3], False],
+                      [227.59, 0.05, [18, 10], False], [232.91, 1.85, [18, 10], False]],
+         "episode_s": 6.1,
+         "hold_s": 5.05,
+         "returns": 1,
+         "held_events": 3,
+         "latencies": [2.85, 1.35, 1.85],
+         "free_m2": 23.85,
+         "goals_reached": 8,
+         "ticks": 256},
+     10: {"episodes": [[6.9, 0.05, [13, 4], False], [9.3, 1.8, [13, 6], False],
+                       [13.13, 1.7, [13, 6], True], [30.85, 0.05, [20, 5], False],
+                       [31.85, 2.05, [20, 5], False], [120.17, 0.15, [13, 6], True],
+                       [121.12, 1.7, [13, 6], True], [126.43, 0.4, [13, 6], True],
+                       [127.88, 1.85, [13, 6], True]],
+          "episode_s": 9.75,
+          "hold_s": 8.2,
+          "returns": 6,
+          "held_events": 6,
+          "latencies": [1.7, 1.7, 2.05, 1.7, 1.85],
+          "free_m2": 23.85,
+          "goals_reached": 5,
+          "ticks": 243}}
 
 
 @pytest.mark.parametrize("seed", [0, 10])

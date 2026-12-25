@@ -24,11 +24,12 @@ from scipy import ndimage
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
-from brain.explore import ExploreAgent, leave_clearance_m, small_room_clearance_m  # noqa: E402
+from brain.explore import ExploreAgent, small_room_clearance_m  # noqa: E402
 from brain.room_labels import segment  # noqa: E402
 from brain.frontier import find_frontiers, pass_clearance_m, reach  # noqa: E402
 from control.stream_recorder import unpack_map  # noqa: E402
 from robot.body import load_body  # noqa: E402
+from tests.rover_geometry import leave_clearance_m  # noqa: E402  (3.45's rule, moved by 3.428)
 from world.interface import CELL_FREE, CELL_OCCUPIED  # noqa: E402
 
 RAW = Path.home() / "picar-traces-3424"

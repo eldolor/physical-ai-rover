@@ -175,18 +175,12 @@ def test_the_code_still_makes_the_recorded_rows(monkeypatch):
         assert row == rec
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "3.427 case 6 FAILED at 5 cm: 43 objects seen, bar 44; key-off recall 0.977, bar 1.0; the "
-    "survey stands at other goals; waits on 3.424"))
 def test_mission_0_at_the_shipped_stop_distance_sees_what_the_record_did(monkeypatch):
     from tests.stop_distance import SHIPPED_CM
     far = lambda r: sum(c["off_m"] > inv.MERGE_M for c in r["carried"])
     (off, off_rec), (on, on_rec) = rows = _first_rows(monkeypatch, SHIPPED_CM)
-    # The bars it met, and anything under the measured loss, raise an error: the
-    # xfail is the two it missed, by what 3.427 measured.
-    if any(r["outcome"] != "exhausted" or far(r) > far(rec) for r, rec in rows) \
-            or on["recall"] < on_rec["recall"] or min(off["seen"], on["seen"]) < 43 or off["recall"] < 0.976:
-        raise RuntimeError(f"not the recorded miss: {[(r['outcome'], far(r), r['seen'], r['recall']) for r, _ in rows]}")
+    assert all(r["outcome"] == "exhausted" and far(r) <= far(rec) for r, rec in rows)
+    assert on["recall"] >= on_rec["recall"]
     assert min(off["seen"], on["seen"]) >= off_rec["seen"] and off["recall"] >= off_rec["recall"]
 
 

@@ -6,7 +6,7 @@ goal choice (`brain/explore_goal_net.json`, amendment 2) on the 200 test
 houses (usable 0-99 and 200-299), pinned at what the one test run measured
 (2026-10-12): 196 found (bar >= 196), median 8 goals per found mission
 (the rule: 11; bar <= 8.8), every mission clean. That was at a 20 cm stop
-distance; 3.427 has the 5 cm numbers. On SLOW_FILES: 200 missions a sweep.
+distance; 3.427 missed the bars at 5 cm and 3.428's goal clearance met them. On SLOW_FILES: 200 missions a sweep.
 """
 import importlib.util
 import os
@@ -37,10 +37,7 @@ def _goals(rows):
     return [r["goals"] for r in rows if r["outcome"] == "found"]
 
 
-# 3.427 split both tests at the 5 cm stop distance: the halves it met run, the
-# bars it missed are skipped in place, unchanged. The fixtures run each sweep once.
-# FLOOR is what it found at 5 cm: a regression floor from the measurement, not a bar.
-FLOOR = {"net": 194, "R": 96, "U": 97}
+# The fixtures run each sweep once, for the clean end and the bars (3.427's split).
 
 @pytest.fixture(scope="module")
 def network_rows():
@@ -51,12 +48,8 @@ def network_rows():
 def test_the_network_ends_cleanly_on_its_test_set(network_rows):
     assert len(network_rows) == 200
     assert not _bad(network_rows), _bad(network_rows)
-    assert len(_goals(network_rows)) >= FLOOR["net"]
-    assert statistics.median(_goals(network_rows)) <= 9            # measured; the bar is 8
 
 
-@pytest.mark.skip(reason="3.427 case 2 FAILED at 5 cm: 194 found, bar 196; median 9 goals, bar 8; "
-                         "goals stand too near walls to turn; waits on 3.424")
 def test_the_network_holds_its_test_set_numbers(network_rows):
     assert len(_goals(network_rows)) >= 196
     assert statistics.median(_goals(network_rows)) <= 8
@@ -86,12 +79,9 @@ def test_rooms_as_wired_ends_cleanly_in_no_more_goals(rooms_rows, mode):
     rows = rooms_rows[mode]
     assert len(rows) == 100
     assert not _bad(rows), _bad(rows)
-    assert len(_goals(rows)) >= FLOOR[mode]
     assert statistics.median(_goals(rows)) <= ROOMS_GOALS[mode]
 
 
-@pytest.mark.skip(reason="3.427 case 3 FAILED at 5 cm: 96 found in R and 97 in U, bar 100; "
-                         "goals stand too near walls to turn; waits on 3.424")
 @pytest.mark.parametrize("mode", ROOMS_GOALS)
 def test_rooms_as_wired_holds_its_selection_numbers(rooms_rows, mode):
     assert len(_goals(rooms_rows[mode])) >= 100

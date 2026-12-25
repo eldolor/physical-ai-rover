@@ -37,3 +37,16 @@ def test_both_halves_get_the_named_distance_and_it_is_put_back(cm):
         set_stop(m.setattr, cm, nav_cm=7.0)
         assert _built() == (cm, 7.0)
     assert _built() == before
+
+
+@pytest.mark.parametrize("leave_cm, cells", [(5.0, (4, 1)), (20.0, (7, 2))])
+def test_the_goal_rule_before_3428_can_be_put_back(leave_cm, cells):
+    """On SLAM's 5 cm cells and the simulator's 30 cm ones."""
+    from brain import explore
+    from robot.body import load_body
+    body = load_body()
+    shipped = [explore.goal_cells(body, r) for r in (0.05, 0.30)]
+    with pytest.MonkeyPatch.context() as m:
+        set_stop(m.setattr, SHIPPED_CM, leave_cm=leave_cm)
+        assert tuple(explore.goal_cells(body, r) for r in (0.05, 0.30)) == cells
+    assert [explore.goal_cells(body, r) for r in (0.05, 0.30)] == shipped == [7, 2]

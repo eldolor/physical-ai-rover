@@ -67,10 +67,10 @@ def test_the_end_thread_is_the_one_named_here():
     assert f'name="{_harness().END_THREAD}"' in inspect.getsource(mr.MissionRunner._end)
 
 
-# 3.307.N's measured row (20 cm), and 3.427's at the shipped 5 cm: the goal sent
-# on the last tick is not driven.
+# 3.307.N's measured row (20 cm): the goal sent on the last tick is not driven.
+# At the shipped 5 cm it is the same row since 3.428.
 HOUSE_36_R = {20.0: {"outcome": "found", "ticks": 60, "goals": 15, "metres": 37.81},
-              5.0: {"outcome": "found", "ticks": 50, "goals": 13, "metres": 37.8}}
+              5.0: {"outcome": "found", "ticks": 60, "goals": 15, "metres": 37.81}}
 
 
 @pytest.mark.parametrize("stop_cm", HOUSE_36_R)

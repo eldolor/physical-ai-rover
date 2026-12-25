@@ -20,15 +20,10 @@ def first_100():
 
 
 def test_explore_ends_cleanly_in_new_houses(first_100):
-    """At 5 cm: the clean end, and a regression floor from 3.427's measurement
-    (94), which is not the bar. The bar, 99, is the skipped test below."""
     bad = [r for r in first_100 if r["outcome"] in ("exception", "running") or r.get("capped")]
     assert not bad, bad                                            # 5a: 100%
-    assert sum(r["outcome"] == FOUND for r in first_100) >= 94
 
 
-@pytest.mark.skip(reason="3.427 case 13 FAILED at 5 cm: 94 found, bar 99; goals nearer the walls, "
-                         "where the turn to the target is refused; waits on 3.424")
 def test_explore_finds_in_new_houses(first_100):
     # 5b's bar was 90 and FAILED at 84 (2026-10-10; the 16 misses are
     # classified in 3.66's entry). 3.69 fixed 15 of them: 99, the miss left

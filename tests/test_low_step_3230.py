@@ -268,26 +268,13 @@ def test_b4_two_seeded_missions_repeat_at_the_recorded_20cm(house, seed, monkeyp
     assert {k: row[k] for k in B4_KEYS} == {k: rec[k] for k in B4_KEYS}
 
 
-# 3.427: the same start at the shipped 5 cm stop distance.
-B4_SEED_4_AT_5CM = {"episodes": [[6.65, 2.4, [18, 11]], [93.33, 14.5, [7, 10]]], "episode_s": 16.9,
-                    "hold_s": 13.6, "returns": 0, "felt_events": 0, "free_m2": 23.85,
-                    "goals_reached": 2, "ticks": 252}
-
-
-@pytest.mark.parametrize("house,seed", [
-    pytest.param("scaled_house", 11, marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError,
-        reason="3.427 case 9 FAILED at 5 cm: known floor 18.9 m^2, bar 23.85; the small-room "
-               "goal is off, and it ends behind a board that never yields; waits on 3.424")),
-    ("scaled_house", 4)])
+@pytest.mark.parametrize("house,seed", [("scaled_house", 11), ("scaled_house", 4)])
 def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
     """At the shipped stop distance; the bars are 3.427's cases 9 and 10."""
     row = _b4_again(seed, SHIPPED_CM, monkeypatch)
-    # Every bar but the floor's raises an error, and so does less floor than 3.427
-    # measured: seed 11's xfail is the recorded loss alone.
-    if (row["outcome"] != "exhausted" or row["felt_events"] or row["blocked_other_s"]
-            or not row["episodes"] or row["free_m2"] < 18.9):
-        raise RuntimeError(f"not the recorded miss: {row}")
+    assert row["outcome"] == "exhausted" and row["episodes"]
+    assert not row["felt_events"] and not row["blocked_other_s"]
     assert row["free_m2"] >= 23.85
     if seed == 4:
-        assert {k: row[k] for k in B4_KEYS} == B4_SEED_4_AT_5CM
+        rec = _b4_row(house, seed)       # 3.428: the goals of the 20 cm record, so its row
+        assert {k: row[k] for k in B4_KEYS} == {k: rec[k] for k in B4_KEYS}

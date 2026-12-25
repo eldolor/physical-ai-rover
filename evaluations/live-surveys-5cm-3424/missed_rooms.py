@@ -30,9 +30,9 @@ sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import brain.frontier as F  # noqa: E402
 import lost_time as L  # noqa: E402
 import predict_20cm as Q  # noqa: E402
-from brain.explore import leave_clearance_m  # noqa: E402
 from brain.frontier import RETRY_RADIUS_M, find_frontiers, pass_clearance_m, reach  # noqa: E402
 from sim.maps import build_world  # noqa: E402
+from tests.rover_geometry import leave_clearance_m  # noqa: E402  (3.45's rule, moved by 3.428)
 
 HOUSE, CELL_M, ROOM = "home_first_floor_stairs", 0.3, "half bath"
 STATES = {"stop5": "brain-state", "stop20": "brain-state-control"}

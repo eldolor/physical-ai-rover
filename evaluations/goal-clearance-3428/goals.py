@@ -5,6 +5,7 @@ surveys, judged on ground truth.
 
     python evaluations/goal-clearance-3428/goals.py OUT.jsonl CASE[,CASE...] STOP [--only=KEY,...] [--jobs=3] [--line=20]
     python evaluations/goal-clearance-3428/goals.py --verdict OUT.jsonl
+    python evaluations/goal-clearance-3428/goals.py --pairs OUT.jsonl     # 5 against 20 cm, mission by mission
 
 The cases are 3.427's `measure.py`'s plus `survey`: `home_first_floor`, starts 0
 to 2, as `evaluations/remeasure-5cm-3423/survey_rooms.py` runs them. The contacts
@@ -151,7 +152,30 @@ def verdict(path):
                       "contacts", dict(Counter((c["goal"], *c.get("touched", {})) for c in r["contacts"])))
 
 
+def pairs(rows):
+    """Amendment M45's condition 2: the missions that have, at 5 cm, a contact or
+    a goal that cannot be left which their own 20 cm row lacks. Per mission:
+    (contacts more, goals more that cannot be left with no turn, with a turn)."""
+    def bad(r):
+        c = Counter((c["kind"], c["goal"], "occupied" if "occupied" in c["touched"] else "unknown")
+                    for c in r["contacts"])
+        return c, Counter(k for k, a, _ in r["leave"] if not a), Counter(k for k, _, b in r["leave"] if not b)
+    arms = {s: {(r["case"], json.dumps(r["key"])): r for r in rows if r["stop_cm"] == s} for s in (5.0, 20.0)}
+    if arms[5.0].keys() != arms[20.0].keys() or len(rows) != 2 * len(arms[5.0]):
+        raise ValueError("the two arms are not the same missions, once each")
+    out = {}
+    for k, now in arms[5.0].items():
+        more = tuple(dict(a - b) for a, b in zip(bad(now), bad(arms[20.0][k])))
+        if any(more):
+            out[k] = more
+    return out
+
+
 def main(argv):
+    if argv[0] == "--pairs":
+        rows = [json.loads(x) for x in Path(argv[1]).read_text().splitlines()]
+        print(len(rows) // 2, "missions in each arm; worse at 5 cm:", pairs(rows))
+        return None
     if argv[0] == "--verdict":
         return verdict(argv[1])
     opts = dict(a[2:].split("=") for a in argv if a.startswith("--"))

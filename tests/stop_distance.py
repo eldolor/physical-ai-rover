@@ -10,6 +10,7 @@ controller hard-coded at 20 cm, which stands for the robot server's. Their
 records were made with both at 20 cm.
 """
 import inspect
+import math
 
 SHIPPED_CM = 5.0        # config/robot.yaml's, both keys (pinned in tests/test_stop_distance.py)
 RECORDED_CM = 20.0      # what the sweeps' records were made at, before 3.370
@@ -19,7 +20,8 @@ def set_stop(setattr_, brain_cm, nav_cm=None, leave_cm=None):
     """Set the brain's stop distance and the nav stand-in's (the same unless
     given) through `setattr_(object, name, value)`: `monkeypatch.setattr` in a
     test, the built-in in a process of its own. `leave_cm`: the stop distance
-    explore's goal clearance alone is computed from (3.427's diagnosis)."""
+    the goal clearance alone is computed from, by the rule before 3.428, half the
+    length plus the stop (3.427's diagnosis; 5 gives its 5 cm arm on today's code)."""
     from control.mission_runner import MissionRunner
     from robot.safety import SafetyController
     from tests import felt_sweep
@@ -34,6 +36,6 @@ def set_stop(setattr_, brain_cm, nav_cm=None, leave_cm=None):
              lambda robot, _cm, **kw: SafetyController(robot, float(nav_cm), **kw))
     if leave_cm is not None:
         from brain import explore
-        real = explore.leave_clearance_m
-        setattr_(explore, "leave_clearance_m",
-                 lambda _cm, length_m: real(float(leave_cm), length_m))
+        from tests.rover_geometry import leave_clearance_m
+        setattr_(explore, "goal_cells", lambda body, res: math.ceil(
+            leave_clearance_m(float(leave_cm), body.footprint.length_m) / res))

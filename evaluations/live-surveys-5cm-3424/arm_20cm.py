@@ -42,7 +42,6 @@ def config_text(shipped):
 
 def config_fault(path):
     """What the servers' own loaders make of the control's config, or None."""
-    from brain.explore import leave_clearance_m
     from config.schema import load
     from control.brain_config import load_brain_config
     robot, brain = load(str(path)).safety.min_distance_cm, load_brain_config(str(path))["min_distance_cm"]
@@ -53,6 +52,7 @@ def config_fault(path):
     if ours != shipped:
         return "the control's config differs from the shipped one in more than the stop"
     from robot.body import load_body
+    from tests.rover_geometry import leave_clearance_m     # 3.45's rule, moved by 3.428
     got = leave_clearance_m(brain, load_body().footprint.length_m)
     if abs(got - GOAL_CLEARANCE_M) > 1e-6:
         return f"the goal clearance at that stop is {got} m, not {GOAL_CLEARANCE_M}"
