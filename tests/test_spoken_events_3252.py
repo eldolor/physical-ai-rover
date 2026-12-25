@@ -580,7 +580,8 @@ def test_j3_a_drills_short_tick_deadline_gets_no_wait():
     runner.tick_timeout_s = 3.0
     runner.start()
     _moved(runner, robot)
-    assert robot.first_wheel - sp.calls[0][0] < 0.1
+    # review: under a 3 s deadline not even the say's own request is made
+    assert sp.calls == [] and runner.speech["start"]["reason"] == "tick_deadline"
 
 
 def test_j3_a_speaker_that_raises_ends_nothing():

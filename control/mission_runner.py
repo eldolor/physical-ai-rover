@@ -4549,6 +4549,13 @@ class MissionRunner:
                 return
             self._start_said = True
             began = time.monotonic()
+            deadline = getattr(self, "tick_timeout_s", None)
+            if deadline and float(deadline) / 2.0 < SAY_CALL_MARGIN_S:
+                # A deadline this short (a drill's 3 s) cannot spare even the
+                # say's own 2 s request: not asked (review).
+                self.speech["start"] = {"event": SAY_START, "before": move, "ok": False,
+                                        "reason": "tick_deadline", "waited_s": 0.0}
+                return
             try:
                 reply = self.robot.say(SAY_START) or {}
             except Exception as e:  # noqa: BLE001 -- speech never ends a mission
