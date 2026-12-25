@@ -686,7 +686,7 @@ def test_a_late_start_answer_starts_no_search_on_the_next_autopilot(home, server
     page.click("#tab-btn-home")
     new.wait()
     old.release()
-    expect(page.locator(".toast").last).to_contain_text("autopilot you just left started the search")
+    expect(page.locator(".toast").last).to_contain_text("started on the autopilot this page was connected to before")
     assert jargon_hits(page.locator(".toast").last.inner_text()) == []
     new.drop()
     _never_lost(page)
@@ -751,6 +751,28 @@ def test_a_late_frame_ends_no_search_of_the_next_autopilot(home, servers):
     frame.release()
     page.wait_for_timeout(500)
     assert page.locator(".toast").all_inner_texts() == []
+
+
+def test_a_late_frame_ends_no_newer_search(home, servers):
+    """L's review: the same, with the next search on the same autopilot."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    start_search(page, "teapot")
+    card_says(page, "teapot", timeout=5000)
+    page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    frame.release()
+    del asked[:]
+    page.wait_for_timeout(2500)
+    assert page.locator(".toast").all_inner_texts() == []
+    assert len(asked) >= 2, "the page stopped watching the newer search"
+    expect(page.locator(START)).to_have_text("Stop")
 
 
 def test_an_ending_is_told_though_contact_is_lost_before_the_frame(home, servers):
