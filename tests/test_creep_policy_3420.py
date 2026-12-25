@@ -34,7 +34,7 @@ def _keys(node):
 
 def test_no_body_file_carries_a_creep_number():
     """A creep key in a body file would read as if it were honored there."""
-    files = sorted(BODIES_DIR.glob("*/body.yaml")) + sorted(FIXTURES.glob("*/body.yaml"))
+    files = sorted(BODIES_DIR.rglob("body.yaml")) + sorted(FIXTURES.rglob("body.yaml"))
     assert files
     for path in files:
         keys = list(_keys(yaml.safe_load(path.read_text())))
@@ -61,6 +61,9 @@ def test_a_body_of_another_size_gets_the_same_creep_bar():
     near = safety._corridor_room(40.0, 0.0, rover.geometry)
     far = safety._corridor_room(40.0, 0.0, other.geometry)
     assert near is not None and far is not None and far < near
+    # A guard more than a probe today: required_clearance_cm() reads no
+    # geometry, so these hold by construction. They fail if a body term is
+    # ever added to the bar itself.
     for v in (0.0, 0.01, -0.02, motion.CREEP_M_S, -motion.CREEP_M_S):
         assert rover.required_clearance_cm(v, True) == motion.CREEP_MARGIN_CM
         assert other.required_clearance_cm(v, True) == motion.CREEP_MARGIN_CM

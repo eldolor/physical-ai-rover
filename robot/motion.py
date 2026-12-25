@@ -39,8 +39,9 @@ _NOMINAL_LIDAR_OFFSET_M = _nominal_body().lidar.x_m
 # margin took its 3 cm from the corridor's side margin (3.18),
 # `CORRIDOR_SIDE_MARGIN_CM`, which 3.278 kept in the safety layer as "a margin,
 # not geometry"; it sits with that one, PIVOT_MARGIN_CM, DROP_MARGIN_CM, the
-# reaction time and DECEL_M_S2. CREEP_M_S is where stop_distance_cm()'s
-# speed term (0.84 cm here) stays under that margin. What could set them per body (a range sensor's accuracy, braking) is
+# reaction time and DECEL_M_S2. stop_distance_cm()'s speed term stays under
+# that margin up to about 0.089 m/s; CREEP_M_S sits well under it (0.84 cm at
+# 0.03). What could set them per body (a range sensor's accuracy, braking) is
 # not in the description; if a second body differs there, the whole family
 # moves together. tests/test_creep_policy_3420.py pins it.
 CREEP_M_S = 0.03
