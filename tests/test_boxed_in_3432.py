@@ -20,6 +20,7 @@ from control import mission_policies
 from control.brain_config import load_brain_config
 from control.mission_runner import (BLOCKED, BOXED_IN_GAIN_M, BOXED_IN_REFUSED, OUT_OF_BUDGET,
                                     MissionRunner)
+from robot.safety import SafetyViolation
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
@@ -162,7 +163,9 @@ def _ends_later_by(s, runner, robot, grid):
 
 
 def test_a_pause_is_not_counted(every_policy):
-    """A person's hold: `_hold()` and `_held_tick()`, the D-pad's own path."""
+    """A person's hold: `_hold()` and `_held_tick()`, the D-pad's own path.
+    They may have cleared the way without driving it, so the 90 s begin again
+    when they let go."""
     from robot.interface import Preempted
     runner, robot, grid = _runner()
     let_go = [None]
@@ -180,8 +183,9 @@ def test_a_pause_is_not_counted(every_policy):
             raise Preempted("twin-dpad is driving -- the brain waits")
         return look()
     runner._gated.look_center = probe
-    _ends_later_by(120.0, runner, robot, grid)
-    assert runner.status()["holds"]["count"] == 1
+    status = _drive(runner, robot)
+    assert status["outcome"] == BLOCKED and status["holds"]["count"] == 1
+    assert let_go[0] + BOXED_S <= grid.sim_time <= let_go[0] + BOXED_S + 5
 
 
 def test_a_held_nav2_goal_is_not_counted(every_policy):
@@ -240,9 +244,34 @@ def test_the_cooldown_after_a_back_off_is_not_counted(every_policy):
     """3.31's own wait of 30 s: five refused FORWARDs, then the boxed-in cycle."""
     runner, robot, grid = _runner()
     _script(runner, robot, lambda n: ("FORWARD", False, "Blocked FORWARD") if n < 5 else boxed(n))
-    robot.reverse = lambda *a, **k: {"action": "reverse"}       # nothing gained by it
+
+    def closed(*a, **k):
+        raise SafetyViolation("Blocked REVERSE")
+    runner.agent.safety.check_and_execute = closed      # nothing gained by the back-off
     _ends_later_by(30.0, runner, robot, grid)
     assert runner.status()["stuck_episodes"] == 1
+
+
+def test_a_dead_command_route_is_not_counted(every_policy):
+    """3.353.F's hold: the refusals were the route's, so it begins again."""
+    from control.mission_runner import ROUTE_DOWN_S
+    runner, robot, grid = _runner()
+    _script(runner, robot, boxed)
+    runner._route_get_health = lambda: {}
+    runner._route_age = lambda: ROUTE_DOWN_S + 1 if 60.0 <= grid.sim_time < 75.0 else None
+    status = _drive(runner, robot)
+    assert status["outcome"] == BLOCKED and status["route_hold"]["holds"] == 1
+    assert 75.0 + BOXED_S <= grid.sim_time <= 75.0 + BOXED_S + 6
+
+
+def test_a_picks_question_and_the_charger_are_not_counted(every_policy):
+    """Both are seconds of `_paused_s()`; the charger's ticks never reach the
+    rule either (`_tick_body`)."""
+    runner, robot, grid = _runner()
+    _script(runner, robot, boxed)
+    real = runner._paused_s
+    runner._paused_s = lambda: real() + min(120.0, max(0.0, grid.sim_time - 20.0))
+    _ends_later_by(120.0, runner, robot, grid)
 
 
 def test_a_person_in_the_way_who_moves_on_is_waited_for():
