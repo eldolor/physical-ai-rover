@@ -13,8 +13,8 @@ stand-in wrote (a "hop").
 
 Bar 8's two shares, over those poses: with NO turn, a default-speed FORWARD or
 REVERSE is allowed at the arrival heading; with a turn, one is allowed there or
-at a heading the robot can turn to in 10 degree steps, either way, the pivot guard
-allowing each. The judge is the real `SafetyController` at the shipped 5 cm stop on a
+at a heading the robot can turn to in 2.5 degree steps, either way, the pivot guard
+allowing each (it looks 2.86 degrees ahead, so no part of a turn goes unvetted). The judge is the real `SafetyController` at the shipped 5 cm stop on a
 robot stood at the true pose, as `slam-345/goal_sweep.py` does it, the same for
 both arms. A heading at which the chassis overlaps something on truth is neither
 stood at nor turned through.
@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "evaluations" / "remeasure-5cm-3427"))
 import contacts                                           # noqa: E402  (sets the path)
 import measure                                            # noqa: E402
 
-JUDGE_CM, SPEED, STEP_DEG = 5.0, 50, 10
+JUDGE_CM, SPEED, STEP_DEG = 5.0, 50, 2.5        # the guard looks 2.86 degrees ahead at 1 rad/s
 
 
 def keys(case):
@@ -69,7 +69,7 @@ def leave(world):
         return True, True
     for way in (+1, -1):
         s, k = s0, 0
-        while k < 360 // STEP_DEG and s is not None and s.pivot_blocked(way * 1.0) is None:
+        while k < 360 / STEP_DEG and s is not None and s.pivot_blocked(-way * 1.0) is None:   # theta grows to the right, omega to the left
             k += 1
             s = at(way * k * STEP_DEG)
             if s is not None and free(s):

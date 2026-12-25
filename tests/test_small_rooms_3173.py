@@ -396,7 +396,7 @@ def test_thermos2_a_tried_goal_whose_cell_is_no_longer_free_still_marks_its_room
     assert _sides(agent, m) == ["east"]
 
 
-# ---------- 3.423 criterion 4: a survey at the shipped 5 cm, the goal off ----------
+# ---------- 3.423 criterion 4: a survey at the shipped 5 cm (3.428: the goal on) ----------
 
 @functools.lru_cache(maxsize=None)
 def _survey_at(start, stop_cm):
@@ -409,31 +409,26 @@ def _survey_at(start, stop_cm):
 
 @pytest.mark.parametrize("start", [0, 1, 2])
 def test_at_the_configured_stop_distance_a_survey_enters_pantry_and_laundry(start):
-    """The met half, in process with `FakeNav` for nav2: the ordinary goals
-    take a survey into both rooms, from 3 of 3 starts, and it ends
-    `exhausted` with no small-room goal sent."""
-    from control.mission_runner import DEFAULT_MIN_DISTANCE_CM
+    """In process with `FakeNav` for nav2: a survey goes into both rooms, from
+    3 of 3 starts, and ends `exhausted`. 3.423's "0 small_room goals sent" is
+    exempted by 3.428's amendment 1: C turns the goal on."""
     assert DEFAULT_MIN_DISTANCE_CM == 5.0
     assert {"pantry", "laundry"} <= set(build_world("home_first_floor").rooms)
     got = _survey_at(start, DEFAULT_MIN_DISTANCE_CM)
     assert not {"pantry", "laundry"} & set(got["not_entered_seen"]), got
-    # A regression floor from the measurement (12, 13, 13), not the bar: the
-    # bar, no fewer than at 20 cm, FAILED and is the skipped test below.
-    assert got["entered"] >= 12, got
-    assert got["outcome"] == "exhausted" and "small_room" not in got["goals"], got
+    assert got["entered"] == len(build_world("home_first_floor").rooms) == 13, got    # measured: 13, 13, 13
+    assert got["outcome"] == "exhausted" and got["goals"]["small_room"]["n"] >= 1, got
 
 
-@pytest.mark.skip(reason="3.423: FAILED at 5 cm (start 0 enters 12 rooms, 13 at 20 cm); "
-                         "item 8d, live surveys at 5 cm")
 @pytest.mark.parametrize("start", [0, 1, 2])
 def test_at_the_configured_stop_distance_a_survey_enters_no_fewer_rooms(start):
-    """FAILED at 5 cm: start 0 never stands in the garage hall, whose floor
-    it has all seen. The bar stands (3.423, criterion 4)."""
+    """3.423 FAILED here at 5 cm (start 0 never stood in the garage hall: 12
+    rooms against 13); met since 3.428 (bar 2)."""
     assert _survey_at(start, 5.0)["entered"] >= _survey_at(start, 20.0)["entered"]
 
 
-@pytest.mark.skip(reason="3.423: FAILED at 5 cm (the chassis gap is 0.0 cm at some goals, bar over 0); "
-                         "item 8d, live surveys at 5 cm")
+@pytest.mark.skip(reason="3.423: FAILED at 5 cm and at 20 (the chassis gap is 0.0 cm at some goals, "
+                         "bar over 0); 3.428 amendment 1 judges what the map showed instead")
 @pytest.mark.parametrize("start", [0, 1, 2])
 def test_at_the_configured_stop_distance_the_chassis_is_clear_at_every_goal(start):
     """FAILED at 5 cm, and at 20 cm: on the simulator's 30 cm map a goal
