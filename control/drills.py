@@ -41,6 +41,9 @@ import time
 from typing import Callable
 
 from control.mission_runner import MissionRunner
+# 3.429: a drill's port is kept from other programs until its server binds
+# it (3.426's method); binding 0 and closing left a gap anyone could take.
+from control.ports import free_port as _free_port
 from robot.motion import SafetyViolation
 
 logger = logging.getLogger("drills")
@@ -247,13 +250,6 @@ def _program(module_app: str, port: int, env: dict, launcher: str = "uvicorn"):
         [sys.executable, *LAUNCHERS[launcher], module_app, "--host", "127.0.0.1",
          "--port", str(port), "--log-level", "warning"],
         env=env, start_new_session=True)
-
-
-def _free_port() -> int:
-    import socket
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def _wait_healthy(http, proc, url: str, timeout_s: float = SIGTERM_START_TIMEOUT_S) -> dict:
