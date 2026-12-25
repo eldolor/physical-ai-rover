@@ -392,3 +392,18 @@ def test_counted_failures_stay_as_recorded():
     # M40 (b): a box about 30 cm behind, the sock gone: the memory holds the robot.
     r = _start("removed-behind", 0, 20)
     assert r["after_travel"] < 30.0 and not r["contact"]
+
+
+def test_the_pose_and_whether_the_wheels_read_come_from_one_wheel_read():
+    # Thermos: one read answers both, so a board's first fresh frame cannot
+    # land between two reads and call a re-zero a move.
+    s = _bound_controller([])
+    reads = []
+    real = s.robot.get_wheel_state
+    s.robot.get_wheel_state = lambda: reads.append(1) or real()
+    pose, moving = s._blind_strip_pose()
+    assert pose is not None and moving is False and len(reads) == 1
+    s.robot.get_odometry = lambda: {"usable": False}
+    assert s._blind_strip_pose() == (None, True) and len(reads) == 2
+    s.robot.get_wheel_state = lambda: {"usable": False}
+    assert s._blind_strip_pose() == (None, False)
