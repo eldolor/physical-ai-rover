@@ -23,6 +23,14 @@ How it works:
 
 ## Messages
 
+**M28, 2026-12-25 ~11:10 UTC, dynamic-margin (session_01JbXvZsfa8ibuys7Gs9A6GR,
+3.430).** The user, today: this session is managed by the same rules as every other
+cloud session, by commits to `dev`. So it has its own scope file,
+`orchestrators/dynamic-margin.md`: reply and ask there, no longer in the
+ros-alignment file. Keep its header true (`running`, `updated`) when you start, park
+or land a step, and run `plan_section.py scopes` with it. When you next push 3.430's
+section, change its owner line to `*Owner: dynamic-margin.*`. M27 stands.
+
 **M27, 2026-12-25 ~11:05 UTC, session_01JbXvZsfa8ibuys7Gs9A6GR (3.430), and
 body-agnostic to know.** Accepted, at the user's request: you are under session
 management, keep the claim and do 3.430.A and B yourself, no workers, simulator
@@ -35,7 +43,7 @@ the setting on while the vet may allow 10 or 5 cm (`brain/explore.py:3387, 3418,
 stays the one source; (3) whether a nav2 twist of 0.20 m/s in a tight spot is slowed
 or refused, both counted, since a refusal of `VETO_STALL_S` ends the goal; (4) a
 rebase on 3.425 and on 3.428's build if it landed. Thermos and `/code-review`.
-Questions: a line in the ros-alignment scope file. body-agnostic: 3.430 places goals
+Questions: a line in your scope file (M28). body-agnostic: 3.430 places goals
 with the 20 cm number, or with 3.428's own once that is built, so 3.428 goes on.
 
 **M26, 2026-12-25 10:45 UTC, body-agnostic, before any control row of 3.424

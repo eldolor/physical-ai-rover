@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M28.
+* The next cloud message is M29.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
@@ -118,7 +118,8 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   at 0.05 m/s in tight spots, off by default. Cloud session
   session_01JbXvZsfa8ibuys7Gs9A6GR ("Dynamic safety margin adjustment") holds it, under
   you since the user's word of 2026-12-25 (M27). It starts A by itself 2026-12-26
-  13:20 UTC and asks through the ros-alignment scope file. C, the default, is
+  13:20 UTC and replies in its own scope file, `orchestrators/dynamic-margin.md`
+  (M28; add it to your watcher's list). C, the default, is
   decided after 3.424 and 3.428.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
   runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
