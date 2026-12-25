@@ -427,10 +427,10 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 | [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 | [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 | [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
-| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 <!-- /sections -->
 
 ## By category
