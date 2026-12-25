@@ -7,7 +7,8 @@
 
 `lines`: per arm and stop, for each line, how many missions the rule ends (`ends`), how many of
 those later gained distance (`wrong`), and the simulator seconds it saves. A still stretch only
-ever grows, so the rule fires in it exactly when both its totals reach the line.
+ever grows, so the rule fires in it once both its totals reach the line, a step or two later at
+most (it counts from the first refusal, this from the last gain).
 """
 import json
 import sys

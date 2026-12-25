@@ -2141,8 +2141,8 @@ class MissionRunner:
         if self._still_s < self.boxed_in_s or self._still_refused < BOXED_IN_REFUSED:
             return None
         return (f"boxed in: nothing gained for {self._still_s:.0f} s (moved "
-                f"{gained * 100:.0f} cm) while the safety layer refused "
-                f"{self._still_refused} moves; the last was {result.action}: {detail}")
+                f"{gained * 100:.0f} cm) while {self._still_refused} moves were refused; "
+                f"the last was {result.action}: {detail}")
 
     def _step_tick(self) -> bool:
         # 3.432: only a judged step puts the mark back.
@@ -2598,6 +2598,7 @@ class MissionRunner:
                 # The refusals that armed the gate were the route's, not the
                 # way ahead's (review): they never count toward `stuck_after`.
                 self._refused_forwards = 0
+                self._still_reset()             # 3.432: nor toward `boxed_in_s`
             self._log_line(f"holding: the motor board's command route has answered nothing "
                            f"for {age:.1f} s -- no step until it does (3.353.F)")
             return True
@@ -2903,6 +2904,8 @@ class MissionRunner:
                 return
             first = self._held is None
             if first:
+                # 3.432: the person may clear the way without driving it 5 cm.
+                self._still_reset()
                 self._reserve_hold = None       # 3.288.E: each hold's Reserve record its own
                 ask = self._ask()
                 # `ask0`: a pick's question open meanwhile counts the same
