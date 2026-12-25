@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZsfa8ibuys7Gs9A6GR (started by the user, 2026-12-25; under session management since that day, M27)
 handoff: none; its plan is `ros-alignment/3.430-dynamic-margin.md`
 slots: 0 (the session does 3.430.A and B itself, no workers; M27)
-running: 3.430.A, this session, started 2026-12-25 16:35 UTC (M34); branch plan/3.430-dynamic-margin on origin
+running: nothing; 3.430.A is measured (FAILED) and waits for an answer to the question below; branch plan/3.430-dynamic-margin on origin
 paused: no
 updated: 2026-12-25 17:14 (session_01JbXvZsfa8ibuys7Gs9A6GR, 3.430.A measured, FAILED)
 ---
