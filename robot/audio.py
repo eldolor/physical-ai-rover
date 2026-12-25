@@ -46,8 +46,11 @@ PLAY_MAX_S = 10.0
 # link named for its ID. A module constant so tests can point it elsewhere.
 ASOUND_DIR = Path("/proc/asound")
 # The card in an ALSA device name: `hw:1,0`, `plughw:Device`, `CARD=Device`.
-_CARD = re.compile(r"CARD=([^,:]+)|^(?:plug)?(?:hw|default|sysdefault|dmix|dsnoop|front"
-                   r"|hdmi|iec958|surround\d+):(?!CARD=)([^,:]+)")
+# A `CARD=` field wins wherever it sits (`plughw:DEV=0,CARD=x`); else the
+# first positional argument, never a `KEY=` field.
+_CARD_FIELD = re.compile(r"(?:^|[:,])CARD=([^,:]+)")
+_CARD = re.compile(r"^(?:plug)?(?:hw|default|sysdefault|dmix|dsnoop|front"
+                   r"|hdmi|iec958|surround\d+):([^,:=]+)(?:,|$)")
 # ALSA's own PCMs on the kernel's cards: with no card named they need some
 # card. Any other name (`pulse`, `bluealsa`, `null`) needs none.
 _KERNEL = re.compile(r"(?:plug)?hw|default|sysdefault|dmix|dsnoop|front|hdmi|iec958"
@@ -63,7 +66,7 @@ def device_absent(device: str) -> Optional[str]:
     name = device
     while name.startswith("plug:"):         # `plug:hw:1`, `plug:dmix`
         name = name[len("plug:"):]
-    m = _CARD.search(name)
+    m = _CARD_FIELD.search(name) or _CARD.search(name)
     if m is None and not _KERNEL.fullmatch(name.split(":", 1)[0]):
         return None
     try:
@@ -74,7 +77,7 @@ def device_absent(device: str) -> Optional[str]:
         return "no sound card"
     if m is None:
         return None
-    card = m.group(1) or m.group(2)
+    card = m.group(1)
     name = f"card{card}" if card.isdigit() else card
     if not (ASOUND_DIR / name).exists():
         return f"no sound card {card}"
