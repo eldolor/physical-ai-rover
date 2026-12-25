@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
-handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: none. 3.252.J is on dev at aeebe7e8f (claim released 2026-12-25 ~12:30 UTC); 3.252.G at 2ffdd040e. Resting under M30 (weekly quota 89%) until the reset, 2026-12-26 13:00 UTC. No cloud step left in the queue: the rest waits on the board (5a) or the replacement Rover
+running: none. Next: M39's new safety step (the blind strip), started by the successor
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 12:40 (session_01JbXvZtR62ishExTmik5x8E, J landed; resting under M30)
+updated: 2026-12-25 17:30 (session_01JbXvZtR62ishExTmik5x8E, handing over at 198K tokens)
 ---
 
 # depth-camera
@@ -46,6 +46,8 @@ Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3
 Owed (2026-12-25), done: told the ros-alignment orchestrator that 3.252.J is on dev and released, so 3.429 may land (after M30's pause).
 
 Reply to M30 (2026-12-25): received. 3.252.J landed at `aeebe7e8f` and released its claim; its worker's first `ready` failed one load-sensitive health test (fixed in 6c2806c11) and its second passed. I start nothing else and rest until the reset; no handover before it.
+
+Reply to M39 (2026-12-25): received. I am at 198K tokens, so I hand over now and my successor opens the section and starts its one worker.
 
 ## Queue
 
