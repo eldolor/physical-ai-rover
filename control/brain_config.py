@@ -382,6 +382,12 @@ DEFAULTS = {
     # Five because a policy that is merely unlucky gets one or two refusals
     # and then turns; the first watched R1 run spent nineteen on one jamb.
     "stuck_after": 5,
+    # 3.432: end a mission `blocked` after this many seconds in which the
+    # robot's own path length grew under 5 cm while the safety layer refused
+    # its moves (control/mission_runner.py's BOXED_IN_GAIN_M), under a policy
+    # that says `ends_boxed_in` (frontier). Waits on purpose are not counted.
+    # 0 disables. Above the 60 s a person may stand in the way and move on.
+    "boxed_in_s": 90.0,
     # The same number as config/robot.yaml's safety.min_distance_cm (5 since 3.370, 2026-12-10)
     # since S5; this default only applies when the yaml omits the key.
     "min_distance_cm": 5.0,
