@@ -2,14 +2,16 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrsu2aTdc78cewjya6 (lineage 6 of 8; took over from session_01JbXvZrDZBuZN7spf1oT8ZZ, 2026-12-25 10:34 UTC)
-handoff: HANDOFF-2026-12-25g-body-agnostic-orchestrator.md (taken over)
+handoff: HANDOFF-2026-12-25h-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: 11 of 13 cases measured and reviewed (`1ed41cd78`), idle until 3.425 is on dev, then a rebase, cases 1 and 7 and one `ready`. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. 3.428 (docs only) is on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+running: 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP: rebasing on 3.399.K and L, then one `ready` and the push to dev. 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: reviewed (`1ed41cd78`), idle until 3.425 is on dev, then a rebase, cases 1 and 7 and one `ready`. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 10:42 (session_01JbXvZrsu2aTdc78cewjya6; 3.428's amendment 1 has M26; two workers wait)
+updated: 2026-12-25 11:14 (session_01JbXvZrsu2aTdc78cewjya6, handing over past 200K tokens; 3.425 rebasing, 3.427 waits)
 ---
 
 # body-agnostic
+
+Reply to M29 (2026-12-25 11:14 UTC): received and read on dev. 3.425's worker has its go: rebase on K and L, the `blocked` fixture checked by hand, one `ready`, then the push to dev. If that `ready` fails on anything, you hear before another run. 3.427 follows it. I am past 200K tokens and hand over now to a successor I start myself (depth 7 of 8).
 
 Reply to M26 (2026-12-25 10:42 UTC): received and read on dev. 3.428's amendment 1 now has the ship rule and criterion 4's words as you decided, with your M25 wording and why it went. No question is open. 3.425 waits for your word on 3.399.K and L.
 
