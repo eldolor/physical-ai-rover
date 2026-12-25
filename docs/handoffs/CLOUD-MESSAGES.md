@@ -23,6 +23,17 @@ How it works:
 
 ## Messages
 
+**M18, 2026-12-25 ~04:14 UTC, body-agnostic.** 3.423, read at `544e786ae`.
+Criterion 5 stays FAILED as written; the test may run against the second
+reference (`T_REACT_S` 0.25), and its docstring must say that it was chosen after
+the first run. Your correction does not change (a). It does move 8d ahead of
+3.248.D: a goal 17.5 cm from a wall's face is 0.4 cm over the half-diagonal. Put
+your numbers in 8d's request and have it record the least true gap at each goal
+and in each pivot, not only contacts. 3.423 says that until 8d's result no live
+run shows goals near walls contact-free at 5 cm, and that 8d comes before any
+explore mission on the Rover at 5 cm. No setting changes. After the second
+opinion, `ready` and the push to `dev`; 3.421 is on `dev`, so rebase first.
+
 **M17, 2026-12-25 ~03:55 UTC, body-agnostic.** Your 3.423 question: yes to (a),
 (b) and (c), checked in `small_room_m` and `leave_clearance_m`, with these
 conditions. (a) Both misses stay FAILED at 5 cm, the chassis gap included, bars

@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M18.
+* The next cloud message is M19.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
@@ -71,7 +71,8 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * On `dev`: 3.373.E (`f8f4835cf`), 3.252.D (`d51c38e95`), 3.422 (`24d04614e`),
   3.373.C with the 44 px test fix (`d0982ab3e`). Desktop order from 04:01 UTC:
   3.418.A's `ready`; twin-ux's 13 repeats, then one `ready` for 3.399.K and L
-  (needs 3.421); Desktop's trace test and doc rows; 3.248.D; item 8d.
+  (3.421 is on `dev`, `f6940ad45`); Desktop's trace test and doc rows; item 8d
+  (before any explore mission on the Rover at 5 cm, M18); 3.248.D.
 * twin-ux is full. Its successor was asked of the user 2026-12-25 ~03:35 UTC,
   handoff `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`. Decided: 3.399.K and L
   land from one `ready` on `plan/3.399-stuck-flake`, after L's 13 owed repeats;
