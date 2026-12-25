@@ -6,7 +6,8 @@ return off) at a 5 cm stop distance.
     python evaluations/remeasure-5cm-3423/g4_5cm.py ROOT OUT.json [ROW ...] [--cm=5] [--react=S]
 
 ROOT is the tree whose code runs: this one, or an unpacked older commit. The
-starts are read from `g4-dev.json`, the same 20 on every tree. `--react` sets
+starts are read from `g4-dev.json`, the same 20 on every tree; OUT is a list
+in ROW order, which `g4_off.py compare` reads. `--react` sets
 `robot.safety.T_REACT_S` on a tree from before 3.216.C (0.15 s then, 0.25 s
 since), the one change since 3.156.E that moves row 12 at 5 cm.
 `g4-ref-5cm.json` is the commit before 3.156.E (`11a025842`) with
@@ -39,8 +40,7 @@ def main(argv):
     real = runner.MissionRunner
     runner.MissionRunner = lambda *a, **kw: real(*a, min_distance_cm=float(opts.get("cm", 5)), **kw)
     dev = json.loads(G4.with_name("g4-dev.json").read_text())
-    got = {int(i): g4.one(dev[int(i)]["house"], dev[int(i)]["start"])
-           for i in (rows or range(len(dev)))}
+    got = [g4.one(dev[int(i)]["house"], dev[int(i)]["start"]) for i in (rows or range(len(dev)))]
     out.write_text(json.dumps(got, indent=1) + "\n")
 
 
