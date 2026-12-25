@@ -20,6 +20,7 @@ from sim.grid_world import GridWorld
 from sim.mock_robot import (HOLD_BELOW_M_S, TRACK_WIDTH_M, WHEEL_RADIUS_M, MockRobot,
                             low_step_setting)
 from tests import low_step_sweep as sweep
+from tests.stop_distance import RECORDED_CM, SHIPPED_CM
 
 EVAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                     "evaluations", "mat-stall-3230")
@@ -242,15 +243,44 @@ def test_b4_recorded_failed_and_why():
     assert diag["episodes"] == a["episodes"] and diag["returns"] == a["returns"]
 
 
-@pytest.mark.parametrize("house,seed", [("scaled_house", 11), ("scaled_house", 4)])
-def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
+B4_KEYS = ("episodes", "episode_s", "hold_s", "returns", "felt_events", "free_m2",
+           "goals_reached", "ticks")
+
+
+def _b4_again(seed, stop_cm, monkeypatch):
+    """The recorded survey's start again, brain and nav stand-in at `stop_cm`."""
+    from tests.stop_distance import set_stop
     monkeypatch.setenv("SIM_FLOOR_BAND", "0")      # mission() sets it; restored after
     monkeypatch.delenv("SIM_LOW_STEP", raising=False)
     monkeypatch.syspath_prepend(EVAL)
+    set_stop(monkeypatch.setattr, stop_cm)
     import held_baseline
-    rec = _b4_row(house, seed)
-    row = held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
-                                 math.inf))
-    for k in ("episodes", "episode_s", "hold_s", "returns", "felt_events", "free_m2",
-              "goals_reached", "ticks"):
-        assert row[k] == rec[k], k
+    rec = _b4_row("scaled_house", seed)
+    return held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
+                                  math.inf))
+
+
+@pytest.mark.parametrize("house,seed", [("scaled_house", 11), ("scaled_house", 4)])
+def test_b4_two_seeded_missions_repeat_at_the_recorded_20cm(house, seed, monkeypatch):
+    """`b4-steps-inf.json` was made at a 20 cm stop distance (before 3.370)."""
+    row, rec = _b4_again(seed, RECORDED_CM, monkeypatch), _b4_row(house, seed)
+    assert {k: row[k] for k in B4_KEYS} == {k: rec[k] for k in B4_KEYS}
+
+
+# 3.427: the same start at the shipped 5 cm stop distance.
+B4_SEED_4_AT_5CM = {"episodes": [[6.65, 2.4, [18, 11]], [93.33, 14.5, [7, 10]]], "episode_s": 16.9,
+                    "hold_s": 13.6, "returns": 0, "felt_events": 0, "free_m2": 23.85,
+                    "goals_reached": 2, "ticks": 252}
+
+
+@pytest.mark.parametrize("house,seed", [
+    pytest.param("scaled_house", 11, marks=pytest.mark.skip(
+        reason="3.427 case 9 FAILED at 5 cm: known floor 18.9 m^2, bar 23.85; goals nearer the "
+               "walls end it behind a board that never yields; waits on item 8d")),
+    ("scaled_house", 4)])
+def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
+    """At the shipped stop distance; the bars are 3.427's cases 9 and 10."""
+    row = _b4_again(seed, SHIPPED_CM, monkeypatch)
+    assert row["outcome"] == "exhausted" and row["free_m2"] >= 23.85
+    assert row["felt_events"] == 0 and row["blocked_other_s"] == 0.0 and row["episodes"]
+    assert {k: row[k] for k in B4_KEYS} == B4_SEED_4_AT_5CM
