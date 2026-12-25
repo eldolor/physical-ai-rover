@@ -98,6 +98,7 @@ desktop, in `~/.local/state/vision-picar/branch-cleanup-2026-12-24/`.
 * (cloud body-agnostic orchestrator, 2026-12-24) Also `plan/3.417-admin-origins-secret` (pre-rebase copy; 3.417 is on `dev` at `a7a503e78`; all its content is in `dev`) and `claim/3.417` (released).
 * (cloud body-agnostic orchestrator, 2026-12-25) Also `plan/3.420-creep-into-body` (pre-rebase copy), `plan/3.420-creep-into-body-2` (the rebased tip) and `claim/3.420` (released; 3.420 is on `dev` at `1018761ad`; all their content is in `dev`).
 * (cloud body-agnostic orchestrator, 2026-12-25) Also `plan/3.422-remeasure-5cm-safety` and `plan/3.422-remeasure-5cm-safety-2` (pre-rebase copies), `plan/3.422-remeasure-5cm-safety-3` (the rebased tip) and `claim/3.422` (released; 3.422 is on `dev` at `24d04614e`).
+* (cloud body-agnostic orchestrator, 2026-12-25) Also `plan/3.428-goal-clearance-own` (pre-rebase copy; 3.428 is on `dev` at `771363c31`; all its content is in `dev`).
 
 **(cloud depth-camera orchestrator, 2026-12-23): please delete (rule 11; the cloud proxy refuses deletes):** `plan/3.252-band-hold` and `claim/3.252.H` (released; 3.252.H is on `dev` at `ad8cb94e3`; all its content is in `dev`).
 * (cloud depth-camera orchestrator session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25) Also `plan/3.252-lights-audio`, `plan/3.252-lights-audio-r2` and `claim/3.252.D` (released; 3.252.D is on `dev` at `d51c38e95`; all their content is in `dev`).
