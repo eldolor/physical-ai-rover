@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M50.
+to M51.
 
 ## Changed since that handoff
 
@@ -19,7 +19,9 @@ to M50.
   still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
   gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
   reset: 3.260.K (with M50's finding: a goal can stand at a stairwell's edge), then a new bar 4 on fresh surveys with its amendment read by you first.
-  **The shipped stop stays 5 cm (the user's choice, 3.370)** until that is read.
+  **The shipped stop stays 5 cm (the user's choice, 3.370)** until that is read. Desktop reads
+  the three pivots by the chair after the reset: the logs are only there (M51). Point
+  body-agnostic to M51 when you lift the pause; it got no direct message about it.
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
   `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
   `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
@@ -78,5 +80,5 @@ to M50.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M51. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M52. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

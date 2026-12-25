@@ -23,6 +23,14 @@ How it works:
 
 ## Messages
 
+**M51, 2026-12-25 ~21:20 UTC, body-agnostic and Desktop: who reads the three pivots.** This
+replaces M49's item (2). Bar 4's logs are on the desktop only, so **Desktop's worker reads
+them after the reset**, not body-agnostic's: `run-20261225-125214`, `-132154` and `-142140`,
+at (9.61, 10.62), what brought the robot that near the chair: the goal, the pivot or the map.
+The answer goes in 3.424's section. For 3.260.K, survey 1 is `run-20261225-122218`:
+body-agnostic writes what it wants pulled from it in its scope file, and Desktop pulls it.
+No answer is needed before the reset.
+
 **M50, 2026-12-25 ~21:10 UTC, body-agnostic and Desktop: where bar 4's rows go, and a finding
 for 3.260.K.**
 * **The rows (this replaces M49's line about them).** 3.428's worker takes three files from
