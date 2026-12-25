@@ -955,11 +955,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # 3.335.B: the demonstration recorder's settings, checked before any
     # backend is built (a bad DEMO_RECORD refuses the start).
     demo_cfg = demo_recorder.settings(config)
+    # 3.252.G: the chirps' settings, checked before any backend is built (a
+    # ROBOT_CHIRPS it cannot read refuses the start; unset is off).
+    chirp_cfg = audio_mod.chirp_settings()
 
     robot = get_robot(cfg)
     # 3.252.D: the speakers, off unless ROBOT_AUDIO names a device. Never
     # stops the server from starting.
     audio = audio_mod.Audio.from_env()
+    # 3.252.G: chirps on but no speakers: said so, and no loop runs.
+    chirper = audio_mod.Chirper(
+        chirp_cfg["enabled"] and audio.enabled, chirp_cfg["gap_s"],
+        reason=(chirp_cfg["reason"] if not chirp_cfg["enabled"] else
+                None if audio.enabled else f"no audio: {audio.off_reason}"))
     # 3.373.B: refusals and the 2 Hz scan into the brain's mission record,
     # the same directory the brain writes (brain.mission_record_dir, or
     # MISSION_RECORD_DIR); MISSION_RECORD=off or the brain block's off: none.
@@ -2077,6 +2085,31 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
+    def chirp_tick() -> None:
+        """3.252.G: one poll of the chirps, in a worker thread (a body's
+        wheel state may be a request to another process). Reads the
+        commanded speeds only; moves nothing and takes no lock the wheel
+        loop or a verb holds. A pick is played through `audio.play()`, so it
+        never starts over another sound."""
+        now = time.monotonic()
+        w = robot.get_wheel_state()
+        moving = bool(w.get("usable")) and bool(
+            (w.get("left") or {}).get("velocity_rad_s")
+            or (w.get("right") or {}).get("velocity_rad_s"))
+        pick = chirper.tick(now, moving)
+        if pick is not None:
+            chirper.played(audio.play(pick))
+
+    async def chirp_loop():
+        """3.252.G: every CHIRP_POLL_S, off the event loop. Runs only with
+        chirps on: off, there is no task at all (G3)."""
+        while True:
+            await asyncio.sleep(audio_mod.CHIRP_POLL_S)
+            try:
+                await asyncio.to_thread(chirp_tick)
+            except Exception:  # noqa: BLE001 -- the loop must outlive one bad poll
+                logger.exception("chirp poll failed")
+
     def lights_off() -> None:
         """3.252.D (DL3): both lamps off as the server stops, AFTER the
         wheels' stop (on the web route a stop goes first anyway), and before
@@ -2314,6 +2347,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         task = asyncio.create_task(watchdog_loop())
         wheels_task = asyncio.create_task(wheel_loop())
         battery_task = asyncio.create_task(battery_loop())
+        chirp_task = asyncio.create_task(chirp_loop()) if chirper.enabled else None
         stairs_stop = threading.Event()
         stairs_thread = threading.Thread(target=stairs_refresh_loop, args=(stairs_stop,),
                                          daemon=True, name="stairs-pose")
@@ -2341,6 +2375,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # body, before the loops go -- the watchdog among them, so silence
             # (the board's heartbeat) was the only stop left. Also when the
             # shutdown came some other way than a signal.
+            if chirp_task is not None:
+                # 3.252.G: first, so no new poll reads a body being closed. A
+                # poll already in its thread may still play; audio.close()
+                # below ends that sound and refuses any after it.
+                chirp_task.cancel()
             settled = uninstall_signal_stop(signals)
             # Synchronous on purpose (review): while it runs no loop can touch
             # the body, so nothing races its close(). 3.324: a nav2 goal's end
@@ -4440,6 +4479,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "lights": (robot.lights_status()
                        if callable(getattr(robot, "lights_status", None)) else None),
             "audio": audio.status(),
+            "chirps": chirper.status(),            # 3.252.G: description, not verdict
             # 3.137: the battery ladder -- its level, the last reading, the
             # countdown under Reserve, the power-off's steps. Description only
             # (control/health.py): a flat pack is the car's, not the release's.
@@ -4525,6 +4565,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     app.state.stairs_guard = stairs_guard      # 3.278 (Y8), for tests
     app.state.speed_limit = speed_limit        # 3.250, for tests
     app.state.audio = audio                    # 3.252.D, for tests
+    app.state.chirper = chirper                # 3.252.G, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}
     return app
