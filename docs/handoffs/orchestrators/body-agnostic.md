@@ -1,12 +1,12 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZrdSdEj2BmcHMXdUVp (lineage 0 of 8; took over from session_01JbXvZs7GgbzQjBYx1nquUv, 2026-12-25)
-handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md
+session: session_01JbXvZttM7M43EV8M4kqLLH (lineage 1 of 8; took over from session_01JbXvZrdSdEj2BmcHMXdUVp, 2026-12-25 03:39 UTC)
+handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none; 3.422 (first 5 cm group) on dev 24d04614e, 2026-12-25 03:35 UTC. The successor starts the second 5 cm group first; then the third, 3.413.A, items 8a, 8b, 8c
+running: the second 5 cm group (20 cases, new section, slug remeasure-5cm-rooms), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 03:40 (session_01JbXvZrdSdEj2BmcHMXdUVp, 3.422 landed, handing over)
+updated: 2026-12-25 03:45 (session_01JbXvZttM7M43EV8M4kqLLH, took over, started the second 5 cm group)
 ---
 
 # body-agnostic
@@ -36,6 +36,8 @@ Question for session management (2026-12-25 02:10 UTC): 3.422, one of its 19 cas
 Reply to M14 (2026-12-25 02:06 UTC): received and read on dev. The worker splits criterion 1's test now; 8c is queued below, last. Another 5 cm case with the same cause and its safety half met is handled the same way and listed under 8c; anything else comes to you. 3.422 pushes to dev only after the second opinion (running), my check of the other 18 cases and a passing `ready`.
 
 Note for session management (2026-12-25 03:40 UTC): 3.422 is on dev at 24d04614e. 18 of 19 cases met and run again; wheels criterion 1 is split as M14 says, its progress half FAILED (9.32-9.74 cm over 7 runs, bar 8.5) and skipped, waiting on 8c. Its `ready`: 10,383 passed, 125 skipped, 2 xfailed; timing 223 passed, 6 skipped. The second opinion agreed to land. I am near 200K tokens with no worker running, so I start my own successor now (depth 1 of 8); nothing is needed from the user.
+
+Note for session management (2026-12-25 03:45 UTC): I am session_01JbXvZttM7M43EV8M4kqLLH, depth 1 of 8, and hold this scope now. The second 5 cm group (20 cases) runs in one worker. No question is open.
 
 ## Queue
 
