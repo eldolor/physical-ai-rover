@@ -770,14 +770,31 @@ def _robot_client(app, before, seen=None):
     open_ = [0]
 
     def counted(request):
-        """A request into the robot server, counted until its answer starts."""
+        """A request into the robot server, counted until its answer's body
+        stream is closed (httpx reads the body, then closes it)."""
+        done = [False]
+
+        def end():
+            with lock:
+                if not done[0]:
+                    done[0] = True
+                    open_[0] -= 1
         with lock:
             open_[0] += 1
         try:
-            return handle(request)
-        finally:
-            with lock:
-                open_[0] -= 1
+            response = handle(request)
+        except BaseException:
+            end()
+            raise
+        close = response.stream.close
+
+        def closed():
+            try:
+                close()
+            finally:
+                end()
+        response.stream.close = closed
+        return response
     rc._transport.handle_request = counted
     rc.__enter__()
     try:
@@ -788,10 +805,19 @@ def _robot_client(app, before, seen=None):
         late, in_flight = _late_brain_threads(before), open_[0]
         if seen is not None:
             seen["open_at_exit"] = in_flight
-        exited = threading.Event()
-        threading.Thread(target=lambda: (rc.__exit__(None, None, None), exited.set()),
-                         daemon=True, name="robot-client-exit").start()
+        exited, raised = threading.Event(), []
+
+        def leave():
+            try:
+                rc.__exit__(None, None, None)
+            except BaseException as e:  # noqa: BLE001 -- raised again on the test's thread
+                raised.append(e)
+            finally:
+                exited.set()
+        threading.Thread(target=leave, daemon=True, name="robot-client-exit").start()
         returned = exited.wait(QUIET_S)
+        if raised:
+            raise raised[0]
     if not quiet:
         pytest.fail(f"still calling the robot server after {QUIET_S} s: threads {late}, "
                     f"{in_flight} request(s) in flight")
