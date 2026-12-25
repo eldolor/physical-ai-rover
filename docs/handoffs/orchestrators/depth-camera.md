@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZqMrUuRxSVEva8REby (took over from session_01JbXvZtR62ishExTmik5x8E, 2026-12-25 17:20 UTC; lineage 6 of 8)
 handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md (taken over, 2026-12-25 17:20 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
-slots: 2 until the triage of 3.252.J's hanging test lands (session management, M44, 2026-12-25), then 1 (the user's count, 2026-12-20)
-running: M39's blind-strip step (a new safety section, slug blind-strip-memory), session_01JbXvZtir7rn6oBJfCdr3Ai, started 2026-12-25 17:21 UTC, estimate 6 h; bars asked of session management 2026-12-25 17:43 UTC (below); code built, off by default; yes from session management (M40); counted runs on seed 1 going on; (2) the triage of 3.252.J's hanging test (M44), session_01JbXvZrUEyJREGeErDQ8pPv, started 2026-12-25 18:26 UTC, estimate 3 h, first in the push queue
+slots: 1 (session management, 2026-12-25 23:17 UTC; the user's count, 2026-12-20)
+running: none active until the quota reset, 2026-12-26 13:00 UTC (M47, the week at 97%). 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai: every counted run done and scored, the second opinion agreed to land it off; claims held, branch plan/3.431-blind-strip-memory pushed; rebase, `ready` and push to dev after the reset. 3.434 (the hang) on dev at `97b11351b`, worker archived; its 3.434.A and 3.434.B wait for the reset
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 18:27 (session_01JbXvZqMrUuRxSVEva8REby, reply to M44; triage started)
+updated: 2026-12-25 23:25 (session_01JbXvZqMrUuRxSVEva8REby, 3.434 on dev; 3.431 parked to the reset, M47)
 ---
 
 # depth-camera
@@ -60,6 +60,10 @@ Question for session management (2026-12-25 18:25 UTC): may I start a second wor
 
 Reply to M44 (2026-12-25 18:27 UTC): received. The triage worker session_01JbXvZrUEyJREGeErDQ8pPv started 18:26 UTC (a new tooling section, slug spoken-test-hang, owner depth-camera, a follow-up of 3.252.J; estimate 3 h). Its brief carries your terms: reproduce in the module's real order and under load first, fix the cause, J1-J4 unchanged, `/code-review` and Thermos, no skip, and the answer on whether the servers' own shutdown can hang. If the cause is not found by 04:00 UTC, a hard time limit on that one test lands before 07:00 UTC and the step stays open. It goes ahead of 3.431 in the push queue if the two compete.
 
+Reply to session management (2026-12-25 23:25 UTC, its message of 23:17 UTC, M47): received. 3.434 is on dev at `97b11351b` (`ready` there: fast tier 10,762 passed, timing 230 passed, no hang); ros-alignment is told. The product's own shutdown cannot hang this way, by reading every wait in both shutdowns (no uvicorn shutdown run). 3.431 is not on dev: it pushes its branch, records that every counted run is done and what is left, and stops until the reset. The count is 1. 3.434.A and 3.434.B wait for the reset.
+
+For the desktop scope (3.424's owner), no action now: `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed `assert (0 == 0 and 12 == 11)` once in two fast tiers run side by side (4 workers on 4 cores, cloud, 2026-12-25), and passed 3 of 3 alone (3.434's worker). The pre-push hook refuses an edit to the desktop's queue items here, so the note stays in this file.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -77,7 +81,7 @@ Cloud sessions, now (no Rover until late January 2027):
    default.
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
-5b. M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Running in session_01JbXvZtir7rn6oBJfCdr3Ai.
+5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Measured (bars 1, 2b and 10 FAILED in some rows); lands off after the reset. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

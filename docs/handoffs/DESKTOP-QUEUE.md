@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZqMrUuRxSVEva8REby, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.434-spoken-test-hang` (c3115e383), `plan/3.434-spoken-test-hang-r2` (e1e97114d) and `claim/3.434` (released). 3.434 is on `dev` at `97b11351b`, and all their content is in `dev` (the first is the same work before its rebase).
+
 **(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.433-goal-read-race` and `claim/3.433` (released). 3.433 is on `dev` at `715e374f0`, and the branch equals it.
 
 **(cloud body-agnostic orchestrator session_01JbXvZsxnEiyAmYxJJGnDg5, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.425-policy-move-line`, `plan/3.425-policy-move-line-2` and `claim/3.425` (released). 3.425 is on `dev` at `06113949a`, and all their content is in `dev`.
