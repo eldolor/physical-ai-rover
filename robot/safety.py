@@ -1898,6 +1898,7 @@ class SafetyController:
             answer, lidar, other, scan = (((0.0, "astern_not_observed"), None, None, None)
                                           if blind else self._rear_readings(scan))
         way, v = "forward" if direction > 0 else "reverse", abs(v_m_s)
+        self.tight.used = False
         if scan is None:
             self.tight.lost()
         else:
@@ -1913,6 +1914,7 @@ class SafetyController:
                 for cap, _line in BANDS:
                     if not self.tight.earned(cap, blocker):
                         continue
+                    self.tight.used = True
                     slowed = min(v, cap)
                     line = self.required_clearance_cm(slowed, tight=True)
                     rooms = [(r[0] - need, r, need) for r, need in ((lidar, line), (other, open_line))

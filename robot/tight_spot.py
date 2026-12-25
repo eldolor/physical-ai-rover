@@ -92,6 +92,7 @@ class TightSpot:
         self._tight_at: Optional[float] = None
         self.tight = False                        # the last reading, for /health
         self.open_vet = False                     # read() ran, note() has not
+        self.used = False                         # the last vet held a smaller line
 
     def reset(self) -> None:
         self._seen.clear()

@@ -43,7 +43,8 @@ def wheels(pos=0.0):
 
 def test_a_flat_wall_and_a_wall_with_one_post_are_open_rooms():
     assert not ts.is_tight(*pts(wall(60)), GEOMETRY, +1, 47.0)
-    assert not ts.is_tight(*pts(wall(90), post(50, 0)), GEOMETRY, +1, 37.0)
+    assert not ts.is_tight(*pts([q for q in wall(90) if abs(q[1]) > 4], post(50, 0))  # the post hides the wall behind
+                           , GEOMETRY, +1, 37.0)
 
 
 def test_three_posts_are_tight_and_two_far_apart_are_not():
