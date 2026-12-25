@@ -55,8 +55,9 @@ to M45.
 * **A hanging test on `dev`:** 3.252.J's `test_j3_...` can hang any full `ready` and the
   nightly. depth-camera's second worker fixes it (M44), or puts a time limit on that test by
   10:00 PM Central. 3.429 waits for it. ros-alignment is session_01JbXvZrkDA1s4pgu8d7TjLd now.
-* **3.427 is on `dev`** (`c5f9d92ad`). 3.429 is still to land. body-agnostic asks for a clear
-  by the user once its handoff is named in its scope file.
+* **3.427 is on `dev`** (`c5f9d92ad`). 3.429 is still to land. body-agnostic asked for
+  a clear; I asked the user at 12:37 PM Central (its handoff is `...25j-body-agnostic-...`, the
+  prompt is in its scope file). Same id after it; check that it took over.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
   it is reported to the user. It waits, with missions, for the reset.
