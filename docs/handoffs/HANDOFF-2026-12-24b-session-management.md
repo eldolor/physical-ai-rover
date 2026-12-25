@@ -94,7 +94,9 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * 3.424 (item 8d), survey 1 of 5 at the 5 cm stop: 10 of 13 rooms, so L1 is
   FAILED; 0 contacts, least gap 1.17 cm, docked. Two losses: the stairwell lip
   (about 124 to 394 s) and den goals that timed out (505 to 1,247 s). Desktop runs
-  2 to 5 after the nightly, then a control I approved before their results: three
+  2 to 5 after the nightly (2 and 3 ran before it: 11 and 9 rooms, 0 contacts,
+  docked; all three have their least gap, 1.05 to 1.17 cm, in one kitchen pivot
+  beside the backpack), then a control I approved before their results: three
   surveys at 20 cm on the same build, cap 2 h. Both arms come to you together; no
   goal rule or setting changes before that.
 * 3.423 is on `dev` (`d412d426a`); 8e is 3.425, cleared
