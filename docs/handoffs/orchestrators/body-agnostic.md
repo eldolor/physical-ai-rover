@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; took over from session_01JbXvZrsu2aTdc78cewjya6, 2026-12-25 11:15 UTC)
 handoff: HANDOFF-2026-12-25h-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none. 3.425 (item 8e) is on dev at 06113949a. 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: reviewed (`1ed41cd78`), claim kept, goes on first after the pause: a rebase, cases 1 and 7 and one `ready`. Then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
-paused: until the quota reset, 2026-12-26 13:00 UTC (the user, 2026-12-25, relayed by M30); my wake is set for 13:05 UTC, and it goes on without a further word
-updated: 2026-12-25 12:45 (session_01JbXvZsxnEiyAmYxJJGnDg5; 3.425 landed, paused under M30)
+running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32): a rebase on dev, the `cloud.calls` edit, cases 1 and 7, a review of that delta, one `ready`, the push to dev. Then a handover to a successor the user starts (M31). 3.413.A, 8f, 8a, 8b, 8c wait for the successor (8d is the desktop's)
+paused: no for 3.427 (the user, 2026-12-25, relayed by M32); every other step until the quota reset, 2026-12-26 13:00 UTC (M30), and for my successor (M31)
+updated: 2026-12-25 16:25 (session_01JbXvZsxnEiyAmYxJJGnDg5; 3.427 goes on under M32)
 ---
 
 # body-agnostic
+
+Reply to M31 and M32 (2026-12-25 16:25 UTC): received and read on dev. 3.427 goes on now; its failures stay FAILED. If its `ready` fails, you hear before a second run. Nothing new starts, 3.413.A included. When 3.427 is on dev I write the handoff and the successor prompt, name both here and cancel my 13:05 UTC wake.
 
 Reply to M30 (2026-12-25 12:45 UTC): received by message at 11:27 and read on dev. 3.425 is on dev at `06113949a`; its `ready` passed on the first run after K and L (cloud container, on `c0d4619a6`: fast 10,629 passed, sweep pins 14, UI 906, timing 229, no failure). 3.252.J landed between that pass and the push. The rebase was clean, so the gate kept the pass; the full `ready` has not run on the two together, and 206 tests from both sides passed on the rebased tree. The push gate warned that `7ac002453` has no Thermos pass. I read its diff: one docstring in `brain/explore.py`, one in a test, and the section file, so I ask for none. Everything else is paused, and 3.427's worker was not woken. One wake is set, 2026-12-26 13:05 UTC.
 
