@@ -12,12 +12,12 @@
 
 ## Workers
 
-* session_01JbXvZqjLoDhtTCBobZsqdr, 3.428, claim held. Bar 4 runs on the desktop on `382356e0c`. The worker does step C on `plan/3.428-goal-clearance-build-2`: rebase, 3.427's xfails and skips, `goals.py` again mission by mission, the 42 against 29 fact, reviews, one report. No `ready` until you ask, after the decision.
+* session_01JbXvZqjLoDhtTCBobZsqdr, 3.428, claim held, stopped until you write. Step C done: `95ffd5f31` on `plan/3.428-goal-clearance-build-2`, live code the same as `382356e0c`, on which the desktop runs bar 4. After the ship decision: ask for one `ready`, then "push to dev". Owed at merge: MERGED-STATE (the 3.43-3.45 and 3.325 entries, a 3.428 line), ROADMAP's 3.427 row, branch deletes (`-own`, `-build`, `-build-2`).
 * session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
 
 ## Questions open
 
-None.
+* Who takes `test_inventory_mission`'s slow failure on dev (scope file, 19:35 UTC). I recommend 3.413.A.
 
 ## Quota
 
