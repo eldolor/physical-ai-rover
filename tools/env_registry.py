@@ -535,6 +535,10 @@ ROWS = {
     "ROBOT_AUDIO": ("3.252.D: the ALSA device the speakers play on; unset, no audio "
                     "(`robot/audio.py`)", NO_YAML_TWIN),
     "ROBOT_AUDIO_PLAYER": ("3.252.D: the player program (default `aplay`)", NO_YAML_TWIN),
+    "ROBOT_CHIRPS": ("3.252.G: on/off: a chirp now and then while the wheels are commanded "
+                     "to move; unset, off; any other value refuses the start", NO_YAML_TWIN),
+    "ROBOT_CHIRP_GAP_S": ("3.252.G: the gap between chirps, `low,high` seconds of drive "
+                          "time (default `20,60`)", NO_YAML_TWIN),
     "ROBOT_DEPTH": ("The depth camera driver (`oakd`)", "hardware.depth"),
     "ROBOT_DEPTH_DROP": ("on/off/evidence: the OAK-D's drop block (amendment 8: env only; "
                          "`hardware.depth_drop` is refused by name since 3.269)", NO_YAML_TWIN),

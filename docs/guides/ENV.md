@@ -85,6 +85,8 @@ their own variables and are not listed here.
 | `ROBOT_BAND_HOLD` | 3.252.H: `1` on: the floor band passes a near thing that keeps its range over lidar-confirmed travel (off unless 1; a brain-side controller defers those zones to the robot server) | no yaml twin | unset | `robot/safety.py` |
 | `ROBOT_CAMERA` | The camera device | `hardware.camera_device` | unset | `robot/factory.py` |
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |
+| `ROBOT_CHIRPS` | 3.252.G: on/off: a chirp now and then while the wheels are commanded to move; unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_CHIRP_GAP_S` | 3.252.G: the gap between chirps, `low,high` seconds of drive time (default `20,60`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_COMMAND_URL` | A board's web route for commands, when its serial receive is dead (3.217, a stopgap) | `hardware.command_url` | unset | `robot/factory.py` |
 | `ROBOT_CONFIG_PATH` | The config file the robot server, the brain server and the body server load (the brain since 3.267) | no yaml twin | unset | `control/brain_server.py`, `robot/server.py`, `sim/body_server.py` |
 | `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py`, `robot/tilt_guard.py` |

@@ -52,7 +52,7 @@ DEFAULT_PLAYER = "aplay"
 CLOSE_WAIT_S = 0.5
 # A player still running this long is hung (a wedged device): killed, so
 # one hung player never answers every later sound `busy`. The bundled
-# sounds are under a second.
+# sounds are at most 1.5 s (the chirps, 3.252.G).
 PLAY_MAX_S = 10.0
 # The kernel's list of ALSA cards: one directory per card, `card<N>` and a
 # link named for its ID. A module constant so tests can point it elsewhere.
@@ -235,7 +235,10 @@ def chirp_settings(env=None) -> dict:
     """`ROBOT_CHIRPS` (unset: off) and `ROBOT_CHIRP_GAP_S` ("20,60"). A value
     it cannot read raises ValueError, which refuses the server's start: a
     typo must not pass for off."""
-    env = os.environ if env is None else env
+    if env is None:
+        # Read by name, so tools/env_registry.py sees both (Thermos).
+        env = {"ROBOT_CHIRPS": os.environ.get("ROBOT_CHIRPS", ""),
+               "ROBOT_CHIRP_GAP_S": os.environ.get("ROBOT_CHIRP_GAP_S", "")}
     raw = (env.get("ROBOT_CHIRPS") or "").strip().lower()
     if raw not in _ON | _OFF:
         raise ValueError(f"ROBOT_CHIRPS={raw!r}: use on or off")
