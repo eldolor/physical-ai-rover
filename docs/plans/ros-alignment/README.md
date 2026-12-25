@@ -422,8 +422,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
-| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 | [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
+| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 <!-- /sections -->
 
 ## By category
