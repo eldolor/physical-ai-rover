@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.428: where an explore goal may stand is a rule of its own, apart from the
+stop distance (docs/plans/ros-alignment/3.428-goal-clearance-own.md, bar 7)."""
+
+import inspect
+import math
+
+import numpy as np
+import pytest
+
+from brain import explore as E
+from brain.frontier import reach
+from robot.interface import RobotInterface
+from robot.motion import verb_speed_m_s
+from robot.safety import PIVOT_MARGIN_CM, SafetyController, stop_distance_cm
+from sim.mock_robot import MockRobot
+from tests.rover_geometry import BODY as ROVER
+from tests.test_body_outline_3325 import BODIES
+
+CELLS = {                                   # at 5, 10 and 30 cm cells
+    "rover": (7, 4, 2), "large": (8, 5, 2), "not_simulable/other_axles": (7, 4, 2),
+    "understated_3cm": (7, 4, 2), "understated_3cm_per_face": (7, 4, 2)}
+RES = (0.05, 0.10, 0.30)
+by_body = pytest.mark.parametrize("name,body", BODIES, ids=[n for n, _ in BODIES])
+
+
+@by_body
+def test_the_cells_of_every_body(name, body):
+    assert tuple(E.goal_cells(body, r) for r in RES) == CELLS[name]
+
+
+@by_body
+def test_the_cells_leave_the_room_the_goal_must_allow(name, body):
+    """To the wall's FACE, half a cell nearer than its cell's centre: a
+    default-speed move straight ahead, and a turn to any heading -- and one
+    cell fewer would not."""
+    fp = body.footprint
+    line = stop_distance_cm(verb_speed_m_s(50, body.verbs.step_m)) / 100
+    for r in RES:
+        face = (E.goal_cells(body, r) - 0.5) * r
+        assert face >= fp.length_m / 2 + line - 1e-9
+        assert face >= math.hypot(fp.length_m, fp.width_m) / 2 + PIVOT_MARGIN_CM / 100 - 1e-9
+        assert face - r < E.goal_room_m(body)
+
+
+def test_the_default_speed_is_the_verbs_own():
+    """The line is the one the veto holds an unasked speed to."""
+    for f in (MockRobot.drive_forward, MockRobot.reverse):
+        assert inspect.signature(f).parameters["speed"].default in (inspect.Parameter.empty,
+                                                                    E.DEFAULT_VERB_SPEED)
+    assert issubclass(MockRobot, RobotInterface)
+    from sim.maps import build_world
+    safety = SafetyController(MockRobot(build_world("starter_house"), render=False), 5.0)
+    v = verb_speed_m_s(E.DEFAULT_VERB_SPEED, ROVER.verbs.step_m)
+    assert E.goal_room_m(ROVER) * 100 == pytest.approx(
+        ROVER.footprint.length_m * 50 + safety.required_clearance_cm(v))
+
+
+def _open_floor(res, n=60):
+    cells = np.zeros((n, n), dtype=int)
+    cells[0], cells[-1], cells[:, 0], cells[:, -1] = 1, 1, 1, 1
+    assert (E.CELL_FREE, E.CELL_OCCUPIED) == (0, 1)
+    return {"usable": True, "resolution_m": res, "width": n, "height": n, "origin_x_m": 0.0,
+            "origin_y_m": 0.0, "cells": cells.ravel().tolist()}
+
+
+@by_body
+@pytest.mark.parametrize("res", RES)
+def test_reach_keeps_exactly_those_cells(name, body, res):
+    """`goal_reach_m` survives `reach`'s own division: no noise adds a cell."""
+    m, need = _open_floor(res), E.goal_cells(body, res)
+    r = reach(m, 30.5 * res, 30.5 * res, clearance_m=E.goal_reach_m(body, res), pass_m=0.15)
+    assert r.need == need
+    w = m["width"]
+    assert min(min(c % w, c // w) for c in r.order.tolist()) == need
+
+
+@pytest.mark.parametrize("res", [k / 1000 for k in range(10, 501, 7)])
+def test_no_map_resolution_adds_a_cell(res):
+    for need in range(1, 40):
+        assert max(1, math.ceil((need - 0.5) * res / res)) == need
+
+
+def _agent(monkeypatch, body, stop_cm=5.0):
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_world import MockWorld
+    from tests.test_explore import FakeNav
+    monkeypatch.setattr(MockRobot, "describe", lambda self: body)
+    grid = build_world("scaled_house")
+    robot = MockRobot(grid, render=False)
+    runner = MissionRunner(robot, policy="explore", navigator=FakeNav(robot), world=MockWorld(grid),
+                           min_distance_cm=stop_cm, job="survey")
+    runner.start()
+    return runner.agent
+
+
+@by_body
+@pytest.mark.parametrize("res", RES)
+def test_every_caller_takes_its_cells_from_the_one_function(monkeypatch, name, body, res):
+    """The goal choice, the small-room goal and both regions helpers: with
+    `goal_cells` answering one more cell than the body's, each moves by it."""
+    from brain.room_labels import segment
+    agent = _agent(monkeypatch, body)
+    m = _open_floor(res)
+    pose = {"usable": True, "x_m": 30.5 * res, "y_m": 30.5 * res, "heading_deg": 0.0, "map_id": None}
+    real, asked = E.goal_cells, []
+    more = real(body, res) + 1
+
+    def spy(b, r):
+        asked.append((b, r))
+        return more
+    monkeypatch.setattr(E, "goal_cells", spy)
+
+    needs, real_reach = [], E.reach
+
+    def reached(*a, **kw):
+        out = real_reach(*a, **kw)
+        needs.append(out.need)
+        return out
+    monkeypatch.setattr(E, "reach", reached)
+    monkeypatch.setattr(agent, "world", type("W", (), {
+        "get_map": lambda self: m, "get_pose": lambda self: pose})())
+    monkeypatch.setattr(agent, "_pose", lambda: pose)
+    small = agent._small_room_goal
+    monkeypatch.setattr(agent, "_small_room_goal", lambda *a: None)
+    agent._choose_next(0.0)
+    assert needs[0] == more and asked, "the goal choice"
+
+    asked.clear()
+    rch = real_reach(m, pose["x_m"], pose["y_m"], clearance_m=E.goal_reach_m(body, res), pass_m=0.15)
+    asked.clear()
+    small(m, pose, rch, 0.0)
+    assert asked and all(a == (body, res) for a in asked), "the small-room goal"
+
+    seg, _ = segment(m)
+    one = type(rch)(rch.w, rch.h, rch.start, rch.need, np.array([30 * 60 + 30]), np.array([0.0]))
+    cut = agent._small_regions(m, seg, one)[30] >= 0           # the row of the one stop
+    assert not cut[30 - more:30 + more + 1].any() and cut[30 + more + 1], "_small_regions"
+
+    reg = np.full((60, 60), -1)
+    reg[30, 30 + more] = 5
+    free = np.asarray(m["cells"]).reshape(60, 60) == E.CELL_FREE
+    assert agent._regions_near(m, reg, free, 30, 30) == {5}, "_regions_near"
+    monkeypatch.setattr(E, "goal_cells", real)
+    assert agent._regions_near(m, reg, free, 30, 30) == set()
+
+
+def test_the_stop_distance_does_not_move_a_goal(monkeypatch):
+    """What 3.370 did by accident: the same map and pose, the same first goal at
+    a 5 and a 20 cm stop."""
+    goals = []
+    for stop_cm in (5.0, 20.0):
+        agent = _agent(monkeypatch, ROVER, stop_cm)
+        assert agent.safety.min_distance_cm == stop_cm
+        agent._choose_next(0.0)
+        goals.append((agent._goal["kind"], agent._goal["x_m"], agent._goal["y_m"]))
+    assert goals[0] == goals[1]

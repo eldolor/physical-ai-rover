@@ -518,10 +518,12 @@ def test_a_frontier_goal_leaves_the_safety_layer_room_to_drive_away():
     assert kind == "frontier" and ok, ((round(x, 2), round(y, 2)), headings)
 
 
-def test_the_leave_clearance_is_the_half_length_plus_the_stopping_distance():
-    from brain.explore import leave_clearance_m
-    from robot.safety import FOOTPRINT_LENGTH_M
-    assert leave_clearance_m(20.0, FOOTPRINT_LENGTH_M) == pytest.approx(FOOTPRINT_LENGTH_M / 2 + 0.20)
+def test_the_goal_room_is_the_half_length_plus_the_default_moves_line():
+    """3.428: 19.5 cm at the Rover's 0.30 m/s, the line the veto holds that
+    move to. Its half-diagonal and the pivot margin (18.4 cm) are less."""
+    from brain.explore import goal_room_m
+    from tests.rover_geometry import BODY
+    assert goal_room_m(BODY) == pytest.approx(BODY.footprint.length_m / 2 + 0.195)
 
 
 def test_a_nook_with_no_leavable_goal_backs_out_before_ending_exhausted():

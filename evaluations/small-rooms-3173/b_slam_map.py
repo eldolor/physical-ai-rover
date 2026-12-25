@@ -32,7 +32,8 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from brain.explore import leave_clearance_m, small_room_clearance_m  # noqa: E402
+from brain.explore import small_room_clearance_m  # noqa: E402
+from tests.rover_geometry import leave_clearance_m  # noqa: E402  (3.45's rule, moved by 3.428)
 from brain.frontier import reach  # noqa: E402
 from brain.room_labels import segment  # noqa: E402
 from sim.maps import build_world  # noqa: E402

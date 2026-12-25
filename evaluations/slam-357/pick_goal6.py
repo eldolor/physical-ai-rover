@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 os.environ.setdefault("SIM_MAP", "home_first_floor")
 
-from brain.explore import leave_clearance_m  # noqa: E402
+from tests.rover_geometry import leave_clearance_m  # noqa: E402  (3.45's rule, moved by 3.428)
 from sim.maps import build_world  # noqa: E402
 from tests.footprint_sweep import occupied_near  # noqa: E402
 from tests.demo_nav_goals import _home_m  # noqa: E402

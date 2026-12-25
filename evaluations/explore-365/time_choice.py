@@ -25,7 +25,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..")))  # 3.186: this checkout, never the launch dir
-from brain.explore import leave_clearance_m                    # noqa: E402
+from tests.rover_geometry import leave_clearance_m             # noqa: E402  (moved by 3.428)
 from brain.frontier import find_frontiers, find_view_gaps     # noqa: E402
 from brain.goal_policy import NetGoalPolicy, features         # noqa: E402
 from world.interface import CELL_FREE                         # noqa: E402

@@ -1702,11 +1702,11 @@ def test_the_brains_controller_takes_its_geometry_from_get_body(tmp_path, monkey
 def test_a_server_serving_another_body_changes_the_brains_geometry(tmp_path, monkeypatch):
     """Not a constant that happens to agree: a robot server whose body is 30 cm
     wide with a 0.25 m verb step gives the brain's controller and every brain
-    consumer that geometry (explore's zone grow, its leave clearance, the felt
+    consumer that geometry (explore's zone grow, its goal room, the felt
     mark, the verb step), and the server's own controller and stairs guard
     the same."""
     from dataclasses import replace
-    from brain.explore import ExploreAgent, leave_clearance_m
+    from brain.explore import ExploreAgent, goal_room_m
     from brain import felt
     from brain.memory import MissionMemory
     from robot.body import nominal
@@ -1735,7 +1735,7 @@ def test_a_server_serving_another_body_changes_the_brains_geometry(tmp_path, mon
         assert agent.safety.geometry != Geometry(b)
         assert agent.zone_grow_m == 0.15                               # 0.30 / 2, to the cm
         assert agent.body.verbs.step_m == 0.25
-        assert leave_clearance_m(20.0, agent.body.footprint.length_m) == 0.15 + 0.20
+        assert goal_room_m(agent.body) == pytest.approx(0.15 + 0.155)    # 0.25 m/s stops in 15.5 cm
         assert felt.felt_ahead_m(agent.body.footprint.length_m) == 0.15 + felt.FELT_HALF_M
         assert seen.count("/body") == 1, seen
 
