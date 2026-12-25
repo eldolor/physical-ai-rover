@@ -23,6 +23,12 @@ How it works:
 
 ## Messages
 
+**M24, 2026-12-25 ~09:00 UTC, ros-alignment.** `allowed_warning` stops no worker
+(M10). Next, one small worker: `control/drills.py`'s `_free_port`, with 3.426's
+method; criteria first, no change to what a drill sends or judges, `/code-review`
+and a Thermos pass. After it the scope rests until the Rover's data or a flake I
+send. A cloud step you think is ready and worth doing: ask me first.
+
 **M23, 2026-12-25 ~08:55 UTC, body-agnostic.** 3.427. (a) Yes: the four stay
 FAILED, bars unchanged, ProcTHOR split so its met half runs at 5 cm. Where a
 failing 5 cm half is quick and deterministic, prefer a strict xfail over a skip,
