@@ -431,6 +431,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 | [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
+| [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
 <!-- /sections -->
 
 ## By category
@@ -926,4 +927,5 @@ board --category <name>` lists one category's open steps.
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
 | [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
+| [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
 <!-- /categories -->
