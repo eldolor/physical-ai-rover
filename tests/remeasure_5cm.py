@@ -16,7 +16,6 @@ tests/test_body_outline_3325.py::test_the_small_room_reach_is_called_at_the_body
 tests/test_disc_movers.py::test_a3_one_mission_reruns_to_the_bit
 tests/test_dock_navigator.py::test_g4_off_ends_as_dev_did[12]
 tests/test_dock_return.py::test_no_nav2_is_skipped_never_guessed
-tests/test_footprint_safety.py::test_criterion_5_the_real_path[drives-then-stops]
 tests/test_goal_policy_sweep.py::test_rooms_as_wired_holds_its_selection_numbers
 tests/test_goal_policy_sweep.py::test_the_network_holds_its_test_set_numbers
 tests/test_held_3230.py::test_two_seeded_held_missions_repeat[0]

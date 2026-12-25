@@ -76,14 +76,29 @@ def test_criterion_4_the_sim_does_not_let_the_chassis_into_anything():
                     f"into something: {_show(sorted(bad, key=lambda r: -r['max_P']), 'T0')}"
 
 
-# A second pose for the live check, from the red sweep: 26cm of travel-to-
-# contact at the start, so the robot MUST move and then stop -- the escape
-# pose alone starts inside the band, where the fixed robot never moves.
+# A second pose for the live check, from the red sweep: 24 cm of travel-to-
+# contact at the start (26 cm before the 3.21 chassis), so the robot MUST
+# move and then stop -- the escape pose alone starts inside the band, where
+# the fixed robot never moves.
 DRIVES_THEN_STOPS = ("scaled_house", 11.44, 4.25, 240)
 
+# 3.422: drives-then-stops re-measured at the 5 cm stop distance (3.370). At
+# 0.1 m/s the line is max(5, stop_distance_cm(0.1)) = 6.5 cm, and 3.18's bar
+# (the line, less one period's 0.5 cm, less the 1.5 cm ray-march quantum) is
+# 4.5 cm. The progress half: within 2 cm of the line at the end, and more
+# travel than the 20 cm line allowed. Measured, 3 runs: T0 23.98 cm, worst
+# T 7.64-7.75 cm, min G 6.61-6.71 cm, travelled 16.23-16.35 cm. The escape
+# pose (never re-listed) keeps 3.18's 18 cm bar.
+T_BAR_5CM = 4.5
+REACHED_CM = 8.5
+TRAVEL_MIN_CM = 12.0
 
-@pytest.mark.parametrize("pose", [ESCAPE, DRIVES_THEN_STOPS], ids=["escape", "drives-then-stops"])
-def test_criterion_5_the_real_path(monkeypatch, pose):
+
+@pytest.mark.parametrize("pose, t_bar, progress", [
+    (ESCAPE, fs.T_BAR_CM, False),
+    (DRIVES_THEN_STOPS, T_BAR_5CM, True),
+], ids=["escape", "drives-then-stops"])
+def test_criterion_5_the_real_path(monkeypatch, pose, t_bar, progress):
     """Through `POST /wheels` and robot/server.py's own 20 Hz wheel loop on
     wall-clock time. Judged exactly as the sweep is: travel-to-contact after
     any interval in which the robot moved, and contact at any time."""
@@ -113,12 +128,16 @@ def test_criterion_5_the_real_path(monkeypatch, pose):
             if (world.x, world.y) != last:
                 worst_T, last = min(worst_T, T), (world.x, world.y)
             min_G = min(min_G, G)
+        T_end = fs.truth(world)[0]
         c.post("/stop")
         travelled = math.hypot(world.x - x, world.y - y) * fs.CELL_CM
-    if T0 >= fs.T_BAR_CM + 5:
+    if T0 >= t_bar + 5:
         assert travelled > 1.0, "this pose has room: the robot must actually move"
-    assert worst_T >= fs.T_BAR_CM, f"travel-to-contact fell to {worst_T:.1f}cm"
+    assert worst_T >= t_bar, f"travel-to-contact fell to {worst_T:.1f}cm"
     assert min_G >= min(G0, fs.G_BAR_CM), f"the chassis touched ({min_G:.2f}cm)"
+    if progress:
+        assert travelled >= TRAVEL_MIN_CM, f"travelled only {travelled:.1f}cm"
+        assert T_end <= REACHED_CM, f"stopped {T_end:.1f}cm short, the line is 6.5cm"
 
 
 # ---------- the exact ray, and the scan hint that uses it ----------
