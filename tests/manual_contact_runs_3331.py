@@ -26,7 +26,6 @@ import json
 import os
 import secrets
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -35,18 +34,13 @@ import time
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
+from tests.ports import free_port              # noqa: E402 (3.426: kept until its server binds)
 from tools.rover import contact_runs as cr      # noqa: E402
 
 # scaled_house's start faces east along row 4: 5.8 m of open floor through
 # two 90 cm doors, the open lane the criteria name.
 LANE_MAP = "scaled_house"
 START_TIMEOUT_S = 90
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 class FakeStack:

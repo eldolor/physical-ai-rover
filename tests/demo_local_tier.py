@@ -23,13 +23,14 @@ Three servers on free ports; nothing on :8000/:8001/:8005 is touched.
 import argparse
 import json
 import os
-import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 import httpx
+
+from tests.ports import free_port  # 3.426: kept until its server binds
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
@@ -55,12 +56,6 @@ import os
 app = create_app(lambda: Driver(fake, dict(os.environ), vocab.get))
 uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")
 """
-
-
-def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def wait(url, path="/health", ok=lambda r: r.status_code == 200, limit=60):

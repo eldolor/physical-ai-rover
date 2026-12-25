@@ -21,7 +21,6 @@ server process/app instance), so mission outcomes are reproducible.
 """
 
 import os
-import socket
 import subprocess
 import sys
 import time
@@ -34,6 +33,7 @@ import pytest
 pytest.register_assert_rewrite("tests.body_geometry_cases")
 
 from robot.interface import RobotInterface
+from tests.ports import free_port  # 3.426: kept until its server binds; many files import it from here
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,12 +53,6 @@ SERVER_START_TIMEOUT_S = 30.0
 # 43.99998 (3.373.C's `ready`, 2026-12-24). 0.01 px is that rounding only.
 TAP_MIN_PX = 44 - 0.01
 ASGI_BASE_URL = "http://robot.test"
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def asgi_client(app) -> "TestClient":

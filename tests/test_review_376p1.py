@@ -14,6 +14,7 @@ import socket
 from pathlib import Path
 
 from tests.conftest import REPO_ROOT
+from tests.ports import free_port
 
 JETSON = Path(REPO_ROOT) / "tools" / "jetson"
 
@@ -117,10 +118,7 @@ def test_one_refused_call_is_one_failed_frame():
     """`post()` caught only HTTPError: a refused connection ended the
     299-frame run with nothing written."""
     from tools.jetson.bench_local_vlm import post
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()                                             # nothing listens there
+    port = free_port()                    # held in TIME_WAIT (3.426): nothing listens there
     got, ms = post(f"http://127.0.0.1:{port}", b"\xff\xd8", "cup", 0.5, "x")
     assert got["score"] is None and got["status"].startswith("error"), got
 
