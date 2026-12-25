@@ -121,7 +121,8 @@ def _pivots(rows, t0):
         nonlocal run, turned, last
         if run and abs(math.degrees(turned)) >= PIVOT_MIN_DEG:
             r = rows[run[0]]
-            out.append({"at_s": round(r["t"] - t0, 1), "deg": round(math.degrees(turned), 1),
+            out.append({"at_s": round(r["t"] - t0, 1), "to_s": round(rows[run[1]]["t"] - t0, 1),
+                        "deg": round(math.degrees(turned), 1),
                         "x_m": round(r["x"] * CELL_M, 2), "y_m": round(r["y"] * CELL_M, 2),
                         "gap_cm": _cm(_least(rows[run[0]:run[1] + 1]))})
         run, turned, last = None, 0.0, None
@@ -140,6 +141,29 @@ def _pivots(rows, t0):
             last = r["t"]
     close()
     return out
+
+
+def _during(low, sent, pivots, t0):
+    """Where the least gap was, by the section's definitions: at a goal, in a
+    pivot, both, or on the way between; and the goal then in force."""
+    at = low["t"]
+    goal = next((e for e in reversed(sent) if e["at"] <= at), None)
+    out = []
+    if goal is not None and math.hypot(low["x"] * CELL_M - goal["goal"][0],
+                                       low["y"] * CELL_M - goal["goal"][1]) <= AT_GOAL_M:
+        out.append("at a goal")
+    if any(p["at_s"] - 0.06 <= at - t0 <= p["to_s"] + 0.06 for p in pivots):
+        out.append("in a pivot")
+    return {"during": " and ".join(out) or "on the way between",
+            "goal": None if goal is None else [goal.get("kind"), goal["goal"]]}
+
+
+def _nearest(low, walls, things):
+    """What stood nearest: its name, or `wall`, and its cell."""
+    body = chassis(low["x"], low["y"], low["theta"])
+    c = min((c for c in walls | set(things) if to_square(low["x"], low["y"], c) < REACH + HALF_DIAG),
+            key=lambda c: gap(body, square(*c)))
+    return [things.get(c, "wall"), list(c)]
 
 
 def analyse(steps, evs, world, t0, t1, end=None):
@@ -200,7 +224,7 @@ def analyse(steps, evs, world, t0, t1, end=None):
                       "thing_m": (round(min(to_square(gx, gy, c) for c in things) * CELL_M, 3)
                                   if things else None),
                       "gap_at_goal_cm": _cm(_least(here)), "gap_leg_cm": _cm(_least(leg))})
-    low = _least(rows)
+    low, pivots = _least(rows), _pivots(rows, t0)
     return {"steps": sum(r["kind"] in (IDLE, END) for r in rows), "poses": len(rows),
             "moving_steps": sum(r["kind"] == END for r in rows),
             "jumps": jumps, "longest_quiet_s": round(quiet, 2),
@@ -212,5 +236,6 @@ def analyse(steps, evs, world, t0, t1, end=None):
             "min_gap_cm": _cm(low),
             "min_gap_at": None if low is None else {
                 "at_s": round(low["t"] - t0, 1), "x_m": round(low["x"] * CELL_M, 2),
-                "y_m": round(low["y"] * CELL_M, 2), "room": room.get((int(low["x"]), int(low["y"])))},
-            "rooms_entered_s": seen, "goals": goals, "pivots": _pivots(rows, t0)}
+                "y_m": round(low["y"] * CELL_M, 2), "room": room.get((int(low["x"]), int(low["y"]))),
+                "nearest": _nearest(low, walls, world.objects), **_during(low, sent, pivots, t0)},
+            "rooms_entered_s": seen, "goals": goals, "pivots": pivots}

@@ -297,6 +297,8 @@ def test_a_contact_of_one_step_is_counted_and_a_near_miss_is_not():
     hit = truth.analyse(_drive(face, y, [5, 0.9, 3, 0.5, 0.2, 4]), [], build_world(HOUSE), 0, 1e9)
     assert (hit["contacts"], hit["contact_steps"], hit["min_gap_cm"]) == (2, 3, 0.2)
     assert [c["gap_cm"] for c in hit["contact_at"]] == [0.9, 0.2]
+    assert hit["min_gap_at"]["during"] == "on the way between"
+    assert hit["min_gap_at"]["nearest"] == ["wall", [face, int(y)]]
     assert hit["jumps"] == 0 and hit["rooms_entered_s"]
 
 
@@ -330,6 +332,9 @@ def test_the_gap_at_a_goal_and_in_a_pivot():
     assert first["wall_m"] == pytest.approx((face - gx / 0.3) * 0.3, abs=0.02)
     assert first["gap_at_goal_cm"] == first["gap_leg_cm"] == out["min_gap_cm"]
     assert second["gap_at_goal_cm"] is None
+    low = out["min_gap_at"]
+    assert low["during"].startswith("at a goal") and low["goal"] == ["frontier", [gx, gy]]
+    assert low["nearest"][0] == "wall" or low["nearest"][0] in world.objects.values()
     assert [p["deg"] for p in out["pivots"]] == [pytest.approx(28.6, abs=0.1)]
     cells = {(i, j) for j, row in enumerate(world.layout) for i, c in enumerate(row) if c == "#"} | set(world.objects)
     gaps = truth.Gaps(cells)
