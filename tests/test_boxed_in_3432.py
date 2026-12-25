@@ -20,6 +20,7 @@ from control import mission_policies
 from control.brain_config import load_brain_config
 from control.mission_runner import (BLOCKED, BOXED_IN_GAIN_M, BOXED_IN_REFUSED, OUT_OF_BUDGET,
                                     MissionRunner)
+from robot.interface import BATTERY_CHECK
 from robot.safety import SafetyViolation
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
@@ -142,6 +143,38 @@ def test_a_gain_or_a_restarted_odometer_begins_again(metres):
     _script(runner, robot, step)
     assert _drive(runner, robot)["outcome"] == BLOCKED
     assert 180.0 <= grid.sim_time <= 183.0
+
+
+def test_one_lost_odometry_read_does_not_begin_again():
+    runner, robot, grid = _runner()
+    real, reads = robot.get_odometry, [0]
+
+    def flaky():
+        reads[0] += 1
+        if reads[0] % 7 == 0:
+            raise OSError("timed out")
+        return real()
+    robot.get_odometry = flaky
+    _script(runner, robot, boxed)
+    assert _drive(runner, robot)["outcome"] == BLOCKED
+    assert grid.sim_time <= BOXED_S + 5
+
+
+@pytest.mark.parametrize("bad", ["-1", ".nan", ".inf", "true", "'120'"])
+def test_a_line_that_is_no_number_of_seconds_is_refused(tmp_path, bad):
+    path = tmp_path / "robot.yaml"
+    path.write_text(f"brain:\n  boxed_in_s: {bad}\n")
+    with pytest.raises(ValueError, match="boxed_in_s"):
+        load_brain_config(path)
+
+
+def test_the_servers_battery_check_is_not_counted():
+    """60 s of it in the middle: the end comes 60 s later."""
+    runner, robot, grid = _runner()
+    _script(runner, robot, lambda n: ("RIGHT", False, f"{BATTERY_CHECK}: reading it at rest")
+            if 50.0 <= grid.sim_time < 110.0 else boxed(n))
+    assert _drive(runner, robot)["outcome"] == BLOCKED
+    assert BOXED_S + 60 <= grid.sim_time <= BOXED_S + 64
 
 
 def test_a_body_with_no_odometry_is_never_called_boxed_in():
