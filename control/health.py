@@ -175,6 +175,10 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             "wheel_hold": body.get("wheel_hold"),
             # 3.90 A: the camera stream. Description, for the board's reason.
             "camera": body.get("camera"),
+            # 3.252.D: the lights as last sent, and the speakers. Description:
+            # a body with no lamps or no speakers is the car's, not the release's.
+            "lights": body.get("lights"),
+            "audio": body.get("audio"),
             # 3.218: the lidar's self box (the car's own mast). Description:
             # a measured property of the car, not of this release.
             "lidar_self_box_cm": body.get("lidar_self_box_cm"),

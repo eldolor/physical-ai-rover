@@ -576,6 +576,25 @@ class RobotInterface(ABC):
         return {"action": "tilt_step", "pan": None,
                 "reason": "this body cannot tilt the camera"}
 
+    def set_lights(self, base: int, head: int) -> dict:
+        """3.252.D: the front lights, 0-255 each: `base` the pair beside the
+        depth camera (the motor board's `IO4`), `head` the lamp above the
+        pan-tilt camera (`IO5`). A light moves nothing, so it needs no
+        driver rank and no safety vet.
+
+            {"ok": bool, "base": int, "head": int}      # as sent
+            {"ok": False, "reason": "no_lights"}        # this body has none
+
+        Not abstract: a body with no lights says so, never an exception.
+        The caller checks the range (0-255, integers); a backend never
+        clamps silently."""
+        return {"ok": False, "reason": "no_lights"}
+
+    def lights_status(self) -> Optional[dict]:
+        """3.252.D: the lights as last sent, for `/health` -- description,
+        never a verdict (M5). None: this body has no lights."""
+        return None
+
     @abstractmethod
     def get_camera_frame(self) -> dict:
         """One camera frame. **Must carry pixels** -- phase S2.
