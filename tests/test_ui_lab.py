@@ -17,6 +17,7 @@ import time
 
 import pytest
 
+from tests.conftest import TAP_MIN_PX
 from tests.test_ui_admin import (  # noqa: F401  (fixtures)
     MODELS, PHONE, WALKS, admin_server, browser, confirm, open_metrics)
 
@@ -699,7 +700,7 @@ def test_mission_judges_scores_stay_apart_beside_the_no_model_score(browser, adm
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
     for i in range(card.locator("button:visible, summary:visible, input:visible").count()):
         box = card.locator("button:visible, summary:visible, input:visible").nth(i).bounding_box()
-        assert box["height"] >= 44, box
+        assert box["height"] >= TAP_MIN_PX, box
     shot = os.environ.get("PICAR_SHOT_DIR")
     if shot:
         rows.nth(1).locator("summary").click()
