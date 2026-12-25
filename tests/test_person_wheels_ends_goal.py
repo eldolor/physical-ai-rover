@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import robot.server as server
+from config.schema import load as load_robot_config
 from robot.ros_drive import STOP_HOLD_S
 from robot.safety import SafetyController
 from robot.interface import WheelFeedbackLost
@@ -187,21 +188,55 @@ def test_a_goal_accepted_mid_stream_is_ended_by_the_next_post(served):
     assert _wait(lambda: bridge.goal is None), "a goal sent mid-stream outlived the next post"
 
 
-def test_a_slow_bridge_holds_only_the_streams_first_post(served):
-    """Review 2: the read stays in the request, as `/action`'s does (a count
-    made off the request could refuse the person's own next verb). On a slow
-    bridge the stream's first post waits for it; the rest do not."""
-    client, bridge, nav2_tick, wheel_speeds = served
+def _five_posts_on_a_slow_bridge(client, bridge):
+    """One stream of five posts on a 0.4 s bridge: each post's time, the
+    goal reads the stream made, and how many gaps between posts the server
+    may have taken for a new stream (longer than `watchdog_timeout_s`)."""
     bridge.read_delay_s = 0.4
-    took = []
+    before, took, spans = bridge.goal_reads, [], []
     for _ in range(5):
         t0 = time.monotonic()
         r = client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}).json()
-        took.append(time.monotonic() - t0)
+        t1 = time.monotonic()
+        took.append(t1 - t0)
+        spans.append((t0, t1))
         assert r.get("executed"), r
-    print(f"\n[3.335.C review] posts on a 0.4 s bridge: {[round(t * 1000) for t in took]} ms")
+    reads = bridge.goal_reads - before
+    # The server's gap between two posts is at most from the earlier post's
+    # start to the later one's end: only a gap that long can be a new stream.
+    watchdog = load_robot_config(None).safety.watchdog_timeout_s
+    new_streams = sum(1 for (a, _), (_, b) in zip(spans, spans[1:]) if b - a > watchdog)
+    print(f"\n[3.335.C review] posts on a 0.4 s bridge: {[round(t * 1000) for t in took]} ms, "
+          f"{reads} goal read(s), {new_streams} gap(s) over {watchdog} s")
+    return took, reads, new_streams
+
+
+def test_a_slow_bridge_holds_only_the_streams_first_post(served):
+    """Review 2: the read stays in the request, as `/action`'s does (a count
+    made off the request could refuse the person's own next verb). On a slow
+    bridge the stream's first post waits for it; the rest do not.
+
+    3.421: the rest are judged by the read count, not the clock. The posts
+    run one after another, so a later post can wait on the bridge only by
+    reading it, and the bridge's delay is in the read. A stall longer than
+    `watchdog_timeout_s` between two posts starts a new stream, which reads
+    again by design (load on the box can make one). The clock bar is the
+    `timing` test below."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    took, reads, new_streams = _five_posts_on_a_slow_bridge(client, bridge)
     assert took[0] >= 0.35, took                                   # the read is in the request
-    assert max(took[1:]) < 0.2, took
+    assert 1 <= reads <= 1 + new_streams, (
+        f"{reads} goal reads for one stream on a slow bridge "
+        f"({new_streams} gap(s) long enough for a new stream): {took}")
+
+
+@pytest.mark.timing
+def test_a_slow_bridge_leaves_the_streams_later_posts_fast(served):
+    """3.421: review 2's clock bar, in `ready`'s serial pass. It failed once
+    beside xdist workers (December 24, 2026), then passed 24 of 24 alone."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    took, reads, new_streams = _five_posts_on_a_slow_bridge(client, bridge)
+    assert max(took[1:]) < 0.2, (took, reads)
 
 
 def test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post(served):
@@ -221,13 +256,12 @@ def test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post(served
     assert _wait(lambda: bridge.goal is None), "a goal accepted during the read was taken as seen"
 
 
-def test_posts_during_a_slow_read_do_not_read_again(served):
-    """Review 3: one read per driver at a time; the joystick's posts that
-    arrive meanwhile go on without a read of their own, and count no stop."""
-    client, bridge, nav2_tick, wheel_speeds = served
+def _posts_during_a_slow_read(client, bridge):
+    """A goal, a first post whose read takes 0.5 s, and four posts while
+    it is out: each of the four's time and the reads they made."""
     assert client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()["accepted"]
     bridge.read_delay_s = 0.5
-    before, stops = bridge.goal_reads, []
+    before = bridge.goal_reads
     first = threading.Thread(target=lambda: client.post(
         "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
     first.start()
@@ -241,10 +275,29 @@ def test_posts_during_a_slow_read_do_not_read_again(served):
     reads_by_posts = bridge.goal_reads - before      # the first post's read is still out
     first.join()
     bridge.read_delay_s = 0.0
-    print(f"\n[3.335.C review 3] posts during a 0.5 s read: {[round(t * 1000) for t in took]} ms")
-    assert max(took) < 0.3, took
+    print(f"\n[3.335.C review 3] posts during a 0.5 s read: {[round(t * 1000) for t in took]} ms, "
+          f"{reads_by_posts} read(s)")
+    return took, reads_by_posts
+
+
+def test_posts_during_a_slow_read_do_not_read_again(served):
+    """Review 3: one read per driver at a time; the joystick's posts that
+    arrive meanwhile go on without a read of their own, and count no stop.
+
+    3.421: judged by the read count; the clock bar is the `timing` test
+    below."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    took, reads_by_posts = _posts_during_a_slow_read(client, bridge)
     assert _wait(lambda: bridge.goal is None)
-    assert reads_by_posts == 1, f"{reads_by_posts} reads while the first was out"
+    assert reads_by_posts == 1, f"{reads_by_posts} reads while the first was out: {took}"
+
+
+@pytest.mark.timing
+def test_posts_during_a_slow_read_are_not_held_by_it(served):
+    """3.421: review 3's clock bar, in `ready`'s serial pass."""
+    client, bridge, nav2_tick, wheel_speeds = served
+    took, reads_by_posts = _posts_during_a_slow_read(client, bridge)
+    assert max(took) < 0.3, (took, reads_by_posts)
 
 
 def test_a_failed_read_is_retried_with_a_growing_wait(served):
