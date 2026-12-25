@@ -1,0 +1,21 @@
+{"mission": 0, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 1, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 2, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 3, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": [{"label": "bed", "x_m": 4.767, "y_m": 11.117, "hits": 4, "first_step": 57, "last_step": 148, "off_m": 1.23}]}
+{"mission": 4, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 5, "outcome": "out_of_budget", "steps": 150, "reported": 4, "wrong": []}
+{"mission": 6, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 7, "outcome": "out_of_budget", "steps": 150, "reported": 11, "wrong": [{"label": "bathtub", "x_m": 15.942, "y_m": 3.253, "hits": 2, "first_step": 117, "last_step": 131, "off_m": 8.28}]}
+{"mission": 8, "outcome": "out_of_budget", "steps": 150, "reported": 13, "wrong": []}
+{"mission": 9, "outcome": "out_of_budget", "steps": 150, "reported": 1, "wrong": []}
+{"mission": 10, "outcome": "out_of_budget", "steps": 150, "reported": 5, "wrong": []}
+{"mission": 11, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 12, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 13, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 14, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 15, "outcome": "out_of_budget", "steps": 150, "reported": 0, "wrong": []}
+{"mission": 16, "outcome": "out_of_budget", "steps": 150, "reported": 10, "wrong": []}
+{"mission": 17, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 18, "outcome": "out_of_budget", "steps": 150, "reported": 4, "wrong": []}
+{"mission": 19, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": [{"label": "red backpack", "x_m": 9.926, "y_m": 10.682, "hits": 2, "first_step": 50, "last_step": 119, "off_m": 1.17}]}
+{"score": {"missions": 20, "recall": 0.9120879120879121, "recall_small": 1.0, "seen": 91, "seen_small": 26, "placement_median_m": 0.0, "placement_p90_m": 0.08319999999999994, "duplicates_per_instance": 1.1170212765957446, "precision_reported": 0.9722222222222222, "precision_all": 0.8223350253807107, "reported": 108, "landmarks": 197, "loop_closures": 0, "hits_over_frames": 1}}

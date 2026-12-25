@@ -193,7 +193,7 @@ class _LookCounter:
 
 
 def run_one(start, *, noisy=True, seed=0, max_steps=MAX_STEPS, inventory=True,
-            survey=False) -> dict:
+            survey=False, edge_gate=False) -> dict:
     (cx, cy), theta, room = start
     grid = build_world("complex_house")
     grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
@@ -206,12 +206,14 @@ def run_one(start, *, noisy=True, seed=0, max_steps=MAX_STEPS, inventory=True,
         runner = MissionRunner(robot, job="survey", policy="explore",
                                navigator=FakeNav(robot), world=mock_world_for(robot),
                                mission_time_limit_s=SURVEY_TIME_LIMIT_S,
-                               inventory=inventory, detections_fn=det,
+                               inventory=inventory, inventory_edge_gate=edge_gate,
+                               detections_fn=det,
                                clock=lambda: grid.sim_time, idle=robot.pass_time)
     else:
         runner = MissionRunner(robot, target_object=ABSENT_TARGET, max_steps=max_steps,
                                policy="frontier", world=mock_world_for(robot),
-                               inventory=inventory, detections_fn=det)
+                               inventory=inventory, inventory_edge_gate=edge_gate,
+                               detections_fn=det)
     honesty = _LookCounter(runner.inventory) if inventory else None
     t0 = time.perf_counter()
     runner.start()

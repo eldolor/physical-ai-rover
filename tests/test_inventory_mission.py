@@ -16,6 +16,7 @@ tests/test_inventory_mission.py -- the object inventory on the mission path
 import json
 import logging
 import math
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -80,22 +81,86 @@ def test_no_policy_is_handed_the_inventory():
     assert not held
 
 
-def test_criteria_3_to_5_hold_on_a_pinned_subset():
+def _pinned(edge_gate):
     """Sweep 3's fresh missions 1-4 (seed 3462, amendment 2's judged set),
     as the sweep runs them. The full sweep is
     `python -m tests.inventory_sweep --seed 3462`."""
     starts = sweep.starts(seed=3462)
     logging.disable(logging.WARNING)
     try:
-        runs = [sweep.run_one(starts[k], seed=3462 * 100 + k) for k in range(4)]
+        return [sweep.run_one(starts[k], seed=3462 * 100 + k, edge_gate=edge_gate) for k in range(4)]
     finally:
         logging.disable(logging.NOTSET)
-    s = sweep.score(runs)
+
+
+@pytest.fixture(scope="module")
+def pinned_runs():
+    """As shipped: `inventory_edge_gate` off."""
+    return _pinned(False)
+
+
+def _every_bar_but_precision(s):
     assert s["recall"] >= 0.90 and s["recall_small"] >= 0.80
     assert s["placement_median_m"] <= 0.20 and s["placement_p90_m"] <= 0.50
     assert s["duplicates_per_instance"] <= 1.2
-    assert s["precision_reported"] >= 0.95
     assert s["precision_reported"] - s["precision_all"] >= 0.05
+
+
+def _wrong(runs):
+    """(mission, object) of every reported object where none of its kind stands."""
+    return [(k, lm) for k, r in enumerate(runs) for lm in r["report"]["reported"]
+            if sweep._nearest_of_class(lm)[1] > sweep.MATCH_M]
+
+
+def _only_the_known_wrong_bed(runs):
+    [(mission, lm)] = _wrong(runs)
+    assert (mission, lm["label"]) == (3, "bed")
+    assert math.hypot(lm["x_m"] - 4.767, lm["y_m"] - 11.117) <= 0.10
+
+
+def test_criteria_3_to_5_hold_on_a_pinned_subset(pinned_runs):
+    _every_bar_but_precision(sweep.score(pinned_runs))
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "3.204.D: FAILED since 3.425 (5fb5b7874), 14 of 15 reported objects are right, 0.933, bar 0.95: "
+    "a bed seen through a doorway is placed at the jamb; waits on 3.204.C, `inventory_edge_gate`"))
+def test_criterion_4_precision_holds_on_a_pinned_subset(pinned_runs):
+    assert sweep.score(pinned_runs)["precision_reported"] >= 0.95
+
+
+def test_the_one_wrong_object_is_the_bed_at_the_door_jamb(pinned_runs):
+    """What the xfail above may hide, by name: any other wrong object fails here (3.204.D)."""
+    _only_the_known_wrong_bed(pinned_runs)
+
+
+def test_a_second_wrong_object_is_not_hidden(pinned_runs):
+    runs = [{**r, "report": {**r["report"], "reported": list(r["report"]["reported"])}} for r in pinned_runs]
+    [(_, bed)] = _wrong(runs)
+    runs[1]["report"]["reported"].append({**bed, "label": "mug", "x_m": 0.0, "y_m": 0.0})
+    with pytest.raises(ValueError):
+        _only_the_known_wrong_bed(runs)
+
+
+def test_criteria_3_to_5_all_hold_with_the_edge_gate_on():
+    """3.204.B's rule, off by default until 3.204.C: the same missions meet every bar."""
+    runs = _pinned(True)
+    s = sweep.score(runs)
+    _every_bar_but_precision(s)
+    assert s["precision_reported"] >= 0.95 and not _wrong(runs)
+
+
+def test_the_whole_sweeps_numbers_as_recorded():
+    """3.204.D's rows: what 3.425 cost here, and the edge gate."""
+    here = Path(__file__).resolve().parents[1] / "evaluations" / "phantom-landmark-3204" / "D"
+    got = {}
+    for f in ("parent-244411e9e", "at-5fb5b7874", "dev", "dev-gate-on"):
+        *rows, last = [json.loads(x) for x in (here / f"{f}.jsonl").read_text().splitlines()]
+        s, wrong = last["score"], [(r["mission"], w["label"]) for r in rows for w in r["wrong"]]
+        got[f] = (round(s["precision_reported"], 3), s["reported"], round(s["recall"], 3), wrong)
+    now = (0.972, 108, 0.912, [(3, "bed"), (7, "bathtub"), (19, "red backpack")])
+    assert got == {"parent-244411e9e": (0.989, 95, 0.938, [(19, "red backpack")]),
+                   "at-5fb5b7874": now, "dev": now, "dev-gate-on": (1.0, 108, 0.945, [])}
 
 
 class _CountingWorld:

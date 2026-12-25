@@ -1,0 +1,21 @@
+{"mission": 0, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 1, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 2, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 3, "outcome": "out_of_budget", "steps": 150, "reported": 2, "wrong": []}
+{"mission": 4, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 5, "outcome": "out_of_budget", "steps": 150, "reported": 4, "wrong": []}
+{"mission": 6, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 7, "outcome": "out_of_budget", "steps": 150, "reported": 12, "wrong": []}
+{"mission": 8, "outcome": "out_of_budget", "steps": 150, "reported": 13, "wrong": []}
+{"mission": 9, "outcome": "out_of_budget", "steps": 150, "reported": 1, "wrong": []}
+{"mission": 10, "outcome": "out_of_budget", "steps": 150, "reported": 5, "wrong": []}
+{"mission": 11, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 12, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 13, "outcome": "out_of_budget", "steps": 150, "reported": 3, "wrong": []}
+{"mission": 14, "outcome": "out_of_budget", "steps": 150, "reported": 6, "wrong": []}
+{"mission": 15, "outcome": "out_of_budget", "steps": 150, "reported": 0, "wrong": []}
+{"mission": 16, "outcome": "out_of_budget", "steps": 150, "reported": 11, "wrong": []}
+{"mission": 17, "outcome": "out_of_budget", "steps": 150, "reported": 7, "wrong": []}
+{"mission": 18, "outcome": "out_of_budget", "steps": 150, "reported": 4, "wrong": []}
+{"mission": 19, "outcome": "out_of_budget", "steps": 150, "reported": 5, "wrong": []}
+{"score": {"missions": 20, "recall": 0.945054945054945, "recall_small": 1.0, "seen": 91, "seen_small": 26, "placement_median_m": 0.0, "placement_p90_m": 0.057599999999999554, "duplicates_per_instance": 1.1134020618556701, "precision_reported": 1.0, "precision_all": 0.8961748633879781, "reported": 108, "landmarks": 183, "loop_closures": 0, "hits_over_frames": 0}}
