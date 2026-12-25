@@ -34,7 +34,11 @@ def controller(robot, arm):
     clock = [0.0]
     if on:
         s.tight.clock = lambda: clock[0]
-        s.settle_sleep = lambda dt: clock.__setitem__(0, clock[0] + dt)
+
+        def wait(dt):                      # simulated time: movers walk on
+            clock[0] += dt
+            robot.world.advance_time(dt)
+        s.settle_sleep = wait
     return s, clock
 
 

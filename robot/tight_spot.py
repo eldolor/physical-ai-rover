@@ -21,6 +21,7 @@ Every unknown answers "not tight" or "not earned": the 20 cm line.
 from __future__ import annotations
 
 import math
+import threading
 import time
 from collections import deque
 from typing import Callable, Optional, Tuple
@@ -85,6 +86,9 @@ class TightSpot:
 
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self.clock = clock
+        # Under `drive: ros` a verb's wait runs beside the `/wheels` vets: one vet,
+        # read() to note(), holds this throughout.
+        self.lock = threading.RLock()
         # (t, direction, tight, |command| m/s, pose, returns in the body frame)
         self._seen: deque = deque()
         self._pose = (0.0, 0.0, 0.0)              # dead reckoned, cm and rad

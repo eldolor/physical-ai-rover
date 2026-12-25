@@ -140,6 +140,12 @@ SELF_BOX_EDGE_MIN_CM = 0.5
 # does not see, and keeps the open line. Under it, both see the same thing (the
 # simulator's cone measures 2.35 cm nearer than the bumper).
 TIGHT_DEPTH_SLACK_CM = 3.0
+# A blind floor-band zone is a wall's when a lidar return lies this near its
+# bearing: two beams of a 1-degree scan, seen from the camera's place.
+TIGHT_BLIND_DEG = 3.0
+# Slow to the next band's speed this far before a band's line: at 0.05 m/s that is
+# longer than the earning, so the robot does not stop between bands.
+TIGHT_STEP_DOWN_CM = 3.0
 # How far the safety layer asks the scan to look (a HINT: a real lidar
 # ignores it, the sim stops casting there). The corridor only needs the
 # leading edge plus `min_distance_cm` (~34cm to the corridor's far corner),
@@ -1815,7 +1821,12 @@ class SafetyController:
         answer = self._nearer(self._aged(self._nearer(cone, corridor, floor, drop), +1), stairs)
         if self.tight is None or not (scan and scan.get("usable")):
             return answer, None, None, None
-        lidar, other = [corridor], [floor, drop]
+        lidar, other = [corridor], [drop]
+        if floor[0] is not None and (corridor[0] is None
+                                     or floor[0] < corridor[0] - TIGHT_DEPTH_SLACK_CM):
+            other.append(floor)     # a low thing; a wall reads on the band too
+        elif self._band_blind_alone(grid, scan):
+            other.append((0.0, "floor_band_blind"))
         if cone[1].startswith("scan_path"):
             lidar.append(cone)
         elif cone[0] is None or (corridor[0] is not None
@@ -1864,6 +1875,40 @@ class SafetyController:
             return near, source if source == "retrace" else f"{source} (retrace)"
         return self._rear_readings(scan)[0]
 
+    def _band_blind_alone(self, grid: Optional[dict], scan: dict) -> bool:
+        """3.430: whether a floor-band zone in the corridor is blind and the
+        lidar does not say why. A thing inside the band's minimum range blinds
+        its zone: a wall, which the lidar shows on that bearing, or a low thing,
+        which nothing shows. No band at all (no depth driver): False, as today's
+        vet. A band that cannot be read: True."""
+        band = (grid or {}).get("floor")
+        if not band:
+            return False
+        try:
+            fov = float(band["fov_deg"])
+            pan, origin = float(band.get("pan_deg") or 0.0), float(band.get("origin_x_cm") or 0.0)
+            near = float(band["min_range_cm"])
+            zones = band["zones"]
+            bearings = np.array([b + pan for b in _zone_bearings_deg(len(zones), fov)])
+            blind = np.array([not isinstance(z, dict) or z.get("status") == ZONE_UNUSABLE
+                              for z in zones], dtype=bool)
+            if not np.isfinite([fov, pan, origin, near]).all():
+                return True
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return True
+        half = self.geometry.half_wid_cm + CORRIDOR_SIDE_MARGIN_CM
+        blind &= np.abs(near * np.sin(np.radians(bearings))) <= half
+        if not blind.any():
+            return False
+        xs, ys = _ScanPoints.of(scan, self.geometry.lidar_x_m)
+        dx = xs - origin
+        close = np.hypot(dx, ys) <= near + TIGHT_DEPTH_SLACK_CM
+        if not close.any():
+            return True
+        seen = np.degrees(np.arctan2(ys[close], dx[close]))
+        off = np.abs(bearings[blind][:, None] - seen[None, :]).min(axis=1)
+        return bool((off > TIGHT_BLIND_DEG).any())
+
     def _rear_readings(self, scan: Optional[dict]) -> tuple:
         """`_forward_readings()` astern, for a body whose lidar sees there."""
         rear, corridor = self.rear_clearance(scan), self.footprint_clearance(-1, scan)
@@ -1911,18 +1956,20 @@ class SafetyController:
             if tight:
                 blocker = self._blocker(xs, ys, direction) if lidar[0] is not None else None
                 open_line = self.required_clearance_cm(BANDS[0][0])
-                for cap, _line in BANDS:
+                for i, (cap, _line) in enumerate(BANDS):
                     if not self.tight.earned(cap, blocker):
                         continue
                     self.tight.used = True
                     slowed = min(v, cap)
-                    line = self.required_clearance_cm(slowed, tight=True)
+                    line = self.required_clearance_cm(cap, tight=True)
                     rooms = [(r[0] - need, r, need) for r, need in ((lidar, line), (other, open_line))
                              if r[0] is not None]
                     if not rooms:
                         return slowed, None, None
                     room, (cm, source), need = min(rooms, key=lambda x: x[0])
                     if room > 0:
+                        if i + 1 < len(BANDS) and room < TIGHT_STEP_DOWN_CM:
+                            slowed = min(slowed, BANDS[i + 1][0])
                         return slowed, room, None
                     if cap == BANDS[-1][0]:
                         return slowed, room, f"{way} clamped: {cm}cm <= {need:g}cm ({source}, tight)"
@@ -1950,13 +1997,15 @@ class SafetyController:
         from robot.tight_spot import BANDS, EARN_S
         end = self.tight.clock() + EARN_S + 3 * VERB_PERIOD_S
         while True:
-            for cap, _line in BANDS:
-                speed, room, _why = self._tight_judge(direction, cap, cap)
-                if room is None or room > VERB_MIN_MOVE_M * 100.0:
-                    self.tight.note(0.0)
-                    return speed
-            self.tight.note(0.0)
-            if not self.tight.tight or self.tight.clock() >= end or self._request_spare_s() <= 0:
+            with self.tight.lock:
+                speed, room, _why = self._tight_judge(direction, BANDS[0][0], BANDS[0][0])
+                tight = self.tight.tight
+                self.tight.note(0.0)
+            if not tight:
+                return None         # an open room: the asked line stands
+            if room is None or room > VERB_MIN_MOVE_M * 100.0:
+                return speed
+            if self.tight.clock() >= end or self._request_spare_s() <= 0:
                 return None
             self.settle_sleep(VERB_PERIOD_S)
 
@@ -1977,14 +2026,15 @@ class SafetyController:
             tilt = self.tilt_refusal("FORWARD" if forward else "REVERSE")
             if tilt:
                 return 0.0, tilt
-            speed, room, why = self._tight_judge(way, rate, asked if rate == full else rate)
-            if speed < rate - 1e-9:
-                slower[0] = speed
-                self.tight.note(rate)
-                return 0.0, "a tight spot: slower"
-            left = amount if room is None else max(0.0, room / 100.0)
-            self.tight.note(rate if left > 0 else 0.0)
-            return left, why
+            with self.tight.lock:
+                speed, room, why = self._tight_judge(way, rate, asked if rate == full else rate)
+                if speed < rate - 1e-9:
+                    slower[0] = speed
+                    self.tight.note(rate)
+                    return 0.0, "a tight spot: slower"
+                left = amount if room is None else max(0.0, room / 100.0)
+                self.tight.note(rate if left > 0 else 0.0)
+                return left, why
 
         ends = REQUEST_DEADLINE.get()
         last = time.monotonic() + VERB_MAX_S
@@ -2389,12 +2439,13 @@ class SafetyController:
         through remembered: what the smaller line is earned by."""
         if self.tight is None:
             return self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
-        self.tight.begin()
-        out = self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
-        if self.tight.open_vet:
-            radius = self.robot.get_wheel_state().get("wheel_radius_m") or 0.0
-            self.tight.note((out[0] + out[1]) / 2.0 * radius)
-        return out
+        with self.tight.lock:
+            self.tight.begin()
+            out = self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
+            if self.tight.open_vet:
+                radius = self.robot.get_wheel_state().get("wheel_radius_m") or 0.0
+                self.tight.note((out[0] + out[1]) / 2.0 * radius)
+            return out
 
     def _vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float, revet: bool = False):
         """Clamp a wheel-velocity command the way `check_and_execute()` vets
