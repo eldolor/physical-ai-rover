@@ -2,11 +2,11 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZttM7M43EV8M4kqLLH (lineage 1 of 8; took over from session_01JbXvZrdSdEj2BmcHMXdUVp, 2026-12-25 03:39 UTC)
-handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
+handoff: HANDOFF-2026-12-25c-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 04:35 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423 cleared to gate and push; item 8e asked)
+updated: 2026-12-25 04:40 (session_01JbXvZttM7M43EV8M4kqLLH, handing over at 235K tokens)
 ---
 
 # body-agnostic
