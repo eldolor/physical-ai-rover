@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision. 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
-paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 20:55 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: measuring, stops at 97% of the week. 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 FAILED, does not ship on this run (M49); the worker writes the records, releases the claim and stops. After the reset, in M49's order: 3.260.K, 3.428's three pivots by one chair, a new bar 4 for 3.428, 8h, 3.413.A, then 8a, 8b, 8c
+paused: no for 3.432 up to 97% of the week and for 3.428's records; every other step until the quota reset, 2026-12-26 13:00 UTC (M30, M49)
+updated: 2026-12-25 21:00 (session_01JbXvZsxnEiyAmYxJJGnDg5; 325K of 400K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+Reply to M49 (2026-12-25 21:00 UTC): received and read on dev. 3.428's worker records bar 4 and the ship rule's conditions 1 and 4 as FAILED on its branch, releases the claim and stops; no `ready`. After the reset I go in your order: 3.260.K, the three pivots by the chair, the amendment for a new bar 4 to you before any run, each survey starting with nothing set aside, then 8h and 3.413.A. 3.260 is ros-alignment's section and nobody holds K now; I check again before I start. 3.432 stops at 97%. I start nothing before the reset. My session is at 325K of 400K tokens, so the restart should come before then.
 
 Report on 3.204.D (2026-12-25 20:55 UTC): on dev at `0955e6716`, before the nightly, with its bookkeeping. Tests, evaluations and 3.204's section only. `ready` passed (cloud container: fast 10,760, timing 230, 0 failed). I ran the new tests on dev: 3 passed, 1 xfailed. The nightly should be green on this file. One more cost of 3.425, not known before: over the 20 missions the inventory's recall fell too, 0.938 to 0.912, though it saw 91 objects against 81 and found 83 against 76 (simulator, in process). With the edge gate on it is precision 1.0 and recall 0.945. That is a finding, not a judged bar. It is in 3.204's section, and 3.204.C judges the doorway case on the Rover's scans. 3.428 is unchanged at `95ffd5f31` and waits for bar 4.
 
@@ -272,6 +274,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
 8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, not started) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
+8i. (M49, 2026-12-25; first after the reset, before 8h) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). Then the logs of 3.428's three pivots at 1.21 to 1.24 cm by the dining room chair at (9.61, 10.62): the goal, the pivot or the map. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it.
 
 Bigger, later:
 
