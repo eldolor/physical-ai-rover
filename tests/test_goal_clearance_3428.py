@@ -157,3 +157,31 @@ def test_the_stop_distance_does_not_move_a_goal(monkeypatch):
         agent._choose_next(0.0)
         goals.append((agent._goal["kind"], agent._goal["x_m"], agent._goal["y_m"]))
     assert goals[0] == goals[1]
+
+
+def test_a_place_12_cells_from_the_frontier_is_found_at_7_cells_and_not_at_4():
+    """M35, `home_first_floor_stairs`'s half bath: the place is free at 4 cells
+    too, but `find_frontiers` looks `2 * need` cells from the frontier, 14 at 7
+    and 8 at 4. A room, and a corridor 5 cells wide with no goal place in it,
+    whose unknown end is 12 cells from the nearest place at 7."""
+    from brain.frontier import find_frontiers
+    from world.interface import CELL_UNKNOWN
+    res, h, w = 0.05, 40, 60
+    cells = np.full((h, w), CELL_UNKNOWN)
+    cells[4:37, 19:55] = E.CELL_OCCUPIED
+    cells[5:36, 20:54] = E.CELL_FREE                     # the room, from x 20
+    cells[17:24, 14:20] = E.CELL_OCCUPIED
+    cells[18:23, 14:20] = E.CELL_FREE                    # the corridor, x 14-19, open to the unknown
+    m = {"usable": True, "resolution_m": res, "width": w, "height": h, "origin_x_m": 0.0,
+         "origin_y_m": 0.0, "cells": cells.ravel().tolist()}
+    x, y = 45.5 * res, 20.5 * res
+
+    def goals(need):
+        out = find_frontiers(m, x, y, clearance_m=(need - 0.5) * res, pass_m=0.15, min_size_m=0.1)
+        return [(int(f.goal[0] / res), int(f.goal[1] / res)) for f in out]
+    assert E.goal_cells(ROVER, res) == 7
+    (gx, _), = goals(7)
+    assert gx - 14 == 12
+    assert goals(4) == []
+    r = reach(m, x, y, clearance_m=3.5 * res, pass_m=0.15)
+    assert any(c % w == gx for c in r.order.tolist()), "the place is free at 4 cells too"
