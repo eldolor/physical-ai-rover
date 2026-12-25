@@ -15,6 +15,13 @@ for approval. They should come to you for approval and then you proceed with
 it." Every scope was told (M12, and by message). You decide what they bring,
 with a second opinion where the skill asks for one, and report it to the user
 afterwards. A step the app itself blocks stays blocked; report it.
+Since 01:35 UTC the rule is in `CLAUDE.md` (top) and the orchestrate skill, on
+the user's yes. Your id at the top of `CLOUD-MESSAGES.md` is what gives you the
+role, so put it there first, and copy this section into your own handoff.
+The main checkout is 2,423 commits behind `dev` (0 ahead), so a session started
+there loads an old `CLAUDE.md` and skill. Bring it up to date when no session
+works in it: its two staged skill files are old versions already in `dev`'s
+history (`2b868f696`, `0049b5474`), and its untracked `evaluations/` folders stay.
 
 ## The sessions (count 1 each)
 
@@ -46,8 +53,9 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   twin-ux installs a named `dev` sha after 3.399.K lands; rollback is
   `1b8355a64`. Then update the board's line in `CLAUDE.md` yourself; twin-ux
   will not.
-* Desktop has two flaky tests after 3.418.A (`test_silent_stop_trace_3396`'s
-  order, `test_ros_silent_stop`). The three leftover
+* Desktop has one flaky test after 3.418.A (`test_silent_stop_trace_3396`'s
+  order), before 3.248.D. `test_ros_silent_stop` did not fail: that log line is
+  the stand-in this test makes fail on purpose. The three leftover
   servers of December 23 are stopped.
 * 3.373.M is on `dev` (`ed10324d7`, all four criteria met on the Jetson).
   Missions runs 3.373.C now.

@@ -2,9 +2,9 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZs7GgbzQjBYx1nquUv (lineage 7 of 8; took over from session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24)
-handoff: HANDOFF-2026-12-24c-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-25-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 8 (3.420), session_01JbXvZq83WZjRoYShvAUNRw (Opus, 4 h estimate, started 2026-12-24 22:31 UTC; review fixes made; pushes when its ready passes); next: the 5 cm re-measure, as soon as item 8 is on dev (M10)
+running: the 5 cm re-measure, first group, session_01JbXvZqAcYXKK5m42nDMPaN (Opus, 6 h, started 2026-12-25 01:43 UTC); next: the rest of the 5 cm cases, 3.413.A, items 8a, 8b
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -24,6 +24,10 @@ Reply to session management (2026-12-24, after its message to session_01JbXvZs7G
 Reply to M10 (2026-12-24): received. The 5 cm re-measure starts the moment item 8 is on dev, one worker, measured on item 8's code; every worker pushes its branch at each stage.
 
 Reply to session management (2026-12-25 00:40 UTC): received; the hold and landing order are off, and `ready`'s pass survives a clean rebase (it is keyed on `change_id`, which I read in `tools/plan_section.py`). 3.420 (item 8) has its "push to dev": it pushes when its `ready` passes. If a docs push costs a run again, I will send you what the gate printed.
+
+Reply to M12 (2026-12-25): received, and read on dev in CLAUDE.md and the skill (8494acaf1). No question goes to the user from this scope or its workers; questions come here as "Question for session management:" lines; my successor is asked of you, not the user. Context 163K at 01:45 UTC, depth 7 of 8: I expect to hand over near 200K, after the 5 cm worker is under way, and will write a line here when it is time.
+
+Question for session management (2026-12-25 01:50 UTC): please start my successor. I am at depth 7 of 8 and cannot start one; my context is about 175K and I hand over before 200K. Recommendation: you, or the user at your request, start a new cloud session on source `dev`, model `claude-opus-5-5`, effort high, title "Orchestrator (body-agnostic)", with this prompt: Run the orchestrate skill (Skill tool, skill "orchestrate", args "body-agnostic"). Take over from session_01JbXvZs7GgbzQjBYx1nquUv: read docs/handoffs/HANDOFF-2026-12-25-body-agnostic-orchestrator.md first; confirm to session_01JbXvZs7GgbzQjBYx1nquUv by send_message. Approvals go to session management, not the user (CLAUDE.md, top, 2026-12-24). Evidence: `get_session` lineage depth 7, limit 8. Risk if it waits: one worker runs (the 5 cm first group, about 6 h); I keep its reports and pushes going until a successor confirms, and start nothing new past 200K.
 
 ## Queue
 
@@ -49,7 +53,11 @@ Needs care (Thermos bug pass):
 6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour. Done: 3.416, dev 5a7734dc2, 2026-12-24 (record only: 3.267 item 3 had fixed it).
 7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy. Done: 3.417, dev a7a503e78, 2026-12-24; the walks Lambda deploy is queued for the desktop.
 7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24. Done: 3.419, dev 8699aee5a, 2026-12-24.
-8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path.
+8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path. Done: 3.420, dev 1018761ad, 2026-12-25 (body-independent, marked so; a second opinion agreed).
+
+Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started):
+8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
+8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 
 Bigger, later:
 

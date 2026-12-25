@@ -30,8 +30,22 @@ _NOMINAL_LIDAR_OFFSET_M = _nominal_body().lidar.x_m
 # robot/safety.py by Y8 so brain/explore.py need not import the veto's module
 # (re-exported there: one object). A verb asked at or under CREEP_M_S needs
 # only CREEP_MARGIN_CM of room.
+#
+# Body-independent: safety policy, not body description, so not in
+# bodies/<name>/body.yaml (3.420). Every clearance is turned into a distance
+# from the body's leading edge before a bar is compared (the scan through
+# `robot.safety.Geometry`, the depth grid through `safety.sensor_to_bumper_cm`),
+# so the margin is the gap kept past that edge whatever the body's size. The
+# margin took its 3 cm from the corridor's side margin (3.18),
+# `CORRIDOR_SIDE_MARGIN_CM`, which 3.278 kept in the safety layer as "a margin,
+# not geometry"; it sits with that one, PIVOT_MARGIN_CM, DROP_MARGIN_CM, the
+# reaction time and DECEL_M_S2. stop_distance_cm()'s speed term stays under
+# that margin up to about 0.089 m/s; CREEP_M_S sits well under it (0.84 cm at
+# 0.03). What could set them per body (a range sensor's accuracy, braking) is
+# not in the description; if a second body differs there, the whole family
+# moves together. tests/test_creep_policy_3420.py pins it.
 CREEP_M_S = 0.03
-CREEP_MARGIN_CM = 3.0       # the swept corridor's side margin (3.18)
+CREEP_MARGIN_CM = 3.0
 
 
 class SafetyViolation(Exception):
