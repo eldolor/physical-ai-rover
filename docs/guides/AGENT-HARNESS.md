@@ -226,7 +226,8 @@ returns `True` while the mission is still running, so a caller can write
    (`NullWorld`, or a pose read that fails), it degrades to a plain
    right-hand rule: right if clear, else forward, else left. Boxed in on
    all three sides, it falls back to trusting the scene's
-   `safest_direction`, with a forced `RIGHT` after three consecutive
+   `safest_direction` (STOP under the line a FORWARD is vetted at, 3.425),
+   with a forced `RIGHT` after three consecutive
    `STOP`s so it cannot freeze against a wall forever.
 
    **The degradation matters for the hardware path.** The
@@ -240,8 +241,9 @@ returns `True` while the mission is still running, so a caller can write
    `forward_clearance()` -- the path cone (`path_clearance()`: depth grid
    first, the scalar `get_distance()` only as fallback) and the swept
    footprint corridor off the lidar scan (`footprint_clearance()`), in
-   series -- against `min_distance_cm`; a reverse is vetted the same way
-   astern. (This step used to say "re-reads the distance sensor", which
+   series -- against `required_clearance_cm()` at the verb's speed (3.44:
+   19.5 cm at the default one, `min_distance_cm` being only its floor); a
+   reverse is vetted the same way astern. (This step used to say "re-reads the distance sensor", which
    was true before M3.) An early out, not the authority.
 7. **Act, through the gate.** The action goes to `_HaltGate`, which
    refuses movement if the mission has already ended (section 6), then to

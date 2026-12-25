@@ -4200,8 +4200,10 @@ class ExploreAgent(MissionAgent):
         return out
 
     def _creep_ends(self) -> list:
-        """The straight moves the full bar refuses, roomier end first --
-        empty when either end is open, or a clearance is unknown."""
+        """The straight moves `min_distance_cm` refuses, roomier end first --
+        empty when either end is over it, or a clearance is unknown. At a
+        5 cm stop a default verb is refused under 19.5 cm: that line here
+        freed 2.4 points more poses, under its 5-point bar (3.425)."""
         try:
             f, _ = self.safety.forward_clearance()
             b, _ = self.safety.reverse_clearance()
@@ -4225,8 +4227,9 @@ class ExploreAgent(MissionAgent):
         return cm is not None and cm > CREEP_MARGIN_CM + CREEP_ROOM_CM
 
     def _still_wedged(self) -> bool:
-        """Forward AND reverse both refused by the safety layer's own
-        clearances -- the robot cannot drive out either way (3.43)."""
+        """Forward AND reverse both at or under `min_distance_cm` -- the
+        robot cannot drive out either way (3.43; the line as in
+        `_creep_ends()`)."""
         try:
             f, _ = self.safety.forward_clearance()
             b, _ = self.safety.reverse_clearance()

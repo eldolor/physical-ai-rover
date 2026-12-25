@@ -63,9 +63,14 @@ to the frame, and records observation, searched room and action in memory.
 FORWARD; else peek right, left, centre with `get_distance()` against
 `side_clearance_cm + VERB_MIN_MOVE_M*100`; with a usable pose, prefer the
 first of FORWARD/RIGHT/LEFT whose lookahead bucket is unvisited, else the
-first clear one; with no pose, the right-hand rule; boxed in -> the
-stuck-breaker (three STOPs in a row -> RIGHT; never on a scene whose
+first clear one; with no pose, the right-hand rule; boxed in -> the scene's
+`safest_direction` through the stuck-breaker (three STOPs in a row -> RIGHT; never on a scene whose
 `_navigate.target_reached` is true, the frame an arrival is found, 3.76 L2).
+`sensed_scene()` says STOP when `forward_clearance()` is under
+`forward_line_cm()` + `VERB_MIN_MOVE_M`: the safety layer's
+`required_clearance_cm()` for the default-speed FORWARD `step()` sends, 19.5 cm
+at the shipped 5 cm stop distance (3.425; `min_distance_cm` alone, 6 cm, asked
+for FORWARDs the veto refused until the mission ended `blocked`).
 
 **Tier free-frame precedence** (`TieredVision._local_scene()`). Since 3.94
 it is a behavior tree (`brain/tree.py`; built by `_build_what_tree`, printed
