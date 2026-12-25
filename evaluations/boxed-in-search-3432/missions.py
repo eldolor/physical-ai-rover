@@ -228,7 +228,7 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
         if active >= KEEP_S or refused >= 5:
             stretches.append({"at_s": round(since, 1), "s": round(active, 1), "refused": refused,
                               "headings": len(headings), "later": later, "last": last_refused})
-    more, n, been = True, 0, []
+    more, n, been, judged = True, 0, [], None
     while more:
         t0, held0 = grid.sim_time, runner._paused_s()
         cooling = runner._cooldown_until is not None
@@ -250,8 +250,9 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
         if cooling:
             continue
         r = h[-1] if h else None
-        if r is None or r.action == "WAIT":
-            continue
+        if r is None or r is judged or r.action == "WAIT":
+            continue                # no step was taken in this tick, or a wait
+        judged = r
         active += max(0.0, grid.sim_time - t0 - (runner._paused_s() - held0))
         headings.add(round(grid.heading_deg / 5))
         if not r.executed:
