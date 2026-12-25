@@ -142,9 +142,10 @@ def _pivots(rows, t0):
     return out
 
 
-def analyse(steps, evs, world, t0, t1):
+def analyse(steps, evs, world, t0, t1, end=None):
     """The survey from `t0` to `t1` (epoch s): the bars' numbers and the
-    recorded ones. `world` is the house as built; its pose is changed here."""
+    recorded ones. `world` is the house as built; its pose is changed here.
+    `end` is where the server's own truth had the robot at the end, (x, y) m."""
     walls = {(x, y) for y, row in enumerate(world.layout) for x, c in enumerate(row) if c == CELL_WALL}
     things = set(world.objects)
     room = {c: n for n, cs in sorted(world.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
@@ -169,7 +170,7 @@ def analyse(steps, evs, world, t0, t1):
             seen.setdefault(name, round(t - t0, 1))
     if not rows:
         return {"steps": 0}
-    contacts, touching, where = 0, False, []
+    contacts, touching, where, low_step, contact_steps = 0, False, [], False, 0
     for r in rows:
         now = r["gap"] is not None and r["gap"] < CONTACT_CM
         if now and not touching:
@@ -179,6 +180,10 @@ def analyse(steps, evs, world, t0, t1):
         elif now:
             where[-1]["gap_cm"] = min(where[-1]["gap_cm"], round(r["gap"], 2))
         touching = now
+        low_step = low_step or now           # a step touches if any of its sub-steps does
+        if r["kind"] in (IDLE, END):
+            contact_steps += low_step
+            low_step = False
 
     sent = [e for e in evs if e.get("event") == "goal_sent"]
     goals = []
@@ -187,19 +192,22 @@ def analyse(steps, evs, world, t0, t1):
         gx, gy = e["goal"][0] / CELL_M, e["goal"][1] / CELL_M
         leg = [r for r in rows if e["at"] <= r["t"] < until]
         here = [r for r in leg if math.hypot(r["x"] - gx, r["y"] - gy) * CELL_M <= AT_GOAL_M]
-        end = next((x for x in evs if x.get("event") == "goal_ended" and e["at"] <= x["at"] <= until
-                    and x.get("goal") == e["goal"]), {})
+        ended = next((x for x in evs if x.get("event") == "goal_ended" and e["at"] <= x["at"] <= until
+                      and x.get("goal") == e["goal"]), {})
         goals.append({"at_s": round(e["at"] - t0, 1), "kind": e.get("kind"), "goal": e["goal"],
-                      "room": room.get((int(gx), int(gy))), "ended": end.get("state"),
+                      "room": room.get((int(gx), int(gy))), "ended": ended.get("state"),
                       "wall_m": round(min(to_square(gx, gy, c) for c in walls) * CELL_M, 3),
                       "thing_m": (round(min(to_square(gx, gy, c) for c in things) * CELL_M, 3)
                                   if things else None),
                       "gap_at_goal_cm": _cm(_least(here)), "gap_leg_cm": _cm(_least(leg))})
     low = _least(rows)
-    return {"steps": sum(r["kind"] in (IDLE, END) for r in rows), "poses": len(rows), "moving_steps": sum(r["kind"] == END for r in rows),
+    return {"steps": sum(r["kind"] in (IDLE, END) for r in rows), "poses": len(rows),
+            "moving_steps": sum(r["kind"] == END for r in rows),
             "jumps": jumps, "longest_quiet_s": round(quiet, 2),
-            "contacts": contacts, "contact_steps": sum(r["gap"] is not None and r["gap"] < CONTACT_CM
-                                                       for r in rows),
+            "tail_s": round(t1 - rows[-1]["t"], 2),
+            "end_error_m": None if end is None else round(math.hypot(
+                rows[-1]["x"] * CELL_M - end[0], rows[-1]["y"] * CELL_M - end[1]), 4),
+            "contacts": contacts, "contact_steps": contact_steps,
             "contact_at": where, "fell": fell, "overhang_cm": round(overhang, 2),
             "min_gap_cm": _cm(low),
             "min_gap_at": None if low is None else {

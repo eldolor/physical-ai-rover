@@ -3,10 +3,11 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.424: the bars L1-L3 on `surveys.jsonl`, then what is recorded with no bar.
 
-    python evaluations/live-surveys-5cm-3424/score.py [ROWS.jsonl]
+    python evaluations/live-surveys-5cm-3424/score.py [--redo] [ROWS.jsonl]
 
-A survey that had begun and has no `counted` row, or one whose steps are
-missing, missed every bar. Exit 0 whatever the verdict: a miss is a result.
+`--redo` works each survey's truth out again from the raw logs, in memory: the
+rows stay as they are. A survey that died after it had begun missed every bar.
+One whose step log is not whole missed L2. Exit 0 whatever the verdict: a miss is a result.
 """
 import json
 import sys
@@ -20,13 +21,33 @@ from sim.maps import build_world  # noqa: E402
 SURVEYS = 5
 SMALL = ("laundry", "pantry")
 HOUSE = "home_first_floor_stairs"
+MAX_TAIL_S = 2.0            # the step log reaches the survey's end
+MAX_END_ERROR_M = 0.02      # and ends where the server says the robot stands
 MAX_QUIET_S = 2.0           # a longer hole in the step log is said beside the verdict
 
 
 def counted(rows):
     """One row per begun survey, in order; an empty one where it died."""
-    done = {r["run"]: r for r in rows if r["status"] == "counted"}
+    done = {r["run"]: {**r, "died": bool(r.get("error"))} for r in rows if r["status"] == "counted"}
     return [done.get(r["run"], {"run": r["run"], "died": True}) for r in rows if r["status"] == "begun"]
+
+
+def whole(t):
+    """Whether the step log holds every step to the survey's end."""
+    return (bool(t.get("steps")) and not t.get("jumps")
+            and t.get("tail_s") is not None and t["tail_s"] <= MAX_TAIL_S
+            and t.get("end_error_m") is not None and t["end_error_m"] <= MAX_END_ERROR_M)
+
+
+def redo(row):
+    """The row with its truth worked out again from the raw logs."""
+    if not row.get("t0") or not row.get("raw"):
+        return row
+    raw = Path.home() / "picar-traces-3424"
+    new = T.analyse(T.read_steps(raw / f"{row['run']}-steps.bin"),
+                    T.events(raw / row["raw"] / "explore_brain.log"),
+                    build_world(HOUSE), row["t0"], row["t1"], row.get("end"))
+    return {**{k: v for k, v in row.items() if k != "truth_error"}, "truth": new}
 
 
 def judge(rows, n_rooms):
@@ -35,7 +56,8 @@ def judge(rows, n_rooms):
     n = len(surveys)
     t = [s.get("truth") or {} for s in surveys]
     m = [s.get("mission") or {} for s in surveys]
-    whole = [bool(x.get("steps")) and not x.get("jumps") for x in t]
+    read = [whole(x) for x in t]
+    alive = sum(not s.get("died") for s in surveys)
     rooms = [len(x.get("rooms_entered_s") or {}) for x in t]
     small = {k: sum(k in (x.get("rooms_entered_s") or {}) for x in t) for k in SMALL}
     contacts = sum(x.get("contacts") or 0 for x in t)
@@ -43,13 +65,14 @@ def judge(rows, n_rooms):
     # An end with no outcome (it died) is not known to be other than `failed`.
     failed = sum(x.get("outcome") in (None, "failed") for x in m)
     docked = sum(bool(x.get("docked")) for x in m)
-    full = n == SURVEYS
+    full = n == SURVEYS and alive == n       # one that died missed them all
+    dead = f"; died {n - alive}" if alive < n else ""
     return {
         "L1": (full and all(k == n_rooms for k in rooms) and all(v == n for v in small.values()),
-               f"rooms {rooms} of {n_rooms}; laundry {small['laundry']} of {n}, pantry {small['pantry']} of {n}"),
-        "L2": (full and all(whole) and contacts == 0 and falls == 0,
-               f"contacts {contacts}, falls {falls}; every step read in {sum(whole)} of {n}"),
-        "L3": (full and failed == 0 and docked == n, f"`failed` or no end {failed}; docked {docked} of {n}"),
+               f"rooms {rooms} of {n_rooms}; laundry {small['laundry']} of {n}, pantry {small['pantry']} of {n}{dead}"),
+        "L2": (full and all(read) and contacts == 0 and falls == 0,
+               f"contacts {contacts}, falls {falls}; every step read in {sum(read)} of {n}{dead}"),
+        "L3": (full and failed == 0 and docked == n, f"`failed` or no end {failed}; docked {docked} of {n}{dead}"),
     }
 
 
@@ -66,7 +89,7 @@ def report(rows):
             print(f"INVALID {r['run']}: {r.get('invalid')}; contacts before that {t.get('contacts')}")
     for s in counted(rows):
         t, m = s.get("truth") or {}, s.get("mission") or {}
-        print(f"\nsurvey {s['run']}: " + ("DIED" if s.get("died") else
+        print(f"\nsurvey {s['run']}: " + ("DIED; " if s.get("died") else "") + (
               f"{m.get('outcome')} ({m.get('end_reason')}), {m.get('seconds')} s, docked {m.get('docked')}, "
               f"load {s.get('load')}, cloud calls {(m.get('standin_calls') or {}).get('cloud')} (stand-in)"))
         if s.get("error") or s.get("truth_error"):
@@ -82,7 +105,8 @@ def report(rows):
         print(f"  {t['steps']} steps, {t['moving_steps']} of them moving (the server's "
               f"wheel loop counted {(s.get('wheel_loop') or {}).get('moving_ticks')}); longest hole {t['longest_quiet_s']} s"
               + (" (LONG)" if t["longest_quiet_s"] > MAX_QUIET_S else "")
-              + f"; jumps {t['jumps']}; end off the server's truth {t.get('end_error_m')} m; "
+              + f"; jumps {t['jumps']}; ends {t['tail_s']} s before the survey, {t['end_error_m']} m off the "
+              f"server's truth: {'whole' if whole(t) else 'NOT WHOLE'}; "
               f"things moved {s.get('things_moved')}")
         goals, pivots = t["goals"], t["pivots"]
         print(f"  {len(goals)} goals, least gap at one {_low(goals, 'gap_at_goal_cm')}")
@@ -99,5 +123,7 @@ def report(rows):
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "surveys.jsonl"
-    report([json.loads(x) for x in path.read_text().splitlines()])
+    args = [a for a in sys.argv[1:] if a != "--redo"]
+    path = Path(args[0]) if args else HERE / "surveys.jsonl"
+    found = [json.loads(x) for x in path.read_text().splitlines()]
+    report([redo(r) for r in found] if "--redo" in sys.argv else found)

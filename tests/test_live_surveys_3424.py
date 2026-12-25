@@ -75,6 +75,7 @@ def test_the_book_allows_five_counted_surveys_of_one_build():
 
 def test_the_cap_counts_invalid_and_dead_surveys():
     assert survey.stack_time(_pair("0") + _pair("1")[:1]) == 1900 + survey.LOST_S
+    assert survey.stack_time([{"run": "0", "status": "started"}]) == survey.LOST_S
     left = survey.CAP_S - survey.SURVEY_S
     bad = {"run": "x", "status": "invalid", "stack_s": left}
     assert survey.book_blocks([bad], "b") is None
@@ -187,7 +188,7 @@ def _until(what, limit_s=10.0):
 
 def _mission(robot, brain, house, m):
     brain.post("/mission/start", json={})
-    _until(lambda: survey.read_rows())
+    _until(lambda: any(r["status"] == "begun" for r in survey.read_rows()))
     return {"outcome": "out_of_budget", "docked": True, "contacts": 0, "run_dir": "x"}
 
 
@@ -198,8 +199,8 @@ def _statuses():
 def test_a_survey_that_passes_the_checks_begins_then_counts(monkeypatch, tmp_path):
     _fake_stack(monkeypatch, tmp_path, SAYS_OFF, _mission)
     row = survey.one_survey("b", "r", 0.5)
-    assert _statuses() == ["begun", "counted"] and row["mission"]["polled_contacts"] == 0
-    assert survey.read_rows()[1]["run"] == "r"
+    assert _statuses() == ["started", "begun", "counted"] and row["mission"]["polled_contacts"] == 0
+    assert survey.read_rows()[2]["run"] == "r"
 
 
 def test_a_small_room_goal_stops_the_mission_and_it_is_invalid(monkeypatch, tmp_path):
@@ -212,7 +213,7 @@ def test_a_small_room_goal_stops_the_mission_and_it_is_invalid(monkeypatch, tmp_
 
     posts = _fake_stack(monkeypatch, tmp_path, sent, mission)
     row = survey.one_survey("b", "r", 0.5)
-    assert "/mission/stop" in posts and _statuses() == ["invalid"]
+    assert "/mission/stop" in posts and _statuses() == ["started", "invalid"]
     assert row["invalid"] == "a small-room goal was sent"
 
 
@@ -222,7 +223,7 @@ def test_a_stack_that_does_not_come_up_and_a_refused_start_are_invalid(monkeypat
     (tmp_path / "run").rename(tmp_path / "old")
     _fake_stack(monkeypatch, tmp_path, "", lambda *a: {"start": 409, "detail": "battery_low"})
     assert "409" in survey.one_survey("b", "r2", 0.5)["invalid"]
-    assert _statuses() == ["invalid", "invalid"]
+    assert _statuses() == ["started", "invalid"] * 2
 
 
 def test_a_survey_that_dies_after_it_began_still_counts(monkeypatch, tmp_path):
@@ -233,8 +234,8 @@ def test_a_survey_that_dies_after_it_began_still_counts(monkeypatch, tmp_path):
     _fake_stack(monkeypatch, tmp_path, SAYS_OFF, mission)
     with pytest.raises(OSError):
         survey.one_survey("b", "r", 0.5)
-    assert _statuses() == ["begun", "counted"]
-    assert "hung up" in survey.read_rows()[1]["error"]
+    assert _statuses() == ["started", "begun", "counted"]
+    assert "hung up" in survey.read_rows()[2]["error"]
     assert not any(v[0] for v in score.judge(survey.read_rows(), 13).values())
 
 
@@ -322,7 +323,8 @@ def test_the_gap_at_a_goal_and_in_a_pivot():
     evs = [{"event": "goal_sent", "kind": "frontier", "goal": [gx, gy], "at": 100.0},
            {"event": "goal_ended", "kind": "frontier", "goal": [gx, gy], "state": "succeeded", "at": 100.4},
            {"event": "goal_sent", "kind": "view", "goal": [1.0, 1.0], "at": 100.6}]
-    out = truth.analyse(steps, evs, world, 100.0, 200.0)
+    out = truth.analyse(steps, evs, world, 100.0, 200.0, [x * 0.3, y * 0.3 + 0.01])
+    assert out["end_error_m"] == pytest.approx(0.01)
     first, second = out["goals"]
     assert first["ended"] == "succeeded" and second["ended"] is None
     assert first["wall_m"] == pytest.approx((face - gx / 0.3) * 0.3, abs=0.02)
@@ -343,6 +345,9 @@ def test_a_curve_is_no_pivot_though_its_sub_steps_travel_little():
             steps.append((100 + 0.05 * k, x + at * 0.004 / 0.3, y, at * 0.05, truth.TRAVEL))
         steps.append((*steps[-1][:4], truth.END))
     out = truth.analyse(steps, [], build_world(HOUSE), 0, 1e9)
+    x_touch = face - HALF_LENGTH - 0.5 / CELL_CM
+    touch = [(100, x_touch, y, 0.0, k) for k in (truth.TURN, truth.TRAVEL, truth.END)]
+    assert truth.analyse(touch, [], build_world(HOUSE), 0, 1e9)["contact_steps"] == 1      # one step, not 3
     assert out["pivots"] == [] and out["steps"] == 20 and out["poses"] == 180
 
 
@@ -362,7 +367,7 @@ def _rows(**bad):
     """Five good surveys, the third changed by `bad` (truth or mission fields)."""
     rows = []
     for k in range(5):
-        t = {"steps": 9, "jumps": 0, "contacts": 0, "fell": False, "rooms_entered_s": dict.fromkeys(ROOMS, 1.0)}
+        t = {"steps": 9, "jumps": 0, "tail_s": 0.1, "end_error_m": 0.0, "contacts": 0, "fell": False, "rooms_entered_s": dict.fromkeys(ROOMS, 1.0)}
         m = {"outcome": "out_of_budget", "docked": True}
         if k == 2:
             t.update({a: b for a, b in bad.items() if a in t})
@@ -381,7 +386,8 @@ def test_the_bars():
     assert _verdict(_rows() + [{"run": "x", "status": "invalid", "truth": {"contacts": 3}}]) == met
     no_pantry = {r: 1.0 for r in ROOMS if r != "pantry"}
     assert _verdict(_rows(rooms_entered_s=no_pantry)) == {**met, "L1": False}
-    for bad in ({"contacts": 1}, {"fell": True}, {"jumps": 1}, {"steps": 0}):
+    for bad in ({"contacts": 1}, {"fell": True}, {"jumps": 1}, {"steps": 0}, {"tail_s": 9.0}, {"end_error_m": None},
+                {"end_error_m": 0.5}):
         assert _verdict(_rows(**bad)) == {**met, "L2": False}
     for bad in ({"outcome": "failed"}, {"docked": False}):
         assert _verdict(_rows(**bad)) == {**met, "L3": False}
@@ -389,6 +395,9 @@ def test_the_bars():
 
 def test_a_survey_that_died_missed_every_bar_and_four_decide_nothing():
     assert not any(_verdict(_rows()[:-1]).values())
+    late = _rows()
+    late[-1]["error"] = "ReadTimeout: after 13 rooms"      # its numbers look whole; it still missed
+    assert not any(_verdict(late).values())
     assert not any(_verdict(_rows()[:-2]).values())
 
 

@@ -13,7 +13,7 @@ section's start-up checks, and adds rows to `surveys.jsonl`. The section
 (`docs/plans/ros-alignment/3.424-live-surveys-5cm.md`) holds the bars, the
 invalid rule and the cap; `score.py` scores them.
 
-Rows: `begun` once every start-up check passed (from then on the survey
+Rows: `started` before the stack, `begun` once every start-up check passed (from then on the survey
 counts), then `counted` with the numbers, or one `invalid`.
 
 Exit 0: a counted survey; 3: an invalid one; 4: refused, nothing ran and no
@@ -91,10 +91,10 @@ def nightly_blocks(now, first_line):
 
 
 def stack_time(rows):
-    """Stack seconds used so far; a begun survey with no end is charged LOST_S."""
-    ended = {r["run"] for r in rows if r["status"] != "begun"}
-    return (sum(r.get("stack_s") or 0 for r in rows if r["status"] != "begun")
-            + LOST_S * sum(r["status"] == "begun" and r["run"] not in ended for r in rows))
+    """Stack seconds used so far; a survey with no end row is charged LOST_S."""
+    ends = [r for r in rows if r["status"] in ("counted", "invalid")]
+    lost = {r["run"] for r in rows} - {r["run"] for r in ends}
+    return sum(r.get("stack_s") or 0 for r in ends) + LOST_S * len(lost)
 
 
 def book_blocks(rows, build):
@@ -294,12 +294,13 @@ def one_survey(build, run, load):
     row = {"run": run, "status": "invalid", "at": datetime.datetime.now().isoformat(timespec="seconds"),
            "head": git("rev-parse", "--short=9", "HEAD"), "build": build, "load": load}
     checked, stop_watch, fault = threading.Event(), threading.Event(), []
+    add_row({**row, "status": "started"})        # a kill from here on still costs the cap
     t_stack = time.time()
     brain = watcher = died = end = t_end = None
     try:
         try:
             robot = de.stack(HOUSE)
-        except RuntimeError as e:
+        except (RuntimeError, subprocess.CalledProcessError) as e:
             raise Invalid(f"the stack did not come up: {e}")
         brain = Brain(httpx.Client(base_url=f"http://127.0.0.1:{de.BRAIN}", timeout=60))
         bridge = httpx.get(f"http://127.0.0.1:{de.BRIDGE}/health", timeout=10).json()
@@ -338,6 +339,7 @@ def one_survey(build, run, load):
                           if k not in ("run_dir", "budget", "log_tail")}
         row["things_moved"] = robot.get("/sim/objects").json()["objects"] != objects
         end = robot.get("/world/truth").json()
+        end = row["end"] = [end["x_m"], end["y_m"]]
         row["wheel_loop"] = robot.get("/health").json().get("wheel_loop")
         time.sleep(1.5)                          # the recorder writes four times a second
         if "start" in out:
@@ -374,12 +376,7 @@ def one_survey(build, run, load):
                     row["t0"], row["t1"] = round(brain.started, 3), round(t_end, 3)
                     recs = truth.read_steps(steps)
                     row["truth"] = truth.analyse(recs, truth.events(f"{de.RUN_DIR}/explore_brain.log"),
-                                                 R.build_world(HOUSE), brain.started, t_end)
-                    if recs and end:
-                        # The recorder's last pose against the server's own truth.
-                        row["truth"]["end_error_m"] = round(
-                            ((recs[-1][1] * 0.3 - end["x_m"]) ** 2
-                             + (recs[-1][2] * 0.3 - end["y_m"]) ** 2) ** 0.5, 4)
+                                                 R.build_world(HOUSE), brain.started, t_end, end)
             except Exception as e:  # noqa: BLE001 -- the raw file stays; score.py --redo reads it
                 row["truth_error"] = f"{type(e).__name__}: {e}"[:300]
             add_row(row)
@@ -402,7 +399,8 @@ def main(argv=None):
             return 0
         RAW.mkdir(exist_ok=True)
         set_environment()
-        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # so `finally` runs
+        for s in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(s, lambda n, _: sys.exit(128 + n))        # so `finally` runs
         import desktop_lock
         desktop_lock.hold_for_life("exclusive", f"{SECTION} one live survey", priority="normal")
         may_start()                              # the wait may have been hours
