@@ -374,8 +374,10 @@ def _module(name):
     return m
 
 
-@pytest.mark.parametrize("cm", [5, 20])
-@pytest.mark.parametrize("off, on, ended", [("known-frontier", "on-known-frontier", 50)])
+@pytest.mark.parametrize("off, on, ended, cm", [
+    ("known-frontier", "on-known-frontier", 50, 5), ("known-frontier", "on-known-frontier", 50, 20),
+    ("off-frontier", "on-frontier", 40, 5), ("off-frontier", "on-frontier", 40, 20),
+    ("off-movers", "on-movers", 23, 5)])
 def test_the_recorded_bars_1_to_5(off, on, ended, cm):
     bars = _module("bars")
     d = bars.frontier(bars.at(bars.load(off), cm), bars.at(bars.load(on), cm))
@@ -386,6 +388,18 @@ def test_the_recorded_bars_1_to_5(off, on, ended, cm):
     assert d["4_missed"] == [] and d["4_seconds_to_end"][1] <= 130.0
     assert not d["5_stayed_not_ended"]
     assert d["8_contacts"] == [0, 0]
+
+
+def test_the_recorded_miss_with_a_person_about_at_20_cm():
+    """Bars 2, 3 and 5 FAILED here, by one mission each: a person stood 1.3 cm
+    from the robot's corner for 195 s and moved on, and one mission closed in
+    0.5 m with only 49 s of it still."""
+    bars = _module("bars")
+    d = bars.frontier(bars.at(bars.load("off-movers"), 20), bars.at(bars.load("on-movers"), 20))
+    assert d["ended"] == 23 and d["3_found"] == [20, 20] and d["3_rooms"] == [178, 177]
+    assert [x[:3] for x in d["1_2_ended_that_gained_later"]] == [["complex_house", "fresh", 12]]
+    assert [x[:3] for x in d["5_stayed_not_ended"]] == [["complex_house", "fresh", 13]]
+    assert d["3_not_ended_that_differ"] == [] and d["4_missed"] == [] and d["8_contacts"] == [0, 0]
 
 
 @pytest.mark.parametrize("which, row, headings", [("g4", 10, 1), ("3425", 23, 3), ("3425", 1, None)])
