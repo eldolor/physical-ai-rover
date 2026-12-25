@@ -418,6 +418,7 @@ def test_at_the_configured_stop_distance_a_survey_enters_pantry_and_laundry(star
     `exhausted` with no small-room goal sent."""
     from control.mission_runner import DEFAULT_MIN_DISTANCE_CM
     assert DEFAULT_MIN_DISTANCE_CM == 5.0
+    assert {"pantry", "laundry"} <= set(build_world("home_first_floor").rooms)
     got = _survey_at(start, DEFAULT_MIN_DISTANCE_CM)
     assert not {"pantry", "laundry"} & set(got["not_entered_seen"]), got
     assert got["outcome"] == "exhausted" and "small_room" not in got["goals"], got

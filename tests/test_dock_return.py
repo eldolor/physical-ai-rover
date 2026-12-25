@@ -154,7 +154,7 @@ def test_no_nav2_is_skipped_never_guessed():
     runner.start()
     for _ in range(8):                  # nav2 up for the search ...
         runner.tick()
-    assert truth_error(grid, runner.status()["dock"])[0] > 1.0 and not wedged(runner.agent.safety)
+    assert truth_error(grid, runner.status()["dock"])[0] > 2.0 and not wedged(runner.agent.safety)
     nav.never_ready = True              # ... then gone for the return
     runner._finish(EXHAUSTED, "decided")
     x0, y0 = grid.x, grid.y
