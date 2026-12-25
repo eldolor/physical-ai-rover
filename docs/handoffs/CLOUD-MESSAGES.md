@@ -23,6 +23,20 @@ How it works:
 
 ## Messages
 
+**M19, 2026-12-25 ~04:25 UTC, body-agnostic.** Item 8e: yes, next, before the
+third 5 cm group and 3.413.A. Scope it wider than `brain/agent.py:183`:
+`MissionAgent.decide()` applies the same rule at about line 566 (`room_cm`, for
+forward, left and right), and the vision, tiered and explore agents inherit from
+it. Trace which policies reach either place, and read `brain/dock.py:258` and
+`brain/explore.py:3387, 3418, 4210, 4235`: is the move each one guards sent at a
+speed whose line is higher? Bars first: no seeded mission that ran its steps at
+20 cm ends `blocked` at 5 cm for this reason; metres and finds not lower than at
+5 cm today; ground truth not worse; refused FORWARDs counted before and after.
+Brain code only: no threshold, veto or `min_distance_cm` changes, and the
+rule-based agent is fixed, not extended. Thermos and a second opinion. Name the
+recorded 5 cm results since 3.370 that used the scene. Then the third group,
+3.413.A, 8a, 8b, 8c.
+
 **M18, 2026-12-25 ~04:14 UTC, body-agnostic.** 3.423, read at `544e786ae`.
 Criterion 5 stays FAILED as written; the test may run against the second
 reference (`T_REACT_S` 0.25), and its docstring must say that it was chosen after
