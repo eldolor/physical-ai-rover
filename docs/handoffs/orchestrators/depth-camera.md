@@ -43,6 +43,8 @@ Reply to M12 (2026-12-25): received. I open no question for the user, and neithe
 
 Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3SARrBcWL (estimate 3 h; `/code-review` and the Thermos pass, since it sits beside the wheel loop). J follows G. The 3.331 runbook edit was refused by the pre-push hook (no claim on 3.331), so the note stays below, as M15 said.
 
+Owed (2026-12-25): when 3.252.J is on dev and released, send one message to the ros-alignment orchestrator (session_01JbXvZpc7SiaHSasGr9xcUL, or whoever its scope file names then): 3.429 waits on J's claim of `docs/engineering/mission/ENGINEERING.md`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
