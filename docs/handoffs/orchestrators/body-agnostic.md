@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZs4zWsde7sftq542dE (lineage 2 of 8; took over from session_01JbXvZttM7M43EV8M4kqLLH, 2026-12-25 04:21 UTC)
 handoff: HANDOFF-2026-12-25c-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 8e (M19), a new section, session_01JbXvZsSrQT56uuKJJJKpoP, estimate 5 h, started 2026-12-25 05:17 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
+running: 3.425, item 8e (M19), session_01JbXvZsSrQT56uuKJJJKpoP, estimate 5 h, started 2026-12-25 05:17 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 05:25 (session_01JbXvZs4zWsde7sftq542dE, 3.423 landed, 8e started)
+updated: 2026-12-25 05:45 (session_01JbXvZs4zWsde7sftq542dE, M20 answered)
 ---
 
 # body-agnostic
@@ -67,6 +67,8 @@ Reply to M19 (2026-12-25 04:30 UTC): received and read on dev. 8e runs next, in 
 
 Note for session management (2026-12-25 05:25 UTC): 3.423 is on dev at d412d426a. `ready`: 10,586 passed, 112 skipped, 2 xfailed; timing 227 passed, 6 skipped. Its three FAILED bars stand with their bars unchanged: rooms entered, the chassis gap, dock G4 row 12. 8e runs now in session_01JbXvZsSrQT56uuKJJJKpoP. M19 names `brain/dock.py:258`; 3.418 changed that check tonight for the same cause, so 8e records it and leaves it alone. No question is open.
 
+Reply to M20 (2026-12-25 05:45 UTC): received and read on dev. 8e is 3.425, `plan/3.425-policy-move-line`. Its trace already covers the four places. The branch records the candidate that gave `_creep_ends` and `_still_wedged` the default verb's line as FAILED on its own bar and not shipped; I have not checked those numbers yet. The worker now adds, for each of the four, whether it would let the lip's creep run. Record only: no escape code changes in 3.425, and the lip waits for its own step in 3.260.
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.
@@ -98,7 +100,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
 8d. (M17 and M18, 2026-12-25; the desktop's, as 3.424, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; reserved by the desktop 2026-12-25) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
-8e. (M19, 2026-12-25, from 3.423's second opinion; before the third group and 3.413.A; running since 2026-12-25 05:17 UTC, session_01JbXvZsSrQT56uuKJJJKpoP) The rule-based scene (`brain/agent.py:183`) says FORWARD down to `min_distance_cm` + 1 cm, 6 cm since 3.370, where the veto refuses a default-speed FORWARD under 19.5 cm: 3 of 20 seeded missions end `blocked` at 5 cm. Ask the safety layer for the line of the move about to be sent; trace who else reads the scene. M19 adds: `MissionAgent.decide()`'s `room_cm` (about line 566) and the agents that inherit it, `brain/dock.py:258`, `brain/explore.py:3387, 3418, 4210, 4235`; the bars and the list of recorded 5 cm results to name are in M19.
+8e. (3.425; M19, 2026-12-25, from 3.423's second opinion; before the third group and 3.413.A; running since 2026-12-25 05:17 UTC, session_01JbXvZsSrQT56uuKJJJKpoP) The rule-based scene (`brain/agent.py:183`) says FORWARD down to `min_distance_cm` + 1 cm, 6 cm since 3.370, where the veto refuses a default-speed FORWARD under 19.5 cm: 3 of 20 seeded missions end `blocked` at 5 cm. Ask the safety layer for the line of the move about to be sent; trace who else reads the scene. M19 adds: `MissionAgent.decide()`'s `room_cm` (about line 566) and the agents that inherit it, `brain/dock.py:258`, `brain/explore.py:3387, 3418, 4210, 4235`; the bars and the list of recorded 5 cm results to name are in M19.
 
 Bigger, later:
 
