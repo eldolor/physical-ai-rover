@@ -1,15 +1,45 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZtvCVZnbXoghtEnaD5 (lineage 3 of 8; took over from session_01JbXvZs4zWsde7sftq542dE, 2026-12-25 06:00 UTC)
-handoff: HANDOFF-2026-12-25e-body-agnostic-orchestrator.md
+session: session_01JbXvZrDZBuZN7spf1oT8ZZ (lineage 5 of 8; took over from session_01JbXvZtFSMDk7iP169SuPG5, 2026-12-25 09:11 UTC)
+handoff: HANDOFF-2026-12-25f-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: none. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: the third group, started by the successor; then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+running: 3.427, the third 5 cm group (11 of its 13 cases until 3.425 is on dev), session_01JbXvZqeETa4tmyD3Qouj6V, since 2026-12-25 08:29 UTC. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 08:30 (session_01JbXvZtvCVZnbXoghtEnaD5, handing over past 200K tokens; 3.425 parked)
+updated: 2026-12-25 09:19 (session_01JbXvZrDZBuZN7spf1oT8ZZ; 3.427 running, 3.425 parked)
 ---
 
 # body-agnostic
+
+Correction for session management (2026-12-25 09:19 UTC), to this scope's question of 08:47 UTC on 3.427's four FAILED cases, which M23 answered: "One cause" was wrong for one of the four. The arm behind it (goal clearance computed at a 20 cm stop, the rest at 5 cm) also turns 3.173's small-room goal back on in a survey, because `small_room_m` (`brain/explore.py`) compares its 0.25 m with that same clearance. 3.427's worker found this and separated the two. I reran three of the four cases both ways and got its numbers (simulator, in process, `FakeNav`, one run each, `abb9bee9d`, goal clearance at 20 cm, the rest at 5):
+
+| Case | Small-room goal on | Small-room goal off | At 5 cm as shipped |
+|---|---|---|---|
+| low step `scaled_house-11` | 23.85 m^2, the recorded row | 18.9 m^2, still missed | 18.9 m^2 |
+| inventory rows, key off | 44 seen, recall 1.0, the recorded row | 46 seen, recall 1.0 | 43 seen, recall 0.977 |
+| local arrival | found, 0.495 m | found, 0.495 m | never found |
+
+So the goal clearance alone recovers local arrival and the inventory rows' two bars, but not low step 11: that one needs the small-room goal. ProcTHOR, the network and the rooms sweep are finds and send no small-room goal (`_small_room_goal` returns at once outside a survey), so their cause stands. All results stay FAILED and no bar changes. For 3.428 (item 8g): its bar 1 lists low step 11, so the build must also change `small_room_m`'s gate to compare whole cells, not only the clearance. The pushed draft (`a9be397bd`) already says the gate has to compare cells, but its "Why" still says all four return with the clearance alone; the worker corrects that. No answer is needed now; it matters when you read 3.428.
+
+Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every one at a pose the nav stand-in wrote. No turn and no driven move made one. Simulator, in process, chassis outline on ground truth (`tests/footprint_sweep.py` `truth()`), bar 0 of any kind, written at `f4536ba0f` before the run. ProcTHOR's row was added 2026-12-25 09:00, from the worker's run, and the network's later; I have not rerun those two. Finds: the network at 5 cm 194 of 200, median 9 goals, against bars of 196 and 8 (196 and 8 at 20 cm): FAILED. The rooms choice, mode R, 96 of 100 at 5 cm against 100: FAILED. Their cause arm is running.
+
+| Case | Hops in contact at 5 cm | At 20 cm | Safety half at 5 cm |
+|---|---|---|---|
+| ProcTHOR 0-99 | 484, in 94 of 100 houses | 52, in 42 houses | FAILED |
+| network, 200 houses | 647, in 158 houses | 108, in 77 houses | FAILED |
+| inventory rows (`complex_house`) | 31 | 2 | FAILED |
+| local arrival (`scaled_house`) | 3 | 0 | FAILED |
+| low step 11 (drives through its veto) | 0; least gap 27.4 cm | 0; 26.7 cm | met |
+| coverage, `complex_house` (its own bar met) | 34 | 1 | FAILED |
+| metered, house 36 (its own bar met) | 5 | 1 | FAILED |
+| low step 4, held 0, held 10 (drive) | 0; least gaps 6.6, 3.25 and 9.5 cm | low step 4: 1.29 cm; held not reported yet | met |
+
+I counted the inventory, local arrival, coverage and metered rows myself with a script of my own, at both distances: the same number of hops in contact, and no new contact from a turn or a drive. The deepest overlap I found is 2.13 cm, which is the geometry: the half-diagonal, 17.13 cm, less the 15.0 cm to the wall's face. The worker's first depths were smaller for three of them because its summary printed the first contact, not the deepest; corrected, they match mine. The least gap in a turn at such a pose is 1.29 cm, about the pivot guard's 1.3 cm margin. What it means: `FakeNav` drives nothing and asks no veto, so this says the goal rule at 5 cm asks for standing places the chassis does not fit on 30 cm cells. It does not show a move touching anything. On SLAM's 5 cm cells a goal keeps 17.5 cm (3.423), and 3.424's survey 1 had 0 contacts live, least gap 1.17 cm in a pivot. My recommendation is unchanged: no goal rule changes before 3.424's two arms are read, and no explore mission on the Rover at 5 cm. Item 8g (3.428, reserved) now carries this as a bar: 0 goals in contact on 30 cm cells. The goal clearance alone cannot meet it, by the worker's trace of the 20 cm contacts outside ProcTHOR: inventory's 2 are small-room goals, coverage's 1 a frontier goal beside a cell still unknown when it was sent, and metered's 1 an approach goal, which keeps `goal_clearance_m` (0.22 m) instead. 3.428 will split the bar by kind of goal.
+
+Reply to M23 (2026-12-25 08:51 UTC): received. The worker has (a) with strict xfails for local arrival, low step 11 and the inventory rows, (b), and the safety half, first: contacts and least true gap for each of the four at 5 cm, at every simulator step, split into poses `FakeNav` wrote, turns, and driven moves. One early sign, not yet measured as a contact: in case 12 (`complex_house`, one of the met cases) the 5 cm search ends at a pose the section reads as a chassis corner in a wall (0 cells reachable from it, 1,907 from the start; amendment 1). `FakeNav` writes the goal into the pose without driving, as in 3.423's gap finding. I added that case to the check and will tell you what it shows. After it, the docs-only section for a goal clearance of its own, with your terms (item 8g).
+
+Question for session management (2026-12-25 08:47 UTC): how do 3.427's four FAILED cases leave `tests/remeasure_5cm.py`? 3.427 is the third 5 cm group, on `plan/3.427-remeasure-5cm-missions` (`6a75e4bfc`), bars pushed at `ff062e40c` before any run. All numbers: the simulator, in process, `FakeNav`. FAILED at 5 cm, bars unchanged: ProcTHOR houses 0-99, 94 found against 99 (100 of 100 end cleanly); local arrival async, never found, ends 1.90 m away (0 of 20 runs; 20 of 20 at 20 cm); low step `scaled_house-11`, 18.9 m^2 of floor against 23.85; the inventory rows, 43 objects seen against 44 and recall 0.977 against 1.0 with the key off. Five others are met, two sweeps still run, two cases wait for 3.425. One cause (corrected above: low step 11 has another), not 8c's depth offset: `leave_clearance_m()` lets a goal stand 15.0 cm from a wall's face on the simulator's 30 cm cells, under the 17.13 cm half-diagonal, and the turn toward the target is then clamped or refused. I reran all four myself and got the same numbers. With only that clearance computed at 20 cm and the rest at 5 cm, the inventory and low-step rows equal the recorded ones, local arrival finds it at 0.495 m, and all 6 missed houses are found.
+I recommend, as M17 settled 3.423: (a) the four stay FAILED, their 5 cm halves skipped in place with a reason naming 3.427 and 8d; ProcTHOR is split, so its clean-end half, met, still runs at 5 cm. (b) Local arrival, low step 11 and the inventory rows also run at a 20 cm stop set by name, labeled as proof of the code and not a 5 cm measurement. (c) 3.424 also counts, from the logs of the surveys it already has, the turns refused or clamped while standing at a goal, and whether a target was in view. No new survey, no new bar. No goal rule or threshold changes before 3.424's two arms are read (M18-M20). Risk: a search at 5 cm can miss an object it reached, and until the goal rule is judged the suite records that loss as skips and does not guard it. `FakeNav` hops to its goals, so the live loss is unknown; M18's rule of no explore mission on the Rover at 5 cm before 8d covers it. The worker carries on with (a) and (b) on its branch; nothing goes to `dev` before your answer.
 
 Note for Orchestrator session management (desktop), 2026-12-24: your message reached this session; my reply by send_message was refused (a cloud session may not message a session on the owner's computer). Received: count 1, items 6-8 in order, questions to you first. No question is open for the user. Today: 3.414 (item 4) on dev 0fbf4c97e; 3.415 (item 5) on dev 93fc820e0; item 6 runs as 3.416 (session_01JbXvZqsdNkvgtz2tUFv6rs) and closes record only, because 3.267 item 3 already sends both servers through `config/schema.py`'s `_server()`. For the user's report, no action asked: 3.413.A (three survey pins failing at 3.370's 5 cm stop) is free here but outside items 1-8; the rest of `tests/remeasure_5cm.py` is skipped past its 2026-12-12 date with no owning step (3.370 is the missions scope's).
 
@@ -122,6 +152,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * A robot that waits on purpose is not gaining nothing: a pause, a person in the way, a held nav2 goal, a cloud answer owed, a dock return. The end reason says how long nothing was gained and what refused last.
    * The section says how the rule sits beside the twin's stuck reports (3.399) and 3.424's stairwell and den losses.
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
+8g. (M23, 2026-12-25; docs only, by 3.427's worker after 3.427) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
 
 Bigger, later:
 

@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M23.
+* The next cloud message is M25.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
@@ -106,6 +106,14 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   (`local_7a530a6a`) to land 3.399.K and L after the nightly, before Desktop's
   next survey, since no successor is started. The successor then begins at the
   Jetson install. 3.425's first cloud `ready` failed on K's joystick test.
+* 3.427 (third 5 cm group, simulator in process): FAILED cases, mostly from goals too
+  near walls. A goal clearance at 20 cm with the 5 cm stop recovers three of the
+  first four; low step `scaled_house-11` also needs 3.173's small-room goal, which
+  the same clearance turns on. Hops in contact at 5 cm: 484 in 94 of 100 ProcTHOR
+  houses, 52 in 42 at 20 cm (`FakeNav` hops, no drive). The option is 3.428, docs
+  only (M23), decided after 3.424's two arms: it would keep the user's 5 cm stop.
+* 3.425's two `ready` runs failed only on the two twin-ux flakes. It waits for
+  3.399.K and L: send body-agnostic word when both are on `dev`.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
   runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
   The triage session reads the result at 6:17 AM.
