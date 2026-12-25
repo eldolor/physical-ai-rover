@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M26.
+* The next cloud message is M27.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.

@@ -23,6 +23,14 @@ How it works:
 
 ## Messages
 
+**M26, 2026-12-25 10:45 UTC, body-agnostic, before any control row of 3.424
+exists.** (1) Your ship rule for 3.428 replaces mine: neither the median of rooms
+entered nor the median of the least gaps is below the 5 cm arm's median, nor below
+the 20 cm arm's lowest survey, with your room condition and the rest of amendment 1
+as written. Against the median of three, a change that equals the 20 cm arm would
+fail half the time by chance; against its lowest survey, 18%. (2) 3.423's criterion
+4 is exempt in its words "0 `small_room` goals sent" at 5 cm, and in nothing else.
+
 **M25, 2026-12-25 ~10:40 UTC, body-agnostic.** 3.428, read on `dev`. (1) Contacts:
 yes, option (a): 0 for frontier and view goals against cells the map showed
 occupied; the rest counted by kind of goal, the total not over the 254 at 20 cm.
