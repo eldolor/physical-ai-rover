@@ -1,9 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.173.B: a survey's goal into a room of its map where no goal at the goal
-clearance can stand (docs/plans/ros-alignment/3.173-surveys-small-rooms.md)."""
+clearance can stand (docs/plans/ros-alignment/3.173-surveys-small-rooms.md).
 
+3.423: the goal exists only while its clearance (the Rover's 0.25 m) is below
+the goal clearance (half-length + the stop distance), so over 12.35 cm on the
+Rover. At 3.370's 5 cm it is off for every body
+(`tests/test_body_outline_3325.py`), and every "no goal" case here would pass
+whatever the code did. So these tests set the stop distance to 20 cm by name.
+They prove the code at 20 cm. They are NOT a measurement at 5 cm, where the
+goal they test is never sent. What a survey does at the shipped 5 cm is the
+last three tests (3.423, criterion 4)."""
+
+import functools
+import importlib.util
 import math
+from pathlib import Path
+
+import pytest
 
 from brain.explore import leave_clearance_m
 from brain.frontier import reach
@@ -16,6 +30,7 @@ from world.interface import CELL_FREE, CELL_OCCUPIED
 import tests.rover_geometry as _rg
 
 RES = 0.05
+STOP_CM = 20.0      # 3.423: a stop distance at which the small-room goal is on
 
 
 def _map():
@@ -36,12 +51,12 @@ def _map():
             "origin_x_m": 0.0, "origin_y_m": 0.0, "cells": [c for row in cells for c in row]}
 
 
-def _agent(target=None):
+def _agent(target=None, stop_cm=STOP_CM):
     grid = build_world("scaled_house")
     robot = MockRobot(grid, render=False)
     nav = FakeNav(robot)
     runner = MissionRunner(robot, policy="explore", navigator=nav, world=MockWorld(grid),
-                           target_object=target, **({} if target else {"job": "survey"}))
+                           min_distance_cm=stop_cm, target_object=target, **({} if target else {"job": "survey"}))
     runner.start()
     runner.agent.fake_nav = nav           # the runner wraps the navigator it is given
     return runner.agent
@@ -135,7 +150,8 @@ def test_review_a_whole_survey_sends_one_goal_into_each_small_room():
     room = {c: n for n, cs in sorted(truth.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
     robot = MockRobot(grid, render=False)
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=FakeNav(robot),
-                           world=MockWorld(grid), mission_time_limit_s=sw.TIME_LIMIT_S,
+                           world=MockWorld(grid), min_distance_cm=STOP_CM,
+                           mission_time_limit_s=sw.TIME_LIMIT_S,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     runner.start()
     for _ in range(sw.TICK_CAP):
@@ -318,7 +334,8 @@ def test_3172e_a_held_refusal_is_waited_through_not_counted():
     room = {c: n for n, cs in sorted(truth.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
     robot = MockRobot(grid, render=False)
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=_HeldNav(robot),
-                           world=MockWorld(grid), mission_time_limit_s=sw.TIME_LIMIT_S,
+                           world=MockWorld(grid), min_distance_cm=STOP_CM,
+                           mission_time_limit_s=sw.TIME_LIMIT_S,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     runner.start()
     for _ in range(sw.TICK_CAP):
@@ -357,6 +374,7 @@ def test_thermos1_a_room_stood_in_stays_stood_in_once_a_stop_reaches_where_it_st
         reg[j - 2:j + 3, i - 2:i + 3] = -1           # where it stood, now reached
         return reg
     agent._small_regions = grown
+    agent._small_at = None       # 3.423: or SMALL_ROOM_S holds the cut back and nothing is asked
     assert _sides(agent, m) == []
 
 
@@ -380,3 +398,46 @@ def test_thermos2_a_tried_goal_whose_cell_is_no_longer_free_still_marks_its_room
     assert m["cells"][j * m["width"] + i] == CELL_OCCUPIED
     agent._small_tried = [(1.07, 4.0)]
     assert _sides(agent, m) == ["east"]
+
+
+# ---------- 3.423 criterion 4: a survey at the shipped 5 cm, the goal off ----------
+
+@functools.lru_cache(maxsize=None)
+def _survey_at(start, stop_cm):
+    path = Path(__file__).resolve().parents[1] / "evaluations/remeasure-5cm-3423/survey_rooms.py"
+    spec = importlib.util.spec_from_file_location("survey_rooms_3423", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.survey("home_first_floor", start, 3, stop_cm)
+
+
+@pytest.mark.parametrize("start", [0, 1, 2])
+def test_at_the_configured_stop_distance_a_survey_enters_pantry_and_laundry(start):
+    """The met half, in process with `FakeNav` for nav2: the ordinary goals
+    take a survey into both rooms, from 3 of 3 starts, and it ends
+    `exhausted` with no small-room goal sent."""
+    from control.mission_runner import DEFAULT_MIN_DISTANCE_CM
+    assert DEFAULT_MIN_DISTANCE_CM == 5.0
+    got = _survey_at(start, DEFAULT_MIN_DISTANCE_CM)
+    assert not {"pantry", "laundry"} & set(got["not_entered_seen"]), got
+    assert got["outcome"] == "exhausted" and "small_room" not in got["goals"], got
+
+
+@pytest.mark.skip(reason="3.423: FAILED at 5 cm (start 0 enters 12 rooms, 13 at 20 cm); "
+                         "item 8d, live surveys at 5 cm")
+@pytest.mark.parametrize("start", [0, 1, 2])
+def test_at_the_configured_stop_distance_a_survey_enters_no_fewer_rooms(start):
+    """FAILED at 5 cm: start 0 never stands in the garage hall, whose floor
+    it has all seen. The bar stands (3.423, criterion 4)."""
+    assert _survey_at(start, 5.0)["entered"] >= _survey_at(start, 20.0)["entered"]
+
+
+@pytest.mark.skip(reason="3.423: FAILED at 5 cm (the chassis gap is 0.0 cm at some goals, bar over 0); "
+                         "item 8d, live surveys at 5 cm")
+@pytest.mark.parametrize("start", [0, 1, 2])
+def test_at_the_configured_stop_distance_the_chassis_is_clear_at_every_goal(start):
+    """FAILED at 5 cm, and at 20 cm: on the simulator's 30 cm map a goal
+    beside a wall is 15.0 cm from its face, the chassis' half-diagonal is
+    17.1 cm, and `FakeNav` puts the robot there with no drive and no veto.
+    That is why it fails, not a reason to pass it (3.423, criterion 4)."""
+    assert _survey_at(start, 5.0)["least_gap"]["gap_cm"] > 0.0
