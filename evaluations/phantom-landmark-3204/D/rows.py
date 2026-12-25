@@ -6,7 +6,7 @@ object that is not where one of its kind stands.
     cd CHECKOUT; python .../D/rows.py OUT.jsonl MISSIONS [--gate]
 
 It runs the code of the checkout it is started in, so one copy measures any
-commit. `--gate` turns `inventory_edge_gate` on. The last row is the sweep's score.
+commit. `--beds` prints mission 3's `bed` entries instead, the unreported too. `--gate` turns `inventory_edge_gate` on. The last row is the sweep's score.
 """
 import functools
 import json
@@ -29,6 +29,14 @@ def one(k):
 
 
 def main(out, missions):
+    if "--beds" in sys.argv:
+        rep = one(3)["report"]
+        with open(out, "w") as f:
+            for kind in ("reported", "candidates"):
+                for lm in rep[kind]:
+                    if lm["label"] == "bed":
+                        f.write(json.dumps({"kind": kind, **{n: lm[n] for n in ("x_m", "y_m", "hits", "first_step", "last_step")}}) + "\n")
+        return
     with Pool(2, maxtasksperchild=1) as pool:
         runs = pool.map(one, range(int(missions)), chunksize=1)
     with open(out, "w") as f:
