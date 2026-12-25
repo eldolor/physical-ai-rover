@@ -51,12 +51,16 @@ def test_the_scene_and_the_veto_agree_at_open_poses(stop_cm):
         assert (got["says_forward_refused"], got["says_stop_goes"]) == (0, 0), got
 
 
-@pytest.mark.parametrize("row", [10, 14, 17])
-def test_a_mission_in_that_gap_is_not_blocked(row):
-    """Criterion 1: the three of 3.156.E's G4 rows that ended `blocked` at 5 cm."""
+@pytest.mark.parametrize("row,metres", [(10, 12.1), (14, 20.5), (17, 33.4)])
+def test_a_mission_in_that_gap_is_not_blocked(row, metres):
+    """Criteria 1, 2 and 4: the three of 3.156.E's G4 rows that ended `blocked`
+    at 5 cm, with 12.105, 20.505 and 1.605 m. Row 17 drives on. Rows 10 and 14
+    gain no distance: STOPs and refused turns to the step budget, as at
+    a 20 cm stop."""
     house, start = missions.starts("g4")[row]
     got = missions.mission("g4", row, house, start, 5)
-    assert got["outcome"] != "blocked"
+    assert got["outcome"] == "out_of_budget"
+    assert got["metres"] >= metres
     assert got["refused_scene_forward"] == 0
     assert got["contacts"] == 0
 

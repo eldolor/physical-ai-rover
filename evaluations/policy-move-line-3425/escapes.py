@@ -12,7 +12,7 @@ ROOT is the tree whose code runs. `poses`: `tests/escape_sweep.py`'s sampling
 and escape (seed 3425), judged at the lines a default verb (19.5 cm) and nav2's
 0.20 m/s (12 cm) need at a 5 cm stop. `trap`: 3.172's 20 poses, its
 `run_escape()` with the agent at a 5 cm stop. `surveys`: 3.423's
-`survey_rooms.survey()`, 10 starts a house, with the escapes counted.
+`survey_rooms.survey()`, up to 10 starts a house, with the escapes counted.
 """
 import importlib.util
 import json
@@ -185,7 +185,8 @@ def main(argv):
     sys.path.insert(0, os.getcwd())
     if verb == "trap":
         return trap()
-    todo = ([("survey", h, k) for h in SURVEYS for k in range(10)] if verb == "surveys" else
+    from tests.survey_sweep import starts
+    todo = ([("survey", h, k) for h in SURVEYS for k in range(len(starts(h, 10)))] if verb == "surveys" else
             [("pose", i, *c) for i, c in enumerate(candidates(int(opts.get("n", 200))))])
     with Pool(int(opts.get("jobs", 4))) as pool, open(rest[0], "w") as f:
         for r in pool.imap(_job, todo, chunksize=1):
