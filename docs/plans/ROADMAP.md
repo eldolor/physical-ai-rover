@@ -128,6 +128,7 @@ Built or designed; the next step is a measurement on the real robot.
 | Safety and motion | Back up when the lidar sees clear floor behind | Failed in the simulator (4 of 8 criteria); dropped 2026-12-22, not merged | 3.248.C, 3.376.B |
 | Safety and motion | Drop zones from the depth camera | Failed on real frames; switched off | 3.249.B |
 | Safety and motion | The trip home from tight nooks, after the one time budget per request | Failed in the simulator (2 of 5 nooks docked); the budget itself met its bars and landed | 3.410.A |
+| Safety and motion | A standing forward command ending within 2 cm of the stop line at 5 cm | Failed in the simulator: stops 9.32-9.74 cm short (bar 8.5); the safety half met. Waits on body-agnostic item 8c, the simulated depth measured from the half cell | 3.422 |
 | Search and perception | Exploring on lidar alone, and on three sensors | Failed in the simulator; nothing shipped | 3.228.C, 3.237.D |
 | Search and perception | The localisation scorer against the truth, with tape noise | Failed on the heading bar in the desktop simulator (7 of 14 checks); the dry run met its bar | 3.360.A |
 | Search and perception | Room labels | 46 of 90 right against a 95% bar | 3.70 |
