@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.432: missions of every policy, with each stretch in which the robot gained nothing.
 
+    python evaluations/boxed-in-search-3432/missions.py person OUT.jsonl [--cm=5|20] [--rule=SECONDS]
     python evaluations/boxed-in-search-3432/missions.py run OUT.jsonl --arm=ARM --set=known|fresh
         [--cm=5|20] [--jobs=4] [--rows=N] [--rule=SECONDS] [--force]
 
@@ -17,6 +18,9 @@ which the fault was found. `fresh`: starts of seed 3432, nobody has looked at th
     tiered     `FrameReportedPipeline` for the detector, a stand-in cloud, cloud search
     tiered-explore   the same tiers, explore's search
     vision     the stand-in cloud decides every step
+
+`person` (reported, no bar): the robot in a pocket one cell wide, shut on both sides and behind, and
+a person standing in the only way out for 60, 110 or 150 s, then gone. Four open places a house.
 
 The stand-in cloud (`Cloud`) steers at a target in the picture; with none it walks on and turns at
 random, seeded, and 1 answer in 5 ignores what is in the way, as a model does. It is no model:
@@ -109,7 +113,7 @@ def build(arm, robot, grid, cm, rule, seed):
     from sim.mock_world import MockWorld
     from tests.test_explore import FakeNav
     seen = MockWorld(grid)
-    kw = dict(world=seen if arm == "movers" else quick(seen), mission_time_limit_s=LIMIT_S, min_distance_cm=float(cm),
+    kw = dict(world=seen if arm in ("movers", "person") else quick(seen), mission_time_limit_s=LIMIT_S, min_distance_cm=float(cm),
               clock=lambda: grid.sim_time, idle=robot.pass_time, return_to_dock=False)
     if rule is not None:
         kw["boxed_in_s"] = rule
@@ -129,7 +133,44 @@ def build(arm, robot, grid, cm, rule, seed):
     return MissionRunner(robot, policy="frontier", target_object=TARGET, **kw)
 
 
-def mission(arm, which, row, house, start, cm, rule):
+def pockets(n=4):
+    """Open places (seed 3432) with seven free cells ahead: (house, i, start)."""
+    from sim.grid_world import CELL_WALL
+    from sim.maps import build_world
+    from tests.dock_sweep import spread_starts
+    out = []
+    for h in HOUSES:
+        w, got = build_world(h), 0
+        for x, y, deg in spread_starts(h, 60, seed=FRESH_SEED):
+            t = math.radians(deg - 90)
+            dx, dy, cx, cy = round(math.cos(t)), round(math.sin(t)), int(x), int(y)
+            way = [(cx + dx * k - dy * s, cy + dy * k + dx * s) for k in range(-1, 8) for s in (-1, 0, 1)]
+            if got < n and all(w._cell(*c) != CELL_WALL and c not in w.solid_cells for c in way):
+                out.append((h, got, [x, y, deg]))
+                got += 1
+    return out
+
+
+def shut_in(grid, start):
+    """Boxes on both sides and behind; a person two cells ahead. Returns what takes them away."""
+    from sim.movers import DiscMover
+    t = math.radians(start[2] - 90)
+    dx, dy, cx, cy = round(math.cos(t)), round(math.sin(t)), int(start[0]), int(start[1])
+    for k, s in ((0, -1), (0, 1), (-1, 0), (-1, -1), (-1, 1)):
+        grid.objects[cx + dx * k - dy * s, cy + dy * k + dx * s] = "box"
+    who = DiscMover("person", 0.5)
+    who.x, who.y = start[0] + 2 * dx, start[1] + 2 * dy
+    grid.disc_movers.append(who)
+    grid._discs = (who.disc(),)
+    who.advance = lambda *a, **k: None
+
+    def gone():
+        grid.disc_movers.clear()
+        grid._discs = ()
+    return gone
+
+
+def mission(arm, which, row, house, start, cm, rule, stands_s=None):
     from sim.maps import build_movers, build_world
     from sim.mock_robot import MockRobot
     from tests.footprint_sweep import truth
@@ -138,6 +179,7 @@ def mission(arm, which, row, house, start, cm, rule):
     if arm == "movers":
         for m in build_movers(house, f"approach:0.5:{row}"):
             grid.add_mover(m)
+    leaves = shut_in(grid, start) if stands_s else None
     robot = MockRobot(grid, render=False)
     jumped, contacts = [0.0], [0]
     at, read, step = [(grid.x, grid.y)], robot.get_odometry, robot.step
@@ -177,6 +219,9 @@ def mission(arm, which, row, house, start, cm, rule):
     while more:
         t0, held0 = grid.sim_time, runner._paused_s()
         cooling = runner._cooldown_until is not None
+        if leaves is not None and grid.sim_time >= stands_s:
+            leaves()
+            leaves = None
         more = runner.tick()
         if more:
             robot.pass_time(TICK_S)
@@ -204,7 +249,7 @@ def mission(arm, which, row, house, start, cm, rule):
     entered.discard(None)
     late = [p for p in been if p[0] >= grid.sim_time - 300]
     span = math.hypot(*(max(p[i] for p in late) - min(p[i] for p in late) for i in (1, 2)))
-    return {"arm": arm, "set": which, "row": row, "house": house, "start": start, "cm": cm,
+    return {"arm": arm, "set": which, "row": row, "house": house, "start": start, "cm": cm, "stands_s": stands_s,
             "outcome": s["outcome"], "end_reason": s.get("end_reason"), "steps": s["step"], "ticks": n,
             "sim_s": round(grid.sim_time, 1), "metres": round(odometry()["distance_m"], 3),
             "rooms": len(entered), "contacts": contacts[0],
@@ -223,18 +268,28 @@ def _job(a):
     return mission(*a[:-1])
 
 
+def _person(a):
+    logging.disable(logging.CRITICAL)
+    return mission("person", *a)
+
+
 def main(argv):
     opts = dict((a[2:].split("=") + ["1"])[:2] for a in argv if a.startswith("--"))
     verb, out = [a for a in argv if not a.startswith("--")]
-    assert verb == "run", verb
+    assert verb in ("run", "person"), verb
     os.chdir(HERE.parents[1])
     cms = [int(opts["cm"])] if "cm" in opts else [5, 20]
     rule = float(opts["rule"]) if "rule" in opts else None
-    todo = [(opts["arm"], w, i, h, s, cm, rule, "force" in opts) for w, i, h, s in starts(opts["set"]) for cm in cms]
+    todo = [] if verb == "person" else [
+        (opts["arm"], w, i, h, s, cm, rule, "force" in opts) for w, i, h, s in starts(opts["set"]) for cm in cms]
+    job = _job
+    if verb == "person":
+        job, todo = _person, [("pocket", i, h, s, cm, rule, stands) for h, i, s in pockets()
+                              for cm in cms for stands in (60, 110, 150)]
     if "rows" in opts:
         todo = todo[:int(opts["rows"])]
     with Pool(int(opts.get("jobs", 4))) as pool, open(out, "w") as f:
-        for r in pool.imap(_job, todo, chunksize=1):
+        for r in pool.imap(job, todo, chunksize=1):
             f.write(json.dumps(r) + "\n")
             f.flush()
 
