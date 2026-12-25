@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
 handoff: HANDOFF-2026-12-25b-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
-running: M24, control/drills.py `_free_port` with 3.426's method, worker session_01JbXvZqsvyGscmCBjcyGHyx, started 2026-12-25 08:56 UTC, estimate 2 h; after it: none; rests until the Rover's data, or a flake session management sends
+running: 3.429 (M24, drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, reviewed and ready; its push waits on 3.252.J (depth-camera, est. ~12:50 UTC) releasing docs/engineering/mission/ENGINEERING.md, since `allow` is the user's word alone. After it: none; rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 08:57 (session_01JbXvZpc7SiaHSasGr9xcUL, M24 started)
+updated: 2026-12-25 09:55 (session_01JbXvZpc7SiaHSasGr9xcUL, 3.429 waits on 3.252.J)
 ---
 
 # ros-alignment
