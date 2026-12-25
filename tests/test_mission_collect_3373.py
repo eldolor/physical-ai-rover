@@ -818,6 +818,8 @@ case "$1" in
     kill -9 $(cat $B/cg/stack/cgroup.procs) 2>/dev/null
     url=https://cloud.example; mode=sim
     if [ -e $B/run/c3.conf ]; then url=http://127.0.0.1:9; fi
+    if [ $n = 1 ] && [ "$FAIL" = alive ]; then url=https://cloud.example; fi
+    if [ $n = 1 ] && [ "$FAIL" = body ]; then mode=hardware; fi
     if [ $n -ge 2 ] && [ "$FAIL" = address ]; then url=https://other.example; fi
     if [ $n -ge 2 ] && [ "$FAIL" = mode ]; then mode=hardware; fi
     if [ $n -ge 2 ] && [ "$FAIL" = ngrok ]; then echo picar-ngrok > $B/down; fi
@@ -826,6 +828,7 @@ case "$1" in
     echo $! > $B/cg/stack/cgroup.procs;;
 esac""",
     "curl": """
+case "$*" in *POST*) echo "$*" >> $B/posts; exit 7;; esac
 for a in "$@"; do case "$a" in http*) url=$a;; '\\n%{http_code}') code=1;; esac; done
 s=200; if [ "$FAIL" = health ]; then s=503; fi
 printf '{"mode": "%s", "sim_map": "starter_house", "mission_running": %s, "identity": {"git_revision": "%s"}}' \\
@@ -860,6 +863,7 @@ def jetson(tmp_path, monkeypatch):
         monkeypatch.setenv(k, v)
     monkeypatch.setattr(c3, "DROPIN", str(b / "run/c3.conf"))
     monkeypatch.setattr(c3, "CGROUP", str(b / "cg"))
+    c3.real_missions = c3.missions
     monkeypatch.setattr(c3, "missions", lambda j, bucket, out, mine: None)
     brain = subprocess.Popen(["sh", "-c", "sleep 120; :", "control.brain_server:app"],
                              env={**os.environ, "VISION_URL": "https://cloud.example"})
@@ -917,12 +921,13 @@ def test_c3_keeps_the_lock_on_a_board_not_as_found(jetson, monkeypatch, fail, sa
 @pytest.mark.parametrize("name, text, says", [
     ("down", "picar-stack", "picar-stack is inactive"), ("down", "picar-ngrok", "picar-ngrok is inactive"),
     ("built", "1234567", "not the installed one"), ("mission", "true", "a mission is running"),
-    ("health", "", "robot_health is 503"), ("sudo", "", "no sudo")],
-    ids=["stack", "ngrok", "build", "mission", "health", "sudo"])
+    ("health", "", "robot_health is 503"), ("sudo", "", "no sudo"), ("run/c3.conf", "", "the drop-in is there")],
+    ids=["stack", "ngrok", "build", "mission", "health", "sudo", "dropin"])
 def test_c3_starts_nothing_on_a_board_that_is_not_healthy(jetson, monkeypatch, name, text, says):
     if name in ("health", "sudo"):
         monkeypatch.setenv("FAIL", name)
     else:
+        (jetson.dir / name).parent.mkdir(exist_ok=True)
         (jetson.dir / name).write_text(text)
     out = jetson.go()
     assert not out["touched"] and any(says in x for x in out["unhealthy_before"]), out["unhealthy_before"]
@@ -947,12 +952,41 @@ def test_c3_puts_the_board_back_when_it_is_stopped_midway(jetson, how):
     assert out["put_back"] and out["lock_released"] and not out["met"] and not jetson.held()
 
 
-def test_c3_says_so_when_the_lock_was_lost_on_the_way(jetson, monkeypatch, capfd):
-    monkeypatch.setenv("FAIL", "ngrok")
-    jetson.missions = lambda *_: jetson.lock("release")
+@pytest.mark.parametrize("fail, says", [("alive", "not the dead one"), ("body", "not simulated"), ("", "")],
+                         ids=["cloud-alive", "real-body", "both-right"])
+def test_c3_starts_no_mission_with_a_live_cloud_or_a_real_body(jetson, monkeypatch, capfd, fail, says):
+    monkeypatch.setenv("FAIL", fail)
+    jetson.missions = jetson.real_missions
     out = jetson.go()
-    said = capfd.readouterr().out
-    assert not out["lock_held"] and "was LOST" in said and "stays held" not in said
+    assert says in capfd.readouterr().out and out["put_back"] and not out["met"]
+    assert (jetson.dir / "posts").exists() == (not fail)        # the made-up brain refuses the start
+
+
+def test_c3_with_a_lost_lock_takes_it_again_to_put_the_board_back_and_is_not_met(jetson):
+    def missions(j, bucket, out, mine):
+        out["1_whole"] = {"robot_rows_beside_the_brains": True}
+        jetson.lock("release")
+    jetson.missions, jetson.met = missions, lambda out: True
+    out = jetson.go()
+    assert out["lock_lost"] and out["put_back"] and out["lock_released"] and not out["met"]
+    assert jetson.restarts() == 2 and not jetson.held()
+
+
+def test_c3_does_not_put_back_under_another_sessions_hold(jetson, capfd):
+    env = {**os.environ, "PICAR_BOARD_STATE": str(jetson.dir / "other.json")}
+    other = [sys.executable, jetson.BOARD_LOCK]
+
+    def missions(*_):
+        jetson.lock("release")
+        subprocess.run([*other, "hold", "--priority", "normal", "--why", "other"], env=env, check=True)
+    jetson.missions = missions
+    try:
+        out = jetson.go()
+        said = capfd.readouterr().out
+        assert jetson.restarts() == 1 and not out["put_back"] and not out["lock_held"]
+        assert "was LOST" in said and "stays held" not in said
+    finally:
+        subprocess.run([*other, "release"], env=env, check=True)
 
 
 def test_c3_kills_the_stacks_two_servers_and_nothing_else(jetson):

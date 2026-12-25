@@ -375,6 +375,8 @@ def missions(j, bucket, out, mine):
     r = collect(cut)
     out["3_running"] = {"was_running": was, "exit": r.returncode, "said": "running" in r.stdout,
                         "sent": len(in_bucket(cut)), "still_running": running()}
+    if not holding():
+        raise RuntimeError("the board's lock was lost")
     out["killed"] = j.kill_servers()
     if out["killed"] < 2:
         raise RuntimeError("both servers were not killed")
@@ -424,6 +426,10 @@ def on_board(j, bucket, out):
         on_signals(signal.SIG_IGN)
         differs = out["differs"] = []
         try:
+            if not holding():       # lost on the way: never restart the stack under another session's work
+                out["lock_lost"] = True
+                if take().returncode:
+                    raise RuntimeError("the lock was lost and could not be taken again, so nothing was put back")
             j.board.sh(f"sudo rm -f {DROPIN} && {{ sudo rmdir {os.path.dirname(DROPIN)} 2>/dev/null || true; }} "
                        "&& sudo systemctl daemon-reload && sudo systemctl restart picar-stack")
             j.up()
@@ -451,17 +457,24 @@ def lock(*args) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, BOARD_LOCK, *args], capture_output=True, text=True)
 
 
+def holding() -> bool:
+    return lock("env").returncode == 0
+
+
+def take(wait=0.0) -> subprocess.CompletedProcess:
+    return lock("hold", "--priority", "normal", "--why", "3.373.C C3", "--wait", str(wait), "--max", str(HOLD_S))
+
+
 def board(args) -> dict:
     """The lock around `on_board`: let go only when the board was never
     touched or is put back."""
-    if lock("env").returncode == 0:
+    if holding():
         raise SystemExit("this worktree already holds the board: a put-back that was not good, or another "
                          "job. Look at the board first; nothing was started")
     out = {}
     on_signals(stop)
     try:
-        got = lock("hold", "--priority", "normal", "--why", "3.373.C C3", "--wait", str(args.wait),
-                   "--max", str(HOLD_S))
+        got = take(args.wait)
         print(got.stderr.strip(), flush=True)
         token = lock("env").stdout.strip().rpartition("=")[2]
         if got.returncode or not token:
@@ -475,7 +488,7 @@ def board(args) -> dict:
         out["stopped"] = type(e).__name__
     finally:
         on_signals(signal.SIG_IGN)
-        out["lock_held"] = lock("env").returncode == 0      # to the end, not lost on the way
+        out["lock_held"] = holding()
         if not out.get("touched") or out.get("put_back"):
             out["lock_released"] = lock("release").returncode == 0
         else:
@@ -484,7 +497,7 @@ def board(args) -> dict:
                   + (f"Its lock stays held, at most {HOLD_S // 3600} h from the start." if out["lock_held"] else
                      "Its lock was LOST on the way: another session can take the board.")
                   + " What differs:\n  " + "\n  ".join(out.get("differs") or ["not known"]), flush=True)
-    out["met"] = bool("stopped" not in out and out.get("put_back") and out["lock_held"]
+    out["met"] = bool("stopped" not in out and out.get("put_back") and out["lock_held"] and "lock_lost" not in out
                       and met(out) and out["1_whole"]["robot_rows_beside_the_brains"])
     return out
 
