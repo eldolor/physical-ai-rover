@@ -648,7 +648,7 @@ brain:
   # 3.432: end a `frontier` mission `blocked` after this many seconds with
   # nothing gained (under 5 cm driven) while the safety layer refuses its
   # moves; waits on purpose are not counted (0 disables).
-  boxed_in_s: 90.0
+  boxed_in_s: 120.0
   request_timeout_s: 10.0
 
   # Failsafe B3.2 -- the AWS link. A vision call that hangs or errors this

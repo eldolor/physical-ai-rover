@@ -386,8 +386,8 @@ DEFAULTS = {
     # robot's own path length grew under 5 cm while the safety layer refused
     # its moves (control/mission_runner.py's BOXED_IN_GAIN_M), under a policy
     # that says `ends_boxed_in` (frontier). Waits on purpose are not counted.
-    # 0 disables. Above the 60 s a person may stand in the way and move on.
-    "boxed_in_s": 90.0,
+    # 0 disables. Twice the 60 s a person may stand in the way and move on.
+    "boxed_in_s": 120.0,
     # The same number as config/robot.yaml's safety.min_distance_cm (5 since 3.370, 2026-12-10)
     # since S5; this default only applies when the yaml omits the key.
     "min_distance_cm": 5.0,
