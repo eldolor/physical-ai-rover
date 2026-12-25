@@ -451,6 +451,20 @@ def test_the_labs_later_files_are_left_alone(board):
     assert "eval.json" not in mc.manifest_of(store, MID)["record"]
 
 
+@pytest.mark.parametrize("name", ["eval.json", "replay-tiered.json", "judge-some-model.json"])
+def test_the_labs_results_beside_the_source_never_replace_the_stores(board, name):
+    fake, store = s3()
+    run(board, store, [MID])
+    store.put(MID, name, b'{"score": 71}')
+    (board.root / MID / name).write_text("{}")
+    age(board.root / MID, 1500)
+    run(board, store, [MID])
+    assert held(fake, MID)[name] == b'{"score": 71}' and mc.manifest_of(store, MID)["skipped"] == [name]
+    # Its only copy may be this one, so the record stays.
+    fake.age(8)
+    assert "files the bucket does not" in mc.prune(board.source, store, say=lambda *_: None)[MID]
+
+
 def test_a_store_that_lost_a_file_is_not_whole_and_is_mended(board):
     fake, store = s3()
     run(board, store, [MID])

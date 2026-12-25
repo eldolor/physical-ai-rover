@@ -44,6 +44,9 @@ TAIL_BYTES = 1024 * 1024
 REFUSED = 3
 SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")     # control/walk_store.py SAFE_NAME
 RESERVED = ("collected.json", "logs", "what-i-saw")             # the collector's own names
+# The Lab's results (3.373.E's judges among them): written where the record is
+# looked at, some of them paid for. Never sent over the store's own.
+LAB = re.compile(r"^(eval|judge-.+|replay-.+)\.json$")
 TEXT_LINE = re.compile(r"^(\d+\.\d+) [A-Z]+ \S+ mission=(\S+) ")
 # What follows a tagged line and belongs to it: a traceback's lines.
 MORE = re.compile(r"^(\s+\S|Traceback |During handling|The above exception|[\w.]+(Error|Exception|Interrupt|Exit)\b)")
@@ -115,7 +118,10 @@ def places(ask):
 
 def files_of(d, reserved=()):
     """({relative path: (size, mtime_ns)}, [names left out]). Left out: links,
-    special files and names the bucket's layout would refuse."""
+    special files and names the bucket's layout would refuse; of a record
+    (`reserved` given) the collector's own names and the Lab's results."""
+    def not_ours(rel, name):
+        return bool(reserved) and not rel and (name in reserved or LAB.match(name))
     out, skipped = {}, []
 
     def fail(e):
@@ -125,14 +131,14 @@ def files_of(d, reserved=()):
         rel = "" if rel == "." else rel + "/"
         for name in sorted(dirs):
             if (not SEGMENT.match(name) or os.path.islink(os.path.join(base, name))
-                    or (not rel and name in reserved)):
+                    or not_ours(rel, name)):
                 skipped.append(rel + name)
                 dirs.remove(name)
         for name in sorted(names):
             p = os.path.join(base, name)
             st = os.lstat(p)
             if (not SEGMENT.match(name) or (st.st_mode & 0o170000) != 0o100000
-                    or (not rel and name in reserved)):
+                    or not_ours(rel, name)):
                 skipped.append(rel + name)
             else:
                 out[rel + name] = (st.st_size, st.st_mtime_ns)

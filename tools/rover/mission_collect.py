@@ -67,7 +67,7 @@ KEEP_S = 7 * 86400.0
 PUTS = 8
 BUCKET_EXPORT = "vision-picar-recordings-s3-BucketName"
 EXTRA = ("logs/", "what-i-saw/")
-# A record's own files. The Lab's later ones (eval.json, replay-*.json) are
+# A record's own files. The Lab's later ones (`mission_board.LAB`) are
 # not: they are left alone and never counted.
 RECORD_FILE = re.compile(r"^(frame-\d+\.\w+|walk\.jsonl|trace\.jsonl|robot\.jsonl|choices\.jsonl"
                          r"|meta\.json|sensors/.+)$")
