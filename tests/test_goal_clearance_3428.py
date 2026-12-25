@@ -305,3 +305,15 @@ def test_house_119_still_gives_its_recorded_row(tmp_path, stop_cm):
     # The committed rows keep these four fields of a contact.
     row["contacts"] = [{k: c.get(k) for k in ("kind", "goal", "touched", "deep_cm")} for c in row["contacts"]]
     assert {**row, "wall_s": 0} == {**rec, "wall_s": 0}
+
+
+def test_bar_4_as_recorded():
+    """Live ROS stack in the simulator, 5 cm stop, 382356e0c: FAILED, docked 4 of 5 (M49)."""
+    book = EVAL.parent / "live-surveys-5cm-3424" / "arm-3428.jsonl"
+    rows = [r for r in map(json.loads, book.read_text().splitlines()) if r["status"] == "counted"]
+    assert [len(r["truth"]["rooms_entered_s"]) for r in rows] == [13] * 5
+    assert all({"laundry", "pantry"} <= set(r["truth"]["rooms_entered_s"]) for r in rows)
+    assert all(r["truth"]["contacts"] == 0 and not r["truth"]["fell"] for r in rows)
+    assert [r["mission"]["docked"] for r in rows] == [False, True, True, True, True]
+    gaps = [r["truth"]["min_gap_cm"] for r in rows]
+    assert gaps == [2.54, 1.24, 1.21, 2.26, 1.23] and sorted(gaps)[2] == 1.24
