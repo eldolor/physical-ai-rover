@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 RULE_S = 120.0
 
+from control.mission_runner import MissionRunner  # noqa: E402
+
+INIT, TICK = MissionRunner.__init__, MissionRunner.tick
+
 
 def one(a):
     logging.disable(logging.CRITICAL)
@@ -27,28 +31,27 @@ def one(a):
     import control.mission_runner as mr
     from tests import approach_sweep as ap, inventory_sweep as inv
     from tests.stop_distance import SHIPPED_CM, set_stop
-    mr.MissionRunner = REAL         # a pool process runs many missions: undo the last one's wrap
+    cls = mr.MissionRunner
+    cls.__init__, cls.tick = INIT, TICK     # a pool process runs many missions: undo the last wrap
     set_stop(setattr, SHIPPED_CM)
-    real, kept = REAL, []
+    kept = []
 
-    def runner(robot, *args, **kw):
+    def init(self, robot, *args, **kw):
         if rule:
             kw["boxed_in_s"] = RULE_S
         if long:
             kw.update(max_steps=4800, mission_time_limit_s=1200.0)
-        r = real(robot, *args, **kw)
-        if long:
-            tick = r.tick
+        INIT(self, robot, *args, **kw)
+        kept.append((self, robot))
 
-            def paced():
-                more = tick()
-                if more:
-                    robot.pass_time(0.25)
-                return more
-            r.tick = paced
-        kept.append((r, robot))
-        return r
-    mr.MissionRunner = inv.MissionRunner = runner
+    def tick(self):
+        more = TICK(self)
+        if more:
+            self.robot.pass_time(0.25)
+        return more
+    cls.__init__ = init
+    if long:
+        cls.tick = tick
     if which == "disc movers":
         ap.mission(verbs()[i])
     else:
@@ -66,10 +69,7 @@ def verbs():
 
 
 def main(out):
-    global REAL
-    import control.mission_runner as mr
     from tests import inventory_sweep as inv
-    REAL = mr.MissionRunner
     todo = [(w, i, rule, long) for long in (False, True)
             for w, n in (("disc movers", len(verbs())), ("inventory", len(inv.starts(seed=3463))))
             for i in range(n) for rule in (False, True)]
