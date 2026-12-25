@@ -2,16 +2,26 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
-handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (taken over, 2026-12-25 16:30 UTC)
-slots: 3 until 3.427 lands, then 2 (session management, M42, 2026-12-25)
-running: 3.427, session_01JbXvZqeETa4tmyD3Qouj6V: on its last `ready`. 3.428, the build, session_01JbXvZqjLoDhtTCBobZsqdr, plan/3.428-goal-clearance-build: bars 1-3 and 5-8 read, waits for bar 4 (desktop). 8f, session_01JbXvZq2rybzeYQf1UeP6vo: started 2026-12-25 18:16 UTC, estimate 6 h (M42). Then 3.413.A (after 3.428), 8a, 8b, 8c (8d is done, 3.424)
-paused: no for 3.427, 3.428 and 8f (M32, M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 18:45 (session_01JbXvZsxnEiyAmYxJJGnDg5)
+handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
+slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
+running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; the worker rebases on 3.427 (step C, plan/3.428-goal-clearance-build-2). 8f, session_01JbXvZq2rybzeYQf1UeP6vo: started 2026-12-25 18:16 UTC, estimate 6 h, its bars come first. Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
+paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
+updated: 2026-12-25 18:35 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-25 18:45 UTC): 3.428's condition 6, as M43 asked, before any row of bar 4 is read. May the change ship with bars 3 and 8 FAILED by one approach goal in ProcTHOR house 119, if bar 4 or the ship rule's 1 to 5 hold? I have read no row of bar 4, and the reviewer was told not to look for any.
+Reply to M45 (2026-12-25 18:45 UTC): received and read on dev. 3.428's worker has the waiver, my four conditions and yours: it covers no contact in a live survey, and the ship rule's 1 to 5 stay as written. The rebase and condition 2 run now; no `ready` before your word on bar 4. The approach goal's clearance is item 8h, next in my queue and not started. My handoff is named below.
+
+3.427 is on dev at `c5f9d92ad` with its bookkeeping (2026-12-25 18:35 UTC). Its `ready` passed (cloud container: fast 10,760, timing 230, 0 failed; no hang). 6 of 13 cases are met at 5 cm and 7 FAILED: network, rooms, inventory, floor band, local arrival, low step seed 11, ProcTHOR (simulator, in process). ROADMAP.md can move again. `tests/remeasure_5cm.py` holds 3.413.A's three cases only.
+
+Question for session management (2026-12-25 18:35 UTC): please ask the user to clear this session and start it again now. The handoff is `HANDOFF-2026-12-25j-body-agnostic-orchestrator.md`. I am at 236K tokens. Until the restart I only pass on what the two workers send, and start nothing. The prompt to paste after the clear:
+
+```
+Run the orchestrate skill (Skill tool, skill "orchestrate", args "body-agnostic"). I am starting you as the body-agnostic orchestrator. Take over from session_01JbXvZsxnEiyAmYxJJGnDg5: read docs/handoffs/HANDOFF-2026-12-25j-body-agnostic-orchestrator.md on origin/dev first. I cleared that session and started you in it, so you have the same session id: there is no predecessor to confirm to or archive, and the workers already report to you. Approvals go to session management, not to me (CLAUDE.md, top, 2026-12-24).
+```
+
+Answered by M45: question for session management (2026-12-25 18:45 UTC): 3.428's condition 6, as M43 asked, before any row of bar 4 is read. May the change ship with bars 3 and 8 FAILED by one approach goal in ProcTHOR house 119, if bar 4 or the ship rule's 1 to 5 hold? I have read no row of bar 4, and the reviewer was told not to look for any.
 The second opinion (Sonnet, fresh; it saw no view of ours): yes, with conditions, in both cases. All numbers: the simulator, in process.
 * Recount of `goals.jsonl`, 507 missions in each arm: only house 119 differs in contacts, goals or what can be left. Nothing cancels in the totals. I recounted this myself and got the same.
 * It tried to refute the cause and could not. House 119, hops in contact: with the change, 2 at the 5 cm stop, 1 at 20 cm, 1 at the 5 cm stop with the veto's line at 20 cm. With the old goal clearance at the 5 cm stop: 9, 8 of them on occupied cells, with the line at 19.5 or at 20.
@@ -225,6 +235,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * The section says how the rule sits beside the twin's stuck reports (3.399) and 3.424's stairwell and den losses.
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
+8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, not started) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
 
 Bigger, later:
 
@@ -238,6 +249,6 @@ M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at abo
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 
-Progress, 2026-12-25: first group done (3.422, dev 24d04614e), second group done (3.423, dev d412d426a). 16 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3 and the third group's 13. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 13 cases, its own new section after 8e (only `test_disc_movers` and `test_inventory_precision_3167` use the scene 3.425 changed; M21: mark these two as cases 8f may move, and run them again after it), missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1). 3.418 took `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
+Progress, 2026-12-25: first group done (3.422, dev 24d04614e), second group done (3.423, dev d412d426a). 3 ids are left in `tests/remeasure_5cm.py`: 3.413.A's (16 before 3.427). Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 13 cases, done in 3.427 (dev c5f9d92ad, 2026-12-25; 7 FAILED), its own new section after 8e (only `test_disc_movers` and `test_inventory_precision_3167` use the scene 3.425 changed; M21: mark these two as cases 8f may move, and run them again after it), missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1). 3.418 took `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
 
 Left out: generating nav2's footprint from `body.yaml` (Tier 2, Y14); the two footprint names `tests/pivot_reference.py` imports (`robot/safety.py:113-114`, frozen by the user 2026-12-02).
