@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
 handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: 3.252.J (worker session_01JbXvZq4dPPgnfq7Dby6ewj, claude-opus-5-5, estimate 5 h, started 2026-12-25 07:51 UTC). 3.252.G is on dev at 2ffdd040e. Next: none in the cloud queue after J
+running: none. 3.252.J is on dev at aeebe7e8f (claim released 2026-12-25 ~12:30 UTC); 3.252.G at 2ffdd040e. Resting under M30 (weekly quota 89%) until the reset, 2026-12-26 13:00 UTC. No cloud step left in the queue: the rest waits on the board (5a) or the replacement Rover
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 07:55 (session_01JbXvZtR62ishExTmik5x8E, G landed, J started)
+updated: 2026-12-25 12:40 (session_01JbXvZtR62ishExTmik5x8E, J landed; resting under M30)
 ---
 
 # depth-camera
@@ -43,7 +43,9 @@ Reply to M12 (2026-12-25): received. I open no question for the user, and neithe
 
 Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3SARrBcWL (estimate 3 h; `/code-review` and the Thermos pass, since it sits beside the wheel loop). J follows G. The 3.331 runbook edit was refused by the pre-push hook (no claim on 3.331), so the note stays below, as M15 said.
 
-Owed (2026-12-25): when 3.252.J is on dev and released, send one message to the ros-alignment orchestrator (session_01JbXvZpc7SiaHSasGr9xcUL, or whoever its scope file names then): 3.429 waits on J's claim of `docs/engineering/mission/ENGINEERING.md`.
+Owed (2026-12-25), done: told the ros-alignment orchestrator that 3.252.J is on dev and released, so 3.429 may land (after M30's pause).
+
+Reply to M30 (2026-12-25): received. 3.252.J landed at `aeebe7e8f` and released its claim; its worker's first `ready` failed one load-sensitive health test (fixed in 6c2806c11) and its second passed. I start nothing else and rest until the reset; no handover before it.
 
 ## Queue
 
@@ -60,7 +62,7 @@ Cloud sessions, now (no Rover until late January 2027):
    parked (H2 FAILED; the rule changes and B's numbers first).
 4. 3.252.G: done, on dev at `2ffdd040e` (2026-12-25; G1-G3 met in the simulator with a fake player). Original chirps while the wheels move, off by
    default.
-5. 3.252.J, after D: spoken words on four mission events (amendment 5).
+5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
