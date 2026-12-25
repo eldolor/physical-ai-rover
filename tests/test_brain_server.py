@@ -281,6 +281,9 @@ def test_the_brain_process_never_loads_the_simulator():
         # Y7 (3.277): the body description -- yaml and the standard library,
         # reaching no backend; robot.motion and robot.safety read it.
         "robot.body",
+        # 3.431: the blind-strip memory robot.safety imports -- numpy and
+        # robot.interface, reaching no backend (the brain makes none).
+        "robot.blind_strip",
         "world", "world.interface", "world.bridge_faults", "world.nogo",
     }, loaded
 
