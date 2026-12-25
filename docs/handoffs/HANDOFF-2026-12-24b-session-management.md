@@ -18,6 +18,10 @@ afterwards. A step the app itself blocks stays blocked; report it.
 Since 01:35 UTC the rule is in `CLAUDE.md` (top) and the orchestrate skill, on
 the user's yes. Your id at the top of `CLOUD-MESSAGES.md` is what gives you the
 role, so put it there first, and copy this section into your own handoff.
+The main checkout is 2,423 commits behind `dev` (0 ahead), so a session started
+there loads an old `CLAUDE.md` and skill. Bring it up to date when no session
+works in it: its two staged skill files are old versions already in `dev`'s
+history (`2b868f696`, `0049b5474`), and its untracked `evaluations/` folders stay.
 
 ## The sessions (count 1 each)
 
