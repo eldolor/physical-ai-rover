@@ -57,7 +57,9 @@ logger = logging.getLogger("remote_robot")
 DEFAULT_TIMEOUT_S = 10.0
 # 3.252.J: a spoken line's request, and each poll of what plays, have short
 # deadlines of their own: the start line waits on them before the first move.
-SAY_TIMEOUT_S = 1.0
+# The say's is 2 s: the server may spend up to 1 s ending a chirp or an old
+# line before the new one starts (two CLOSE_WAIT_S, Thermos).
+SAY_TIMEOUT_S = 2.0
 SOUND_POLL_TIMEOUT_S = 0.5
 SAY_TARGET_MAX_CHARS = 40
 # 3.171: under the robot server's 24 s (0.8 x `tick_timeout_s`) before a

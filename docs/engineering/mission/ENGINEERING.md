@@ -714,7 +714,8 @@ ENGINEERING spec); the runner names the event through
 `self.robot.say(event, target=None)` and reads `sound_playing(id)`, both
 `RobotInterface` methods with honest defaults (`no_audio`, False): only
 `RemoteRobot` speaks (`POST /sound {"say", "target"}` and `GET /sound`,
-each with its own deadline, `SAY_TIMEOUT_S` 1 s and
+each with its own deadline, `SAY_TIMEOUT_S` 2 s (above the server's 1 s
+worst case for ending a chirp or an old line first, Thermos) and
 `SOUND_POLL_TIMEOUT_S` 0.5 s, outside 3.208's link record, never raising:
 `unreachable` on no answer, `no_audio` on a 4xx such as an older server's
 422). Rule 5 holds: the brain reaches the speaker only as an HTTP client.
@@ -728,12 +729,18 @@ each with its own deadline, `SAY_TIMEOUT_S` 1 s and
   mission (`_start_said` under `_say_lock`): `say("start")`, and on `ok`
   with an `id` polls `sound_playing` every `SAY_POLL_S` (50 ms) until it
   ends, the mission stops, or `_start_wait_s()` passes: `SAY_START_WAIT_S`
-  (4 s), at most `tick_timeout_s / 2 - SAY_CALL_MARGIN_S` (1.5 s), so
+  (4 s), at most `tick_timeout_s / 2 - SAY_CALL_MARGIN_S` (2.5 s), so
   B3.3's deadline is never at risk (none under a drill's 3 s). On
   `no_audio`, `busy`, an error or no answer it goes on at once and never
   asks again. The wait uses the wall clock (it waits on a real speaker).
+  The line counts as said once asked, so a first move that is then refused
+  (a veto, a person holding the D-pad) leaves the real first move without
+  it (Thermos, written down, not changed: asking again on every refusal
+  would repeat the line).
 * **End.** `_end` calls `_say_end(outcome, battery)` after `_safe_stop()`
-  and `_db_close()`. `_end_event()`: `found` -> `found` (with
+  and `_db_close()`, unless an `interrupt` came with the end (a person's
+  Stop or D-pad ended the trip home or the charge: the decided outcome
+  stands, silent; Thermos). `_end_event()`: `found` -> `found` (with
   `memory.target_object`), `blocked` -> `stuck`, `out_of_budget` with
   `battery` -> `low_battery`, anything else silent. `battery` is a
   `_finish`/`_end` keyword set by the battery's ends: the floor, the
