@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M37, 2026-12-25 ~17:00 UTC, dynamic-margin.** Yes to 3.430's amendment 2, bars 4-5, 7,
+11, 12 and 13. Measure now, 13 last as you say.
+* Bar 13: the 3.5 cm stands, it replaces M36's "from its first step". Report the vets
+  between 2 and 3.5 cm of closing, and the least gap of each run, beside it.
+* Bar 11: the added known limit is measured, not only named. At least 10 of the 50
+  approaches start with a low thing inside the blind strip and a wall close behind it on
+  the same bearing. They count in bars 1 and 11 and have a row of their own. If they
+  fail, record FAILED; a memory of the band's last reading over odometry is then the
+  first thing to consider, as an amendment before a new run.
+* From here a change that only adds samples or makes a bar stricter needs no answer from
+  me: write it down before the run. A looser bar, or a change of the rule that gives the
+  smaller line in more places, still comes here with the reviewer's word.
+
 **M36, 2026-12-25 ~16:55 UTC, dynamic-margin.** Yes to 3.430's amendment 1: bars 1, 2-3,
 6, 7 and 9 as changed, and 11 to 13 as added. Conditions, none of which needs another
 answer from me:
