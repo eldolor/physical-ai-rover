@@ -2,20 +2,21 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZtFSMDk7iP169SuPG5 (lineage 4 of 8; took over from session_01JbXvZtvCVZnbXoghtEnaD5, 2026-12-25 08:29 UTC)
-handoff: HANDOFF-2026-12-25e-body-agnostic-orchestrator.md (taken over)
+handoff: HANDOFF-2026-12-25f-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.427, the third 5 cm group (11 of its 13 cases until 3.425 is on dev), session_01JbXvZqeETa4tmyD3Qouj6V, since 2026-12-25 08:29 UTC. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 09:00 (session_01JbXvZtFSMDk7iP169SuPG5: ProcTHOR contacts added for session management; 3.428 reserved for item 8g)
+updated: 2026-12-25 09:10 (session_01JbXvZtFSMDk7iP169SuPG5, handing over past 200K tokens; 3.427 running, 3.425 parked)
 ---
 
 # body-agnostic
 
-Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every one at a pose the nav stand-in wrote. No turn and no driven move made one. Simulator, in process, chassis outline on ground truth (`tests/footprint_sweep.py` `truth()`), bar 0 of any kind, written at `f4536ba0f` before the run. ProcTHOR's row was added 2026-12-25 09:00, from the worker's run; I have not rerun that one.
+Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every one at a pose the nav stand-in wrote. No turn and no driven move made one. Simulator, in process, chassis outline on ground truth (`tests/footprint_sweep.py` `truth()`), bar 0 of any kind, written at `f4536ba0f` before the run. ProcTHOR's row was added 2026-12-25 09:00, from the worker's run, and the network's later; I have not rerun those two. Finds: the network at 5 cm 194 of 200, median 9 goals, against bars of 196 and 8 (196 and 8 at 20 cm): FAILED. The rooms choice, mode R, 96 of 100 at 5 cm against 100: FAILED. Their cause arm is running.
 
 | Case | Hops in contact at 5 cm | At 20 cm | Safety half at 5 cm |
 |---|---|---|---|
-| ProcTHOR 0-99 | 484, in 94 of 100 houses | still running: 12, in 11 of the first 17 houses | FAILED |
+| ProcTHOR 0-99 | 484, in 94 of 100 houses | 52, in 42 houses | FAILED |
+| network, 200 houses | 647, in 158 houses | 108, in 77 houses | FAILED |
 | inventory rows (`complex_house`) | 31 | 2 | FAILED |
 | local arrival (`scaled_house`) | 3 | 0 | FAILED |
 | low step 11 (drives through its veto) | 0; least gap 27.4 cm | 0; 26.7 cm | met |
