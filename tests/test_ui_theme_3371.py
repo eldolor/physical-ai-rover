@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import TAP_MIN_PX
 from tests.test_ui import PHONE, browser, open_twin, twin_server  # noqa: F401
 
 sync_api = pytest.importorskip("playwright.sync_api")
@@ -50,7 +51,7 @@ def test_the_twin_s_theme_control_overrides_the_system_and_is_kept(browser, twin
     assert colours and set(colours) == {LIGHT_BG}             # the browser's bar too
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
     # 3.132's 44 px target (3.385.H: it was 32 px tall).
-    assert page.locator("#theme-toggle").bounding_box()["height"] >= 44
+    assert page.locator("#theme-toggle").bounding_box()["height"] >= TAP_MIN_PX
     if SHOTS:
         page.wait_for_timeout(800)                         # transitions and the tab's fade
         page.screenshot(path=os.path.join(SHOTS, "twin-3.371-light-390.png"))

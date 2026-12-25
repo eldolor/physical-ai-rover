@@ -26,7 +26,7 @@ import time
 import httpx
 import pytest
 
-from tests.conftest import REPO_ROOT, SERVER_START_TIMEOUT_S, free_port
+from tests.conftest import REPO_ROOT, SERVER_START_TIMEOUT_S, TAP_MIN_PX, free_port
 
 sync_api = pytest.importorskip(
     "playwright.sync_api",
@@ -314,7 +314,7 @@ def test_the_slideshow_controls_are_thumb_sized_on_a_phone(browser, admin_server
     for sel in ("#slideshow-prev", "#slideshow-next", "#slideshow-play"):
         box = page.locator(sel).bounding_box()
         assert box is not None, sel
-        assert box["height"] >= 44, f"{sel} is only {box['height']:.0f}px tall"
+        assert box["height"] >= TAP_MIN_PX, f"{sel} is only {box['height']:.0f}px tall"
         assert box["width"] >= 90, f"{sel} is only {box['width']:.0f}px wide"
     page.close()
 

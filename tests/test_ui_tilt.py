@@ -21,6 +21,7 @@ pytest.importorskip("playwright")
 
 from playwright import sync_api  # noqa: E402
 
+from tests.conftest import TAP_MIN_PX  # noqa: E402
 from tests.test_ui import browser, open_twin, twin_server  # noqa: F401,E402
 
 HOLDING = {"state": "holding", "unusable": False, "trip_drop_cm": 0.6, "front_drop_cm": 0.1,
@@ -59,7 +60,7 @@ def test_a_trip_is_shown_with_clear_and_clear_clears_it(browser, twin_server, ta
     btn = page.locator("#btn-tilt-clear")
     sync_api.expect(btn).to_be_visible()
     box = btn.bounding_box()
-    assert box["height"] >= 44 and box["width"] >= 44              # a finger's target
+    assert box["height"] >= TAP_MIN_PX and box["width"] >= TAP_MIN_PX  # a finger's target
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     d = os.environ.get("UI_SHOTS")
     if d and tab == "drive":

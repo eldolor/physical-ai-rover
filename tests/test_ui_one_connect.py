@@ -20,7 +20,7 @@ pytest.importorskip("playwright")
 
 from playwright import sync_api  # noqa: E402
 
-from tests.conftest import REPO_ROOT  # noqa: E402
+from tests.conftest import REPO_ROOT, TAP_MIN_PX  # noqa: E402
 from tests.test_ui import (MODELS_REPLY, PHONE, TIERED_BRAIN_HEALTH, _json, browser,  # noqa: F401,E402
                            free_port, tiered_status)
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
@@ -470,7 +470,7 @@ def test_every_code_is_masked_until_show_is_tapped(phone, stack):
     assert [page.evaluate(kind, f) for f in fields] == ["password"] * 4
     show = page.locator('[data-code="cfg-server-secret"]')
     box = show.bounding_box()
-    assert box["height"] >= 44 and box["width"] >= 44, box
+    assert box["height"] >= TAP_MIN_PX and box["width"] >= TAP_MIN_PX, box
     show.click()
     assert page.evaluate(kind, "cfg-server-secret") == "text"
     expect(show).to_have_text("Hide")

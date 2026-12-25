@@ -28,6 +28,7 @@ pytest.importorskip("playwright")
 from playwright import sync_api  # noqa: E402,F401
 
 from robot import demo_recorder  # noqa: E402
+from tests.conftest import TAP_MIN_PX  # noqa: E402
 from tests.test_ui import PHONE, _live_twin_server, browser, private_twin_server  # noqa: F401,E402
 from tests.test_ui_dpad_hold import (  # noqa: E402
     STOP_BOUND_S, WATCHDOG_BOUND_S, _bound, _moving, _odometry, _open, _posts, _record,
@@ -573,7 +574,7 @@ def test_the_pad_is_built_for_a_drag_on_a_phone(browser, private_twin_server):
     box = page.locator(JOY).bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"], box
     stop = page.locator("#btn-joystick-stop").bounding_box()
-    assert stop["height"] >= 44, stop
+    assert stop["height"] >= TAP_MIN_PX, stop
     assert not errors, errors
     page.close()
 
