@@ -2110,7 +2110,8 @@ class MissionRunner:
         was a wait on purpose lay between (a cooldown, a person's hold, the
         charger, a pick's question, a dead command route): that time is not
         counted. Nor is a WAIT (explore's nav2 goal, or its own cooldowns), a
-        step with a cloud answer owed, or the time a model call took.
+        step with a cloud answer owed, one the server refused while it read
+        the battery at rest, or the time a model call took.
 
         The odometry is read only on a refused step, which is the only one the
         rule ends on: the path length only grows, so a gain made since is seen
@@ -2118,19 +2119,19 @@ class MissionRunner:
         "did not move" cannot be told from "cannot say"."""
         if not self.boxed_in_s or not self.mission_policy.ends_boxed_in:
             return None
-        if result.action == "WAIT" or (self._tier or {}).get("in_flight"):
+        detail = str(result.detail)
+        if (result.action == "WAIT" or (self._tier or {}).get("in_flight")
+                or detail.startswith(BATTERY_CHECK)):
             return None
         now, paused, calls = self.clock(), self._paused_s(), self._call_wait_s
         self._still_mark = (now, paused, calls)
         if mark is not None:
             self._still_s += max(0.0, now - mark[0] - (paused - mark[1]) - (calls - mark[2]))
-        detail = str(result.detail)
-        if result.executed or detail.startswith(BATTERY_CHECK):
+        if result.executed:
             return None
         path = (self._odometry() or {}).get("distance_m")
         if path is None or not math.isfinite(path):
-            self._still_reset()
-            return None
+            return None             # one lost read is no gain: the next one tells
         gained = None if self._still_from_m is None else path - self._still_from_m
         if gained is None or not 0.0 <= gained < BOXED_IN_GAIN_M:
             # The first refusal, a gain, or a path that shrank (the robot

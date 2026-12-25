@@ -778,6 +778,12 @@ def load_brain_config(config_path=None) -> dict:
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or value <= 0):
             raise ValueError(f"brain.{key} must be a number of seconds > 0; got {value!r}")
+    # 3.432: 0 is off. A negative one, or .nan, would end a mission at its
+    # tenth refusal.
+    boxed = merged["boxed_in_s"]
+    if (isinstance(boxed, bool) or not isinstance(boxed, (int, float))
+            or not math.isfinite(boxed) or boxed < 0):
+        raise ValueError(f"brain.boxed_in_s must be a number of seconds >= 0 (0 = off); got {boxed!r}")
     confirm_s = float(merged["arrival_confirm_timeout_s"])
     if not math.isfinite(confirm_s) or confirm_s <= 0:
         raise ValueError(f"brain.arrival_confirm_timeout_s must be > 0; got {confirm_s}")
