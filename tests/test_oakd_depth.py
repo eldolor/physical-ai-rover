@@ -649,7 +649,11 @@ def test_the_geometry_gives_the_frozen_references_blocks(mount):
     for f in _scenes(BOARD_INTR, mount, 8, seed=int(mount.height_cm * 10 + mount.pitch_deg)):
         # Amendment 7 changed the drop walk's reach and ends: the band is
         # held whole, the drop to the reference's labels on its walk rows.
-        assert new.blocks(f)["floor"] == ref.blocks(f)["floor"]
+        # 3.431 added `floor_from_cm` (the geometry's `near_cm`), which the
+        # frozen reference predates; every other key is held whole.
+        floor = dict(new.blocks(f)["floor"])
+        assert floor.pop("floor_from_cm") == round(new.near_cm, 1)
+        assert floor == ref.blocks(f)["floor"]
         # A row the reference's far cuts holds more pixels in the new walk.
         both = (ref._walk_total > 0) & (new._walk_total > 0)
         on = both & (new._walk_total == ref._walk_total)

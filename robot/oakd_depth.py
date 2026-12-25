@@ -579,7 +579,10 @@ class DepthGeometry:
                 zones.append({"status": ZONE_UNUSABLE, "distance_cm": None})
         return {"cols": cols, "fov_deg": self.fov_deg, "pan_deg": 0.0,
                 "origin_x_cm": self.mount.x_cm, "min_range_cm": MIN_RANGE_CM,
-                "max_range_cm": round(self.max_range_cm, 1), "zones": zones}
+                "max_range_cm": round(self.max_range_cm, 1), "zones": zones,
+                # 3.431: where the lowest ray meets the floor (the worst
+                # column); a thing nearer may sit under it, unseen.
+                "floor_from_cm": round(self.near_cm, 1)}
 
     # -- the drop block -------------------------------------------------------
 
