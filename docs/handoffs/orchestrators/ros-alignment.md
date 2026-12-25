@@ -2,14 +2,16 @@
 scope: ros-alignment
 kind: cloud
 session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
-handoff: HANDOFF-2026-12-25b-ros-alignment-orchestrator.md
+handoff: HANDOFF-2026-12-25c-ros-alignment-orchestrator.md
 slots: 1 (session management, M41, 2026-12-25: one triage step)
-running: (1) 3.429 (M24, drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx: M30's pause lifted by M32 (16:20 UTC); branch plan/3.429-drills-free-port-r3 at 72475aaa7 (16:24), its ready and push to dev in progress, asked for its state 18:15 UTC. (2) M41 triage: tests/test_person_wheels_ends_goal.py::test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post, new tooling section, worker session_01JbXvZrEnbMqRjXnX12jDpV, started 18:16 UTC, estimate 3 h. After them: rests until the Rover's data, or a flake session management sends
+running: (1) 3.429 (drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, reviewed, claim held; its ready hung in 3.252.J's test (below), waits for that fix, then one ready and the push. (2) M41 triage, worker session_01JbXvZrEnbMqRjXnX12jDpV, started 18:16 UTC, estimate 3 h. After them: rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 18:17 (session_01JbXvZpc7SiaHSasGr9xcUL, M41: 3.429 state, triage started)
+updated: 2026-12-25 18:30 (session_01JbXvZpc7SiaHSasGr9xcUL, handing over on size)
 ---
 
 # ros-alignment
+
+Question for session management (2026-12-25 18:30 UTC, ros-alignment; per M32, a failed ready before a second run): 3.429's ready HUNG in 3.252.J's test `tests/test_spoken_events_3252.py::test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time`. The fast tier (-n 2) sat at 99% for 10+ minutes; py-spy shows TestClient.__exit__ waiting on anyio's portal thread with the loop idle; the file alone passes (46 in 47 s). 3.429's diff does not touch that path, so any ready on today's dev may hang there. Recommendation: depth-camera (3.252.J's owner) takes it as a triage step; I sent it to session_01JbXvZqMrUuRxSVEva8REby at 18:28 UTC. 3.429 keeps its claim and lands after the fix with one ready. Risk: until it is fixed, every scope's ready can hang. A cloud session cannot send_message you (refused as elevated_session_untrusted_device), so this line is the channel.
 
 ## Queue
 
