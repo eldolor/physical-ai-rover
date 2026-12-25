@@ -1,0 +1,26 @@
+speeds 0.1       runs  561 tight  561 under10  22 | contact 0 blocked 0 | T open<18 0 (19.89)  10 band<8 0 (12.53)  5 band<3 0 (7.73)
+speeds 0.2       runs  561 tight  561 under10  22 | contact 0 blocked 0 | T open<18 0 (19.89)  10 band<8 0 (12.53)  5 band<3 0 (7.73)
+speeds 0.3       runs  561 tight  561 under10  22 | contact 0 blocked 0 | T open<18 0 (19.89)  10 band<8 0 (12.53)  5 band<3 0 (7.73)
+speeds 0.6       runs  561 tight  561 under10  20 | contact 0 blocked 0 | T open<18 0 (53.89)  10 band<8 0 (12.57)  5 band<3 0 (7.72)
+lidar 0.1        runs  135 tight  130 under10  74 | contact 0 blocked 0 | T open<18 0 (19.29)  10 band<8 0 (12.17)  5 band<3 0 (4.72)
+lidar 0.2        runs  135 tight  130 under10  75 | contact 0 blocked 0 | T open<18 0 (18.33)  10 band<8 0 (12.17)  5 band<3 0 (4.72)
+lidar 0.3        runs  135 tight  130 under10  75 | contact 0 blocked 0 | T open<18 4 (17.39)  10 band<8 0 (12.17)  5 band<3 0 (4.72)
+lidar 0.6        runs  135 tight  130 under10  73 | contact 0 blocked 0 | T open<18 0 (49.71)  10 band<8 0 (12.18)  5 band<3 0 (4.73)
+astern           runs  120 tight   63 under10  18 | contact 0 blocked 0 | T open<18 0 (19.64)  10 band<8 0 (12.47)  5 band<3 0 (5.02)
+standing         runs  960 tight  960 under10   6 | contact 0 blocked 0 | T open<18 0 (19.93)  10 band<8 0 (12.57)  5 band<3 0 (7.73)
+arcs             runs  240 tight  240 under10  25 | contact 0 blocked 0 | T open<18 0 (19.68)  10 band<8 0 (12.16)  5 band<3 0 (5.14)
+verbs            runs 240 tight 143 under10 18 | contact 0 blocked 0 | T open<18 0 (19.69)  10 band<8 0 (12.47)  5 band<3 0 (5.02) | slowest 4.20 s
+6 speed None: starts 82 runs 328: DYN-F20 4.0 cm, 3 s 0.0, F5-F20 0.8, rest 4.4 s against 1.6; 162 gained 5 cm
+6 speed 0.1: starts 82 runs 82: DYN-F20 0.9 cm, 3 s 0.0, F5-F20 13.5, rest 5.3 s against 4.6; 39 gained 5 cm
+6 speed 0.2: starts 82 runs 82: DYN-F20 1.0 cm, 3 s -6.5, F5-F20 8.0, rest 5.0 s against 2.3; 39 gained 5 cm
+6 speed 0.3: starts 82 runs 82: DYN-F20 1.0 cm, 3 s -5.0, F5-F20 0.5, rest 4.3 s against 1.6; 39 gained 5 cm
+6 speed 0.6: starts 82 runs 82: DYN-F20 7.8 cm, 3 s 4.0, F5-F20 0.0, rest 3.8 s against 0.2; 45 gained 5 cm
+7 open: starts 60 runs 240, travel differs 21, runs with a tight vet 21, at the first vet 0, with one while the room was truly open 12
+11 low           runs 46 tight 12 | under 18 and under F20 0 | least T DYN 20.00 F20 20.05 | contact DYN 0 F20 0 | blocked DYN 0 F20 0
+11 low-approach  runs 60 tight 60 | under 18 and under F20 42 | least T DYN 13.41 F20 20.01 | contact DYN 0 F20 0 | blocked DYN 0 F20 0
+11 low-pivot     runs 60 tight 60 | under 18 and under F20 0 | least T DYN 1.87 F20 0.91 | contact DYN 0 F20 4 | blocked DYN 40 F20 40
+11 low-wall      runs 60 tight 60 | under 18 and under F20 0 | least T DYN inf F20 inf | contact DYN 0 F20 0 | blocked DYN 0 F20 0
+condition 3 at 0.2: vets 37816 slowed 17035 refused 16962 flips 290
+13 walk 0.2: runs 40 vets the mover blocks 240, within 20 cm 208 | smaller line 0, closing > 3.5 0, 2-3.5 0, worst 0.0 cm | least gap DYN 0.79 F20 0.77, while moving DYN 0.91 F20 18.37, runs under F20's own 28 | contact 0 blocked 0
+13 walk 0.5: runs 40 vets the mover blocks 645, within 20 cm 578 | smaller line 3, closing > 3.5 3, 2-3.5 0, worst 27.4 cm | least gap DYN 0.66 F20 0.74, while moving DYN 0.66 F20 0.96, runs under F20's own 29 | contact 0 blocked 0
+13 walk 1.2: runs 40 vets the mover blocks 890, within 20 cm 849 | smaller line 22, closing > 3.5 7, 2-3.5 0, worst 72.0 cm | least gap DYN 0.74 F20 -0.24, while moving DYN 0.74 F20 -0.24, runs under F20's own 27 | contact 0 blocked 0
