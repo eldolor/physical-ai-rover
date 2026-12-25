@@ -4203,7 +4203,8 @@ class ExploreAgent(MissionAgent):
         """The straight moves `min_distance_cm` refuses, roomier end first --
         empty when either end is over it, or a clearance is unknown. At a
         5 cm stop a default verb is refused under 19.5 cm: that line here
-        freed 2.4 points more poses, under its 5-point bar (3.425)."""
+        and in `_still_wedged()`, changed together, freed 2.4 points more
+        poses, under the 5-point bar (3.425)."""
         try:
             f, _ = self.safety.forward_clearance()
             b, _ = self.safety.reverse_clearance()

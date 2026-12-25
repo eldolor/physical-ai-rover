@@ -55,8 +55,9 @@ def test_the_scene_and_the_veto_agree_at_open_poses(stop_cm):
 def test_a_mission_in_that_gap_is_not_blocked(row, metres):
     """Criteria 1, 2 and 4: the three of 3.156.E's G4 rows that ended `blocked`
     at 5 cm, with 12.105, 20.505 and 1.605 m. Row 17 drives on. Rows 10 and 14
-    gain no distance: STOPs and refused turns to the step budget, as at
-    a 20 cm stop."""
+    gain no distance, as at a 20 cm stop: to the step budget, 10 stands still
+    (STOPs and a refused RIGHT) and 14 turns right and left in place, its
+    FORWARDs refused."""
     house, start = missions.starts("g4")[row]
     got = missions.mission("g4", row, house, start, 5)
     assert got["outcome"] == "out_of_budget"
