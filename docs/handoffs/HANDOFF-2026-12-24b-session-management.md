@@ -61,7 +61,11 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M33.
+* The next cloud message is M34.
+* 3.428's build is approved (M33, 2026-12-25 ~10:45 AM Central): a cloud worker under
+  body-agnostic builds it, Desktop runs bar 4 (five live surveys), and I decide by the
+  ship rule. It goes to `dev` only then. The user still gets my recommendation on the
+  shipped 5 cm default, after 3.424's records are reviewed.
 * The user, 2026-12-25 ~10:30 AM Central, at 90%: "go ahead and manage whatever you can
   and use the rest of the 10%." Lifted (M32): 3.424's reading, then 3.248.D; 3.427;
   3.429. No new step at 97%. The rest of the quota pause below stands.
