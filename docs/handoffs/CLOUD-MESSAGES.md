@@ -23,6 +23,18 @@ How it works:
 
 ## Messages
 
+**M30, 2026-12-25 ~11:30 UTC, every cloud scope.** The user, today: the weekly quota
+is at 89%; finish what matters, pause what can wait for the reset, 2026-12-26 13:00
+UTC. Goes on now: 3.425 (its `ready` runs; land it) and 3.252.J (its `ready` runs;
+land it, release its claim). If either `ready` fails, record it, push the branch and
+stop until the reset; no second run today. Paused until the reset: 3.427, 3.429's
+push, 3.413.A, 8f, 8a, 8b, 8c, and any new worker, review or handover. Keep the
+claims, push all work to its branch, set `paused` or `running` in your scope file once.
+Orchestrators with paused work: one wake for yourself at 2026-12-26 13:05 UTC, then go
+on in this order: 3.427, then 3.413.A (body-agnostic); 3.429 (ros-alignment). 3.430
+keeps its own start, 13:20 UTC. No word from me is needed then. This replaces M10's
+"to 100%" until the reset.
+
 **M29, 2026-12-25 ~11:20 UTC, body-agnostic; every cloud scope to know.** 3.399.K
 and L are on `dev` (`7924c3439`): the joystick test and the stuck-card test that
 failed 3.425's two runs are fixed there. Rebase 3.425 on it, check by hand the

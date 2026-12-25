@@ -61,7 +61,12 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M30.
+* The next cloud message is M31.
+* Quota pause (the user, 2026-12-25 ~5:25 AM Central, at 89%): until the reset,
+  2026-12-26 7:00 AM Central, only 3.425, 3.252.J and 3.424's surveys go on (M30).
+  Paused: 3.427, 3.429's push, 3.413.A, 8f, 8a to 8c, 3.248.D, reading 3.424's two arms,
+  3.428's build decision, the Jetson install, the twin sync, 3.399.M and 3.373.F part 2.
+  The cloud orchestrators wake themselves at 7:05 AM Central, 3.430 at 7:20 AM.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
