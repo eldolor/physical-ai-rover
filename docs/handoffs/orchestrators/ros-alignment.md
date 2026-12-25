@@ -6,14 +6,16 @@ handoff: HANDOFF-2026-12-25-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
 running: the timing-tests triage (3.335.C slow bridge, 3.359 d7; new tooling section), session_01JbXvZpRLYwMMyTrQKY7GAN, opus, est 3 h, started 2026-12-25 00:22 UTC
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 00:50 (session_01JbXvZtLCbYZQypB2m71Jbw, M12 recorded)
+updated: 2026-12-25 02:20 (session_01JbXvZtLCbYZQypB2m71Jbw, M16 queued after 3.421)
 ---
 
 # ros-alignment
 
 ## Queue
 
-2026-12-25, session management (M12, relaying the user's word to it): open no question for the user, from this orchestrator or its workers. A question goes on a line starting "Question for session management:" in this file on dev, with the recommendation, the evidence and the risk; it answers by send_message. A step the app refuses is written there, not worked around. Spending still goes to the user through session management. The "Still never" list and the second-opinion rule stand. M12 was not yet in `CLOUD-MESSAGES.md` on dev at 00:50 UTC.
+Next after 3.421 (session management, M16, 2026-12-25; worker count stays 1): a new tooling section for `tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`, which errored once at a server's start-up in a desktop `ready` (10,455 passed, 1 error) and passed alone 3 of 3. Suspected, not proven: a port race in `free_port()` of `tests/manual_contact_runs_3331.py`. Show the cause with a case that makes it certain, fix the helper, look for the same pattern in other test helpers. Tests only; 3.331 itself is physics-sim's and paused.
+
+2026-12-25, session management (M12, relaying the user's word to it): open no question for the user, from this orchestrator or its workers. A question goes on a line starting "Question for session management:" in this file on dev, with the recommendation, the evidence and the risk; it answers by send_message. A step the app refuses is written there, not worked around. Spending still goes to the user through session management. The "Still never" list and the second-opinion rule stand. Permanent since `8494acaf` (CLAUDE.md top and the orchestrate skill).
 
 Started 2026-12-24 (the orchestrator, under the user's approval of 2026-12-03 and 2026-12-21): 3.360.F, the heading bar for 3.360.B that the user asked for on December 23. It landed on dev `8ee488838` (docs only). B-0, the reading test on the Rover at rest, and the soak wait on the Rover.
 
