@@ -21,12 +21,17 @@ small-room goal is off at the shipped 5 cm, so they run at a 20 cm stop
 distance set by name and prove the code there. A new test pins the goal as
 off. Two bars of 3.423's own criterion 4 FAILED at 5 cm and are skipped in
 place in `tests/test_small_rooms_3173.py`, waiting on item 8d.
+
+3.427 (2026-12-25) took the third group, missions and sweeps
+(`docs/plans/ros-alignment/3.427-remeasure-5cm-missions.md`): 11 of its 13
+cases. The bars five of them missed stand in place, a skip or a strict xfail
+that names 3.427 and 3.424. The other two, `test_disc_movers` and
+`test_inventory_precision_3167`, drive `frontier` and wait for 3.425; item 8f
+may move them again (session management, M21). The last three below are 3.413.A's.
 """
 
 REMEASURE = frozenset("""
 tests/test_disc_movers.py::test_a3_one_mission_reruns_to_the_bit
-tests/test_goal_policy_sweep.py::test_rooms_as_wired_holds_its_selection_numbers
-tests/test_goal_policy_sweep.py::test_the_network_holds_its_test_set_numbers
 tests/test_inventory_precision_3167.py::test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission
 tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regress[rooms]
 tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regress[spacing]
