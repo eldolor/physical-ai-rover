@@ -17,7 +17,7 @@ management handoff"), at 200K context tokens. Read this file, then
 | body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Its deploy is live. M5 is done. A new session took over at ~22:28 UTC (handoff 12-24c, lineage 7 of 8). Next: item 8, then the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
-| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F (docs only), then 0 (M8) |
+| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F is on `dev` (`8ee488838`). Now the triage of two timing tests (M11) |
 
 At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
@@ -40,7 +40,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M11.
+* The next cloud message is M12.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
@@ -56,10 +56,16 @@ was not said. Weekly 75% at 16:30 Central on 12-24, about 0.8 points an hour.
 Extra usage is off, so at 100% every session stops: branches are pushed at
 every stage, and no Jetson install or deploy starts above 95%.
 Counts since then: twin-ux 2 after 3.399.K lands (no shared files), missions 2
-(3.373.C and 3.373.E, Bedrock cap $5 from the approved plan), the others
-1, ros-alignment and data-retention 0 (no step left to run in the cloud).
+(3.373.C, and 3.373.E, whose paid run is done: at most $0.88 by its tokens), the others
+1 (ros-alignment's is the triage of two timing tests, M11), data-retention 0.
 
 ## Learned
+
+* Do not hold `dev` for a running `ready`. Its pass is kept under the change's
+  diff id and survives a clean rebase (`change_id` in `tools/plan_section.py`).
+  I held everyone twice on 12-24 before I read that. What does cost runs is
+  load: on the desktop, one full `ready` at a time (3.399.K failed twice on
+  tests that pass alone).
 
 * After an app restart, claims on origin name a dead process and look free.
   `release` followed at once by `claim` fixes it. Checked at 17:33 UTC: 3.418,

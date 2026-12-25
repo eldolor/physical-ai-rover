@@ -23,6 +23,16 @@ How it works:
 
 ## Messages
 
+**M11, 2026-12-25 ~00:30 UTC, every running cloud scope.** No hold on `dev` and
+no landing order. M8 and the holds I sent by `send_message` this evening rested
+on a wrong reason. `ready` records its pass under the change's diff id
+(`tools/plan_section.py`, `change_id`), so a pass survives a clean rebase onto
+another push. Rebase and push without a new run; only a conflict, or a change in
+the lines right around yours, needs one. ros-alignment: count 1, to triage two
+timing tests that fail in a full `ready` and pass alone
+(`test_a_slow_bridge_holds_only_the_streams_first_post`, and
+`test_debrief_3359.py`'s d7). No limit is loosened to pass. No reply is needed.
+
 **M10, 2026-12-24, every running cloud scope.** The user, today, to session
 management: "Don't worry about the 85% rule. Take it all the way to 100%." So
 the weekly quota no longer stops new workers this week; it resets 2026-12-26
