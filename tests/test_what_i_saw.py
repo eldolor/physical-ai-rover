@@ -140,14 +140,24 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     out = [p for p in out if p != "tools/env_registry.py"]
     # 3.399.E: its UI test and shots write a found picture into a temporary
     # store, as test_ui_debrief_3359.py does.
+    # 3.373.C: the collector puts a recorded mission's report in its record in
+    # the private walks bucket (3.373.A, the user, 2026-12-12). Its board half
+    # reads the directory; c3.py names a temporary one.
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
+                           "evaluations/mission-record-3373/c3.py",
                            "evaluations/twin-ux-3399/E/shots.py",
                            "tests/test_debrief_3359.py", "tests/test_last_seen.py",
                            "tests/test_ui_debrief_3359.py", "tests/test_ui_last_seen.py",
                            "tests/test_ui_twin_home_3399.py",
                            "tests/test_ui_what_i_saw.py", "tests/test_what_i_saw.py",
-                           "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py"]
+                           "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py",
+                           "tools/rover/mission_board.py"]
+    # The collector's uploading half spells it with hyphens: nothing else that
+    # names the store in any spelling may put an object.
+    named = subprocess.run(["git", "grep", "--untracked", "-l", "-E", "what[-_]i[-_]saw|WHAT_I_SAW_DIR",
+                            "--", "*.py", ":!tests"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert [p for p in named if "put_object" in (ROOT / p).read_text()] == ["tools/rover/mission_collect.py"]
     assert "jpeg" not in (ROOT / "control" / "inventory_store.py").read_text().lower()
 
 
