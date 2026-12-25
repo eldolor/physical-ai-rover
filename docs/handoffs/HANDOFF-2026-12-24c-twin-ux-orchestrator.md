@@ -22,17 +22,17 @@ Standing orders from (b) still hold: the user's 12/23 approval of all 16 steps, 
 ## Order of work
 
 1. Wait for session management's word. The desktop's order is 3.373.C, then 3.418, then K. Start no long shared job until C's `ready` ends; it said it will tell you.
-2. Land K and L. I suggest one `ready` on L's head, which holds K's commits too, so the desktop runs one gate and not two. Session management asked for K first; ask it whether the stack in one run suits it. Make the checkout under `.claude/worktrees` (a name that does not start with `plan-`, which the hooks refuse to subagents), never in /tmp. L's worker ran only its two modules and one room names test, so the gate is the first time the other `connectBrain()` tests and `tests/test_twin_strings.py` meet it.
+2. Land K and L from one `ready` on L's head, which holds K's six commits (session management agreed, 12/24). L's 13 owed repeats come first. If a failure is in L's own code, K runs alone from its commits. If it is a known test outside both, tell session management before a second run. Make the checkout under `.claude/worktrees` (a name that does not start with `plan-`, which the hooks refuse to subagents), never in /tmp. L's worker ran only its two modules and one room names test, so the gate is the first time the other `connectBrain()` tests and `tests/test_twin_strings.py` meet it.
 3. Bookkeeping: K and L rows done, MERGED-STATE, the scope file, claims released.
 4. The Jetson install of dev, approved by the user. The board is free; both services are active; the brain is on `1b8355a64`, the rollback. Leave `~/bench-3373m` and the two new records under `recordings/missions` alone. Steps and checks are in (b), item 2.
 5. The twin's cloud sync with the parity check (K, L and the new line).
-6. **New step 3.399.M, my decision, not yet a row:** a Start tapped before an address change, while it waits out a person's hold, must be canceled and not sent to the new autopilot, because it can start a robot the person did not mean. With it, L's two low review items: a refused Start while an ending waits for the frame loses that ending's toast and leaves the idle poll running; a search started elsewhere in that wait can go unwatched for about 5 s. Write the row and its criteria before building. The other low items are older than L and are in its Log.
+6. **New step 3.399.M, my decision, agreed by session management, not yet a row:** a Start tapped before an address change, while it waits out a person's hold, must be canceled and not sent to the new autopilot, because it can start a robot the person did not mean. With it, L's two low review items: a refused Start while an ending waits for the frame loses that ending's toast and leaves the idle poll running; a search started elsewhere in that wait can go unwatched for about 5 s. Write the row and its criteria before building. The other low items are older than L and are in its Log.
 7. Comments that still say "never uploaded" on dev: `control/nogo_store.py:9` and `control/brain_config.py:418`. Check each against 3.380 first. They are not twin files; offer them to session management.
 8. Then 3.392.C, 3.399.I's first half, F (with E's Thermos nits), G, H, I's second half, J, as (b) says. `test_a_robot_that_backs_off_between_refusals_is_said_stuck` is an expected failure that waits on J.
 
 ## Worktrees
 
-The 3.399.L and 3.399.K checkouts I made in /tmp are removed. Older ones remain: `wt-joy` and `wt-3399E` in the previous orchestrator's scratchpad, 1.1 GB each if untouched; their branches are on origin or superseded.
+The 3.399.L and 3.399.K checkouts I made in /tmp are removed. The older ones, `wt-joy` and `wt-3399E`, are gone too.
 
 ## Quota
 
