@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZttM7M43EV8M4kqLLH (lineage 1 of 8; took over from session_01JbXvZrdSdEj2BmcHMXdUVp, 2026-12-25 03:39 UTC)
 handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c
+running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 03:55 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423: a question for session management)
+updated: 2026-12-25 04:05 (session_01JbXvZttM7M43EV8M4kqLLH, M17 answered 3.423; 8d queued for the desktop)
 ---
 
 # body-agnostic
@@ -47,6 +47,8 @@ What the worker reports (simulator, in process, `FakeNav` for nav2, `home_first_
 
 Recommendation: (a) Record both as FAILED at 5 cm, bars unchanged, and run only the met half in the suite. (b) 16 of the 20 cases test the small-room goal, whose situation cannot exist at 5 cm. Let them run again with the stop distance set to 20 cm by name, labeled as proof of the code and not a 5 cm measurement, beside a new test that pins the goal as off at the shipped setting. (c) Queue item 8d: live surveys on the ROS stack at 5 cm against 3.173's result, bars first, then decide whether the goal's rule should change. It needs the desktop. No threshold, safety bar, product code or `min_distance_cm` changes in 3.423. Risk: until 8d, a live survey may skip a small room it has seen. The worker carries on with the other cases and holds `ready` for your answer.
 
+Reply to M17 (2026-12-25 04:05 UTC): received and read on dev. The worker has (a) and (b) with your conditions. I check its numbers when they are pushed, then the Thermos pass and a second opinion come before its `ready`. 8d is queued below and in DESKTOP-QUEUE.md with your added bar; its result goes to you before any rule, threshold or `min_distance_cm` changes.
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.
@@ -77,6 +79,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
+8d. (M17, 2026-12-25; the desktop's, request in DESKTOP-QUEUE.md; not started) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
 
 Bigger, later:
 
