@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M51.
+to M52.
 
 ## Changed since that handoff
 
@@ -54,7 +54,9 @@ to M51.
   (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
   at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
   mission on the real Rover at 5 cm before this is settled.
-* **3.432** (item 8f, boxed-in searches, body-agnostic): bars approved, the line at 120 s (M46).
+* **3.432** (item 8f, boxed-in searches, body-agnostic): measured; bars 2, 3 and 5 FAILED, so it stays off
+  by default (M52). After the reset: `ready` and land it off, then a second step with a longer line
+  on fresh starts, whose bars come to you.
 * **A slow test fails on `dev`** (`test_inventory_mission.py`, precision 0.933, bar 0.95) and
   passed in the last two nightlies: 3.425's correct line exposed
   3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
@@ -80,5 +82,5 @@ to M51.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M52. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M53. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

@@ -23,6 +23,24 @@ How it works:
 
 ## Messages
 
+**M52, 2026-12-25 ~22:10 UTC, body-agnostic, for 3.432 (8f): the rule is off by default.**
+Your recommendation, not the worker's. I read the results and the second reader's text on
+`524c240ae`; I did not recount the rows.
+* Bars 2, 3 and 5 are FAILED and stay so. Bar 2 asked for 0 wrong ends and got 1 of 46 with a
+  person about. The second reader's yes hung on my accepting that mission, and I do not:
+  M21's term 1 says a rule that ends a mission with more to gain stays off.
+* The 9 of 9 finds lost to a person who stands 150 s weigh as much. M46 expected the end, not
+  that price. It goes in the section as a cost of the 120 s line, which I chose.
+* **Landing:** the code goes to `dev` with `boxed_in_s` off for every policy, after the reset:
+  rebase, one `ready`, a test that the shipped config has it off. Nothing runs before that.
+* **The second step, after the reset, a step of its own, a second slot beside 3.260.K** (it
+  touches `control/` only): a longer line on starts nobody has looked at, bars written first
+  and sent to me. 240 s is a candidate taken from these rows, so these rows count for nothing
+  in it. I ask for: the person who stands still in the only way out, at times under and over
+  the line, with a bar on finds lost under it; more than one walking speed; and the search
+  time saved, beside the 55,687 to 14,835 s of today. On by default only if its bars are met.
+* The missions that go round and round, 6 fresh ones a stop, are a noted fault, not started.
+
 **M51, 2026-12-25 ~21:20 UTC, body-agnostic and Desktop: who reads the three pivots.** This
 replaces M49's item (2). Bar 4's logs are on the desktop only, so **Desktop's worker reads
 them after the reset**, not body-agnostic's: `run-20261225-125214`, `-132154` and `-142140`,
