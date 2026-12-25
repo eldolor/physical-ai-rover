@@ -46,8 +46,9 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   twin-ux installs a named `dev` sha after 3.399.K lands; rollback is
   `1b8355a64`. Then update the board's line in `CLAUDE.md` yourself; twin-ux
   will not.
-* Desktop has two flaky tests after 3.418.A (`test_silent_stop_trace_3396`'s
-  order, `test_ros_silent_stop`). The three leftover
+* Desktop has one flaky test after 3.418.A (`test_silent_stop_trace_3396`'s
+  order), before 3.248.D. `test_ros_silent_stop` did not fail: that log line is
+  the stand-in this test makes fail on purpose. The three leftover
   servers of December 23 are stopped.
 * 3.373.M is on `dev` (`ed10324d7`, all four criteria met on the Jetson).
   Missions runs 3.373.C now.
