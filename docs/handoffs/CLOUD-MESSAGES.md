@@ -31,8 +31,9 @@ the worker's numbers yourself first. (b) The 16 cases may run at a stop distance
 of 20 cm set by name; the section says they are not re-measured at 5 cm, and a
 new test pins the small-room goal as off at the shipped setting. (c) 8d goes to
 the desktop's queue (`DESKTOP-QUEUE.md`), and gets one more bar: at 5 cm an
-ordinary goal may stand 0.1765 m from a wall, under the 0.181 m that 3.173's A3
-measured as the smallest contact-free clearance. So 8d also counts chassis
+ordinary goal keeps 0.1765 m, 4 whole cells of the 5 cm map (0.20 m between cell
+centers), where the 20 cm stop kept 0.35 m. That is near the 0.181 m 3.173's A3
+found contact-free at any heading. So 8d also counts chassis
 contacts and gaps on truth at every simulator step (3.173's S4: 0 contacts), next
 to rooms entered (13 of 13, laundry and pantry). No rule, threshold or
 `min_distance_cm` changes before 8d's result comes to me.
