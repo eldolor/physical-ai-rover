@@ -12,8 +12,8 @@ management handoff"), at 200K context tokens. Read this file, then
 |---|---|---|
 | Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; (waits on the user, asked in its chat); 3.248.D; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21), which need the free Jetson, since it found no frames on the desktop; 3.252.M once 3.252.D is released, or recorded as not run if the frames are gone. 3.360.A is done (`e87f7d4d1`) |
 | its worker | `local_7eecddd6-7dc5-428f-a3c0-a450c3afc051` | 3.418.A's paired live run (desktop simulator), 20 valid trips or a 4 h cap, exclusive desktop lock a trip at a time |
-| Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M is on `dev`. Now 3.373.C, as a background agent in its own session; tells you before and after its short hold on the Jetson |
-| twin-ux | `local_7d8477d2-b792-448b-b233-f6b077455601` | 3.399.K (waits on the desktop lock), then the flaky test below, then 3.392.C (scrub hostnames and addresses first), 3.399.I's first half, F onward. 3.399.E goes on the Jetson after K lands (below) |
+| Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M is on `dev`. 3.373.E (C6 met) is in its `ready`; 3.373.C (C3 met, off the Jetson 2026-12-25 00:47 UTC) runs its own after it. Both are background agents in its session |
+| twin-ux | `local_7a530a6a-7cf5-4b92-8633-52f8f734bb8b` ("Twin-UX orchestrator handoff", since 2026-12-25 01:11 UTC) | The stuck-card test with the 3.399.D flake. Held until your word: 3.399.K's `ready`, after 3.421's slow-bridge fix is on `dev` and 3.373.E's `ready` is done, with no exclusive run beside it. Then the Jetson install, then 3.392.C, 3.399.I's first half, F onward |
 | body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Its deploy is live. M5 is done. A new session took over at ~22:28 UTC (handoff 12-24c, lineage 7 of 8). Next: item 8, then the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
@@ -32,10 +32,13 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * M8's hold on docs pushes is over: 3.417 is on `dev` (`a7a503e78`).
 * The walks Lambda is live from `a7a503e78` (21:38 UTC). Owed: the user opens
   the Lab page, sees the walks, and opens one shelf link.
-* The Jetson: the user first chose to wait for 3.373.C, on a wrong reason from
-  me, then chose "Install dev now" (pop-ups, 2026-12-24). twin-ux installs a
-  named `dev` sha after 3.399.K lands; rollback is `1b8355a64`. 3.373.C's
-  short hold on the board comes after it.
+* The Jetson is free. The user chose "Install dev now" (pop-up, 2026-12-24):
+  twin-ux installs a named `dev` sha after 3.399.K lands; rollback is
+  `1b8355a64`. Then update the board's line in `CLAUDE.md` yourself; twin-ux
+  will not.
+* Desktop has two flaky tests after 3.418.A (`test_silent_stop_trace_3396`'s
+  order, `test_ros_silent_stop`), and three leftover servers of December 23 to
+  check (pids 904402, 904409, 904410).
 * 3.373.M is on `dev` (`ed10324d7`, all four criteria met on the Jetson).
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
