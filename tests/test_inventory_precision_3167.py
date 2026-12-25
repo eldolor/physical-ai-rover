@@ -101,7 +101,7 @@ def test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission(monkeypat
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
     "3.427 case 7 FAILED at 5 cm: over the bar's 16 ticks the band shortens nothing, the lowest floor "
-    "reading there is near 20 cm; item 8f may move it (M21)"))
+    "reading there, 19.7 cm, is over a FORWARD's 19.5 cm bar; item 8f may move it (M21)"))
 def test_the_floor_band_shortens_a_forward_within_16_ticks_at_the_shipped_stop(monkeypatch):
     from tests.stop_distance import SHIPPED_CM
     on, off, parted = _band_on_and_off(monkeypatch, 16, SHIPPED_CM)
@@ -113,7 +113,7 @@ def test_the_floor_band_shortens_a_forward_within_16_ticks_at_the_shipped_stop(m
 
 def test_the_floor_band_still_acts_at_the_shipped_stop_distance(monkeypatch):
     """Not 3.427's bar, which stays missed above: a regression pin of what the
-    longer run showed. The band first shortens a FORWARD at step 27, by 3 mm."""
+    longer run showed. The band first shortens a FORWARD at step 27, by 1 mm."""
     from tests.stop_distance import SHIPPED_CM
     on, off, parted = _band_on_and_off(monkeypatch, 30, SHIPPED_CM)
     assert parted == 27 and on[parted][0] == "FORWARD"
