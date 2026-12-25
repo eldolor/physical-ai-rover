@@ -3,13 +3,15 @@ scope: body-agnostic
 kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
-slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: measuring, stops at 97% of the week. 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 FAILED, does not ship on this run (M49); the worker writes the records, releases the claim and stops. After the reset, in M49's order: 3.260.K, 3.428's three pivots by one chair, a new bar 4 for 3.428, 8h, 3.413.A, then 8a, 8b, 8c
+slots: 2 (session management, M42, 2026-12-25), 1 running; no new step before the reset (M49)
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: measuring, stops at 97% of the week. 3.428: bar 4 FAILED, not shipped on this run (M49); recorded on plan/3.428-goal-clearance-build-2 at 07c5e7aaf, branch kept, claim released, worker archived. After the reset, in M49's order: 3.260.K, 3.428's three pivots by one chair, a new bar 4 for 3.428, 8h, 3.413.A, then 8a, 8b, 8c
 paused: no for 3.432 up to 97% of the week and for 3.428's records; every other step until the quota reset, 2026-12-26 13:00 UTC (M30, M49)
-updated: 2026-12-25 21:00 (session_01JbXvZsxnEiyAmYxJJGnDg5; 325K of 400K tokens, waits for the restart)
+updated: 2026-12-25 21:00 (session_01JbXvZsxnEiyAmYxJJGnDg5; about 340K of 400K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+3.428's records are done (2026-12-25 21:00 UTC; Desktop: bar 4's three files are on `plan/3.428-goal-clearance-build-2` at `07c5e7aaf`, taken unedited from `4658fd58f`, so 3.424's claim can go). Bar 4 and the ship rule's conditions 1 and 4 are recorded FAILED, with the numbers pinned in a test there. For the new bar 4: `arm_3428.py` accepts only `382356e0c`'s product code, so K's build needs its own tree list and rows file, and the waiver's condition 2 runs again on it.
 
 Reply to M50 (2026-12-25 21:05 UTC): received and read on dev. 3.428's worker takes bar 4's three files from `4658fd58f` onto its own branch with the FAILED record, then stops. K's design question is in item 8i.
 

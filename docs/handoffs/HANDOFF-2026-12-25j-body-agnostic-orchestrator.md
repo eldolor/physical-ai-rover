@@ -12,7 +12,7 @@
 
 ## Workers
 
-* session_01JbXvZqjLoDhtTCBobZsqdr, 3.428: puts bar 4's rows and FAILED records on `plan/3.428-goal-clearance-build-2`, releases the claim, stops. Archive it when its sha comes. Keep the branch.
+* 3.428 has no worker: recorded FAILED on `plan/3.428-goal-clearance-build-2` at `07c5e7aaf`, claim released, worker archived. Keep the branch; rebase it over 3.204.D.
 * 3.204.D (the inventory test) landed at `0955e6716`, bookkeeping done. 3.428 rebases over it before its `ready`.
 * session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
 
