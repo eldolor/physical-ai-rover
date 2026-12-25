@@ -727,8 +727,35 @@ def _wait_mission(client, timeout=120.0):
     pytest.fail("the mission never ended")
 
 
+# 3.434: the brain's threads that may still call the robot server after its
+# mission has ended and the brain's own client has exited: the mission
+# record's last map snapshot (control/stream_recorder.py), the end report's
+# map read, the mission's close, the end line, a nav2 goal's end, the
+# intervention's pose read, and the no-go keeper's last pass (its join is 2 s).
+BRAIN_LATE_THREADS = ("mission-recorder", "mission-report", "mission-close", "mission-say",
+                      "mission-goal-end", "mission-intervention", "mission-debrief",
+                      "mission-saw", "nogo-keeper", "nogo-send")
+
+
+def _brain_quiet(before, timeout=30.0):
+    """3.434: wait until no thread this test's brain started (any not in
+    `before`) can still call the robot server, before the robot server's
+    TestClient exits. A request in flight across that exit can hang it for
+    ever: Starlette's TestClient closes the response's memory stream from the
+    calling thread once the portal has stopped, anyio's Event is not
+    thread-safe, and the wakeup is lost on an idle loop (3.434's log). A
+    test client's hazard only: uvicorn sends on the loop. Fails, never
+    hangs, if one outlives `timeout`."""
+    def late():
+        return sorted(t.name for t in threading.enumerate()
+                      if t.name in BRAIN_LATE_THREADS and t not in before and t.is_alive())
+    if not _wait(lambda: not late(), timeout=timeout, step=0.02):
+        pytest.fail(f"brain threads still calling the robot server after {timeout} s: {late()}")
+
+
 def test_j1_j2_through_both_servers_found_says_start_then_found(monkeypatch, tmp_path):
     from control.brain_server import create_app as brain_app
+    before = set(threading.enumerate())
     engine_log, player_log = _speech_on(monkeypatch, tmp_path, line_s=1.0)
     first_wheel = []
     built = server.get_robot
@@ -760,6 +787,7 @@ def test_j1_j2_through_both_servers_found_says_start_then_found(monkeypatch, tmp
             assert _wait(lambda: all(e is not None for _, e, _ in _sounds(player_log)),
                          timeout=4.0)
             speech = rc.get("/health").json()["audio"]["speech"]
+        _brain_quiet(before)
     words = _words(engine_log)
     sounds = _sounds(player_log)
     print(f"J1/J2 over HTTP: {s['outcome']}; words {words}; "
@@ -781,6 +809,7 @@ def test_j1_j2_through_both_servers_found_says_start_then_found(monkeypatch, tmp
 def test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time(
         monkeypatch, tmp_path):
     from control.brain_server import create_app as brain_app
+    before = set(threading.enumerate())
     engine_log, _ = _speech_on(monkeypatch, tmp_path, line_s=30)
     robot_app = server.create_app()
     with TestClient(robot_app, base_url=ASGI_BASE_URL) as rc:
@@ -795,6 +824,7 @@ def test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_i
             assert r.status_code == 200, r.text
             s = _wait_mission(brain, timeout=30)
             took = time.monotonic() - t0
+        _brain_quiet(before)
     start = s["speech"]["start"]
     print(f"J3 over HTTP: {s['outcome']} in {took:.2f} s; start {start}; {s['end_reason']}")
     assert s["outcome"] == OUT_OF_BUDGET and "time limit" in s["end_reason"]
@@ -802,6 +832,68 @@ def test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_i
     assert start["ok"] is True and 3.9 <= start["waited_s"] <= 4.6, start
     assert s["speech"]["end"] is None           # a time limit is silent
     assert _words(engine_log) == ["Starting. Please stand clear."]
+
+
+def test_3434_the_robot_client_exits_only_after_the_brains_late_map_reads(monkeypatch, tmp_path):
+    """3.434: the shape of the two tests above, with every map read held 2.5 s,
+    so the mission record's last snapshot and the end report are still
+    reading the map through the robot server as the brain's client exits.
+    `_brain_quiet` must hold the robot client's exit until none is in flight;
+    the exit then returns. With it a no-op, reads were in flight at the exit
+    and the exit hung, 3 runs of 3 (3.434's log). The exit runs on a thread
+    here, so a regression fails at 30 s instead of hanging the suite."""
+    from control.brain_server import create_app as brain_app
+    from sim import mock_world
+    before = set(threading.enumerate())
+    slow_get_map = mock_world.MockWorld.get_map
+
+    def get_map(self):
+        time.sleep(2.5)         # longer than the brain's exit: a late read is in flight
+        return slow_get_map(self)
+    monkeypatch.setattr(mock_world.MockWorld, "get_map", get_map)
+    rc = TestClient(server.create_app(), base_url=ASGI_BASE_URL)
+    handle = rc._transport.handle_request
+    calls = {"open": 0, "late_maps": 0}
+    ended = threading.Event()
+    lock = threading.Lock()
+
+    def counted(request):
+        """Requests into the robot server whose answer has not started."""
+        with lock:
+            calls["open"] += 1
+            if ended.is_set() and request.url.path == "/world/map":
+                calls["late_maps"] += 1
+        try:
+            return handle(request)
+        finally:
+            with lock:
+                calls["open"] -= 1
+    monkeypatch.setattr(rc._transport, "handle_request", counted)
+    rc.__enter__()
+    try:
+        remote = RemoteRobot(ASGI_BASE_URL, client=rc)
+        with TestClient(brain_app(config_path=_brain_config(tmp_path),
+                                  robot_factory=lambda: remote,
+                                  world_factory=lambda robot: RemoteWorld(
+                                      ASGI_BASE_URL, client=rc))) as brain:
+            r = brain.post("/mission/start", json={"target_object": "purple elephant",
+                                                   "mission_time_limit_s": 2.0})
+            assert r.status_code == 200, r.text
+            s = _wait_mission(brain, timeout=30)
+            ended.set()
+        _brain_quiet(before)
+        open_at_exit = calls["open"]
+    finally:
+        exited = threading.Event()
+        threading.Thread(target=lambda: (rc.__exit__(None, None, None), exited.set()),
+                         daemon=True, name="robot-client-exit").start()
+        returned = exited.wait(30.0)
+    print(f"3.434: {s['outcome']}; map reads after the end {calls['late_maps']}; "
+          f"open at the robot client's exit {open_at_exit}; exit returned {returned}")
+    assert s["outcome"] == OUT_OF_BUDGET
+    assert calls["late_maps"] >= 1, "no late map read: this test no longer shows the hazard"
+    assert open_at_exit == 0
+    assert returned, "the robot server's TestClient never finished its exit"
 
 
 @pytest.mark.timing
