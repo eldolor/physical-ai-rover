@@ -1,0 +1,452 @@
+{
+ "quiet": {
+  "unchanged": [
+   {
+    "passed": true,
+    "quiet_ms": 0.61,
+    "measured_ms": 0.609,
+    "load1": 1.1220703125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 0.612,
+    "load1": 1.1220703125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.609,
+    "measured_ms": 0.61,
+    "load1": 1.1923828125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 0.614,
+    "load1": 1.1767578125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 0.61,
+    "load1": 1.1767578125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 0.609,
+    "load1": 1.16259765625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 0.61,
+    "load1": 1.22998046875
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.608,
+    "measured_ms": 0.611,
+    "load1": 1.22998046875
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 0.61,
+    "load1": 1.21142578125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 0.61,
+    "load1": 1.1943359375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 0.61,
+    "load1": 1.1943359375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.61,
+    "measured_ms": 0.608,
+    "load1": 1.1787109375
+   }
+  ],
+  "twice": [
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 1.22,
+    "load1": 1.1220703125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 1.224,
+    "load1": 1.1923828125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 1.219,
+    "load1": 1.1923828125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 1.215,
+    "load1": 1.1767578125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.223,
+    "measured_ms": 1.224,
+    "load1": 1.16259765625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 1.229,
+    "load1": 1.16259765625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 1.217,
+    "load1": 1.22998046875
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 1.216,
+    "load1": 1.21142578125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.225,
+    "measured_ms": 1.219,
+    "load1": 1.21142578125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 1.22,
+    "load1": 1.1943359375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.22,
+    "measured_ms": 1.215,
+    "load1": 1.1787109375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 1.217,
+    "load1": 1.1640625
+   }
+  ]
+ },
+ "shared_core": {
+  "unchanged": [
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.239,
+    "load1": 1.1640625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.237,
+    "load1": 1.2314453125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.239,
+    "load1": 1.35009765625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.238,
+    "load1": 1.40234375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.236,
+    "load1": 1.45068359375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.24,
+    "load1": 1.4951171875
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.237,
+    "load1": 1.61572265625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.237,
+    "load1": 1.67529296875
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.24,
+    "load1": 1.70166015625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.238,
+    "load1": 1.7255859375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.24,
+    "load1": 1.828125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.613,
+    "measured_ms": 1.238,
+    "load1": 1.84228515625
+   }
+  ],
+  "twice": [
+   {
+    "passed": false,
+    "quiet_ms": 1.224,
+    "measured_ms": 2.52,
+    "load1": 1.2314453125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.229,
+    "measured_ms": 2.514,
+    "load1": 1.29345703125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.228,
+    "measured_ms": 2.52,
+    "load1": 1.35009765625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.229,
+    "measured_ms": 2.519,
+    "load1": 1.45068359375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.228,
+    "measured_ms": 2.522,
+    "load1": 1.4951171875
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.232,
+    "measured_ms": 2.515,
+    "load1": 1.61572265625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.228,
+    "measured_ms": 2.514,
+    "load1": 1.64697265625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 2.515,
+    "load1": 1.67529296875
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 2.519,
+    "load1": 1.7255859375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.224,
+    "measured_ms": 2.515,
+    "load1": 1.828125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 2.505,
+    "load1": 1.84228515625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.225,
+    "measured_ms": 2.51,
+    "load1": 1.85498046875
+   }
+  ]
+ },
+ "gate_load": {
+  "unchanged": [
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.273,
+    "load1": 7.02001953125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.274,
+    "load1": 7.1787109375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.273,
+    "load1": 7.53271484375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.61,
+    "measured_ms": 0.629,
+    "load1": 7.650390625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.614,
+    "measured_ms": 1.282,
+    "load1": 7.7587890625
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.281,
+    "load1": 7.8583984375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.437,
+    "load1": 7.9501953125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.272,
+    "load1": 8.2724609375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.274,
+    "load1": 8.4912109375
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.611,
+    "measured_ms": 1.273,
+    "load1": 8.6923828125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.612,
+    "measured_ms": 1.274,
+    "load1": 8.79736328125
+   },
+   {
+    "passed": true,
+    "quiet_ms": 0.613,
+    "measured_ms": 1.293,
+    "load1": 8.89404296875
+   }
+  ],
+  "twice": [
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 1.269,
+    "load1": 7.1787109375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 2.54,
+    "load1": 7.40478515625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 2.534,
+    "load1": 7.53271484375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 2.545,
+    "load1": 7.650390625
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.227,
+    "measured_ms": 2.578,
+    "load1": 7.8583984375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 2.554,
+    "load1": 7.9501953125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.232,
+    "measured_ms": 2.594,
+    "load1": 8.03466796875
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.226,
+    "measured_ms": 2.585,
+    "load1": 8.2724609375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 2.541,
+    "load1": 8.4912109375
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 2.55,
+    "load1": 8.79736328125
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.221,
+    "measured_ms": 2.536,
+    "load1": 8.89404296875
+   },
+   {
+    "passed": false,
+    "quiet_ms": 1.222,
+    "measured_ms": 2.528,
+    "load1": 8.98291015625
+   }
+  ]
+ }
+}
