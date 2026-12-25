@@ -4,7 +4,7 @@ This robot carries a camera through a home and draws a map of it. This
 page says what leaves the house, what is stored and for how long, and who
 can reach the robot. **It is a description, not a policy.** Every line
 names the code, template or spec it was read from (`dev` `7c0bedf`,
-2026-11-21), and that source governs. Where nothing in the repo answers a
+2026-11-21; the backup's lines on 2026-12-24), and that source governs. Where nothing in the repo answers a
 question, the line says "not stated". Gaps are listed at the end as open
 questions; this page sets no rule about them.
 
@@ -25,28 +25,30 @@ house that never leaves it."
 | Recorded frames, again | Bedrock, from the walks function: a replay re-asks `/navigate` for every frame of a walk, and the scorecard's judge and label help call a Bedrock model | When a person starts a replay, an evaluation or label help | `cloudformation/serverless.yaml` (`bedrock-judge`, `VISION_URL`); `control/walk_eval.py`; `control/label_assist.py`; `docs/recordings/ARCHITECTURE.md`, "Replay asks the deployed service" |
 | The object inventory: labels and map positions of what one mission saw, no pixels | The recordings bucket under the inventory prefix, when `INVENTORY_BUCKET` is set. `service/tunnel/run.sh` sets it from the recordings stack's export; set but empty means local only | At mission end | `control/inventory_store.py` (`_for_s3()` strips the fields that tie a report to a saved map; the upload asks for `AES256`); `config/robot.yaml`; `service/tunnel/run.sh` |
 | A metrics row: outcome, counts, timings, config; no pixels | The walks service's `/metrics/runs` route, when a metrics URL is set. `run.sh` sets it to the deployed site | At mission end | `control/metrics_client.py`; `control/metrics_routes.py`; `service/tunnel/run.sh` |
+| The robot's own files (3.380): everything under `recordings/` (what-I-saw's pictures, inventories, room names, no-go zones, the schedule, intervention reports), the saved maps, the hardware rows, the service logs, the frame log when it is on, and the `picar-*` service settings. Files with a secret-looking name are skipped | The user's own private recordings bucket, under `fleet/<rover>/`, and nowhere else | All the time, on a robot whose `picar-backup` service runs. The Jetson's does (read on the board, December 24, 2026); a desktop run has none | `tools/jetson/systemd/picar-backup.service`; `tools/jetson/backup.py`; the user's decision of December 13, 2026, in `docs/plans/ros-alignment/3.380-board-backup.md` |
 | Everything the phone asks of the robot and the brain, and their answers (camera frames, the map, the depth strip) | Through one ngrok domain to the person's phone | While the tunnel runs | `service/tunnel/run.sh`; `service/tunnel/proxy.py`; `docs/operations/ARCHITECTURE.md`, "One tunnel domain, split by path" |
 
-**What does not leave.**
+**What leaves only as that backup, or not at all.**
 
 * **The map.** The ROS bridge saves the pose graph at every mission end to
   the robot's own disk (`PICAR_MAP_DIR`; a Docker volume in the simulator),
   three versions of each of three maps
   (`service/slam/src/picar_bridge/picar_bridge/mapstore.py`, `KEEP`,
-  `KEEP_MAPS`). No code uploads a map: the only modules that open an S3
-  client are the walk store, the inventory store, the scorecard, label
-  help and the admin console. A private S3 copy was decided
-  (`docs/plans/PLAN-ros-alignment.md` section 6, question 6) and is not
-  built: step 3.50.D6 is open and waits on the user
-  (`docs/plans/ros-alignment/3.50-map-persistence.md`). `CLAUDE.md` section
-  6: "Maps are a home's floor plan: never commit or upload one unasked."
+  `KEEP_MAPS`). The Jetson's backup copies them to the private bucket, as
+  the user asked (3.380). Nothing else uploads a map. A second S3 copy, for
+  the map store itself, was decided and is not built (3.50.D6,
+  `docs/plans/ros-alignment/3.50-map-persistence.md`). A map is a home's
+  floor plan: never commit or upload one unasked.
 * **What-I-saw** (3.162): the frame an arrival's identity check judged and
-  a thumbnail of each landmark stay on the robot, and reach only the
+  a thumbnail of each landmark are kept on the robot. They reach the
   person's phone through the brain's authenticated route
-  (`brain/what_i_saw.py`).
-* **No-go zones, room names, the schedule, intervention reports:** each
-  module says local only (`control/nogo_store.py`, `brain/room_names.py`,
-  `control/scheduler.py`, `control/brain_config.py` at `intervention_dir`).
+  (`brain/what_i_saw.py`), and the backup copies them to the private
+  bucket.
+* **No-go zones, room names, the schedule, intervention reports:** the
+  brain uploads none of them (`control/nogo_store.py`,
+  `brain/room_names.py`, `control/scheduler.py`, `control/brain_config.py`
+  at `intervention_dir`). They are under `recordings/`, so the backup
+  copies them to the private bucket.
 * **Frames the local tiers handle.** YOLOE and CLIP run in the brain
   process, and the local VLM's `local_track` question is "never handed to
   the cloud" (`brain/tiered.py`). One exception to know: a local VLM that
@@ -60,10 +62,11 @@ house that never leaves it."
 | What | Where | How long | Read from |
 |---|---|---|---|
 | Recorded walks (frames, answers, labels, replays), inventories, metrics rows | The recordings bucket: private (all four public-access blocks on), encrypted at rest (`AES256`), versioned, kept when its stack is deleted | Current objects have no expiry: after 30 days they move to infrequent-access storage and stay. A deleted or overwritten version is kept 90 days. Objects under `exports/` expire after 1 day. Incomplete uploads are aborted after 7 days | `cloudformation/recordings-s3.yaml` |
+| The robot's backup (3.380) | The same bucket, under `fleet/<rover>/` | The last 30 daily snapshots and the first of each of the last 12 months; a file no kept snapshot names is deleted. After 90 days a file moves to cheaper archive storage. A file deleted on the robot stays in the snapshots that named it, up to 12 months, unless the owner forgets it (3.380.J) | `control/fleet_retention.py` (`DAILY_DAYS`, `MONTHS`); `cloudformation/recordings-s3.yaml` |
 | A download link to a walk's file | A presigned S3 URL, "its own credential" | 900 seconds by default | `control/walk_store.py` (`expires_s`); `control/admin_server.py` |
 | Recorded walks on the local backend; inventories; room names; no-go zones; intervention reports | Under `recordings/` on the machine that runs the brain. Git ignores the directory | Not stated: nothing deletes them | `config/robot.yaml`; `.gitignore` |
-| What-I-saw | `recordings/what-i-saw` on the robot | At most 50 missions and 50 MB, the oldest deleted first; one mission at most 1 MB | `brain/what_i_saw.py` (`KEEP`, `STORE_MAX_BYTES`, `MISSION_MAX_BYTES`) |
-| Saved maps | The robot's map directory | Three versions of each of three maps | `mapstore.py`, as above |
+| What-I-saw | `recordings/what-i-saw` on the robot, and its backup | At most 50 missions and 50 MB, the oldest deleted first; one mission at most 1 MB | `brain/what_i_saw.py` (`KEEP`, `STORE_MAX_BYTES`, `MISSION_MAX_BYTES`) |
+| Saved maps | The robot's map directory, and its backup | Three versions of each of three maps | `mapstore.py`, as above |
 | Frames sent to Bedrock | Not stated in this repo. The vision service itself writes no frame anywhere: it has no storage client except Bedrock's | Not stated | `service/vision_analyze/app.py`; `service/vision_analyze/vision_core.py` |
 | The cloud functions' logs | CloudWatch, through the basic Lambda execution role. A reply the service cannot parse is logged as text | Not stated: the template declares no log group and no retention | `cloudformation/serverless.yaml`; `service/vision_analyze/vision_core.py` |
 | Lambda build archives | The deploy bucket's `lambda/` prefix | Expired after the template's `ExpireAfterDays` | `cloudformation/deploy-bucket.yaml` |
@@ -214,5 +217,5 @@ none is answered or changed here.
    says to turn it off "if the brain is ever reachable beyond the LAN";
    through the tunnel it is reachable, behind the secret.
 9. **Local stores under `recordings/` have no limit** except what-I-saw's.
-10. **The map's S3 copy is decided and not built** (3.50.D6, waiting on
-    the user), so today a saved map exists only on the robot's disk.
+10. **The map store's own S3 copy is decided and not built** (3.50.D6,
+    waiting on the user). The Jetson's backup already copies its saved maps.

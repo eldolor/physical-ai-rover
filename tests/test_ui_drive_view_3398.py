@@ -18,6 +18,7 @@ pytest.importorskip("playwright")
 
 from playwright import sync_api  # noqa: E402
 
+from tests.conftest import TAP_MIN_PX  # noqa: E402
 from tests.test_ui import _json, browser, private_twin_server  # noqa: F401,E402
 from tests.test_ui_dpad_hold import _moving, _posts, _record, _until_moving, _until_zero  # noqa: E402
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
@@ -155,7 +156,7 @@ def test_the_view_the_map_and_the_controls_share_one_screen(drive, size, control
     if control == "pad":
         assert page.evaluate(BOX, PAD)["w"] >= 200
     for sel in CONTROLS[control]:
-        assert page.evaluate(BOX, sel)["h"] >= 44, sel
+        assert page.evaluate(BOX, sel)["h"] >= TAP_MIN_PX, sel
 
 
 def test_a_battery_banner_shrinks_the_view_and_keeps_stop_on_screen(drive):

@@ -23,6 +23,7 @@ from playwright import sync_api  # noqa: E402
 
 from brain import what_i_saw as wis  # noqa: E402
 from brain.request import parse as parse_request  # noqa: E402
+from tests.conftest import TAP_MIN_PX  # noqa: E402
 from tests.test_ui import _json, browser, open_twin, twin_server  # noqa: F401,E402
 from tests.test_ui_debrief_3359 import MID, _models_debrief, _serve, _sim_b64  # noqa: E402
 from tests.test_ui_tilt import WATCHING  # noqa: E402
@@ -326,7 +327,7 @@ def _status_everywhere(page):
         h = _header(page)
         assert h["height"] <= HEADER_MAX_PX, (tab, h)
         assert len(h["dots"]) == 1, (tab, h)
-        assert all(x >= 44 for x in h["dotHeights"]), (tab, h)
+        assert all(x >= TAP_MIN_PX for x in h["dotHeights"]), (tab, h)
         assert not h["theme"], (tab, h)
         assert "searched" not in h["text"].lower(), (tab, h)
         assert "connected" not in h["mode"].lower(), (tab, h)
@@ -366,7 +367,7 @@ def test_theme_is_on_settings_and_the_rooms_line_is_gone(browser, twin_server): 
                          tab="settings")
     btn = page.locator("#tab-settings #theme-toggle")
     expect(btn).to_be_visible()
-    assert btn.bounding_box()["height"] >= 44
+    assert btn.bounding_box()["height"] >= TAP_MIN_PX
     assert page.locator("header #theme-toggle").count() == 0
     assert page.locator("#mission-summary").count() == 0
     assert not errors, errors

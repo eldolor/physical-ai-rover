@@ -83,3 +83,25 @@ It posts only `/wheels`, `/action`, `/stop` and `/autonomy/resume`, as driver `b
 `--first-run`) are refused unless `/health` names a simulator house. On the fakes:
 `python tests/manual_contact_runs_3331.py all|first|press`; tests:
 `tests/test_contact_runs_3331.py`.
+
+## Mission records off the board (3.373.C): `mission_collect.py`, from the DESKTOP
+
+    python -m tools.rover.mission_collect list
+    python -m tools.rover.mission_collect collect --id <id> --priority normal --profile <aws profile>
+    python -m tools.rover.mission_collect collect --all --priority normal --profile <aws profile>
+    python -m tools.rover.mission_collect prune --priority normal --profile <aws profile>
+
+`list` shows each record on the board and its state. `collect` pulls a finished record over ssh,
+adds `logs/process.log`, `logs/motor.jsonl` (Rover only) and `what-i-saw/`, puts it in the private
+walks bucket under `missions/<id>/`, and checks files and bytes against the bucket. A record cut by a
+restart goes up marked `unfinished`. A running mission is left alone. Run it again after any
+failure: it sends only what is missing. The board needs no cloud credentials and no new build.
+
+`collect` and `prune` take the board lock (`--wait S` waits for it). `prune` lists the records whose
+bucket copy was verified 7 days ago or more; `prune --delete` deletes them from the board, for good.
+An unfinished record is never deleted.
+
+The simulator's records on the desktop: `--source recordings/missions --log <the servers' log>`.
+`--to DIR` files into a directory instead of the bucket. The frames show the house: never commit them.
+
+Tests: `tests/test_mission_collect_3373.py`. How it works: `docs/engineering/recordings/ENGINEERING.md`.

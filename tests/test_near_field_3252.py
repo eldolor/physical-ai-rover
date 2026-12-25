@@ -170,6 +170,12 @@ def test_phantoms_ride_with_the_body_and_reach_the_veto(monkeypatch):
 
 # ---------------- N3a: a real sock is still marked as it is approached ----------------
 
+# 3.422: N3a and N3d re-measured at the 5 cm stop distance (3.370). A
+# FORWARD at speed=40 (0.24 m/s) keeps max(5, stop_distance_cm(0.24)) =
+# 14.8 cm, where it kept 20.0 at 20 cm. Measured: every clean N3a placement
+# and every N3d start from 20-40 cm stopped 14.8 cm short, on ground truth.
+VERB40_LINE_M = 0.148
+
 def _approach(start_gap_m, phantom, monkeypatch):
     """The robot `start_gap_m` from a sock's near face, driven by FORWARD
     verbs through the safety layer, the hazard list updated after each; the
@@ -212,14 +218,14 @@ def _approach(start_gap_m, phantom, monkeypatch):
 @pytest.mark.parametrize("start", [1.0, 1.1, 1.2, 1.3, 1.4, 1.5])
 def test_n3a_a_sock_on_the_way_is_marked(start, phantom, monkeypatch):
     """N3a's numbers, pinned. Clean: marked every time, the veto stopping it
-    20.0 cm short. With the phantoms the veto (unchanged by 3.252) refuses
+    14.8 cm short at 5 cm (3.422; 20.0 cm at 20). With the phantoms the veto (unchanged by 3.252) refuses
     every FORWARD from the start, so the sock is marked only when the band
     reaches it from there: at 1.5 m (156 cm from the lens, past the band's
     150) it is not -- N3a FAILED as written, 11 of 12 (the veto's, see the
     section file)."""
     marked, gap, _ = _approach(start, phantom, monkeypatch)
     if phantom is None:
-        assert marked and gap == pytest.approx(0.20, abs=0.005), (start, gap)
+        assert marked and gap == pytest.approx(VERB40_LINE_M, abs=0.005), (start, gap)
     else:
         assert gap == pytest.approx(start, abs=1e-6)        # never moved: the veto
         assert marked is (start < 1.5), (start, gap)
@@ -233,10 +239,13 @@ def test_n3d_a_thing_first_seen_near_is_stopped_by_the_veto_and_marked_once_back
         gap0, name, height, monkeypatch):
     """Pinned numbers (3.252 N3d, FAILED as the bar reads): the robot starts
     with the thing 15-40 cm past the bumper. The veto (unchanged) stops it on
-    ground truth -- never nearer than min(start, 20 cm), no contact -- but the
-    hazard list does not mark it while it is near (the 35 cm cut; from 30-40
-    cm one look before the robot is stopped inside the cut). Backed off, it
-    is marked at once (two REVERSEs, ~80 cm from the lens)."""
+    ground truth -- never nearer than min(start, its line), no contact -- but
+    the hazard list does not mark it while it is near (the 35 cm cut; from
+    30-40 cm one look before the robot is stopped inside the cut). Backed
+    off, it is marked at once (two REVERSEs). 3.422, at 5 cm: the line is
+    14.8 cm (20.0 at 20); from 20-40 cm one FORWARD reaches it; marked while
+    near 0 of 10; the two REVERSEs leave it 44.8 then 74.8 cm past the
+    bumper, marked 10 of 10."""
     monkeypatch.delenv("SIM_DEPTH_PHANTOM", raising=False)
     from robot.safety import FOOTPRINT_LENGTH_M, SafetyViolation
     cell = (10, 3)
@@ -263,7 +272,7 @@ def test_n3d_a_thing_first_seen_near_is_stopped_by_the_veto_and_marked_once_back
         least = min(least, gap())
         if refused >= 3:
             break
-    assert least == pytest.approx(min(gap0, 0.20), abs=0.005)       # stopped, no contact
+    assert least == pytest.approx(min(gap0, VERB40_LINE_M), abs=0.005)   # stopped, no contact
     assert not marked()                                             # the cut's cost
     for _ in range(2):
         try:
