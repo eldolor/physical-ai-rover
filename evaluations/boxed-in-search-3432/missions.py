@@ -173,6 +173,7 @@ def shut_in(grid, start):
 def mission(arm, which, row, house, start, cm, rule, stands_s=None):
     from sim.maps import build_movers, build_world
     from sim.mock_robot import MockRobot
+    from tests.approach_sweep import chassis_gap_m
     from tests.footprint_sweep import truth
     grid = build_world(house)
     grid.x, grid.y, grid.theta = start[0], start[1], math.radians(start[2] - 90)
@@ -181,7 +182,7 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
             grid.add_mover(m)
     leaves = shut_in(grid, start) if stands_s else None
     robot = MockRobot(grid, render=False)
-    jumped, contacts = [0.0], [0]
+    jumped, contacts, walked_into = [0.0], [0], [0]
     at, read, step = [(grid.x, grid.y)], robot.get_odometry, robot.step
 
     def look():
@@ -190,13 +191,24 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
         at[0] = (grid.x, grid.y)
         return d
 
+    def touching():
+        """The chassis on a person's disc, which `truth()` does not see."""
+        return any(chassis_gap_m(grid.x, grid.y, grid.theta, d) <= 0.0 for d in grid._discs)
+
+    def passed(dt):
+        """The robot stands; only the person moves."""
+        pass_time(dt)
+        walked_into[0] += touching()
+
     def stepped(dt):
         jumped[0] += look()
         was = at[0]
         out = step(dt)
         look()
         if at[0] != was:
-            contacts[0] += truth(grid)[1] <= 0.0
+            contacts[0] += truth(grid)[1] <= 0.0 or touching()
+        else:
+            walked_into[0] += touching()
         return out
 
     def odometry():
@@ -204,7 +216,8 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
         o = dict(read())
         o["distance_m"] = (o.get("distance_m") or 0.0) + jumped[0]
         return o
-    robot.step, robot.get_odometry = stepped, odometry
+    pass_time = robot.pass_time
+    robot.step, robot.pass_time, robot.get_odometry = stepped, passed, odometry
     rooms = {c: n for n, cs in sorted(grid.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
     runner = build(arm, robot, grid, cm, rule, f"{which}-{row}-{house}")
     runner.start()
@@ -252,7 +265,7 @@ def mission(arm, which, row, house, start, cm, rule, stands_s=None):
     return {"arm": arm, "set": which, "row": row, "house": house, "start": start, "cm": cm, "stands_s": stands_s,
             "outcome": s["outcome"], "end_reason": s.get("end_reason"), "steps": s["step"], "ticks": n,
             "sim_s": round(grid.sim_time, 1), "metres": round(odometry()["distance_m"], 3),
-            "rooms": len(entered), "contacts": contacts[0],
+            "rooms": len(entered), "contacts": contacts[0], "walked_into": walked_into[0],
             "last_300_s_span_m": round(span, 2),
             "end": [round(grid.x, 4), round(grid.y, 4), round(grid.heading_deg, 2)],
             "stuck_episodes": s.get("stuck_episodes"), "still": stretches}
