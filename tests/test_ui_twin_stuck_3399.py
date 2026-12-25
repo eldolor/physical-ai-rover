@@ -545,10 +545,14 @@ def test_another_autopilot_is_not_said_lost_mid_search(home, servers):
 class Held:
     """Requests to `url` kept unanswered once `on`, until release() or drop().
     The server's own answer, if it gives one, is read before it is held;
-    `patch(body)` changes it."""
+    `patch(body)` changes it. One whose answer is still being read at the
+    release is answered as soon as it is in. Every wait here has a limit."""
 
     def __init__(self, page, url, *, on=True, ask=True, patch=None):
         self.page, self.on, self.ask, self.patch, self.kept = page, on, ask, patch, []
+        self.last, self.over = None, []
+        page.on("requestfinished", self.over.append)
+        page.on("requestfailed", self.over.append)
         page.route(url, quiet(self._meet))
 
     def _meet(self, route):
@@ -562,7 +566,13 @@ class Held:
             if self.patch:
                 self.patch(body)
             answer = {"response": r, "json": body}
-        self.kept.append((route, answer))
+        if self.on:
+            self.kept.append((route, answer))
+        else:
+            self._answer(route, answer)
+
+    def _answer(self, route, answer):
+        quiet(self.last or (lambda r: r.fulfill(**answer)))(route)
 
     def wait(self, timeout=15):
         end = time.monotonic() + timeout
@@ -570,16 +580,15 @@ class Held:
             assert time.monotonic() < end, "nothing to hold"
             self.page.wait_for_timeout(50)
 
-    def _end(self, last):
-        self.on = False
-        for route, answer in self.kept:
-            quiet(last)(route) if last else quiet(lambda r, a=answer: r.fulfill(**a))(route)
-        if not last:
-            for route, _ in self.kept:             # in the page, whole
-                r = route.request.response()
-                if r:                              # None: the page gave it up
-                    r.finished()
-        self.kept = []
+    def _end(self, last, timeout=15):
+        self.last, self.on = last, False
+        kept, self.kept = self.kept, []
+        for route, answer in kept:
+            self._answer(route, answer)
+        end = time.monotonic() + timeout           # each in the page, whole
+        while left := [r.request.url for r, _ in kept if r.request not in self.over]:
+            assert time.monotonic() < end, f"released, and never in the page: {left}"
+            self.page.wait_for_timeout(50)
         self.page.wait_for_timeout(500)            # and read by it
 
     def release(self):
