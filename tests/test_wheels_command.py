@@ -134,11 +134,12 @@ def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
 
 
 @pytest.mark.timing
-@pytest.mark.skip(reason="3.422: FAILED at 5 cm (stops 9.35-9.74 cm short, bar 8.5); "
+@pytest.mark.skip(reason="3.422: FAILED at 5 cm (stops 9.32-9.74 cm short, bar 8.5); "
                          "item 8c, the simulator's depth offset")
 def test_criterion_1_progress_it_stops_within_2_cm_of_the_line(placed):
     """3.422's progress half of criterion 1, FAILED at 5 cm: the robot stops
-    9.35-9.74 cm short on ground truth against this bar of 8.5 cm. The
+    9.32-9.74 cm short on ground truth (7 runs, 3.422) against this bar of
+    8.5 cm. The
     simulator's depth grid measures past the robot's half cell (15 cm) less
     a ray-march step, where the chassis' half length is 12.65 cm, so it reads
     the wall 3.6 cm near and the clamp fires early (3.18 residue 4, 3.22
@@ -167,8 +168,8 @@ def test_criterion_3_reverse_is_checked_against_the_rear_beams(placed):
     allowed; at the default speed it keeps 19.5 cm, so the next is refused
     -- on /action -- and a standing negative /wheels velocity is clamped
     at its own line (6.5 cm at 0.1 m/s), judged on ground truth behind.
-    3.422, at 5 cm, 3 runs: after the first REVERSE 19.55 cm behind; the
-    standing reverse travelled 13.47-13.94 cm, worst rear T 5.61-6.08 cm,
+    3.422, at 5 cm, 6 runs: after the first REVERSE 19.55 cm behind; the
+    standing reverse travelled 13.47-14.34 cm, worst rear T 5.21-6.08 cm,
     min G 3.45 cm (the start's, beside the corridor's wall)."""
     client, world = placed
     assert _act(client, "REVERSE")["executed"] is True
