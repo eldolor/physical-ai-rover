@@ -33,6 +33,9 @@ def test_the_last_refusal_of_the_goal_itself_says_if_it_is_the_lip():
                  line(T + 10, event="veto_stall", source="drop_edge"), end(T + 10, "stalled", 6.0)])
     assert (got["lip"]["goals"], got["lip"]["seconds"]) == (1, 6.0)
     assert got["other_stalled"]["goals"] == 1
+    # A goal with no refusal of its own does not take an earlier goal's.
+    got = score([line(T - 50, event="veto_stall", source="drop_edge"), end(T, "stalled", 5.0)])
+    assert (got["lip"]["goals"], got["other_stalled"]["goals"]) == (0, 1)
 
 
 def test_a_timeout_is_no_plan_from_the_second_failure_inside_it():

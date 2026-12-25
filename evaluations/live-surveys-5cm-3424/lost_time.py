@@ -15,6 +15,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 RAW = pathlib.Path.home() / "picar-traces-3424"
 PLACE_M = 0.5            # goals that ended this near a place's first are one place
+CREEP_SPEED = 5          # brain/explore.py's: a creep's own verb is not the usual reverse
 PLAN_FAILURES = 2        # a single one can be the start alone, after which it drives
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 STAMP = re.compile(r"\[(\d{10}\.\d+)\]")
@@ -74,7 +75,7 @@ def escapes(events, t0):
         until = min((u for u, v in events if v["event"] == "goal_sent" and u >= t), default=math.inf)
         after = [v for u, v in events if t <= u < until and not v.get("waited")]
         backs = [v["executed"] for v in after if v["event"] == "verb"
-                 and v.get("action") == "REVERSE" and "speed" not in v]
+                 and v.get("action") == "REVERSE" and v.get("speed") != CREEP_SPEED]
         then = kinds[i + 1]["at"] if i + 1 < len(kinds) else [None, None]
         known = None not in then and None not in g["at"]
         out.append({"end_s": g["end_s"],
@@ -113,9 +114,14 @@ def lost(rows):
 
 def main(argv):
     path = pathlib.Path(argv[0]) if argv else HERE / "surveys.jsonl"
-    for line in path.read_text().splitlines():
-        row = json.loads(line)
-        if row["status"] != "counted":
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    ended = {r["run"] for r in rows if r["status"] == "invalid" or "t0" in r}
+    for r in rows:
+        if r["status"] == "begun" and r["run"] not in ended:
+            print(json.dumps({"run": r["run"], "arm": r.get("arm", "stop5"),
+                              "error": "it counts, but died with no end row: read its logs by hand"}))
+    for row in rows:
+        if row["status"] != "counted" or "t0" not in row:
             continue
         raw = RAW / row["raw"]
         brain = (raw / "explore_brain.log").read_text(errors="replace").splitlines()

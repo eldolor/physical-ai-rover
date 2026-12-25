@@ -135,4 +135,9 @@ def arm():
 
 if __name__ == "__main__":
     arm()
+    if "--check" in sys.argv:                 # a real run checks it in set_environment()
+        sys.path.insert(0, str(S.ROOT))
+        S.RAW.mkdir(exist_ok=True)
+        CONFIG.write_text(config_text(SHIPPED.read_text()))
+        print("the control's config:", config_fault(CONFIG) or "good")
     sys.exit(S.main())

@@ -101,6 +101,18 @@ def test_loading_it_changes_nothing_until_it_is_armed(mods):
     assert (survey.STOP_CM, survey.SURVEYS, survey.OUT.name) == (5.0, 5, "surveys.jsonl")
     arm.arm()
     assert survey.server_fault({"min_distance_cm": 5.0}, {}, {}, 12.0).endswith("not 20.0")
+    for name in ("book_blocks", "set_environment", "add_row", "small_room_fault"):
+        assert getattr(survey, name) is getattr(arm, name)
+    assert (survey.OUT, survey.CAP_S, survey.SURVEYS) == (arm.OUT, 7200, 3)
+
+
+def test_the_scorer_judges_no_bar_on_the_arm(mods, monkeypatch, capsys):
+    monkeypatch.delitem(sys.modules, "score", raising=False)
+    import score
+    score.report([{"run": "r", "status": "invalid", "arm": "stop20", "stack_s": 60}])
+    out = capsys.readouterr().out
+    assert "no bar is judged" in out and "L1" not in out
+    sys.modules.pop("score", None)
 
 
 def test_the_environment_carries_the_override(mods, tmp_path, monkeypatch):
