@@ -273,7 +273,7 @@ returns `True` while the mission is still running, so a caller can write
     and what refused last. Only `frontier` has it on (`ends_boxed_in` in
     `control/mission_policies.py`), and a wait on purpose is not counted: a
     person's hold, a cooldown, a WAIT on nav2, a cloud answer owed, the
-    charger, a dead command route. The trip home is never judged. Then the budget (3.70
+    charger, the server's battery check, a dead command route. The trip home is never judged. Then the budget (3.70
     E4): the time limit and the battery floor -- also checked at the top
     of every tick -- and the step backstop derived from the time limit; any
     of them ends the mission `out_of_budget`. All are decided outside the runner's lock,
