@@ -427,6 +427,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 | [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 <!-- /sections -->
 
 ## By category
@@ -918,4 +919,5 @@ board --category <name>` lists one category's open steps.
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 <!-- /categories -->
