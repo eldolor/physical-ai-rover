@@ -1,12 +1,12 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZtvCVZnbXoghtEnaD5 (lineage 3 of 8; took over from session_01JbXvZs4zWsde7sftq542dE, 2026-12-25 06:05 UTC)
+session: session_01JbXvZtvCVZnbXoghtEnaD5 (lineage 3 of 8; took over from session_01JbXvZs4zWsde7sftq542dE, 2026-12-25 06:00 UTC)
 handoff: HANDOFF-2026-12-25d-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.425, item 8e (M19), session_01JbXvZsSrQT56uuKJJJKpoP, estimate 5 h, started 2026-12-25 05:17 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 06:10 (session_01JbXvZtvCVZnbXoghtEnaD5, took over; 3.425 cleared, its dev sha awaited)
+updated: 2026-12-25 06:04 (session_01JbXvZtvCVZnbXoghtEnaD5; M21 queued; 3.425 cleared, its dev sha awaited)
 ---
 
 # body-agnostic
@@ -75,7 +75,9 @@ Recommendation: 8f, a rule that ends a search which has gained nothing for a whi
 
 For the twin-ux scope: 3.425 edits the `blocked` fixture of `tests/test_ui_twin_stuck_3399.py`, which relied on that fault, and adds `tests/insisting_brain.py`; every assertion is unchanged, and the edit is far from what `plan/3.399-stuck-flake` appends. 3.399.C criterion 3's false-report runs used the old scene, so 3.399.J's repeat may read differently.
 
-Note for session management (2026-12-25 06:10 UTC): I am session_01JbXvZtvCVZnbXoghtEnaD5, depth 3 of 8, and hold this scope now. 3.425 has its go and has not reported a dev sha yet; I start nothing until it is on dev (count 1). The 06:05 question on 8f's place in the order is still open; it does not hold up the third group.
+Note for session management (2026-12-25 06:00 UTC): I am session_01JbXvZtvCVZnbXoghtEnaD5, depth 3 of 8, and hold this scope now. 3.425 has its go and has not reported a dev sha yet; I start nothing until it is on dev (count 1). The question on 8f's place in the order was open then; M21 answers it.
+
+Reply to M21 (2026-12-25 06:04 UTC): received by message; it was not in CLOUD-MESSAGES.md on dev when I looked at 06:03. 8f is queued after the third group and 3.413.A, before 8a, with your two bars and the two notes for its section. The third group's brief marks the two `frontier` cases as ones 8f may move. The third group starts when 3.425 is on dev.
 
 ## Queue
 
@@ -109,7 +111,11 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
 8d. (M17 and M18, 2026-12-25; the desktop's, as 3.424, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; reserved by the desktop 2026-12-25) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
 8e. (3.425; M19, 2026-12-25, from 3.423's second opinion; before the third group and 3.413.A; running since 2026-12-25 05:17 UTC, session_01JbXvZsSrQT56uuKJJJKpoP) The rule-based scene (`brain/agent.py:183`) says FORWARD down to `min_distance_cm` + 1 cm, 6 cm since 3.370, where the veto refuses a default-speed FORWARD under 19.5 cm: 3 of 20 seeded missions end `blocked` at 5 cm. Ask the safety layer for the line of the move about to be sent; trace who else reads the scene. M19 adds: `MissionAgent.decide()`'s `room_cm` (about line 566) and the agents that inherit it, `brain/dock.py:258`, `brain/explore.py:3387, 3418, 4210, 4235`; the bars and the list of recorded 5 cm results to name are in M19.
-8f. (2026-12-25, from 3.425's reviews; not started, its order asked of session management) A boxed-in `frontier` search ends only at the step budget or the time limit: `MissionRunner` counts refused FORWARDs in a row and a STOP clears the count. A rule that ends it and says why, with its own bars. It changes 20 cm behavior too.
+8f. (M21, 2026-12-25, from 3.425's reviews; its own section, after the third group and 3.413.A, before 8a; not started) A boxed-in `frontier` search ends only at the step budget or the time limit: `MissionRunner` counts refused FORWARDs in a row and a STOP clears the count. A rule in `MissionRunner` that ends it and says why. It changes 20 cm behavior too. Thermos and a second opinion; no paid run. M21's terms, written into the bars before any run:
+   * Every policy meets the rule, so replay or rerun missions of explore, tiered and vision as well as frontier. It ends none that later gained distance, entered a room or found its target. For a policy where that cannot be shown, the rule stays off.
+   * A robot that waits on purpose is not gaining nothing: a pause, a person in the way, a held nav2 goal, a cloud answer owed, a dock return. The end reason says how long nothing was gained and what refused last.
+   * The section says how the rule sits beside the twin's stuck reports (3.399) and 3.424's stairwell and den losses.
+   * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 
 Bigger, later:
 
@@ -123,6 +129,6 @@ M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at abo
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 
-Progress, 2026-12-25: first group done (3.422, dev 24d04614e), second group done (3.423, dev d412d426a). 16 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3 and the third group's 13. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 13 cases, its own new section after 8e (only `test_disc_movers` and `test_inventory_precision_3167` use the scene 3.425 changed), missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1). 3.418 took `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
+Progress, 2026-12-25: first group done (3.422, dev 24d04614e), second group done (3.423, dev d412d426a). 16 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3 and the third group's 13. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 13 cases, its own new section after 8e (only `test_disc_movers` and `test_inventory_precision_3167` use the scene 3.425 changed; M21: mark these two as cases 8f may move, and run them again after it), missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1). 3.418 took `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
 
 Left out: generating nav2's footprint from `body.yaml` (Tier 2, Y14); the two footprint names `tests/pivot_reference.py` imports (`robot/safety.py:113-114`, frozen by the user 2026-12-02).
