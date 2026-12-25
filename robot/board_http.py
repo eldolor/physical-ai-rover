@@ -246,6 +246,11 @@ class HttpCommandSender:
                         old = self._setup.popleft()
                         self.dropped += 1
                         self._gone(old[2], "queue_full")
+                        if _is_light(old[1]):
+                            # The only light queued (one slot) was the
+                            # newest: it is lost too (Thermos).
+                            self.lights_dropped += 1
+                            self.newest_light = "dropped"
                     self._setup.append((now, obj, tag))
             if not self._running:
                 # 3.331.B: after close() nothing more is sent (as before);

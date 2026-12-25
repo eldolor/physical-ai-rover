@@ -615,6 +615,29 @@ def test_an_older_light_dropped_behind_a_newer_one_leaves_it_sent():
     assert s.newest_light == "delivered", (s.newest_light, s.lights_dropped)
 
 
+def test_a_light_pushed_out_of_a_full_queue_reads_dropped():
+    """Thermos: on a dead route a queued light pushed out by 32 later
+    set-up commands left `newest_light` at queued, so `sent` stayed True."""
+    import threading
+    from robot import board_http
+    gate = threading.Event()
+
+    def request(obj):
+        gate.wait(3)
+        raise TimeoutError("dead")
+    s = _StubRoute.make(request)
+    try:
+        s.submit({"T": 136, "cmd": 1})                  # held on the wire
+        assert _wait(lambda: s._inflight_at is not None)
+        s.submit({"T": 132, "IO4": 255, "IO5": 0})
+        for i in range(board_http.SETUP_QUEUE_MAX):
+            s.submit({"T": 4, "cmd": i})
+        assert s.newest_light == "dropped" and s.lights_dropped == 1
+    finally:
+        gate.set()
+        s.close()
+
+
 def _is_zero_cmd(obj):
     return not obj.get("L") and not obj.get("R")
 
