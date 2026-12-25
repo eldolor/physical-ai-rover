@@ -91,6 +91,13 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   with a second opinion: its ship rules, written before measuring, do not
   include 7. The Jetson install now includes it, since K lands after it: no
   Rover drives there, and the rollback is `1b8355a64`.
+* 3.424 (item 8d), survey 1 of 5 at the 5 cm stop: 10 of 13 rooms, so L1 is
+  FAILED; 0 contacts, least gap 1.17 cm, docked. Two losses: the stairwell lip
+  (about 124 to 394 s) and den goals that timed out (505 to 1,247 s). Desktop runs
+  2 to 5 after the nightly, then a control I approved before their results: three
+  surveys at 20 cm on the same build, cap 2 h. Both arms come to you together; no
+  goal rule or setting changes before that.
+* 3.423 is on `dev` (`d412d426a`); body-agnostic runs 8e since 05:17 UTC.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
   runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
   The triage session reads the result at 6:17 AM.
