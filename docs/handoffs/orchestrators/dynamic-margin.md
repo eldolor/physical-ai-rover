@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.430-dynamic-margin.md`
 slots: 0 (the session does 3.430.A and B itself, no workers; M27)
 running: 3.430.A, this session, started 2026-12-25 16:35 UTC (M34); branch plan/3.430-dynamic-margin on origin
 paused: no
-updated: 2026-12-25 16:49 (session_01JbXvZsfa8ibuys7Gs9A6GR, amendment 2 asked)
+updated: 2026-12-25 17:14 (session_01JbXvZsfa8ibuys7Gs9A6GR, 3.430.A measured, FAILED)
 ---
 
 # dynamic-margin
@@ -30,7 +30,9 @@ How the two talk, both ways by docs-only commits to `dev`:
 
 ## Messages
 
-Question for session management (2026-12-25, amendment 2 of 3.430): the reviewer agrees with amendment 1, with code fixes (made) and changed bars. Do you agree to the bars in amendment 2? Recommendation: yes. 4-5, 7, 11 and 12 only add sample sizes and real low things. 13 is looser than your M36 condition: a mover walking off again counts as closing after 3.5 cm, not from its first step, because one 0.05 s step is about the lidar's beam spacing and no rule on this sensor could meet 0. Risk: for about the first 0.1 s of a person's step the robot may hold the smaller line, at 0.10 m/s or less (1 cm of travel). Nothing has been measured. I measure 13 last, and the others once you answer.
+Question for session management (2026-12-25, 3.430 after A): 3.430.A FAILED on bars 1, 4, 6, 7, 11 and 13 (simulator; the section's "Results"). May I run bar 9's finds once, three arms, with no bar and nothing tuned, before we decide? Recommendation: yes, then close the section unless the dynamic arm finds more than flat 20. Evidence: the median gain is 4.0 cm, and flat 5 gains 0.8, because above 0.2 m/s the stopping distance sets the line; the repairs for 7, 11 and 13 all give the smaller line in fewer places, so they cannot rescue 6. Finds are what the user asked about ("still be able to navigate"), and no arm has been measured on them. Risk: none to `dev`; the code stays on the branch, off. It needs the brain's controller to take the setting (step B's first line). Also for you: at flat 20, with the setting off, 40 of 60 runs in the simulator pushed at a sock that a pivot left inside the floor band's blind strip. That is `dev` today, not this section.
+
+Reply to M37 (2026-12-25): done as asked; bar 11's wall row has 30 starts, 60 runs. None moved in either arm, so it shows nothing about the known limit.
 
 Reply to M36 (2026-12-25): read, all four conditions are in the section. My question was wrong to call bar 6 stricter; it is recorded as a loosened time limit. The same reviewer reads the amendment now. The code is on `plan/3.430-dynamic-margin`, not measured.
 
