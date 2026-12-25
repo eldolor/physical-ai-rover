@@ -48,7 +48,8 @@ guarded, so a light that raises never keeps the body open; on the web route
 `close()`'s flush carries it to the board.
 
 `POST /sound {"sound"}` (`SoundRequest`: a name in `robot/audio.py`
-`SOUNDS`, today `test_tone`, 0.3 s at 880 Hz, `robot/sounds/test_tone.wav`)
+`SOUNDS`: `test_tone`, 0.3 s at 880 Hz, `robot/sounds/test_tone.wav`, and
+since 3.252.G the eight chirps below)
 calls `Audio.play()`: under its lock it reaps the last player, answers
 `busy` if one still runs, answers `no_audio` if the device is absent
 (`device_absent()`: the card the name gives, `CARD=<id>` or `hw:<n>`,
@@ -103,6 +104,14 @@ logged and the loop goes on. Shutdown cancels the task first; a poll
 already in its thread may still start a sound, which `audio.close()` then
 ends. `GET /health` `chirps` is `Chirper.status()`, description in
 `control/health.py`.
+
+A chirp is a sound like any other to `Audio.play()`: one that starts just
+before the wheels stop plays to its end (up to 1.3 s), and a `/sound` in
+that time answers `busy` with `playing: chirp_NN`. A later sound that must
+be heard (spoken lines, if the user decides on them) has to preempt a chirp
+or wait for it; today nothing does (Thermos, noted, not changed). Moving is
+any non-zero commanded speed: a body that reports a tiny non-zero
+setpoint at rest would chirp while parked, unchecked under `drive: ros`.
 
 On the serial line a light is written at once and never coalesced: a
 flood of `/lights` puts its bytes in the port ahead of a later stop, 2.6 ms
