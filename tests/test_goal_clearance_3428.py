@@ -4,7 +4,10 @@
 stop distance (docs/plans/ros-alignment/3.428-goal-clearance-own.md, bar 7)."""
 
 import inspect
+import json
 import math
+from collections import Counter
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -186,3 +189,55 @@ def test_a_place_12_cells_from_the_frontier_is_found_at_7_cells_and_not_at_4():
     assert goals(4) == []
     r = reach(m, x, y, clearance_m=3.5 * res, pass_m=0.15)
     assert any(c % w == gx for c in r.order.tolist()), "the place is free at 4 cells too"
+
+
+# ---------- the recorded bars (evaluations/goal-clearance-3428, the simulator, in process) ----------
+
+EVAL = Path(__file__).resolve().parents[1] / "evaluations/goal-clearance-3428"
+
+
+def _goals(stop_cm, survey):
+    rows = [json.loads(x) for x in (EVAL / "goals.jsonl").read_text().splitlines()]
+    return [r for r in rows if r["stop_cm"] == stop_cm and (r["case"] == "survey") == survey]
+
+
+def _contacts(rows):
+    return Counter((c["goal"], "occupied" if "occupied" in c["touched"] else "unknown")
+                   for r in rows for c in r["contacts"])
+
+
+def test_bars_2_3_and_8_as_recorded():
+    now, before = _goals(5.0, False), _goals(20.0, False)
+    assert len(now) == len(before) == 504
+    # Bar 3's first half, met: no ordinary goal stood against a cell the map showed occupied.
+    assert _contacts(now)["frontier", "occupied"] == _contacts(now)["view", "occupied"] == 0
+    # Its total, FAILED by one approach goal: 255 against at most 254 (procthor house 119).
+    assert (sum(_contacts(now).values()), sum(_contacts(before).values())) == (255, 254)
+    assert _contacts(now) - _contacts(before) == {("approach", "occupied"): 1}
+    # Bar 8, FAILED by the same goal: one more goal stood at, none more that can be left.
+    left = [(len(x), sum(a for _, a, _ in x), sum(b for *_, b in x))
+            for x in ([g for r in rs for g in r["leave"]] for rs in (now, before))]
+    assert left == [(6214, 5954, 5958), (6213, 5954, 5958)]
+    # Bar 2, met.
+    now, before = _goals(5.0, True), _goals(20.0, True)
+    assert [r["entered"] for r in now] == [r["entered"] for r in before] == [13, 13, 13]
+    assert _contacts(now) == _contacts(before) == {("frontier", "unknown"): 6, ("small_room", "occupied"): 3}
+    assert all(c["kind"] == "hop" for r in now for c in r["contacts"])
+
+
+def test_bar_1_as_recorded():
+    rows = [json.loads(x) for x in (EVAL / "bars-5cm.jsonl").read_text().splitlines()]
+
+    def of(case):
+        return [r for r in rows if r["case"] == case]
+
+    def found(rs):
+        return sorted(r["row"]["goals"] for r in rs if r["row"]["outcome"] == "found")
+    assert (len(of("procthor")), len(found(of("procthor")))) == (100, 99)
+    net = found(of("net"))
+    assert (len(of("net")), len(net), (net[97] + net[98]) / 2) == (200, 196, 8)
+    for mode in "RU":
+        assert len(found([r for r in of("rooms") if r["key"][2] == mode])) == 100
+    assert len(of("local")) == 20 and all(r["row"]["outcome"] == "found" for r in of("local"))
+    assert {r["row"]["free_m2"] for r in of("low")} == {23.85}
+    assert {(r["row"]["seen"], r["row"]["recall"]) for r in of("edge") if r["key"] == "off"} == {(44, 1.0)}

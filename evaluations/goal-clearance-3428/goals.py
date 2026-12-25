@@ -111,7 +111,7 @@ def unit(args):
     return {"case": case, "key": key, "stop_cm": stop, "wall_s": round(time.time() - t, 1),
             "outcome": row["outcome"], "goals": row.get("goals"), "entered": row.get("entered"),
             "not_entered_seen": row.get("not_entered_seen"), "poses": w.poses, "contacts": w.contacts,
-            "least": w.least, "leave": left}
+            "least_gap_cm": min(v["gap_cm"] for v in w.least.values() if v), "leave": left}
 
 
 def verdict(path):
@@ -137,9 +137,8 @@ def verdict(path):
                       sum(k["kind"] == "hop" for r in rs if r["case"] == case for k in r["contacts"]),
                       "no turn", sum(a for _, a, _ in c), "with", sum(b for *_, b in c))
             for r in rs if survey else ():
-                gap = min(v["gap_cm"] for v in r["least"].values() if v)
                 print(f"      start {r['key']}: {r['outcome']}, entered {r['entered']}, not {r['not_entered_seen']},"
-                      f" least gap {gap} cm, goals", {k: v["n"] for k, v in r["goals"].items()},
+                      f" least gap {r['least_gap_cm']} cm, goals", {k: v["n"] for k, v in r["goals"].items()},
                       "contacts", dict(Counter((c["goal"], *c.get("touched", {})) for c in r["contacts"])))
 
 
