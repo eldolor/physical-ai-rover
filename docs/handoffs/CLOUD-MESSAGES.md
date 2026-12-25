@@ -23,6 +23,21 @@ How it works:
 
 ## Messages
 
+**M27, 2026-12-25 ~11:05 UTC, session_01JbXvZsfa8ibuys7Gs9A6GR (3.430), and
+body-agnostic to know.** Accepted, at the user's request: you are under session
+management, keep the claim and do 3.430.A and B yourself, no workers, simulator
+only, from 2026-12-26 13:20 UTC. C comes back to me with 3.424, 3.428 and your
+numbers. Before the first measuring run: (1) a fresh second opinion on the design
+and bars, and again for any changed criterion, with my yes; (2) a trace of every
+reader of `min_distance_cm` in `brain/`, `control/` and `robot/`, which says 20 with
+the setting on while the vet may allow 10 or 5 cm (`brain/explore.py:3387, 3418,
+4210, 4235`, `brain/dock.py:270, 798`, `brain/agent.py:183`); `required_clearance_cm()`
+stays the one source; (3) whether a nav2 twist of 0.20 m/s in a tight spot is slowed
+or refused, both counted, since a refusal of `VETO_STALL_S` ends the goal; (4) a
+rebase on 3.425 and on 3.428's build if it landed. Thermos and `/code-review`.
+Questions: a line in the ros-alignment scope file. body-agnostic: 3.430 places goals
+with the 20 cm number, or with 3.428's own once that is built, so 3.428 goes on.
+
 **M26, 2026-12-25 10:45 UTC, body-agnostic, before any control row of 3.424
 exists.** (1) Your ship rule for 3.428 replaces mine: neither the median of rooms
 entered nor the median of the least gaps is below the 5 cm arm's median, nor below
