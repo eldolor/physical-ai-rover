@@ -30,8 +30,13 @@ to M39.
 * **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
   you send the commit, say whether `service/slam` changed (then the image is built first). Start
   by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
-* **The shipped stop:** your recommendation to the user is 20 cm until 3.428 is on `dev`; ask
-  once bar 9's flat 5 against flat 20 finds are in (M38). The choice is the user's (3.370).
+* **3.430 is closed** (`e4bc8ba96`): bar 9 FAILED too, C is not built, the branch is kept.
+* **The shipped stop:** stays 5 cm (the user's choice, 3.370) until 3.428's bar 4 is read;
+  then give the user one recommendation. Simulator: surveys 10, 11, 9, 6, 10 of 13 rooms at
+  5 cm against 13, 13, 13 at 20 (3.424); finds 14 against 12 of 20, no clear difference
+  (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
+  at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
+  mission on the real Rover at 5 cm before this is settled.
 * **depth-camera** opens a step on low things in the floor band's blind strip (M39).
 * **3.427, 3.429:** cloud, still to land.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
@@ -42,9 +47,8 @@ to M39.
 
 * One-shot, 12:37 PM Central today: the quota check, and one more step if there is room.
 * One-shot, 7:08 AM Central, 2026-12-26: lift M30's pause and check what landed.
-* Two background loops on `dev`, 5 minutes: questions, failed `ready` runs and the claims of
-  3.424, 3.427 and 3.428; and the claims of 3.429 and 3.430. If either is gone, start it
-  again over the scope files.
+* One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
+  and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
 The next cloud message is M40. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

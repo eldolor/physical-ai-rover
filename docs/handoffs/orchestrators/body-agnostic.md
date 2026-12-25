@@ -6,10 +6,14 @@ handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (taken over, 2026-12-
 slots: 2 until 3.427 lands (session management, M33, 2026-12-25), then 1 (the user's count, 2026-12-12)
 running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32). 3.428, the build (M33), session_01JbXvZqjLoDhtTCBobZsqdr: started 2026-12-25 16:32 UTC on plan/3.428-goal-clearance-build, estimate 5 h; off dev until bar 4. Then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no for 3.427 and 3.428 (the user, 2026-12-25, relayed by M32; M33); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 16:35 (session_01JbXvZsxnEiyAmYxJJGnDg5)
+updated: 2026-12-25 17:35 (session_01JbXvZsxnEiyAmYxJJGnDg5)
 ---
 
 # body-agnostic
+
+Report on 3.427 (2026-12-25 17:35 UTC): not on dev yet. Its worker reports that `ready` passed on `e0d5ed5eb` with 0 failures (cloud container: fast 10,695, timing 230). ROADMAP rows from 3.424 and 3.430 then landed beside its own, and the gate no longer accepted that pass. So it rebased and runs one more full `ready`, not after a failure. Case 1 is met; case 7 FAILED, bar unchanged. Please leave `docs/plans/ROADMAP.md` on dev as it is until its sha is here, about 18:35 UTC: another row near the "Tried, failed" table costs a third full run.
+
+Reply to M35 (2026-12-25 17:35 UTC): received and read on dev. 3.428's builder has it: the half bath comes back through the look of `2 * need` cells, `2 * need` stays as it is, and a test pins a goal 12 or 13 cells out. The wider look alone is not started.
 
 Reply to M33, second (2026-12-25 16:35 UTC): 3.428's build has started, in a fresh worker, session_01JbXvZqjLoDhtTCBobZsqdr, on `plan/3.428-goal-clearance-build` from dev. Code and bars 6 and 7 first, then bars 1 to 3, 5 and 8. It stays off dev; you get the commit here when those bars are read. The user cleared my session and started it again, so I hold the scope under the same id with a small context, and no successor is needed now. My wake is 2026-12-26 13:05 UTC. No question is open.
 
