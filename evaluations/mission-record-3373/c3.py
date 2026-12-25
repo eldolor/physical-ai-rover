@@ -286,6 +286,7 @@ class Jetson:
                 "brain_revision": (brain.get("identity") or {}).get("git_revision"),
                 "mission_running": brain.get("mission_running"),
                 "dropin": self.board.sh(f"test -e {DROPIN} && echo yes || echo no", change=False) == "yes",
+                "sudo": self.board.sh("sudo -n true 2>/dev/null && echo yes || echo no", change=False) == "yes",
                 "address": self.address()}
 
 
@@ -293,7 +294,7 @@ def unhealthy(state) -> list:
     """Why this is no board to start on, or to call put back."""
     bad = [f"{u} is {state['units'].get(u)}" for u in UNITS[:2] if state["units"].get(u) != "active"]
     bad += [f"{k} is {state[k]}" for k in ("robot_health", "brain_health") if state[k] != 200]
-    bad += [f"no {k}" for k in ("mode", "installed", "address") if not state[k]]
+    bad += [f"no {k}" for k in ("mode", "installed", "sudo", "address") if not state[k]]
     # Else a restart brings up another build than the one found running.
     bad += [f"{k} {state[k]} is not the installed one" for k in ("robot_revision", "brain_revision")
             if not state[k] or not state["installed"].startswith(state[k])]
@@ -399,6 +400,7 @@ def on_signals(do):
 
 
 def stop(signum, _frame):
+    on_signals(signal.SIG_IGN)                          # one is enough; the put-back is not cut short
     raise SystemExit(f"signal {signum}")                # so that the board is put back
 
 
@@ -478,9 +480,10 @@ def board(args) -> dict:
             out["lock_released"] = lock("release").returncode == 0
         else:
             out["lock_released"] = False
-            print("THE BOARD IS NOT AS IT WAS FOUND. Its lock stays held, at most "
-                  f"{HOLD_S // 3600} h from the start. What differs:\n  " + "\n  ".join(out.get("differs") or ["not known"]),
-                  flush=True)
+            print("THE BOARD IS NOT AS IT WAS FOUND. "
+                  + (f"Its lock stays held, at most {HOLD_S // 3600} h from the start." if out["lock_held"] else
+                     "Its lock was LOST on the way: another session can take the board.")
+                  + " What differs:\n  " + "\n  ".join(out.get("differs") or ["not known"]), flush=True)
     out["met"] = bool("stopped" not in out and out.get("put_back") and out["lock_held"]
                       and met(out) and out["1_whole"]["robot_rows_beside_the_brains"])
     return out

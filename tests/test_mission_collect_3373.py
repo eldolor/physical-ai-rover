@@ -804,7 +804,7 @@ def test_c3_on_the_desktop_is_pinned():
 # them, a brain that is a real process with a real environment, the real
 # board_lock.py over `sh -c`. FAIL names one thing that goes wrong.
 FAKE_BIN = {
-    "sudo": 'exec "$@"',
+    "sudo": 'if [ "$1" = -n ]; then shift; [ "$FAIL" != sudo ] || exit 1; fi; exec "$@"',
     "systemctl": """
 case "$1" in
   is-active) shift; for u in "$@"; do
@@ -917,10 +917,11 @@ def test_c3_keeps_the_lock_on_a_board_not_as_found(jetson, monkeypatch, fail, sa
 @pytest.mark.parametrize("name, text, says", [
     ("down", "picar-stack", "picar-stack is inactive"), ("down", "picar-ngrok", "picar-ngrok is inactive"),
     ("built", "1234567", "not the installed one"), ("mission", "true", "a mission is running"),
-    ("health", "", "robot_health is 503")], ids=["stack", "ngrok", "build", "mission", "health"])
+    ("health", "", "robot_health is 503"), ("sudo", "", "no sudo")],
+    ids=["stack", "ngrok", "build", "mission", "health", "sudo"])
 def test_c3_starts_nothing_on_a_board_that_is_not_healthy(jetson, monkeypatch, name, text, says):
-    if name == "health":
-        monkeypatch.setenv("FAIL", "health")
+    if name in ("health", "sudo"):
+        monkeypatch.setenv("FAIL", name)
     else:
         (jetson.dir / name).write_text(text)
     out = jetson.go()
@@ -935,12 +936,23 @@ def test_c3_puts_the_board_back_when_it_is_stopped_midway(jetson, how):
     def missions(*_):
         if how == "error":
             raise RuntimeError("the first mission did not end")
-        os.kill(os.getpid(), sg.SIGTERM)
-        time.sleep(5)
+        try:
+            os.kill(os.getpid(), sg.SIGHUP)
+            time.sleep(5)
+        finally:                    # the second lands while the first unwinds
+            os.kill(os.getpid(), sg.SIGTERM)
     jetson.missions = missions
     out = jetson.go()
     assert out["stopped"] == ("RuntimeError" if how == "error" else "SystemExit")
     assert out["put_back"] and out["lock_released"] and not out["met"] and not jetson.held()
+
+
+def test_c3_says_so_when_the_lock_was_lost_on_the_way(jetson, monkeypatch, capfd):
+    monkeypatch.setenv("FAIL", "ngrok")
+    jetson.missions = lambda *_: jetson.lock("release")
+    out = jetson.go()
+    said = capfd.readouterr().out
+    assert not out["lock_held"] and "was LOST" in said and "stays held" not in said
 
 
 def test_c3_kills_the_stacks_two_servers_and_nothing_else(jetson):
