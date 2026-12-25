@@ -707,6 +707,61 @@ watchdog trip), `_safe_stop()` (logs, never raises), `vision_fn.close()` if
 present, then ship one metrics row if `metrics_url` is set (kept as
 `_metrics_row`).
 
+### Spoken lines (3.252.J)
+
+The robot server picks the words (`robot/audio.py` `LINES`, the body
+ENGINEERING spec); the runner names the event through
+`self.robot.say(event, target=None)` and reads `sound_playing(id)`, both
+`RobotInterface` methods with honest defaults (`no_audio`, False): only
+`RemoteRobot` speaks (`POST /sound {"say", "target"}` and `GET /sound`,
+each with its own deadline, `SAY_TIMEOUT_S` 2 s (above the server's 1 s
+worst case for ending a chirp or an old line first, Thermos) and
+`SOUND_POLL_TIMEOUT_S` 0.5 s, outside 3.208's link record, never raising:
+`unreachable` on no answer, `no_audio` on a 4xx such as an older server's
+422). Rule 5 holds: the brain reaches the speaker only as an HTTP client.
+
+* **Start.** `_HaltGate` and `_GatedNavigator` take `before_motion`,
+  the runner's `_start_line`. `_HaltGate._guard` calls it for the wheel
+  moves (`WHEELS`: the four verbs and `set_wheel_velocity`; also through
+  `verb_plan`), after the running and link checks, and checks running
+  again after it; `_GatedNavigator.set_goal` calls it before a goal it
+  would send (not one `goals_allowed` refuses). `_start_line` runs once a
+  mission (`_start_said` under `_say_lock`): `say("start")`, and on `ok`
+  with an `id` polls `sound_playing` every `SAY_POLL_S` (50 ms) until it
+  ends, the mission stops, or `_start_wait_s()` passes: `SAY_START_WAIT_S`
+  (4 s), at most `tick_timeout_s / 2 - SAY_CALL_MARGIN_S` (2.5 s), so
+  B3.3's deadline is never at risk; a deadline under twice the margin (a
+  drill's 3 s) skips the line, not even the say's own request is made
+  (`reason: tick_deadline`; review). On
+  `no_audio`, `busy`, an error or no answer it goes on at once and never
+  asks again. The wait uses the wall clock (it waits on a real speaker).
+  The line counts as said once asked, so a first move that is then refused
+  (a veto, a person holding the D-pad) leaves the real first move without
+  it (Thermos, written down, not changed: asking again on every refusal
+  would repeat the line).
+* **End.** `_end` calls `_say_end(outcome, battery)` after `_safe_stop()`
+  and `_db_close()`, unless an `interrupt` came with the end (a person's
+  Stop or D-pad ended the trip home or the charge: the decided outcome
+  stands, silent; Thermos). `_end_event()`: `found` -> `found` (with
+  `memory.target_object`), `blocked` -> `stuck`, `out_of_budget` with
+  `battery` -> `low_battery`, anything else silent. `battery` is a
+  `_finish`/`_end` keyword set by the battery's ends: the floor, the
+  ladder's Reserve or power-off read by `_battery_spent`, the robot
+  server's `BatteryReserve` refusal (`_finish_preempted`), and a return
+  reserve whose reason starts `battery`. It rides in `_pending_end`, so a
+  trip home keeps it and a resume after a charge drops it. The line is
+  asked on a daemon thread (`mission-say`, `_say_thread`): on `busy` again
+  every `SAY_RETRY_EVERY_S` (0.25 s) for at most `SAY_END_RETRY_S` (5 s),
+  and no more once a newer mission has started (`superseded`: the class's
+  `_say_gen`, counted in `start()`, against the runner's
+  `_say_generation`; review); any other answer is final. The next
+  mission's start line cuts an end line still playing (the body spec). With `return_to_dock` on the line plays as
+  the mission ends, after the trip home.
+* **Record.** `runner.speech` is `{"start": {event, before, ok, reason,
+  waited_s} | None, "end": {event, ok, reason, tries} | None}`, in
+  `status()` as `speech`; it holds no words. A start line that played
+  adds one log line (`said the start line before <move> (waited N s)`).
+
 ### The route-health gate (3.353.F)
 
 The board's Wi-Fi command route (3.217) can stop delivering while the robot
@@ -878,7 +933,9 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   navigator home, D3's return reserve now ends such a mission early too, as
   it ends explore's. G4's in-process half (`evaluations/dock-3156e/`): with
   the return off, 20 seeded frontier missions end as `dev`'s (0 differ),
-  four of them re-run in the suite.
+  and again at the 5 cm stop distance against the code before 3.156.E with
+  3.216.C's reaction time (3.423, `evaluations/remeasure-5cm-3423/`: 0 of 20
+  differ), four of them re-run in the suite.
 * **How:** `_finish` stores the decided end in `_pending_end`, builds a
   `ReturnTrip` (the dock, the gated navigator, the agent's `SafetyController`,
   the world's pose and map, the clock and `idle`), logs `<outcome>: <note> --
@@ -1312,7 +1369,7 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 | `GET /mission/rooms` | none | 3.160: the saved map's room cut with a person's names over it (`rooms_view()`: `frame_id`, `closed`, `rooms`, plus the cut, `cut_hash` and `rev` an edit must name, the current or last mission's model labels as suggestions, and stored rooms a re-map left unplaced). Local only | -- (`closed` says why nothing can be named: "No map yet.", "Survey first: names are kept with the saved map.", or the map's read error; never a 500) |
 | `POST /mission/rooms/names` | `RoomNamesRequest`: `frame_id`, `map_version`, `cut_hash` (preferred to `map_version`), `rev`, `op`, `room`/`other` (`c<n>` a cut's room or `s<n>` a stored one), `name`, `line`, `index` | 3.160: one edit through `room_names.default_store().edit()`, the whole view back as `GET /mission/rooms`. Reaches no robot server, bridge or nav2 | 409 no saved map, another saved map ("reload"), a cut or a map version that changed since it was drawn, or a refused edit (`NamesRefused`); 422 a room that is not `c<n>`/`s<n>`; 503 the map cannot be read |
 | `GET /mission/inventory` | none | `{"inventory": null}` before any mission; else the current or last mission's object inventory (3.46; shape in the [perception engineering spec](../perception/ENGINEERING.md), "Inventory"). On mission end the report is also saved by `control/inventory_store.py` on a daemon thread | -- |
-| `GET /mission/reports`, `GET /mission/reports/{id}` | none | 3.162: what each kept mission saw (`brain/what_i_saw.py`, local only, the newest 50); one line each, or one report; 404 for none. `status.mission_id` is the name of this mission's report |
+| `GET /mission/reports`, `GET /mission/reports/{id}` | none | 3.162: what each kept mission saw (`brain/what_i_saw.py`, the newest 50, on the robot's disk; what copies it off: `WHAT_I_SAW_DIR` below); one line each, or one report; 404 for none. `status.mission_id` is the name of this mission's report |
 | `GET /mission/reports/{id}/found.jpg`, `/thumbs/{n}.jpg`, `/debrief/{n}.jpg` | none | 3.162: the frame the identity check judged, or a thing's thumbnail; 3.359: a frame the debrief cites (`n` 0-9); `image/jpeg`, `nosniff`; nothing else in the directory is served. `GET /mission/reports/{id}` carries the saved `debrief` (null for none) |
 | `DELETE /mission/reports/{id}` | none | 3.162: every file of one report; `{"deleted": false}` for none; a delete that cannot finish is a 500 |
 | `GET /mission/last-seen?name=` | `name`, the thing (lower-cased, whitespace one space; blank or over 80 characters a 422) | 3.175.C: where it was last seen, from what the brain already keeps (`brain/last_seen.py` `answer()`): `name` is asked as given, then (not seen) a sentence's target by `brain/request.py` `parse(name, [])` (3.176's rules, no room names, so no world) if it is whole words of the name (a hyphen or dash joins words) of 2+ letters; the heads are read in order, the next for a name not seen (or, after the head of a mission that never carried, only doubted): a running mission that carried the chain (`carry_seq` > 0) alone, with no wait; an ended mission that carried, its own inventory alone; any other (not carrying yet, running or ended) its own inventory, then the saved chain on its `frame_id`; each until its own save settles, as the runner says it (3.175.H: `inventory_save_state()` is `saved` or `failed` for the live report's `mission_id`; read after the pending-save wait; never inferred from the store; a runner that does not say, or raises, has not settled; a running mission never has); the exact words before the target across every head; within a name a never-carried mission head's `doubtful` yields to a place `seen` in a later head, while a carried head's `doubtful` stands; then, or once settled, or with no mission, `last_seen.saved_head()` (what the next find carries: a landed save that is not its map's head, and a failed save, are in it only as that head holds them), the newest saved report's `frame_id` and `InventoryStore.latest_for` on it -- and 3.162's kept reports. `status` `seen` / `doubtful` / `not_seen` / `no_memory`; `places`, the head's rows naming it (the found rule's match) at `REPORT_BELIEF` or above in `_recall_carried`'s order (newest `seen_seq`, then belief), so `place`, the first, is where a find would go first; `doubtful`, the best carried row when every one is under `REPORT_BELIEF` (looked at since and not seen); `when`, the newest kept report on that `frame_id` with a row naming it within `MERGE_M` of the place (`mission_id`, `ended`, `thumb`, `room` -- a person's room name where 3.160 has one), null when pruned; `frame_id`, `source` (`mission` or `saved`), `carry_seq`. Reads no pose, map, robot or bridge; nothing moves; local only | 422 a bad name; 503 a save still in flight (the route waits `PENDING_WAIT_S` for local inventory saves before listing) or a store that cannot be read; a blank or long name is refused before anything is read, and kept reports are read only as far as `when` needs |
@@ -1423,7 +1480,8 @@ probes, paid_calls, reason, at, confirmed?}`, `state` one of `waiting`,
 the verdict, across undecided frames, the clock restarting after
 `ARRIVAL_GONE_FRAMES` (3) frames off the arrival rule (`brain/agent.py`).
 `debrief` (3.359): the end-of-mission debrief, null until built (the
-section above). `arrival_verdicts` lists the mission's decided identities, newest last, at
+section above). `speech` (3.252.J): what the start and end lines got,
+`runner.speech` (the section "Spoken lines"). `arrival_verdicts` lists the mission's decided identities, newest last, at
 most `ARRIVAL_VERDICTS_KEPT` (50): `{n, tier, confirmed, verdict_s,
 local_score, cloud_called}`, `n` counting from 1 past the cap.
 
@@ -1554,7 +1612,7 @@ are equal.
 | `max_vision_failures` | 3 | 3 | calls | B3.2 budget | B3 plan's suggestion; three abandoned threads at most |
 | `return_to_dock` | true | True (`MissionRunner`'s own: False) | -- | 3.156 D2: drive home after the end | the runner's own default is off so the in-process harnesses keep today's end; the brain config turns it on |
 | `schedules_on_robot` | False | false | -- | 3.163.B: a robot server whose mode is not `sim` runs schedules only when true (`not_allowed_here`) | stays false until 3.158.D is met, on the user's word |
-| `schedule_dir` | recordings/schedules | recordings/schedules | -- | 3.163.B: `schedules.json` and `runs.jsonl`, local only (git-ignored, never uploaded) | `SCHEDULE_DIR` |
+| `schedule_dir` | recordings/schedules | recordings/schedules | -- | 3.163.B: `schedules.json` and `runs.jsonl`, git-ignored. The brain never uploads them; the board's backup of `recordings/` copies them to the owner's private bucket (3.380) | `SCHEDULE_DIR` |
 | `schedule_find_policy`, `schedule_survey_policy` | tiered, explore | tiered, explore | -- | 3.163.B: the policy a scheduled find or survey runs | a name at load; a registered policy at brain start; a survey's must take surveys, else its save 422s and its due time skips `start_refused` (3.322) |
 | `return_wait_s` | 30.0 | 30.0 | s | 3.156 D2: a return goal nav2 never takes is `skipped` | refused at load unless a finite number > 0 |
 | `watch_list` | keys, wallet, phone, glasses, remote | same | names | 3.178: the inventory report's `watch` block (`MissionRunner(watch_list=...)`) | at most 8, refused at load otherwise (`_watch_list()` restates `brain.watch_list.normalise`'s rules: the walks Lambda ships no `brain/`); `[]` off; not passed to the car's perception until 3.178 B4-B6 |
@@ -1581,10 +1639,10 @@ are equal.
 | `explore_ask` | false | false | -- | brain_server | 3.88 A: explore pauses at each goal choice for a person's pick; env `EXPLORE_ASK` (0/1/true/false). A start's `explore_ask` overrides it |
 | `explore_ask_timeout_s` | 60.0 | 60.0 | s | runner (`GoalAsk`) | 3.88 criterion 1: no pick in this long takes the rule's (`rule_timeout`). Must be > 0 |
 | `explore_choice_dir` | `recordings/explore-choices` | same | path | brain_server | 3.88 A: one `<mission id>.jsonl` a mission asked in; env `EXPLORE_CHOICE_DIR`. `recordings/` is git-ignored |
-| `intervention_dir` | `recordings/interventions` | same | path | brain_server | 3.99: `interventions.jsonl`, one line per mission end; env `INTERVENTION_DIR`. Local only, never uploaded; the suite points it at a temporary directory (`tests/conftest.py`) |
+| `intervention_dir` | `recordings/interventions` | same | path | brain_server | 3.99: `interventions.jsonl`, one line per mission end; env `INTERVENTION_DIR`. The brain never uploads it; the board's backup of `recordings/` copies it to the owner's private bucket (3.380). The suite points it at a temporary directory (`tests/conftest.py`) |
 | `inventory_dir` | `recordings/inventory` | same | path | `control/inventory_store.py`, `control/brain_server.py` | 3.46: the local file every mission's object inventory is written to when it ends (labels and map positions, no images); env `INVENTORY_DIR` overrides the yaml (`control/brain_config.py`; empty is unset). Also `s3://<inventory_bucket>/<inventory_prefix>/<robot>/` when `inventory_bucket` / `INVENTORY_BUCKET` is set; the perception spec describes the store. The what-I-saw directory defaults beside it (next row) |
 | `inventory_bucket`, `inventory_prefix` | `""`, `inventory` | `""`, `inventory` | name, key prefix | `control/inventory_store.py` `inventory_store_from_config()` | 3.46: with a bucket set every mission's inventory is also uploaded under `s3://<inventory_bucket>/<inventory_prefix>/<robot>/`; empty uploads nothing. Env `INVENTORY_BUCKET` wins when set at all: set but empty means no bucket (3.55), even over a bucket in the yaml. No env for the prefix. The [perception spec](../perception/ENGINEERING.md) ("Inventory") describes the store |
-| `WHAT_I_SAW_DIR` (env; no yaml key) | `<inventory_dir's parent>/what-i-saw` (`recordings/what-i-saw`) | same | path | `control/brain_server.py` `_saw_store()` (made at first use, so an app that runs no mission starts no writer thread): the only reader (3.209.B) | 3.162: where each mission's what-it-saw report (`<dir>/<mission_id>/`) is kept: local only, the newest 50, `STORE_MAX_BYTES` 50 MB. The brain server's default follows `inventory_dir` (so `INVENTORY_DIR` moves both); `brain/what_i_saw.py` has no default of its own since 3.209.B: `ReportStore(directory)` needs its directory. `tests/test_what_i_saw.py` |
+| `WHAT_I_SAW_DIR` (env; no yaml key) | `<inventory_dir's parent>/what-i-saw` (`recordings/what-i-saw`) | same | path | `control/brain_server.py` `_saw_store()` (made at first use, so an app that runs no mission starts no writer thread): the only reader (3.209.B) | 3.162: where each mission's what-it-saw report (`<dir>/<mission_id>/`) is kept: the newest 50, `STORE_MAX_BYTES` 50 MB. The brain uploads none of it. Two paths copy it to the owner's private bucket: the board's backup of `recordings/` (`tools/jetson/backup.py`, 3.380), and the desktop's collector, for a recorded mission's report (`tools/rover/mission_collect.py`, 3.373.C). The brain server's default follows `inventory_dir` (so `INVENTORY_DIR` moves both); `brain/what_i_saw.py` has no default of its own since 3.209.B: `ReportStore(directory)` needs its directory. `tests/test_what_i_saw.py` |
 
 The `tier_*` and `perception_*` keys are passed straight through to the
 policy and perception pipeline; see [policy](../policy/ENGINEERING.md) and

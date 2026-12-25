@@ -85,6 +85,8 @@ their own variables and are not listed here.
 | `ROBOT_BAND_HOLD` | 3.252.H: `1` on: the floor band passes a near thing that keeps its range over lidar-confirmed travel (off unless 1; a brain-side controller defers those zones to the robot server) | no yaml twin | unset | `robot/safety.py` |
 | `ROBOT_CAMERA` | The camera device | `hardware.camera_device` | unset | `robot/factory.py` |
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |
+| `ROBOT_CHIRPS` | 3.252.G: on/off: a chirp now and then while the wheels are commanded to move; unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_CHIRP_GAP_S` | 3.252.G: the gap between chirps, `low,high` seconds of drive time (default `20,60`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_COMMAND_URL` | A board's web route for commands, when its serial receive is dead (3.217, a stopgap) | `hardware.command_url` | unset | `robot/factory.py` |
 | `ROBOT_CONFIG_PATH` | The config file the robot server, the brain server and the body server load (the brain since 3.267) | no yaml twin | unset | `control/brain_server.py`, `robot/server.py`, `sim/body_server.py` |
 | `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py`, `robot/tilt_guard.py` |
@@ -101,6 +103,8 @@ their own variables and are not listed here.
 | `ROBOT_MODE` | The backend: sim, hardware, teleop, replay | `mode` | unset | `robot/factory.py` |
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
+| `ROBOT_SPEECH` | 3.252.J: on/off: spoken lines on four mission events (needs `ROBOT_AUDIO`); unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_SPEECH_ENGINE` | 3.252.J: the speech program (default `espeak-ng`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_STAIRS_DIR` | Where the stairs guard keeps its frames (3.244) | no yaml twin | unset | `robot/stairs_guard.py` |
 | `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record` or `test_day restart --tilt-record` (3.390), spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
 | `ROBOT_URL` | Where the brain reaches the robot server | `brain.robot_url` | unset | `control/brain_config.py` |

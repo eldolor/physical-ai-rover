@@ -3,10 +3,10 @@ scope: twin-ux
 kind: desktop
 session: local_7a530a6a-7cf5-4b92-8633-52f8f734bb8b (desktop; took over from local_7d8477d2, 2026-12-24)
 handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1, 2 once 3.399.K is on dev (session management, 2026-12-24); quota limit 100% (the user, 2026-12-24)
-running: none (handing over). 3.399.K and 3.399.L are built and stacked on `plan/3.399-stuck-flake`; they wait for the desktop (3.373.C, then 3.418, then K). Then the Jetson install of dev and the twin sync
+slots: 2 (3.399.K is on dev; session management, 2026-12-24); no two workers in `web-twin/app.js` at once; quota limit 100% (the user, 2026-12-24)
+running: none (handing over). 3.399.K and 3.399.L are on `dev` `7924c3439`. Next, for the successor: the Jetson install of dev, then the twin sync, then 3.399.M
 paused: no
-updated: 2026-12-24 21:40 Central (handover)
+updated: 2026-12-25 Central (K and L landed)
 ---
 
 # twin-ux

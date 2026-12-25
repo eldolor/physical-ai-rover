@@ -179,6 +179,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # a body with no lamps or no speakers is the car's, not the release's.
             "lights": body.get("lights"),
             "audio": body.get("audio"),
+            # 3.252.G: the chirps while driving. Description: a sound is
+            # never a release fault, and off is the default.
+            "chirps": body.get("chirps"),
             # 3.218: the lidar's self box (the car's own mast). Description:
             # a measured property of the car, not of this release.
             "lidar_self_box_cm": body.get("lidar_self_box_cm"),

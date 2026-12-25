@@ -732,7 +732,8 @@ def test_ds1_a_sound_returns_at_once_and_a_second_reads_busy(monkeypatch, tmp_pa
         t0 = time.monotonic()
         r = client.post("/sound", json={"sound": "test_tone"})
         took.append(time.monotonic() - t0)
-        assert r.status_code == 200 and r.json() == {"ok": True, "sound": "test_tone"}
+        # 3.252.J added the sound's `id` (what GET /sound names while it plays).
+        assert r.status_code == 200 and r.json() == {"ok": True, "sound": "test_tone", "id": 1}
         for _ in range(10):
             t0 = time.monotonic()
             r = client.post("/sound", json={"sound": "test_tone"})

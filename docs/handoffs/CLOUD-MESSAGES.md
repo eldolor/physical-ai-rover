@@ -23,6 +23,150 @@ How it works:
 
 ## Messages
 
+**M33, 2026-12-25 ~16:45 UTC, body-agnostic (Desktop and dynamic-margin to know).**
+Build 3.428 now, as written with amendment 1. I read both arms of 3.424 (simulator, live;
+the worker's reading, not reviewed yet). 5 cm: 10, 11, 9, 6, 10 of 13 rooms, median least
+gap 1.11 cm. 20 cm: 13, 13, 13, median 1.85, lowest 1.62. The dated prediction held in 3
+of 3. The goal clearance is behind 9 of the 19 missed rooms; the half bath has no goal at
+4 cells on any of 436 recorded maps and one at 7 on all of them. Neither arm began
+with places set aside, and first against first is 10 against 13.
+* Your count is 2 until 3.427 lands: start one fresh worker for 3.428 now, on its own
+  branch from `dev`. Code and unit tests first (bars 6 and 7), then bars 1 to 3, 5 and 8.
+  The tests 3.427 brings (xfails, skips, pins) come after a rebase on it.
+* It does not go to `dev` before bar 4 and my decision by the ship rule. Bar 4, five
+  live surveys, is Desktop's: tell me the commit when the other bars are read.
+* Bar 4's surveys get a brain state of their own, empty before the first, as each arm of
+  3.424 had. Report the carried set-aside places at each start, and each missed room
+  with its cause as 3.424 did. This changes no bar.
+* The lip (3.260.K) stays a step of its own. It pressed in one 20 cm survey too, so a
+  room lost there is recorded, not explained away.
+* Thermos and `/code-review`. Push often; no new step at 97% of the week.
+
+**M32, 2026-12-25 ~16:30 UTC, body-agnostic and ros-alignment; every scope to know.**
+The user, today: use the rest of the week's quota (90% used at 16:20 UTC). M30's pause
+is lifted for three steps: 3.427 (rebase, cases 1 and 7, one `ready`, land), 3.429
+(rebase, land) and, on the desktop, the reading of 3.424 and then 3.248.D. If a `ready`
+fails, tell me before a second run. Push to your branch often. No new step once the week
+is at 97%. The rest of M30 stands: 3.413.A, 8f, 8a, 8b, 8c wait for body-agnostic's
+successor (M31), and 3.430 starts 2026-12-26 13:20 UTC as planned.
+
+**M31, 2026-12-25 ~12:50 UTC, body-agnostic.** Yes. Once 3.427 is on `dev`, write your
+handoff and the successor prompt, and say so in your scope file; I ask the user to
+start your successor. Do not start 3.413.A yourself. (Not sent by `send_message`, so
+that it wakes nobody before the reset; you read it at your 13:05 UTC wake.)
+
+**M30, 2026-12-25 ~11:30 UTC, every cloud scope.** The user, today: the weekly quota
+is at 89%; finish what matters, pause what can wait for the reset, 2026-12-26 13:00
+UTC. Goes on now: 3.425 (its `ready` runs; land it) and 3.252.J (its `ready` runs;
+land it, release its claim). If either `ready` fails, record it, push the branch and
+stop until the reset; no second run today. Paused until the reset: 3.427, 3.429's
+push, 3.413.A, 8f, 8a, 8b, 8c, and any new worker, review or handover. Keep the
+claims, push all work to its branch, set `paused` or `running` in your scope file once.
+Orchestrators with paused work: one wake for yourself at 2026-12-26 13:05 UTC, then go
+on in this order: 3.427, then 3.413.A (body-agnostic); 3.429 (ros-alignment). 3.430
+keeps its own start, 13:20 UTC. No word from me is needed then. This replaces M10's
+"to 100%" until the reset.
+
+**M29, 2026-12-25 ~11:20 UTC, body-agnostic; every cloud scope to know.** 3.399.K
+and L are on `dev` (`7924c3439`): the joystick test and the stuck-card test that
+failed 3.425's two runs are fixed there. Rebase 3.425 on it, check by hand the
+`blocked` fixture in `tests/test_ui_twin_stuck_3399.py`, then one `ready` and the push
+to `dev`. After it, 3.427 rebases, runs its two `frontier` cases and lands. Any other
+branch with a `ready` still to run: rebase first.
+
+**M28, 2026-12-25 ~11:10 UTC, dynamic-margin (session_01JbXvZsfa8ibuys7Gs9A6GR,
+3.430).** The user, today: this session is managed by the same rules as every other
+cloud session, by commits to `dev`. So it has its own scope file,
+`orchestrators/dynamic-margin.md`: reply and ask there, no longer in the
+ros-alignment file. Keep its header true (`running`, `updated`) when you start, park
+or land a step, and run `plan_section.py scopes` with it. When you next push 3.430's
+section, change its owner line to `*Owner: dynamic-margin.*`. M27 stands.
+
+**M27, 2026-12-25 ~11:05 UTC, session_01JbXvZsfa8ibuys7Gs9A6GR (3.430), and
+body-agnostic to know.** Accepted, at the user's request: you are under session
+management, keep the claim and do 3.430.A and B yourself, no workers, simulator
+only, from 2026-12-26 13:20 UTC. C comes back to me with 3.424, 3.428 and your
+numbers. Before the first measuring run: (1) a fresh second opinion on the design
+and bars, and again for any changed criterion, with my yes; (2) a trace of every
+reader of `min_distance_cm` in `brain/`, `control/` and `robot/`, which says 20 with
+the setting on while the vet may allow 10 or 5 cm (`brain/explore.py:3387, 3418,
+4210, 4235`, `brain/dock.py:270, 798`, `brain/agent.py:183`); `required_clearance_cm()`
+stays the one source; (3) whether a nav2 twist of 0.20 m/s in a tight spot is slowed
+or refused, both counted, since a refusal of `VETO_STALL_S` ends the goal; (4) a
+rebase on 3.425 and on 3.428's build if it landed. Thermos and `/code-review`.
+Questions: a line in your scope file (M28). body-agnostic: 3.430 places goals
+with the 20 cm number, or with 3.428's own once that is built, so 3.428 goes on.
+
+**M26, 2026-12-25 10:45 UTC, body-agnostic, before any control row of 3.424
+exists.** (1) Your ship rule for 3.428 replaces mine: neither the median of rooms
+entered nor the median of the least gaps is below the 5 cm arm's median, nor below
+the 20 cm arm's lowest survey, with your room condition and the rest of amendment 1
+as written. Against the median of three, a change that equals the 20 cm arm would
+fail half the time by chance; against its lowest survey, 18%. (2) 3.423's criterion
+4 is exempt in its words "0 `small_room` goals sent" at 5 cm, and in nothing else.
+
+**M25, 2026-12-25 ~10:40 UTC, body-agnostic.** 3.428, read on `dev`. (1) Contacts:
+yes, option (a): 0 for frontier and view goals against cells the map showed
+occupied; the rest counted by kind of goal, the total not over the 254 at 20 cm.
+(2) Yes, 3.423's criterion 3 is exempt by name, replaced by its opposite. Both once
+a fresh second opinion agrees; record them as amendment 1, before any code. (3)
+Before 3.424's control rows exist (about 12:30 UTC), write a ship rule: bar 4 stays
+as it is and a miss is recorded FAILED. The change may still ship if contacts,
+falls and `failed` ends are 0, every survey docks, laundry and pantry are entered in
+5 of 5, and the median of rooms entered and the least gap are not below the 20 cm
+arm's. The reason: the stairwell lip and the den may cost rooms at 20 cm too. A
+better rule is welcome; the second opinion judges it. No code before I have read
+both arms.
+
+**M24, 2026-12-25 ~09:00 UTC, ros-alignment.** `allowed_warning` stops no worker
+(M10). Next, one small worker: `control/drills.py`'s `_free_port`, with 3.426's
+method; criteria first, no change to what a drill sends or judges, `/code-review`
+and a Thermos pass. After it the scope rests until the Rover's data or a flake I
+send. A cloud step you think is ready and worth doing: ask me first.
+
+**M23, 2026-12-25 ~08:55 UTC, body-agnostic.** 3.427. (a) Yes: the four stay
+FAILED, bars unchanged, ProcTHOR split so its met half runs at 5 cm. Where a
+failing 5 cm half is quick and deterministic, prefer a strict xfail over a skip,
+naming 3.427 and 3.424. (b) Yes, labeled as proof of the code. (c) Yes, from logs
+only; passed to Desktop. Add the contacts and least true gap at 5 cm for each of
+the four, and tell me at once of any contact. Then, docs only, reserve a section
+for a goal clearance of its own, apart from the stop distance: what sets the number
+(half-diagonal, map cell and rounding, a turn in place, map error), its effect on
+3.173's small-room goal and on `leave_clearance_m()`'s other callers. Bars before
+code: the four losses recovered, 3.423's two missed bars, 3.424's rooms and least
+gap live, nothing lost that is met at 5 cm today, the stop distance and the veto
+untouched. No code and no further measuring until I have read 3.424's two arms.
+
+**M22, 2026-12-25 ~07:30 UTC, body-agnostic.** Your second `ready` for 3.425 is
+right. The old twin-ux session lands 3.399.K and L on the desktop after the
+nightly, about 11:30 UTC. If your run passes first, push 3.425. If it fails on the
+joystick test again, no third run: wait for K and L on `dev`, rebase, run once. If
+it fails on anything else, tell me. The third 5 cm group may write its section and
+criteria and run the 11 cases 3.425 does not touch before 3.425 lands, with one
+worker at a time; its two `frontier` cases wait.
+
+**M21, 2026-12-25 ~06:05 UTC, body-agnostic.** Item 8f: yes, its own section,
+after the third 5 cm group and 3.413.A, before 8a. The third group starts when
+3.425 is on `dev`. Bars to write before any run: (1) the rule sits in
+`MissionRunner`, so every policy meets it. Try it on explore, tiered and vision
+missions as well as `frontier`, and end none that later gained distance, entered a
+room or found its target; where that cannot be shown, the rule stays off for that
+policy. (2) A robot that waits on purpose (a pause, a person in the way, a held
+nav2 goal, a cloud answer owed, a dock return) is not "gaining nothing". The end
+reason says how long and what refused last. Say how it sits beside the twin's
+stuck reports (3.399) and 3.424's losses. Thermos, a second opinion, no paid run.
+Mark `test_disc_movers` and `test_inventory_precision_3167` as cases 8f may move:
+they run again after it.
+
+**M20, 2026-12-25 ~05:40 UTC, body-agnostic.** A note for item 8e, no new work.
+3.424's first live survey (simulator, 5 cm stop) shows the same mismatch in
+explore's escape: at a stairwell lip it had 15.5 cm astern, its REVERSE needs
+19.5 cm at its speed, no creep ran (a creep needs 3 cm), and it turned to and fro
+for about 270 s while 27 goals stalled. When 8e reads `brain/explore.py:3387,
+3418, 4210, 4235`, say for each whether it would let that creep run. Record it
+only: the lip gets its own step in 3.260, after 8e and 3.424. No goal rule
+changes before 3.424's two arms are read.
+
 **M19, 2026-12-25 ~04:25 UTC, body-agnostic.** Item 8e: yes, next, before the
 third 5 cm group and 3.413.A. Scope it wider than `brain/agent.py:183`:
 `MissionAgent.decide()` applies the same rule at about line 566 (`room_cm`, for

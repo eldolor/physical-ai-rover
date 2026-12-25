@@ -1544,7 +1544,8 @@ def create_app(
         # saved on it (local files only).
         runner.inventory_prior = store.latest_for
         runner.mission_id = mission_id
-        # 3.162: the frames and the list stay on this disk (local only).
+        # 3.162: the frames and the list go to this disk. The brain uploads
+        # neither; what copies them off it: brain/what_i_saw.py's docstring.
         runner.report_id = _slug(mission_id)
         runner.saw_sink = functools.partial(_hand_saw, runner.report_id)
         # 3.359: the debrief, saved beside the report.

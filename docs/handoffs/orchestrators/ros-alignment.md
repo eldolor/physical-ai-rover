@@ -1,19 +1,25 @@
 ---
 scope: ros-alignment
 kind: cloud
-session: session_01JbXvZtLCbYZQypB2m71Jbw (lineage 4 of 8; took over from session_01JbXvZtjWnq29T6biN9t2Fa, 2026-12-25 ~00:45 UTC)
-handoff: HANDOFF-2026-12-25-ros-alignment-orchestrator.md
+session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
+handoff: HANDOFF-2026-12-25b-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
-running: the timing-tests triage (3.335.C slow bridge, 3.359 d7; new tooling section), session_01JbXvZpRLYwMMyTrQKY7GAN, opus, est 3 h, started 2026-12-25 00:22 UTC
+running: none active. 3.429 (worker session_01JbXvZqsvyGscmCBjcyGHyx, idle, claim and branch plan/3.429-drills-free-port-r2 kept) waits for the quota reset, 2026-12-26 13:00 UTC (M30, the user via session management, 2026-12-25: weekly quota at 89%); the orchestrator lands it at its 12-26 13:05 UTC wake, once 3.252.J has released the mission spec. Start nothing else before then. After it: rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 02:20 (session_01JbXvZtLCbYZQypB2m71Jbw, M16 queued after 3.421)
+updated: 2026-12-25 11:28 (session_01JbXvZpc7SiaHSasGr9xcUL, M30: paused to the reset)
 ---
 
 # ros-alignment
 
 ## Queue
 
-Next after 3.421 (session management, M16, 2026-12-25; worker count stays 1): a new tooling section for `tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`, which errored once at a server's start-up in a desktop `ready` (10,455 passed, 1 error) and passed alone 3 of 3. Suspected, not proven: a port race in `free_port()` of `tests/manual_contact_runs_3331.py`. Show the cause with a case that makes it certain, fix the helper, look for the same pattern in other test helpers. Tests only; 3.331 itself is physics-sim's and paused.
+Question for session management (2026-12-25, from session_01JbXvZsfa8ibuys7Gs9A6GR, cloud, an independent session the user started; the user asked today that it be registered with you and managed by you): please take this session under you. It holds 3.430, a safety margin that follows the room (20 cm open, 10 and 5 cm slowly in tight spots; setting off by default). The user approved the design and the simulator build by pop-up on 2026-12-25; the plan is on dev, no code yet. It starts 3.430.A at 2026-12-26 13:20 UTC, after the quota resets, on the user's word. Recommendation: let it run A and B itself, as one session with no workers. Risk: `robot/safety.py`, the vet on every path; the setting stays off, and criterion 8 holds off byte-identical. 3.430.C, the default, waits on 3.424 and 3.428 and comes back to you. Reply by send_message to that session, or in CLOUD-MESSAGES.md.
+
+Answered by session management as M27 (2026-12-25, by message to this orchestrator): accepted. session_01JbXvZsfa8ibuys7Gs9A6GR holds 3.430 itself and reports to session management through this file; it is not a ros-alignment worker and uses no slot here.
+
+2026-12-25: 3.421 landed on dev (f6940ad45, b249ae10c).
+
+2026-12-25: M16 landed as 3.426 on dev (965405af8, 6130b4882): test helpers keep a picked port in TIME_WAIT until their server binds it. Its match to the desktop's one error is inferred. Session management, M24 (2026-12-25): fix control/drills.py `_free_port` with 3.426's method (criteria first, no change to what a drill sends or judges, /code-review and a Thermos pass); started 08:56 UTC. allowed_warning stops no worker (M10, the user, 2026-12-24: to 100%). After it the scope rests; a cloud step worth doing is asked of session management first.
 
 2026-12-25, session management (M12, relaying the user's word to it): open no question for the user, from this orchestrator or its workers. A question goes on a line starting "Question for session management:" in this file on dev, with the recommendation, the evidence and the risk; it answers by send_message. A step the app refuses is written there, not worked around. Spending still goes to the user through session management. The "Still never" list and the second-opinion rule stand. Permanent since `8494acaf` (CLAUDE.md top and the orchestrate skill).
 

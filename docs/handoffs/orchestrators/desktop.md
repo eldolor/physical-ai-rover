@@ -4,9 +4,9 @@ kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 1 (2026-12-24, by the session that manages the orchestrators)
-running: the 3.396 trace test and the "stays on the robot" doc rows (local_7eecddd6-7dc5-428f-a3c0-a450c3afc051)
+running: 3.424 (item 8d), a background worker of this session (branch plan/3.424-live-surveys-5cm)
 paused: no
-updated: 2026-12-25 04:28
+updated: 2026-12-25 06:46
 ---
 
 # desktop
@@ -21,7 +21,9 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.418.A done (`b96a327f4`, simulator on the desktop): `wedged()` is also true under 20 cm ahead with under 2 cm of turn room. Criteria 1 to 6 and 8 met, 7 INCOMPLETE (19 of 20 valid live trips), landed with it on a second opinion and session management's yes. 3.417's walks Lambda is live from `a7a503e78` (2026-12-24 21:38 UTC). 3.252.M is recorded as not run (`03e9b298e`).
 
-Next, in order, one worker at a time (session management, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`, 2026-12-24): (1) the trace test and the doc rows, running; its `ready` goes after twin-ux's for 3.399.K and L; (2) item 8d, five live surveys at the 5 cm stop (`DESKTOP-QUEUE.md`): section and bars first, its own image tag, tell session management before the first exclusive run and bring it the result before any rule changes; (3) 3.248.D. The Lab page check (a walk listed, a shelf link downloads) is with the user; session management carries it.
+Next, in order, one worker at a time (session management, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`, 2026-12-24): (1) 3.424, item 8d: surveys 1 to 3 of 5 counted, simulator on the desktop (10, 11 and 9 of 13 rooms, so L1 is missed; 0 contacts; least gap 1.05 cm); 4 and 5 after the nightly of December 25; then 3.424.C, three surveys at a 20 cm stop, cap 2 h. Both arms go to session management together, before any rule changes. (2) Two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. (3) 3.248.D. 3.260.K (the escape never creeps back at the 5 cm stop) is written up and waits for 3.424 and 8e. The Lab page check is with the user; session management carries it.
+
+3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 
 Approvals (the user, 2026-12-24, top of CLAUDE.md): questions go to session management, not to the user. Every successor copies this rule into its handoff.
 

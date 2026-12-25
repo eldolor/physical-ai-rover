@@ -1106,7 +1106,7 @@ import { createReading, readingView } from "./js/reading.js";
     }
     if (state.roomsMode === "split") return "Drag a line across the room on the map to split it in two.";
     if (state.roomsMode === "place") return "Tap the map where “" + state.roomsPlaceName + "” is.";
-    return "Tap a name to change it. Names stay on the robot.";
+    return "Tap a name to change it. Names are kept on the robot, and in your private backup if it has one.";
   }
 
   // A mode that asks for the map (join, split, place) brings it into view:
@@ -2525,9 +2525,51 @@ import { createReading, readingView } from "./js/reading.js";
     return joySpeeds(joy.x, joy.y, joy.geometry);
   }
 
-  function joyPost(gen) {
+  // 3.399.K: the 10-a-second limit counts posts as they go out. A move's
+  // timer and the refresh were two clocks: a refresh tick that ran late
+  // posted, and the move's timer still armed posted again 7 to 9 ms later
+  // (the desktop under load). Now any post takes the timer's place, when it
+  // is asked for and again when it is sent, since it carries the newest
+  // command; `lastPostAt` is stamped when a post is sent, not when it is
+  // queued behind a slow one; and no drive goes out inside JOY_MOVE_MS of
+  // the last post. Zeros are stops and are never held back.
+  function joyCancelTimer() {
+    if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+  }
+
+  function joySend() {
+    const body = joyBody();
+    if (body && (body.left_rad_s || body.right_rad_s)
+        && performance.now() - joy.lastPostAt < JOY_MOVE_MS) {
+      // Asked for as a stop (the deadzone) but out of it again by the time
+      // it goes, inside JOY_MOVE_MS of the last post: this drive waits out
+      // the rest on the timer, and the robot keeps the last post's command
+      // (a drive, or a stop) until then.
+      joyPostSoon(hold.gen);
+      return null;
+    }
+    joyCancelTimer();
     joy.lastPostAt = performance.now();
-    holdPost(gen, joyBody);
+    return body;
+  }
+
+  function joyPost(gen) {
+    joyCancelTimer();
+    holdPost(gen, joySend);
+  }
+
+  // A drive command, posted at once when the last post went out
+  // JOY_MOVE_MS ago, else on one timer at that age (a press too: a release
+  // and a new press inside 100 ms wait out the rest). Never a zero: those
+  // are stops and go at once.
+  function joyPostSoon(gen) {
+    if (joy.moveTimer) return;        // a post of the newest command is already due
+    const wait = Math.ceil(JOY_MOVE_MS - (performance.now() - joy.lastPostAt));
+    if (wait <= 0) { joyPost(gen); return; }
+    joy.moveTimer = setTimeout(function () {
+      joy.moveTimer = null;
+      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
+    }, wait);
   }
 
   function joyDrawKnob() {
@@ -2584,7 +2626,7 @@ import { createReading, readingView } from "./js/reading.js";
     const gen = hold.gen;
     followDrive();
     joy.idle = false;
-    joyPost(gen);
+    joyPostSoon(gen);
     hold.refresh = setInterval(function () {
       // A move's post within the last JOY_MOVE_MS already refreshed it: at
       // most one post per JOY_MOVE_MS, so 10 a second, however fast the drag.
@@ -2614,19 +2656,12 @@ import { createReading, readingView } from "./js/reading.js";
       // again re-arbitrates).
       if (!joy.idle) {
         joy.idle = true;
-        if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
         joyPost(gen);
       }
       return;
     }
     joy.idle = false;
-    if (joy.moveTimer) return;        // a post of the newest command is already due
-    const wait = JOY_MOVE_MS - (performance.now() - joy.lastPostAt);
-    if (wait <= 0) { joyPost(gen); return; }
-    joy.moveTimer = setTimeout(function () {
-      joy.moveTimer = null;
-      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
-    }, wait);
+    joyPostSoon(gen);
   }
 
   function joyPress(e) {
@@ -5253,7 +5288,8 @@ import { createReading, readingView } from "./js/reading.js";
   // the frame its identity check judged, shown on the card (1 tap opens it,
   // its box drawn), and "What it saw": each thing it placed, with a
   // thumbnail and its room (a second tap opens the picture). Images come
-  // through the brain's secret-guarded routes as blobs; nothing is uploaded.
+  // through the brain's secret-guarded routes as blobs; this page uploads
+  // none of them (a board's own backup copies them, 3.380).
   // A brain without the routes (404) leaves the section hidden.
   var SAW_DELETE_ARM_MS = 4000;
 
@@ -6598,28 +6634,30 @@ import { createReading, readingView } from "./js/reading.js";
       // Nor while Record's Drive via brain runs: that walk is a mission
       // too, and its own loop reads and ends it (both reviewers).
       if (state.brainPollTimerId || brainStartStopBusy || driveViaBrainWalking()) return;
+      const asked = state.brainUrl;      // 3.399.L: another autopilot's answer says nothing of this one
       let status;
       try { status = await brainApi("GET", "/mission/status"); }
-      catch (e) { if (brainGone(e)) markBrainLost(e); return; }
-      if (status && status.running && state.brainConnected && !state.brainPollTimerId
+      catch (e) { if (asked === state.brainUrl && brainGone(e)) markBrainLost(e); return; }
+      if (asked === state.brainUrl && status && status.running && state.brainConnected && !state.brainPollTimerId
           && !brainStartStopBusy && !driveViaBrainWalking()) startBrainPolling();
     }, BRAIN_LIVENESS_MS);
   }
 
-  let brainPollGen = 0, brainPollInFlight = false, brainStartStopBusy = false;
+  // `brainPollInFlight`: the one poll out, or null (3.399.L: letGoOfBrain()).
+  let brainPollGen = 0, brainPollInFlight = null, brainStartStopBusy = false;
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
     // to toast the ending a second time, or set "running" back over a
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
-    brainPollInFlight = true;
+    const mine = brainPollInFlight = {};
     const gen = brainPollGen;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
     } catch (e) {
-      brainPollInFlight = false;
+      if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
       if (brainGone(e)) { markBrainLost(e); return; }
       setBrainText("brain-tel-outcome", t("state.brainError", {why: e.message}), "alert");
@@ -6633,7 +6671,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       return;
     }
-    brainPollInFlight = false;
+    if (brainPollInFlight === mine) brainPollInFlight = null;
     if (gen !== brainPollGen) return;
     state.brainPollErrored = false;
 
@@ -6652,11 +6690,17 @@ import { createReading, readingView } from "./js/reading.js";
     // as the other would send you debugging the wrong process. The
     // watchdog readout is the one that names this case.
     if (state.connected) {
+      const newest = reportToken;
       try {
         const frame = await fetchFrame();
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.L: the frame can take seconds. Once this page has turned to
+      // another autopilot or started another search, this ending is an old
+      // one, as its report is. Contact lost meanwhile is no reason to leave
+      // it unsaid (review).
+      if (newest !== reportToken) return;
     }
 
     if (wasRunning && !status.running) {
@@ -6831,6 +6875,15 @@ import { createReading, readingView } from "./js/reading.js";
     brainPollGen++;                  // 3.76: a poll in flight is now stale
     state.brainPollErrored = false;
     setBrainAsk(null);               // 3.88 A: an unwatched choice is not drawn
+  }
+  // 3.399.L: the page turns to another autopilot, and an answer the last one
+  // still owes (its status, an ended search's report, the late check) must
+  // draw nothing. A poll it never answers must not hold up the next one's.
+  function letGoOfBrain() {
+    stopBrainPolling();
+    stopLateWatch();
+    reportToken++;
+    brainPollInFlight = null;
   }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
@@ -7185,6 +7238,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
+    const asked = state.brainUrl;
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
@@ -7193,6 +7247,15 @@ import { createReading, readingView } from "./js/reading.js";
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
       await brainApi("POST", "/mission/start", body);
+      if (asked !== state.brainUrl) {
+        // 3.399.L: the page has turned to another autopilot since. This search
+        // is the last one's, as one already running at the change is; said,
+        // because the robot may now move with this page watching elsewhere.
+        brainRunIsOurs = false;
+        state.preStartRefusals = null;
+        showToast(t("mission.startedElsewhere"), "warn");
+        return;
+      }
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
@@ -7288,17 +7351,18 @@ import { createReading, readingView } from "./js/reading.js";
     // failed Stop used to stop the page watching it.
     stopBrainPolling();
     brainStartStopBusy = true;       // F1: the liveness ping keeps off
+    const asked = state.brainUrl;    // 3.399.L: its answer is said, and changes nothing of another autopilot's
     try {
       const res = await brainApi("POST", "/mission/stop");
-      state.brainMissionRunning = false;
-      if (res.status) {
+      if (asked === state.brainUrl) state.brainMissionRunning = false;
+      if (asked === state.brainUrl && res.status) {
         renderBrainStatus(res.status);
         fetchReportOnce(res.status);   // 3.76: a report later than the Stop's 2 s wait
       }
       showToast(t("mission.stopped"), "ok");
     } catch (e) {
       showToast(t("mission.stopFailed", {why: e.message}), "err");
-      if (state.brainConnected) startBrainPolling();
+      if (asked === state.brainUrl && state.brainConnected) startBrainPolling();
     } finally {
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
@@ -7359,7 +7423,10 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++brainConnectGen;
+    let wasPolling = false;
     if (url !== state.brainUrl) {
+      wasPolling = !!state.brainPollTimerId;
+      letGoOfBrain();                  // 3.399.L
       // 3.399.C (review): another autopilot's search is not the last one's;
       // its status says whether it runs one.
       state.brainMissionRunning = false;
@@ -7428,9 +7495,9 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.brainMissionRunning) startBrainPolling();
     } catch (e) {
       if (gen !== brainConnectGen) return;
-      // 3.76: a poll for the old address must not keep running against the
-      // new one, and the liveness loop's reconnect should say it is back.
-      if (state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
+      // 3.76: the poll stops with the connection, and the liveness loop's
+      // reconnect should say it is back.
+      if (wasPolling || state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
       state.brainConnected = false;
       state.brainPerception = null;
       renderResultLine();               // 3.399.D

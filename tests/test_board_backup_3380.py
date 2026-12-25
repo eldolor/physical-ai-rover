@@ -31,6 +31,7 @@ from control import backup_routes as br
 from control import fleet_routes as fr
 from control.walk_store import S3WalkStore
 from tests.conftest import REPO_ROOT
+from tests.ports import free_port
 from tools.jetson import backup as bk
 
 WALKS = "walks-s3cret-for-the-board-backup"
@@ -238,11 +239,9 @@ def cloud(monkeypatch):
 
 
 def _dead_url():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()                                      # nothing listens there now
-    return f"http://127.0.0.1:{port}/metrics/board-backup"
+    # 3.426: a port closed after bind 0 could be taken and answer; this one
+    # is held in TIME_WAIT, so a connect to it is refused.
+    return f"http://127.0.0.1:{free_port()}/metrics/board-backup"
 
 
 def _write(path, data: bytes, age_s: float = 3600.0):

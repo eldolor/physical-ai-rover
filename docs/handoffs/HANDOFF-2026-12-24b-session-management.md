@@ -61,7 +61,28 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M20.
+* The next cloud message is M34.
+* 3.428's build is approved (M33, 2026-12-25 ~10:45 AM Central): a cloud worker under
+  body-agnostic builds it, Desktop runs bar 4 (five live surveys), and I decide by the
+  ship rule. It goes to `dev` only then. The user still gets my recommendation on the
+  shipped 5 cm default, after 3.424's records are reviewed.
+* The user, 2026-12-25 ~10:30 AM Central, at 90%: "go ahead and manage whatever you can
+  and use the rest of the 10%." Lifted (M32): 3.424's reading, then 3.248.D; 3.427;
+  3.429. No new step at 97%. The rest of the quota pause below stands.
+* 3.424, all eight surveys ended 2026-12-25 7:44 AM Central (Desktop's report; raw rows
+  only, simulator, live ROS stack; the reading waits for the reset). 5 cm: rooms 10, 11,
+  9, 6, 10 of 13, laundry and pantry in 3 of 5, median least gap 1.11 cm. 20 cm control:
+  13, 13, 13, both rooms 3 of 3, median least gap 1.85 cm. No contact, fall or failed end
+  in either; all docked. L1 is missed. The 20 cm setting moves the stop, the goal
+  clearance, the small-room goal and the creep together, so it does not say which matters.
+* 3.425 (`06113949a`) and 3.252.J (`aeebe7e8f`) are on `dev` and released, 2026-12-25
+  6:40 AM Central. Once 3.427 is on `dev` (2026-12-26), ask the user to start the
+  body-agnostic successor: the present one is depth 7 of 8 (M31).
+* Quota pause (the user, 2026-12-25 ~5:25 AM Central, at 89%): until the reset,
+  2026-12-26 7:00 AM Central, only 3.425, 3.252.J and 3.424's surveys go on (M30).
+  Paused: 3.427, 3.429's push, 3.413.A, 8f, 8a to 8c, 3.248.D, reading 3.424's two arms,
+  3.428's build decision, the Jetson install, the twin sync, 3.399.M and 3.373.F part 2.
+  The cloud orchestrators wake themselves at 7:05 AM Central, 3.430 at 7:20 AM.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
@@ -91,6 +112,34 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   with a second opinion: its ship rules, written before measuring, do not
   include 7. The Jetson install now includes it, since K lands after it: no
   Rover drives there, and the rollback is `1b8355a64`.
+* 3.424 (item 8d), survey 1 of 5 at the 5 cm stop: 10 of 13 rooms, so L1 is
+  FAILED; 0 contacts, least gap 1.17 cm, docked. Two losses: the stairwell lip
+  (about 124 to 394 s) and den goals that timed out (505 to 1,247 s). Desktop runs
+  2 to 5 after the nightly (2 and 3 ran before it: 11 and 9 rooms, 0 contacts,
+  docked; all three have their least gap, 1.05 to 1.17 cm, in one kitchen pivot
+  beside the backpack), then a control I approved before their results: three
+  surveys at 20 cm on the same build, cap 2 h. Both arms come to you together; no
+  goal rule or setting changes before that.
+* 3.423 is on `dev` (`d412d426a`); 8e is 3.425, cleared
+  for `dev`. It edits the `blocked` fixture of `tests/test_ui_twin_stuck_3399.py`:
+  tell the new twin-ux session to rebase on it before L's repeats.
+* twin-ux: K and L are done by the old session (`local_7a530a6a`), which stays open.
+  Its successor, which the user starts, begins at the Jetson install.
+* 3.427 (third 5 cm group, simulator in process): FAILED cases, mostly from goals too
+  near walls. A goal clearance at 20 cm with the 5 cm stop recovers three of the
+  first four; low step `scaled_house-11` also needs 3.173's small-room goal, which
+  the same clearance turns on. Hops in contact at 5 cm: 484 in 94 of 100 ProcTHOR
+  houses, 52 in 42 at 20 cm (`FakeNav` hops, no drive). The option is 3.428, docs
+  only (M23), decided after 3.424's two arms: it would keep the user's 5 cm stop.
+* 3.399.K and L are on `dev` (`7924c3439`), 2026-12-25 5:12 AM Central. 3.425 rebases
+  and runs its third `ready` in the cloud (M29), then 3.427 lands.
+* 3.430 (the user's design, 2026-12-25): 20 cm in the open, 10 cm at 0.10 m/s and 5 cm
+  at 0.05 m/s in tight spots, off by default. Cloud session
+  session_01JbXvZsfa8ibuys7Gs9A6GR ("Dynamic safety margin adjustment") holds it, under
+  you since the user's word of 2026-12-25 (M27). It starts A by itself 2026-12-26
+  13:20 UTC and replies in its own scope file, `orchestrators/dynamic-margin.md`
+  (M28; add it to your watcher's list). C, the default, is
+  decided after 3.424 and 3.428.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
   runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
   The triage session reads the result at 6:17 AM.

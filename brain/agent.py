@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from robot.interface import RobotInterface
-from robot.motion import SafetyViolation
+from robot.motion import SafetyViolation, verb_speed_m_s
 from robot.safety import VERB_MIN_MOVE_M, SafetyController
 from brain.arrival import (ARRIVED, CHECKING, NOT_JUDGED, REFUSED, SOURCE_LOCAL, ArrivalCheck,
                            arrived_scene)
@@ -66,7 +66,7 @@ _PIVOT_DEG = 90.0
 
 # Where `sensed_scene()` stops calling the path "some" and starts calling it
 # "clear". Descriptive only -- both answers mean FORWARD, and the boundary
-# that changes a decision is `min_distance_cm`. Three of the sim's 30cm
+# that changes a decision is `forward_line_cm()`. Three of the sim's 30cm
 # cells, which is where the grid-fact converter this replaced drew the same
 # line, so a logged scene reads the same across the change.
 SCENE_CLEAR_CM = 90.0
@@ -155,6 +155,11 @@ class ConstrainedAgent:
         arrival, dock) take their geometry from here."""
         return self.safety.body
 
+    def forward_line_cm(self) -> float:
+        """3.425: the clearance the safety layer holds a straight verb to at
+        the default speed (50), the one `step()`'s FORWARD is sent at."""
+        return self.safety.required_clearance_cm(verb_speed_m_s(50, self.body.verbs.step_m))
+
     def sensed_scene(self, frame: dict) -> dict:
         """A scene built from the robot's own sensors -- the free policy's eyes.
 
@@ -165,7 +170,11 @@ class ConstrainedAgent:
           scan (3.18), in series: exactly what the collar vets a FORWARD
           against. Reusing it rather than re-reducing anything here is what
           guarantees this scene says STOP exactly when the collar would veto
-          a FORWARD, and at no other time. That is the one
+          a FORWARD, and at no other time -- against the line the collar holds
+          the FORWARD `step()` sends to, at its own speed
+          (`required_clearance_cm()`, 3.44), not `min_distance_cm`, which is
+          only that line's floor (3.425: at 5 cm the scene asked for FORWARDs
+          refused under 19.5). That is the one
           boundary in this scene that changes a decision; "clear" versus
           "some" is descriptive and both map to FORWARD.
         * **Objects from perception** -- `frame["objects_visible"]`. On the
@@ -180,7 +189,7 @@ class ConstrainedAgent:
         if clearance_cm is None:
             # "Nothing within range" -- M3's second outcome, never a veto.
             free_space = "clear"
-        elif clearance_cm < self.safety.min_distance_cm + VERB_MIN_MOVE_M * 100:
+        elif clearance_cm < self.forward_line_cm() + VERB_MIN_MOVE_M * 100:
             # Since 3.22 a guarded FORWARD stops AT the line and a move that
             # would cover under VERB_MIN_MOVE_M is refused -- so a robot
             # parked on the line has no forward, though clearance == min.

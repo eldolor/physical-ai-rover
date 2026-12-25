@@ -425,7 +425,12 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
 | [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
+| [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
+| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
+| [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 <!-- /sections -->
 
 ## By category
@@ -487,6 +492,7 @@ board --category <name>` lists one category's open steps.
 | [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
 | [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
+| [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
@@ -568,7 +574,9 @@ board --category <name>` lists one category's open steps.
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 | [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
+| [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
@@ -626,6 +634,7 @@ board --category <name>` lists one category's open steps.
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -916,4 +925,5 @@ board --category <name>` lists one category's open steps.
 | [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 <!-- /categories -->

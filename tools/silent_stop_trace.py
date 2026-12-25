@@ -110,12 +110,16 @@ def lost_ticks(ticks) -> list:
 def _write(report):
     crash = getattr(report.longrepr, "reprcrash", None)
     sha, which = os.environ.get(SHA) or "unknown", os.environ.get(TRY) or "1st"
+    # One reading for the second and its fraction: strftime() with no time reads
+    # a coarser clock, up to 2 ms behind time_ns() (3.396.H).
+    second, fraction = divmod(time.time_ns(), 10**9)
+    at = time.localtime(second)
     row = {"commit": sha, "try": which, "load": os.getloadavg(), "when": report.when,
-           "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "at": time.strftime("%Y-%m-%dT%H:%M:%S", at),
            "line": getattr(crash, "lineno", None), "said": getattr(crash, "message", str(report.longrepr))[:500],
            "lost": lost_ticks(_rows["tick"]), **_rows}
     folder = os.environ[DIR]
-    name = f"{PREFIX}{time.strftime('%Y%m%dT%H%M%S')}-{time.time_ns() % 10**9:09d}-{sha}-{which}.json"
+    name = f"{PREFIX}{time.strftime('%Y%m%dT%H%M%S', at)}-{fraction:09d}-{sha}-{which}.json"
     with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
         json.dump(row, f, default=repr)
     for old in sorted(glob.glob(os.path.join(glob.escape(folder), PREFIX + "*.json")))[:-KEEP]:

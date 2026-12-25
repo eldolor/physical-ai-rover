@@ -190,8 +190,25 @@ The speakers are a USB audio device on the Jetson, not on the board, so
 they are the robot server's (`robot/audio.py`), not the body contract's.
 They play only short sounds bundled in the repo, one at a time, in a
 subprocess off the server's event loop, and only when `ROBOT_AUDIO` names a
-device. A robot with no speakers says `no_audio` and stays healthy. Speech
-and the events that make a sound are the user's call and are not built.
+device. A robot with no speakers says `no_audio` and stays healthy.
+
+The speakers may also chirp now and then while the wheels are commanded to
+move (3.252.G, off by default). The chirps are original:
+a script in the repo writes them from a seed, and only that fixed set is
+bundled. They follow every rule above: one sound at a time, so a chirp
+never plays over another sound, and never on the wheel loop or the event
+loop. A chirp is decoration: it reads the commanded speeds and moves
+nothing.
+
+The Rover may also speak on four mission events (3.252.J, amendment 5, off
+by default): before a mission's first move, and as a
+mission ends found, stuck, or out of battery. The brain names the event and
+the robot server picks the words from one table, so the brain reaches the
+speaker only as the robot server's client. A spoken line is heard over
+decoration: it cuts a chirp short. The warning before a move cuts a
+previous mission's last line too; otherwise a line never cuts a named sound
+or another line. The mission waits for the start line at most 4 s and only when it
+played; speech that fails never ends a mission or holds the wheel loop.
 
 ### A body describes itself; what it is lives in data, not code
 

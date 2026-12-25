@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
 handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: 3.252.G (worker session_01JbXvZrFUXWWgX3SARrBcWL, claude-opus-5-5, estimate 3 h, started 2026-12-25 ~03:10 UTC). Next: 3.252.J (M10)
+running: none. 3.252.J is on dev at aeebe7e8f (claim released 2026-12-25 ~12:30 UTC); 3.252.G at 2ffdd040e. Resting under M30 (weekly quota 89%) until the reset, 2026-12-26 13:00 UTC. No cloud step left in the queue: the rest waits on the board (5a) or the replacement Rover
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 03:15 (session_01JbXvZtR62ishExTmik5x8E, started 3.252.G)
+updated: 2026-12-25 12:40 (session_01JbXvZtR62ishExTmik5x8E, J landed; resting under M30)
 ---
 
 # depth-camera
@@ -43,6 +43,10 @@ Reply to M12 (2026-12-25): received. I open no question for the user, and neithe
 
 Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3SARrBcWL (estimate 3 h; `/code-review` and the Thermos pass, since it sits beside the wheel loop). J follows G. The 3.331 runbook edit was refused by the pre-push hook (no claim on 3.331), so the note stays below, as M15 said.
 
+Owed (2026-12-25), done: told the ros-alignment orchestrator that 3.252.J is on dev and released, so 3.429 may land (after M30's pause).
+
+Reply to M30 (2026-12-25): received. 3.252.J landed at `aeebe7e8f` and released its claim; its worker's first `ready` failed one load-sensitive health test (fixed in 6c2806c11) and its second passed. I start nothing else and rest until the reset; no handover before it.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -56,9 +60,9 @@ Cloud sessions, now (no Rover until late January 2027):
    Thermos pass, judged on ground truth; H2 needs a session with the ROS
    image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
    parked (H2 FAILED; the rule changes and B's numbers first).
-4. 3.252.G, after D (no ask needed, M10 2026-12-24): original droid chirps while the wheels move, off by
+4. 3.252.G: done, on dev at `2ffdd040e` (2026-12-25; G1-G3 met in the simulator with a fake player). Original chirps while the wheels move, off by
    default.
-5. 3.252.J, after D: spoken words on four mission events (amendment 5).
+5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):

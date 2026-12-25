@@ -304,9 +304,10 @@ DEFAULTS = {
     # (nav2's hold never clears) skips the return.
     "return_to_dock": True,
     "return_wait_s": 30.0,
-    # 3.163.B: schedules (control/scheduler.py), kept in schedule_dir (local
-    # only). Only a simulated robot runs them unless schedules_on_robot is
-    # true, which stays false until 3.158.D is met, on the user's word.
+    # 3.163.B: schedules (control/scheduler.py), kept in schedule_dir (the
+    # brain never uploads it; the board's backup of recordings/ copies it to
+    # the private bucket, 3.380). Only a simulated robot runs them unless
+    # schedules_on_robot is true, which stays false until 3.158.D is met, on the user's word.
     "schedules_on_robot": False,
     "schedule_dir": "recordings/schedules",
     "schedule_find_policy": "tiered",
@@ -415,7 +416,8 @@ DEFAULTS = {
     "explore_choice_dir": "recordings/explore-choices",
     # 3.99: every mission's end, one line each -- whether a person stepped in
     # (a Stop, a D-pad takeover) and what the mission was doing then -- in
-    # <intervention_dir>/interventions.jsonl. Local only; never uploaded.
+    # <intervention_dir>/interventions.jsonl. The brain never uploads it; the
+    # board's backup of recordings/ copies it to the private bucket (3.380).
     # `python -m control.intervention_report` reports interventions per hour.
     "intervention_dir": "recordings/interventions",
     # 3.373.B: every mission and survey recorded like a walk (its frames, a
