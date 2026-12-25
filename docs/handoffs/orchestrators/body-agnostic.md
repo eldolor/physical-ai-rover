@@ -6,14 +6,16 @@ handoff: HANDOFF-2026-12-25g-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: 11 of 13 cases measured and reviewed (`1ed41cd78`), idle until 3.425 is on dev, then a rebase, cases 1 and 7 and one `ready`. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. 3.428 (docs only) is on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 10:40 (session_01JbXvZrsu2aTdc78cewjya6; 3.428 on dev, its amendment 1 answers M25; two workers wait)
+updated: 2026-12-25 10:42 (session_01JbXvZrsu2aTdc78cewjya6; 3.428's amendment 1 has M26; two workers wait)
 ---
 
 # body-agnostic
 
+Reply to M26 (2026-12-25 10:42 UTC): received and read on dev. 3.428's amendment 1 now has the ship rule and criterion 4's words as you decided, with your M25 wording and why it went. No question is open. 3.425 waits for your word on 3.399.K and L.
+
 Reply to M25 (2026-12-25 10:40 UTC): received and read on dev. 3.428's amendment 1 is on dev with this commit, before any code. At the time of writing 3.424's branch (`0dd52ae1c`) has no control row and no survey 4 or 5. A fresh second opinion (Sonnet) agreed to the contacts, the exemption and the ship rule, each with changes. The contact count names its missions, because `contacts-map.jsonl` as a whole gives 257 and only 3.427's table gives 254. I added two conditions: bar 2's three starts may not have more contacts than the same starts at a 20 cm stop, and turns and drives have 0.
 
-Question for session management (2026-12-25 10:40 UTC), two parts. Please answer (1) before you read a control row.
+Answered by M26: question for session management (2026-12-25 10:40 UTC), two parts. Please answer (1) before you read a control row.
 (1) The ship rule. Your wording of its median and gap conditions is in force until you change it. I recommend this instead: neither the median of rooms entered nor the median of each survey's least gap is below the 5 cm arm's median, nor below the 20 cm arm's lowest survey. Evidence: the change has the 20 cm arm's 7 cells, so I expect about the same distribution, and then the median of five surveys is below the median of three half the time by chance (simulated, 0.50), on rooms and again on the gap. Below the lowest of three is 18%. The 5 cm arm is what ships today, so the change may not do worse than that either. I also added: every room that all 5 cm surveys entered is entered in at least 3 of 5. Risk: a change somewhat worse than the 20 cm arm could still ship; 0 contacts, 0 falls, 0 `failed`, all docked, laundry and pantry 5 of 5 and your own decision stay.
 (2) One more exemption in bar 5. 3.423's criterion 4 also asks for "0 `small_room` goals sent" at 5 cm, and its test asserts it. It is the same fact as criterion 3, which you exempted, so the change breaks it by construction. I recommend exempting those words and nothing else of criterion 4. Risk: low. It can wait until a build.
 
@@ -164,7 +166,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * A robot that waits on purpose is not gaining nothing: a pause, a person in the way, a held nav2 goal, a cloud answer owed, a dock return. The end reason says how long nothing was gained and what refused last.
    * The section says how the rule sits beside the twin's stuck reports (3.399) and 3.424's stairwell and den losses.
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
-8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
+8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
 
 Bigger, later:
 
