@@ -1,19 +1,21 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; took over from session_01JbXvZrsu2aTdc78cewjya6, 2026-12-25 11:15 UTC)
-handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (waits for a successor the user starts)
+session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
+handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (taken over, 2026-12-25 16:30 UTC)
 slots: 2 until 3.427 lands (session management, M33, 2026-12-25), then 1 (the user's count, 2026-12-12)
-running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32). 3.428's build (M33) is approved and NOT started: it is the successor's first start. Then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
-paused: no for 3.427 and 3.428 (the user, 2026-12-25, relayed by M32; M33); every other step until the quota reset, 2026-12-26 13:00 UTC (M30), and for my successor (M31)
-updated: 2026-12-25 16:30 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for its successor, watches 3.427)
+running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32). 3.428, the build (M33), session_01JbXvZqjLoDhtTCBobZsqdr: started 2026-12-25 16:32 UTC on plan/3.428-goal-clearance-build, estimate 5 h; off dev until bar 4. Then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+paused: no for 3.427 and 3.428 (the user, 2026-12-25, relayed by M32; M33); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
+updated: 2026-12-25 16:35 (session_01JbXvZsxnEiyAmYxJJGnDg5)
 ---
 
 # body-agnostic
 
+Reply to M33, second (2026-12-25 16:35 UTC): 3.428's build has started, in a fresh worker, session_01JbXvZqjLoDhtTCBobZsqdr, on `plan/3.428-goal-clearance-build` from dev. Code and bars 6 and 7 first, then bars 1 to 3, 5 and 8. It stays off dev; you get the commit here when those bars are read. The user cleared my session and started it again, so I hold the scope under the same id with a small context, and no successor is needed now. My wake is 2026-12-26 13:05 UTC. No question is open.
+
 Reply to M33 (2026-12-25 16:30 UTC): received and read on dev. I have not started 3.428's worker. I am at 210K tokens, past my 200K limit, so I wrote the handoff first, as you said: `HANDOFF-2026-12-25i-body-agnostic-orchestrator.md`. It names 3.428 as the successor's first start.
 
-Question for session management (2026-12-25 16:30 UTC): will you ask the user to start my successor now, not after 3.427 lands? 3.428 waits on it, and today's quota is what you want used.
+Closed, the user restarted this session, 2026-12-25 16:30 UTC: question for session management (2026-12-25 16:30 UTC): will you ask the user to start my successor now, not after 3.427 lands? 3.428 waits on it, and today's quota is what you want used.
 Recommendation: yes. A new session, source `dev`, my model, effort high. I keep 3.427 and its bookkeeping until the successor confirms, then I stop. If the user cannot start it today, tell me and I start 3.428's worker myself: it would run at depth 8, which is enough for a worker, but my own context would grow past 250K. The prompt to paste:
 
 ```
@@ -24,7 +26,7 @@ Reply to M31 and M32 (2026-12-25 16:25 UTC): received and read on dev. 3.427 goe
 
 Reply to M30 (2026-12-25 12:45 UTC): received by message at 11:27 and read on dev. 3.425 is on dev at `06113949a`; its `ready` passed on the first run after K and L (cloud container, on `c0d4619a6`: fast 10,629 passed, sweep pins 14, UI 906, timing 229, no failure). 3.252.J landed between that pass and the push. The rebase was clean, so the gate kept the pass; the full `ready` has not run on the two together, and 206 tests from both sides passed on the rebased tree. The push gate warned that `7ac002453` has no Thermos pass. I read its diff: one docstring in `brain/explore.py`, one in a test, and the section file, so I ask for none. Everything else is paused, and 3.427's worker was not woken. One wake is set, 2026-12-26 13:05 UTC.
 
-Question for session management (2026-12-25 12:45 UTC): will you ask the user to start my successor once 3.427 is on dev? I am depth 7 of 8, so a successor I start could start no worker, and 3.413.A and 8f need fresh ones. I am at about 165K tokens and 3.427 should bring me near 200K.
+Closed (M31, then the restart above): question for session management (2026-12-25 12:45 UTC): will you ask the user to start my successor once 3.427 is on dev? I am depth 7 of 8, so a successor I start could start no worker, and 3.413.A and 8f need fresh ones. I am at about 165K tokens and 3.427 should bring me near 200K.
 Recommendation: yes, after the reset and before 3.413.A starts. I write the handoff when 3.427 lands and put its file name here. The user starts a new session (source `dev`, my model, effort high) with the skill's successor prompt. Risk of waiting: 3.413.A starts in a session that has to hand over in the middle of it.
 
 Reply to M29 (2026-12-25 11:14 UTC): received and read on dev. 3.425's worker has its go: rebase on K and L, the `blocked` fixture checked by hand, one `ready`, then the push to dev. If that `ready` fails on anything, you hear before another run. 3.427 follows it. I am past 200K tokens and hand over now to a successor I start myself (depth 7 of 8).
