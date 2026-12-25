@@ -958,6 +958,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     trip_after_s = TRIP_FRACTION * float(cfg.brain_tick_timeout_s)
     min_distance = cfg.safety.min_distance_cm
     sensor_to_bumper = cfg.safety.sensor_to_bumper_cm
+    # 3.431: one memory of the floor band's blind strip, shared by this
+    # server's controllers (the ROS fallback's too); off by default.
+    from robot.blind_strip import BlindStripMemory, resolved as _blind_strip_on
+    blind_strip = BlindStripMemory() if _blind_strip_on(cfg.safety.blind_strip_memory) else False
     # Same resolution get_robot() uses internally -- reported in /health so
     # a client can tell "wrong deployment" (e.g. Robot view's "drive via
     # brain" pointed at a mode: sim server) apart from "not reachable at
@@ -1032,7 +1036,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
-                              body=body)        # Y8: its geometry; the box checked at start
+                              body=body,        # Y8: its geometry; the box checked at start
+                              blind_strip_memory=blind_strip)
     safety.track_name = "server"
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
@@ -1043,7 +1048,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # SafetyController, re-vetted every period -- and autonomy is refused.
     fallback_safety = (SafetyController(robot.inner, min_distance_cm=min_distance,
                                         sensor_to_bumper_cm=sensor_to_bumper,
-                                        self_box_cm=self_box_cm, body=body)
+                                        self_box_cm=self_box_cm, body=body,
+                                        blind_strip_memory=blind_strip)
                        if by_velocity else None)
     # 3.243: the stairs a person marked on the saved map -- a hard stop in
     # both controllers, judged on the world's pose carried forward by the
