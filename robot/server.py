@@ -117,7 +117,7 @@ from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, Field, StrictInt, model_validator
+from pydantic import BaseModel, Field, StrictInt, StrictStr, model_validator
 
 from config.schema import load as load_robot_config
 from robot.body import description_of
@@ -301,9 +301,22 @@ class LightsRequest(BaseModel):
 
 
 class SoundRequest(BaseModel):
-    """3.252.D: one of robot/audio.py's bundled sounds, by name."""
+    """3.252.D: one of robot/audio.py's bundled sounds, by name. 3.252.J:
+    or `say`, one of its spoken events (`LINES`), with `target` for `found`
+    (cut to 40 characters by the speaker; up to 200 accepted, so a long
+    one is cut, not refused). Exactly one of `sound` and `say`."""
     model_config = {"extra": "forbid"}
-    sound: Literal[tuple(audio_mod.SOUNDS)]       # type: ignore[valid-type]
+    sound: Optional[Literal[tuple(audio_mod.SOUNDS)]] = None      # type: ignore[valid-type]
+    say: Optional[Literal[tuple(audio_mod.LINES)]] = None         # type: ignore[valid-type]
+    target: Optional[StrictStr] = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one(self):
+        if (self.sound is None) == (self.say is None):
+            raise ValueError("give exactly one of sound and say")
+        if self.target is not None and self.say is None:
+            raise ValueError("target goes with say")
+        return self
 
 
 class SimBatteryRequest(BaseModel):
@@ -958,11 +971,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # 3.252.G: the chirps' settings, checked before any backend is built (a
     # ROBOT_CHIRPS it cannot read refuses the start; unset is off).
     chirp_cfg = audio_mod.chirp_settings()
+    # 3.252.J: speech's, the same way (ROBOT_SPEECH unset is off).
+    speech_cfg = audio_mod.speech_settings()
 
     robot = get_robot(cfg)
     # 3.252.D: the speakers, off unless ROBOT_AUDIO names a device. Never
     # stops the server from starting.
-    audio = audio_mod.Audio.from_env()
+    audio = audio_mod.Audio.from_env(speech=speech_cfg)
     # 3.252.G: chirps on but no speakers: said so, and no loop runs.
     chirper = audio_mod.Chirper(
         chirp_cfg["enabled"] and audio.enabled, chirp_cfg["gap_s"],
@@ -2092,10 +2107,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         loop or a verb holds. A pick is played through `audio.play()`, so it
         never starts over another sound."""
         now = time.monotonic()
-        w = robot.get_wheel_state()
-        moving = bool(w.get("usable")) and bool(
-            (w.get("left") or {}).get("velocity_rad_s")
-            or (w.get("right") or {}).get("velocity_rad_s"))
+        # 3.252.J: over a deadband, so a tiny setpoint at rest is parked.
+        moving = audio_mod.wheels_moving(robot.get_wheel_state())
         pick = chirper.tick(now, moving)
         if pick is not None:
             chirper.played(audio.play(pick))
@@ -3149,8 +3162,19 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def sound(req: SoundRequest):
         """3.252.D: play one bundled sound and return at once (the player
         is a subprocess). `busy` while one plays (dropped, never queued);
-        `no_audio` with ROBOT_AUDIO unset or no player."""
+        `no_audio` with ROBOT_AUDIO unset or no player. 3.252.J: `say`
+        speaks an event's line the same way (`no_audio` with ROBOT_SPEECH
+        unset); a chirp playing is cut short for it. Any driver, no rank:
+        a sound moves nothing, and it is no command for the watchdog."""
+        if req.say is not None:
+            return audio.say(req.say, req.target)
         return audio.play(req.sound)
+
+    @app.get(prefix + "/sound", dependencies=[Depends(require_secret)])
+    def sound_now():
+        """3.252.J: what plays now (`id` as `POST /sound` answered it, or
+        None), for the brain's wait on the start line. Cheap: no /health."""
+        return audio.now_playing()
 
     @app.post(prefix + "/safety/tilt/clear", dependencies=[Depends(require_secret)])
     def tilt_clear(x_driver: str = Header(default="")):

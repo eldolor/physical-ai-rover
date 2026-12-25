@@ -55,6 +55,11 @@ from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 logger = logging.getLogger("remote_robot")
 
 DEFAULT_TIMEOUT_S = 10.0
+# 3.252.J: a spoken line's request, and each poll of what plays, have short
+# deadlines of their own: the start line waits on them before the first move.
+SAY_TIMEOUT_S = 1.0
+SOUND_POLL_TIMEOUT_S = 0.5
+SAY_TARGET_MAX_CHARS = 40
 # 3.171: under the robot server's 24 s (0.8 x `tick_timeout_s`) before a
 # silence reads as a hang. That runs from the brain's last word, so a close
 # that needs all 20 s can still land after it.
@@ -292,6 +297,39 @@ class RemoteRobot(RobotInterface):
         except Exception:  # noqa: BLE001 -- a label, not a reason to refuse a start
             return None
         return name if isinstance(name, str) else None
+
+    def say(self, event: str, target: Optional[str] = None) -> dict:
+        """3.252.J: `POST /sound {"say": event, "target": ...}`. The target's
+        words are cut to 40 characters here as well as on the server, and
+        go nowhere else. Its own short deadline, and outside 3.208's link
+        record: speech that fails never ends a mission. Never raises."""
+        body: dict = {"say": event}
+        if isinstance(target, str) and target.strip():
+            body["target"] = target.strip()[:SAY_TARGET_MAX_CHARS]
+        return self._sound_request("POST", body, SAY_TIMEOUT_S)
+
+    def sound_playing(self, sound_id: int) -> bool:
+        """3.252.J: `GET /sound`'s `id` is still `sound_id`. False on any
+        failure, so a wait on it ends."""
+        reply = self._sound_request("GET", None, SOUND_POLL_TIMEOUT_S)
+        return reply.get("id") is not None and reply.get("id") == sound_id
+
+    def _sound_request(self, method: str, body: Optional[dict], timeout_s: float) -> dict:
+        try:
+            response = self._client.request(
+                method, f"{self.base_url}/sound", json=body, timeout=timeout_s,
+                headers={**self.headers, **mission_headers()})
+        except Exception as e:  # noqa: BLE001 -- speech never ends a mission
+            return {"ok": False, "reason": "unreachable", "detail": f"{type(e).__name__}"}
+        if response.status_code >= 400:
+            # An older server (no `say`: 422) or a refused secret.
+            return {"ok": False, "reason": "no_audio",
+                    "detail": f"HTTP {response.status_code}"}
+        try:
+            reply = response.json()
+        except ValueError:
+            return {"ok": False, "reason": "no_audio", "detail": "not JSON"}
+        return reply if isinstance(reply, dict) else {"ok": False, "reason": "no_audio"}
 
     def vets_moves_on_server(self) -> bool:
         """3.228.B: every move this body makes is a POST /action that the

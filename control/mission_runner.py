@@ -285,6 +285,22 @@ EXHAUSTED = "exhausted"
 # cloud that answers "no" is a refusal and never ends here.
 ARRIVED_UNCONFIRMED = "arrived_unconfirmed"
 
+# 3.252.J (amendment 5): the four spoken events, as `POST /sound`'s `say`
+# names them; the robot server picks the words (robot/audio.py `LINES`).
+SAY_START, SAY_FOUND, SAY_STUCK, SAY_LOW_BATTERY = "start", "found", "stuck", "low_battery"
+# Before the first motion the mission waits at most this long for the start
+# line to end, and only when it played (not on `no_audio` or `busy`).
+SAY_START_WAIT_S = 4.0
+# Held back from B3.3's hung-tick deadline: the wait is at most half of it
+# less this (the say request's and one poll's own deadlines), so a drill's
+# short deadline (3 s) gets no wait at all.
+SAY_CALL_MARGIN_S = 1.5
+SAY_POLL_S = 0.05
+# An end line that meets `busy` (the start line, a test tone) is asked again
+# every SAY_RETRY_EVERY_S for at most SAY_END_RETRY_S, on its own thread.
+SAY_END_RETRY_S = 5.0
+SAY_RETRY_EVERY_S = 0.25
+
 # 3.70: the four end states, in the order the phone lists them. Every other
 # terminal outcome is a fault (`failed`, `blocked`, `arrived_unconfirmed`) or
 # a goal reached (`room_reached`), shown in its own style; `end_state` is None
@@ -547,9 +563,11 @@ class _GatedNavigator:
     def __init__(self, navigator, is_running: Callable[[], bool],
                  goals_allowed: Optional[Callable[[], bool]] = None,
                  clears_keepout: bool = True,
-                 link_check: Optional[Callable[[str], None]] = None):
+                 link_check: Optional[Callable[[str], None]] = None,
+                 before_motion: Optional[Callable[[str], None]] = None):
         self._nav, self._is_running = navigator, is_running
         self._link_check = link_check           # 3.208, as _HaltGate's
+        self._before_motion = before_motion     # 3.252.J, as _HaltGate's
         self._goals_allowed = goals_allowed
         self._clears_keepout = clears_keepout
         self._own: Optional[Tuple[float, float]] = None
@@ -579,6 +597,9 @@ class _GatedNavigator:
     def set_goal(self, x_m: float, y_m: float) -> dict:
         if self._link_check is not None and self._is_running():
             self._link_check("set_goal")        # 3.208: raises LinkLost
+        if (self._before_motion is not None and self._is_running()
+                and (self._goals_allowed is None or self._goals_allowed())):
+            self._before_motion("set_goal")     # 3.252.J: the start line, once
         with self._lock:
             if not self._is_running() or self._ending:
                 return {"accepted": False, "reason": "mission_ended"}
@@ -779,13 +800,21 @@ class _HaltGate(RobotInterface):
         "look_left", "look_right", "look_center", "set_wheel_velocity",
     )
 
+    # 3.252.J: the moves that turn the wheels. The pan-tilt's looks move the
+    # camera only, and come before the start line is needed.
+    WHEELS = ("drive_forward", "reverse", "turn_left", "turn_right", "set_wheel_velocity")
+
     def __init__(self, robot: RobotInterface, is_running: Callable[[], bool],
                  on_frame: Optional[Callable[[dict], None]] = None,
-                 link_check: Optional[Callable[[str], None]] = None):
+                 link_check: Optional[Callable[[str], None]] = None,
+                 before_motion: Optional[Callable[[str], None]] = None):
         self._robot = robot
         self._is_running = is_running
         # 3.208: raises LinkLost when this tick lost a robot request.
         self._link_check = link_check
+        # 3.252.J: called before a wheel move (the runner's start line, which
+        # speaks once and may wait); the mission is checked again after it.
+        self._before_motion = before_motion
         # 3.46: called with every frame the agent takes, before the agent
         # sees it -- so the inventory reads the pose and scan of the moment
         # the frame was captured, not after the step's move.
@@ -796,6 +825,10 @@ class _HaltGate(RobotInterface):
             raise MissionHalted(f"mission is over -- refusing {name}")
         if self._link_check is not None:
             self._link_check(name)
+        if self._before_motion is not None and name in self.WHEELS:
+            self._before_motion(name)
+            if not self._is_running():          # ended during the start line
+                raise MissionHalted(f"mission is over -- refusing {name}")
 
     def drive_forward(self, speed: int = 50, duration: float = 0.5) -> dict:
         self._guard("drive_forward")
@@ -1123,6 +1156,12 @@ class MissionRunner:
                                      f"[0, 1]; got {room_prior.get('rates')!r} on a {job}")
 
         self.robot = robot
+        # 3.252.J: the spoken lines' record (description only), and the lock
+        # that makes the start line once per mission.
+        self.speech: dict = {"start": None, "end": None}
+        self._say_lock = threading.Lock()
+        self._start_said = False
+        self._say_thread: Optional[threading.Thread] = None
         self.room_hint = room_hint
         self.room_prior = room_prior
         # 3.307.B2: the deliberation tier (brain/planner.py). `off` (the
@@ -1426,7 +1465,8 @@ class MissionRunner:
                                  "-- nav2's goals (control/remote_navigator.py), "
                                  "PLAN-ros-alignment.md 3.31")
             self._navigator = _GatedNavigator(navigator, self.is_running,
-                                              link_check=self._check_link)
+                                              link_check=self._check_link,
+                                              before_motion=self._start_line)
             extra = {"navigator": self._navigator, "clock": self.clock,
                      # 3.65 phase 2: "rule" (None) or the learned goal choice.
                      "goal_policy": goal_policy_for(explore_goal_policy)}
@@ -1483,12 +1523,14 @@ class MissionRunner:
                 # The trip home is under way (built in _finish, dropped on a
                 # resume): no string of status's to keep in step (review).
                 goals_allowed=lambda: self._return_trip is not None,
-                clears_keepout=False, link_check=self._check_link)
+                clears_keepout=False, link_check=self._check_link,
+                before_motion=self._start_line)
         if planner != "off" and not self.explores:
             self._planner_why = "the policy does not search by explore"
         self._gated = _HaltGate(robot, self.is_running,
                                 on_frame=self._observe if self.inventory else None,
-                                link_check=self._check_link)
+                                link_check=self._check_link,
+                                before_motion=self._start_line)
         self.agent = agent_class(
             self._gated,
             self.memory,
@@ -2371,18 +2413,20 @@ class MissionRunner:
         if self.battery_floor_v and self._battery_spent():
             if self._battery_level in (BATTERY_LEVEL_RESERVE, BATTERY_LEVEL_POWEROFF):
                 self._finish(OUT_OF_BUDGET, f"battery at {self._battery_level} "
-                             f"({self._battery_v:.2f} V), as the robot server reads it")
+                             f"({self._battery_v:.2f} V), as the robot server reads it",
+                             battery=True)
                 return True
             self._want_charge()
             self._finish(OUT_OF_BUDGET, f"battery at {self._battery_v:.2f} V, under the "
                          f"{self.battery_floor_v:g} V floor "
-                         f"{BATTERY_LOW_READINGS} readings in a row")
+                         f"{BATTERY_LOW_READINGS} readings in a row", battery=True)
             return True
         why = self._return_reserve(elapsed, paused)
         if why:
             if why.startswith("battery"):
                 self._want_charge()
-            self._finish(OUT_OF_BUDGET, f"return reserve -- {why}")
+            self._finish(OUT_OF_BUDGET, f"return reserve -- {why}",
+                         battery=why.startswith("battery"))
             return True
         return False
 
@@ -2751,7 +2795,8 @@ class MissionRunner:
         if isinstance(error, BatteryReserve):
             # 3.137: the robot server's battery ladder refused autonomy
             # (Reserve, or a power-off under way): the battery is the budget.
-            self._finish(OUT_OF_BUDGET, f"battery: the robot server refused autonomy ({detail})")
+            self._finish(OUT_OF_BUDGET, f"battery: the robot server refused autonomy ({detail})",
+                         battery=True)
             return
         if isinstance(error, AutonomyLapsed):
             # 3.145: no person -- this brain went silent (frozen) with a goal
@@ -4469,12 +4514,102 @@ class MissionRunner:
         self._end(outcome, note, **kw)
         return False
 
+    # ---------- 3.252.J: spoken lines (amendment 5) ----------
+
+    def _start_wait_s(self) -> float:
+        """How long the start line may hold the first move: SAY_START_WAIT_S,
+        less what B3.3's hung-tick deadline cannot spare."""
+        deadline = getattr(self, "tick_timeout_s", None)
+        if not deadline:
+            return SAY_START_WAIT_S
+        return max(0.0, min(SAY_START_WAIT_S, float(deadline) / 2.0 - SAY_CALL_MARGIN_S))
+
+    def _start_line(self, move: str) -> None:
+        """Before the mission's first wheel move (or nav2 goal): ask the
+        robot server to speak the start line, once per mission, and wait for
+        it to end -- at most `_start_wait_s()`, and not at all unless it
+        played (`no_audio`, `busy` or no answer: on at once). A Stop during
+        the wait ends it within a poll; the gate then refuses the move.
+        Never raises: speech never ends a mission."""
+        with self._say_lock:
+            if self._start_said:
+                return
+            self._start_said = True
+            began = time.monotonic()
+            try:
+                reply = self.robot.say(SAY_START) or {}
+            except Exception as e:  # noqa: BLE001 -- speech never ends a mission
+                reply = {"ok": False, "reason": f"error: {type(e).__name__}"}
+            rec = {"event": SAY_START, "before": move, "ok": bool(reply.get("ok")),
+                   "reason": reply.get("reason"), "waited_s": 0.0}
+            sound_id = reply.get("id")
+            if reply.get("ok") and sound_id is not None:
+                deadline = began + self._start_wait_s()
+                while self.is_running() and time.monotonic() < deadline:
+                    try:
+                        if not self.robot.sound_playing(sound_id):
+                            break
+                    except Exception:  # noqa: BLE001 -- unreadable: stop waiting
+                        break
+                    time.sleep(SAY_POLL_S)
+                rec["waited_s"] = round(time.monotonic() - began, 3)
+            self.speech["start"] = rec
+            if rec["ok"]:
+                self._log_line(f"said the start line before {move} "
+                               f"(waited {rec['waited_s']:.1f} s)")
+
+    @staticmethod
+    def _end_event(outcome: str, battery: bool) -> Optional[str]:
+        """The spoken event for an end, or None: `found` (never
+        `arrived_unconfirmed`), `blocked`, and `out_of_budget` on the
+        battery; every other end is silent (J1)."""
+        if outcome == FOUND:
+            return SAY_FOUND
+        if outcome == BLOCKED:
+            return SAY_STUCK
+        if outcome == OUT_OF_BUDGET and battery:
+            return SAY_LOW_BATTERY
+        return None
+
+    def _say_end(self, outcome: str, battery: bool) -> None:
+        """The end's line, on a daemon thread of its own (an HTTP call, and
+        `_end` may run on the brain's event loop). Never raises."""
+        try:
+            event = self._end_event(outcome, battery)
+            if event is None:
+                return
+            target = self.memory.target_object if event == SAY_FOUND else None
+            self._say_thread = threading.Thread(
+                target=self._say_end_job, args=(event, target), daemon=True,
+                name="mission-say")
+            self._say_thread.start()
+        except Exception as e:  # noqa: BLE001 -- speech never ends a mission badly
+            logger.warning("the end's line was not asked: %s", e)
+
+    def _say_end_job(self, event: str, target: Optional[str]) -> None:
+        """Ask once; on `busy` again every SAY_RETRY_EVERY_S for at most
+        SAY_END_RETRY_S (the start line may still be playing). Any other
+        answer is final."""
+        deadline = time.monotonic() + SAY_END_RETRY_S
+        tries = 0
+        while True:
+            tries += 1
+            try:
+                reply = self.robot.say(event, target) or {}
+            except Exception as e:  # noqa: BLE001
+                reply = {"ok": False, "reason": f"error: {type(e).__name__}"}
+            if reply.get("reason") != "busy" or time.monotonic() + SAY_RETRY_EVERY_S > deadline:
+                break
+            time.sleep(SAY_RETRY_EVERY_S)
+        self.speech["end"] = {"event": event, "ok": bool(reply.get("ok")),
+                              "reason": reply.get("reason"), "tries": tries}
+
     def _end(self, outcome: str, note: str, arrival: Optional[dict] = None,
                 tier_stats: Optional[dict] = None,
                 arrival_frame: Optional[dict] = None,
                 cancelled_by: Optional[str] = None, via: Optional[str] = None,
                 by: Optional[str] = None, interrupt: Optional[dict] = None,
-                code: Optional[str] = None) -> None:
+                code: Optional[str] = None, battery: bool = False) -> None:
         line = None     # 3.99: this end's intervention line, built below
         with self._lock:
             if self._ended():
@@ -4573,6 +4708,7 @@ class MissionRunner:
         # Outside the lock: this is an HTTP call when the robot is remote.
         self._safe_stop()
         self._db_close(outcome)     # 3.359: after the stop; no I/O, never raises
+        self._say_end(outcome, battery)     # 3.252.J: after the stop; a thread, never raises
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:

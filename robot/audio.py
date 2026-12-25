@@ -19,8 +19,11 @@ ALSA device (`default`, `plughw:CARD=Device,DEV=0`, ...).
   such card in `/proc/asound`, checked on every request, so an unplugged
   speaker reads absent too) is `no_audio` as well (review).
 
-Speech and the events that make a sound (a mission start, a find, a low
-battery) are not built: the user's call, one question at a time.
+3.252.J adds spoken words on four mission events (amendment 5, the user,
+2026-12-20): `LINES` is the one table of what is said, `Audio.say()` speaks
+a line through `espeak-ng` piped into the player, behind `ROBOT_SPEECH`
+(off by default, session management's order M10). A spoken line cuts a chirp
+short; it never cuts a named sound or another line (`busy`).
 
 3.252.G adds the chirps: original phrases (`tools/audio/chirps.py`
 writes them from a seed) played now and then while the wheels are
@@ -96,10 +99,72 @@ def device_absent(device: str) -> Optional[str]:
     return None
 
 
+# The words a switch (`ROBOT_CHIRPS`, `ROBOT_SPEECH`) reads as on and off.
+_ON = {"1", "on", "true", "yes"}
+_OFF = {"", "0", "off", "false", "no"}
+
+# ---------- 3.252.J: spoken lines ----------
+
+# The one table of spoken lines (amendment 5). The brain names the event;
+# the robot server picks the words. The user may change any line here.
+LINES = {
+    "start": "Starting. Please stand clear.",
+    "found": "Found the {target}.",
+    "stuck": "I am stuck. Please help.",
+    "low_battery": "Battery low. Mission stopped.",
+}
+# `found` with no target's words (a request that sent none): said plainly.
+FOUND_NO_TARGET = "Found it."
+# The target's words are cut to this many characters (amendment 5).
+TARGET_MAX_CHARS = 40
+DEFAULT_SPEECH_ENGINE = "espeak-ng"
+# Not spoken from a target's words: control characters, and the square
+# brackets espeak-ng reads as phoneme input (`[[...]]`).
+_UNSPOKEN = re.compile(r"[\x00-\x1f\x7f\[\]]")
+
+
+def clean_target(target) -> Optional[str]:
+    """The target's words as the user typed them, cut to TARGET_MAX_CHARS:
+    control characters and square brackets dropped, runs of spaces made one.
+    None when nothing is left."""
+    if not isinstance(target, str):
+        return None
+    words = " ".join(_UNSPOKEN.sub(" ", target).split())
+    words = words[:TARGET_MAX_CHARS].strip()
+    return words or None
+
+
+def line_for(event: str, target=None) -> str:
+    """The words for `event` (KeyError for an event not in LINES)."""
+    text = LINES[event]
+    if "{target}" not in text:
+        return text
+    words = clean_target(target)
+    return text.format(target=words) if words else FOUND_NO_TARGET
+
+
+def speech_settings(env=None) -> dict:
+    """`ROBOT_SPEECH` (unset: off) and `ROBOT_SPEECH_ENGINE` (default
+    `espeak-ng`). A value it cannot read raises ValueError, which refuses
+    the server's start: a typo must not pass for off."""
+    if env is None:
+        # Read by name, so tools/env_registry.py sees both.
+        env = {"ROBOT_SPEECH": os.environ.get("ROBOT_SPEECH", ""),
+               "ROBOT_SPEECH_ENGINE": os.environ.get("ROBOT_SPEECH_ENGINE", "")}
+    raw = (env.get("ROBOT_SPEECH") or "").strip().lower()
+    if raw not in _ON | _OFF:
+        raise ValueError(f"ROBOT_SPEECH={raw!r}: use on or off")
+    return {"enabled": raw in _ON,
+            "engine": (env.get("ROBOT_SPEECH_ENGINE") or "").strip() or DEFAULT_SPEECH_ENGINE,
+            "reason": None if raw in _ON else "ROBOT_SPEECH unset" if not raw
+            else f"ROBOT_SPEECH={raw}"}
+
+
 class Audio:
     """The speakers, or their honest absence."""
 
-    def __init__(self, device: Optional[str], player: str = DEFAULT_PLAYER):
+    def __init__(self, device: Optional[str], player: str = DEFAULT_PLAYER,
+                 speech: Optional[dict] = None):
         self.device = (device or "").strip() or None
         self.player_name = (player or "").strip() or DEFAULT_PLAYER
         self.player = shutil.which(self.player_name) if self.device else None
@@ -109,8 +174,28 @@ class Audio:
             self.off_reason = f"player not found: {self.player_name}"
         else:
             self.off_reason = None
+        # 3.252.J: speech, off unless `speech` says on and the engine is found.
+        speech = speech or {"enabled": False, "engine": DEFAULT_SPEECH_ENGINE,
+                            "reason": "ROBOT_SPEECH unset"}
+        self.engine_name = speech.get("engine") or DEFAULT_SPEECH_ENGINE
+        self.engine = None
+        if not speech.get("enabled"):
+            self.speech_off_reason = speech.get("reason") or "ROBOT_SPEECH unset"
+        elif self.off_reason is not None:
+            self.speech_off_reason = f"no audio: {self.off_reason}"
+        else:
+            self.engine = shutil.which(self.engine_name)
+            self.speech_off_reason = (None if self.engine else
+                                      f"speech engine not found: {self.engine_name}")
         self._lock = threading.Lock()
         self._proc: Optional[subprocess.Popen] = None
+        # 3.252.J: a spoken line's engine, feeding the player's stdin.
+        self._feeder: Optional[subprocess.Popen] = None
+        self._seq = 0
+        self._playing_id: Optional[int] = None
+        self.spoken = 0
+        self.cut_chirps = 0
+        self.last_said: Optional[str] = None
         self._playing: Optional[str] = None
         self._started_at: Optional[float] = None
         self._closed = False
@@ -121,13 +206,29 @@ class Audio:
         self.last_error: Optional[str] = None
 
     @classmethod
-    def from_env(cls) -> "Audio":
+    def from_env(cls, speech: Optional[dict] = None) -> "Audio":
         return cls(os.environ.get("ROBOT_AUDIO", ""),
-                   os.environ.get("ROBOT_AUDIO_PLAYER") or DEFAULT_PLAYER)
+                   os.environ.get("ROBOT_AUDIO_PLAYER") or DEFAULT_PLAYER,
+                   speech=speech if speech is not None else speech_settings())
 
     @property
     def enabled(self) -> bool:
         return self.off_reason is None
+
+    @property
+    def speech_enabled(self) -> bool:
+        return self.speech_off_reason is None
+
+    def _stop_feeder(self, feeder: Optional[subprocess.Popen]) -> None:
+        """A spoken line's engine, ended if still running and reaped."""
+        if feeder is None:
+            return
+        try:
+            if feeder.poll() is None:
+                feeder.kill()
+            feeder.wait(timeout=CLOSE_WAIT_S)
+        except (subprocess.TimeoutExpired, OSError):
+            pass
 
     def _reap_locked(self) -> None:
         """The last sound's end, if it has ended. Under `_lock`."""
@@ -153,7 +254,9 @@ class Audio:
             self.failed += 1
             self.last_error = (f"{self.player_name} hung over {PLAY_MAX_S:.0f} s: killed"
                                if hung else f"{self.player_name} exited {code}")
-        self._proc = self._playing = self._started_at = None
+        self._stop_feeder(self._feeder)
+        self._proc = self._feeder = self._playing = self._started_at = None
+        self._playing_id = None
 
     def play(self, name: str) -> dict:
         if name not in SOUNDS:
@@ -180,9 +283,105 @@ class Audio:
                 self.failed += 1
                 self.last_error = f"{type(e).__name__}: {e}"[:200]
                 return {"ok": False, "reason": "no_audio", "detail": self.last_error}
+            self._seq += 1
             self._playing, self._started_at = name, time.monotonic()
+            self._playing_id = self._seq
             self.played += 1
-            return {"ok": True, "sound": name}
+            return {"ok": True, "sound": name, "id": self._seq}
+
+    def _cut_chirp_locked(self) -> bool:
+        """3.252.J: end a chirp still playing so a spoken line can start.
+        True when nothing plays now. A named sound or a line is never cut."""
+        if self._proc is None:
+            return True
+        if self._playing not in CHIRPS:
+            return False
+        proc = self._proc
+        try:
+            proc.terminate()
+            proc.wait(timeout=CLOSE_WAIT_S)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.kill()
+                proc.wait(timeout=CLOSE_WAIT_S)
+            except (subprocess.TimeoutExpired, OSError):
+                return False        # still on the device: never spoken over
+        except OSError:
+            pass
+        self.cut_chirps += 1
+        self._proc = self._playing = self._started_at = None
+        self._playing_id = None
+        return True
+
+    def say(self, event: str, target=None) -> dict:
+        """3.252.J: speak `event`'s line from LINES and return at once: the
+        engine (`espeak-ng --stdout --stdin`) writes the speech into the
+        player's stdin, both subprocesses, never on the server's event loop.
+        The words go to the engine on its stdin, never through a shell or
+        argv. A chirp playing is cut short; any other sound playing answers
+        `busy`, dropped, never queued."""
+        if event not in LINES:
+            return {"ok": False, "reason": "unknown_event", "say": event}
+        if not self.enabled:
+            return {"ok": False, "reason": "no_audio", "detail": self.off_reason}
+        if not self.speech_enabled:
+            return {"ok": False, "reason": "no_audio", "detail": self.speech_off_reason}
+        text = line_for(event, target)
+        with self._lock:
+            if self._closed:
+                return {"ok": False, "reason": "no_audio", "detail": "closed"}
+            self._reap_locked()
+            if not self._cut_chirp_locked():
+                self.busy += 1
+                return {"ok": False, "reason": "busy", "playing": self._playing}
+            absent = device_absent(self.device)
+            if absent is not None:
+                return {"ok": False, "reason": "no_audio", "detail": absent}
+            feeder = None
+            try:
+                feeder = subprocess.Popen(
+                    [self.engine, "--stdout", "--stdin"],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True)
+                self._proc = subprocess.Popen(
+                    [self.player, "-q", "-D", self.device],
+                    stdin=feeder.stdout, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True)
+            except OSError as e:
+                self._stop_feeder(feeder)
+                self._proc = None
+                self.failed += 1
+                self.last_error = f"{type(e).__name__}: {e}"[:200]
+                return {"ok": False, "reason": "no_audio", "detail": self.last_error}
+            finally:
+                if feeder is not None and feeder.stdout is not None:
+                    feeder.stdout.close()       # the player's now: EOF reaches it
+            self._feeder = feeder
+            try:
+                feeder.stdin.write(text.encode("utf-8") + b"\n")
+            except OSError:
+                pass        # an engine that died at once: the player ends on EOF
+            finally:
+                try:
+                    feeder.stdin.close()
+                except OSError:
+                    pass
+            self._seq += 1
+            name = f"say:{event}"
+            self._playing, self._started_at = name, time.monotonic()
+            self._playing_id = self._seq
+            self.spoken += 1
+            self.last_said = event
+            return {"ok": True, "say": event, "line": text, "id": self._seq}
+
+    def now_playing(self) -> dict:
+        """3.252.J: what plays now, cheaply (the brain polls it while it
+        waits on the start line): its id from `play()`/`say()`, or None."""
+        with self._lock:
+            self._reap_locked()
+            return {"id": self._playing_id, "playing": self._playing,
+                    "playing_s": (None if self._started_at is None
+                                  else round(time.monotonic() - self._started_at, 3))}
 
     def status(self) -> dict:
         """For `/health` -- description, never a verdict (M5)."""
@@ -197,14 +396,22 @@ class Audio:
                                   else round(time.monotonic() - self._started_at, 3)),
                     "sounds": sorted(SOUNDS), "played": self.played, "busy": self.busy,
                     "failed": self.failed, "last_exit": self.last_exit,
-                    "last_error": self.last_error}
+                    "last_error": self.last_error,
+                    # 3.252.J: description, never a verdict (M5).
+                    "speech": {"enabled": self.speech_enabled,
+                               "reason": self.speech_off_reason,
+                               "engine": self.engine_name, "events": sorted(LINES),
+                               "spoken": self.spoken, "cut_chirps": self.cut_chirps,
+                               "last": self.last_said}}
 
     def close(self) -> None:
         """End a sound still playing; nothing plays after this."""
         with self._lock:
             self._closed = True
             proc, self._proc = self._proc, None
-            self._playing = self._started_at = None
+            feeder, self._feeder = self._feeder, None
+            self._playing = self._started_at = self._playing_id = None
+        self._stop_feeder(feeder)
         if proc is None or proc.poll() is not None:
             return
         try:
@@ -227,8 +434,27 @@ class Audio:
 CHIRP_POLL_S = 0.25
 # The gap between chirps, in seconds of drive time (the user, 2026-12-13).
 CHIRP_GAP_S = (20.0, 60.0)
-_ON = {"1", "on", "true", "yes"}
-_OFF = {"", "0", "off", "false", "no"}
+# 3.252.J (G's Thermos pass): a commanded wheel speed at or under this, in
+# rad/s, reads as parked, so a body that reports a tiny non-zero setpoint at
+# rest never chirps while parked. 0.1 rad/s is about 4 mm/s at the Rover's
+# wheel; a mission's slowest command is far above it.
+CHIRP_MOVING_RAD_S = 0.1
+
+
+def wheels_moving(state: dict) -> bool:
+    """A usable wheel state with either wheel commanded over
+    CHIRP_MOVING_RAD_S (either direction). A value it cannot read is
+    parked."""
+    if not (isinstance(state, dict) and state.get("usable")):
+        return False
+    for side in ("left", "right"):
+        v = (state.get(side) or {}).get("velocity_rad_s")
+        try:
+            if v is not None and abs(float(v)) > CHIRP_MOVING_RAD_S:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
 
 
 def chirp_settings(env=None) -> dict:

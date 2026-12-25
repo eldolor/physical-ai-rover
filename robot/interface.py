@@ -595,6 +595,23 @@ class RobotInterface(ABC):
         never a verdict (M5). None: this body has no lights."""
         return None
 
+    def say(self, event: str, target: Optional[str] = None) -> dict:
+        """3.252.J: speak a mission event's line (`start`, `found`, `stuck`,
+        `low_battery`; the robot server picks the words) and return at once.
+
+            {"ok": True, "say": event, "id": int}       # playing now
+            {"ok": False, "reason": "no_audio" | "busy" | ...}
+
+        Not abstract: a body with no speaker says so, never an exception.
+        The brain reaches the speaker only as the robot server's HTTP
+        client (`RemoteRobot`); an in-process body has none."""
+        return {"ok": False, "reason": "no_audio", "detail": "this body has no speaker"}
+
+    def sound_playing(self, sound_id: int) -> bool:
+        """3.252.J: whether the sound `say()` answered with `sound_id` still
+        plays. False when it ended, or when that cannot be read."""
+        return False
+
     @abstractmethod
     def get_camera_frame(self) -> dict:
         """One camera frame. **Must carry pixels** -- phase S2.
