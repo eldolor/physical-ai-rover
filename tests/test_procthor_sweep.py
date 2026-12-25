@@ -25,7 +25,7 @@ def test_explore_ends_cleanly_in_new_houses(first_100):
 
 
 @pytest.mark.skip(reason="3.427 case 13 FAILED at 5 cm: 94 found, bar 99; goals nearer the walls, "
-                         "where the turn to the target is refused; waits on item 8d")
+                         "where the turn to the target is refused; waits on 3.424")
 def test_explore_finds_in_new_houses(first_100):
     # 5b's bar was 90 and FAILED at 84 (2026-10-10; the 16 misses are
     # classified in 3.66's entry). 3.69 fixed 15 of them: 99, the miss left

@@ -16,8 +16,10 @@ judged apart: those missions exist to push against them.
 import json
 import logging
 import math
+import statistics
 import sys
 import time
+from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 from types import SimpleNamespace
@@ -156,7 +158,7 @@ def unit(args):
                     "under_1cm": w.near_n, "least": w.least, "board_contacts": len(w.board_contacts)})
     assert len(out) == 1, f"{case} {key}: {len(out)} robots"
     return {"case": case, "key": key, "stop_cm": stop, "wall_s": round(time.time() - t, 1),
-            "outcome": row["outcome"]} | out[0]
+            "outcome": row["outcome"], "goals": row.get("goals")} | out[0]
 
 
 def verdict(path):
@@ -181,6 +183,10 @@ def verdict(path):
         for k, c in least.items():
             print(f"    least {k}: {c['gap_cm']} cm (overlap {c['deep_cm']}) at ({c['x_m']}, {c['y_m']}) m,"
                   f" {c['heading_deg']} deg, t {c['t']}, key {c['key']}")
+        goals = [r["goals"] for r in rs if r["outcome"] == "found" and r.get("goals") is not None]
+        print(f"    outcomes {dict(Counter(r['outcome'] for r in rs))}; median goals of the found "
+              f"{statistics.median(goals) if goals else None}; contacts by goal "
+              f"{dict(Counter(c.get('goal') for cs in by.values() for c in cs))}")
         deep = max((c for cs in by.values() for c in cs), key=lambda c: c["deep_cm"], default=None)
         if deep:                      # `least` holds the first 0.0 cm pose, not the deepest
             print(f"    deepest contact: {deep}")
