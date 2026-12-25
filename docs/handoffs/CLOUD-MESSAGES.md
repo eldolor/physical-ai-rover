@@ -23,6 +23,14 @@ How it works:
 
 ## Messages
 
+**M22, 2026-12-25 ~07:30 UTC, body-agnostic.** Your second `ready` for 3.425 is
+right. The old twin-ux session lands 3.399.K and L on the desktop after the
+nightly, about 11:30 UTC. If your run passes first, push 3.425. If it fails on the
+joystick test again, no third run: wait for K and L on `dev`, rebase, run once. If
+it fails on anything else, tell me. The third 5 cm group may write its section and
+criteria and run the 11 cases 3.425 does not touch before 3.425 lands, with one
+worker at a time; its two `frontier` cases wait.
+
 **M21, 2026-12-25 ~06:05 UTC, body-agnostic.** Item 8f: yes, its own section,
 after the third 5 cm group and 3.413.A, before 8a. The third group starts when
 3.425 is on `dev`. Bars to write before any run: (1) the rule sits in

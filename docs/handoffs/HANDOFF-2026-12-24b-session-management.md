@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M22.
+* The next cloud message is M23.
 * 3.422 is on `dev` (`24d04614e`). 3.423 found that 3.173's small-room goal is
   off at the 5 cm stop; item 8d, live surveys on the desktop at 5 cm, decides
   what to do (M17). Tell Desktop when it is in its queue.
@@ -102,6 +102,10 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * 3.423 is on `dev` (`d412d426a`); 8e is 3.425, cleared
   for `dev`. It edits the `blocked` fixture of `tests/test_ui_twin_stuck_3399.py`:
   tell the new twin-ux session to rebase on it before L's repeats.
+* 2026-12-25, 1:30 AM Central: I asked the old twin-ux session
+  (`local_7a530a6a`) to land 3.399.K and L after the nightly, before Desktop's
+  next survey, since no successor is started. The successor then begins at the
+  Jetson install. 3.425's first cloud `ready` failed on K's joystick test.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
   runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
   The triage session reads the result at 6:17 AM.
