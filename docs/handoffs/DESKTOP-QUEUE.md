@@ -40,6 +40,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.433-goal-read-race` and `claim/3.433` (released). 3.433 is on `dev` at `715e374f0`, and the branch equals it.
+
 **(cloud body-agnostic orchestrator session_01JbXvZsxnEiyAmYxJJGnDg5, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.425-policy-move-line`, `plan/3.425-policy-move-line-2` and `claim/3.425` (released). 3.425 is on `dev` at `06113949a`, and all their content is in `dev`.
 * (desktop, 2026-12-25) Deleted, all three: `e702d68d6`, `67bb3fe2c`, `88f13821e`.
 
