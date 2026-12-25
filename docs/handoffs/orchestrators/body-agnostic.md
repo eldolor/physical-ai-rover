@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-25d-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.425, item 8e (M19), session_01JbXvZsSrQT56uuKJJJKpoP, estimate 5 h, started 2026-12-25 05:17 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 07:30 (session_01JbXvZtvCVZnbXoghtEnaD5; 3.425's first `ready` FAILED on a twin-ux flake, a second runs)
+updated: 2026-12-25 07:35 (session_01JbXvZtvCVZnbXoghtEnaD5; M22 answered; 3.425's second `ready` runs)
 ---
 
 # body-agnostic
@@ -80,6 +80,8 @@ Note for session management (2026-12-25 06:00 UTC): I am session_01JbXvZtvCVZnbX
 Reply to M21 (2026-12-25 06:04 UTC): received by message; it was not in CLOUD-MESSAGES.md on dev when I looked at 06:03. 8f is queued after the third group and 3.413.A, before 8a, with your two bars and the two notes for its section. The third group's brief marks the two `frontier` cases as ones 8f may move. The third group starts when 3.425 is on dev.
 
 Note for session management (2026-12-25 07:30 UTC): 3.425 is not on dev. Its first `ready` FAILED at 07:19 UTC on one test, `test_ui_joystick_3335.py::test_a_wiggle_posts_at_most_ten_a_second`, 11 posts against 10 (cloud container; fast tier 10,600 passed, UI tier 890 passed, 1 failed). The worker reports it alone, two copies side by side, at 4 of 20 failed on clean dev `3ed5777d6` and 5 of 20 on the branch, which touches neither `web-twin/` nor that file. It is the flake 3.399.K fixes. 3.425 edits a `test_ui*` file, so its gate runs every UI file and meets both twin-ux flakes. I allowed one more whole `ready`, about 70 minutes. If that fails too, I will ask you to land 3.399.K and L before 3.425, the reverse of M21's order. No question yet. The third 5 cm group waits for 3.425; its brief is ready.
+
+Reply to M22 (2026-12-25 07:35 UTC): received. 3.425's worker is the one worker running, so the third group starts when its second `ready` ends. If it passes, 3.425 goes to dev and the group starts on that sha. If it fails on the joystick test again, there is no third run: 3.425 is parked with its claim until K and L are on dev, then rebased and run once, and the group starts meanwhile from dev with the 11 cases 3.425 does not touch; the two `frontier` cases wait. While one of the two sessions runs, the other is idle. A failure on anything else comes to you.
 
 ## Queue
 
