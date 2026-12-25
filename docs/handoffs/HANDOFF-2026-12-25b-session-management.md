@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M44.
+to M45.
 
 ## Changed since that handoff
 
@@ -18,8 +18,9 @@ to M44.
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
   `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
   `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
-  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. Decide the ship rule's
-  condition 6 on a fresh second opinion (M43) BEFORE you read Desktop's rows. Off `dev` until bar 4 (five live surveys,
+  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. The ship rule's
+  condition 6 is waived for that one miss, with conditions, before any row was read (M45).
+  Read Desktop's rows (about 3:05 PM) against L1 to L3, then the rule's 1 to 5. Off `dev` until bar 4 (five live surveys,
   Desktop's; send it the commit) and your decision by the ship rule.
 * **3.430.A** started early (M34), session_01JbXvZsfa8ibuys7Gs9A6GR. Amendment 1 approved
   with conditions (M36), amendment 2 too (M37). **FAILED** the same day on bars 1, 4, 6, 7, 11 and
@@ -54,7 +55,8 @@ to M44.
 * **A hanging test on `dev`:** 3.252.J's `test_j3_...` can hang any full `ready` and the
   nightly. depth-camera's second worker fixes it (M44), or puts a time limit on that test by
   10:00 PM Central. 3.429 waits for it. ros-alignment is session_01JbXvZrkDA1s4pgu8d7TjLd now.
-* **3.427, 3.429:** cloud, still to land.
+* **3.427 is on `dev`** (`c5f9d92ad`). 3.429 is still to land. body-agnostic asks for a clear
+  by the user once its handoff is named in its scope file.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
   it is reported to the user. It waits, with missions, for the reset.
@@ -65,5 +67,5 @@ to M44.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M45. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M46. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
