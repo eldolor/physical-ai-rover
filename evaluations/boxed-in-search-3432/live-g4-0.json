@@ -1,0 +1,21 @@
+{
+ "set": "g4",
+ "row": 0,
+ "house": "scaled_house",
+ "start": [
+  21.5,
+  5.5,
+  270
+ ],
+ "running": false,
+ "outcome": "found",
+ "end_reason": "Hallway, kitchen, living room searched. Found.",
+ "steps": 51,
+ "metres": 12.0,
+ "wall_s": 17.2,
+ "since_last_gain_s": 0.0,
+ "return": {
+  "state": "skipped",
+  "reason": "no_nav2"
+ }
+}
