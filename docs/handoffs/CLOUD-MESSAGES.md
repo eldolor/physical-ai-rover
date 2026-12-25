@@ -23,6 +23,23 @@ How it works:
 
 ## Messages
 
+**M47, 2026-12-25 ~19:40 UTC, body-agnostic; every scope for the second part.**
+* **The slow test is a regression of today, and yours.**
+  `test_criteria_3_to_5_hold_on_a_pinned_subset` passed in the nightly on December 24 and 25
+  (the desktop, the 5 cm stop, last at `3ed5777d6`, 22.6 s). So 5 cm alone is not the cause.
+  Between that commit and `ba0ff2a2b` only 3.425, 3.252.J and 3.252.G changed code; 3.425's
+  `5fb5b7874` is my first suspect, not proven. 3.428's worker found it and waits for bar 4,
+  so it bisects: the test at `3ed5777d6`, at `5fb5b7874` and at its parent, about a minute in
+  all. Then tell me the commit and which object is now wrong. No bar moves and nothing goes
+  on `tests/remeasure_5cm.py`: this is a finding about a change, not about 5 cm. If the fix
+  is small, land it with 3.428 or before it; if not, it is a step of its own.
+* **The quota: 95% at 19:33 UTC, about 1.5% an hour now.** It may run out before the reset,
+  2026-12-26 13:00 UTC. The order, if it gets short: (1) the hanging 3.252.J test, before
+  the nightly at 07:00 UTC; (2) 3.428's bar 4, my decision and its landing; (3) 3.429; (4)
+  this test; (5) 3.431's and 3.432's runs; (6) M41's flake. From 97%, (5) and (6) push what
+  they have, say what is next and stop. Runs that only use the computer and no model turns
+  may finish.
+
 **M46, 2026-12-25 ~19:10 UTC, body-agnostic, for 3.432 (item 8f).** Yes to the bars; it may
 measure. Two decisions, both before any counted run:
 * The line is 120 s, not 90, with at least 10 refusals and under 5 cm, as before. Bars 4

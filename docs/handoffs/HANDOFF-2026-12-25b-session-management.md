@@ -4,13 +4,13 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M46.
+to M47.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  12:14 PM, 95% at 1:33 PM. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
@@ -48,6 +48,9 @@ to M46.
   at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
   mission on the real Rover at 5 cm before this is settled.
 * **3.432** (item 8f, boxed-in searches, body-agnostic): bars approved, the line at 120 s (M46).
+* **A slow test fails on `dev`** (`test_inventory_mission.py`, precision 0.933, bar 0.95) and
+  passed in the last two nightlies: a regression of December 25, 3.425 suspected, 3.428's
+  worker bisects (M47). Tonight's nightly fails on it unless it is fixed.
 * **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
   floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
   reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
@@ -69,5 +72,5 @@ to M46.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M47. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M48. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
