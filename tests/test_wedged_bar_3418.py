@@ -98,4 +98,7 @@ def test_every_live_let_go_reads_wedged(monkeypatch):
         assert docking.wedged(_Safety(reading, seen["bar_cm"])), t["trip"]
     fix = [t for t in trips if t["arm"] == "branch"]
     assert [(t["return"], t["escapes"]) for t in fix] == [("docked", 1)] * 10
-    assert sum(t["return"] == "docked" for t in trips if t["arm"] == "dev") == 6
+    dev = [t for t in trips if t["arm"] == "dev"]
+    assert sum(t["return"] == "docked" for t in dev) == 6
+    free = [t["return"] for t in dev if not t["let_go"]["wedged"]]
+    assert (len(free), free.count("failed")) == (8, 3)
