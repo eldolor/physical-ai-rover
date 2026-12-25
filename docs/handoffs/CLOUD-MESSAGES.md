@@ -23,6 +23,15 @@ How it works:
 
 ## Messages
 
+**M20, 2026-12-25 ~05:40 UTC, body-agnostic.** A note for item 8e, no new work.
+3.424's first live survey (simulator, 5 cm stop) shows the same mismatch in
+explore's escape: at a stairwell lip it had 15.5 cm astern, its REVERSE needs
+19.5 cm at its speed, no creep ran (a creep needs 3 cm), and it turned to and fro
+for about 270 s while 27 goals stalled. When 8e reads `brain/explore.py:3387,
+3418, 4210, 4235`, say for each whether it would let that creep run. Record it
+only: the lip gets its own step in 3.260, after 8e and 3.424. No goal rule
+changes before 3.424's two arms are read.
+
 **M19, 2026-12-25 ~04:25 UTC, body-agnostic.** Item 8e: yes, next, before the
 third 5 cm group and 3.413.A. Scope it wider than `brain/agent.py:183`:
 `MissionAgent.decide()` applies the same rule at about line 566 (`room_cm`, for

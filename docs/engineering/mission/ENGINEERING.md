@@ -878,7 +878,9 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   navigator home, D3's return reserve now ends such a mission early too, as
   it ends explore's. G4's in-process half (`evaluations/dock-3156e/`): with
   the return off, 20 seeded frontier missions end as `dev`'s (0 differ),
-  four of them re-run in the suite.
+  and again at the 5 cm stop distance against the code before 3.156.E with
+  3.216.C's reaction time (3.423, `evaluations/remeasure-5cm-3423/`: 0 of 20
+  differ), four of them re-run in the suite.
 * **How:** `_finish` stores the decided end in `_pending_end`, builds a
   `ReturnTrip` (the dock, the gated navigator, the agent's `SafetyController`,
   the world's pose and map, the clock and `idle`), logs `<outcome>: <note> --
