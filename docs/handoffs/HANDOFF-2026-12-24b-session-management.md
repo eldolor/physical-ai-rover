@@ -68,18 +68,18 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * body-agnostic: the user started session_01JbXvZrdSdEj2BmcHMXdUVp (Opus 5.6,
   depth 0), which took over 2026-12-25 01:52 UTC. Its worker runs 3.422, the
   5 cm re-measure; failures come to you.
-* 3.373.E (`f8f4835cf`) and 3.252.D (`d51c38e95`) are on `dev`; 3.252.M is
-  recorded as not run. Full `ready` order on the desktop: 3.373.C (fifth run,
-  about 03:20 UTC; it carries `plan/3.399-tap-rounding`, the 44 px test fix, and
-  lands both), 3.418.A, then 3.399.K (needs 3.421, in its cloud `ready`).
+* On `dev`: 3.373.E (`f8f4835cf`), 3.252.D (`d51c38e95`), 3.422 (`24d04614e`),
+  3.373.C with the 44 px test fix (`d0982ab3e`). Desktop order from 04:01 UTC:
+  3.418.A's `ready`; twin-ux's 13 repeats, then one `ready` for 3.399.K and L
+  (needs 3.421); Desktop's trace test and doc rows; 3.248.D; item 8d.
 * twin-ux is full. Its successor was asked of the user 2026-12-25 ~03:35 UTC,
   handoff `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`. Decided: 3.399.K and L
   land from one `ready` on `plan/3.399-stuck-flake`, after L's 13 owed repeats;
   the Jetson install, the twin sync and 3.399.M follow. Give the successor the
   word when 3.418.A's `ready` has ended and 3.421 is on `dev`.
 * missions is full. Its successor was asked of the user 2026-12-25 ~03:20 UTC,
-  handoff `HANDOFF-2026-12-24b-missions-orchestrator.md`. The old session
-  (local_bb69a9bb) stays only to land 3.373.C. First step: 3.373.F part 2.
+  handoff `HANDOFF-2026-12-24b-missions-orchestrator.md`. 3.373.C has
+  landed, so 3.373.F part 2 is free for it to start.
 * Desktop corrects every doc that says the what-I-saw pictures stay on the
   robot, `PRIVACY-AND-SECURITY.md` first (3.380 copies them to the private
   bucket); twin-ux has the two comments in `web-twin/`.
