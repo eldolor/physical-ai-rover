@@ -80,6 +80,8 @@ their own variables and are not listed here.
 | `RECORDING_PROXY_URL` | A peer brain that records the frames this one cannot | `brain.recording_proxy_url` | unset | `control/brain_config.py` |
 | `REPLAY_DEADLINE_S` | How long a replay keeps starting calls (600 s; the Lambda dies at 900) | no yaml twin | unset | `control/admin_server.py` |
 | `REPLAY_MIN_COVERAGE` | A replay scoring fewer frames than this share is unscored (0.8) | no yaml twin | unset | `control/admin_server.py` |
+| `ROBOT_AUDIO` | 3.252.D: the ALSA device the speakers play on; unset, no audio (`robot/audio.py`) | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_AUDIO_PLAYER` | 3.252.D: the player program (default `aplay`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_BAND_HOLD` | 3.252.H: `1` on: the floor band passes a near thing that keeps its range over lidar-confirmed travel (off unless 1; a brain-side controller defers those zones to the robot server) | no yaml twin | unset | `robot/safety.py` |
 | `ROBOT_CAMERA` | The camera device | `hardware.camera_device` | unset | `robot/factory.py` |
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |

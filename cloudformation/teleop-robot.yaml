@@ -343,6 +343,9 @@ Resources:
         - Field: path-pattern
           Values:
             - /teleop-robot/body
+            # 3.252.D: the lights and the speakers (a phone has neither: no_lights, no_audio).
+            - /teleop-robot/lights
+            - /teleop-robot/sound
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup

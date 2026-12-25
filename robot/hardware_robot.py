@@ -328,6 +328,14 @@ class HardwareRobot(RobotInterface):
         self.gimbal_fault: Optional[str] = None
         self.gimbal_commands = 0
         self._module_sent_at = 0.0
+        # 3.252.D: the front lights (T:132; IO4 base, IO5 head) as last
+        # asked, and whether `_send` took it: written to the serial line, or
+        # QUEUED on the web route (not proof the board obeyed). The firmware switches both
+        # off at boot, so `_set_up()` sends them again after a reboot.
+        self._lights_lock = threading.Lock()
+        self._lights = (0, 0)
+        self._lights_ok: Optional[bool] = None      # None: never sent
+        self.lights_sets = 0
         try:
             self._fd = open_serial(port, baud)
         except BaseException:
@@ -399,6 +407,52 @@ class HardwareRobot(RobotInterface):
         elif self.camera_tilt_deg is not None:
             self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
             self._point_open_loop()
+        with self._lights_lock:
+            if self._lights != (0, 0) or not self._lights_sent():
+                # 3.252.D: after a reboot, the boot switched them off and the
+                # host still wants them. At start, off (Thermos): a server
+                # that crashed with them lit must not report them off; and
+                # an off the line refused, or the web route dropped, is
+                # tried again (review, Thermos).
+                self._lights_ok = self._send(self._lights_cmd(*self._lights))
+
+    # ---------- the front lights (3.252.D) ----------
+
+    @staticmethod
+    def _lights_cmd(base: int, head: int) -> dict:
+        return {"T": 132, "IO4": int(base), "IO5": int(head)}
+
+    def set_lights(self, base: int, head: int) -> dict:
+        """`T:132` through `_send`: the serial line, or 3.217's web route,
+        where a stop submitted after it still goes first (board_http.py).
+        The range is the caller's to check (the route refuses, 422)."""
+        base, head = int(base), int(head)
+        with self._lights_lock:
+            ok = self._send(self._lights_cmd(base, head))
+            self._lights, self._lights_ok = (base, head), ok
+            self.lights_sets += 1
+        out = {"ok": bool(ok), "base": base, "head": head}
+        if not ok:
+            out["reason"] = "not_sent"
+        return out
+
+    def _lights_sent(self) -> Optional[bool]:
+        """Under `_lights_lock`. False when the web route dropped the newest
+        light, this set's (Thermos; review): the lamps may not show it. An
+        older light dropped behind it does not count."""
+        if (self._lights_ok and self._http is not None
+                and self._http.newest_light == "dropped"):
+            return False
+        return self._lights_ok
+
+    def lights_status(self) -> dict:
+        with self._lights_lock:
+            return {"base": self._lights[0], "head": self._lights[1],
+                    "sent": self._lights_sent(), "sets": self.lights_sets,
+                    "route": "serial" if self._http is None else "http",
+                    # 3.252.D (review): lights the web route gave up on
+                    # unanswered; the lamps may not show `base`/`head`.
+                    "dropped": 0 if self._http is None else self._http.lights_dropped}
 
     def _point_open_loop(self) -> bool:
         """3.239: one goal, no T:4 (the board obeys T:133 in any module type:
