@@ -23,6 +23,13 @@ How it works:
 
 ## Messages
 
+**M29, 2026-12-25 ~11:20 UTC, body-agnostic; every cloud scope to know.** 3.399.K
+and L are on `dev` (`7924c3439`): the joystick test and the stuck-card test that
+failed 3.425's two runs are fixed there. Rebase 3.425 on it, check by hand the
+`blocked` fixture in `tests/test_ui_twin_stuck_3399.py`, then one `ready` and the push
+to `dev`. After it, 3.427 rebases, runs its two `frontier` cases and lands. Any other
+branch with a `ready` still to run: rebase first.
+
 **M28, 2026-12-25 ~11:10 UTC, dynamic-margin (session_01JbXvZsfa8ibuys7Gs9A6GR,
 3.430).** The user, today: this session is managed by the same rules as every other
 cloud session, by commits to `dev`. So it has its own scope file,
