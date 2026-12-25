@@ -27,7 +27,7 @@ from sim.mock_world import MockWorld
 from tests.test_bearing_turns import _quiet_cloud
 from tests.test_explore import FakeNav
 
-TARGET, TICK_S, BOXED_S = "red backpack", 0.25, 90.0
+TARGET, TICK_S, BOXED_S = "red backpack", 0.25, 120.0
 
 
 @pytest.fixture(autouse=True)
@@ -100,7 +100,7 @@ def test_a_robot_boxed_in_ends_blocked_and_says_how_long_and_what_refused_last()
     s = _drive(runner, robot)
     assert s["outcome"] == BLOCKED
     assert BOXED_S <= grid.sim_time <= BOXED_S + 3
-    assert s["end_reason"].startswith("boxed in: nothing gained for 90 s (moved 0 cm)")
+    assert s["end_reason"].startswith("boxed in: nothing gained for 120 s (moved 0 cm)")
     assert s["end_reason"].endswith("the last was RIGHT: Blocked RIGHT: no room to turn")
     assert s["stuck_episodes"] == 0
 
@@ -130,7 +130,7 @@ def test_a_few_refusals_are_not_enough():
 @pytest.mark.parametrize("metres", [BOXED_IN_GAIN_M + 0.01, -1.0])
 def test_a_gain_or_a_restarted_odometer_begins_again(metres):
     """At 60 s the path grows, or falls back to 0 as after a robot server's
-    restart: the 90 s are counted from there."""
+    restart: the 120 s are counted from there."""
     runner, robot, grid = _runner()
     real, extra = robot.get_odometry, [2.0]
     robot.get_odometry = lambda: {**real(), "distance_m": real()["distance_m"] + extra[0]}
@@ -141,7 +141,7 @@ def test_a_gain_or_a_restarted_odometer_begins_again(metres):
         return boxed(n)
     _script(runner, robot, step)
     assert _drive(runner, robot)["outcome"] == BLOCKED
-    assert 150.0 <= grid.sim_time <= 153.0
+    assert 180.0 <= grid.sim_time <= 183.0
 
 
 def test_a_body_with_no_odometry_is_never_called_boxed_in():
@@ -158,13 +158,13 @@ def _ends_later_by(s, runner, robot, grid):
     ended by exactly that much more (a tick or two either way)."""
     status = _drive(runner, robot)
     assert status["outcome"] == BLOCKED, status["end_reason"]
-    assert status["end_reason"].startswith("boxed in: nothing gained for 9"), status["end_reason"]
+    assert status["end_reason"].startswith("boxed in: nothing gained for 12"), status["end_reason"]
     assert BOXED_S + s - 1 <= grid.sim_time <= BOXED_S + s + 5
 
 
 def test_a_pause_is_not_counted(every_policy):
     """A person's hold: `_hold()` and `_held_tick()`, the D-pad's own path.
-    They may have cleared the way without driving it, so the 90 s begin again
+    They may have cleared the way without driving it, so the 120 s begin again
     when they let go."""
     from robot.interface import Preempted
     runner, robot, grid = _runner()
@@ -214,7 +214,7 @@ def test_a_cloud_answer_owed_is_not_counted(every_policy):
 
 
 def test_a_slow_model_call_is_not_counted(every_policy):
-    """The vision policy's call takes 5 s of every step: the 90 s are the
+    """The vision policy's call takes 5 s of every step: the 120 s are the
     robot's own, not the model's."""
     runner, robot, grid = _runner("vision", limit=6000.0)
     took = [0.0]
