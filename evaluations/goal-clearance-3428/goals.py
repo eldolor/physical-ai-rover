@@ -157,8 +157,8 @@ def pairs(rows):
     a goal that cannot be left which their own 20 cm row lacks. Per mission:
     (contacts more, goals more that cannot be left with no turn, with a turn)."""
     def bad(r):
-        c = Counter((c["kind"], c["goal"], "occupied" if "occupied" in c["touched"] else "unknown")
-                    for c in r["contacts"])
+        c = Counter((c["kind"], c["goal"], "occupied" if "occupied" in (t := c.get("touched") or {})
+                     else "unknown" if t else None) for c in r["contacts"])       # only a hop has "touched"
         return c, Counter(k for k, a, _ in r["leave"] if not a), Counter(k for k, _, b in r["leave"] if not b)
     arms = {s: {(r["case"], json.dumps(r["key"])): r for r in rows if r["stop_cm"] == s} for s in (5.0, 20.0)}
     if arms[5.0].keys() != arms[20.0].keys() or len(rows) != 2 * len(arms[5.0]):

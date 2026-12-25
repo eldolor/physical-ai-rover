@@ -1,0 +1,374 @@
+{"case": "coverage", "key": "complex_house", "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 0.75]]}
+{"case": "coverage", "key": "complex_house", "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 0.75]]}
+{"case": "edge", "key": "off", "stop_cm": 5.0, "places": [["hop", "small_room", 14.25, 6.15], ["hop", "small_room", 12.75, 12.45]]}
+{"case": "edge", "key": "off", "stop_cm": 20.0, "places": [["hop", "small_room", 14.25, 6.15], ["hop", "small_room", 12.75, 12.45]]}
+{"case": "metered", "key": "won", "stop_cm": 5.0, "places": [["hop", "approach", 10.35, 8.25]]}
+{"case": "metered", "key": "won", "stop_cm": 20.0, "places": [["hop", "approach", 10.35, 8.25]]}
+{"case": "net", "key": 100, "stop_cm": 5.0, "places": [["hop", "frontier", 10.35, 2.25]]}
+{"case": "net", "key": 100, "stop_cm": 20.0, "places": [["hop", "frontier", 10.35, 2.25]]}
+{"case": "net", "key": 101, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 2.55], ["hop", "approach", 8.25, 1.05]]}
+{"case": "net", "key": 101, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 2.55], ["hop", "approach", 8.25, 1.05]]}
+{"case": "net", "key": 104, "stop_cm": 5.0, "places": [["hop", "frontier", 7.35, 1.65]]}
+{"case": "net", "key": 104, "stop_cm": 20.0, "places": [["hop", "frontier", 7.35, 1.65]]}
+{"case": "net", "key": 105, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 1.05]]}
+{"case": "net", "key": 105, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 1.05]]}
+{"case": "net", "key": 108, "stop_cm": 5.0, "places": [["hop", "frontier", 13.95, 7.05]]}
+{"case": "net", "key": 108, "stop_cm": 20.0, "places": [["hop", "frontier", 13.95, 7.05]]}
+{"case": "net", "key": 11, "stop_cm": 5.0, "places": [["hop", "frontier", 12.45, 0.75]]}
+{"case": "net", "key": 11, "stop_cm": 20.0, "places": [["hop", "frontier", 12.45, 0.75]]}
+{"case": "net", "key": 110, "stop_cm": 5.0, "places": [["hop", "approach", 10.65, 6.15]]}
+{"case": "net", "key": 110, "stop_cm": 20.0, "places": [["hop", "approach", 10.65, 6.15]]}
+{"case": "net", "key": 115, "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 3.15]]}
+{"case": "net", "key": 115, "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 3.15]]}
+{"case": "net", "key": 119, "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 7.05], ["hop", "frontier", 3.15, 13.65]]}
+{"case": "net", "key": 119, "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 7.05], ["hop", "frontier", 3.15, 13.65]]}
+{"case": "net", "key": 122, "stop_cm": 5.0, "places": [["hop", "frontier", 3.45, 17.85]]}
+{"case": "net", "key": 122, "stop_cm": 20.0, "places": [["hop", "frontier", 3.45, 17.85]]}
+{"case": "net", "key": 126, "stop_cm": 5.0, "places": [["hop", "frontier", 3.75, 5.25], ["hop", "approach", 7.95, 2.55]]}
+{"case": "net", "key": 126, "stop_cm": 20.0, "places": [["hop", "frontier", 3.75, 5.25], ["hop", "approach", 7.95, 2.55]]}
+{"case": "net", "key": 139, "stop_cm": 5.0, "places": [["hop", "frontier", 13.65, 4.95]]}
+{"case": "net", "key": 139, "stop_cm": 20.0, "places": [["hop", "frontier", 13.65, 4.95]]}
+{"case": "net", "key": 144, "stop_cm": 5.0, "places": [["hop", "approach", 0.75, 10.95]]}
+{"case": "net", "key": 144, "stop_cm": 20.0, "places": [["hop", "approach", 0.75, 10.95]]}
+{"case": "net", "key": 149, "stop_cm": 5.0, "places": [["hop", "frontier", 16.95, 12.15]]}
+{"case": "net", "key": 149, "stop_cm": 20.0, "places": [["hop", "frontier", 16.95, 12.15]]}
+{"case": "net", "key": 15, "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 13.95]]}
+{"case": "net", "key": 15, "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 13.95]]}
+{"case": "net", "key": 152, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 14.85], ["hop", "frontier", 18.45, 13.95]]}
+{"case": "net", "key": 152, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 14.85], ["hop", "frontier", 18.45, 13.95]]}
+{"case": "net", "key": 153, "stop_cm": 5.0, "places": [["hop", "frontier", 13.35, 8.55]]}
+{"case": "net", "key": 153, "stop_cm": 20.0, "places": [["hop", "frontier", 13.35, 8.55]]}
+{"case": "net", "key": 155, "stop_cm": 5.0, "places": [["hop", "frontier", 11.25, 6.15]]}
+{"case": "net", "key": 155, "stop_cm": 20.0, "places": [["hop", "frontier", 11.25, 6.15]]}
+{"case": "net", "key": 165, "stop_cm": 5.0, "places": [["hop", "approach", 0.75, 8.25]]}
+{"case": "net", "key": 165, "stop_cm": 20.0, "places": [["hop", "approach", 0.75, 8.25]]}
+{"case": "net", "key": 166, "stop_cm": 5.0, "places": [["hop", "frontier", 3.15, 8.85]]}
+{"case": "net", "key": 166, "stop_cm": 20.0, "places": [["hop", "frontier", 3.15, 8.85]]}
+{"case": "net", "key": 167, "stop_cm": 5.0, "places": [["hop", "frontier", 10.65, 6.45], ["hop", "approach", 4.95, 10.95]]}
+{"case": "net", "key": 167, "stop_cm": 20.0, "places": [["hop", "frontier", 10.65, 6.45], ["hop", "approach", 4.95, 10.95]]}
+{"case": "net", "key": 2, "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 4.35]]}
+{"case": "net", "key": 2, "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 4.35]]}
+{"case": "net", "key": 3, "stop_cm": 5.0, "places": [["hop", "frontier", 8.85, 10.05]]}
+{"case": "net", "key": 3, "stop_cm": 20.0, "places": [["hop", "frontier", 8.85, 10.05]]}
+{"case": "net", "key": 32, "stop_cm": 5.0, "places": [["hop", "frontier", 6.45, 8.55]]}
+{"case": "net", "key": 32, "stop_cm": 20.0, "places": [["hop", "frontier", 6.45, 8.55]]}
+{"case": "net", "key": 354, "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 9.15]]}
+{"case": "net", "key": 354, "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 9.15]]}
+{"case": "net", "key": 359, "stop_cm": 5.0, "places": [["hop", "frontier", 6.15, 6.45]]}
+{"case": "net", "key": 359, "stop_cm": 20.0, "places": [["hop", "frontier", 6.15, 6.45]]}
+{"case": "net", "key": 36, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 9.75]]}
+{"case": "net", "key": 36, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 9.75]]}
+{"case": "net", "key": 361, "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 8.25], ["hop", "frontier", 10.05, 7.65]]}
+{"case": "net", "key": 361, "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 8.25], ["hop", "frontier", 10.05, 7.65]]}
+{"case": "net", "key": 369, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 10.95]]}
+{"case": "net", "key": 369, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 10.95]]}
+{"case": "net", "key": 378, "stop_cm": 5.0, "places": [["hop", "frontier", 5.85, 13.35], ["hop", "frontier", 11.85, 2.25]]}
+{"case": "net", "key": 378, "stop_cm": 20.0, "places": [["hop", "frontier", 5.85, 13.35], ["hop", "frontier", 11.85, 2.25]]}
+{"case": "net", "key": 380, "stop_cm": 5.0, "places": [["hop", "frontier", 8.85, 8.25]]}
+{"case": "net", "key": 380, "stop_cm": 20.0, "places": [["hop", "frontier", 8.85, 8.25]]}
+{"case": "net", "key": 387, "stop_cm": 5.0, "places": [["hop", "frontier", 6.15, 8.25]]}
+{"case": "net", "key": 387, "stop_cm": 20.0, "places": [["hop", "frontier", 6.15, 8.25]]}
+{"case": "net", "key": 389, "stop_cm": 5.0, "places": [["hop", "frontier", 7.95, 4.95], ["hop", "frontier", 6.15, 5.25], ["hop", "approach", 4.35, 2.25]]}
+{"case": "net", "key": 389, "stop_cm": 20.0, "places": [["hop", "frontier", 7.95, 4.95], ["hop", "frontier", 6.15, 5.25], ["hop", "approach", 4.35, 2.25]]}
+{"case": "net", "key": 396, "stop_cm": 5.0, "places": [["hop", "frontier", 1.35, 1.65]]}
+{"case": "net", "key": 396, "stop_cm": 20.0, "places": [["hop", "frontier", 1.35, 1.65]]}
+{"case": "net", "key": 403, "stop_cm": 5.0, "places": [["hop", "approach", 15.15, 4.35]]}
+{"case": "net", "key": 403, "stop_cm": 20.0, "places": [["hop", "approach", 15.15, 4.35]]}
+{"case": "net", "key": 404, "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 11.85]]}
+{"case": "net", "key": 404, "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 11.85]]}
+{"case": "net", "key": 405, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 6.75], ["hop", "frontier", 6.45, 8.55]]}
+{"case": "net", "key": 405, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 6.75], ["hop", "frontier", 6.45, 8.55]]}
+{"case": "net", "key": 407, "stop_cm": 5.0, "places": [["hop", "frontier", 7.65, 14.85], ["hop", "frontier", 8.25, 6.75], ["hop", "frontier", 8.55, 3.75]]}
+{"case": "net", "key": 407, "stop_cm": 20.0, "places": [["hop", "frontier", 7.65, 14.85], ["hop", "frontier", 8.25, 6.75], ["hop", "frontier", 8.55, 3.75]]}
+{"case": "net", "key": 408, "stop_cm": 5.0, "places": [["hop", "frontier", 3.15, 3.15]]}
+{"case": "net", "key": 408, "stop_cm": 20.0, "places": [["hop", "frontier", 3.15, 3.15]]}
+{"case": "net", "key": 413, "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 1.35], ["hop", "frontier", 3.75, 6.15]]}
+{"case": "net", "key": 413, "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 1.35], ["hop", "frontier", 3.75, 6.15]]}
+{"case": "net", "key": 415, "stop_cm": 5.0, "places": [["hop", "frontier", 7.95, 8.85], ["hop", "frontier", 8.55, 8.25]]}
+{"case": "net", "key": 415, "stop_cm": 20.0, "places": [["hop", "frontier", 7.95, 8.85], ["hop", "frontier", 8.55, 8.25]]}
+{"case": "net", "key": 42, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 3.75], ["hop", "frontier", 1.35, 5.85]]}
+{"case": "net", "key": 42, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 3.75], ["hop", "frontier", 1.35, 5.85]]}
+{"case": "net", "key": 420, "stop_cm": 5.0, "places": [["hop", "frontier", 8.55, 6.75]]}
+{"case": "net", "key": 420, "stop_cm": 20.0, "places": [["hop", "frontier", 8.55, 6.75]]}
+{"case": "net", "key": 422, "stop_cm": 5.0, "places": [["hop", "approach", 9.15, 1.95]]}
+{"case": "net", "key": 422, "stop_cm": 20.0, "places": [["hop", "approach", 9.15, 1.95]]}
+{"case": "net", "key": 423, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 6.75], ["hop", "frontier", 6.15, 16.35]]}
+{"case": "net", "key": 423, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 6.75], ["hop", "frontier", 6.15, 16.35]]}
+{"case": "net", "key": 424, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 9.75]]}
+{"case": "net", "key": 424, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 9.75]]}
+{"case": "net", "key": 426, "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 7.65]]}
+{"case": "net", "key": 426, "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 7.65]]}
+{"case": "net", "key": 427, "stop_cm": 5.0, "places": [["hop", "frontier", 8.85, 2.85]]}
+{"case": "net", "key": 427, "stop_cm": 20.0, "places": [["hop", "frontier", 8.85, 2.85]]}
+{"case": "net", "key": 428, "stop_cm": 5.0, "places": [["hop", "approach", 2.25, 6.15]]}
+{"case": "net", "key": 428, "stop_cm": 20.0, "places": [["hop", "approach", 2.25, 6.15]]}
+{"case": "net", "key": 431, "stop_cm": 5.0, "places": [["hop", "approach", 6.75, 12.45]]}
+{"case": "net", "key": 431, "stop_cm": 20.0, "places": [["hop", "approach", 6.75, 12.45]]}
+{"case": "net", "key": 437, "stop_cm": 5.0, "places": [["hop", "frontier", 18.15, 3.15], ["hop", "frontier", 6.45, 11.85]]}
+{"case": "net", "key": 437, "stop_cm": 20.0, "places": [["hop", "frontier", 18.15, 3.15], ["hop", "frontier", 6.45, 11.85]]}
+{"case": "net", "key": 446, "stop_cm": 5.0, "places": [["hop", "frontier", 9.15, 4.05]]}
+{"case": "net", "key": 446, "stop_cm": 20.0, "places": [["hop", "frontier", 9.15, 4.05]]}
+{"case": "net", "key": 447, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 11.25], ["hop", "frontier", 8.55, 9.45], ["hop", "frontier", 9.75, 10.65]]}
+{"case": "net", "key": 447, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 11.25], ["hop", "frontier", 8.55, 9.45], ["hop", "frontier", 9.75, 10.65]]}
+{"case": "net", "key": 450, "stop_cm": 5.0, "places": [["hop", "frontier", 8.25, 4.05]]}
+{"case": "net", "key": 450, "stop_cm": 20.0, "places": [["hop", "frontier", 8.25, 4.05]]}
+{"case": "net", "key": 455, "stop_cm": 5.0, "places": [["hop", "frontier", 3.75, 12.75]]}
+{"case": "net", "key": 455, "stop_cm": 20.0, "places": [["hop", "frontier", 3.75, 12.75]]}
+{"case": "net", "key": 457, "stop_cm": 5.0, "places": [["hop", "frontier", 12.15, 9.45], ["hop", "frontier", 8.25, 13.35], ["hop", "frontier", 7.05, 11.85]]}
+{"case": "net", "key": 457, "stop_cm": 20.0, "places": [["hop", "frontier", 12.15, 9.45], ["hop", "frontier", 8.25, 13.35], ["hop", "frontier", 7.05, 11.85]]}
+{"case": "net", "key": 458, "stop_cm": 5.0, "places": [["hop", "frontier", 6.75, 15.15]]}
+{"case": "net", "key": 458, "stop_cm": 20.0, "places": [["hop", "frontier", 6.75, 15.15]]}
+{"case": "net", "key": 466, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 10.95]]}
+{"case": "net", "key": 466, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 10.95]]}
+{"case": "net", "key": 467, "stop_cm": 5.0, "places": [["hop", "approach", 5.85, 9.15]]}
+{"case": "net", "key": 467, "stop_cm": 20.0, "places": [["hop", "approach", 5.85, 9.15]]}
+{"case": "net", "key": 483, "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 3.75], ["hop", "frontier", 5.85, 2.85], ["hop", "frontier", 7.35, 2.25]]}
+{"case": "net", "key": 483, "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 3.75], ["hop", "frontier", 5.85, 2.85], ["hop", "frontier", 7.35, 2.25]]}
+{"case": "net", "key": 497, "stop_cm": 5.0, "places": [["hop", "frontier", 7.35, 6.45]]}
+{"case": "net", "key": 497, "stop_cm": 20.0, "places": [["hop", "frontier", 7.35, 6.45]]}
+{"case": "net", "key": 50, "stop_cm": 5.0, "places": [["hop", "frontier", 10.35, 30.15]]}
+{"case": "net", "key": 50, "stop_cm": 20.0, "places": [["hop", "frontier", 10.35, 30.15]]}
+{"case": "net", "key": 511, "stop_cm": 5.0, "places": [["hop", "frontier", 19.35, 3.45]]}
+{"case": "net", "key": 511, "stop_cm": 20.0, "places": [["hop", "frontier", 19.35, 3.45]]}
+{"case": "net", "key": 512, "stop_cm": 5.0, "places": [["hop", "frontier", 11.85, 15.45], ["hop", "frontier", 1.05, 7.35]]}
+{"case": "net", "key": 512, "stop_cm": 20.0, "places": [["hop", "frontier", 11.85, 15.45], ["hop", "frontier", 1.05, 7.35]]}
+{"case": "net", "key": 518, "stop_cm": 5.0, "places": [["hop", "approach", 15.15, 6.15], ["hop", "frontier", 16.05, 5.55]]}
+{"case": "net", "key": 518, "stop_cm": 20.0, "places": [["hop", "approach", 15.15, 6.15], ["hop", "frontier", 16.05, 5.55]]}
+{"case": "net", "key": 521, "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 6.45], ["hop", "frontier", 4.95, 7.65]]}
+{"case": "net", "key": 521, "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 6.45], ["hop", "frontier", 4.95, 7.65]]}
+{"case": "net", "key": 53, "stop_cm": 5.0, "places": [["hop", "approach", 1.95, 7.35]]}
+{"case": "net", "key": 53, "stop_cm": 20.0, "places": [["hop", "approach", 1.95, 7.35]]}
+{"case": "net", "key": 55, "stop_cm": 5.0, "places": [["hop", "frontier", 2.25, 9.75]]}
+{"case": "net", "key": 55, "stop_cm": 20.0, "places": [["hop", "frontier", 2.25, 9.75]]}
+{"case": "net", "key": 57, "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 5.85]]}
+{"case": "net", "key": 57, "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 5.85]]}
+{"case": "net", "key": 63, "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 0.75], ["hop", "frontier", 9.45, 7.05]]}
+{"case": "net", "key": 63, "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 0.75], ["hop", "frontier", 9.45, 7.05]]}
+{"case": "net", "key": 65, "stop_cm": 5.0, "places": [["hop", "approach", 6.15, 3.75]]}
+{"case": "net", "key": 65, "stop_cm": 20.0, "places": [["hop", "approach", 6.15, 3.75]]}
+{"case": "net", "key": 71, "stop_cm": 5.0, "places": [["hop", "frontier", 11.55, 3.45], ["hop", "frontier", 17.25, 3.45], ["hop", "approach", 4.95, 7.95]]}
+{"case": "net", "key": 71, "stop_cm": 20.0, "places": [["hop", "frontier", 11.55, 3.45], ["hop", "frontier", 17.25, 3.45], ["hop", "approach", 4.95, 7.95]]}
+{"case": "net", "key": 72, "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 7.65], ["hop", "approach", 9.15, 1.35]]}
+{"case": "net", "key": 72, "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 7.65], ["hop", "approach", 9.15, 1.35]]}
+{"case": "net", "key": 79, "stop_cm": 5.0, "places": [["hop", "frontier", 9.15, 14.25], ["hop", "frontier", 0.75, 17.25]]}
+{"case": "net", "key": 79, "stop_cm": 20.0, "places": [["hop", "frontier", 9.15, 14.25], ["hop", "frontier", 0.75, 17.25]]}
+{"case": "net", "key": 86, "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 11.25]]}
+{"case": "net", "key": 86, "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 11.25]]}
+{"case": "net", "key": 93, "stop_cm": 5.0, "places": [["hop", "frontier", 6.45, 6.75]]}
+{"case": "net", "key": 93, "stop_cm": 20.0, "places": [["hop", "frontier", 6.45, 6.75]]}
+{"case": "net", "key": 96, "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 5.55]]}
+{"case": "net", "key": 96, "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 5.55]]}
+{"case": "procthor", "key": 0, "stop_cm": 5.0, "places": [["hop", "frontier", 16.35, 6.45]]}
+{"case": "procthor", "key": 0, "stop_cm": 20.0, "places": [["hop", "frontier", 16.35, 6.45]]}
+{"case": "procthor", "key": 100, "stop_cm": 5.0, "places": [["hop", "frontier", 3.45, 1.35], ["hop", "frontier", 6.45, 0.75]]}
+{"case": "procthor", "key": 100, "stop_cm": 20.0, "places": [["hop", "frontier", 3.45, 1.35], ["hop", "frontier", 6.45, 0.75]]}
+{"case": "procthor", "key": 101, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 2.55], ["hop", "approach", 8.25, 1.05]]}
+{"case": "procthor", "key": 101, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 2.55], ["hop", "approach", 8.25, 1.05]]}
+{"case": "procthor", "key": 102, "stop_cm": 5.0, "places": [["hop", "frontier", 3.45, 5.25]]}
+{"case": "procthor", "key": 102, "stop_cm": 20.0, "places": [["hop", "frontier", 3.45, 5.25]]}
+{"case": "procthor", "key": 104, "stop_cm": 5.0, "places": [["hop", "frontier", 7.65, 10.95]]}
+{"case": "procthor", "key": 104, "stop_cm": 20.0, "places": [["hop", "frontier", 7.65, 10.95]]}
+{"case": "procthor", "key": 105, "stop_cm": 5.0, "places": [["hop", "frontier", 7.65, 5.85], ["hop", "frontier", 2.85, 1.95]]}
+{"case": "procthor", "key": 105, "stop_cm": 20.0, "places": [["hop", "frontier", 7.65, 5.85], ["hop", "frontier", 2.85, 1.95]]}
+{"case": "procthor", "key": 108, "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 6.45]]}
+{"case": "procthor", "key": 108, "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 6.45]]}
+{"case": "procthor", "key": 11, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 8.85]]}
+{"case": "procthor", "key": 11, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 8.85]]}
+{"case": "procthor", "key": 110, "stop_cm": 5.0, "places": [["hop", "approach", 10.65, 6.15]]}
+{"case": "procthor", "key": 110, "stop_cm": 20.0, "places": [["hop", "approach", 10.65, 6.15]]}
+{"case": "procthor", "key": 113, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 10.05]]}
+{"case": "procthor", "key": 113, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 10.05]]}
+{"case": "procthor", "key": 114, "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 6.15]]}
+{"case": "procthor", "key": 114, "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 6.15]]}
+{"case": "procthor", "key": 115, "stop_cm": 5.0, "places": [["hop", "frontier", 3.15, 9.15]]}
+{"case": "procthor", "key": 115, "stop_cm": 20.0, "places": [["hop", "frontier", 3.15, 9.15]]}
+{"case": "procthor", "key": 119, "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 4.95], ["hop", "approach", 3.45, 5.55]]}
+{"case": "procthor", "key": 119, "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 4.95]]}
+{"case": "procthor", "key": 12, "stop_cm": 5.0, "places": [["hop", "frontier", 8.25, 1.95]]}
+{"case": "procthor", "key": 12, "stop_cm": 20.0, "places": [["hop", "frontier", 8.25, 1.95]]}
+{"case": "procthor", "key": 126, "stop_cm": 5.0, "places": [["hop", "frontier", 3.75, 5.25]]}
+{"case": "procthor", "key": 126, "stop_cm": 20.0, "places": [["hop", "frontier", 3.75, 5.25]]}
+{"case": "procthor", "key": 139, "stop_cm": 5.0, "places": [["hop", "frontier", 1.35, 8.25], ["hop", "frontier", 15.75, 7.95]]}
+{"case": "procthor", "key": 139, "stop_cm": 20.0, "places": [["hop", "frontier", 1.35, 8.25], ["hop", "frontier", 15.75, 7.95]]}
+{"case": "procthor", "key": 144, "stop_cm": 5.0, "places": [["hop", "approach", 0.75, 10.95]]}
+{"case": "procthor", "key": 144, "stop_cm": 20.0, "places": [["hop", "approach", 0.75, 10.95]]}
+{"case": "procthor", "key": 15, "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 10.65]]}
+{"case": "procthor", "key": 15, "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 10.65]]}
+{"case": "procthor", "key": 152, "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 14.85]]}
+{"case": "procthor", "key": 152, "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 14.85]]}
+{"case": "procthor", "key": 153, "stop_cm": 5.0, "places": [["hop", "frontier", 10.05, 13.35]]}
+{"case": "procthor", "key": 153, "stop_cm": 20.0, "places": [["hop", "frontier", 10.05, 13.35]]}
+{"case": "procthor", "key": 155, "stop_cm": 5.0, "places": [["hop", "frontier", 2.25, 1.05]]}
+{"case": "procthor", "key": 155, "stop_cm": 20.0, "places": [["hop", "frontier", 2.25, 1.05]]}
+{"case": "procthor", "key": 165, "stop_cm": 5.0, "places": [["hop", "approach", 0.75, 8.25]]}
+{"case": "procthor", "key": 165, "stop_cm": 20.0, "places": [["hop", "approach", 0.75, 8.25]]}
+{"case": "procthor", "key": 166, "stop_cm": 5.0, "places": [["hop", "frontier", 2.55, 13.95]]}
+{"case": "procthor", "key": 166, "stop_cm": 20.0, "places": [["hop", "frontier", 2.55, 13.95]]}
+{"case": "procthor", "key": 18, "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 10.35]]}
+{"case": "procthor", "key": 18, "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 10.35]]}
+{"case": "procthor", "key": 2, "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 4.35]]}
+{"case": "procthor", "key": 2, "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 4.35]]}
+{"case": "procthor", "key": 26, "stop_cm": 5.0, "places": [["hop", "frontier", 1.65, 2.25]]}
+{"case": "procthor", "key": 26, "stop_cm": 20.0, "places": [["hop", "frontier", 1.65, 2.25]]}
+{"case": "procthor", "key": 3, "stop_cm": 5.0, "places": [["hop", "approach", 3.15, 3.75], ["hop", "approach", 2.85, 1.95]]}
+{"case": "procthor", "key": 3, "stop_cm": 20.0, "places": [["hop", "approach", 3.15, 3.75], ["hop", "approach", 2.85, 1.95]]}
+{"case": "procthor", "key": 34, "stop_cm": 5.0, "places": [["hop", "frontier", 16.35, 10.95]]}
+{"case": "procthor", "key": 34, "stop_cm": 20.0, "places": [["hop", "frontier", 16.35, 10.95]]}
+{"case": "procthor", "key": 36, "stop_cm": 5.0, "places": [["hop", "approach", 10.35, 8.25]]}
+{"case": "procthor", "key": 36, "stop_cm": 20.0, "places": [["hop", "approach", 10.35, 8.25]]}
+{"case": "procthor", "key": 4, "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 5.55]]}
+{"case": "procthor", "key": 4, "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 5.55]]}
+{"case": "procthor", "key": 40, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 3.45, 10.05]]}
+{"case": "procthor", "key": 40, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 3.45, 10.05]]}
+{"case": "procthor", "key": 42, "stop_cm": 5.0, "places": [["hop", "frontier", 9.75, 3.75], ["hop", "frontier", 1.35, 5.85]]}
+{"case": "procthor", "key": 42, "stop_cm": 20.0, "places": [["hop", "frontier", 9.75, 3.75], ["hop", "frontier", 1.35, 5.85]]}
+{"case": "procthor", "key": 60, "stop_cm": 5.0, "places": [["hop", "frontier", 1.35, 5.55]]}
+{"case": "procthor", "key": 60, "stop_cm": 20.0, "places": [["hop", "frontier", 1.35, 5.55]]}
+{"case": "procthor", "key": 61, "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 13.05]]}
+{"case": "procthor", "key": 61, "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 13.05]]}
+{"case": "procthor", "key": 63, "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 7.05]]}
+{"case": "procthor", "key": 63, "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 7.05]]}
+{"case": "procthor", "key": 65, "stop_cm": 5.0, "places": [["hop", "approach", 6.15, 3.75]]}
+{"case": "procthor", "key": 65, "stop_cm": 20.0, "places": [["hop", "approach", 6.15, 3.75]]}
+{"case": "procthor", "key": 72, "stop_cm": 5.0, "places": [["hop", "frontier", 1.05, 6.45], ["hop", "approach", 9.15, 1.35]]}
+{"case": "procthor", "key": 72, "stop_cm": 20.0, "places": [["hop", "frontier", 1.05, 6.45], ["hop", "approach", 9.15, 1.35]]}
+{"case": "procthor", "key": 79, "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 3.15], ["hop", "frontier", 0.75, 17.25]]}
+{"case": "procthor", "key": 79, "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 3.15], ["hop", "frontier", 0.75, 17.25]]}
+{"case": "procthor", "key": 86, "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 7.05], ["hop", "frontier", 1.65, 6.45]]}
+{"case": "procthor", "key": 86, "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 7.05], ["hop", "frontier", 1.65, 6.45]]}
+{"case": "procthor", "key": 87, "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 11.25]]}
+{"case": "procthor", "key": 87, "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 11.25]]}
+{"case": "procthor", "key": 9, "stop_cm": 5.0, "places": [["hop", "approach", 4.95, 13.35]]}
+{"case": "procthor", "key": 9, "stop_cm": 20.0, "places": [["hop", "approach", 4.95, 13.35]]}
+{"case": "procthor", "key": 94, "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 8.55]]}
+{"case": "procthor", "key": 94, "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 8.55]]}
+{"case": "rooms", "key": ["val", 184, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 7.35], ["hop", "frontier", 5.55, 2.85], ["hop", "frontier", 6.45, 1.65]]}
+{"case": "rooms", "key": ["val", 184, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 7.35], ["hop", "frontier", 5.55, 2.85], ["hop", "frontier", 6.45, 1.65]]}
+{"case": "rooms", "key": ["val", 185, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 7.95], ["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 6.15, 3.45], ["hop", "frontier", 7.05, 2.55]]}
+{"case": "rooms", "key": ["val", 185, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 7.95], ["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 6.15, 3.45], ["hop", "frontier", 7.05, 2.55]]}
+{"case": "rooms", "key": ["val", 185, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 7.95], ["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 6.15, 3.45], ["hop", "frontier", 7.05, 2.55]]}
+{"case": "rooms", "key": ["val", 185, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 7.95], ["hop", "frontier", 9.75, 7.05], ["hop", "frontier", 6.15, 3.45], ["hop", "frontier", 7.05, 2.55]]}
+{"case": "rooms", "key": ["val", 187, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 1.95, 14.25], ["hop", "frontier", 1.95, 13.35], ["hop", "frontier", 10.05, 8.85], ["hop", "frontier", 13.95, 1.35]]}
+{"case": "rooms", "key": ["val", 187, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 1.95, 14.25], ["hop", "frontier", 1.95, 13.35], ["hop", "frontier", 10.05, 8.85], ["hop", "frontier", 13.95, 1.35]]}
+{"case": "rooms", "key": ["val", 187, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 1.95, 14.25], ["hop", "frontier", 1.95, 13.35]]}
+{"case": "rooms", "key": ["val", 187, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 1.95, 14.25], ["hop", "frontier", 1.95, 13.35]]}
+{"case": "rooms", "key": ["val", 192, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 4.95]]}
+{"case": "rooms", "key": ["val", 192, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 4.95]]}
+{"case": "rooms", "key": ["val", 192, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 4.95]]}
+{"case": "rooms", "key": ["val", 192, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 4.95]]}
+{"case": "rooms", "key": ["val", 194, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 0.75, 4.65]]}
+{"case": "rooms", "key": ["val", 194, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 0.75, 4.65]]}
+{"case": "rooms", "key": ["val", 198, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.85, 8.55]]}
+{"case": "rooms", "key": ["val", 198, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.85, 8.55]]}
+{"case": "rooms", "key": ["val", 200, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 4.35]]}
+{"case": "rooms", "key": ["val", 200, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 4.35]]}
+{"case": "rooms", "key": ["val", 200, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.05, 4.35], ["hop", "frontier", 1.35, 7.05]]}
+{"case": "rooms", "key": ["val", 200, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.05, 4.35], ["hop", "frontier", 1.35, 7.05]]}
+{"case": "rooms", "key": ["val", 201, "R"], "stop_cm": 5.0, "places": [["hop", "approach", 0.75, 5.85]]}
+{"case": "rooms", "key": ["val", 201, "R"], "stop_cm": 20.0, "places": [["hop", "approach", 0.75, 5.85]]}
+{"case": "rooms", "key": ["val", 211, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 3.75, 5.85]]}
+{"case": "rooms", "key": ["val", 211, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 3.75, 5.85]]}
+{"case": "rooms", "key": ["val", 219, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 17.55]]}
+{"case": "rooms", "key": ["val", 219, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 17.55]]}
+{"case": "rooms", "key": ["val", 219, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 17.55], ["hop", "frontier", 16.35, 14.55], ["hop", "frontier", 11.25, 12.45]]}
+{"case": "rooms", "key": ["val", 219, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 17.55], ["hop", "frontier", 16.35, 14.55], ["hop", "frontier", 11.25, 12.45]]}
+{"case": "rooms", "key": ["val", 225, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 4.05]]}
+{"case": "rooms", "key": ["val", 225, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 4.05]]}
+{"case": "rooms", "key": ["val", 227, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 9.45, 4.05]]}
+{"case": "rooms", "key": ["val", 227, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 9.45, 4.05]]}
+{"case": "rooms", "key": ["val", 231, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 6.15]]}
+{"case": "rooms", "key": ["val", 231, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 6.15]]}
+{"case": "rooms", "key": ["val", 231, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 6.15]]}
+{"case": "rooms", "key": ["val", 231, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 6.15]]}
+{"case": "rooms", "key": ["val", 232, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 6.75, 0.75]]}
+{"case": "rooms", "key": ["val", 232, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 6.75, 0.75]]}
+{"case": "rooms", "key": ["val", 237, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 2.25], ["hop", "approach", 11.25, 4.65]]}
+{"case": "rooms", "key": ["val", 237, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 2.25], ["hop", "approach", 11.25, 4.65]]}
+{"case": "rooms", "key": ["val", 237, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.55, 2.25]]}
+{"case": "rooms", "key": ["val", 237, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.55, 2.25]]}
+{"case": "rooms", "key": ["val", 243, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 1.95, 4.65]]}
+{"case": "rooms", "key": ["val", 243, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 1.95, 4.65]]}
+{"case": "rooms", "key": ["val", 244, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.15, 2.25], ["hop", "frontier", 8.55, 3.45]]}
+{"case": "rooms", "key": ["val", 244, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.15, 2.25], ["hop", "frontier", 8.55, 3.45]]}
+{"case": "rooms", "key": ["val", 244, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.15, 2.25]]}
+{"case": "rooms", "key": ["val", 244, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.15, 2.25]]}
+{"case": "rooms", "key": ["val", 247, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.45, 8.85], ["hop", "approach", 9.15, 5.85]]}
+{"case": "rooms", "key": ["val", 247, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.45, 8.85], ["hop", "approach", 9.15, 5.85]]}
+{"case": "rooms", "key": ["val", 247, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.45, 8.85]]}
+{"case": "rooms", "key": ["val", 247, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.45, 8.85]]}
+{"case": "rooms", "key": ["val", 254, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 10.95], ["hop", "frontier", 7.65, 12.75]]}
+{"case": "rooms", "key": ["val", 254, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 10.95], ["hop", "frontier", 7.65, 12.75]]}
+{"case": "rooms", "key": ["val", 254, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.95, 10.95], ["hop", "frontier", 7.65, 12.75]]}
+{"case": "rooms", "key": ["val", 254, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.95, 10.95], ["hop", "frontier", 7.65, 12.75]]}
+{"case": "rooms", "key": ["val", 258, "R"], "stop_cm": 5.0, "places": [["hop", "approach", 6.45, 4.65]]}
+{"case": "rooms", "key": ["val", 258, "R"], "stop_cm": 20.0, "places": [["hop", "approach", 6.45, 4.65]]}
+{"case": "rooms", "key": ["val", 266, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 3.15, 4.95]]}
+{"case": "rooms", "key": ["val", 266, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 3.15, 4.95]]}
+{"case": "rooms", "key": ["val", 270, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 12.45]]}
+{"case": "rooms", "key": ["val", 270, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 12.45]]}
+{"case": "rooms", "key": ["val", 270, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.95, 12.45]]}
+{"case": "rooms", "key": ["val", 270, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.95, 12.45]]}
+{"case": "rooms", "key": ["val", 274, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 14.25]]}
+{"case": "rooms", "key": ["val", 274, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 14.25]]}
+{"case": "rooms", "key": ["val", 274, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 5.25, 14.25]]}
+{"case": "rooms", "key": ["val", 274, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 5.25, 14.25]]}
+{"case": "rooms", "key": ["val", 278, "R"], "stop_cm": 5.0, "places": [["hop", "approach", 3.15, 9.15]]}
+{"case": "rooms", "key": ["val", 278, "R"], "stop_cm": 20.0, "places": [["hop", "approach", 3.15, 9.15]]}
+{"case": "rooms", "key": ["val", 282, "R"], "stop_cm": 5.0, "places": [["hop", "approach", 3.75, 10.65]]}
+{"case": "rooms", "key": ["val", 282, "R"], "stop_cm": 20.0, "places": [["hop", "approach", 3.75, 10.65]]}
+{"case": "rooms", "key": ["val", 286, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 2.25, 5.55]]}
+{"case": "rooms", "key": ["val", 286, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 2.25, 5.55]]}
+{"case": "rooms", "key": ["val", 292, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 6.15], ["hop", "frontier", 5.85, 8.55]]}
+{"case": "rooms", "key": ["val", 292, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 6.15], ["hop", "frontier", 5.85, 8.55]]}
+{"case": "rooms", "key": ["val", 296, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 10.65]]}
+{"case": "rooms", "key": ["val", 296, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 10.65]]}
+{"case": "rooms", "key": ["val", 296, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.65, 10.65]]}
+{"case": "rooms", "key": ["val", 296, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.65, 10.65]]}
+{"case": "rooms", "key": ["val", 306, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.05, 5.25], ["hop", "frontier", 6.15, 9.45]]}
+{"case": "rooms", "key": ["val", 306, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.05, 5.25], ["hop", "frontier", 6.15, 9.45]]}
+{"case": "rooms", "key": ["val", 306, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.05, 5.25]]}
+{"case": "rooms", "key": ["val", 306, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.05, 5.25]]}
+{"case": "rooms", "key": ["val", 319, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 1.65, 4.65]]}
+{"case": "rooms", "key": ["val", 319, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 1.65, 4.65]]}
+{"case": "rooms", "key": ["val", 319, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 1.65, 4.65]]}
+{"case": "rooms", "key": ["val", 319, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 1.65, 4.65]]}
+{"case": "rooms", "key": ["val", 323, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.75, 9.15], ["hop", "frontier", 6.15, 4.65]]}
+{"case": "rooms", "key": ["val", 323, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.75, 9.15], ["hop", "frontier", 6.15, 4.65]]}
+{"case": "rooms", "key": ["val", 323, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.75, 9.15], ["hop", "frontier", 6.15, 4.65]]}
+{"case": "rooms", "key": ["val", 323, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.75, 9.15], ["hop", "frontier", 6.15, 4.65]]}
+{"case": "rooms", "key": ["val", 324, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 8.85, 7.05]]}
+{"case": "rooms", "key": ["val", 324, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 8.85, 7.05]]}
+{"case": "rooms", "key": ["val", 325, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 2.55, 7.05]]}
+{"case": "rooms", "key": ["val", 325, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 2.55, 7.05]]}
+{"case": "rooms", "key": ["val", 326, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 2.85, 10.05]]}
+{"case": "rooms", "key": ["val", 326, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 2.85, 10.05]]}
+{"case": "rooms", "key": ["val", 329, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 1.65]]}
+{"case": "rooms", "key": ["val", 329, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 1.65]]}
+{"case": "rooms", "key": ["val", 329, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 4.35, 1.65]]}
+{"case": "rooms", "key": ["val", 329, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 4.35, 1.65]]}
+{"case": "rooms", "key": ["val", 330, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.35, 4.65]]}
+{"case": "rooms", "key": ["val", 330, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.35, 4.65]]}
+{"case": "rooms", "key": ["val", 330, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.35, 4.65]]}
+{"case": "rooms", "key": ["val", 330, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.35, 4.65]]}
+{"case": "rooms", "key": ["val", 334, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 8.55, 21.45]]}
+{"case": "rooms", "key": ["val", 334, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 8.55, 21.45]]}
+{"case": "rooms", "key": ["val", 335, "U"], "stop_cm": 5.0, "places": [["hop", "approach", 1.65, 0.75]]}
+{"case": "rooms", "key": ["val", 335, "U"], "stop_cm": 20.0, "places": [["hop", "approach", 1.65, 0.75]]}
+{"case": "rooms", "key": ["val", 339, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 6.15, 9.15]]}
+{"case": "rooms", "key": ["val", 339, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 6.15, 9.15]]}
+{"case": "rooms", "key": ["val", 340, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 8.85], ["hop", "approach", 15.45, 8.85]]}
+{"case": "rooms", "key": ["val", 340, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 8.85], ["hop", "approach", 15.45, 8.85]]}
+{"case": "rooms", "key": ["val", 340, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 8.85]]}
+{"case": "rooms", "key": ["val", 340, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 8.85]]}
+{"case": "rooms", "key": ["val", 342, "R"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 2.25]]}
+{"case": "rooms", "key": ["val", 342, "R"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 2.25]]}
+{"case": "rooms", "key": ["val", 342, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 7.05, 2.25]]}
+{"case": "rooms", "key": ["val", 342, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 7.05, 2.25]]}
+{"case": "rooms", "key": ["val", 351, "U"], "stop_cm": 5.0, "places": [["hop", "frontier", 10.65, 4.65], ["hop", "frontier", 11.25, 5.55], ["hop", "frontier", 14.55, 9.75], ["hop", "frontier", 9.75, 11.25]]}
+{"case": "rooms", "key": ["val", 351, "U"], "stop_cm": 20.0, "places": [["hop", "frontier", 10.65, 4.65], ["hop", "frontier", 11.25, 5.55], ["hop", "frontier", 14.55, 9.75], ["hop", "frontier", 9.75, 11.25]]}
+{"case": "survey", "key": 0, "stop_cm": 5.0, "places": [["hop", "frontier", 7.95, 9.45], ["hop", "frontier", 7.35, 10.05], ["hop", "small_room", 1.35, 10.35]]}
+{"case": "survey", "key": 0, "stop_cm": 20.0, "places": [["hop", "frontier", 7.95, 9.45], ["hop", "frontier", 7.35, 10.05], ["hop", "small_room", 1.35, 10.35]]}
+{"case": "survey", "key": 1, "stop_cm": 5.0, "places": [["hop", "frontier", 10.65, 8.85], ["hop", "frontier", 4.35, 1.05], ["hop", "small_room", 0.45, 3.15]]}
+{"case": "survey", "key": 1, "stop_cm": 20.0, "places": [["hop", "frontier", 10.65, 8.85], ["hop", "frontier", 4.35, 1.05], ["hop", "small_room", 0.45, 3.15]]}
+{"case": "survey", "key": 2, "stop_cm": 5.0, "places": [["hop", "small_room", 1.35, 10.35], ["hop", "frontier", 7.95, 11.85], ["hop", "frontier", 10.65, 7.65]]}
+{"case": "survey", "key": 2, "stop_cm": 20.0, "places": [["hop", "small_room", 1.35, 10.35], ["hop", "frontier", 7.95, 11.85], ["hop", "frontier", 10.65, 7.65]]}

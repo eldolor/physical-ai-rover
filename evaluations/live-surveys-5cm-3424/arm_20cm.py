@@ -14,6 +14,7 @@ the 5 cm arm runs what it always ran. (Not named `control.py`: that would hide
 the brain service's `control` package from every module here.) The exits are `survey.py`'s.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -52,10 +53,11 @@ def config_fault(path):
     if ours != shipped:
         return "the control's config differs from the shipped one in more than the stop"
     from robot.body import load_body
-    from tests.rover_geometry import leave_clearance_m     # 3.45's rule, moved by 3.428
-    got = leave_clearance_m(brain, load_body().footprint.length_m)
-    if abs(got - GOAL_CLEARANCE_M) > 1e-6:
-        return f"the goal clearance at that stop is {got} m, not {GOAL_CLEARANCE_M}"
+    from brain.explore import goal_cells
+    # The arm ran on 0.3265 m, 7 cells of SLAM's map. 3.428 took the stop out of the brain's rule.
+    got, want = goal_cells(load_body(), 0.05), math.ceil(GOAL_CLEARANCE_M / 0.05)
+    if got != want:
+        return f"the brain keeps a goal {got} cells of SLAM's map off a wall, not {want}"
     return None
 
 

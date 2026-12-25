@@ -49,6 +49,15 @@ def test_the_config_differs_from_the_shipped_one_in_the_two_stops_only(mods, tmp
     assert "5" in arm.config_fault(path)
 
 
+def test_the_config_check_asks_the_brains_own_goal_rule(mods, tmp_path, monkeypatch):
+    from brain import explore
+    _, _, arm = mods
+    path = tmp_path / "c.yaml"
+    path.write_text(arm.config_text(arm.SHIPPED.read_text()))
+    monkeypatch.setattr(explore, "goal_cells", lambda body, res: 5)
+    assert "5 cells" in arm.config_fault(path)
+
+
 def test_a_config_with_other_stops_is_refused(mods):
     survey, _, arm = mods
     with pytest.raises(survey.Refused):

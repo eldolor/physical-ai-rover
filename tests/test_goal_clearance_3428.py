@@ -275,6 +275,25 @@ def test_only_house_119_is_worse_than_its_own_20cm_row():
         {("hop", "approach", "occupied"): 1}, {"approach": 1}, {"approach": 1})}
 
 
+def test_only_the_waived_contact_has_no_twin_at_20cm():
+    """By place, which `pairs` does not compare (review): a contact that moved would count the same."""
+    rows = [json.loads(x) for x in (EVAL / "places.jsonl").read_text().splitlines()]
+    at = {s: Counter((r["case"], json.dumps(r["key"]), *p) for r in rows if r["stop_cm"] == s
+                     for p in r["places"]) for s in (5.0, 20.0)}
+    assert (at[5.0].total(), at[20.0].total()) == (264, 263)        # the surveys' 9 in each
+    assert at[5.0] - at[20.0] == {("procthor", "119", "hop", "approach", 3.45, 5.55): 1}
+    assert not at[20.0] - at[5.0]
+    assert {k[2] for k in at[5.0] + at[20.0]} == {"hop"}            # none from a turn or a drive
+
+
+def test_a_contact_of_a_turn_is_named_not_a_crash():
+    """`contacts.py` gives only a goal stood at its "touched" (review)."""
+    row = {"case": "net", "key": 1, "contacts": [], "leave": []}
+    turn = {"kind": "turn", "goal": "frontier", "deep_cm": 0.4}
+    assert _script().pairs([{**row, "stop_cm": 5.0, "contacts": [turn]}, {**row, "stop_cm": 20.0}]) == {
+        ("net", "1"): ({("turn", "frontier", None): 1}, {}, {})}
+
+
 @pytest.mark.parametrize("stop_cm", [5.0, 20.0])
 def test_house_119_still_gives_its_recorded_row(tmp_path, stop_cm):
     """The code against the record, live. In a process of its own: the script patches what it watches."""
@@ -284,5 +303,5 @@ def test_house_119_still_gives_its_recorded_row(tmp_path, stop_cm):
     [row] = [json.loads(x) for x in out.read_text().splitlines()]
     [rec] = [r for r in _goals(stop_cm, False) if (r["case"], r["key"]) == ("procthor", 119)]
     # The committed rows keep these four fields of a contact.
-    row["contacts"] = [{k: c[k] for k in ("kind", "goal", "touched", "deep_cm")} for c in row["contacts"]]
+    row["contacts"] = [{k: c.get(k) for k in ("kind", "goal", "touched", "deep_cm")} for c in row["contacts"]]
     assert {**row, "wall_s": 0} == {**rec, "wall_s": 0}
