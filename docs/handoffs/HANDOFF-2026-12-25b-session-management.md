@@ -10,7 +10,7 @@ to M42.
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41), 3.396.F. No new step at 97%. Four
+  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
@@ -27,7 +27,12 @@ to M42.
   to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
   shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
 * **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is done (`419e3b135`).
-  Desktop does 3.396.F (the nightly's probe) while it waits for 3.428's commit.
+  Desktop is free and waits for 3.428's commit. 3.396.F needed no build: it is on `dev`, two
+  nights are read (`31064abec`), no verdict before a night with a wall-clock failure.
+* **After the reset, to decide:** a small step for the tests that leave threads behind
+  (`test_brain_server.py` 23, `test_room_prior_start.py` 19, `test_mission_record_3373.py`
+  15, the same both nights; Desktop's suggestion). Not before the probe has its verdict, or
+  with a note there, because it changes what the probe measures.
 * **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
   you send the commit, say whether `service/slam` changed (then the image is built first). Start
   by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
