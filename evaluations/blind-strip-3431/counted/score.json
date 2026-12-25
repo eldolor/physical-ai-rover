@@ -510,15 +510,51 @@
   "detail": "ON {'exhausted': 55}; OFF {'exhausted': 55}"
  },
  {
-  "bar": "5",
-  "row": "survey W",
-  "verdict": "FAILED",
-  "detail": "missing"
+  "bar": "12",
+  "row": "survey W: binds with nothing there",
+  "verdict": "reported",
+  "detail": "952 (true 159, decided 1111, binds 11000)"
+ },
+ {
+  "bar": "12",
+  "row": "survey W: coverage median",
+  "verdict": "reported",
+  "detail": "ON 0.2763 OFF 0.2644"
+ },
+ {
+  "bar": "13",
+  "row": "survey W: record",
+  "verdict": "reported",
+  "detail": "controllers [2] sharing [2]; left out ON 0 OFF 0"
+ },
+ {
+  "bar": "M40a",
+  "row": "survey W: outcomes",
+  "verdict": "reported",
+  "detail": "ON {'exhausted': 55}; OFF {'exhausted': 55}"
  },
  {
   "bar": "5",
   "row": "survey C+Q+P: true binds",
   "verdict": "met",
   "detail": "26479"
+ },
+ {
+  "bar": "8",
+  "row": "find C: found",
+  "verdict": "met",
+  "detail": "ON 24 OFF 21 of 55"
+ },
+ {
+  "bar": "M40a",
+  "row": "find C: outcomes",
+  "verdict": "reported",
+  "detail": "ON {'exhausted': 24, 'found': 24, 'out_of_budget': 7}; OFF {'exhausted': 27, 'found': 21, 'out_of_budget': 7}"
+ },
+ {
+  "bar": "13",
+  "row": "find C: record",
+  "verdict": "reported",
+  "detail": "binds 28764 decided 19301 true 19301 false 0"
  }
 ]
