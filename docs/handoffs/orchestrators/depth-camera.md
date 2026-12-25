@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
 handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: 3.252.G (worker session_01JbXvZrFUXWWgX3SARrBcWL, claude-opus-5-5, estimate 3 h, started 2026-12-25 ~03:10 UTC). Next: 3.252.J (M10)
+running: 3.252.J (worker session_01JbXvZq4dPPgnfq7Dby6ewj, claude-opus-5-5, estimate 5 h, started 2026-12-25 07:51 UTC). 3.252.G is on dev at 2ffdd040e. Next: none in the cloud queue after J
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 03:15 (session_01JbXvZtR62ishExTmik5x8E, started 3.252.G)
+updated: 2026-12-25 07:55 (session_01JbXvZtR62ishExTmik5x8E, G landed, J started)
 ---
 
 # depth-camera
@@ -56,7 +56,7 @@ Cloud sessions, now (no Rover until late January 2027):
    Thermos pass, judged on ground truth; H2 needs a session with the ROS
    image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
    parked (H2 FAILED; the rule changes and B's numbers first).
-4. 3.252.G, after D (no ask needed, M10 2026-12-24): original droid chirps while the wheels move, off by
+4. 3.252.G: done, on dev at `2ffdd040e` (2026-12-25; G1-G3 met in the simulator with a fake player). Original chirps while the wheels move, off by
    default.
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
