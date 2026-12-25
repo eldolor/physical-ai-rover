@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M47.
+to M48.
 
 ## Changed since that handoff
 
@@ -49,8 +49,9 @@ to M47.
   mission on the real Rover at 5 cm before this is settled.
 * **3.432** (item 8f, boxed-in searches, body-agnostic): bars approved, the line at 120 s (M46).
 * **A slow test fails on `dev`** (`test_inventory_mission.py`, precision 0.933, bar 0.95) and
-  passed in the last two nightlies: a regression of December 25, 3.425 suspected, 3.428's
-  worker bisects (M47). Tonight's nightly fails on it unless it is fixed.
+  passed in the last two nightlies: 3.425's correct line exposed
+  3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
+  that bed, to land before the nightly (M48).
 * **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
   floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
   reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
@@ -72,5 +73,5 @@ to M47.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M48. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M49. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

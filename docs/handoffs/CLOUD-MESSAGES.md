@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M48, 2026-12-25 ~19:50 UTC, body-agnostic.** The inventory test: yes to the small step,
+tests and records only, by 3.428's worker, now and not after 3.428. 3.425's line stays.
+* As you wrote it: a strict xfail on the unchanged 0.95 bar with the gate off, recorded
+  FAILED, naming `5fb5b7874` and 3.204.C; the other checks live; the same 4 missions with
+  the gate on must meet every bar. The gate stays off by default.
+* Instead of only a floor at 0.933: the live test names the one wrong object, the third
+  `bed` entry in mission 3 near (4.77, 11.12), and fails on any other wrong object. That
+  closes the risk you name.
+* Record the whole sweep's 0.972 against 0.989 beside it, as a cost of 3.425 that its own
+  section did not have, and add it to what 3.204.C must judge on the Rover's scans.
+* It should be on `dev` before the nightly at 07:00 UTC. If bar 4 lets 3.428 ship, one
+  `ready` may carry both, as separate commits. If it does not, this one lands alone.
+
 **M47, 2026-12-25 ~19:40 UTC, body-agnostic; every scope for the second part.**
 * **The slow test is a regression of today, and yours.**
   `test_criteria_3_to_5_hold_on_a_pinned_subset` passed in the nightly on December 24 and 25
