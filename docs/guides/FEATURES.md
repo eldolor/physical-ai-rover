@@ -1142,7 +1142,8 @@ labelled offers its label as a one-tap suggestion. "Join..." then another
 room makes one room of two; "Split..." then a line dragged across it on the
 map makes two. After the robot re-maps, a named room whose floor is gone is
 listed "wasn't found" with "Place it". The names are kept by the brain on
-the robot's own disk with the saved map (never uploaded), and from then on
+the robot's own disk with the saved map (copied only to your private
+backup, 3.380), and from then on
 every room the robot reads is called by the person's name: a survey asks
 the cloud nothing about a named room. With no saved map yet the panel says
 "Survey first". Screenshots: `docs/evaluations/twin-3.160-*.png`.
@@ -1152,7 +1153,7 @@ the cloud nothing about a named room. With no saved map yet the panel says
 the map (a cable nest, a pet's bowl, a rug the robot gets stuck on); **Wall**,
 then drag a line the robot must not cross; **Done**. Tap a zone on the map and
 **Delete zone** removes it. Zones are kept with the saved map on the robot's
-own disk (never uploaded), shown on the Drive map in their own colour, and do
+own disk (copied only to your private backup), shown on the Drive map in their own colour, and do
 not expire. Autonomy never plans into one: explore picks no goal in it, nav2
 never routes through it, and a goal tapped inside one is refused, as is one within
 0.125 m of its edge ("That's in or too close to a no-go zone"). A zone is not a safety stop: the D-pad still drives the robot
@@ -1305,9 +1306,12 @@ report's `box` is `null` today, because perception's report does not expose it.
 "What it saw" lists each thing it placed on the map, with a small picture
 and the room (a person's room names where given); a tap opens the picture.
 "Delete these pictures" (two taps) removes that mission's pictures from the
-robot. The pictures stay on the robot (a mission at most 1 MB, the last 50
-missions); they come to the phone only through the autopilot's secret-guarded
-link and are never uploaded. Screenshots: `docs/evaluations/twin-3.162-*.png`.
+robot. The robot keeps the pictures (a mission at most 1 MB, the last 50
+missions). They come to the phone only through the autopilot's secret-guarded
+link, and the robot's backup copies them to your own private bucket (3.380),
+nowhere else. Deleting them here does not delete that
+copy at once: it goes with the last kept snapshot that names it, up to 12
+months later. Screenshots: `docs/evaluations/twin-3.162-*.png`.
 
 R2's `/wheels`, `/scan` and `/world/truth` are served but not drawn; they
 exist for the ROS nodes (R4) and for `/world/error` (R5).

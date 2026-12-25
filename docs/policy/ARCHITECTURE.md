@@ -186,7 +186,8 @@ What leaves the house today, traced to the code:
 | The object inventory (3.46): labels and positions of what that mission saw itself, no pixels (since 3.50.D5 a mission also carries landmarks from earlier missions on the same saved map, with the map's and the mission's ids; those stay in the robot's local file, the user's call 2026-10-31) | the recordings bucket, under its inventory prefix, only when the deployment names a bucket for it | at mission end |
 | A metrics row: outcome, counts, timings, config; no pixels | the metrics route, only when the deployment names one | at mission end |
 | The target's words, no image (3.190) | the cloud vision service's room-prior question | once, at a find's start, only when that question is switched on and can act (see "A room prior for a target the shipped prior lacks") |
-| The frame a mission's arrival was judged on, and thumbnails of what it saw (3.162) | the person's own phone, through the brain's authenticated route; kept on the robot's disk, never in a bucket | when the person opens the report ([mission](../mission/ARCHITECTURE.md), "What a mission saw") |
+| The frame a mission's arrival was judged on, and thumbnails of what it saw (3.162) | the person's own phone, through the brain's authenticated route; kept on the robot's disk | when the person opens the report ([mission](../mission/ARCHITECTURE.md), "What a mission saw") |
+| The robot's own files (3.380): recordings with their frames, saved maps, logs | the user's own private recordings bucket, as the robot's backup | all the time, on a robot whose backup runs (the user, 2026-12-13) |
 
 Nothing else sends pixels. `brain/vision.py`'s direct Anthropic call is
 reached only from a manual test.
