@@ -2,37 +2,37 @@
  "total": {
   "table": {
    "dev nook 8": {
-    "valid": 3,
-    "docked": 2,
-    "invalid": 5
+    "valid": 5,
+    "docked": 3,
+    "invalid": 4
    },
    "dev nook 0": {
     "valid": 4,
     "docked": 3,
-    "invalid": 1
+    "invalid": 4
    },
    "branch nook 8": {
-    "valid": 4,
-    "docked": 4,
-    "invalid": 3
+    "valid": 5,
+    "docked": 5,
+    "invalid": 4
    },
    "branch nook 0": {
-    "valid": 4,
-    "docked": 4,
+    "valid": 5,
+    "docked": 5,
     "invalid": 1
    }
   },
   "docked": {
-   "dev": 5,
-   "branch": 8
+   "dev": 6,
+   "branch": 10
   },
   "valid": {
-   "dev": 7,
-   "branch": 8
+   "dev": 9,
+   "branch": 10
   },
   "complete": false,
-  "branch_behind_by": -3,
-  "scored": "2026-12-24 16:38:57"
+  "branch_behind_by": -4,
+  "scored": "2026-12-24 19:52:49"
  },
  "trips": [
   {
@@ -869,8 +869,269 @@
    "arm": "dev",
    "nook": 8,
    "attempt": 1,
+   "valid": true,
+   "invalid_why": null,
+   "git": "12687a665",
+   "return": "failed",
+   "reason": "no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 3.2 s (scan_footprint))",
+   "escapes": 0,
+   "trip_s": 30.4,
+   "end_err_m": 4.187,
+   "from_centre_m": 0.07,
+   "x_off_mm": 1.2,
+   "heading_deg": 179.6028,
+   "let_go": {
+    "forward_cm": 6.0,
+    "forward_source": "depth_grid",
+    "bar_cm": 5.0,
+    "turn_room_cm": -2.083866571764492,
+    "margin_cm": 10.0,
+    "wedged": false
+   },
+   "first_reverse": {
+    "lined_up": null,
+    "backed_cm": 12.3,
+    "s": 2.96,
+    "stopped_at": [
+     4.6,
+     7.4,
+     "retrace"
+    ],
+    "refused": null,
+    "straight_room_cm": 16.9
+   },
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-165333",
+   "stack_s": 410
+  },
+  {
+   "trip": "t4-branch-n0-a1",
+   "arm": "branch",
+   "nook": 0,
+   "attempt": 1,
+   "valid": true,
+   "invalid_why": null,
+   "git": "626d09c8d",
+   "return": "docked",
+   "reason": "0.021 m, 0.0 deg from the dock",
+   "escapes": 1,
+   "trip_s": 73.7,
+   "end_err_m": 0.022,
+   "from_centre_m": 0.057,
+   "x_off_mm": -1.7,
+   "heading_deg": 179.8523,
+   "let_go": {
+    "forward_cm": 4.5,
+    "forward_source": "depth_grid",
+    "bar_cm": 5.0,
+    "turn_room_cm": -2.1530299397291675,
+    "margin_cm": 10.0,
+    "wedged": true
+   },
+   "first_reverse": {
+    "lined_up": null,
+    "backed_cm": 10.5,
+    "s": 7.16,
+    "stopped_at": null,
+    "refused": null
+   },
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-183301",
+   "stack_s": 475
+  },
+  {
+   "trip": "t4-branch-n8-a1",
+   "arm": "branch",
+   "nook": 8,
+   "attempt": 1,
    "valid": false,
-   "invalid_why": "no record"
+   "invalid_why": "the drive-in did not reach the mouth",
+   "git": "626d09c8d",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "end_err_m": 4.201,
+   "from_centre_m": 0.468,
+   "x_off_mm": -4.7,
+   "heading_deg": 180.3471,
+   "let_go": {
+    "forward_cm": 19.4,
+    "forward_source": "floor_band",
+    "bar_cm": 5.0,
+    "turn_room_cm": 19.32421816220629,
+    "margin_cm": 10.0,
+    "wedged": false
+   },
+   "first_reverse": null,
+   "timeouts": 0,
+   "out_of_time": 1,
+   "run_dir": "run-20261224-174847",
+   "stack_s": 388
+  },
+  {
+   "trip": "t4-branch-n8-a2",
+   "arm": "branch",
+   "nook": 8,
+   "attempt": 2,
+   "valid": true,
+   "invalid_why": null,
+   "git": "626d09c8d",
+   "return": "docked",
+   "reason": "0.021 m, 0.2 deg from the dock",
+   "escapes": 1,
+   "trip_s": 71.4,
+   "end_err_m": 0.019,
+   "from_centre_m": 0.072,
+   "x_off_mm": 3.1,
+   "heading_deg": 179.6924,
+   "let_go": {
+    "forward_cm": 6.0,
+    "forward_source": "depth_grid",
+    "bar_cm": 5.0,
+    "turn_room_cm": -2.3613446739005965,
+    "margin_cm": 10.0,
+    "wedged": true
+   },
+   "first_reverse": {
+    "lined_up": null,
+    "backed_cm": 10.5,
+    "s": 7.19,
+    "stopped_at": null,
+    "refused": null
+   },
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-181015",
+   "stack_s": 460
+  },
+  {
+   "trip": "t4-dev-n0-a1",
+   "arm": "dev",
+   "nook": 0,
+   "attempt": 1,
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "git": "12687a665",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "end_err_m": 4.501,
+   "from_centre_m": 0.466,
+   "x_off_mm": -4.1,
+   "heading_deg": 180.3166,
+   "let_go": {
+    "forward_cm": 19.0,
+    "forward_source": "floor_band",
+    "bar_cm": 5.0,
+    "turn_room_cm": 17.952433850312577,
+    "margin_cm": 10.0,
+    "wedged": false
+   },
+   "first_reverse": null,
+   "timeouts": 0,
+   "out_of_time": 1,
+   "run_dir": "run-20261224-190633",
+   "stack_s": 395
+  },
+  {
+   "trip": "t4-dev-n0-a2",
+   "arm": "dev",
+   "nook": 0,
+   "attempt": 2,
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "git": "12687a665",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "end_err_m": 4.502,
+   "from_centre_m": 0.464,
+   "x_off_mm": 4.1,
+   "heading_deg": 179.8245,
+   "let_go": {
+    "forward_cm": 19.0,
+    "forward_source": "floor_band",
+    "bar_cm": 5.0,
+    "turn_room_cm": 17.922510849764887,
+    "margin_cm": 10.0,
+    "wedged": false
+   },
+   "first_reverse": null,
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-192358",
+   "stack_s": 391
+  },
+  {
+   "trip": "t4-dev-n0-a3",
+   "arm": "dev",
+   "nook": 0,
+   "attempt": 3,
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "git": "12687a665",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "end_err_m": 0.0,
+   "from_centre_m": 0.773,
+   "x_off_mm": 772.4,
+   "heading_deg": 312.3952,
+   "let_go": {
+    "forward_cm": 1.2,
+    "forward_source": "scan_footprint",
+    "bar_cm": 5.0,
+    "turn_room_cm": 2.18609130090039,
+    "margin_cm": 10.0,
+    "wedged": true
+   },
+   "first_reverse": null,
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-194438",
+   "stack_s": 473
+  },
+  {
+   "trip": "t4-dev-n8-a1",
+   "arm": "dev",
+   "nook": 8,
+   "attempt": 1,
+   "valid": true,
+   "invalid_why": null,
+   "git": "12687a665",
+   "return": "docked",
+   "reason": "0.024 m, 0.3 deg from the dock",
+   "escapes": 0,
+   "trip_s": 74.0,
+   "end_err_m": 0.024,
+   "from_centre_m": 0.072,
+   "x_off_mm": -4.0,
+   "heading_deg": 180.0717,
+   "let_go": {
+    "forward_cm": 6.0,
+    "forward_source": "depth_grid",
+    "bar_cm": 5.0,
+    "turn_room_cm": -2.5007130643164945,
+    "margin_cm": 10.0,
+    "wedged": false
+   },
+   "first_reverse": {
+    "lined_up": "RIGHT 11",
+    "backed_cm": 28.0,
+    "s": 3.81,
+    "stopped_at": null,
+    "refused": null
+   },
+   "timeouts": 0,
+   "out_of_time": 0,
+   "run_dir": "run-20261224-171449",
+   "stack_s": 460
   }
  ]
 }

@@ -81,3 +81,21 @@ def test_the_bar_is_what_the_server_asks_of_a_usual_forward():
     safety = SafetyController(MockRobot(build_world("scaled_house"), render=False), DEFAULT_MIN_DISTANCE_CM)
     need = safety.required_clearance_cm(verb_speed_m_s(50, safety.geometry.step_m))
     assert math.isclose(docking.WEDGED_AHEAD_CM, need, abs_tol=1.0), need
+
+
+def test_every_live_let_go_reads_wedged(monkeypatch):
+    # The 19 recorded let-go readings of the paired live run (criterion 7).
+    # `dev` read 8 of its 9 as free, and 3 of those trips never got out.
+    import json
+    from pathlib import Path
+    score = Path(__file__).parents[1] / "evaluations/wedged-bar-3418/score-live.json"
+    trips = [t for t in json.loads(score.read_text())["trips"] if t["valid"]]
+    assert len(trips) == 19
+    for t in trips:
+        seen = t["let_go"]
+        monkeypatch.setattr(docking, "turn_room_cm", lambda safety: seen["turn_room_cm"])
+        reading = (seen["forward_cm"], seen["forward_source"])
+        assert docking.wedged(_Safety(reading, seen["bar_cm"])), t["trip"]
+    fix = [t for t in trips if t["arm"] == "branch"]
+    assert [(t["return"], t["escapes"]) for t in fix] == [("docked", 1)] * 10
+    assert sum(t["return"] == "docked" for t in trips if t["arm"] == "dev") == 6
