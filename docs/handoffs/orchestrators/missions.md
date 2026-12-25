@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-24-missions-orchestrator.md
 slots: 2 (session management, 2026-12-24; before that 1, the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
 running: 3.373.C (the collector) and 3.373.E (the judges), background agents of this session, started 2026-12-24
 paused: no
-updated: 2026-12-24 22:35
+updated: 2026-12-25 00:30
 ---
 
 # missions
@@ -27,6 +27,11 @@ updated: 2026-12-24 22:35
 * 3.373.C takes the board only for C3's check, after twin-ux's install of `dev` (the user's
   decision of 2026-12-24, relayed by session management). Nobody changes the installed
   brain during that check.
+* 3.373.C on `work/3.373-c` (`800d3db7d`): the desktop half of C3 is met on its second run
+  (the first failed on two harness faults, recorded). The Jetson half is next: 10 to 15 min.
+* 3.373.E on `work/3.373-e` (`641e45899`): C6 met on 5 simulator records, at most $0.88 of
+  Bedrock by the reported tokens. Both judges called all 24 explore steps sensible, the
+  failed search included, so they do not rate explore missions. `ready` still to pass.
 
 ## Notes, 2026-12-23
 
