@@ -20,6 +20,9 @@ port 0 or an outgoing connection. A server that sets SO_REUSEADDR still
 binds it: uvicorn and `http.server` both do. Nothing listens there, so a
 connection to it is refused, which the "dead URL" tests rely on.
 
+The reservation lasts as long as TIME_WAIT, 60 s, so pick the port just
+before its server starts, not ahead of a wait that can take as long.
+
 Standard library only: the brain server imports `control.drills`, and
 `tests/manual_*.py` scripts run by hand use this too.
 """
