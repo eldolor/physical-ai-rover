@@ -27,6 +27,7 @@ import measure                                            # noqa: E402  (sets th
 
 NEAR_CM = 1.0                # footprint_sweep.G_BAR_CM
 KINDS = ("start", "hop", "turn", "drive")
+GOAL = {"kind": None}        # the last goal explore sent, for a contact's row
 
 
 class Watch:
@@ -40,6 +41,7 @@ class Watch:
         self.contacts, self.board_contacts = [], []
         self.near_n = dict.fromkeys(KINDS, 0)
         self.in_contact = {"turn": 0, "drive": 0}         # steps that began and ended touching
+        self.began_in_contact = {"turn": 0, "drive": 0}   # that began touching, however they ended
 
     def pose(self):
         return (self.world.x, self.world.y, self.world.theta)
@@ -65,10 +67,12 @@ class Watch:
         w = self.world
         at = {"kind": kind, "gap_cm": round(gap, 3), "deep_cm": round(deep, 3),
               "x_m": round(w.x * 0.3, 3), "y_m": round(w.y * 0.3, 3),
-              "heading_deg": round(w.heading_deg, 1), "t": round(w.sim_time, 2)}
+              "heading_deg": round(w.heading_deg, 1), "t": round(w.sim_time, 2), "goal": GOAL["kind"]}
         if math.isfinite(gap) and (self.least[kind] is None or gap < self.least[kind]["gap_cm"]):
             self.least[kind] = at
         touching, near = gap <= 0.0, 0.0 < gap < NEAR_CM
+        if self.touching and kind in self.began_in_contact:
+            self.began_in_contact[kind] += 1
         if touching and not self.touching:
             self.contacts.append(at)
         elif touching and kind in self.in_contact:
@@ -115,6 +119,14 @@ def install(watches, boards):
         return pass_time(self, dt)
     MockRobot.__init__, MockRobot.step, MockRobot.pass_time = built, stepped, passed
     felt_sweep.lay_boards = laid
+    from brain.explore import ExploreAgent
+    event = ExploreAgent._event
+
+    def noted(self, what, *a, **k):
+        if what == "goal_sent":
+            GOAL["kind"] = k["kind"]
+        return event(self, what, *a, **k)
+    ExploreAgent._event = noted
     # The start pose, before anything has moved: the harnesses set it on the world
     # around building the robot, and all of them before the mission starts.
     from control.mission_runner import MissionRunner
@@ -140,6 +152,7 @@ def unit(args):
     for w in watches:
         w.judge("hop")                                    # a hop nothing stepped after
         out.append({"poses": w.poses, "contacts": w.contacts, "in_contact_steps": w.in_contact,
+                    "began_in_contact_steps": w.began_in_contact,
                     "under_1cm": w.near_n, "least": w.least, "board_contacts": len(w.board_contacts)})
     assert len(out) == 1, f"{case} {key}: {len(out)} robots"
     return {"case": case, "key": key, "stop_cm": stop, "wall_s": round(time.time() - t, 1),
@@ -168,6 +181,9 @@ def verdict(path):
         for k, c in least.items():
             print(f"    least {k}: {c['gap_cm']} cm (overlap {c['deep_cm']}) at ({c['x_m']}, {c['y_m']}) m,"
                   f" {c['heading_deg']} deg, t {c['t']}, key {c['key']}")
+        deep = max((c for cs in by.values() for c in cs), key=lambda c: c["deep_cm"], default=None)
+        if deep:                      # `least` holds the first 0.0 cm pose, not the deepest
+            print(f"    deepest contact: {deep}")
         for k in ("turn", "drive"):
             for c in by[k][:5]:
                 print(f"    NEW {k} contact: {c}")
