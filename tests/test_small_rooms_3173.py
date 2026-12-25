@@ -421,6 +421,9 @@ def test_at_the_configured_stop_distance_a_survey_enters_pantry_and_laundry(star
     assert {"pantry", "laundry"} <= set(build_world("home_first_floor").rooms)
     got = _survey_at(start, DEFAULT_MIN_DISTANCE_CM)
     assert not {"pantry", "laundry"} & set(got["not_entered_seen"]), got
+    # A regression floor from the measurement (12, 13, 13), not the bar: the
+    # bar, no fewer than at 20 cm, FAILED and is the skipped test below.
+    assert got["entered"] >= 12, got
     assert got["outcome"] == "exhausted" and "small_room" not in got["goals"], got
 
 
