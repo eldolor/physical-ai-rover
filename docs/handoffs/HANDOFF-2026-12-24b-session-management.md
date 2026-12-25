@@ -61,7 +61,10 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M32.
+* The next cloud message is M33.
+* The user, 2026-12-25 ~10:30 AM Central, at 90%: "go ahead and manage whatever you can
+  and use the rest of the 10%." Lifted (M32): 3.424's reading, then 3.248.D; 3.427;
+  3.429. No new step at 97%. The rest of the quota pause below stands.
 * 3.424, all eight surveys ended 2026-12-25 7:44 AM Central (Desktop's report; raw rows
   only, simulator, live ROS stack; the reading waits for the reset). 5 cm: rooms 10, 11,
   9, 6, 10 of 13, laundry and pantry in 3 of 5, median least gap 1.11 cm. 20 cm control:
