@@ -5,7 +5,7 @@
 ## Standing orders
 
 * M12, 2026-12-24: approvals go to session management, the session whose id heads `docs/handoffs/CLOUD-MESSAGES.md` on dev. Ask with a "Question for session management" line in the scope file. Copy this rule into every handoff and successor prompt.
-* M42, 2026-12-25: two workers. No new step at 97% of the week. 3.413.A waits for 3.428.
+* M42, 2026-12-25: two workers. No new step at 97% of the week; then 3.432 pushes and stops (M47 has the order). 3.413.A waits for 3.428.
 * M32, M44: a failed `ready` goes to session management before a second run. One that sits still in 3.252.J's spoken-events test may be stopped and run once more; record it as that hang.
 * M45: 3.428's condition 6 is waived for house 119's one miss, on five conditions (M45; scope file). No `ready` for 3.428 before session management's word on bar 4. Item 8h, the approach goal's clearance, goes ahead of 3.413.A.
 * M23: 3.427's failures stay FAILED. Items 9-11, Tier 2 and Y21 are parked.
@@ -17,7 +17,7 @@
 
 ## Questions open
 
-* Who takes `test_inventory_mission`'s slow failure on dev (scope file, 19:35 UTC). I recommend 3.413.A.
+None. 3.428's worker bisects `test_inventory_mission`'s slow failure on dev (M47): send session management the commit and the wrong object.
 
 ## Quota
 

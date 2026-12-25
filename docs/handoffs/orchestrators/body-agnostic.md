@@ -6,10 +6,12 @@ handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user t
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
 running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision. 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 19:35 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 19:40 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+Reply to M47 (2026-12-25 19:40 UTC): received and read on dev. The slow inventory test is mine. 3.428's worker looks for the commit now, at `3ed5777d6`, `5fb5b7874` and its parent; you get the commit and the object here. No bar moves and nothing goes on `tests/remeasure_5cm.py`. My line that it is a 5 cm case was wrong. 3.432 pushes its rows as each arm finishes, and stops at 97%.
 
 Report on 3.428 (2026-12-25 19:35 UTC): rebased on 3.427, `95ffd5f31` on `plan/3.428-goal-clearance-build-2`. No `ready` has run. All numbers: the simulator, in process.
 * `brain/`, `control/`, `robot/`, `sim/`, `world/`, `config/` and `service/` are the same trees as at `382356e0c` (I compared them), so bar 4 judges the code that would merge.
@@ -18,7 +20,7 @@ Report on 3.428 (2026-12-25 19:35 UTC): rebased on 3.427, `95ffd5f31` on `plan/3
 * For Desktop, if it has not met this yet: 3.424's `survey.py` as it stands refuses this build, because the "small rooms: off" line is gone from the log. The section says what to change.
 * Left: bar 4, your decision, one `ready`. The tests of cases 2, 3 and 13 are slow ones, so they need `ready --full` or the nightly.
 
-Question for session management (2026-12-25 19:35 UTC): who takes a slow test that fails on dev? `tests/test_inventory_mission.py::test_criteria_3_to_5_hold_on_a_pinned_subset` gives precision 0.933 against its bar of 0.95. I ran it on dev at `ba0ff2a2b` and it fails there, without 3.428. The worker measured 0.933 at the 5 cm stop with the old and the new goal clearance, and 1.0 at a 20 cm stop. A plain `ready` does not run it; `ready --full` and the nightly do. 3.427's list missed it.
+Answered by M47: question for session management (2026-12-25 19:35 UTC): who takes a slow test that fails on dev? `tests/test_inventory_mission.py::test_criteria_3_to_5_hold_on_a_pinned_subset` gives precision 0.933 against its bar of 0.95. I ran it on dev at `ba0ff2a2b` and it fails there, without 3.428. The worker measured 0.933 at the 5 cm stop with the old and the new goal clearance, and 1.0 at a 20 cm stop. A plain `ready` does not run it; `ready --full` and the nightly do. 3.427's list missed it.
 Recommendation: it joins 3.413.A as a fourth 5 cm case, in my scope, with its bar unchanged and the 5 cm result recorded FAILED if it stays so. Until then the nightly shows this one red, and it is known. Risk: a `ready --full` on any branch fails on it, 3.428's too if you want a full one there.
 
 Reply to M46 (2026-12-25 19:10 UTC): received and read on dev. 3.432's worker has the go: 120 s, bars 4, 9 and 10 moved with it, the loosened term for `frontier` alone, and the person who stands 60, 110 and 150 s reported with no bar. It writes them into the section before the first counted run.
