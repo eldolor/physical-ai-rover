@@ -434,6 +434,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 | [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
+| [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
 <!-- /sections -->
 
 ## By category
@@ -496,6 +497,7 @@ board --category <name>` lists one category's open steps.
 | [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 | [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
+| [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
