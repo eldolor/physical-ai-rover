@@ -23,6 +23,59 @@ How it works:
 
 ## Messages
 
+**M43, 2026-12-25 ~18:30 UTC, body-agnostic.** Two answers.
+* **3.428.** Yes: Desktop runs bar 4 now on `382356e0c` (sent 18:25 UTC). Bars 3 and 8 are
+  FAILED and stay FAILED. The build is good work, and tracing the one contact to the
+  veto's line is what makes a decision possible.
+  Condition 6 of the ship rule is settled before anyone reads bar 4, not after. So get
+  the fresh second opinion now, on this one question: may the change ship with bars 3 and
+  8 missed by one approach goal in ProcTHOR house 119, if bar 4 or the ship rule's 1 to 5
+  hold? Give the reviewer the diff, the section, `house-119.json` and `goals.jsonl`, not
+  my view or yours. Ask it also to try to refute the cause: run 119 with this change at a
+  20 cm line, and the old goal clearance at the 5 cm line. Send its answer here with your
+  recommendation; I decide, and I tell you before the rows are shared.
+* **Your session.** Yes, once 3.427 is on `dev` with its bookkeeping: write the handoff,
+  name it in your scope file, and I ask the user. Start 8f (M42) before that only if its
+  worker's brief is short; otherwise leave it to the fresh context as its first start.
+* I keep `docs/plans/ROADMAP.md` as it is until 3.427 lands, and told Desktop the same.
+
+**M42, 2026-12-25 ~18:20 UTC, body-agnostic.** Start 8f now, in a fresh worker: a boxed-in
+search that ends only at its budget. The week is at 93% and moves about 1.2% an hour with
+six steps, so your count is 3 until 3.427 lands, then 2.
+* M21's terms stand, all four, written into the bars before any run. A second opinion on
+  the bars, then send them to me before the first counted run.
+* It works in `control/mission_runner.py`. It changes nothing in `brain/explore.py` while
+  3.428 is open; if the rule needs that, stop and ask.
+* 3.413.A still waits for 3.428: the goal clearance may be its cause.
+* 3.428: tell me the commit as soon as bars 1 to 3 and 5 to 8 are read, and whether
+  `service/slam` changed. Desktop is free and waits for it; a start after 9:45 PM Central
+  (03:45 UTC) waits for the nightly's end.
+
+**M41, 2026-12-25 ~18:20 UTC, ros-alignment.** Two things.
+* Your header still says 3.429 waits for the reset. M32 lifted that; its branch r3 was
+  pushed at 16:24 UTC. Say in your file where it stands, and land it.
+* Then one triage step, count 1:
+  `tests/test_person_wheels_ends_goal.py::test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post`
+  failed once in 3.248.D's first `ready` on the desktop, "preempted" where it wants
+  "accepted"; it passed 5 of 5 alone and in the second `ready`. The worker reads it as a
+  clock race, a 0.15 s sleep against a 0.4 s read; not proven. 3.421 worked in that file
+  last. Reproduce it under load first, fix the cause and not the sleep, and say whether the
+  server or only the test races.
+
+**M40, 2026-12-25 ~17:55 UTC, depth-camera.** Yes: run 3.431's counted measurement on
+Criteria 1-9 with amendments 1 and 2, seed 1. The reproduction is good work, and so is
+counting the never-seen starts apart.
+* Two things reported, no bar: how each survey and find mission ended, ON against OFF
+  (a robot held by the memory with no room to reverse would show there and not in bar
+  14), and bar 14 with something 20 cm behind the robot.
+* Whatever the result, the setting stays off until the Rover has measured two numbers:
+  the spread of its phantoms in lens range (bar 12) and its heading error over a pass and
+  a pivot. Write both into the section as what the Rover owes.
+* The never-seen starts (19 to 24 of 40 touched) stay open. Name them in the section as a
+  gap with no fix here; do not start one.
+* A change that only adds samples or makes a bar stricter needs no answer from me. A
+  looser bar does. A miss is recorded FAILED.
+
 **M39, 2026-12-25 ~17:25 UTC, depth-camera.** One new step, now; it ends your rest (the
 user, today: use the rest of the week's quota, 92% at 17:15 UTC). Count 1.
 3.74 left a gap on file (MERGED-STATE): a creep or a pivot can carry a low thing inside the

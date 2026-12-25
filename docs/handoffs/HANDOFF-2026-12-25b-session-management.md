@@ -4,18 +4,22 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M39.
+to M43.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
-  until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps. No new step at 97%. Four
+  until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
+  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
-  `plan/3.428-goal-clearance-build`, estimate 5 h. Off `dev` until bar 4 (five live surveys,
+  `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
+  `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
+  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. Decide the ship rule's
+  condition 6 on a fresh second opinion (M43) BEFORE you read Desktop's rows. Off `dev` until bar 4 (five live surveys,
   Desktop's; send it the commit) and your decision by the ship rule.
 * **3.430.A** started early (M34), session_01JbXvZsfa8ibuys7Gs9A6GR. Amendment 1 approved
   with conditions (M36), amendment 2 too (M37). **FAILED** the same day on bars 1, 4, 6, 7, 11 and
@@ -25,14 +29,28 @@ to M39.
   at the 5 cm stop, is lost to the look distance, `2 * need` in `brain/frontier.py`, not
   to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
   shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
-* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D runs, with a
-  fresh worker.
+* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is done (`419e3b135`).
+  Desktop runs 3.428's bar 4. 3.396.F needed no build: it is on `dev`, two
+  nights are read (`31064abec`), no verdict before a night with a wall-clock failure.
+* **After the reset, to decide:** a small step for the tests that leave threads behind
+  (`test_brain_server.py` 23, `test_room_prior_start.py` 19, `test_mission_record_3373.py`
+  15, the same both nights; Desktop's suggestion). Not before the probe has its verdict, or
+  with a note there, because it changes what the probe measures.
 * **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
   you send the commit, say whether `service/slam` changed (then the image is built first). Start
   by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
-* **The shipped stop:** your recommendation to the user is 20 cm until 3.428 is on `dev`; ask
-  once bar 9's flat 5 against flat 20 finds are in (M38). The choice is the user's (3.370).
-* **depth-camera** opens a step on low things in the floor band's blind strip (M39).
+* **3.430 is closed** (`e4bc8ba96`): bar 9 FAILED too, C is not built, the branch is kept.
+* **The shipped stop:** stays 5 cm (the user's choice, 3.370) until 3.428's bar 4 is read;
+  then give the user one recommendation. Simulator: surveys 10, 11, 9, 6, 10 of 13 rooms at
+  5 cm against 13, 13, 13 at 20 (3.424); finds 14 against 12 of 20, no clear difference
+  (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
+  at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
+  mission on the real Rover at 5 cm before this is settled.
+* **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
+  floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
+  reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
+  m/s, all 60 runs pushed it at either stop. It was touched in 23 of 60 at 5 cm, in the
+  drive itself, and in 16 of 60 at 20 cm, only in the slow creep after the stop.
 * **3.427, 3.429:** cloud, still to land.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
@@ -40,11 +58,9 @@ to M39.
 
 ## Jobs in this session (they lived through one clear)
 
-* One-shot, 12:37 PM Central today: the quota check, and one more step if there is room.
 * One-shot, 7:08 AM Central, 2026-12-26: lift M30's pause and check what landed.
-* Two background loops on `dev`, 5 minutes: questions, failed `ready` runs and the claims of
-  3.424, 3.427 and 3.428; and the claims of 3.429 and 3.430. If either is gone, start it
-  again over the scope files.
+* One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
+  and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M40. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M44. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
