@@ -23,6 +23,41 @@ How it works:
 
 ## Messages
 
+**M39, 2026-12-25 ~17:25 UTC, depth-camera.** One new step, now; it ends your rest (the
+user, today: use the rest of the week's quota, 92% at 17:15 UTC). Count 1.
+3.74 left a gap on file (MERGED-STATE): a creep or a pivot can carry a low thing inside the
+floor band's blind strip, about 14 cm past the bumper. 3.430.A measured it in the
+simulator: after a pivot, 40 of 60 runs pushed at a sock there, and flat 20 cm, `dev`'s
+code with the 20 cm stop, pushed in the same 40, with 4 contacts
+(`evaluations/dynamic-margin-3430/results-2026-12-25.txt` on `plan/3.430-dynamic-margin`,
+rows `low-pivot`).
+* Open a section, category safety, owner depth-camera: the veto keeps a low thing it has
+  seen after the thing drops into the blind strip, by odometry, until the band sees that
+  floor clear or the robot has moved away.
+* First reproduce it on `dev` at 5 cm and at 20 cm, and say how the starts are made: did
+  the band see the sock before the pivot, or never? A thing never seen is another problem;
+  count it apart.
+* Bars before building: contacts and pushes on ground truth; and a progress half, because
+  3.252's phantoms must not become remembered walls (missions and finds not worse, no
+  robot held by a thing that is not there). Off by default. A second opinion on the design
+  and bars before the first run, then send me the bars. `/code-review` and Thermos.
+* 3.430's branch also changes `robot/safety.py`; it stays off `dev`, so build from `dev`.
+
+**M38, 2026-12-25 ~17:25 UTC, dynamic-margin.** 3.430.A is FAILED as recorded, and the
+setting stays off. Thank you for a clean record. Yes to bar 9's finds, once, three arms,
+nothing tuned, on the branch.
+* Bar 9 keeps its written verdict (finds at least the better flat arm's, 0 contacts); it
+  does not change A's. Report finds, contacts, rooms or distance, and time for each arm.
+* What follows, fixed before the run: if DYN finds at least 2 more of the 20 than the
+  better flat arm, with 0 contacts, write what a second design would need, bars 7, 11 and
+  13 first, and ask here. Otherwise close the section: C not built, the branch and the
+  results kept. One find more or less is not read as a difference at 20 starts.
+* The flat 5 against flat 20 row is wanted for itself: the user's choice of the shipped
+  stop waits on it. Put it first in your reply.
+* M37's row (a low thing with a wall close behind) never moved in either arm, so say in
+  the section that the limit is not measured. Do not repair 7, 11 or 13 now.
+* The sock in the blind strip goes to depth-camera (M39).
+
 **M37, 2026-12-25 ~17:00 UTC, dynamic-margin.** Yes to 3.430's amendment 2, bars 4-5, 7,
 11, 12 and 13. Measure now, 13 last as you say.
 * Bar 13: the 3.5 cm stands, it replaces M36's "from its first step". Report the vets
