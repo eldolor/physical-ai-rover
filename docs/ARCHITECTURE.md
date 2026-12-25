@@ -398,7 +398,9 @@ the saved map calls unknown is mapped again on entry, or on a person's
 request. Goals wait until SLAM and nav2 are ready, and the bridge says
 which it is waiting for. Each mission's object inventory (labels and
 positions, never images) carries to the next mission on the same map. A
-map is a home's floor plan, so it never leaves the rover unasked.
+map is a home's floor plan, so it never leaves the rover unasked. The
+user asked for one copy: the rover's backup, in their own private bucket
+(3.380).
 
 ```mermaid
 stateDiagram-v2

@@ -47,6 +47,11 @@ from plan_section import repo_local_git_vars  # noqa: E402
 for _var in repo_local_git_vars():
     os.environ.pop(_var, None)
 SERVER_START_TIMEOUT_S = 30.0
+
+# A finger's target is 44 px, and the CSS asks for exactly that. The browser
+# lays a box out in fractions of a pixel, so a 44 px button can measure
+# 43.99998 (3.373.C's `ready`, 2026-12-24). 0.01 px is that rounding only.
+TAP_MIN_PX = 44 - 0.01
 ASGI_BASE_URL = "http://robot.test"
 
 
