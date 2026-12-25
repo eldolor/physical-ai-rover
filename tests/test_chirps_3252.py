@@ -23,7 +23,7 @@ from fastapi.testclient import TestClient
 
 import robot.server as server
 from robot import audio as audio_mod
-from tools.audio import droid_chirps
+from tools.audio import chirps as chirp_tool
 
 
 @pytest.fixture(autouse=True)
@@ -93,12 +93,12 @@ def _chirps_on(monkeypatch, player, gap="0.3,0.8"):
 
 
 def test_the_bundled_chirps_are_what_the_script_writes():
-    assert droid_chirps.check() == []
-    assert droid_chirps.main(["--check"]) == 0
+    assert chirp_tool.check() == []
+    assert chirp_tool.main(["--check"]) == 0
 
 
 def test_every_chirp_is_bundled_and_named_in_sounds():
-    names = [droid_chirps.name(i) for i in range(droid_chirps.COUNT)]
+    names = [chirp_tool.name(i) for i in range(chirp_tool.COUNT)]
     assert list(audio_mod.CHIRPS) == names
     for n in names:
         assert audio_mod.SOUNDS[n] == f"{n}.wav"
@@ -106,26 +106,26 @@ def test_every_chirp_is_bundled_and_named_in_sounds():
 
 
 def test_the_phrases_are_short_quiet_enough_and_seeded():
-    a, b = droid_chirps.generate(), droid_chirps.generate()
+    a, b = chirp_tool.generate(), chirp_tool.generate()
     assert a == b
-    assert droid_chirps.generate(seed=1) != a
+    assert chirp_tool.generate(seed=1) != a
     for samples in a.values():
-        assert 0.2 < len(samples) / droid_chirps.RATE <= droid_chirps.MAX_PHRASE_S
-        assert max(abs(s) for s in samples) <= round(droid_chirps.PEAK * 32767)
+        assert 0.2 < len(samples) / chirp_tool.RATE <= chirp_tool.MAX_PHRASE_S
+        assert max(abs(s) for s in samples) <= round(chirp_tool.PEAK * 32767)
         # Faded in and out: no click at either end.
         assert abs(samples[0]) < 200 and abs(samples[-1]) < 200
 
 
 def test_check_finds_an_edited_file(tmp_path):
-    droid_chirps.main(["--out", str(tmp_path)])
-    assert droid_chirps.check(tmp_path) == []
+    chirp_tool.main(["--out", str(tmp_path)])
+    assert chirp_tool.check(tmp_path) == []
     path = tmp_path / "chirp_03.wav"
-    samples = droid_chirps.read_wav(path)
+    samples = chirp_tool.read_wav(path)
     samples[100] += 50
-    droid_chirps.write_wav(path, samples)
-    assert droid_chirps.check(tmp_path) == ["chirp_03: samples differ by more than one step"]
+    chirp_tool.write_wav(path, samples)
+    assert chirp_tool.check(tmp_path) == ["chirp_03: samples differ by more than one step"]
     (tmp_path / "chirp_09.wav").write_bytes(path.read_bytes())
-    assert any(p.startswith("files ") for p in droid_chirps.check(tmp_path))
+    assert any(p.startswith("files ") for p in chirp_tool.check(tmp_path))
 
 
 # ---------- the settings ----------

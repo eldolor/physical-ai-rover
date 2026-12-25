@@ -69,7 +69,7 @@ holds its device until one comes.
 
 ### The chirps (3.252.G)
 
-`tools/audio/droid_chirps.py` writes `robot/sounds/chirp_01.wav` to
+`tools/audio/chirps.py` writes `robot/sounds/chirp_01.wav` to
 `chirp_08.wav` from seed 3252 (16 kHz mono 16-bit, the test tone's format;
 standard library only): each phrase is 3-7 elements, each a sine sweep,
 one to three beeps, or a warble, 700-3600 Hz, faded 5 ms at both ends, at
