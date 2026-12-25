@@ -33,6 +33,7 @@ import sys
 
 from robot.safety import SafetyController, SafetyViolation
 from sim.maps import build_world
+from sim import renderer
 from sim.mock_robot import MockRobot
 from tests import footprint_sweep as fs
 
@@ -45,7 +46,8 @@ CORRIDOR_CM = 3.0                  # robot/safety.py CORRIDOR_SIDE_MARGIN_CM, wr
 SIDE_CLEAR_CM = 2.0                # the pass before a pivot clears the corridor by this
 LOOK_CM = 25.0                     # ... and past its end, over the 20 cm stop
 KINDS = ("approach", "pivot", "pivot-unseen", "blind-ahead", "reverse", "removed",
-         "approach-wheels", "pivot-wheels")
+         "removed-behind", "approach-wheels", "pivot-wheels")
+BEHIND_CM = 20.0                                 # M40 (b): something this far behind
 WHEEL_FAST_M_S, WHEEL_CREEP_M_S = 0.15, 0.03     # bar 10's wheel-loop speeds
 WHEEL_OMEGA = 0.5                                # rad/s
 WHEEL_MAX_S = 30.0
@@ -106,7 +108,8 @@ def _face_point(sock, e, u):
 def starts(kind, seed, n):
     """Seeded starts: (sock cell, x, y, heading_deg, plan) with plan the
     verbs before the FORWARD phase: [("FORWARD", cm) | ("LEFT"|"RIGHT", deg)]."""
-    base = {"reverse": "approach", "removed": "approach", "approach-wheels": "approach",
+    base = {"reverse": "approach", "removed": "approach", "removed-behind": "approach",
+            "approach-wheels": "approach",
             "pivot-wheels": "pivot"}.get(kind, kind)
     if base != kind:
         return starts(base, seed, n)
@@ -275,10 +278,14 @@ def run(arm, min_cm, kind, speed, sock, x, y, h, plan, enc=1.0):
         for _ in range(CREEP_VERBS):
             if verb("REVERSE", speed=s, duration=1.0) is None:
                 break
-    if kind == "removed":
+    if kind in ("removed", "removed-behind"):
         # Bar 14: the sock taken away while it sits in the strip; one
         # REVERSE, then FORWARD: does the robot drive on?
         world.objects = {c: o for c, o in world.objects.items() if c != tuple(sock)}
+        if kind == "removed-behind":
+            # M40 (b): and a solid cell behind it, the free cell whose true
+            # gap to the chassis is nearest BEHIND_CM (cells are 30 cm).
+            r["behind_cm"] = place_behind(world, tuple(sock))
         r["phase"] = "removed"
         verb("REVERSE", speed=25, duration=0.5)
         r["phase"] = "after"
@@ -288,6 +295,27 @@ def run(arm, min_cm, kind, speed, sock, x, y, h, plan, enc=1.0):
     T, G, _ = fs.truth(world)
     r.update(T_end=T, G_end=G, contact=r["min_G"] < min(G0, CONTACT_CM) - 1e-6)
     return r
+
+
+def place_behind(world, sock):
+    """Put a tall box in the free cell behind the robot whose true gap to
+    the chassis is nearest BEHIND_CM; its gap (cm), or None if none fits."""
+    A = fs.chassis(world.x, world.y, world.theta)
+    ux, uy = math.cos(world.theta), math.sin(world.theta)
+    best = None
+    for d in range(10, 55):
+        back = fs.HALF_LENGTH + d / fs.CELL_CM
+        c = (int(math.floor(world.x - ux * back)), int(math.floor(world.y - uy * back)))
+        if c == sock or c in world.solid_cells or renderer._cell_at(world.layout, *c) == "#":
+            continue
+        g = fs.gap(A, fs.square(*c)) * fs.CELL_CM
+        if g > 0.0 and (best is None or abs(g - BEHIND_CM) < abs(best[1] - BEHIND_CM)):
+            best = (c, g)
+    if best is None:
+        return None
+    world.objects = {**world.objects, best[0]: "box"}
+    world.object_heights = {**(world.object_heights or {}), "box": 0.6}
+    return round(best[1], 2)
 
 
 def _wheels(r, world, robot, safety, kind, plan, min_cm, G0):
