@@ -307,6 +307,15 @@ def test_a_picks_question_and_the_charger_are_not_counted(every_policy):
     _ends_later_by(120.0, runner, robot, grid)
 
 
+def test_a_charge_begins_the_count_again():
+    runner, robot, _ = _runner()
+    _script(runner, robot, boxed)
+    _drive(runner, robot, until=80)
+    assert runner._still_s > 10 and runner._still_refused > 1
+    runner._start_charge()
+    assert (runner._still_mark, runner._still_from_m, runner._still_s, runner._still_refused) == (None, None, 0.0, 0)
+
+
 def test_a_person_in_the_way_who_moves_on_is_waited_for():
     """Someone boxes the robot in for 60 s, `test_stuck_retry.py`'s wait, and
     goes: the mission drives on."""
