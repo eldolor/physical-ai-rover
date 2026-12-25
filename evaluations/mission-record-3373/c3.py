@@ -53,6 +53,8 @@ LOGGERS = {"robot": ("server", "safety"), "brain": ("brain_server", "mission_run
 # No house has one, so the second mission is still searching when it is cut
 # (run 1 found its refrigerator in 3 s).
 NOWHERE = "piano"
+# A made-up judge's file (3.373.E writes them beside a record), on the desktop.
+JUDGE = "judge-made-up.json"
 
 
 def listing(d: Path) -> dict:
@@ -156,8 +158,10 @@ def desktop(args) -> dict:
         while brain.get("/mission/status").json().get("running"):
             time.sleep(0.5)
         out["whole_outcome"] = brain.get("/mission/status").json().get("outcome")
+        (records / whole / JUDGE).write_text('{"score": 1}')
         time.sleep(62)                                  # the settle
         source = listing(records / whole)
+        beside = source.pop(JUDGE, None) is not None
         r = collect(whole)
         out["1_whole"] = {"exit": r.returncode, **verdict(
             source, listing(store / whole), json.loads((store / whole / "collected.json").read_text())),
@@ -179,13 +183,19 @@ def desktop(args) -> dict:
         out["2_cut"] = {"exit": r.returncode, "end_rows": rows.count('"kind": "end"'), **verdict(
             source, listing(store / cut), json.loads((store / cut / "collected.json").read_text())),
             "source_kept": listing(records / cut) == source}
+        out["6_judge"] = {"beside_the_source": beside, "sent": (store / whole / JUDGE).exists(),
+                          "named": json.loads((store / whole / "collected.json").read_text())["skipped"] == [JUDGE]}
+        own = '{"score": 71, "by": "the store"}'
+        (store / whole / JUDGE).write_text(own)
         before = listing(store)
         r = collect(whole, cut)
+        out["6_judge"]["the_stores_own_kept"] = (store / whole / JUDGE).read_text() == own
         out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
                           "store_same": listing(store) == before}
     finally:
         stack.down(all_=True)
-    out["met"] = met(out)
+    out["met"] = met(out) and out["6_judge"] == {"beside_the_source": True, "sent": False, "named": True,
+                                                 "the_stores_own_kept": True}
     return out
 
 

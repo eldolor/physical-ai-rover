@@ -128,8 +128,9 @@ def test_the_writer_never_raises_and_never_blocks(tmp_path):
 
 
 def test_frames_stay_local_no_upload_path_reads_the_store():
-    """W6: every file that names the store is listed here, so a new upload path
-    fails until it is agreed and named. Two agreed paths copy it to the private
+    """W6: every `.py` file that names the store is listed here (by its
+    directory's hyphens, tests apart), so a new one fails until it is agreed and
+    named. Two agreed paths copy it to the private
     bucket: the collector (3.373.C), and the board's backup, which takes
     `recordings/` whole and names no store, so this cannot see it (3.380). The
     inventory's S3 copy (control/inventory_store.py) carries no image."""
