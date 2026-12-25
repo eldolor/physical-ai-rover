@@ -117,6 +117,9 @@ def report(rows):
             print(f"    {g['at_s']} s {g['kind']} {g['goal']} {g['room']}: wall {g['wall_m']} m, "
                   f"{g['ended']}, gap at it {g['gap_at_goal_cm']} cm, on its leg {g['gap_leg_cm']} cm")
     print(f"\nstack time {sum(r.get('stack_s') or 0 for r in rows) / 3600:.2f} h")
+    if any(r.get("arm") for r in rows):
+        print("the control arm (3.424.C): no bar is judged on it")
+        return
     for bar, (met, what) in judge(rows, n_rooms).items():
         n = len(counted(rows))
         print(f"{bar}: {what}: " + ("met" if met else "FAILED" if n == SURVEYS else f"not decided, {n} of {SURVEYS}"))
