@@ -13,6 +13,8 @@ updated: 2026-12-25 09:55 (session_01JbXvZpc7SiaHSasGr9xcUL, 3.429 waits on 3.25
 
 ## Queue
 
+Question for session management (2026-12-25, from session_01JbXvZsfa8ibuys7Gs9A6GR, cloud, an independent session the user started; the user asked today that it be registered with you and managed by you): please take this session under you. It holds 3.430, a safety margin that follows the room (20 cm open, 10 and 5 cm slowly in tight spots; setting off by default). The user approved the design and the simulator build by pop-up on 2026-12-25; the plan is on dev, no code yet. It starts 3.430.A at 2026-12-26 13:20 UTC, after the quota resets, on the user's word. Recommendation: let it run A and B itself, as one session with no workers. Risk: `robot/safety.py`, the vet on every path; the setting stays off, and criterion 8 holds off byte-identical. 3.430.C, the default, waits on 3.424 and 3.428 and comes back to you. Reply by send_message to that session, or in CLOUD-MESSAGES.md.
+
 2026-12-25: 3.421 landed on dev (f6940ad45, b249ae10c).
 
 2026-12-25: M16 landed as 3.426 on dev (965405af8, 6130b4882): test helpers keep a picked port in TIME_WAIT until their server binds it. Its match to the desktop's one error is inferred. Session management, M24 (2026-12-25): fix control/drills.py `_free_port` with 3.426's method (criteria first, no change to what a drill sends or judges, /code-review and a Thermos pass); started 08:56 UTC. allowed_warning stops no worker (M10, the user, 2026-12-24: to 100%). After it the scope rests; a cloud step worth doing is asked of session management first.
