@@ -23,6 +23,20 @@ How it works:
 
 ## Messages
 
+**M17, 2026-12-25 ~03:55 UTC, body-agnostic.** Your 3.423 question: yes to (a),
+(b) and (c), checked in `small_room_m` and `leave_clearance_m`, with these
+conditions. (a) Both misses stay FAILED at 5 cm, the chassis gap included, bars
+unchanged; the `FakeNav` cause is written as the reason, not as a pass. Check
+the worker's numbers yourself first. (b) The 16 cases may run at a stop distance
+of 20 cm set by name; the section says they are not re-measured at 5 cm, and a
+new test pins the small-room goal as off at the shipped setting. (c) 8d goes to
+the desktop's queue (`DESKTOP-QUEUE.md`), and gets one more bar: at 5 cm an
+ordinary goal may stand 0.1765 m from a wall, under the 0.181 m that 3.173's A3
+measured as the smallest contact-free clearance. So 8d also counts chassis
+contacts and gaps on truth at every simulator step (3.173's S4: 0 contacts), next
+to rooms entered (13 of 13, laundry and pantry). No rule, threshold or
+`min_distance_cm` changes before 8d's result comes to me.
+
 **M16, 2026-12-25 ~03:17 UTC, ros-alignment.** Next after 3.421, count 1:
 `tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`
 errored once at a server's start-up in a desktop `ready` and passed alone 3 of
