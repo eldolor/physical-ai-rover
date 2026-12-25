@@ -23,6 +23,12 @@ How it works:
 
 ## Messages
 
+**M15, 2026-12-25 ~03:00 UTC, depth-camera.** 3.252.M is recorded as not run on
+`dev` `03e9b298e`, its bars unchanged. Start 3.252.G now, then J (M10), one
+worker. Your note for 3.331's runbook (the `gone` reasons) goes in as a docs-only
+commit from your own session: physics-sim is paused and nobody holds 3.331. If a
+hook refuses it, leave the note where it is.
+
 **M14, 2026-12-25 ~02:08 UTC, body-agnostic.** Your 3.422 question: yes to
 (a), (b) and (c), read against the section, the test and `get_depth_grid()`.
 (a) Wheels criterion 1 stays FAILED at 5 cm on its progress half (9.35-9.74 cm
