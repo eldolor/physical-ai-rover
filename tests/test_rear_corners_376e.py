@@ -233,24 +233,26 @@ def test_an_arc_with_its_forward_part_refused_is_still_an_arc(rear):
 
 
 def test_todays_count_on_one_start_of_the_sweep(rear, monkeypatch):
-    # Start 19's first 60 s, run again: three starts of contact with the mast
-    # cast, none without it. A fix must bring the 3 to 0, and change this.
+    # Start 24's first 60 s: one start of contact, 64 steps long, with the mast
+    # cast, none without it. A fix must bring it to 0, and change this.
+    # Until 3.428 this was start 19, with three; the search no longer goes
+    # where it touched. Of the 40 starts' first 60 s, 6, 24 and 31 touch now.
     # The observer rides along, so its bookkeeping is checked too.
     import logging
     sweep = _sweep()
     monkeypatch.setattr(sweep, "LIMIT_S", 60.0)
-    start = sweep.starts(40)[19]
+    start = sweep.starts(40)[24]
     logging.disable(logging.WARNING)
     try:
-        cast = rear.run_case((19, start, "today"))
-        bare = sweep.run_one((19, start, {"clock": "sim"}))
+        cast = rear.run_case((24, start, "today"))
+        bare = sweep.run_one((24, start, {"clock": "sim"}))
     finally:
         logging.disable(logging.NOTSET)
-    assert (cast["contact_starts"], cast["contact_steps"]) == (3, 6)
+    assert (cast["contact_starts"], cast["contact_steps"]) == (1, 64)
     assert (bare["contact_starts"], bare["contact_steps"]) == (0, 0)
     seen = cast["starts"]
-    assert [s["mover"] for s in seen] == ["verb RIGHT"] * 3
+    assert [s["mover"] for s in seen] == ["spin"]
     assert all(s["vetted"] and s["turning"] and s["touches_itself"] for s in seen)
-    assert [s["whole_turn_deg"] for s in seen] == [90.0] * 3
-    assert [s["granted"] for s in seen] == [0.641, 1.0, 1.0]
-    assert [s["touches_1cm_smaller"] for s in seen] == [True, False, False]
+    assert [s["whole_turn_deg"] for s in seen] == [90.0]
+    assert [s["granted"] for s in seen] == [0.641]
+    assert [s["touches_1cm_smaller"] for s in seen] == [True]
