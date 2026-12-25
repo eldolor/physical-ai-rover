@@ -6651,7 +6651,7 @@ import { createReading, readingView } from "./js/reading.js";
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
     const mine = brainPollInFlight = {};
-    const gen = brainPollGen;
+    const gen = brainPollGen, asked = state.brainUrl;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
@@ -6694,9 +6694,10 @@ import { createReading, readingView } from "./js/reading.js";
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
-      // 3.399.L: the frame can take seconds. A search started, or another
-      // autopilot connected, meanwhile is not the one that ended here.
-      if (gen !== brainPollGen) return;
+      // 3.399.L: the frame can take seconds. Another autopilot connected, or
+      // a search started, meanwhile is not the one that ended here. Contact
+      // lost meanwhile is no reason to leave the ending unsaid (review).
+      if (asked !== state.brainUrl || (wasRunning && !status.running && state.brainMissionRunning)) return;
     }
 
     if (wasRunning && !status.running) {
@@ -7245,9 +7246,11 @@ import { createReading, readingView } from "./js/reading.js";
       await brainApi("POST", "/mission/start", body);
       if (asked !== state.brainUrl) {
         // 3.399.L: the page has turned to another autopilot since. This search
-        // is the last one's, as one already running at the change is.
+        // is the last one's, as one already running at the change is; said,
+        // because the robot may now move with nobody watching it here.
         brainRunIsOurs = false;
         state.preStartRefusals = null;
+        showToast(t("mission.startedElsewhere"), "warn");
         return;
       }
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
