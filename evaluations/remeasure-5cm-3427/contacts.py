@@ -3,7 +3,7 @@
 """3.427's safety half (M23): contacts and the least true gap in the missions
 measure.py runs, on ground truth, at every simulator step.
 
-    python evaluations/remeasure-5cm-3427/contacts.py OUT.jsonl CASE[,CASE...] STOP [--only=KEY,...] [--jobs=2]
+    python evaluations/remeasure-5cm-3427/contacts.py OUT.jsonl CASE[,CASE...] STOP [--only=KEY,...] [--jobs=2] [--again=ROWS.jsonl]
     python evaluations/remeasure-5cm-3427/contacts.py --verdict OUT.jsonl
 
 The cases, keys and STOP are measure.py's. The gap and the overlap are
@@ -12,6 +12,10 @@ and objects at the simulator's true pose, nothing the veto reads. It is taken at
 the start, after every `MockRobot.step`, and at any pose found changed without a
 step, which is one the nav stand-in wrote (a hop). Boards `felt_sweep` laid are
 judged apart: those missions exist to push against them.
+
+A contact names the goal that sent it and what the robot's map showed, when that
+goal was sent, in the cells the chassis touches (`touched`). --again: only the
+missions with a contact in ROWS, which had no such field when it was made.
 """
 import json
 import logging
@@ -29,7 +33,23 @@ import measure                                            # noqa: E402  (sets th
 
 NEAR_CM = 1.0                # footprint_sweep.G_BAR_CM
 KINDS = ("start", "hop", "turn", "drive")
-GOAL = {"kind": None}        # the last goal explore sent, for a contact's row
+GOAL = {"kind": None, "map": None}   # the last goal explore sent and the map it had, for a contact's row
+MAP_SAYS = {-1: "unknown", 0: "free", 1: "occupied"}
+
+
+def touched(world, boards):
+    """What GOAL's map said of each solid cell the chassis overlaps now."""
+    from tests import footprint_sweep as fs
+    m, A, out = GOAL["map"], fs.chassis(world.x, world.y, world.theta), Counter()
+    if m is None:
+        return {}
+    assert abs(m["resolution_m"] - 0.3) < 1e-9 and m["origin_x_m"] == m["origin_y_m"] == 0.0, "not the grid's cells"
+    for B in fs.occupied_near(world, world.x, world.y, 2.5):
+        cx, cy = round(B[0][0]), round(B[0][1])
+        if (cx, cy) not in boards and fs.gap(A, B) == 0.0:
+            inside = 0 <= cx < m["width"] and 0 <= cy < m["height"]
+            out[MAP_SAYS[m["cells"][cy * m["width"] + cx]] if inside else "off the map"] += 1
+    return dict(out)
 
 
 class Watch:
@@ -73,6 +93,8 @@ class Watch:
         if math.isfinite(gap) and (self.least[kind] is None or gap < self.least[kind]["gap_cm"]):
             self.least[kind] = at
         touching, near = gap <= 0.0, 0.0 < gap < NEAR_CM
+        if touching and kind == "hop":
+            at["touched"] = touched(w, boards=set(self.boards))
         if self.touching and kind in self.began_in_contact:
             self.began_in_contact[kind] += 1
         if touching and not self.touching:
@@ -122,11 +144,17 @@ def install(watches, boards):
     MockRobot.__init__, MockRobot.step, MockRobot.pass_time = built, stepped, passed
     felt_sweep.lay_boards = laid
     from brain.explore import ExploreAgent
-    event = ExploreAgent._event
+    from sim.mock_world import MockWorld
+    event, get_map, latest = ExploreAgent._event, MockWorld.get_map, {}
+
+    def mapped(self):
+        latest["map"] = m = get_map(self)
+        return m
+    MockWorld.get_map = mapped
 
     def noted(self, what, *a, **k):
         if what == "goal_sent":
-            GOAL["kind"] = k["kind"]
+            GOAL.update(kind=k["kind"], map=latest["map"] | {"cells": list(latest["map"]["cells"])})
         return event(self, what, *a, **k)
     ExploreAgent._event = noted
     # The start pose, before anything has moved: the harnesses set it on the world
@@ -187,6 +215,9 @@ def verdict(path):
         print(f"    outcomes {dict(Counter(r['outcome'] for r in rs))}; median goals of the found "
               f"{statistics.median(goals) if goals else None}; contacts by goal "
               f"{dict(Counter(c.get('goal') for cs in by.values() for c in cs))}")
+        split = Counter((c["goal"], "+".join(sorted(c["touched"]))) for c in by["hop"] if "touched" in c)
+        if split:
+            print(f"    touched, by goal and the map's word: {dict(split)}")
         deep = max((c for cs in by.values() for c in cs), key=lambda c: c["deep_cm"], default=None)
         if deep:                      # `least` holds the first 0.0 cm pose, not the deepest
             print(f"    deepest contact: {deep}")
@@ -200,14 +231,18 @@ def main(argv):
         return verdict(argv[1])
     opts = dict(a[2:].split("=") for a in argv if a.startswith("--"))
     out, cases, stop = [a for a in argv if not a.startswith("--")]
-    only = opts.get("only")
+    only, again = opts.get("only"), None
+    if "again" in opts:
+        again = {json.dumps([r["case"], r["key"], r["stop_cm"]])
+                 for r in map(json.loads, Path(opts["again"]).read_text().splitlines()) if r["contacts"]}
     done = set()
     if Path(out).exists():
         done = {json.dumps([r["case"], r["key"], r["stop_cm"]])
                 for r in map(json.loads, Path(out).read_text().splitlines())}
     todo = [u for c in cases.split(",") for k in measure.keys(c)
             if (only is None or str(k[1] if isinstance(k, list) else k) in only.split(","))
-            and json.dumps(list(u := (c, k, float(stop)))) not in done]
+            and (id_ := json.dumps(list(u := (c, k, float(stop))))) not in done
+            and (again is None or id_ in again)]
     # A process of its own for each mission: MockRobot is patched for good in it.
     with Pool(int(opts.get("jobs", 2)), maxtasksperchild=1) as pool, open(out, "a") as f:
         for r in pool.imap_unordered(unit, todo, chunksize=1):
