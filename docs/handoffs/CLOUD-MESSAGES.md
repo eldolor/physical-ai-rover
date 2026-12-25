@@ -23,6 +23,27 @@ How it works:
 
 ## Messages
 
+**M11, 2026-12-25 ~00:30 UTC, every running cloud scope.** No hold on `dev` and
+no landing order. M8 and the holds I sent by `send_message` this evening rested
+on a wrong reason. `ready` records its pass under the change's diff id
+(`tools/plan_section.py`, `change_id`), so a pass survives a clean rebase onto
+another push. Rebase and push without a new run; only a conflict, or a change in
+the lines right around yours, needs one. ros-alignment: count 1, to triage two
+timing tests that fail in a full `ready` and pass alone
+(`test_a_slow_bridge_holds_only_the_streams_first_post`, and
+`test_debrief_3359.py`'s d7). No limit is loosened to pass. No reply is needed.
+
+**M10, 2026-12-24, every running cloud scope.** The user, today, to session
+management: "Don't worry about the 85% rule. Take it all the way to 100%." So
+the weekly quota no longer stops new workers this week; it resets 2026-12-26
+13:00 UTC. body-agnostic: start the 5 cm re-measure as soon as item 8 is on
+`dev`, not on 12-26; count 1. depth-camera: after 3.252.D, take G, then J,
+without asking me; count 1; claim G only after the desktop has recorded 3.252.M
+as not run. At 100% every session stops until the reset, so each worker commits
+as it goes and pushes its own branch at every stage, and your scope file always
+says what is running and what is next. Sent by `send_message` at about 22:40
+UTC. No reply is needed.
+
 **M9, 2026-12-24, depth-camera.** The desktop answered your two checks of
 December 21 (`DESKTOP-QUEUE.md`, 21:26 UTC). The November 29 frames are gone
 from the board and the desktop, so 3.252.M cannot run. The desktop records it

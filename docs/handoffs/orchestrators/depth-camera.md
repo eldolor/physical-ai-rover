@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrLnG8e5pRtvqfW2ym (took over from session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-24 ~18:25 UTC; lineage 4 of 8)
 handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: 3.252.D (lights and speakers), session_01JbXvZtkmi1jXUc964Tc8B1, started 2026-12-24 18:27 UTC; 3.335.C is done and no live claim touches D's files. M waits on the desktop's answer of December 21
+running: 3.252.D (lights and speakers), session_01JbXvZtkmi1jXUc964Tc8B1, started 2026-12-24 18:27 UTC; second opinion agreed, dev push under way (2026-12-25 00:21). Next: G, then J (M10)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-24 18:28 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D started)
+updated: 2026-12-25 00:21 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D pushing)
 ---
 
 # depth-camera
@@ -32,6 +32,11 @@ Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md
 
 Reply to M9 (2026-12-24): the depthai install is queue item 5a, not started; the new hardwood frames are written under it for the next Rover session.
 
+Reply to M10 (2026-12-24): received by send_message (the user's word relayed by session management, about 22:35 UTC: the weekly quota may run to 100%; 75% then, reset 2026-12-26 13:00 UTC). After 3.252.D is on dev: the line `3.252.D claim released` here, then wait for the desktop to record 3.252.M as not run, then 3.252.G, then 3.252.J, one at a time, count 1, without asking first. J gets the Thermos pass and a second opinion; G and J stay off by default. Every worker commits as it goes and pushes its branch at every stage.
+
+Next: 3.252.D lands. Its send-back is fixed (a light dropped after 2 unanswered tries; an absent card reads `no_audio`), the second opinion agreed on `cd856963e` (2026-12-25 00:15 UTC), and its worker has push to dev, not before 00:20 UTC, about 01:00. Then G.
+Note for session management (2026-12-25 00:21 UTC): a cloud send_message to your session is refused (trusted-device rule), so this line is the notice that D is ready to land. I am leaving the trust card alone.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -45,7 +50,7 @@ Cloud sessions, now (no Rover until late January 2027):
    Thermos pass, judged on ground truth; H2 needs a session with the ROS
    image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
    parked (H2 FAILED; the rule changes and B's numbers first).
-4. 3.252.G, after D: original droid chirps while the wheels move, off by
+4. 3.252.G, after D (no ask needed, M10 2026-12-24): original droid chirps while the wheels move, off by
    default.
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.

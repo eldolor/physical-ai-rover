@@ -12,13 +12,12 @@ management handoff"), at 200K context tokens. Read this file, then
 |---|---|---|
 | Desktop | `local_a6a7883f-8e65-472e-a930-749672f929ff` | 3.418.A, then in order: the Lab page's shelf-link check; (waits on the user, asked in its chat); 3.248.D; the two read-only 3.252 checks (`DESKTOP-QUEUE.md`, 2026-12-21), which need the free Jetson, since it found no frames on the desktop; 3.252.M once 3.252.D is released, or recorded as not run if the frames are gone. 3.360.A is done (`e87f7d4d1`) |
 | its worker | `local_7eecddd6-7dc5-428f-a3c0-a450c3afc051` | 3.418.A's paired live run (desktop simulator), 20 valid trips or a 4 h cap, exclusive desktop lock a trip at a time |
-| Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M, then 3.373.C. Tells you and twin-ux when the Jetson is free |
-| its worker | `local_738796d8-eea4-4ef9-bdc9-79e2a51f4d33` | 36 runs on the Jetson, 17 ended by ~17:30 UTC, due ~21:00 UTC. Never start it again |
+| Missions | `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` | 3.373.M is on `dev`. Now 3.373.C, as a background agent in its own session; tells you before and after its short hold on the Jetson |
 | twin-ux | `local_7d8477d2-b792-448b-b233-f6b077455601` | 3.399.K (waits on the desktop lock), then the flaky test below, then 3.392.C (scrub hostnames and addresses first), 3.399.I's first half, F onward. 3.399.E goes on the Jetson after K lands (below) |
-| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Its Lambda deploy is Desktop's (below). M5, item 8, the 5 cm tests from 2026-12-26 13:00 UTC |
+| body-agnostic (cloud) | by name, "Orchestrator (body-agnostic)" | 3.417 is on `dev` (`a7a503e78`). Its deploy is live. M5 is done. A new session took over at ~22:28 UTC (handoff 12-24c, lineage 7 of 8). Next: item 8, then the 5 cm tests from 2026-12-26 13:00 UTC |
 | depth-camera (cloud) | by name, "Orchestrator (depth-camera)" | New session, 18:25 UTC. 3.252.D only; asks before G or J (M7) |
 | Nightly triage | `local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d` | Job survived the restart, next run 2026-12-25 06:17 Central. Silent on a pass |
-| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F (docs only), then 0 (M8) |
+| ros-alignment (cloud) | by name, "Orchestrator (ros-alignment)" | 3.360.F is on `dev` (`8ee488838`). Now the triage of two timing tests (M11) |
 
 At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
@@ -31,15 +30,17 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * When 3.252.D's claim is released, tell Desktop to record 3.252.M as not run:
   the November 29 frames are gone. depthai is not on the board either (M9).
 * M8's hold on docs pushes is over: 3.417 is on `dev` (`a7a503e78`).
-* The walks Lambda deploy from `a7a503e78`: the user said yes by pop-up,
-  2026-12-24 ~21:35 UTC. Desktop runs it (`DESKTOP-QUEUE.md`, first open
-  request) and reports to you.
+* The walks Lambda is live from `a7a503e78` (21:38 UTC). Owed: the user opens
+  the Lab page, sees the walks, and opens one shelf link.
 * The Jetson: the user first chose to wait for 3.373.C, on a wrong reason from
   me, then chose "Install dev now" (pop-ups, 2026-12-24). twin-ux installs a
   named `dev` sha after 3.399.K lands; rollback is `1b8355a64`. 3.373.C's
   short hold on the board comes after it.
-* 3.373.M's 36 runs ended 21:20 UTC; missions checks the numbers, then lands it.
-* The next cloud message is M10.
+* 3.373.M is on `dev` (`ed10324d7`, all four criteria met on the Jetson).
+  Missions runs 3.373.C now.
+* The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
+  M5; a restore bundle is in the local cleanup folder.
+* The next cloud message is M12.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.
@@ -48,10 +49,23 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 
 ## Quota
 
-Weekly 72% at 12:29 Central on 12-24; resets 2026-12-26 07:00 Central. No new
-worker above 85%.
+The user, 2026-12-24 ~22:35 UTC: "Don't worry about the 85% rule. Take it all
+the way to 100%." So the 85% stop is off until the reset, 2026-12-26 07:00
+Central; the skill's text is unchanged, and whether it holds for later weeks
+was not said. Weekly 75% at 16:30 Central on 12-24, about 0.8 points an hour.
+Extra usage is off, so at 100% every session stops: branches are pushed at
+every stage, and no Jetson install or deploy starts above 95%.
+Counts since then: twin-ux 2 after 3.399.K lands (no shared files), missions 2
+(3.373.C, and 3.373.E, whose paid run is done: at most $0.88 by its tokens), the others
+1 (ros-alignment's is the triage of two timing tests, M11), data-retention 0.
 
 ## Learned
+
+* Do not hold `dev` for a running `ready`. Its pass is kept under the change's
+  diff id and survives a clean rebase (`change_id` in `tools/plan_section.py`).
+  I held everyone twice on 12-24 before I read that. What does cost runs is
+  load: on the desktop, one full `ready` at a time (3.399.K failed twice on
+  tests that pass alone).
 
 * After an app restart, claims on origin name a dead process and look free.
   `release` followed at once by `claim` fixes it. Checked at 17:33 UTC: 3.418,

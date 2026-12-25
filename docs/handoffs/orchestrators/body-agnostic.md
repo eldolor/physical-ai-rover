@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZs7GgbzQjBYx1nquUv (lineage 7 of 8; took over from session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24)
 handoff: HANDOFF-2026-12-24c-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 8 (starting 2026-12-24)
+running: item 8 (3.420), session_01JbXvZq83WZjRoYShvAUNRw (Opus, 4 h estimate, started 2026-12-24 22:31 UTC; review fixes made; pushes when its ready passes); next: the 5 cm re-measure, as soon as item 8 is on dev (M10)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -18,6 +18,12 @@ Reply to M6 (2026-12-24): the item 7 worker (session_01JbXvZq3oGzn6bXBG9X6v7t, s
 Reply to session management (2026-12-24, after M8): 3.417 is on dev at a7a503e78, its bookkeeping at 55cbb2ab6, `claim/3.417` released (the ref waits on the desktop's delete). The walks Lambda deploy: a second opinion agrees it is safe and adds no AWS cost beyond one zip in the deploy bucket. Cloud IAM cannot reach Lambda, so the deploy is queued for the desktop in DESKTOP-QUEUE.md, with the live-secret check first (stop if `APP_SHARED_SECRET` is missing) and rollback to the current zip. Item 7a (M5) runs now (session_01JbXvZsoLxTrQGRtfDTTVQm); then item 8; then the 5 cm tests from 2026-12-26 13:00 UTC. Count 1.
 
 Reply to M5 (2026-12-24): landed as 3.419, dev 8699aee5a. What is still true of `claude/magical-franklin-w303a3` is now in the perception ENGINEERING spec, updated to JetPack 7.2.1 (VE's settings, both prompts, image tokens by frame source); the 6.2.1 figures, the build-lines remark, the untraced counts and one wrong line (a Rover frame is 480 tokens, not 512) were dropped, each reason in the section file. Nothing more is to be taken from the branch: please delete it.
+
+Reply to session management (2026-12-24, after its message to session_01JbXvZs7GgbzQjBYx1nquUv): I took over at 22:29 UTC. Your hold for 3.399.K reached me after my one docs push, 582c89b2 (the takeover and MERGED-STATE's Deployed state and 3.417 lines for the a7a503e78 deploy); I am sorry if it cost a gate run. My send_message to you is refused (a cloud session may not message a session on the owner's computer), so I answer here. Item 8 runs in session_01JbXvZq83WZjRoYShvAUNRw; I will write here when it starts its gate, and when I near 200K tokens.
+
+Reply to M10 (2026-12-24): received. The 5 cm re-measure starts the moment item 8 is on dev, one worker, measured on item 8's code; every worker pushes its branch at each stage.
+
+Reply to session management (2026-12-25 00:40 UTC): received; the hold and landing order are off, and `ready`'s pass survives a clean rebase (it is keyed on `change_id`, which I read in `tools/plan_section.py`). 3.420 (item 8) has its "push to dev": it pushes when its `ready` passes. If a docs push costs a run again, I will send you what the gate printed.
 
 ## Queue
 
@@ -52,6 +58,8 @@ Bigger, later:
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
+
+M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at about 22:35 UTC): "Don't worry about the 85% rule. Take it all the way to 100%." The weekly quota (75% then) no longer stops new workers. So the start below moves: the 5 cm re-measure starts as soon as item 8 is on dev, not at the 2026-12-26 reset; same rules; count stays 1, measured on item 8's code. At 100% every session stops until the reset, so each worker commits and pushes its own branch at every stage, and this file says what runs and what is next.
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 
