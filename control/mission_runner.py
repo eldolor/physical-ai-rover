@@ -1912,7 +1912,7 @@ class MissionRunner:
                 return {"distance_m": float(odo["distance_m"]),
                         "heading_deg": float(odo["heading_deg"])}
         except Exception as e:  # noqa: BLE001 -- no odometry: a start pose is never read late
-            logger.warning("odometry not read for the late dock: %s", e)
+            logger.warning("odometry not read: %s", e)
         return None
 
     def _not_moved(self) -> bool:
@@ -4404,6 +4404,7 @@ class MissionRunner:
         else:
             self._charges += 1
         self._charge_from, self._charge_probed_at = now, None
+        self._still_reset()                 # 3.432: the search begins again after it
         self._charging = docking.Charge(self._dock, self.resume_v, now, self.charge_stall_s)
         self._charge = {**self._charge_record(), "state": "charging", "reason": None,
                         "cycles": self._charges}
