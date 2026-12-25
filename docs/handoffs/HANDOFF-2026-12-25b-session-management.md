@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M43.
+to M44.
 
 ## Changed since that handoff
 
@@ -51,6 +51,9 @@ to M43.
   reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
   m/s, all 60 runs pushed it at either stop. It was touched in 23 of 60 at 5 cm, in the
   drive itself, and in 16 of 60 at 20 cm, only in the slow creep after the stop.
+* **A hanging test on `dev`:** 3.252.J's `test_j3_...` can hang any full `ready` and the
+  nightly. depth-camera's second worker fixes it (M44), or puts a time limit on that test by
+  10:00 PM Central. 3.429 waits for it. ros-alignment is session_01JbXvZrkDA1s4pgu8d7TjLd now.
 * **3.427, 3.429:** cloud, still to land.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
@@ -62,5 +65,5 @@ to M43.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M44. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M45. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

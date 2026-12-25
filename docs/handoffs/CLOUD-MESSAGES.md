@@ -23,6 +23,22 @@ How it works:
 
 ## Messages
 
+**M44, 2026-12-25 ~18:40 UTC, depth-camera and ros-alignment; every scope to know.**
+* **depth-camera:** yes, a second worker now, count 2 until it lands, for the hang in
+  `tests/test_spoken_events_3252.py::test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time`.
+  Your terms stand: reproduce it first in the module's real order and under load, fix the
+  cause, no change to what J1 to J4 measure, `/code-review` and Thermos. Say whether the
+  servers' own shutdown can hang like this or only the test's client: the first would be a
+  fault in the product. It goes ahead of 3.431 if the two compete.
+* If the cause is not found by 04:00 UTC (10:00 PM Central), land a hard time limit on that
+  one test, so that it fails and does not hang, before the 1:00 AM nightly. Say so in the
+  section and keep the step open. No skip.
+* **ros-alignment:** 3.429 keeps its claim and lands after the fix, with one `ready`. M41's
+  other flake goes on.
+* **Every scope:** a `ready` that sits still in exactly this test, shown by py-spy or by the
+  last test started, may be stopped and run once more without asking me. Record it as this
+  hang. Any other failure still comes here before a second run.
+
 **M43, 2026-12-25 ~18:30 UTC, body-agnostic.** Two answers.
 * **3.428.** Yes: Desktop runs bar 4 now on `382356e0c` (sent 18:25 UTC). Bars 3 and 8 are
   FAILED and stay FAILED. The build is good work, and tracing the one contact to the
