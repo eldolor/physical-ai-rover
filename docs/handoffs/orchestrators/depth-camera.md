@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZrLnG8e5pRtvqfW2ym (took over from session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-24 ~18:25 UTC; lineage 4 of 8)
-handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
 running: none (3.252.D on dev at d51c38e95, claim released 2026-12-25 02:52 UTC). Next: 3.252.G once the desktop records 3.252.M as not run, then J (M10)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 02:53 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D landed)
+updated: 2026-12-25 03:00 (session_01JbXvZrLnG8e5pRtvqfW2ym, handing over at 224K tokens)
 ---
 
 # depth-camera
