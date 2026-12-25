@@ -37,6 +37,7 @@ def test_a_stretch_is_refused_only_when_every_command_stopped_the_wheels(mod):
 def test_only_held_back_turns_of_the_wheel_commands_are_read(mod):
     lines = [rec(T, "forward clamped: 10.0cm <= 12cm (drop_edge)"),
              rec(T, "Blocked LEFT: stopped after 0.0deg through ROS", driver="brain"),
+             rec(T, driver="brain"), rec(T, driver="twin-dpad"),
              rec(T, "forward clamped: 3cm <= 5cm (scan_footprint); turn left clamped: a corner"),
              rec(T + 1, "pivot clamped (drop_edge)")]
     assert [r[1] for r in mod.held_back(lines)] == ["turn left", "pivot"]
@@ -73,3 +74,31 @@ def test_seconds_and_places(mod):
     assert got["at goal"]["refused"] == {"n": 2, "seconds": 4.0}
     assert got["at goal"]["places"] == [{"at": [1.0, 1.0], "refused": {"n": 2, "seconds": 4.0}}]
     assert got["elsewhere"]["clamped"]["n"] == 1
+
+
+def test_a_whole_survey_from_its_files(mod, monkeypatch, tmp_path):
+    """The stretch is judged where it began, and one record alone lasts a period."""
+    import truth
+    cell = 0.3
+    home = tmp_path / "missions" / "m1-survey"
+    home.mkdir(parents=True)
+    (tmp_path / "raw").mkdir()
+    monkeypatch.setattr(mod, "RAW", tmp_path)
+    monkeypatch.setitem(mod.STATE, "stop5", tmp_path)
+    monkeypatch.setattr(truth, "read_steps", lambda p: [
+        (T, 1.0 / cell, 1.0 / cell, 0.0, 0), (T + 10.1, 5.0 / cell, 1.0 / cell, 0.0, 0)])
+    say = lambda t, **e: f"{t:.3f} INFO explore mission=m1-survey explore {json.dumps(e)}"
+    (tmp_path / "raw" / "explore_brain.log").write_text("\n".join([
+        f"{T:.3f} INFO mission_runner mission=m1-survey mission started: Survey the house.",
+        say(T + 1, event="goal_sent", kind="view", goal=[1.1, 1.0]),
+        say(T + 5, **verb(False, "Blocked LEFT: stopped after 0.0deg")[1])]))
+    (home / "meta.json").write_text('{"target_object": null}')
+    (home / "robot.jsonl").write_text("\n".join(
+        [rec(T + 5)] + [rec(T + 10 + k * 0.11, halted=k != 3) for k in range(5)]))
+    got = mod.survey({"run": "r", "raw": "raw"})
+    here = got["wheel_stretches"]["at goal"]
+    assert here["refused"] == {"n": 1, "seconds": 0.1}
+    assert here["clamped"] == {"n": 1, "seconds": 0.5}
+    assert here["places"][0]["at"] == [1.0, 1.0] and got["wheel_stretches"]["elsewhere"]["clamped"]["n"] == 0
+    assert got["turn_verbs"]["at goal"]["refused"]["n"] == 1
+    assert (got["target"], got["approach_goals"], got["arm"]) == (None, 0, "stop5")

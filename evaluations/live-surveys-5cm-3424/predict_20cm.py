@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
 from brain.explore import ExploreAgent, leave_clearance_m, small_room_clearance_m  # noqa: E402
+from brain.room_labels import segment  # noqa: E402
 from brain.frontier import find_frontiers, pass_clearance_m, reach  # noqa: E402
 from control.stream_recorder import unpack_map  # noqa: E402
 from robot.body import load_body  # noqa: E402
@@ -39,7 +40,10 @@ FOOT = load_body().footprint
 
 def small_goals(m, pose):
     """Every small-room goal the rule could send on this map, one after another,
-    with nothing stood in and nothing set aside: more than a survey would."""
+    with nothing stood in and nothing set aside. (Each one sent marks the
+    regions near it as tried, so another order could send others.) Second: the
+    pocket at the spot, (its area m2, how near the spot the rule could stand),
+    which `SMALL_ROOM_MIN_M2` alone keeps out."""
     a = object.__new__(ExploreAgent)
     clock = iter(range(0, 10 ** 6, 100))
     sent = []
@@ -61,7 +65,19 @@ def small_goals(m, pose):
             raise RuntimeError("the small-room rule did not run out")
     if a._small_error_logged:
         raise RuntimeError("the small-room cut failed")
-    return sent
+    floor = a._floor(m)
+    reg = a._small_regions(m, segment(floor)[0], rch).ravel()
+    small = reach(m, *pose, clearance_m=small_room_clearance_m(FOOT), pass_m=pass_clearance_m(FOOT))
+    off = np.hypot(*(cells_xy(m, small.order) - SPOT).T)
+    pocket = None
+    for k in np.argsort(off):
+        if off[k] > NEAR_M:
+            break
+        if reg[small.order[k]] >= 0:
+            area = float((reg == reg[small.order[k]]).sum()) * m["resolution_m"] ** 2
+            pocket = [round(area, 3), round(float(off[k]), 3)]
+            break
+    return sent, pocket
 
 
 def cells_xy(m, order):
@@ -88,7 +104,8 @@ def at(m, pose):
                      "stop_nearest_spot_m": round(float(np.hypot(*(xy - SPOT).T).min()), 3),
                      "frontier_nearest_spot": min(((round(math.dist(g, SPOT), 2), (round(g[0], 2), round(g[1], 2)))
                                                    for g in fr), default=None)}
-    out["small_nearest_spot"] = min(((round(math.dist(g, SPOT), 2), g) for g in small_goals(m, pose)), default=None)
+    sent, out["small_pocket_at_spot"] = small_goals(m, pose)
+    out["small_nearest_spot"] = min(((round(math.dist(g, SPOT), 2), g) for g in sent), default=None)
     return out
 
 
@@ -117,7 +134,7 @@ def main():
     for d in sorted(MISSIONS.iterdir()):
         recs = [json.loads(p.read_text()) for p in sorted((d / "sensors").glob("map-*.json"))]
         t0 = recs[0]["t"]
-        worst = {"20cm": 9e9, "small": 9e9, "frontier": 9e9, "goal_to_occupied": 0.0}
+        worst = {"20cm": 9e9, "small": 9e9, "frontier": 9e9, "goal_to_occupied": 0.0, "pocket_m2": 0.0}
         for k, r in enumerate(recs):
             m, p = unpack_map(r["map"]), r["pose"]
             if not m.get("usable") or not p.get("usable"):
@@ -125,6 +142,7 @@ def main():
             got = at(m, (p["x_m"], p["y_m"]))
             worst["20cm"] = min(worst["20cm"], got["20cm"]["stop_nearest_spot_m"])
             worst["goal_to_occupied"] = max(worst["goal_to_occupied"], got["goal_to_occupied_m"])
+            worst["pocket_m2"] = max(worst["pocket_m2"], (got["small_pocket_at_spot"] or [0.0])[0])
             for key, v in (("small", got["small_nearest_spot"]), ("frontier", got["20cm"]["frontier_nearest_spot"])):
                 if v:
                     worst[key] = min(worst[key], v[0])
