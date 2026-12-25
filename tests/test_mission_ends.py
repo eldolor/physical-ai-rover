@@ -762,6 +762,10 @@ def _truth_coverage(world_map, grid):
     return known / len(reach)
 
 
+# 3.427: the true coverage the same search ends with at a 20 cm stop distance.
+AT_20CM = {"home_first_floor": 0.985, "complex_house": 0.999}
+
+
 @pytest.mark.parametrize("house", ["home_first_floor", "complex_house"])
 def test_the_coverage_estimate_is_within_two_points_of_truth_at_the_end_of_a_search(house):
     """E4's bar (2 points of `demo_explore.coverage()`), met where the map
@@ -780,7 +784,12 @@ def test_the_coverage_estimate_is_within_two_points_of_truth_at_the_end_of_a_sea
     s = _drive(runner, max_ticks=20000)
     assert s["outcome"] in (EXHAUSTED, OUT_OF_BUDGET), s["log_tail"]
     m = world.get_map()
-    assert abs(map_coverage(m)["coverage"] - _truth_coverage(m, grid)) <= 0.02
+    # 3.427: the truth floods from the START pose, as `reachable_cells` says. At
+    # the 5 cm stop FakeNav's last goal in `complex_house` stands a corner of the
+    # chassis in a wall, and nothing is reachable from there.
+    truth = _truth_coverage(m, build_world(house))
+    assert abs(map_coverage(m)["coverage"] - truth) <= 0.02
+    assert truth >= AT_20CM[house] - 0.02
     assert s["report"]["coverage"] == map_coverage(m)["coverage"]
 
 

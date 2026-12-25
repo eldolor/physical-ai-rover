@@ -2,19 +2,28 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.427: the third 5 cm group, measured through each test's own mission.
 
-    python evaluations/remeasure-5cm-3427/measure.py OUT.jsonl CASE[,CASE...] STOP[:NAV] [--reps=N] [--jobs=2]
+    python evaluations/remeasure-5cm-3427/measure.py OUT.jsonl CASE[,CASE...] STOP[:NAV[:LEAVE]] [--reps=N] [--jobs=2]
+        [--only=KEY,KEY...] [--pivots=off]
     python evaluations/remeasure-5cm-3427/measure.py --verdict OUT.jsonl
 
-CASE: net rooms held low edge local metered coverage procthor. STOP is the
+CASE: net rooms held low edge local metered coverage procthor; edge20 and low24,
+run after the misses to explain them, are the whole sweeps `edge` and `low` each
+take one or two missions of. STOP is the
 brain's stop distance in cm. NAV is the one `tests/felt_sweep.py`'s SlipNav
 vets its driving with (the robot server's; hard-coded 20.0 there), used by
-held and low only; it is STOP unless given.
+held and low only; it is STOP unless given. LEAVE (a diagnosis, never a bar's
+arm) is the stop distance explore's goal clearance alone is computed from
+(`brain.explore.leave_clearance_m`): 5:5:20 is the 5 cm robot sent only to the
+goals a 20 cm one may stand at.
 
-One row per mission, each in a process of its own; rows already in OUT are not
+--only: these keys alone (a house's index). --pivots=off is the other diagnosis:
+3.19's pivot guard answers "clear" to every turn, so a turn refused beside a wall
+is made. Its rows have "pivots": "off" and go in a file of their own.
+
+One row per mission, the small cases' each in a process of its own; rows already in OUT are not
 run again. The stop distance is set as the default of `MissionRunner`'s own
 argument, so every harness below it runs unedited.
 """
-import inspect
 import json
 import logging
 import math
@@ -30,19 +39,6 @@ for p in (ROOT / "evaluations" / "goal-learn-396", ROOT / "evaluations" / "explo
     sys.path.insert(0, str(p))
 
 
-def set_stop(brain_cm, nav_cm):
-    from control.mission_runner import MissionRunner
-    from robot.safety import SafetyController
-    from tests import felt_sweep
-    init = MissionRunner.__init__
-    names = [n for n, p in inspect.signature(init).parameters.items()
-             if p.default is not p.empty and p.kind is p.POSITIONAL_OR_KEYWORD]
-    d = list(init.__defaults__)
-    d[names.index("min_distance_cm")] = float(brain_cm)
-    init.__defaults__ = tuple(d)
-    felt_sweep.SafetyController = lambda robot, cm, **kw: SafetyController(robot, float(nav_cm), **kw)
-
-
 def keys(case):
     from sim.maps.procthor import usable
     u = usable()
@@ -54,6 +50,8 @@ def keys(case):
         import train as T
         return [[s, h, mode] for mode in ("R", "U") for s, h in T.select_houses()]
     return {"held": [0, 10], "low": [11, 4], "edge": ["off", "on"], "local": [0],
+            "edge20": [[k, g] for k in range(20) for g in ("off", "on")],
+            "low24": [[r["house"], r["seed"]] for r in _load("mat-stall-3230/b4-steps-inf.json")["rows"]],
             "metered": ["won", "lost"], "coverage": ["complex_house"]}[case]
 
 
@@ -90,6 +88,19 @@ def run_case(case, key):
         from brain import inventory as inv
         mod = _module("phantom-landmark-3204/sweep.py")
         return mod.mission(0, False, edge=inv.EDGE_GAP_M if key == "on" else None)
+    if case == "edge20":
+        from brain import inventory as inv
+        r = _module("phantom-landmark-3204/sweep.py").mission(
+            key[0], False, edge=inv.EDGE_GAP_M if key[1] == "on" else None)
+        far = [c for c in r["carried"] if c["off_m"] > inv.MERGE_M]
+        return {k: r[k] for k in ("outcome", "recall", "seen")} | {"phantoms": len(far), "true": len(r["carried"]) - len(far)}
+    if case == "low24":
+        import held_baseline
+        rec = next(r for r in _load("mat-stall-3230/b4-steps-inf.json")["rows"]
+                   if [r["house"], r["seed"]] == key)
+        r = held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"], math.inf))
+        return {k: r[k] for k in ("outcome", "free_m2", "rooms", "goals_reached", "hold_s")} | {
+            "free_m2_at_20": rec["free_m2"]}
     if case == "local":
         from tests import test_local_arrival as t
         runner, grid, tier, _, identity, cloud = t._blind_mission(async_cloud=True)
@@ -149,13 +160,18 @@ def recorded(case, key):
 
 
 def unit(args):
-    case, key, stop, nav, rep = args
+    case, key, stop, nav, leave, rep, pivots = args
     logging.disable(logging.WARNING)
-    set_stop(stop, nav)
+    from tests.stop_distance import set_stop
+    set_stop(setattr, stop, nav, leave)
+    if pivots == "off":
+        from robot.safety import SafetyController
+        SafetyController.pivot_scale = lambda self, *a, **k: (1.0, None)
+        SafetyController.pivot_blocked = lambda self, *a, **k: None
     t = time.time()
     row = json.loads(json.dumps(run_case(case, key)))
-    return {"case": case, "key": key, "stop_cm": stop, "nav_cm": nav, "rep": rep,
-            "wall_s": round(time.time() - t, 1), "row": row}
+    return {"case": case, "key": key, "stop_cm": stop, "nav_cm": nav, "leave_cm": leave, "rep": rep,
+            "wall_s": round(time.time() - t, 1), "row": row} | ({"pivots": pivots} if pivots else {})
 
 
 PINNED = {"low": ("episodes", "episode_s", "hold_s", "returns", "felt_events", "free_m2",
@@ -168,9 +184,9 @@ def verdict(path):
     rows = [json.loads(x) for x in Path(path).read_text().splitlines()]
     arms = {}
     for r in rows:
-        arms.setdefault((r["case"], r["stop_cm"], r["nav_cm"]), []).append(r)
-    for (case, stop, nav), rs in sorted(arms.items()):
-        head = f"{case} stop {stop:g} nav {nav:g}:"
+        arms.setdefault((r["case"], r["stop_cm"], r["nav_cm"], r["leave_cm"] or 0), []).append(r)
+    for (case, stop, nav, leave), rs in sorted(arms.items()):
+        head = f"{case} stop {stop:g} nav {nav:g}" + (f" goals {leave:g}:" if leave else ":")
         if case in ("net", "procthor", "rooms"):
             for mode in (("R", "U") if case == "rooms" else (None,)):
                 m = [r for r in rs if mode is None or r["key"][2] == mode]
@@ -181,6 +197,13 @@ def verdict(path):
                 goals = [r["row"]["goals"] for r in found]
                 print(head, mode or "", f"n {len(m)} not clean {bad} found {len(found)} median goals "
                       f"{statistics.median(goals)} mean {statistics.mean(goals):.2f} missed {miss}")
+            continue
+        if case in ("edge20", "low24"):
+            for arm in (("off", "on") if case == "edge20" else (None,)):
+                m = [r["row"] for r in rs if arm is None or r["key"][1] == arm]
+                print(head, arm or "", f"n {len(m)}", {k: round(statistics.mean(r[k] for r in m), 4)
+                      for k, v in m[0].items() if not isinstance(v, str)},
+                      "not exhausted", sum(r["outcome"] != "exhausted" for r in m))
             continue
         for key in sorted({json.dumps(r["key"]) for r in rs}):
             m = [r for r in rs if json.dumps(r["key"]) == key]
@@ -203,16 +226,20 @@ def main(argv):
         return verdict(argv[1])
     opts = dict(a[2:].split("=") for a in argv if a.startswith("--"))
     out, cases, stop = [a for a in argv if not a.startswith("--")]
-    brain, _, nav = stop.partition(":")
-    brain, nav = float(brain), float(nav or brain)
+    arm = [float(x) for x in stop.split(":")]
+    brain, nav, leave = arm[0], (arm + arm[:1])[1], (arm + [None] * 2)[2]
     done = set()
     if Path(out).exists():
         for x in Path(out).read_text().splitlines():
             r = json.loads(x)
-            done.add(json.dumps([r["case"], r["key"], r["stop_cm"], r["nav_cm"], r["rep"]]))
-    todo = [u for rep in range(int(opts.get("reps", 1))) for c in cases.split(",") for k in keys(c)
-            if json.dumps(list(u := (c, k, brain, nav, rep))) not in done]
-    with Pool(int(opts.get("jobs", 2)), maxtasksperchild=1) as pool, open(out, "a") as f:
+            done.add(json.dumps([r["case"], r["key"], r["stop_cm"], r["nav_cm"], r["leave_cm"], r["rep"]]))
+    pivots, only = opts.get("pivots"), opts.get("only")
+    keep = lambda k: only is None or str(k[1] if isinstance(k, list) else k) in only.split(",")
+    todo = [u + (pivots,) for rep in range(int(opts.get("reps", 1))) for c in cases.split(",") for k in keys(c)
+            if keep(k) and json.dumps(list(u := (c, k, brain, nav, leave, rep))) not in done]
+    # A process of its own for each small case; the sweeps' houses share one ten at a time.
+    each = 10 if set(cases.split(",")) <= {"net", "rooms", "procthor", "edge20", "low24"} else 1
+    with Pool(int(opts.get("jobs", 2)), maxtasksperchild=each) as pool, open(out, "a") as f:
         for r in pool.imap_unordered(unit, todo):
             f.write(json.dumps(r) + "\n")
             f.flush()
