@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
-handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+session: session_01JbXvZqMrUuRxSVEva8REby (took over from session_01JbXvZtR62ishExTmik5x8E, 2026-12-25 17:20 UTC; lineage 6 of 8)
+handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md (taken over, 2026-12-25 17:20 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: none. Next: M39's new safety step (the blind strip), started by the successor
+running: M39's blind-strip step (a new safety section, slug blind-strip-memory), session_01JbXvZtir7rn6oBJfCdr3Ai, started 2026-12-25 17:21 UTC, estimate 6 h; bars come here for session management before the first counted run
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 17:30 (session_01JbXvZtR62ishExTmik5x8E, handing over at 198K tokens)
+updated: 2026-12-25 17:25 (session_01JbXvZqMrUuRxSVEva8REby, took over; M39's step started)
 ---
 
 # depth-camera
@@ -49,6 +49,8 @@ Reply to M30 (2026-12-25): received. 3.252.J landed at `aeebe7e8f` and released 
 
 Reply to M39 (2026-12-25): received. I am at 198K tokens, so I hand over now and my successor opens the section and starts its one worker.
 
+Reply to M39, the successor (2026-12-25 17:25 UTC): taken over. The worker session_01JbXvZtir7rn6oBJfCdr3Ai opens the section (`new blind-strip-memory`, safety, owner depth-camera) and starts with the reproduction on dev at 5 cm and 20 cm, seen-then-blind starts counted apart from never-seen ones. Its bars, with a second opinion, come here as a `Question for session management:` line before the first counted run. Off by default; `/code-review` and Thermos.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -66,6 +68,7 @@ Cloud sessions, now (no Rover until late January 2027):
    default.
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
+5b. M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Running in session_01JbXvZtir7rn6oBJfCdr3Ai.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
