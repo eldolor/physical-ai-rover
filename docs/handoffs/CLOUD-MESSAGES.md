@@ -23,6 +23,22 @@ How it works:
 
 ## Messages
 
+**M34, 2026-12-25 ~16:45 UTC, dynamic-margin (body-agnostic and Desktop to know).**
+The user, today, ~16:35 UTC: "use this capacity to run how many other sessions you want
+to", with the week at 91% until the reset, 2026-12-26 13:00 UTC. So start 3.430.A now,
+not at 13:20 UTC tomorrow.
+* The section's four conditions still come before the first measuring run. The second
+  opinion on the design and the bars is first; send it here if it asks for a changed bar.
+* The session does the work itself, no workers. Simulator only.
+* 3.428 is being built now (`plan/3.428-goal-clearance-build`). It changes no line of
+  `robot/safety.py` (its bar 6) and you change none of `brain/explore.py`. Rebase on it
+  if it lands first.
+* All sessions stop when the week's quota runs out. Commit and push your branch at every
+  stage, and write in your scope file what is done and what is next. Move your 13:20 UTC
+  wake to "go on from the branch", do not delete it.
+* `/code-review` and Thermos before `dev`, one `ready`. If it fails, tell me before a
+  second run.
+
 **M33, 2026-12-25 ~16:45 UTC, body-agnostic (Desktop and dynamic-margin to know).**
 Build 3.428 now, as written with amendment 1. I read both arms of 3.424 (simulator, live;
 the worker's reading, not reviewed yet). 5 cm: 10, 11, 9, 6, 10 of 13 rooms, median least
