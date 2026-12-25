@@ -1,0 +1,288 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.432: a boxed-in search ends early and says why.
+
+`boxed_in_s` seconds with nothing gained (the body's own path length) while
+the safety layer refuses at least `BOXED_IN_REFUSED` moves ends a mission
+`blocked`, under a policy that says `ends_boxed_in`. A robot that waits on
+purpose is not boxed in: a pause, a person in the way, a held nav2 goal, a
+cloud answer owed and a dock return each have their case here.
+"""
+import logging
+import math
+
+import pytest
+
+from brain.agent import StepResult
+from brain.perceive import FrameReportedPipeline
+from brain.tiered import TieredVision
+from control import mission_policies
+from control.brain_config import load_brain_config
+from control.mission_runner import (BLOCKED, BOXED_IN_GAIN_M, BOXED_IN_REFUSED, OUT_OF_BUDGET,
+                                    MissionRunner)
+from sim.maps import build_world
+from sim.mock_robot import MockRobot
+from sim.mock_world import MockWorld
+from tests.test_bearing_turns import _quiet_cloud
+from tests.test_explore import FakeNav
+
+TARGET, TICK_S, BOXED_S = "red backpack", 0.25, 90.0
+
+
+@pytest.fixture(autouse=True)
+def _quiet_logs():
+    logging.disable(logging.CRITICAL)
+    yield
+    logging.disable(logging.NOTSET)
+
+
+@pytest.fixture
+def every_policy(monkeypatch):
+    """The rule on for every built-in, so a wait is what spares a mission
+    here and never the policy's own switch."""
+    for p in mission_policies.BUILTINS:
+        monkeypatch.setitem(mission_policies._REGISTRY, p.name,
+                            type(p)(**{**p.__dict__, "ends_boxed_in": True}))
+
+
+def _runner(policy="frontier", boxed=BOXED_S, limit=600.0, **kw):
+    grid = build_world("scaled_house")
+    robot = MockRobot(grid, render=False)
+    if policy == "tiered":
+        kw["vision_fn"] = TieredVision(FrameReportedPipeline(TARGET), _quiet_cloud)
+    elif policy == "vision":
+        kw["vision_fn"] = _quiet_cloud
+    if policy == "explore":
+        kw["navigator"] = FakeNav(robot)
+    runner = MissionRunner(robot, policy=policy, target_object=TARGET, world=MockWorld(grid),
+                           clock=lambda: grid.sim_time, idle=robot.pass_time,
+                           mission_time_limit_s=limit, boxed_in_s=boxed, **kw)
+    return runner, robot, grid
+
+
+def _script(runner, robot, step):
+    """The agent's steps from `step(n)` -> (action, executed, detail[, seconds
+    the step takes]); nothing of the body moves unless `step` moves it."""
+    n = [0]
+
+    def go():
+        n[0] += 1                       # counted if it raises, too
+        action, executed, detail, *took = step(n[0] - 1)
+        robot.pass_time(took[0] if took else 0.0)
+        r = StepResult(step=n[0], frame={}, scene={}, action=action, executed=executed, detail=detail)
+        runner.agent.history.append(r)
+        return r
+    runner.agent.step = go
+
+
+def _drive(runner, robot, until=10 ** 6, each=None):
+    runner.start()
+    for n in range(until):
+        if each is not None:
+            each(n)
+        if not runner.tick():
+            break
+        robot.pass_time(TICK_S)
+    return runner.status()
+
+
+def boxed(n):
+    """3.425's nine that stand still: three STOPs, then a refused RIGHT."""
+    return ("RIGHT", False, "Blocked RIGHT: no room to turn") if n % 4 == 3 else ("STOP", True, {})
+
+
+# ---------- the end ----------
+
+def test_a_robot_boxed_in_ends_blocked_and_says_how_long_and_what_refused_last():
+    runner, robot, grid = _runner()
+    _script(runner, robot, boxed)
+    s = _drive(runner, robot)
+    assert s["outcome"] == BLOCKED
+    assert BOXED_S <= grid.sim_time <= BOXED_S + 3
+    assert s["end_reason"].startswith("boxed in: nothing gained for 90 s (moved 0 cm)")
+    assert s["end_reason"].endswith("the last was RIGHT: Blocked RIGHT: no room to turn")
+    assert s["stuck_episodes"] == 0
+
+
+def test_it_is_off_unless_asked_for_and_the_brain_asks():
+    runner, robot, _ = _runner(boxed=None, limit=200.0)
+    _script(runner, robot, boxed)
+    assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
+    assert load_brain_config()["boxed_in_s"] == BOXED_S
+
+
+def test_only_a_policy_that_says_so_is_ended():
+    assert [p.name for p in mission_policies.BUILTINS if p.ends_boxed_in] == ["frontier"]
+    for policy in ("explore", "tiered", "vision"):
+        runner, robot, _ = _runner(policy, limit=200.0)
+        _script(runner, robot, boxed)
+        assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET, policy
+
+
+def test_a_few_refusals_are_not_enough():
+    runner, robot, _ = _runner(limit=200.0)
+    _script(runner, robot, lambda n: ("RIGHT", False, "no") if n < BOXED_IN_REFUSED - 1
+            else ("LEFT", True, {}))
+    assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
+
+
+@pytest.mark.parametrize("metres", [BOXED_IN_GAIN_M + 0.01, -1.0])
+def test_a_gain_or_a_restarted_odometer_begins_again(metres):
+    """At 60 s the path grows, or falls back to 0 as after a robot server's
+    restart: the 90 s are counted from there."""
+    runner, robot, grid = _runner()
+    real, extra = robot.get_odometry, [2.0]
+    robot.get_odometry = lambda: {**real(), "distance_m": real()["distance_m"] + extra[0]}
+
+    def step(n):
+        if grid.sim_time >= 60.0 and extra[0] == 2.0:
+            extra[0] += metres
+        return boxed(n)
+    _script(runner, robot, step)
+    assert _drive(runner, robot)["outcome"] == BLOCKED
+    assert 150.0 <= grid.sim_time <= 153.0
+
+
+def test_a_body_with_no_odometry_is_never_called_boxed_in():
+    runner, robot, _ = _runner(limit=200.0)
+    robot.get_odometry = lambda: {"usable": False, "distance_m": None, "heading_deg": None}
+    _script(runner, robot, boxed)
+    assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
+
+
+# ---------- waits on purpose: none of their time is counted ----------
+
+def _ends_later_by(s, runner, robot, grid):
+    """The same boxed-in robot, `s` seconds of whose time was a wait: it is
+    ended by exactly that much more (a tick or two either way)."""
+    status = _drive(runner, robot)
+    assert status["outcome"] == BLOCKED, status["end_reason"]
+    assert status["end_reason"].startswith("boxed in: nothing gained for 9"), status["end_reason"]
+    assert BOXED_S + s - 1 <= grid.sim_time <= BOXED_S + s + 5
+
+
+def test_a_pause_is_not_counted(every_policy):
+    """A person's hold: `_hold()` and `_held_tick()`, the D-pad's own path."""
+    from robot.interface import Preempted
+    runner, robot, grid = _runner()
+    let_go = [None]
+
+    def step(n):
+        if n == 40:
+            let_go[0] = grid.sim_time + 120.0
+            raise Preempted("twin-dpad is driving -- the brain waits")
+        return boxed(n)
+    _script(runner, robot, step)
+    look = runner._gated.look_center
+
+    def probe():
+        if let_go[0] is not None and grid.sim_time < let_go[0]:
+            raise Preempted("twin-dpad is driving -- the brain waits")
+        return look()
+    runner._gated.look_center = probe
+    _ends_later_by(120.0, runner, robot, grid)
+    assert runner.status()["holds"]["count"] == 1
+
+
+def test_a_held_nav2_goal_is_not_counted(every_policy):
+    """Explore's WAIT, refused goals and nav2 still starting included."""
+    runner, robot, grid = _runner("explore")
+    _script(runner, robot, lambda n: ("WAIT", n % 2 == 0, "nav2 active: frontier")
+            if 20.0 <= grid.sim_time < 140.0 else boxed(n))
+    _ends_later_by(120.0, runner, robot, grid)
+
+
+def test_a_cloud_answer_owed_is_not_counted(every_policy):
+    """A tier with a question in flight, tick after tick."""
+    runner, robot, grid = _runner("tiered")
+
+    def step(n):
+        return boxed(n)
+    _script(runner, robot, step)
+    go = runner.agent.step
+
+    def asked():
+        r = go()
+        r.scene["_tier"] = {"in_flight": "sighting" if 20.0 <= grid.sim_time < 140.0 else None}
+        return r
+    runner.agent.step = asked
+    _ends_later_by(120.0, runner, robot, grid)
+
+
+def test_a_slow_model_call_is_not_counted(every_policy):
+    """The vision policy's call takes 5 s of every step: the 90 s are the
+    robot's own, not the model's."""
+    runner, robot, grid = _runner("vision", limit=6000.0)
+    took = [0.0]
+
+    def slow(frame):
+        robot.pass_time(5.0)
+        took[0] += 5.0
+        return _quiet_cloud(frame)
+    runner.vision_fn = slow
+    seen = runner._guarded_vision
+    n = [0]
+
+    def step():
+        seen({"detections": []})
+        n[0] += 1
+        action, executed, detail = boxed(n[0])
+        r = StepResult(step=n[0], frame={}, scene={}, action=action, executed=executed, detail=detail)
+        runner.agent.history.append(r)
+        return r
+    runner.agent.step = step
+    s = _drive(runner, robot)
+    assert s["outcome"] == BLOCKED
+    assert BOXED_S - 1 <= grid.sim_time - took[0] <= BOXED_S + 5
+
+
+def test_the_cooldown_after_a_back_off_is_not_counted(every_policy):
+    """3.31's own wait of 30 s: five refused FORWARDs, then the boxed-in cycle."""
+    runner, robot, grid = _runner()
+    _script(runner, robot, lambda n: ("FORWARD", False, "Blocked FORWARD") if n < 5 else boxed(n))
+    robot.reverse = lambda *a, **k: {"action": "reverse"}       # nothing gained by it
+    _ends_later_by(30.0, runner, robot, grid)
+    assert runner.status()["stuck_episodes"] == 1
+
+
+def test_a_person_in_the_way_who_moves_on_is_waited_for():
+    """Someone boxes the robot in for 60 s, `test_stuck_retry.py`'s wait, and
+    goes: the mission drives on."""
+    runner, robot, grid = _runner()
+    gone = [False]
+
+    def step(n):
+        if grid.sim_time < 60.0:
+            return boxed(n)
+        if not gone[0]:
+            gone[0] = True
+            grid.x += 1.0
+        robot.drive_forward()
+        return "FORWARD", True, {}
+    _script(runner, robot, step)
+    before = robot.get_odometry()["distance_m"]
+    runner.start()
+    while grid.sim_time < 180.0 and runner.tick():
+        robot.pass_time(TICK_S)
+        if gone[0] and robot.get_odometry()["distance_m"] - before > 0.5:
+            break
+    assert runner.is_running() and gone[0]
+
+
+def test_a_dock_return_is_never_judged(every_policy, monkeypatch):
+    """The trip home is the mission's last phase, not its search."""
+    runner, robot, grid = _runner("explore")
+    _script(runner, robot, boxed)
+    ticks = [0]
+
+    def home():
+        ticks[0] += 1
+        return True
+    runner.start()
+    runner._pending_end = ("exhausted", "nothing left", {})
+    monkeypatch.setattr(runner, "_return_tick", home)
+    monkeypatch.setattr(runner, "_boxed_in", lambda *a: pytest.fail("the trip home was judged"))
+    for _ in range(1000):
+        assert runner.tick()
+        robot.pass_time(TICK_S)
+    assert ticks[0] == 1000 and runner.is_running() and math.isfinite(grid.sim_time)

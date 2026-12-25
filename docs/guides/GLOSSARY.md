@@ -25,7 +25,8 @@ never answered. Never shown as `found`. *Defined:*
 (3.47).
 
 **blocked** -- a mission outcome (a fault): the safety layer kept refusing
-forward (`stuck_after` forwards in a row; default 5). *Defined:*
+forward (`stuck_after` forwards in a row; default 5), or a rule-based search
+was boxed in for `boxed_in_s` (90 s). *Defined:*
 `docs/mission/ARCHITECTURE.md`; `control/mission_runner.py` (`DEFAULT_STUCK_AFTER`).
 
 **body** -- everything that is the robot's own: motors, wheel encoders, the
