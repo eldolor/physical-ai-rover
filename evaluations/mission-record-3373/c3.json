@@ -107,6 +107,66 @@
     "store_same": true
    },
    "met": true
+  },
+  {
+   "house": "scaled_house",
+   "revision": "472d8ec21",
+   "whole_outcome": "found",
+   "1_whole": {
+    "exit": 0,
+    "source_files": 91,
+    "source_bytes": 787637,
+    "store_record_files": 91,
+    "store_record_bytes": 787637,
+    "store_files": 99,
+    "store_bytes": 852036,
+    "manifest_files": 99,
+    "manifest_bytes": 852036,
+    "state": "finished",
+    "unfinished": false,
+    "why": null,
+    "equal": true,
+    "log_lines": {
+     "robot": 87,
+     "brain": 173
+    }
+   },
+   "3_running": {
+    "was_running": true,
+    "exit": 1,
+    "said": true,
+    "sent": 0,
+    "still_running": true
+   },
+   "2_cut": {
+    "exit": 0,
+    "end_rows": 0,
+    "source_files": 20,
+    "source_bytes": 121672,
+    "store_record_files": 20,
+    "store_record_bytes": 121672,
+    "store_files": 21,
+    "store_bytes": 130661,
+    "manifest_files": 21,
+    "manifest_bytes": 130661,
+    "state": "cut",
+    "unfinished": true,
+    "why": "no end row",
+    "equal": true,
+    "source_kept": true
+   },
+   "6_judge": {
+    "beside_the_source": true,
+    "sent": false,
+    "named": true,
+    "the_stores_own_kept": true
+   },
+   "4_again": {
+    "exit": 0,
+    "said_0_sent": 2,
+    "store_same": true
+   },
+   "met": true
   }
  ],
  "board": [

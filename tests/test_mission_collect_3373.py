@@ -795,13 +795,13 @@ def test_a_directory_store_never_frees_the_source(board):
 # ---------- C3 ----------
 
 @pytest.mark.parametrize("part, mets, wholes, cuts, lines", [
-    ("desktop", [False, True], ((91, 787690), (99, 852090)), ((19, 118955), (20, 127385)),
+    ("desktop", [False, True, True], ((91, 787637), (99, 852036)), ((20, 121672), (21, 130661)),
      {"robot": 87, "brain": 173}),
     ("board", [True], ((92, 851146), (100, 914061)), ((25, 177449), (26, 188707)),
      {"robot": 4, "brain": 187})], ids=["desktop", "board"])
 def test_c3_is_pinned(part, mets, wholes, cuts, lines):
     """The desktop's run 1 failed on two faults of the harness and stays
-    recorded; its run 2 and the Jetson's run 1 met every check."""
+    recorded; its runs 2 and 3 and the Jetson's run 1 met every check."""
     runs = json.loads((Path(__file__).resolve().parents[1]
                        / "evaluations/mission-record-3373/c3.json").read_text())[part]
     assert [r["met"] for r in runs] == mets
@@ -815,6 +815,9 @@ def test_c3_is_pinned(part, mets, wholes, cuts, lines):
     assert cut["unfinished"] is True and cut["end_rows"] == 0 and cut["source_kept"]
     assert live["was_running"] and live["still_running"] and live["sent"] == 0
     assert again["said_0_sent"] == 2 and again["store_same"]
+    if part == "desktop":
+        assert runs[-1]["6_judge"] == {"beside_the_source": True, "sent": False, "named": True,
+                                       "the_stores_own_kept": True}
     if part == "board":
         run = runs[-1]
         assert run["put_back"] and run["before"] == run["after"] and run["lock_held"] and run["killed"] == 2
