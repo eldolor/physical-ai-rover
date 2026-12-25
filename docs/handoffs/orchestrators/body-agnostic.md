@@ -6,15 +6,16 @@ handoff: HANDOFF-2026-12-25e-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.427, the third 5 cm group (11 of its 13 cases until 3.425 is on dev), session_01JbXvZqeETa4tmyD3Qouj6V, since 2026-12-25 08:29 UTC. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 08:56 (session_01JbXvZtFSMDk7iP169SuPG5: 3.427 contacts at 5 cm reported to session management)
+updated: 2026-12-25 09:00 (session_01JbXvZtFSMDk7iP169SuPG5: ProcTHOR contacts added for session management; 3.428 reserved for item 8g)
 ---
 
 # body-agnostic
 
-Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every one at a pose the nav stand-in wrote. No turn and no driven move made one. Simulator, in process, chassis outline on ground truth (`tests/footprint_sweep.py` `truth()`), bar 0 of any kind, written at `f4536ba0f` before the run. ProcTHOR's houses are still running.
+Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every one at a pose the nav stand-in wrote. No turn and no driven move made one. Simulator, in process, chassis outline on ground truth (`tests/footprint_sweep.py` `truth()`), bar 0 of any kind, written at `f4536ba0f` before the run. ProcTHOR's row was added 2026-12-25 09:00, from the worker's run; I have not rerun that one.
 
 | Case | Hops in contact at 5 cm | At 20 cm | Safety half at 5 cm |
 |---|---|---|---|
+| ProcTHOR 0-99 | 484, in 94 of 100 houses | still running: 12, in 11 of the first 17 houses | FAILED |
 | inventory rows (`complex_house`) | 31 | 2 | FAILED |
 | local arrival (`scaled_house`) | 3 | 0 | FAILED |
 | low step 11 (drives through its veto) | 0; least gap 27.4 cm | 0; 26.7 cm | met |
@@ -22,7 +23,7 @@ Reply to M23, contacts (2026-12-25 08:56 UTC): there are contacts at 5 cm, every
 | metered, house 36 (its own bar met) | 5 | 1 | FAILED |
 | low step 4, held 0, held 10 (drive) | 0; least gaps 6.6, 3.25 and 9.5 cm | low step 4: 1.29 cm; held not reported yet | met |
 
-I counted the four FAILED rows myself with a script of my own, at both distances: the same number of hops in contact, and no new contact from a turn or a drive. The deepest overlap I found is 2.13 cm, which is the geometry: the half-diagonal, 17.13 cm, less the 15.0 cm to the wall's face. The worker reported smaller depths for three of them (1.63, 0.65 and 1.48 cm); it is checking why. The least gap in a turn at such a pose is 1.29 cm, about the pivot guard's 1.3 cm margin. What it means: `FakeNav` drives nothing and asks no veto, so this says the goal rule at 5 cm asks for standing places the chassis does not fit on 30 cm cells. It does not show a move touching anything. On SLAM's 5 cm cells a goal keeps 17.5 cm (3.423), and 3.424's survey 1 had 0 contacts live, least gap 1.17 cm in a pivot. My recommendation is unchanged: no goal rule changes before 3.424's two arms are read, and no explore mission on the Rover at 5 cm. Item 8g now carries this as a bar: 0 hops in contact on 30 cm cells.
+I counted the inventory, local arrival, coverage and metered rows myself with a script of my own, at both distances: the same number of hops in contact, and no new contact from a turn or a drive. The deepest overlap I found is 2.13 cm, which is the geometry: the half-diagonal, 17.13 cm, less the 15.0 cm to the wall's face. The worker's first depths were smaller for three of them because its summary printed the first contact, not the deepest; corrected, they match mine. The least gap in a turn at such a pose is 1.29 cm, about the pivot guard's 1.3 cm margin. What it means: `FakeNav` drives nothing and asks no veto, so this says the goal rule at 5 cm asks for standing places the chassis does not fit on 30 cm cells. It does not show a move touching anything. On SLAM's 5 cm cells a goal keeps 17.5 cm (3.423), and 3.424's survey 1 had 0 contacts live, least gap 1.17 cm in a pivot. My recommendation is unchanged: no goal rule changes before 3.424's two arms are read, and no explore mission on the Rover at 5 cm. Item 8g (3.428, reserved) now carries this as a bar: 0 goals in contact on 30 cm cells. The goal clearance alone cannot meet it, by the worker's trace of the 20 cm contacts outside ProcTHOR: inventory's 2 are small-room goals, coverage's 1 a frontier goal beside a cell still unknown when it was sent, and metered's 1 an approach goal, which keeps `goal_clearance_m` (0.22 m) instead. 3.428 will split the bar by kind of goal.
 
 Reply to M23 (2026-12-25 08:51 UTC): received. The worker has (a) with strict xfails for local arrival, low step 11 and the inventory rows, (b), and the safety half, first: contacts and least true gap for each of the four at 5 cm, at every simulator step, split into poses `FakeNav` wrote, turns, and driven moves. One early sign, not yet measured as a contact: in case 12 (`complex_house`, one of the met cases) the 5 cm search ends at a pose the section reads as a chassis corner in a wall (0 cells reachable from it, 1,907 from the start; amendment 1). `FakeNav` writes the goal into the pose without driving, as in 3.423's gap finding. I added that case to the check and will tell you what it shows. After it, the docs-only section for a goal clearance of its own, with your terms (item 8g).
 
