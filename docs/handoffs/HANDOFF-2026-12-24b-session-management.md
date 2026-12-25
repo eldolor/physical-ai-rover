@@ -6,6 +6,16 @@ management handoff"), at 200K context tokens. Read this file, then
 `HANDOFF-2026-12-24-session-management.md`, still holds for *The job*,
 *Branch cleanup*, *Dates and quota*, *With the user* and *Learned*.
 
+## Approvals (the user, 2026-12-25 ~01:20 UTC)
+
+"As an orchestrator session manager, you have my approval to proceed with
+anything that you feel is recommended. Only come to me if you need to spend
+money. Don't have these orchestrator sessions or other sessions reach out to me
+for approval. They should come to you for approval and then you proceed with
+it." Every scope was told (M12, and by message). You decide what they bring,
+with a second opinion where the skill asks for one, and report it to the user
+afterwards. A step the app itself blocks stays blocked; report it.
+
 ## The sessions (count 1 each)
 
 | Who | Session | State |
@@ -37,13 +47,13 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   `1b8355a64`. Then update the board's line in `CLAUDE.md` yourself; twin-ux
   will not.
 * Desktop has two flaky tests after 3.418.A (`test_silent_stop_trace_3396`'s
-  order, `test_ros_silent_stop`), and three leftover servers of December 23 to
-  check (pids 904402, 904409, 904410).
+  order, `test_ros_silent_stop`). The three leftover
+  servers of December 23 are stopped.
 * 3.373.M is on `dev` (`ed10324d7`, all four criteria met on the Jetson).
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M12.
+* The next cloud message is M13.
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
   under `orchestrators/` changes.

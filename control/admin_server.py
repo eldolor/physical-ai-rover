@@ -100,6 +100,7 @@ from control.metrics_routes import register_metrics_routes
 from control.hw_rollup_routes import register_hw_rollup_routes
 from control.backup_routes import register_backup_routes
 from control.fleet_routes import make_require_rover, register_fleet_routes, registry_for
+from control.mission_judge_routes import mission_store, register_mission_judge_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
 from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
@@ -662,6 +663,9 @@ def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
     register_hw_rollup_routes(app, store, require_secret,
                               summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID,
                               require_rover=require_rover)
+    # 3.373.E: a recorded mission judged by the models a person picks (paid).
+    register_mission_judge_routes(app, mission_store(store, config), require_secret,
+                                  enabled=lambda: JUDGE_ENABLED, sample=lambda: JUDGE_SAMPLE_FRAMES)
     # 3.380.C: presigned PUTs for the board's store-and-forward backup (S3 store only).
     register_backup_routes(app, store, require_rover)
 

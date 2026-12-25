@@ -6,12 +6,14 @@ handoff: HANDOFF-2026-12-25-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
 running: the timing-tests triage (3.335.C slow bridge, 3.359 d7; new tooling section), session_01JbXvZpRLYwMMyTrQKY7GAN, opus, est 3 h, started 2026-12-25 00:22 UTC
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 00:45 (session_01JbXvZtLCbYZQypB2m71Jbw, took over; quota allowed_warning, no refill)
+updated: 2026-12-25 00:50 (session_01JbXvZtLCbYZQypB2m71Jbw, M12 recorded)
 ---
 
 # ros-alignment
 
 ## Queue
+
+2026-12-25, session management (M12, relaying the user's word to it): open no question for the user, from this orchestrator or its workers. A question goes on a line starting "Question for session management:" in this file on dev, with the recommendation, the evidence and the risk; it answers by send_message. A step the app refuses is written there, not worked around. Spending still goes to the user through session management. The "Still never" list and the second-opinion rule stand. M12 was not yet in `CLOUD-MESSAGES.md` on dev at 00:50 UTC.
 
 Started 2026-12-24 (the orchestrator, under the user's approval of 2026-12-03 and 2026-12-21): 3.360.F, the heading bar for 3.360.B that the user asked for on December 23. It landed on dev `8ee488838` (docs only). B-0, the reading test on the Rover at rest, and the soak wait on the Rover.
 

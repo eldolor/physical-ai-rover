@@ -12,6 +12,7 @@ Each test pins one of the stage's criteria
 """
 
 import json
+import os
 import time
 
 import pytest
@@ -576,4 +577,233 @@ def test_the_evaluations_tab_fits_a_phone(browser, admin_server, tmp_path):
         "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 1
     page.screenshot(path=str(tmp_path / "evaluations-tab.png"), full_page=True)
+    page.context.close()
+
+
+# ---------- 3.373.E, criterion C6: a mission's judges, kept apart ----------
+
+MISSION = "20261223T223016.088462Z-red_backpack"       # made up; no record is read
+OPUS, ASTRA = "us.anthropic.claude-opus-5-5", "us.openai.gpt-6-astra"
+JUDGE_CHOICES = [{"id": OPUS, "label": "Claude Opus 5.5"}, {"id": ASTRA, "label": "GPT-6 Astra"}]
+
+
+def _judge(model, said, **kw):
+    """One model's record: `said` is its answer per step, None where it gave none."""
+    steps = [{"seq": 10 * i, "file": f"frame-{i:04d}.jpg", "action": "RIGHT",
+              **({"error": "ReadTimeoutError"} if s is None else
+                 {"sensible": s, "better_action": None, "why": f"step {i} by {model[-5:]}"})}
+             for i, s in enumerate(said)]
+    whole = None not in said
+    score = round(100 * sum(said) / len(said)) if whole else None
+    return {"version": 1, "model_id": model, "asked": len(said),
+            "answered": sum(s is not None for s in said), "sensible": sum(bool(s) for s in said),
+            "score": score, "verdict": None if score is None else "good" if score >= 70 else
+            "mixed" if score >= 45 else "poor", "sample": [s["seq"] for s in steps],
+            "steps": steps, "stale": False, "judged_at": 1.0, **kw}
+
+
+def _mission_state(*judges, agreement=(), **kw):
+    return {"mission": MISSION, "steps": 8, "judge_enabled": True, "choices": JUDGE_CHOICES,
+            "card": {"score": 91, "verdict": "good", "not_scored": None, "basis": "no-judge"},
+            "judges": list(judges), "agreement": list(agreement), **kw}
+
+
+def _estimate_of(model, usd):
+    return {"action": "judge", "calls": 8, "navigate_calls": 0, "judge_calls": 8,
+            "judge_enabled": True, "upper_bound": False, "model_id": None,
+            "judge_model_id": model, "usd": usd}
+
+
+BOTH = (_judge(OPUS, [True] * 6 + [False] * 2), _judge(ASTRA, [True] * 3 + [False] * 5))
+AGREED = {"models": [OPUS, ASTRA], "compared": 8, "agreed": 5, "both_sensible": 3,
+          "both_not": 2, "share": 0.625}
+
+
+def _judges_card(browser, admin_server, state, *, answer=None, posted=None):
+    """The card drawn in an element of its own, as 3.373.G will place it."""
+    current = {"state": state}
+
+    def judges(route):
+        if route.request.method == "GET":
+            return _json(route, current["state"])
+        posted.append(route.request.post_data_json)
+        return answer(route, current)
+
+    page, requests, errors = _lab(browser, admin_server, routes=[
+        ("**/recording/missions/*/judges", judges),
+        ("**/recording/missions/*/judges/estimate?*", lambda r: _json(r, {
+            "mission": MISSION, "steps": 8, "calls": 16,
+            "estimates": [_estimate_of(OPUS, 0.19), _estimate_of(ASTRA, 0.475)]}))])
+    page.wait_for_selector(".walk", timeout=10_000)
+    page.evaluate("""(id) => {
+      const el = document.createElement("section");
+      el.className = "panel"; el.id = "judged";
+      document.querySelector("#panel-walks").prepend(el);
+      Lab.missionJudges(el, id);
+    }""", MISSION)
+    card = page.locator("#judged")
+    sync_api.expect(card).to_contain_text("no model", timeout=10_000)
+    return page, card, requests, errors
+
+
+def _pick_both_and_ask(card):
+    card.locator(f"input[value='{OPUS}']").check()
+    card.locator(f"input[value='{ASTRA}']").check()
+    card.locator(".btn-judge").click()
+
+
+def test_mission_judges_name_models_calls_and_cost_and_cancel_spends_nothing(browser, admin_server):
+    """C6: the cost was named before the call, and Cancel spent nothing."""
+    posted = []
+
+    def answer(route, current):
+        current["state"] = _mission_state(*BOTH, agreement=[AGREED])
+        _json(route, current["state"])
+
+    page, card, requests, errors = _judges_card(browser, admin_server, _mission_state(),
+                                                answer=answer, posted=posted)
+    assert card.locator(".btn-judge").is_disabled()      # nothing picked
+    _pick_both_and_ask(card)
+    body = page.locator("#confirm-body")
+    sync_api.expect(body).to_contain_text(
+        "16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra)")
+    sync_api.expect(body).to_contain_text("$0.67")
+    page.click("#confirm-cancel")
+    page.wait_for_timeout(500)
+    assert posted == [] and not [r for r in requests if r.startswith("POST")]
+    sync_api.expect(card.locator(".judge-row")).to_have_count(0)
+
+    _pick_both_and_ask(card)
+    confirm(page)
+    sync_api.expect(card.locator(".judge-row")).to_have_count(2)
+    assert posted == [{"model_ids": [OPUS, ASTRA], "calls": 16}]
+    assert errors == []
+    page.context.close()
+
+
+def test_mission_judges_scores_stay_apart_beside_the_no_model_score(browser, admin_server):
+    """C6: each score is shown apart, and the agreement is shown."""
+    page, card, _, errors = _judges_card(
+        browser, admin_server, _mission_state(*BOTH, agreement=[AGREED]))
+    rows = card.locator(".judge-row")
+    sync_api.expect(rows).to_have_count(2)
+    sync_api.expect(rows.nth(0)).to_contain_text("opus-5-5")
+    sync_api.expect(rows.nth(0).locator(".score-badge")).to_have_text("75 good")
+    sync_api.expect(rows.nth(1)).to_contain_text("gpt-6-astra")
+    sync_api.expect(rows.nth(1).locator(".score-badge")).to_have_text("38 poor")
+    sync_api.expect(card.locator(".no-model-row .score-badge")).to_have_text("91 good")
+    sync_api.expect(card.locator(".agreement-line")).to_have_text(
+        "opus-5-5 and gpt-6-astra agreed on 5 of 8 steps (63%): both sensible on 3, both not on 2.")
+    # The mean of the two (56) is nobody's score.
+    assert "56" not in card.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    for i in range(card.locator("button:visible, summary:visible, input:visible").count()):
+        box = card.locator("button:visible, summary:visible, input:visible").nth(i).bounding_box()
+        assert box["height"] >= 44, box
+    shot = os.environ.get("PICAR_SHOT_DIR")
+    if shot:
+        rows.nth(1).locator("summary").click()
+        card.screenshot(path=os.path.join(shot, "3373e-judges-390.png"))
+    assert errors == []
+    page.context.close()
+
+
+def test_the_pick_says_ask_again_beside_a_score_that_exists(browser, admin_server):
+    """An unticked model and a grey "Judge" beside its own score read as if
+    it had not been asked."""
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(BOTH[0]))
+    sync_api.expect(card.locator(".judge-ask")).to_have_text("Ask again, or ask another model")
+    choices, button = card.locator(".judge-choice"), card.locator(".btn-judge")
+    sync_api.expect(choices.nth(0)).to_contain_text("Claude Opus 5.5: asked above, tick to ask again")
+    sync_api.expect(choices.nth(1)).not_to_contain_text("asked above")
+    sync_api.expect(button).to_have_text("Tick a model to ask")
+    card.locator(f"input[value='{OPUS}']").check()
+    sync_api.expect(button).to_have_text("Judge again…")
+    button.click()
+    replaced = "A full new answer replaces the score of opus-5-5."
+    sync_api.expect(page.locator("#confirm-body")).to_contain_text(replaced)
+    page.click("#confirm-cancel")
+    card.locator(f"input[value='{ASTRA}']").check()
+    sync_api.expect(button).to_have_text("Judge…")
+    page.context.close()
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state())
+    sync_api.expect(card.locator(".judge-ask")).to_have_text("Ask a model to judge")
+    page.context.close()
+
+
+def test_a_mission_judge_that_missed_steps_shows_no_score(browser, admin_server):
+    """A model that fails or answers for some steps is shown as that."""
+    some = _judge(OPUS, [True] * 5 + [None] * 3)
+    none = _judge(ASTRA, [None] * 8)
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(some, none, agreement=[
+        {"models": [OPUS, ASTRA], "compared": 0, "agreed": 0, "both_sensible": 0, "both_not": 0,
+         "share": None, "why": "no step answered by both"}]))
+    rows = card.locator(".judge-row")
+    sync_api.expect(rows.nth(0).locator(".score-badge")).to_have_text("no score")
+    sync_api.expect(rows.nth(0)).to_contain_text("answered 5 of 8 steps")
+    sync_api.expect(rows.nth(1)).to_contain_text("answered 0 of 8 steps")
+    sync_api.expect(rows.nth(1)).to_contain_text("ReadTimeoutError")
+    sync_api.expect(card.locator(".agreement-line")).to_contain_text("no step answered by both")
+    page.context.close()
+
+
+def test_a_lost_answer_waits_for_the_stored_one_and_does_not_ask_again(browser, admin_server):
+    """The gateway gives up at 30 s and the calls go on: the card waits for
+    the stored files, so a person is not led to pay twice."""
+    posted = []
+
+    def answer(route, current):
+        route.fulfill(status=504, content_type="application/json", body="{}")
+        new = [dict(j, judged_at=2.0) for j in BOTH]
+        current["state"] = _mission_state(*new, agreement=[AGREED])
+
+    page, card, _, _ = _judges_card(browser, admin_server, _mission_state(*BOTH, agreement=[AGREED]),
+                                    answer=answer, posted=posted)
+    page.evaluate("window.LAB_JUDGE_POLL_MS = 200")
+    _pick_both_and_ask(card)
+    confirm(page)
+    sync_api.expect(card.locator(".status")).to_contain_text("Judged")
+    sync_api.expect(card.locator(".judge-row")).to_have_count(2)
+    assert len(posted) == 1
+    page.context.close()
+
+
+def test_a_lost_answer_that_stored_one_model_shows_that_one(browser, admin_server):
+    """Found by the bug pass: the stored model stayed hidden, so a person
+    could pay for it again."""
+    posted = []
+
+    def answer(route, current):
+        route.fulfill(status=504, content_type="application/json", body="{}")
+        current["state"] = _mission_state(BOTH[0])
+
+    page, card, requests, _ = _judges_card(browser, admin_server, _mission_state(), answer=answer, posted=posted)
+    reads = []
+
+    def flaky(route):                    # the stored file is seen once, then every read fails
+        if route.request.method != "GET" or not posted:
+            return route.fallback()
+        reads.append(1)
+        return route.fallback() if len(reads) == 1 else route.abort()
+    page.route("**/recording/missions/*/judges", flaky)
+    page.evaluate("() => { window.LAB_JUDGE_POLL_MS = 100; window.LAB_JUDGE_POLL_FOR_MS = 400; }")
+    _pick_both_and_ask(card)
+    confirm(page)
+    sync_api.expect(card.locator(".status")).to_contain_text("may have been made and billed")
+    sync_api.expect(card.locator(".judge-row")).to_have_count(1)
+    sync_api.expect(card.locator(f"input[value='{OPUS}']")).not_to_be_checked()
+    sync_api.expect(card.locator(f"input[value='{ASTRA}']")).to_be_checked()
+    assert len(posted) == 1 and len(reads) > 1
+    page.context.close()
+
+
+def test_a_refused_judge_request_says_why(browser, admin_server):
+    page, card, _, _ = _judges_card(
+        browser, admin_server, _mission_state(), posted=[],
+        answer=lambda route, _: _json(route, {"detail": "This would make 14 calls, not the 16 "
+                                                        "confirmed. Ask again."}, 409))
+    _pick_both_and_ask(card)
+    confirm(page)
+    sync_api.expect(card.locator(".status")).to_contain_text("14 calls, not the 16")
+    sync_api.expect(card.locator(".btn-judge")).to_be_enabled()
     page.context.close()
