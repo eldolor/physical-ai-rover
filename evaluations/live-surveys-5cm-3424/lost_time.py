@@ -61,6 +61,30 @@ def goals(events, failures, t0):
     return out
 
 
+def escapes(events, t0):
+    """What the escape did after each lip goal, up to the next goal sent: the
+    usual reverse, the creeps, and if the robot had left when the next goal
+    ended (None: no goal ended after it)."""
+    ended = [(t, e) for t, e in events if e["event"] == "goal_ended"]
+    kinds = goals(events, [], t0)
+    out = []
+    for i, ((t, e), g) in enumerate(zip(ended, kinds)):
+        if g["kind"] != "lip":
+            continue
+        until = min((u for u, v in events if v["event"] == "goal_sent" and u >= t), default=math.inf)
+        after = [v for u, v in events if t <= u < until and not v.get("waited")]
+        backs = [v["executed"] for v in after if v["event"] == "verb"
+                 and v.get("action") == "REVERSE" and "speed" not in v]
+        then = kinds[i + 1]["at"] if i + 1 < len(kinds) else [None, None]
+        known = None not in then and None not in g["at"]
+        out.append({"end_s": g["end_s"],
+                    "reverse": None if not backs else "ran" if backs[0] else "refused",
+                    "creeps": [[v["way"], "ran" if v["executed"] else "refused"]
+                               for v in after if v["event"] == "creep"],
+                    "left": math.dist(then, g["at"]) > PLACE_M if known else None})
+    return out
+
+
 def places(rows):
     """The rows grouped by where the robot stood when each goal ended."""
     out = []
@@ -99,9 +123,11 @@ def main(argv):
         if not ros_logs:
             raise SystemExit(f"{row['run']}: no ROS log, so no plan failures can be counted")
         ros = [s for p in ros_logs for s in p.read_text(errors="replace").splitlines()]
-        got = goals(brain_events(brain), plan_failures(ros), row["t0"])
+        events = brain_events(brain)
+        got = goals(events, plan_failures(ros), row["t0"])
         print(json.dumps({"run": row["run"], "arm": row.get("arm", "stop5"),
-                          "mission_s": round(row["t1"] - row["t0"], 1), **lost(got)}))
+                          "mission_s": round(row["t1"] - row["t0"], 1), **lost(got),
+                          "lip_escapes": escapes(events, row["t0"])}))
 
 
 if __name__ == "__main__":

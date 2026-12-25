@@ -53,3 +53,17 @@ def test_places_are_half_a_meter_apart():
         brain += [line(T + 10 * i, event="veto_stall", source="drop_edge"),
                   end(T + 10 * i, "stalled", 5.0, (x, 1.0))]
     assert [(p["goals"], p["seconds"]) for p in score(brain)["lip"]["places"]] == [(2, 10.0), (1, 5.0)]
+
+
+def test_the_escape_after_a_lip_goal():
+    lip = lambda t, x: [line(t - 1, event="veto_stall", source="drop_edge"),
+                        end(t, "stalled", 5.0, (x, 1.0))]
+    back = lambda t, ok: line(t, event="verb", action="REVERSE", executed=ok, waited=False)
+    creep = lambda t, ok, waited=False: line(t, event="creep", way="REVERSE", executed=ok, waited=waited)
+    sent = lambda t: line(t, event="goal_sent")
+    got = L.escapes(L.brain_events(
+        [*lip(T, 1.0), back(T + 1, False), creep(T + 2, False, True), creep(T + 3, True), sent(T + 4),
+         *lip(T + 20, 1.2), back(T + 21, True), sent(T + 22), creep(T + 23, True),
+         *lip(T + 40, 3.0)]), 1700000000.0)
+    assert [(g["reverse"], g["creeps"], g["left"]) for g in got] == [
+        ("refused", [["REVERSE", "ran"]], False), ("ran", [], True), (None, [], None)]
