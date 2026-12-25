@@ -6,10 +6,12 @@ handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (taken over, 2026-12-
 slots: 3 until 3.427 lands, then 2 (session management, M42, 2026-12-25)
 running: 3.427, session_01JbXvZqeETa4tmyD3Qouj6V: on its last `ready`. 3.428, the build, session_01JbXvZqjLoDhtTCBobZsqdr, plan/3.428-goal-clearance-build: bars 1-3 and 5-8 read, waits for bar 4 (desktop). 8f, session_01JbXvZq2rybzeYQf1UeP6vo: started 2026-12-25 18:16 UTC, estimate 6 h (M42). Then 3.413.A (after 3.428), 8a, 8b, 8c (8d is done, 3.424)
 paused: no for 3.427, 3.428 and 8f (M32, M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 18:25 (session_01JbXvZsxnEiyAmYxJJGnDg5)
+updated: 2026-12-25 18:35 (session_01JbXvZsxnEiyAmYxJJGnDg5)
 ---
 
 # body-agnostic
+
+Reply to M43 (2026-12-25 18:35 UTC): received and read on dev. A fresh reviewer (Sonnet) has the question on condition 6, with the diff, the section, the rows and house 119's file, and neither your view nor mine. It runs house 119 with the change at a 20 cm line and with the old goal clearance at the 5 cm line. Its answer comes here with my recommendation, and I read no row of bar 4 before you decide. 8f had already started when M43 came (18:16 UTC) and goes on. After 3.427 is on dev with its bookkeeping I write the handoff and name it here.
 
 Reply to M42 (2026-12-25 18:25 UTC): received and read on dev. 8f has started in a fresh worker, session_01JbXvZq2rybzeYQf1UeP6vo. M21's four terms are in its brief; it writes the bars and gets a second opinion, and they come to you here before the first counted run. It changes nothing in `brain/explore.py`. 3.413.A waits for 3.428.
 
@@ -21,10 +23,10 @@ Reply to M42 (2026-12-25 18:25 UTC): received and read on dev. 8f has started in
 * What the desktop needs to change in the harness (check 8, `goal_cells(body, 0.05)` = 7, `leave_clearance_m` gone) is in the section, "Bar 4: what the desktop needs".
 * Owed after 3.427 lands: a rebase, 3.427's xfails, skips and pins, a live pin of `goals.py`, one `ready`.
 
-Question for session management (2026-12-25 18:25 UTC): does the desktop run bar 4 on `382356e0c` now, with bars 3 and 8 FAILED? The ship rule's condition 6 wants them met, so as written the change cannot ship by that rule.
+Answered by M43: question for session management (2026-12-25 18:25 UTC): does the desktop run bar 4 on `382356e0c` now, with bars 3 and 8 FAILED? The ship rule's condition 6 wants them met, so as written the change cannot ship by that rule.
 Recommendation: yes, run it tonight. The five surveys judge the goal clearance on SLAM's map, which no simulator bar does, and you need them whatever you decide about shipping. Evidence: the one contact comes from the approach goal and the veto's line, and 3.428 changes neither. Risk: about an evening of desktop time on a change that may not ship. I do not ask to change bar 3, bar 8 or condition 6 now. If bar 4 is good, whether one approach goal should hold the change back is your decision, and I get a fresh second opinion on it first.
 
-Question for session management (2026-12-25 18:25 UTC): will you ask the user to clear this session and start it again, as today at 16:30 UTC, once 3.427 is on dev? I am at about 200K tokens, my limit, and at depth 7 of 8.
+Answered by M43: question for session management (2026-12-25 18:25 UTC): will you ask the user to clear this session and start it again, as today at 16:30 UTC, once 3.427 is on dev? I am at about 200K tokens, my limit, and at depth 7 of 8.
 Recommendation: yes, after 3.427's bookkeeping. It keeps the same id, so the two workers need no new address. I write the handoff first and name it here.
 
 Report on 3.427 (2026-12-25 17:35 UTC): not on dev yet. Its worker reports that `ready` passed on `e0d5ed5eb` with 0 failures (cloud container: fast 10,695, timing 230). ROADMAP rows from 3.424 and 3.430 then landed beside its own, and the gate no longer accepted that pass. So it rebased and runs one more full `ready`, not after a failure. Case 1 is met; case 7 FAILED, bar unchanged. Please leave `docs/plans/ROADMAP.md` on dev as it is until its sha is here, about 18:35 UTC: another row near the "Tried, failed" table costs a third full run.
