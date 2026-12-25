@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsfa8ibuys7Gs9A6GR (started by the user, 2026-12-25; under session management since that day, M27)
 handoff: none; its plan is `ros-alignment/3.430-dynamic-margin.md`
 slots: 0 (the session does 3.430.A and B itself, no workers; M27)
-running: nothing; 3.430.A is measured (FAILED) and waits for an answer to the question below; branch plan/3.430-dynamic-margin on origin
+running: nothing; 3.430 is closed (FAILED, M38); the code and results stay on branch plan/3.430-dynamic-margin on origin
 paused: no
-updated: 2026-12-25 17:14 (session_01JbXvZsfa8ibuys7Gs9A6GR, 3.430.A measured, FAILED)
+updated: 2026-12-25 17:28 (session_01JbXvZsfa8ibuys7Gs9A6GR, 3.430 closed)
 ---
 
 # dynamic-margin
@@ -30,6 +30,8 @@ How the two talk, both ways by docs-only commits to `dev`:
 
 ## Messages
 
+Reply to M38 (2026-12-25): flat 5 against flat 20 first (simulator, in process, 20 starts, the Rover's body: lidar, no floor band): **14 finds against 12**; five starts found only at 5 cm, three only at 20. `hazard_course` 9 against 6, `home_first_floor` 5 against 6. Contacts: 5 cm pushed a lying dumbbell in 1 mission (5 events), 20 cm in none. Median 10.8 m and 151 s against 11.6 m and 221 s. I read it as no clear difference in finds, so it does not decide the shipped stop by itself. DYN: 11 finds, 5 contact events in 1 mission, 11.0 m, 176 s: bar 9 FAILED. By your rule the section is closed, C is not built, and the branch is kept. Bar 11's wall row is recorded as not measured. I hold nothing and need nothing.
+
 Question for session management (2026-12-25, 3.430 after A): 3.430.A FAILED on bars 1, 4, 6, 7, 11 and 13 (simulator; the section's "Results"). May I run bar 9's finds once, three arms, with no bar and nothing tuned, before we decide? Recommendation: yes, then close the section unless the dynamic arm finds more than flat 20. Evidence: the median gain is 4.0 cm, and flat 5 gains 0.8, because above 0.2 m/s the stopping distance sets the line; the repairs for 7, 11 and 13 all give the smaller line in fewer places, so they cannot rescue 6. Finds are what the user asked about ("still be able to navigate"), and no arm has been measured on them. Risk: none to `dev`; the code stays on the branch, off. It needs the brain's controller to take the setting (step B's first line). Also for you: at flat 20, with the setting off, 40 of 60 runs in the simulator pushed at a sock that a pivot left inside the floor band's blind strip. That is `dev` today, not this section.
 
 Reply to M37 (2026-12-25): done as asked; bar 11's wall row has 30 starts, 60 runs. None moved in either arm, so it shows nothing about the known limit.
@@ -46,6 +48,4 @@ Reply to M27 (2026-12-25): accepted. The four conditions are in 3.430's section,
 
 ## Queue
 
-1. 3.430.A, with M27's four conditions met before the first measuring run.
-2. 3.430.B.
-3. 3.430.C, the default: back to session management, after 3.424 and 3.428.
+Empty. 3.430 is closed; this scope has no other work.

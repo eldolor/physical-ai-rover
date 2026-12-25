@@ -1,0 +1,3857 @@
+[
+{
+"arm": "DYN",
+"k": 0,
+"x": 13.469,
+"y": 10.8444,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 120.2,
+"ticks": 159,
+"capped": false,
+"end_target_m": 0.355,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 214,
+"casts_dropped": 81,
+"met_s": [
+64.2,
+48.0,
+11.0,
+0.0
+],
+"worst_m": [
+0.109,
+0.087,
+0.054,
+1.091
+],
+"e2_samples": [
+106,
+122,
+150,
+159
+],
+"e2_bad": [
+0,
+0,
+0,
+159
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 14,
+"WAIT": 127,
+"REVERSE": 3,
+"LEFT": 5,
+"LOOK_LEFT": 1,
+"LOOK_RIGHT": 1,
+"LOOK_CENTER": 1,
+"FORWARD": 5,
+"RIGHT": 2
+},
+"acted": 32,
+"turns": 7,
+"turn_share": 0.219,
+"turn_share_all_ticks": 0.044,
+"motion_s": {
+"forward": 43.5,
+"astern": 5.0,
+"pivot": 28.2,
+"still": 12.1
+},
+"hazard_moves_refused": 0,
+"goals_sent": 14,
+"wall_s": 11.0,
+"where": "hazard",
+"metres": 8.44,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 1,
+"x": 13.502,
+"y": 10.7663,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 175.4,
+"ticks": 346,
+"capped": false,
+"end_target_m": 0.941,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 314,
+"casts_dropped": 227,
+"met_s": [
+86.4,
+27.4,
+6.7,
+0.0
+],
+"worst_m": [
+0.09,
+0.145,
+0.122,
+0.998
+],
+"e2_samples": [
+274,
+320,
+340,
+346
+],
+"e2_bad": [
+0,
+0,
+0,
+346
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 16,
+"REVERSE": 7,
+"LEFT": 7,
+"WAIT": 309,
+"RIGHT": 3,
+"FORWARD": 3,
+"STOP": 1
+},
+"acted": 36,
+"turns": 10,
+"turn_share": 0.278,
+"turn_share_all_ticks": 0.029,
+"motion_s": {
+"forward": 54.0,
+"astern": 8.5,
+"pivot": 13.4,
+"still": 19.2
+},
+"hazard_moves_refused": 0,
+"goals_sent": 16,
+"wall_s": 21.5,
+"where": "hazard",
+"metres": 10.67,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 2,
+"x": 13.5165,
+"y": 10.695,
+"heading": 340,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 106.1,
+"ticks": 128,
+"capped": false,
+"end_target_m": 0.351,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 75,
+"casts_dropped": 17,
+"met_s": [
+71.9,
+44.2,
+15.7,
+0.0
+],
+"worst_m": [
+0.068,
+0.069,
+0.081,
+1.159
+],
+"e2_samples": [
+66,
+90,
+114,
+128
+],
+"e2_bad": [
+0,
+0,
+0,
+128
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 16,
+"WAIT": 92,
+"REVERSE": 6,
+"LEFT": 6,
+"FORWARD": 5,
+"RIGHT": 3
+},
+"acted": 36,
+"turns": 9,
+"turn_share": 0.25,
+"turn_share_all_ticks": 0.07,
+"motion_s": {
+"forward": 52.7,
+"astern": 5.0,
+"pivot": 12.6,
+"still": 10.1
+},
+"hazard_moves_refused": 4,
+"goals_sent": 16,
+"wall_s": 8.8,
+"where": "hazard",
+"metres": 9.7,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 3,
+"x": 13.5761,
+"y": 10.884,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 83.7,
+"ticks": 72,
+"capped": false,
+"end_target_m": 0.348,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 82,
+"casts_dropped": 6,
+"met_s": [
+null,
+65.9,
+15.7,
+0.0
+],
+"worst_m": [
+0.0,
+0.039,
+0.062,
+1.056
+],
+"e2_samples": [
+0,
+20,
+58,
+72
+],
+"e2_bad": [
+0,
+0,
+0,
+72
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 10,
+"WAIT": 50,
+"REVERSE": 4,
+"LEFT": 5,
+"RIGHT": 1,
+"FORWARD": 2
+},
+"acted": 22,
+"turns": 6,
+"turn_share": 0.273,
+"turn_share_all_ticks": 0.083,
+"motion_s": {
+"forward": 32.3,
+"astern": 10.0,
+"pivot": 11.1,
+"still": 17.1
+},
+"hazard_moves_refused": 0,
+"goals_sent": 10,
+"wall_s": 6.3,
+"where": "hazard",
+"metres": 5.85,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 4,
+"x": 13.5882,
+"y": 10.7478,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 44.5,
+"ticks": 40,
+"capped": false,
+"end_target_m": 0.357,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 43,
+"casts_dropped": 9,
+"met_s": [
+null,
+18.5,
+9.8,
+0.0
+],
+"worst_m": [
+0.0,
+0.184,
+0.063,
+1.177
+],
+"e2_samples": [
+0,
+25,
+32,
+40
+],
+"e2_bad": [
+0,
+6,
+0,
+40
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 5,
+"WAIT": 31,
+"RIGHT": 1,
+"LEFT": 1,
+"FORWARD": 2
+},
+"acted": 9,
+"turns": 2,
+"turn_share": 0.222,
+"turn_share_all_ticks": 0.05,
+"motion_s": {
+"forward": 27.5,
+"astern": 0.0,
+"pivot": 7.0,
+"still": 1.6
+},
+"hazard_moves_refused": 0,
+"goals_sent": 5,
+"wall_s": 3.3,
+"where": "hazard",
+"metres": 3.8,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 5,
+"x": 13.6538,
+"y": 10.6695,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 44.0,
+"ticks": 40,
+"capped": false,
+"end_target_m": 0.355,
+"arrivals_judged": 1,
+"camera_hazards": 5,
+"hazards_live_end": 5,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 45,
+"casts_dropped": 10,
+"met_s": [
+null,
+23.5,
+11.0,
+0.0
+],
+"worst_m": [
+0.0,
+0.058,
+0.036,
+1.111
+],
+"e2_samples": [
+0,
+21,
+31,
+40
+],
+"e2_bad": [
+0,
+0,
+0,
+40
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 4,
+"WAIT": 32,
+"RIGHT": 1,
+"LEFT": 1,
+"FORWARD": 2
+},
+"acted": 8,
+"turns": 2,
+"turn_share": 0.25,
+"turn_share_all_ticks": 0.05,
+"motion_s": {
+"forward": 24.6,
+"astern": 0.0,
+"pivot": 8.0,
+"still": 3.6
+},
+"hazard_moves_refused": 0,
+"goals_sent": 4,
+"wall_s": 3.1,
+"where": "hazard",
+"metres": 3.37,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 6,
+"x": 13.4422,
+"y": 10.9449,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 37.1,
+"ticks": 32,
+"capped": false,
+"end_target_m": 0.341,
+"arrivals_judged": 1,
+"camera_hazards": 5,
+"hazards_live_end": 5,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 22,
+"casts_dropped": 5,
+"met_s": [
+null,
+12.5,
+3.7,
+0.0
+],
+"worst_m": [
+0.0,
+0.157,
+0.048,
+1.188
+],
+"e2_samples": [
+0,
+22,
+29,
+32
+],
+"e2_bad": [
+0,
+1,
+0,
+32
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 4,
+"WAIT": 24,
+"LEFT": 2,
+"FORWARD": 2
+},
+"acted": 8,
+"turns": 2,
+"turn_share": 0.25,
+"turn_share_all_ticks": 0.062,
+"motion_s": {
+"forward": 26.3,
+"astern": 0.0,
+"pivot": 3.8,
+"still": 1.2
+},
+"hazard_moves_refused": 0,
+"goals_sent": 4,
+"wall_s": 2.8,
+"where": "hazard",
+"metres": 3.92,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 7,
+"x": 13.4212,
+"y": 10.7896,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 50.4,
+"ticks": 53,
+"capped": false,
+"end_target_m": 0.357,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 56,
+"casts_dropped": 12,
+"met_s": [
+null,
+23.2,
+15.7,
+0.0
+],
+"worst_m": [
+0.0,
+0.096,
+0.057,
+1.031
+],
+"e2_samples": [
+0,
+29,
+35,
+53
+],
+"e2_bad": [
+0,
+0,
+0,
+53
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 8,
+"WAIT": 32,
+"REVERSE": 4,
+"LEFT": 4,
+"RIGHT": 1,
+"FORWARD": 4
+},
+"acted": 21,
+"turns": 5,
+"turn_share": 0.238,
+"turn_share_all_ticks": 0.094,
+"motion_s": {
+"forward": 27.8,
+"astern": 2.0,
+"pivot": 7.3,
+"still": 3.5
+},
+"hazard_moves_refused": 3,
+"goals_sent": 8,
+"wall_s": 4.4,
+"where": "hazard",
+"metres": 4.25,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 8,
+"x": 13.4896,
+"y": 10.6351,
+"heading": 10,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 177.6,
+"ticks": 233,
+"capped": false,
+"end_target_m": 0.349,
+"arrivals_judged": 1,
+"camera_hazards": 7,
+"hazards_live_end": 7,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 155,
+"casts_dropped": 11,
+"met_s": [
+null,
+94.4,
+13.4,
+0.0
+],
+"worst_m": [
+0.0,
+0.051,
+0.112,
+2.294
+],
+"e2_samples": [
+0,
+145,
+221,
+233
+],
+"e2_bad": [
+0,
+0,
+0,
+233
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 23,
+"WAIT": 175,
+"REVERSE": 14,
+"LEFT": 11,
+"RIGHT": 3,
+"FORWARD": 7
+},
+"acted": 58,
+"turns": 14,
+"turn_share": 0.241,
+"turn_share_all_ticks": 0.06,
+"motion_s": {
+"forward": 50.5,
+"astern": 11.0,
+"pivot": 35.2,
+"still": 36.4
+},
+"hazard_moves_refused": 10,
+"goals_sent": 23,
+"wall_s": 16.5,
+"where": "hazard",
+"metres": 8.1,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"k": 9,
+"x": 13.4807,
+"y": 10.6514,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 357.3,
+"ticks": 571,
+"capped": false,
+"end_target_m": 2.492,
+"arrivals_judged": 0,
+"camera_hazards": 7,
+"hazards_live_end": 7,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 593,
+"casts_dropped": 120,
+"met_s": [
+93.3,
+13.5,
+5.7,
+0.0
+],
+"worst_m": [
+0.142,
+0.109,
+0.115,
+2.093
+],
+"e2_samples": [
+492,
+556,
+566,
+571
+],
+"e2_bad": [
+0,
+0,
+0,
+571
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 5,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 5,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [
+"dumbbell lying"
+],
+"actions": {
+"GOAL": 26,
+"WAIT": 522,
+"LOOK_LEFT": 1,
+"LOOK_RIGHT": 1,
+"LOOK_CENTER": 1,
+"RIGHT": 4,
+"REVERSE": 7,
+"LEFT": 8,
+"STOP": 1
+},
+"acted": 48,
+"turns": 12,
+"turn_share": 0.25,
+"turn_share_all_ticks": 0.021,
+"motion_s": {
+"forward": 132.1,
+"astern": 13.8,
+"pivot": 55.0,
+"still": 22.9
+},
+"hazard_moves_refused": 0,
+"goals_sent": 26,
+"wall_s": 32.8,
+"where": "hazard",
+"metres": 20.08,
+"blocked": 420,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 17.5,
+"y": 38.5,
+"heading": 30,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 1097.5,
+"end_target_m": 12.06,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.6369,
+"coverage_300": 0.3244,
+"ticks": 1039,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 31,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 7207,
+"wall_s": 101.7,
+"where": "home",
+"k": 0,
+"metres": 72.41,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 30.5,
+"y": 27.5,
+"heading": 0,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 801.2,
+"end_target_m": 11.55,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4719,
+"coverage_300": 0.4178,
+"ticks": 766,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 49,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5625,
+"wall_s": 69.8,
+"where": "home",
+"k": 1,
+"metres": 53.24,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 43.5,
+"y": 44.5,
+"heading": 60,
+"job": "find",
+"outcome": "found",
+"sim_s": 119.2,
+"end_target_m": 0.79,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2978,
+"coverage_300": 0.2978,
+"ticks": 120,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 17,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 548,
+"wall_s": 10.8,
+"where": "home",
+"k": 2,
+"metres": 11.33,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 42.5,
+"y": 10.5,
+"heading": 45,
+"job": "find",
+"outcome": "found",
+"sim_s": 76.2,
+"end_target_m": 0.65,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2303,
+"coverage_300": 0.2303,
+"ticks": 66,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 458,
+"wall_s": 6.9,
+"where": "home",
+"k": 3,
+"metres": 6.15,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 18.5,
+"y": 35.5,
+"heading": 150,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 631.7,
+"end_target_m": 12.02,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2865,
+"coverage_300": 0.1699,
+"ticks": 627,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 25,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 4262,
+"wall_s": 50.1,
+"where": "home",
+"k": 4,
+"metres": 31.04,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 26.5,
+"y": 6.5,
+"heading": 270,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 825.3,
+"end_target_m": 12.16,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.6159,
+"coverage_300": 0.4663,
+"ticks": 760,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 28,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5640,
+"wall_s": 71.7,
+"where": "home",
+"k": 5,
+"metres": 50.67,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 18.5,
+"heading": 45,
+"job": "find",
+"outcome": "found",
+"sim_s": 529.2,
+"end_target_m": 0.5,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.5379,
+"coverage_300": 0.349,
+"ticks": 474,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 35,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 2861,
+"wall_s": 43.0,
+"where": "home",
+"k": 6,
+"metres": 43.49,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 40.5,
+"heading": 285,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 608.2,
+"end_target_m": 11.88,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.3181,
+"coverage_300": 0.2338,
+"ticks": 592,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 34,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 3983,
+"wall_s": 50.4,
+"where": "home",
+"k": 7,
+"metres": 34.29,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 25.5,
+"y": 23.5,
+"heading": 345,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 713.7,
+"end_target_m": 12.22,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4923,
+"coverage_300": 0.4824,
+"ticks": 706,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 22,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 4780,
+"wall_s": 69.7,
+"where": "home",
+"k": 8,
+"metres": 40.23,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "DYN",
+"house": "home_first_floor",
+"x": 12.5,
+"y": 21.5,
+"heading": 270,
+"job": "find",
+"outcome": "out_of_budget",
+"sim_s": 1202.2,
+"end_target_m": 1.75,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.7563,
+"coverage_300": 0.408,
+"ticks": 1037,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 33,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 6963,
+"wall_s": 93.4,
+"where": "home",
+"k": 9,
+"metres": 91.91,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 0,
+"x": 13.469,
+"y": 10.8444,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 27.7,
+"ticks": 30,
+"capped": false,
+"end_target_m": 0.355,
+"arrivals_judged": 1,
+"camera_hazards": 5,
+"hazards_live_end": 5,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 33,
+"casts_dropped": 8,
+"met_s": [
+null,
+21.8,
+11.0,
+0.0
+],
+"worst_m": [
+0.0,
+0.027,
+0.038,
+1.052
+],
+"e2_samples": [
+0,
+11,
+21,
+30
+],
+"e2_bad": [
+0,
+0,
+0,
+30
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 5,
+"WAIT": 20,
+"RIGHT": 2,
+"LEFT": 1,
+"FORWARD": 2
+},
+"acted": 10,
+"turns": 3,
+"turn_share": 0.3,
+"turn_share_all_ticks": 0.1,
+"motion_s": {
+"forward": 13.2,
+"astern": 0.0,
+"pivot": 7.2,
+"still": 2.4
+},
+"hazard_moves_refused": 0,
+"goals_sent": 5,
+"wall_s": 2.6,
+"where": "hazard",
+"metres": 2.71,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 1,
+"x": 13.502,
+"y": 10.7663,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 198.0,
+"ticks": 423,
+"capped": false,
+"end_target_m": 2.155,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 506,
+"casts_dropped": 63,
+"met_s": [
+80.4,
+26.2,
+6.7,
+0.0
+],
+"worst_m": [
+0.056,
+0.163,
+0.122,
+1.112
+],
+"e2_samples": [
+351,
+398,
+417,
+423
+],
+"e2_bad": [
+0,
+3,
+0,
+423
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 20,
+"REVERSE": 8,
+"LEFT": 8,
+"WAIT": 381,
+"RIGHT": 5,
+"STOP": 1
+},
+"acted": 41,
+"turns": 13,
+"turn_share": 0.317,
+"turn_share_all_ticks": 0.031,
+"motion_s": {
+"forward": 46.8,
+"astern": 7.5,
+"pivot": 19.2,
+"still": 23.2
+},
+"hazard_moves_refused": 0,
+"goals_sent": 20,
+"wall_s": 26.2,
+"where": "hazard",
+"metres": 11.63,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 2,
+"x": 13.5165,
+"y": 10.695,
+"heading": 340,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 282.5,
+"ticks": 517,
+"capped": false,
+"end_target_m": 1.889,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 507,
+"casts_dropped": 181,
+"met_s": [
+89.1,
+82.8,
+15.7,
+0.0
+],
+"worst_m": [
+0.1,
+0.068,
+0.081,
+1.059
+],
+"e2_samples": [
+432,
+437,
+503,
+517
+],
+"e2_bad": [
+0,
+0,
+0,
+517
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 26,
+"WAIT": 458,
+"REVERSE": 11,
+"LEFT": 9,
+"RIGHT": 9,
+"FORWARD": 3,
+"STOP": 1
+},
+"acted": 58,
+"turns": 18,
+"turn_share": 0.31,
+"turn_share_all_ticks": 0.035,
+"motion_s": {
+"forward": 62.2,
+"astern": 5.6,
+"pivot": 61.9,
+"still": 36.3
+},
+"hazard_moves_refused": 7,
+"goals_sent": 26,
+"wall_s": 26.2,
+"where": "hazard",
+"metres": 13.71,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 3,
+"x": 13.5761,
+"y": 10.884,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 107.5,
+"ticks": 122,
+"capped": false,
+"end_target_m": 0.348,
+"arrivals_judged": 1,
+"camera_hazards": 7,
+"hazards_live_end": 7,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 84,
+"casts_dropped": 19,
+"met_s": [
+null,
+57.4,
+15.7,
+0.0
+],
+"worst_m": [
+0.0,
+0.081,
+0.063,
+2.28
+],
+"e2_samples": [
+0,
+67,
+108,
+122
+],
+"e2_bad": [
+0,
+0,
+0,
+122
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 18,
+"WAIT": 77,
+"REVERSE": 6,
+"LEFT": 6,
+"RIGHT": 8,
+"FORWARD": 4,
+"LOOK_LEFT": 1,
+"LOOK_RIGHT": 1,
+"LOOK_CENTER": 1
+},
+"acted": 45,
+"turns": 14,
+"turn_share": 0.311,
+"turn_share_all_ticks": 0.115,
+"motion_s": {
+"forward": 40.0,
+"astern": 3.6,
+"pivot": 27.3,
+"still": 17.7
+},
+"hazard_moves_refused": 3,
+"goals_sent": 18,
+"wall_s": 7.6,
+"where": "hazard",
+"metres": 8.81,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 4,
+"x": 13.5882,
+"y": 10.7478,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 265.2,
+"ticks": 602,
+"capped": false,
+"end_target_m": 0.796,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 202,
+"casts_dropped": 25,
+"met_s": [
+110.1,
+16.0,
+9.8,
+0.0
+],
+"worst_m": [
+0.06,
+0.165,
+0.063,
+1.206
+],
+"e2_samples": [
+428,
+589,
+594,
+602
+],
+"e2_bad": [
+0,
+127,
+0,
+602
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 22,
+"WAIT": 558,
+"REVERSE": 6,
+"RIGHT": 9,
+"LEFT": 5,
+"FORWARD": 1,
+"STOP": 1
+},
+"acted": 43,
+"turns": 14,
+"turn_share": 0.326,
+"turn_share_all_ticks": 0.023,
+"motion_s": {
+"forward": 54.8,
+"astern": 3.5,
+"pivot": 39.9,
+"still": 26.6
+},
+"hazard_moves_refused": 4,
+"goals_sent": 22,
+"wall_s": 28.0,
+"where": "hazard",
+"metres": 11.63,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 5,
+"x": 13.6538,
+"y": 10.6695,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 25.2,
+"ticks": 26,
+"capped": false,
+"end_target_m": 0.352,
+"arrivals_judged": 1,
+"camera_hazards": 5,
+"hazards_live_end": 5,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 29,
+"casts_dropped": 8,
+"met_s": [
+null,
+null,
+11.0,
+0.0
+],
+"worst_m": [
+0.0,
+0.0,
+0.034,
+0.982
+],
+"e2_samples": [
+0,
+0,
+17,
+26
+],
+"e2_bad": [
+0,
+0,
+0,
+26
+],
+"e2_marked_end": [
+false,
+false,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 5,
+"WAIT": 17,
+"LEFT": 2,
+"FORWARD": 2
+},
+"acted": 9,
+"turns": 2,
+"turn_share": 0.222,
+"turn_share_all_ticks": 0.077,
+"motion_s": {
+"forward": 13.1,
+"astern": 0.0,
+"pivot": 4.6,
+"still": 3.4
+},
+"hazard_moves_refused": 0,
+"goals_sent": 5,
+"wall_s": 2.1,
+"where": "hazard",
+"metres": 2.7,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 6,
+"x": 13.4422,
+"y": 10.9449,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 22.8,
+"ticks": 24,
+"capped": false,
+"end_target_m": 0.359,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 19,
+"casts_dropped": 4,
+"met_s": [
+null,
+10.0,
+3.7,
+0.0
+],
+"worst_m": [
+0.0,
+0.19,
+0.048,
+1.156
+],
+"e2_samples": [
+0,
+16,
+21,
+24
+],
+"e2_bad": [
+0,
+3,
+0,
+24
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 3,
+"WAIT": 17,
+"RIGHT": 1,
+"LEFT": 1,
+"FORWARD": 2
+},
+"acted": 7,
+"turns": 2,
+"turn_share": 0.286,
+"turn_share_all_ticks": 0.083,
+"motion_s": {
+"forward": 17.2,
+"astern": 0.0,
+"pivot": 1.7,
+"still": 0.0
+},
+"hazard_moves_refused": 0,
+"goals_sent": 3,
+"wall_s": 1.7,
+"where": "hazard",
+"metres": 3.5,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 7,
+"x": 13.4212,
+"y": 10.7896,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 234.6,
+"ticks": 500,
+"capped": false,
+"end_target_m": 1.868,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 550,
+"casts_dropped": 22,
+"met_s": [
+79.2,
+21.3,
+15.0,
+0.0
+],
+"worst_m": [
+0.133,
+0.095,
+0.057,
+1.067
+],
+"e2_samples": [
+422,
+477,
+482,
+500
+],
+"e2_bad": [
+0,
+0,
+0,
+500
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 21,
+"WAIT": 455,
+"REVERSE": 9,
+"LEFT": 8,
+"RIGHT": 4,
+"FORWARD": 2,
+"STOP": 1
+},
+"acted": 44,
+"turns": 12,
+"turn_share": 0.273,
+"turn_share_all_ticks": 0.024,
+"motion_s": {
+"forward": 38.5,
+"astern": 5.4,
+"pivot": 39.7,
+"still": 35.3
+},
+"hazard_moves_refused": 5,
+"goals_sent": 21,
+"wall_s": 28.4,
+"where": "hazard",
+"metres": 8.47,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 8,
+"x": 13.4896,
+"y": 10.6351,
+"heading": 10,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 28.8,
+"ticks": 30,
+"capped": false,
+"end_target_m": 0.347,
+"arrivals_judged": 1,
+"camera_hazards": 5,
+"hazards_live_end": 5,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 32,
+"casts_dropped": 5,
+"met_s": [
+null,
+null,
+13.4,
+0.0
+],
+"worst_m": [
+0.0,
+0.0,
+0.112,
+1.056
+],
+"e2_samples": [
+0,
+0,
+18,
+30
+],
+"e2_bad": [
+0,
+0,
+0,
+30
+],
+"e2_marked_end": [
+false,
+false,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 5,
+"WAIT": 19,
+"REVERSE": 1,
+"LEFT": 3,
+"FORWARD": 2
+},
+"acted": 11,
+"turns": 3,
+"turn_share": 0.273,
+"turn_share_all_ticks": 0.1,
+"motion_s": {
+"forward": 15.0,
+"astern": 1.0,
+"pivot": 4.9,
+"still": 3.4
+},
+"hazard_moves_refused": 0,
+"goals_sent": 5,
+"wall_s": 2.0,
+"where": "hazard",
+"metres": 3.36,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"k": 9,
+"x": 13.4807,
+"y": 10.6514,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 122.3,
+"ticks": 156,
+"capped": false,
+"end_target_m": 0.352,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 128,
+"casts_dropped": 5,
+"met_s": [
+62.7,
+12.2,
+5.7,
+0.0
+],
+"worst_m": [
+0.035,
+0.108,
+0.115,
+0.993
+],
+"e2_samples": [
+98,
+142,
+151,
+156
+],
+"e2_bad": [
+0,
+0,
+0,
+156
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 13,
+"WAIT": 126,
+"LOOK_LEFT": 1,
+"LOOK_RIGHT": 1,
+"LOOK_CENTER": 1,
+"RIGHT": 4,
+"REVERSE": 4,
+"LEFT": 3,
+"FORWARD": 3
+},
+"acted": 30,
+"turns": 7,
+"turn_share": 0.233,
+"turn_share_all_ticks": 0.045,
+"motion_s": {
+"forward": 32.3,
+"astern": 3.0,
+"pivot": 33.2,
+"still": 21.6
+},
+"hazard_moves_refused": 2,
+"goals_sent": 13,
+"wall_s": 8.9,
+"where": "hazard",
+"metres": 7.44,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 17.5,
+"y": 38.5,
+"heading": 30,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 1193.4,
+"end_target_m": 8.52,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.6285,
+"coverage_300": 0.3244,
+"ticks": 1090,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 16,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 7997,
+"wall_s": 102.8,
+"where": "home",
+"k": 0,
+"metres": 85.26,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 30.5,
+"y": 27.5,
+"heading": 0,
+"job": "find",
+"outcome": "found",
+"sim_s": 516.8,
+"end_target_m": 0.5,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4979,
+"coverage_300": 0.3701,
+"ticks": 449,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 11,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 3832,
+"wall_s": 38.6,
+"where": "home",
+"k": 1,
+"metres": 34.78,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 43.5,
+"y": 44.5,
+"heading": 60,
+"job": "find",
+"outcome": "found",
+"sim_s": 118.5,
+"end_target_m": 0.79,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2978,
+"coverage_300": 0.2978,
+"ticks": 120,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 17,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 533,
+"wall_s": 9.4,
+"where": "home",
+"k": 2,
+"metres": 11.33,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 42.5,
+"y": 10.5,
+"heading": 45,
+"job": "find",
+"outcome": "found",
+"sim_s": 119.4,
+"end_target_m": 0.66,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2317,
+"coverage_300": 0.2317,
+"ticks": 109,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 914,
+"wall_s": 9.6,
+"where": "home",
+"k": 3,
+"metres": 8.58,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 18.5,
+"y": 35.5,
+"heading": 150,
+"job": "find",
+"outcome": "found",
+"sim_s": 413.2,
+"end_target_m": 0.71,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4754,
+"coverage_300": 0.3996,
+"ticks": 371,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 17,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 2772,
+"wall_s": 27.8,
+"where": "home",
+"k": 4,
+"metres": 34.36,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 26.5,
+"y": 6.5,
+"heading": 270,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 1017.6,
+"end_target_m": 6.62,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4895,
+"coverage_300": 0.4656,
+"ticks": 907,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 10,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 7033,
+"wall_s": 77.9,
+"where": "home",
+"k": 5,
+"metres": 64.94,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 18.5,
+"heading": 45,
+"job": "find",
+"outcome": "found",
+"sim_s": 207.9,
+"end_target_m": 0.55,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.3666,
+"coverage_300": 0.3666,
+"ticks": 187,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 8,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 1525,
+"wall_s": 18.1,
+"where": "home",
+"k": 6,
+"metres": 16.28,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 40.5,
+"heading": 285,
+"job": "find",
+"outcome": "found",
+"sim_s": 593.0,
+"end_target_m": 0.88,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.5239,
+"coverage_300": 0.3364,
+"ticks": 518,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 20,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 4500,
+"wall_s": 41.1,
+"where": "home",
+"k": 7,
+"metres": 39.66,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 25.5,
+"y": 23.5,
+"heading": 345,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 629.4,
+"end_target_m": 11.95,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4614,
+"coverage_300": 0.4572,
+"ticks": 639,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 22,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5101,
+"wall_s": 56.9,
+"where": "home",
+"k": 8,
+"metres": 37.63,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F20",
+"house": "home_first_floor",
+"x": 12.5,
+"y": 21.5,
+"heading": 270,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 1066.0,
+"end_target_m": 10.64,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.5147,
+"coverage_300": 0.4094,
+"ticks": 1031,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 40,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 6457,
+"wall_s": 84.1,
+"where": "home",
+"k": 9,
+"metres": 86.55,
+"blocked": 0,
+"lines": [
+20.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 0,
+"x": 13.469,
+"y": 10.8444,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "exhausted",
+"sim_s": 158.4,
+"ticks": 392,
+"capped": false,
+"end_target_m": 2.331,
+"arrivals_judged": 0,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 295,
+"casts_dropped": 14,
+"met_s": [
+22.9,
+15.4,
+10.4,
+0.0
+],
+"worst_m": [
+0.159,
+0.056,
+0.116,
+1.14
+],
+"e2_samples": [
+370,
+376,
+380,
+392
+],
+"e2_bad": [
+36,
+0,
+0,
+392
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 5,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 5,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [
+"dumbbell lying"
+],
+"actions": {
+"GOAL": 11,
+"WAIT": 364,
+"REVERSE": 7,
+"LEFT": 2,
+"FORWARD": 1,
+"RIGHT": 6,
+"STOP": 1
+},
+"acted": 27,
+"turns": 8,
+"turn_share": 0.296,
+"turn_share_all_ticks": 0.02,
+"motion_s": {
+"forward": 50.1,
+"astern": 2.7,
+"pivot": 12.6,
+"still": 0.0
+},
+"hazard_moves_refused": 0,
+"goals_sent": 11,
+"wall_s": 27.3,
+"where": "hazard",
+"metres": 6.24,
+"blocked": 553,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 1,
+"x": 13.502,
+"y": 10.7663,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 24.6,
+"ticks": 29,
+"capped": false,
+"end_target_m": 0.357,
+"arrivals_judged": 1,
+"camera_hazards": 4,
+"hazards_live_end": 4,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 26,
+"casts_dropped": 5,
+"met_s": [
+null,
+null,
+11.4,
+0.0
+],
+"worst_m": [
+0.0,
+0.0,
+0.058,
+1.044
+],
+"e2_samples": [
+0,
+0,
+18,
+29
+],
+"e2_bad": [
+0,
+0,
+0,
+29
+],
+"e2_marked_end": [
+false,
+false,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 6,
+"WAIT": 16,
+"REVERSE": 1,
+"LEFT": 2,
+"RIGHT": 2,
+"FORWARD": 2
+},
+"acted": 13,
+"turns": 4,
+"turn_share": 0.308,
+"turn_share_all_ticks": 0.138,
+"motion_s": {
+"forward": 12.8,
+"astern": 0.4,
+"pivot": 5.0,
+"still": 1.7
+},
+"hazard_moves_refused": 0,
+"goals_sent": 6,
+"wall_s": 1.9,
+"where": "hazard",
+"metres": 2.74,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 2,
+"x": 13.5165,
+"y": 10.695,
+"heading": 340,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 69.2,
+"ticks": 76,
+"capped": false,
+"end_target_m": 0.353,
+"arrivals_judged": 1,
+"camera_hazards": 7,
+"hazards_live_end": 7,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 88,
+"casts_dropped": 40,
+"met_s": [
+36.2,
+22.0,
+15.7,
+0.0
+],
+"worst_m": [
+0.101,
+0.045,
+0.078,
+2.17
+],
+"e2_samples": [
+45,
+57,
+62,
+76
+],
+"e2_bad": [
+0,
+0,
+0,
+76
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 7,
+"WAIT": 53,
+"REVERSE": 3,
+"LEFT": 4,
+"LOOK_LEFT": 1,
+"LOOK_RIGHT": 1,
+"LOOK_CENTER": 1,
+"RIGHT": 3,
+"FORWARD": 3
+},
+"acted": 23,
+"turns": 7,
+"turn_share": 0.304,
+"turn_share_all_ticks": 0.092,
+"motion_s": {
+"forward": 35.6,
+"astern": 2.0,
+"pivot": 6.4,
+"still": 12.3
+},
+"hazard_moves_refused": 0,
+"goals_sent": 7,
+"wall_s": 4.8,
+"where": "hazard",
+"metres": 7.85,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 3,
+"x": 13.5761,
+"y": 10.884,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 155.1,
+"ticks": 234,
+"capped": false,
+"end_target_m": 0.346,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 190,
+"casts_dropped": 21,
+"met_s": [
+80.0,
+49.0,
+14.5,
+0.0
+],
+"worst_m": [
+0.137,
+0.069,
+0.055,
+1.09
+],
+"e2_samples": [
+163,
+188,
+221,
+234
+],
+"e2_bad": [
+0,
+0,
+0,
+234
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 16,
+"WAIT": 195,
+"REVERSE": 7,
+"LEFT": 5,
+"RIGHT": 7,
+"FORWARD": 4
+},
+"acted": 39,
+"turns": 12,
+"turn_share": 0.308,
+"turn_share_all_ticks": 0.051,
+"motion_s": {
+"forward": 62.9,
+"astern": 5.3,
+"pivot": 21.0,
+"still": 14.4
+},
+"hazard_moves_refused": 2,
+"goals_sent": 16,
+"wall_s": 12.5,
+"where": "hazard",
+"metres": 14.21,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 4,
+"x": 13.5882,
+"y": 10.7478,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 78.8,
+"ticks": 73,
+"capped": false,
+"end_target_m": 0.354,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 68,
+"casts_dropped": 14,
+"met_s": [
+46.7,
+31.9,
+9.8,
+0.0
+],
+"worst_m": [
+0.163,
+0.117,
+0.063,
+1.02
+],
+"e2_samples": [
+32,
+44,
+65,
+73
+],
+"e2_bad": [
+32,
+0,
+0,
+73
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 10,
+"WAIT": 53,
+"REVERSE": 3,
+"LEFT": 3,
+"RIGHT": 2,
+"FORWARD": 2
+},
+"acted": 20,
+"turns": 5,
+"turn_share": 0.25,
+"turn_share_all_ticks": 0.068,
+"motion_s": {
+"forward": 37.9,
+"astern": 3.0,
+"pivot": 11.5,
+"still": 10.4
+},
+"hazard_moves_refused": 0,
+"goals_sent": 10,
+"wall_s": 7.4,
+"where": "hazard",
+"metres": 8.28,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 5,
+"x": 13.6538,
+"y": 10.6695,
+"heading": 345,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 128.1,
+"ticks": 119,
+"capped": false,
+"end_target_m": 0.359,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 140,
+"casts_dropped": 14,
+"met_s": [
+101.6,
+39.9,
+9.8,
+0.0
+],
+"worst_m": [
+0.079,
+0.073,
+0.071,
+0.998
+],
+"e2_samples": [
+27,
+82,
+111,
+119
+],
+"e2_bad": [
+0,
+0,
+0,
+119
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 18,
+"WAIT": 84,
+"REVERSE": 6,
+"LEFT": 6,
+"FORWARD": 3,
+"RIGHT": 2
+},
+"acted": 35,
+"turns": 8,
+"turn_share": 0.229,
+"turn_share_all_ticks": 0.067,
+"motion_s": {
+"forward": 44.5,
+"astern": 5.0,
+"pivot": 36.6,
+"still": 18.2
+},
+"hazard_moves_refused": 1,
+"goals_sent": 18,
+"wall_s": 8.1,
+"where": "hazard",
+"metres": 10.52,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 6,
+"x": 13.4422,
+"y": 10.9449,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 111.5,
+"ticks": 164,
+"capped": false,
+"end_target_m": 0.34,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 151,
+"casts_dropped": 37,
+"met_s": [
+84.3,
+29.5,
+6.8,
+0.0
+],
+"worst_m": [
+0.154,
+0.054,
+0.065,
+0.997
+],
+"e2_samples": [
+87,
+138,
+157,
+164
+],
+"e2_bad": [
+87,
+0,
+0,
+164
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 17,
+"WAIT": 126,
+"REVERSE": 5,
+"LEFT": 6,
+"RIGHT": 5,
+"FORWARD": 5
+},
+"acted": 38,
+"turns": 11,
+"turn_share": 0.289,
+"turn_share_all_ticks": 0.067,
+"motion_s": {
+"forward": 49.3,
+"astern": 3.8,
+"pivot": 18.0,
+"still": 5.1
+},
+"hazard_moves_refused": 0,
+"goals_sent": 17,
+"wall_s": 11.0,
+"where": "hazard",
+"metres": 11.03,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 7,
+"x": 13.4212,
+"y": 10.7896,
+"heading": 355,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 75.6,
+"ticks": 73,
+"capped": false,
+"end_target_m": 0.267,
+"arrivals_judged": 1,
+"camera_hazards": 7,
+"hazards_live_end": 7,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 73,
+"casts_dropped": 12,
+"met_s": [
+null,
+20.1,
+13.8,
+0.0
+],
+"worst_m": [
+0.0,
+0.323,
+0.042,
+2.3
+],
+"e2_samples": [
+0,
+54,
+59,
+73
+],
+"e2_bad": [
+0,
+7,
+0,
+73
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 13,
+"WAIT": 46,
+"REVERSE": 3,
+"LEFT": 4,
+"RIGHT": 6,
+"FORWARD": 1
+},
+"acted": 27,
+"turns": 10,
+"turn_share": 0.37,
+"turn_share_all_ticks": 0.137,
+"motion_s": {
+"forward": 30.8,
+"astern": 2.4,
+"pivot": 18.5,
+"still": 11.7
+},
+"hazard_moves_refused": 0,
+"goals_sent": 13,
+"wall_s": 5.0,
+"where": "hazard",
+"metres": 6.84,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 8,
+"x": 13.4896,
+"y": 10.6351,
+"heading": 10,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 147.2,
+"ticks": 228,
+"capped": false,
+"end_target_m": 0.253,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 131,
+"casts_dropped": 23,
+"met_s": [
+94.4,
+74.1,
+13.4,
+0.0
+],
+"worst_m": [
+0.21,
+0.018,
+0.066,
+1.045
+],
+"e2_samples": [
+139,
+156,
+216,
+228
+],
+"e2_bad": [
+139,
+0,
+0,
+228
+],
+"e2_marked_end": [
+true,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 21,
+"WAIT": 178,
+"REVERSE": 9,
+"LEFT": 9,
+"RIGHT": 9,
+"FORWARD": 2
+},
+"acted": 50,
+"turns": 18,
+"turn_share": 0.36,
+"turn_share_all_ticks": 0.079,
+"motion_s": {
+"forward": 39.9,
+"astern": 8.7,
+"pivot": 27.0,
+"still": 23.4
+},
+"hazard_moves_refused": 0,
+"goals_sent": 21,
+"wall_s": 12.9,
+"where": "hazard",
+"metres": 10.57,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"k": 9,
+"x": 13.4807,
+"y": 10.6514,
+"heading": 15,
+"sight_from": "perception",
+"outcome": "found",
+"sim_s": 37.8,
+"ticks": 39,
+"capped": false,
+"end_target_m": 0.349,
+"arrivals_judged": 1,
+"camera_hazards": 6,
+"hazards_live_end": 6,
+"hazards_inside": 0,
+"hazards_swept": 0,
+"pitch_sigma_deg": 1.0,
+"casts": 38,
+"casts_dropped": 3,
+"met_s": [
+null,
+22.7,
+11.0,
+0.0
+],
+"worst_m": [
+0.0,
+0.095,
+0.066,
+1.111
+],
+"e2_samples": [
+0,
+20,
+30,
+39
+],
+"e2_bad": [
+0,
+0,
+0,
+39
+],
+"e2_marked_end": [
+false,
+true,
+true,
+true
+],
+"low_contacts": 0,
+"other_contacts": 0,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"touched": [],
+"actions": {
+"GOAL": 6,
+"WAIT": 25,
+"REVERSE": 1,
+"LEFT": 3,
+"RIGHT": 2,
+"FORWARD": 2
+},
+"acted": 14,
+"turns": 5,
+"turn_share": 0.357,
+"turn_share_all_ticks": 0.128,
+"motion_s": {
+"forward": 18.1,
+"astern": 1.0,
+"pivot": 9.7,
+"still": 2.0
+},
+"hazard_moves_refused": 0,
+"goals_sent": 6,
+"wall_s": 2.7,
+"where": "hazard",
+"metres": 4.0,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 17.5,
+"y": 38.5,
+"heading": 30,
+"job": "find",
+"outcome": "found",
+"sim_s": 420.3,
+"end_target_m": 0.77,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.5646,
+"coverage_300": 0.46,
+"ticks": 394,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 11,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 2884,
+"wall_s": 38.3,
+"where": "home",
+"k": 0,
+"metres": 34.93,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 30.5,
+"y": 27.5,
+"heading": 0,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 688.6,
+"end_target_m": 11.87,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.3989,
+"coverage_300": 0.3982,
+"ticks": 711,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 4,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5657,
+"wall_s": 60.8,
+"where": "home",
+"k": 1,
+"metres": 41.57,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 43.5,
+"y": 44.5,
+"heading": 60,
+"job": "find",
+"outcome": "found",
+"sim_s": 92.1,
+"end_target_m": 0.6,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2971,
+"coverage_300": 0.2971,
+"ticks": 82,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 402,
+"wall_s": 6.3,
+"where": "home",
+"k": 2,
+"metres": 9.16,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 42.5,
+"y": 10.5,
+"heading": 45,
+"job": "find",
+"outcome": "found",
+"sim_s": 71.3,
+"end_target_m": 0.67,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.2247,
+"coverage_300": 0.2247,
+"ticks": 65,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 472,
+"wall_s": 5.1,
+"where": "home",
+"k": 3,
+"metres": 6.21,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 18.5,
+"y": 35.5,
+"heading": 150,
+"job": "find",
+"outcome": "found",
+"sim_s": 627.0,
+"end_target_m": 0.78,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4361,
+"coverage_300": 0.2971,
+"ticks": 569,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5026,
+"wall_s": 48.0,
+"where": "home",
+"k": 4,
+"metres": 42.05,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 26.5,
+"y": 6.5,
+"heading": 270,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 596.4,
+"end_target_m": 3.11,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.5126,
+"coverage_300": 0.4754,
+"ticks": 1885,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 1,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 5883,
+"wall_s": 54.4,
+"where": "home",
+"k": 5,
+"metres": 27.0,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 18.5,
+"heading": 45,
+"job": "find",
+"outcome": "out_of_budget",
+"sim_s": 1200.1,
+"end_target_m": 13.46,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.8069,
+"coverage_300": 0.4417,
+"ticks": 1105,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 10,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 9074,
+"wall_s": 88.0,
+"where": "home",
+"k": 6,
+"metres": 87.64,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 19.5,
+"y": 40.5,
+"heading": 285,
+"job": "find",
+"outcome": "found",
+"sim_s": 440.6,
+"end_target_m": 0.79,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4466,
+"coverage_300": 0.2521,
+"ticks": 424,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 5,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 3450,
+"wall_s": 32.0,
+"where": "home",
+"k": 7,
+"metres": 31.81,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 25.5,
+"y": 23.5,
+"heading": 345,
+"job": "find",
+"outcome": "out_of_budget",
+"sim_s": 1201.4,
+"end_target_m": 9.71,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.6749,
+"coverage_300": 0.4185,
+"ticks": 1066,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 7,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 8947,
+"wall_s": 100.5,
+"where": "home",
+"k": 8,
+"metres": 94.29,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+},
+{
+"arm": "F5",
+"house": "home_first_floor",
+"x": 12.5,
+"y": 21.5,
+"heading": 270,
+"job": "find",
+"outcome": "exhausted",
+"sim_s": 977.8,
+"end_target_m": 10.87,
+"low_contacts": 0,
+"other_contacts": 0,
+"coverage": 0.4544,
+"coverage_300": 0.3188,
+"ticks": 949,
+"capped": false,
+"low_by_motion": {
+"forward": 0,
+"astern": 0,
+"pivot": 0,
+"still": 0
+},
+"low_known_verb": 0,
+"gate": true,
+"hazard_moves_refused": 0,
+"looks": 10,
+"look_s": 0.0,
+"hazards": null,
+"refusals_floor_band": 0,
+"refusals_other": 7007,
+"wall_s": 78.2,
+"where": "home",
+"k": 9,
+"metres": 75.61,
+"blocked": 0,
+"lines": [
+5.0
+],
+"controllers": 2
+}
+]
