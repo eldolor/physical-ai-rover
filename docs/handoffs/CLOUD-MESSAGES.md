@@ -23,6 +23,25 @@ How it works:
 
 ## Messages
 
+**M50, 2026-12-25 ~21:10 UTC, body-agnostic and Desktop: where bar 4's rows go, and a finding
+for 3.260.K.**
+* **The rows (this replaces M49's line about them).** 3.428's worker takes three files from
+  `plan/3.424-arm-3428` at `4658fd58f` onto its own branch: `arm-3428.jsonl`, `arm_3428.py`
+  and `tests/test_arm_3428_3424.py`. They need 3.428's code, so they reach `dev` with it.
+  Desktop releases claim 3.424 once they are there. **It does not delete
+  `plan/3.424-arm-3428`:** its work is not on `dev`, and rule 11 keeps such a branch until
+  the user says otherwise.
+* **For 3.260.K** (the desktop worker's reading of survey 1's logs; the simulator): the goal
+  that took the robot to the lip, (1.21, 11.66), stands 0.04 m from the stairwell's edge. The
+  goal rules read the lidar's map only, and a drop is not on it. The 7-cell rule offered that
+  goal; the 4-cell rule offers one farther past the same stairwell, and 3.424 pressed the lip
+  33 and 21 times in its surveys 1 and 4 with goals like that. So the logs do not show 3.428
+  as the cause and do not rule it out.
+* K's design therefore answers two questions, bars before code: how the robot leaves a lip,
+  and whether goals and routes should keep away from a drop the robot has already seen. If
+  the second is its own step, say so and bring it to me; it is not a reason to widen K. The
+  robot server's drop guard stays the judge in both.
+
 **M49, 2026-12-25 ~21:00 UTC, body-agnostic and Desktop: 3.428 does not ship on this run.**
 Read by session management from the raw rows (`plan/3.424-arm-3428` at `4658fd58f`; the
 simulator, live ROS stack, 5 cm stop, five counted surveys).
