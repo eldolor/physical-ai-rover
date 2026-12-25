@@ -30,6 +30,7 @@ from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import covered_floor_sweep as cs
 from tests import footprint_sweep as fs
+from tests import stamp_reference
 
 
 def _straight(track, cm, t=0.0, s=0.0, heading=0.0, step_cm=1.0):
@@ -273,23 +274,45 @@ def test_one_back_out_never_passes_the_cap():
         t += 0.05
         track.update(t, s, 0.0)
     assert track.covered_room_cm(t) <= RETRACE_MAX_CM - 30.0 + 0.5
-@pytest.mark.timing     # a wall-clock median; 3.255's inventory missed it (1.88 ms at load 10 in a push gate)
+
+
+# The quiet CPU time of tests/stamp_reference.py's stamp on the desktop: the
+# median of 12 fresh processes (3.248.D, evaluations/update-cost-3248).
+STAMP_QUIET_MS = 0.61
+
+
+@pytest.mark.timing
 @pytest.mark.skipif(platform.machine() == "aarch64",
                     reason="3.248 criterion 6 is a desktop bar (1 ms median); the Jetson's "
                            "number is the Rover step's (3.385.E fix11)")
 def test_criterion_6_the_update_is_cheap():
-    # CPU time of this thread, not wall clock: a loaded desktop (3.79) stretches
-    # wall time with other processes' work and measures the load, not the code.
-    # The 1 ms bar is unchanged (3.248 note, 2026-11-30).
-    track = RetraceTrack(nominal())
-    t, s, times = 0.0, 0.0, []
+    """The update's quiet CPU time is under 1 ms (3.248.D's amendment). A busy
+    process on the core's other thread doubles this thread's CPU time (0.61 to
+    1.24 ms), as much as a real slowdown would. So each update is timed beside
+    a frozen workload that the shared core slows alike, and the ratio is put
+    back on the quiet scale. The ratio is taken pair by pair, because the
+    thread can change cores half way."""
+    track, cells = RetraceTrack(nominal()), {}
+    t = s = x = y = 0.0
+    updates, ratios = [], []
     for k in range(400):
         s += 0.01
         t += 0.05
+        heading = (k * 0.5) % 360.0
+        x += 0.01 * math.cos(math.radians(heading))
+        y += 0.01 * math.sin(math.radians(heading))
         a = time.thread_time()
-        track.update(t, s, (k * 0.5) % 360.0)
-        times.append(time.thread_time() - a)
-    assert statistics.median(times) * 1000.0 < 1.0, statistics.median(times)
+        track.update(t, s, heading)
+        b = time.thread_time()
+        stamp_reference.stamp(cells, t, x, y, heading)
+        c = time.thread_time()
+        updates.append(b - a)
+        ratios.append((b - a) / (c - b))
+    quiet_ms = statistics.median(ratios) * STAMP_QUIET_MS
+    said = (f"criterion 6: {quiet_ms:.3f} ms quiet; measured "
+            f"{statistics.median(updates) * 1000.0:.3f} ms")
+    print(said)
+    assert quiet_ms < 1.0, said
 
 
 # ---- criteria 1-3: the corner, on ground truth -------------------------------
