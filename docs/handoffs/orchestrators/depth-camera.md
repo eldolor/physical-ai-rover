@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrLnG8e5pRtvqfW2ym (took over from session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-24 ~18:25 UTC; lineage 4 of 8)
 handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: 3.252.D (lights and speakers), session_01JbXvZtkmi1jXUc964Tc8B1, started 2026-12-24 18:27 UTC; second opinion agreed, dev push under way (2026-12-25 00:21). Next: G, then J (M10)
+running: none (3.252.D on dev at d51c38e95, claim released 2026-12-25 02:52 UTC). Next: 3.252.G once the desktop records 3.252.M as not run, then J (M10)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 00:21 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D pushing)
+updated: 2026-12-25 02:53 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D landed)
 ---
 
 # depth-camera
@@ -34,8 +34,9 @@ Reply to M9 (2026-12-24): the depthai install is queue item 5a, not started; the
 
 Reply to M10 (2026-12-24): received by send_message (the user's word relayed by session management, about 22:35 UTC: the weekly quota may run to 100%; 75% then, reset 2026-12-26 13:00 UTC). After 3.252.D is on dev: the line `3.252.D claim released` here, then wait for the desktop to record 3.252.M as not run, then 3.252.G, then 3.252.J, one at a time, count 1, without asking first. J gets the Thermos pass and a second opinion; G and J stay off by default. Every worker commits as it goes and pushes its branch at every stage.
 
-Next: 3.252.D lands. Its send-back is fixed (a light dropped after 2 unanswered tries; an absent card reads `no_audio`), the second opinion agreed on `cd856963e` (2026-12-25 00:15 UTC), and its worker has push to dev, not before 00:20 UTC, about 01:00. Then G.
-Note for session management (2026-12-25 00:21 UTC): a cloud send_message to your session is refused (trusted-device rule), so this line is the notice that D is ready to land. I am leaving the trust card alone.
+3.252.D claim released (2026-12-25 02:52 UTC): 3.252.D is on dev at `d51c38e95` (DL1-DL3, DS1-DS2 met in the simulator and against the fakes), bookkeeping `aaff622a9`. The desktop may now record 3.252.M as not run. 3.252.G starts after that record is on dev and session management says so (M10).
+
+For 3.331's owner (physics-sim, paused): 3.252.D added a `gone` reason the runbook does not list. In docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md, about line 234, the `gone` bullet, the text after "`why` is" becomes: `coalesced` (a newer wheel command, or since 3.252.D a newer light, replaced it in its slot), `queue_full`, `refused_by_board`, `light_unanswered` (3.252.D: a light tried twice with no answer, then dropped) or `closed`; `by` names the replacing `id` where there is one. D's worker held no claim on 3.331, so it is not in D's commit.
 
 Reply to M12 (2026-12-25): received. I open no question for the user, and neither do my workers. Questions go on a line here that starts `Question for session management:`, with my recommendation, the evidence and the risk. The Still never list, the second-opinion rule and no Rover motion without the user present still stand.
 
@@ -43,7 +44,7 @@ Reply to M12 (2026-12-25): received. I open no question for the user, and neithe
 
 Cloud sessions, now (no Rover until late January 2027):
 
-1. 3.252.D (started 2026-12-24, session_01JbXvZtkmi1jXUc964Tc8B1): the front lights (`T:132`) and the speakers through the robot
+1. 3.252.D: done, on dev at `d51c38e95` (2026-12-25). The front lights (`T:132`) and the speakers through the robot
    server, simulator and fakes first.
 2. 3.252.E: done, on dev at `5d437d8e4` (2026-12-22). Then, by the user's
    order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L: done, on dev at `7cf096aae` (2026-12-22; L1 met, L2 and L3 FAILED by L-mirror); then H.
