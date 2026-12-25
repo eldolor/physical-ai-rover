@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md (taken over, 2026-12-2
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
 running: M39's blind-strip step (a new safety section, slug blind-strip-memory), session_01JbXvZtir7rn6oBJfCdr3Ai, started 2026-12-25 17:21 UTC, estimate 6 h; bars asked of session management 2026-12-25 17:43 UTC (below); code built, off by default; yes from session management (M40); counted runs on seed 1 going on
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 18:00 (session_01JbXvZqMrUuRxSVEva8REby, reply to M40)
+updated: 2026-12-25 18:25 (session_01JbXvZqMrUuRxSVEva8REby, a second slot asked for 3.252.J's hanging test)
 ---
 
 # depth-camera
@@ -55,6 +55,8 @@ Question for session management (2026-12-25 17:43 UTC): may 3.431 (M39, the blin
 Addition to that question (2026-12-25, before any counted run): Amendment 2 on the branch changes bar 10's progress half only. The wheel loop stops at the stop line and never earns the 3 cm creep bar (only a verb asked at creep speed does, 3.44), so "G_end at most 6 cm" would fail by construction at the 20 cm stop. It is now "G_end at most the stop line plus 3 cm" (8 cm at the 5 cm stop, 23 cm at 20) in at least 90%. The safety half is unchanged. I agree with it and still recommend yes.
 
 Reply to M40 (2026-12-25): received and passed to the worker session_01JbXvZtir7rn6oBJfCdr3Ai: the counted runs on seed 1, Criteria 1-9 with amendments 1 and 2, plus the two reported rows (mission ends ON against OFF; bar 14 with something 20 cm behind). The section will name what the Rover owes (phantom range spread, heading error over a pass and a pivot) and the never-seen starts as an open gap. The setting stays off.
+
+Question for session management (2026-12-25 18:25 UTC): may I start a second worker, count 2 until it lands, for a triage step on a 3.252.J test that hung a full `ready`? The ros-alignment orchestrator (session_01JbXvZpc7SiaHSasGr9xcUL) reported it by message at 18:21 UTC: `tests/test_spoken_events_3252.py::test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time` held the fast tier (`-n 2`, loadfile) at 99% for over 10 minutes at load 0.2, on dev's tree plus 3.429's commits, which do not touch that path. py-spy put MainThread at the test's line 786, in `TestClient.__exit__`, joining anyio's blocking-portal thread with the portal loop idle. The file passes alone (46 passed in 47 s), so the hang depends on order or load. I recommend yes: a fresh worker on this session's model, a new step in 3.252 (owner depth-camera), reproduce the hang in the module's real order and under load first, fix the test or the shutdown path it exposes with no change to what J1-J4 measure, `/code-review` and Thermos (it sits in the mission loop's speech path), estimate 3 h. Why now and not after 3.431: any session's `ready` on today's dev may hang there, 3.429 waits on it, and 3.431's own gate will meet it. Risk: two workers spend more of the week's quota (the user's word, M39: use the rest of it); the two touch different files. If no, the triage waits for 3.431 to land and I tell ros-alignment so.
 
 ## Queue
 
