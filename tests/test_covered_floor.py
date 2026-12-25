@@ -277,7 +277,9 @@ def test_one_back_out_never_passes_the_cap():
 
 
 # The quiet CPU time of tests/stamp_reference.py's stamp on the desktop: the
-# median of 12 fresh processes (3.248.D, evaluations/update-cost-3248).
+# median of 12 fresh processes (3.248.D, evaluations/update-cost-3248), on an
+# i5-10400 under Python 3.14.4. Measure it again (calibrate.py there) when the
+# desktop's hardware, the Python version, the footprint or the reference changes.
 STAMP_QUIET_MS = 0.61
 
 
@@ -286,13 +288,19 @@ STAMP_QUIET_MS = 0.61
                     reason="3.248 criterion 6 is a desktop bar (1 ms median); the Jetson's "
                            "number is the Rover step's (3.385.E fix11)")
 def test_criterion_6_the_update_is_cheap():
-    """The update's quiet CPU time is under 1 ms (3.248.D's amendment). A busy
+    """The update costs under 1.64 times the as-built stamp (1.0 / 0.61), which
+    is under 1 ms on the quiet desktop (3.248.D's amendment). The 1 ms itself
+    is shown by evaluations/update-cost-3248's measure.py and calibrate.py,
+    not by each run of this test. A busy
     process on the core's other thread doubles this thread's CPU time (0.61 to
     1.24 ms), as much as a real slowdown would. So each update is timed beside
     a frozen workload that the shared core slows alike, and the ratio is put
     back on the quiet scale. The ratio is taken pair by pair, because the
     thread can change cores half way."""
     track, cells = RetraceTrack(nominal()), {}
+    assert track.outline_cm == (stamp_reference.HALF_LENGTH_CM, stamp_reference.HALF_WIDTH_CM), \
+        ("the body's footprint is not the reference's: change tests/stamp_reference.py and "
+         "recalibrate STAMP_QUIET_MS (evaluations/update-cost-3248/calibrate.py)")
     t = s = x = y = 0.0
     updates, ratios = [], []
     for k in range(400):
@@ -308,9 +316,10 @@ def test_criterion_6_the_update_is_cheap():
         c = time.thread_time()
         updates.append(b - a)
         ratios.append((b - a) / (c - b))
-    quiet_ms = statistics.median(ratios) * STAMP_QUIET_MS
+    ratio = statistics.median(ratios)
+    quiet_ms = ratio * STAMP_QUIET_MS
     said = (f"criterion 6: {quiet_ms:.3f} ms quiet; measured "
-            f"{statistics.median(updates) * 1000.0:.3f} ms")
+            f"{statistics.median(updates) * 1000.0:.3f} ms; {ratio:.3f} times the as-built stamp")
     print(said)
     assert quiet_ms < 1.0, said
 
