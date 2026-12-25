@@ -147,8 +147,8 @@ def test_no_return_at_the_battery_reserve():
 
 def test_no_nav2_is_skipped_never_guessed():
     """3.423: nav2 goes after 8 ticks, not 4. At a 5 cm stop distance the
-    first goal's stand-in arrival is a corner, wedged, where the return
-    rightly backs out first (3.228.B); by 8 the robot stands clear, over 2 m
+    first goal's stand-in arrival was a corner, wedged, until 3.428, where the
+    return rightly backs out first (3.228.B, the next test); by 8 the robot stands clear, over 2 m
     from the dock, so any move after the end would be a guess at the way."""
     runner, nav, grid, robot = mission()
     runner.start()

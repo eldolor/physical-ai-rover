@@ -241,3 +241,14 @@ def test_bar_1_as_recorded():
     assert len(of("local")) == 20 and all(r["row"]["outcome"] == "found" for r in of("local"))
     assert {r["row"]["free_m2"] for r in of("low")} == {23.85}
     assert {(r["row"]["seen"], r["row"]["recall"]) for r in of("edge") if r["key"] == "off"} == {(44, 1.0)}
+    assert {(r["row"]["seen"], round(r["row"]["recall"], 4)) for r in of("edge") if r["key"] == "on"} == {(44, 0.9773)}
+
+
+def test_bar_5_contacts_and_house_119_as_recorded():
+    rows = [json.loads(x) for x in (EVAL / "contacts-5cm.jsonl").read_text().splitlines()]
+    assert sorted((r["case"], str(r["key"])) for r in rows) == [
+        ("band", "off"), ("band", "on"), ("disc", "2.5"), ("held", "0"), ("held", "10"), ("low", "11"), ("low", "4")]
+    assert not any(r["contacts"] for r in rows)
+    house = json.loads((EVAL / "house-119.json").read_text())["stop_5_line_20"]
+    at = {r["stop_cm"]: r for s in (5.0, 20.0) for r in _goals(s, False) if (r["case"], r["key"]) == ("procthor", 119)}
+    assert _contacts([house]) == _contacts([at[20.0]]) != _contacts([at[5.0]])
