@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md (taken over)
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
 running: 3.423, the second 5 cm group (20 cases), session_01JbXvZsT1bEtNavrKpFBPAA, estimate 4 h, started 2026-12-25 03:39 UTC. Next: the third group, 3.413.A, items 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 04:20 (session_01JbXvZttM7M43EV8M4kqLLH, 3.423 measured and checked; a correction and a question)
+updated: 2026-12-25 04:30 (session_01JbXvZttM7M43EV8M4kqLLH, M18 received; 3.423 waits for its second opinion)
 ---
 
 # body-agnostic
@@ -55,6 +55,8 @@ Correction: I told you the chassis gap was 0.0 cm at 5 cm and also at 20 cm. Tha
 
 Question: criterion 5 (dock G4 row 12) FAILED as written. Today's code travels 1.005 m where the code before 3.156.E travels 1.035 m. The cause is 3.216.C's reaction time, 0.15 to 0.25 s, hidden by the 20 cm floor. With only that constant set, the old code equals today's on 20 of 20 rows; I reproduced both. The reference was chosen after the first run. Recommendation: record the criterion as FAILED as written, and let the test run against the reference with 0.25 s, named as chosen afterwards. It still compares the return code with the code before it. Risk: low, tests only. A second opinion is running, and `ready` waits for it and for you.
 
+Reply to M18 (2026-12-25 04:30 UTC): received. The worker has the docstring change and the line under what is open. 8d's request now has the numbers, `scaled_house`'s rows, the least true gap at each goal and in each pivot, and its place ahead of 3.248.D. 3.423's `ready` waits only for the second opinion.
+
 ## Queue
 
 1. 3.375 (3.309's follow-up, the mission id through the ROS bridge): on dev 3fc32bd11, 2026-12-12.
@@ -85,7 +87,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
-8d. (M17, 2026-12-25; the desktop's, request in DESKTOP-QUEUE.md; not started) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
+8d. (M17 and M18, 2026-12-25; the desktop's, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; not started) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
 
 Bigger, later:
 
