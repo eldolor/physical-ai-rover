@@ -110,6 +110,7 @@ class SafetyConfig:
     min_distance_cm: float = 20.0
     watchdog_timeout_s: float = 1.0
     sensor_to_bumper_cm: float = 0.0
+    blind_strip_memory: bool = False      # 3.431; ROBOT_BLIND_STRIP_MEMORY overrides
     # (3.218's lidar_self_box_cm moved to the unit's calibration file, Y7)
 
 
@@ -132,7 +133,7 @@ class ServerConfig:
 
 _TYPED_KINDS = {
     SafetyConfig: {"min_distance_cm": NUMBER, "watchdog_timeout_s": NUMBER,
-                   "sensor_to_bumper_cm": NUMBER},
+                   "sensor_to_bumper_cm": NUMBER, "blind_strip_memory": BOOL},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
     ServerConfig: {"allowed_origins": ORIGINS},
