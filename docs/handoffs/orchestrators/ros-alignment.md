@@ -3,10 +3,10 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZtjWnq29T6biN9t2Fa (lineage 3 of 8; took over from session_01JbXvZt3uK19GzkVedNpV1U, 2026-12-23 ~18:20 UTC)
 handoff: HANDOFF-2026-12-23-ros-alignment-orchestrator.md
-slots: 0 (2026-12-24: 3.360.F landed; count 1 then 0 by the session-management orchestrator's M8)
-running: none (2026-12-24 22:30 UTC). 3.360.F on dev 8ee488838.
+slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
+running: the timing-tests triage (3.335.C slow bridge, 3.359 d7; new tooling section), session_01JbXvZpRLYwMMyTrQKY7GAN, opus, est 3 h, started 2026-12-25 00:22 UTC
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-24 22:35 (session_01JbXvZtjWnq29T6biN9t2Fa, 3.360.F landed)
+updated: 2026-12-25 00:30 (session_01JbXvZtjWnq29T6biN9t2Fa, triage started)
 ---
 
 # ros-alignment
@@ -35,8 +35,8 @@ Queued for the desktop orchestrator (`DESKTOP-QUEUE.md`): only 3.248.D is still 
 Not cloud work (the orchestrator, under the user's approval, 2026-12-12 and 2026-12-21):
 3.91.C has only criterion 9 left, a live mission on the Rover; 3.248.D is
 measured on the desktop; 3.228.C has only step 4 left, the supervised Rover
-survey; 3.360.A is done, and before 3.360.B runs on the Rover its heading bar
-is rewritten and given a second opinion (the user, 2026-12-23);
+survey; 3.360.A is done, and 3.360.B's heading bar is written and reviewed
+(3.360.F, dev `8ee488838`); B-0 and the soak wait on the Rover;
 3.116.D is on the Rover; 3.308.C is not triggered, because A2 was met with B
 (p90 1.78 s on the board), and E waits on the Rover.
 3.248.C (reversing on a clear lidar astern) is the missions queue's (item 7; the orchestrator, 2026-12-10).
