@@ -356,11 +356,14 @@ last refusal's words. A gain, or a path that shrank (a restarted robot
 server), begins it again. The time is the mission clock's between judged
 steps: `_step_tick()` takes `_still_mark` and only a judged step puts it back,
 so a cooldown, a person's hold, a route hold and the charger leave none; a
-WAIT step and one with `_tier["in_flight"]` are not judged; `_paused_s()` and
+WAIT step, one with `_tier["in_flight"]` and one the server refused with
+`battery_check` are not judged; `_paused_s()` and
 `_call_wait_s` (time inside `_guarded_vision()` and `_judged_confirm()`) are
 taken off. `_return_tick()` never reaches it. The odometry is read only on a
-refused step, the only one it can end on. A body with no usable odometry (a
-phone walk) is never judged. It runs only under a policy whose
+refused step, the only one it can end on. A read that is lost leaves the count
+as it was, since the path length only grows and the next read shows any gain;
+a body that never has usable odometry (a phone walk) is never judged.
+`load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It runs only under a policy whose
 `ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
 at one spot with refusals and then drove on (3.424), and for the model
 policies no recorded mission shows it safe. It is a verdict on the search and
