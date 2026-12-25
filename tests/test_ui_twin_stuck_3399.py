@@ -551,8 +551,8 @@ class Held:
     def __init__(self, page, url, *, on=True, ask=True, patch=None):
         self.page, self.on, self.ask, self.patch, self.kept = page, on, ask, patch, []
         self.last, self.over = None, []
-        page.on("requestfinished", self.over.append)
-        page.on("requestfailed", self.over.append)
+        page.on("requestfinished", lambda r: self.over.append(r))
+        page.on("requestfailed", lambda r: self.over.append(r))
         page.route(url, quiet(self._meet))
 
     def _meet(self, route):

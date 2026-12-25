@@ -10,7 +10,7 @@ starts. Under load that is a matter of luck; here the read ends 200 ms after
 the release began, and the page's word on the first answer comes 500 ms after.
 `before` (the helper as it hung) adds the late one to the list it is waiting
 through, unanswered, and waits for it with no limit: `timeout` ends it (124).
-`now` passes.
+`now` passes, and so does the last test: the wait it has now fails with a message.
 """
 import pytest
 from playwright import sync_api
@@ -111,3 +111,18 @@ def test_a_request_still_being_read_at_the_release(home, servers, helper, monkey
     assert slow, "no second frame asked for"
     print("released with", len(slow), "still being read", flush=True)
     frame.release()
+
+
+def test_an_answer_that_never_reaches_the_page_is_said(home, servers):  # noqa: F811
+    """The same wait, with nothing to end it: it fails, with the address."""
+    robot, brain, _ = servers
+
+    class Mute(Held):
+        def _answer(self, route, answer):
+            pass
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    frame = Mute(page, robot + "/frame")
+    frame.wait()
+    with pytest.raises(AssertionError, match="never in the page: .*/frame"):
+        frame._end(None, timeout=2)
