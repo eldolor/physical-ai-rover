@@ -730,7 +730,9 @@ worst case for ending a chirp or an old line first, Thermos) and
   with an `id` polls `sound_playing` every `SAY_POLL_S` (50 ms) until it
   ends, the mission stops, or `_start_wait_s()` passes: `SAY_START_WAIT_S`
   (4 s), at most `tick_timeout_s / 2 - SAY_CALL_MARGIN_S` (2.5 s), so
-  B3.3's deadline is never at risk (none under a drill's 3 s). On
+  B3.3's deadline is never at risk; a deadline under twice the margin (a
+  drill's 3 s) skips the line, not even the say's own request is made
+  (`reason: tick_deadline`; review). On
   `no_audio`, `busy`, an error or no answer it goes on at once and never
   asks again. The wait uses the wall clock (it waits on a real speaker).
   The line counts as said once asked, so a first move that is then refused
