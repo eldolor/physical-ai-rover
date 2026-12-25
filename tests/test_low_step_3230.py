@@ -277,8 +277,8 @@ B4_SEED_4_AT_5CM = {"episodes": [[6.65, 2.4, [18, 11]], [93.33, 14.5, [7, 10]]],
 @pytest.mark.parametrize("house,seed", [
     pytest.param("scaled_house", 11, marks=pytest.mark.xfail(
         strict=True, raises=AssertionError,
-        reason="3.427 case 9 FAILED at 5 cm: known floor 18.9 m^2, bar 23.85; goals nearer the "
-               "walls end it behind a board that never yields; waits on 3.424")),
+        reason="3.427 case 9 FAILED at 5 cm: known floor 18.9 m^2, bar 23.85; the small-room "
+               "goal is off, and it ends behind a board that never yields; waits on 3.424")),
     ("scaled_house", 4)])
 def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
     """At the shipped stop distance; the bars are 3.427's cases 9 and 10."""

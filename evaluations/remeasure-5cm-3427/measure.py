@@ -3,7 +3,7 @@
 """3.427: the third 5 cm group, measured through each test's own mission.
 
     python evaluations/remeasure-5cm-3427/measure.py OUT.jsonl CASE[,CASE...] STOP[:NAV[:LEAVE]] [--reps=N] [--jobs=2]
-        [--only=KEY,KEY...] [--pivots=off]
+        [--only=KEY,KEY...] [--pivots=off] [--small=off]
     python evaluations/remeasure-5cm-3427/measure.py --verdict OUT.jsonl
 
 CASE: net rooms held low edge local metered coverage procthor; edge20 and low24,
@@ -18,7 +18,9 @@ goals a 20 cm one may stand at.
 
 --only: these keys alone (a house's index). --pivots=off is the other diagnosis:
 3.19's pivot guard answers "clear" to every turn, so a turn refused beside a wall
-is made. Its rows have "pivots": "off" and go in a file of their own.
+is made. Its rows have "pivots": "off" and go in a file of their own. So do those
+of --small=off: 3.173's small-room goal stays off. In a survey (held, low, edge) LEAVE=20
+turns that goal on too, and this tells the two apart.
 
 One row per mission, the small cases' each in a process of its own; rows already in OUT are not
 run again. The stop distance is set as the default of `MissionRunner`'s own
@@ -161,18 +163,21 @@ def recorded(case, key):
 
 
 def unit(args):
-    case, key, stop, nav, leave, rep, pivots = args
+    case, key, stop, nav, leave, rep, off = args
     logging.disable(logging.WARNING)
     from tests.stop_distance import set_stop
     set_stop(setattr, stop, nav, leave)
-    if pivots == "off":
+    if "small" in off:
+        import brain.explore
+        brain.explore.SMALL_ROOMS = False
+    if "pivots" in off:
         from robot.safety import SafetyController
         SafetyController.pivot_scale = lambda self, *a, **k: (1.0, None)
         SafetyController.pivot_blocked = lambda self, *a, **k: None
     t = time.time()
     row = json.loads(json.dumps(run_case(case, key)))
     return {"case": case, "key": key, "stop_cm": stop, "nav_cm": nav, "leave_cm": leave, "rep": rep,
-            "wall_s": round(time.time() - t, 1), "row": row} | ({"pivots": pivots} if pivots else {})
+            "wall_s": round(time.time() - t, 1), "row": row} | dict.fromkeys(off, "off")
 
 
 PINNED = {"low": ("episodes", "episode_s", "hold_s", "returns", "felt_events", "free_m2",
@@ -234,9 +239,9 @@ def main(argv):
         for x in Path(out).read_text().splitlines():
             r = json.loads(x)
             done.add(json.dumps([r["case"], r["key"], r["stop_cm"], r["nav_cm"], r["leave_cm"], r["rep"]]))
-    pivots, only = opts.get("pivots"), opts.get("only")
+    off, only = [k for k in ("pivots", "small") if opts.get(k) == "off"], opts.get("only")
     keep = lambda k: only is None or str(k[1] if isinstance(k, list) else k) in only.split(",")
-    todo = [u + (pivots,) for rep in range(int(opts.get("reps", 1))) for c in cases.split(",") for k in keys(c)
+    todo = [u + (off,) for rep in range(int(opts.get("reps", 1))) for c in cases.split(",") for k in keys(c)
             if keep(k) and json.dumps(list(u := (c, k, brain, nav, leave, rep))) not in done]
     # A process of its own for each small case; the sweeps' houses share one ten at a time.
     each = 10 if set(cases.split(",")) <= {"net", "rooms", "procthor", "edge20", "low24"} else 1

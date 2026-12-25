@@ -39,6 +39,8 @@ def _goals(rows):
 
 # 3.427 split both tests at the 5 cm stop distance: the halves it met run, the
 # bars it missed are skipped in place, unchanged. The fixtures run each sweep once.
+# FLOOR is what it found at 5 cm: a regression floor from the measurement, not a bar.
+FLOOR = {"net": 194, "R": 96, "U": 97}
 
 @pytest.fixture(scope="module")
 def network_rows():
@@ -49,6 +51,7 @@ def network_rows():
 def test_the_network_ends_cleanly_on_its_test_set(network_rows):
     assert len(network_rows) == 200
     assert not _bad(network_rows), _bad(network_rows)
+    assert len(_goals(network_rows)) >= FLOOR["net"]
 
 
 @pytest.mark.skip(reason="3.427 case 2 FAILED at 5 cm: 194 found, bar 196; median 9 goals, bar 8; "
@@ -82,6 +85,7 @@ def test_rooms_as_wired_ends_cleanly_in_no_more_goals(rooms_rows, mode):
     rows = rooms_rows[mode]
     assert len(rows) == 100
     assert not _bad(rows), _bad(rows)
+    assert len(_goals(rows)) >= FLOOR[mode]
     assert statistics.median(_goals(rows)) <= ROOMS_GOALS[mode]
 
 
