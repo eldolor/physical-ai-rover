@@ -742,8 +742,11 @@ each with its own deadline, `SAY_TIMEOUT_S` 1 s and
   reserve whose reason starts `battery`. It rides in `_pending_end`, so a
   trip home keeps it and a resume after a charge drops it. The line is
   asked on a daemon thread (`mission-say`, `_say_thread`): on `busy` again
-  every `SAY_RETRY_EVERY_S` (0.25 s) for at most `SAY_END_RETRY_S` (5 s);
-  any other answer is final. With `return_to_dock` on the line plays as
+  every `SAY_RETRY_EVERY_S` (0.25 s) for at most `SAY_END_RETRY_S` (5 s),
+  and no more once a newer mission has started (`superseded`: the class's
+  `_say_gen`, counted in `start()`, against the runner's
+  `_say_generation`; review); any other answer is final. The next
+  mission's start line cuts an end line still playing (the body spec). With `return_to_dock` on the line plays as
   the mission ends, after the trip home.
 * **Record.** `runner.speech` is `{"start": {event, before, ok, reason,
   waited_s} | None, "end": {event, ok, reason, tries} | None}`, in

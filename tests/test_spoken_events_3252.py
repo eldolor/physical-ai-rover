@@ -810,6 +810,44 @@ def test_j4_a_line_cuts_a_chirp_short_and_no_chirp_plays_over_a_line(monkeypatch
     assert h["chirps"]["skipped"].get("busy", 0) >= 1      # due inside the line: skipped
 
 
+def test_review_the_start_line_cuts_a_previous_missions_end_line(tmp_path):
+    """Review: mission A's `found` still playing must not cost mission B its
+    warning before the first move."""
+    engine, _ = _fake_engine(tmp_path)
+    player, log = _fake_player(tmp_path, 2.0)
+    a = audio_mod.Audio("default", str(player), speech={"enabled": True, "engine": str(engine)})
+    try:
+        assert a.say("found", TARGET)["ok"] is True
+        assert _wait(lambda: log.exists())
+        r = a.say("start")
+        assert r["ok"] is True and a.now_playing()["playing"] == "say:start"
+        st = a.status()["speech"]
+        assert st["cut_lines"] == 1 and st["cut_chirps"] == 0
+        assert a.say("found", TARGET)["reason"] == "busy"      # an end never cuts the start
+        assert _wait(lambda: len(_sounds(log)) == 2)
+    finally:
+        a.close()
+    sounds = _sounds(log)
+    assert len(sounds) == 2 and sounds[0][1] is not None and sounds[0][1] <= sounds[1][0]
+
+
+def test_review_an_end_line_stops_asking_once_a_newer_mission_starts(monkeypatch):
+    monkeypatch.setattr(mr, "SAY_RETRY_EVERY_S", 0.05)
+    sp = Speaker(answer={"ok": False, "reason": "busy"})
+    runner, robot = _runner(sp)
+    runner.start()
+    _moved(runner, robot)
+    runner._finish(FOUND, "ended by the test")
+    time.sleep(0.12)
+    nxt, _ = _runner(Speaker(line_s=0.05))
+    nxt.start()                                 # a newer mission
+    _join_say(runner)
+    asks = sp.events().count("found")
+    assert runner.speech["end"]["reason"] == "superseded", runner.speech
+    assert 1 <= asks <= 4, asks                 # not the 5 s of asking (about 20)
+    nxt.stop()
+
+
 def test_j4_a_line_never_cuts_a_named_sound_or_another_line(tmp_path):
     engine, _ = _fake_engine(tmp_path)
     player, _ = _fake_player(tmp_path, 1.0)
