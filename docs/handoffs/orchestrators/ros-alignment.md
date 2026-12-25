@@ -1,12 +1,12 @@
 ---
 scope: ros-alignment
 kind: cloud
-session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
+session: session_01JbXvZrkDA1s4pgu8d7TjLd (lineage 6 of 8; took over from session_01JbXvZpc7SiaHSasGr9xcUL, 2026-12-25 ~18:35 UTC)
 handoff: HANDOFF-2026-12-25c-ros-alignment-orchestrator.md
 slots: 1 (session management, M41, 2026-12-25: one triage step)
 running: (1) 3.429 (drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, reviewed, claim held; its ready hung in 3.252.J's test (below), waits for that fix, then one ready and the push. (2) M41 triage, worker session_01JbXvZrEnbMqRjXnX12jDpV, started 18:16 UTC, estimate 3 h. After them: rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 18:30 (session_01JbXvZpc7SiaHSasGr9xcUL, handing over on size)
+updated: 2026-12-25 18:35 (session_01JbXvZrkDA1s4pgu8d7TjLd, took over)
 ---
 
 # ros-alignment
