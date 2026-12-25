@@ -102,8 +102,13 @@ class Gaps:
 
 
 def _least(rows):
+    """The first row within 0.005 cm of the least gap: where it got that near,
+    not a later step at the same place that differs in the fifth digit."""
     known = [r for r in rows if r["gap"] is not None]
-    return min(known, key=lambda r: r["gap"]) if known else None
+    if not known:
+        return None
+    low = min(r["gap"] for r in known)
+    return next(r for r in known if r["gap"] <= low + 0.005)
 
 
 def _cm(row):
