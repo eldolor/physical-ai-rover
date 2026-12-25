@@ -256,12 +256,15 @@ def _g4():
 def test_g4_off_ends_as_dev_did(row):
     """3.156.E G4 (in process): with the return off, a mission that does not
     explore ends as the code before 3.156.E ended it on the same seeded start
-    -- outcome, steps, metres, end pose -- and holds no navigator. The
-    reference is that code (`11a025842`) at the 5 cm stop distance, with
-    3.216.C's reaction time, the one later change that moves a row (3.423,
-    `evaluations/remeasure-5cm-3423/g4_5cm.py`; all 20 compared, 0 differ).
-    Four of the fast rows (three finds, one 300-step budget end) are re-run
-    here; row 12 is the one of them the stop distance moves."""
+    -- outcome, steps, metres, end pose -- and holds no navigator.
+
+    3.423, at the 5 cm stop distance: the criterion as written FAILED on row
+    12 (1.005 m against that code's 1.035 m). The reference pinned here was
+    chosen after that first run: the same code (`11a025842`) with 3.216.C's
+    reaction time, the one later change that moves the row. Against it 20 of
+    20 rows are equal (`evaluations/remeasure-5cm-3423/g4_5cm.py`). Four of
+    the fast rows (three finds, one 300-step budget end) are re-run here; row
+    12 is the one of them the stop distance moves."""
     g4, ref = _g4()
     house, start = g4.starts()[row]
     got = g4.one(house, start)
