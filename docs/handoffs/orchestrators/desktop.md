@@ -4,9 +4,9 @@ kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 1 (2026-12-24, by the session that manages the orchestrators)
-running: 3.248.D, a background worker of this session (branch plan/3.248-update-cost)
+running: none
 paused: no
-updated: 2026-12-25 17:20
+updated: 2026-12-25 18:14
 ---
 
 # desktop
@@ -23,7 +23,7 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.424 done (`c6e560607`, simulator on the desktop, item 8d). At the 5 cm stop, five surveys: 10, 11, 9, 6 and 10 of 13 rooms, laundry and pantry 3 of 5, so L1 FAILED; 0 contacts, 0 falls, docked 5 of 5, so L2 and L3 are met. At the 20 cm stop, three surveys: 13, 13, 13. Kept for the next arm: `~/picar-traces-3424/`, the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`.
 
-Next, in order, one worker at a time (session management, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`, 2026-12-25): (1) 3.248.D, running. (2) 3.428's bar 4: five live surveys with 3.424's harness as a third arm, about 2.5 h, a brain state of its own that is empty before the first; session management sends the commit. If they cannot end by 12:45 AM Central, they wait for the nightly's end. (3) After the quota reset (December 26, 7:00 AM Central), two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. 3.260.K waits for session management's order. The Lab page check is with the user; session management carries it.
+Next, in order, one worker at a time (session management, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`, 2026-12-25): (1) 3.248.D done (`419e3b135`: 0.611 ms quiet, bar kept at 1.0 ms, the test now judges beside a frozen copy of the as-built stamp). (2) 3.428's bar 4: five live surveys with 3.424's harness as a third arm, about 2.5 h, a brain state of its own that is empty before the first; session management sends the commit. If they cannot end by 12:45 AM Central, they wait for the nightly's end. (3) After the quota reset (December 26, 7:00 AM Central), two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. 3.260.K waits for session management's order. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 
