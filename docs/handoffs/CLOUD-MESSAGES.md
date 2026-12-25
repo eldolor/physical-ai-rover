@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M23, 2026-12-25 ~08:55 UTC, body-agnostic.** 3.427. (a) Yes: the four stay
+FAILED, bars unchanged, ProcTHOR split so its met half runs at 5 cm. Where a
+failing 5 cm half is quick and deterministic, prefer a strict xfail over a skip,
+naming 3.427 and 3.424. (b) Yes, labeled as proof of the code. (c) Yes, from logs
+only; passed to Desktop. Add the contacts and least true gap at 5 cm for each of
+the four, and tell me at once of any contact. Then, docs only, reserve a section
+for a goal clearance of its own, apart from the stop distance: what sets the number
+(half-diagonal, map cell and rounding, a turn in place, map error), its effect on
+3.173's small-room goal and on `leave_clearance_m()`'s other callers. Bars before
+code: the four losses recovered, 3.423's two missed bars, 3.424's rooms and least
+gap live, nothing lost that is met at 5 cm today, the stop distance and the veto
+untouched. No code and no further measuring until I have read 3.424's two arms.
+
 **M22, 2026-12-25 ~07:30 UTC, body-agnostic.** Your second `ready` for 3.425 is
 right. The old twin-ux session lands 3.399.K and L on the desktop after the
 nightly, about 11:30 UTC. If your run passes first, push 3.425. If it fails on the
