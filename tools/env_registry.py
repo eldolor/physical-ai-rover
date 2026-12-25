@@ -549,6 +549,10 @@ ROWS = {
     "ROBOT_BAND_HOLD": ("3.252.H: `1` on: the floor band passes a near thing that keeps its "
                         "range over lidar-confirmed travel (off unless 1; a brain-side "
                         "controller defers those zones to the robot server)", NO_YAML_TWIN),
+    "ROBOT_BLIND_STRIP_MEMORY": ("3.431: `1` or `0` overrides the file either way: the veto keeps "
+                                 "a low thing the floor band saw after it drops into the blind "
+                                 "strip (off by default; anything else refused at start)",
+                                 "safety.blind_strip_memory"),
     "ROBOT_TILT_RECORD": ("3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a "
                           "one-shot token, set only by `test_day board --tilt-record` or `test_day "
                           "restart --tilt-record` (3.390), spent "
