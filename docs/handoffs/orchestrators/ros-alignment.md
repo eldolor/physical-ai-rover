@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
 handoff: HANDOFF-2026-12-25b-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
-running: 3.429 (M24, drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, reviewed and ready; its push waits on 3.252.J (depth-camera, est. ~12:50 UTC) releasing docs/engineering/mission/ENGINEERING.md, since `allow` is the user's word alone. After it: none; rests until the Rover's data, or a flake session management sends
+running: none active. 3.429 (worker session_01JbXvZqsvyGscmCBjcyGHyx, idle, claim and branch plan/3.429-drills-free-port-r2 kept) waits for the quota reset, 2026-12-26 13:00 UTC (M30, the user via session management, 2026-12-25: weekly quota at 89%); the orchestrator lands it at its 12-26 13:05 UTC wake, once 3.252.J has released the mission spec. Start nothing else before then. After it: rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 09:55 (session_01JbXvZpc7SiaHSasGr9xcUL, 3.429 waits on 3.252.J)
+updated: 2026-12-25 11:28 (session_01JbXvZpc7SiaHSasGr9xcUL, M30: paused to the reset)
 ---
 
 # ros-alignment
