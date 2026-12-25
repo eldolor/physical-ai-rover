@@ -94,6 +94,7 @@ REACHED_CM = 8.5
 TRAVEL_MIN_CM = 12.0
 
 
+@pytest.mark.timing     # 3.422: a wall-clock verdict (the 20 Hz loop must keep pace)
 @pytest.mark.parametrize("pose, t_bar, progress", [
     (ESCAPE, fs.T_BAR_CM, False),
     (DRIVES_THEN_STOPS, T_BAR_5CM, True),

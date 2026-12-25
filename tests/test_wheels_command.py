@@ -141,6 +141,7 @@ def test_criterion_2_a_pivot_against_the_wall_still_turns(client):
     assert after != pytest.approx(before, abs=1.0), "the pivot did not turn"
 
 
+@pytest.mark.timing     # 3.422: judged on ground truth after a 4.5 s wall-clock hold
 def test_criterion_3_reverse_is_checked_against_the_rear_beams(placed):
     """Facing east from the start, the west wall is 1.5 cells behind: rear
     clearance 45cm - 12.65cm to the bumper = 32.35cm. One REVERSE is
