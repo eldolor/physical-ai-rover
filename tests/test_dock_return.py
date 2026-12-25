@@ -15,7 +15,7 @@ import math
 
 import pytest
 
-from brain.dock import DOCK_TOL_DEG, DOCK_TOL_M, HomeBudget, ahead, staging_point
+from brain.dock import DOCK_TOL_DEG, DOCK_TOL_M, HomeBudget, ahead, staging_point, wedged
 from control.mission_runner import (ARRIVED_UNCONFIRMED, BLOCKED, CANCELLED, EXHAUSTED, FAILED,
                                     FOUND, OUT_OF_BUDGET, MissionRunner)
 from robot.interface import BatteryReserve, Preempted
@@ -146,10 +146,15 @@ def test_no_return_at_the_battery_reserve():
 
 
 def test_no_nav2_is_skipped_never_guessed():
+    """3.423: nav2 goes after 8 ticks, not 4. At a 5 cm stop distance the
+    first goal's stand-in arrival is a corner, wedged, where the return
+    rightly backs out first (3.228.B); by 8 the robot stands clear, over 2 m
+    from the dock, so any move after the end would be a guess at the way."""
     runner, nav, grid, robot = mission()
     runner.start()
-    for _ in range(4):                  # nav2 up for the search ...
+    for _ in range(8):                  # nav2 up for the search ...
         runner.tick()
+    assert truth_error(grid, runner.status()["dock"])[0] > 1.0 and not wedged(runner.agent.safety)
     nav.never_ready = True              # ... then gone for the return
     runner._finish(EXHAUSTED, "decided")
     x0, y0 = grid.x, grid.y

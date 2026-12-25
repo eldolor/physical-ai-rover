@@ -166,13 +166,17 @@ def test_health_endpoint_reports_command_age():
         assert body["mode"] == "sim"
 
 
-def test_health_reports_the_configured_min_distance_cm():
+def test_health_reports_the_configured_min_distance_cm(tmp_path):
     """The single source of truth web-twin/index.html's renderWatchdog()
     reads into state.minDistanceCm -- see that file and
     PLAN-sim-hardening.md's definition of done, item 10."""
     with make_client() as client:
         body = client.get("/health").json()
-        assert body["min_distance_cm"] == 20.0
+        assert body["min_distance_cm"] == 5.0         # config/robot.yaml, since 3.370
+    config = tmp_path / "robot.yaml"
+    config.write_text("mode: sim\nsafety:\n  min_distance_cm: 7\n")
+    with TestClient(create_app(str(config))) as client:
+        assert client.get("/health").json()["min_distance_cm"] == 7.0
 
 
 def test_health_reports_teleop_mode(teleop_config):
