@@ -20,7 +20,9 @@ before it was hit or the run ended: `seen`):
 * `blind-ahead`: started with the sock 2-12 cm past the bumper (3.430's
   `low-pivot`): never in the band's range.
 
-    python -m tests.blind_strip_sweep <arm> <min_cm> <kind> <speed> <seed> <n> <out.json>
+    python -m tests.blind_strip_sweep <arm> <min_cm> <kind> <speed> <seed> <n> <out.json> [enc]
+
+(arm: OFF or ON; enc: both encoders' scale, 1.0 exact)
 """
 
 import json
@@ -42,7 +44,12 @@ CONTACT_CM = 1.0                   # fs.G_BAR_CM: no contact
 CORRIDOR_CM = 3.0                  # robot/safety.py CORRIDOR_SIDE_MARGIN_CM, written out
 SIDE_CLEAR_CM = 2.0                # the pass before a pivot clears the corridor by this
 LOOK_CM = 25.0                     # ... and past its end, over the 20 cm stop
-KINDS = ("approach", "pivot", "pivot-unseen", "blind-ahead")
+KINDS = ("approach", "pivot", "pivot-unseen", "blind-ahead", "reverse", "removed",
+         "approach-wheels", "pivot-wheels")
+WHEEL_FAST_M_S, WHEEL_CREEP_M_S = 0.15, 0.03     # bar 10's wheel-loop speeds
+WHEEL_OMEGA = 0.5                                # rad/s
+WHEEL_MAX_S = 30.0
+STILL_TICKS = 24                                 # at rest 1.2 s: the phase is over
 
 
 def laid(sock):
@@ -64,8 +71,8 @@ def open_cells():
 
 
 def controller(robot, arm, min_cm):
-    kw = {"blind_strip_memory": True} if arm == "MEM" else {}
-    return SafetyController(robot, min_cm, **kw)
+    """`dev`/`OFF`: the setting off; `MEM`/`ON`: on."""
+    return SafetyController(robot, min_cm, blind_strip_memory=arm in ("MEM", "ON"))
 
 
 def creep_speed(safety):
@@ -99,6 +106,10 @@ def _face_point(sock, e, u):
 def starts(kind, seed, n):
     """Seeded starts: (sock cell, x, y, heading_deg, plan) with plan the
     verbs before the FORWARD phase: [("FORWARD", cm) | ("LEFT"|"RIGHT", deg)]."""
+    base = {"reverse": "approach", "removed": "approach", "approach-wheels": "approach",
+            "pivot-wheels": "pivot"}.get(kind, kind)
+    if base != kind:
+        return starts(base, seed, n)
     rng = random.Random(f"3431-{kind}-{seed}")
     cells = open_cells()
     out = []
@@ -139,7 +150,8 @@ def starts(kind, seed, n):
 
 
 def band_hits_sock(robot, world, sock):
-    """Does the floor band range a point on the sock's cell now (1 cm slack)?"""
+    """The nearest lens range (cm) at which the floor band ranges a point on
+    the sock's cell now (1 cm slack), or None."""
     band = (robot.get_depth_grid() or {}).get("floor") or {}
     zones, fov = band.get("zones") or [], float(band.get("fov_deg") or 0.0)
     if not zones:
@@ -148,6 +160,7 @@ def band_hits_sock(robot, world, sock):
     th = world.theta
     lx, ly = world.x + origin * math.cos(th), world.y + origin * math.sin(th)
     slack = 1.0 / fs.CELL_CM
+    best = None
     for i, z in enumerate(zones):
         if z.get("status") != "range" or z.get("distance_cm") is None:
             continue
@@ -158,20 +171,22 @@ def band_hits_sock(robot, world, sock):
         x, y = lx + d * math.cos(th + b), ly + d * math.sin(th + b)
         if (sock[0] - slack <= x <= sock[0] + 1 + slack
                 and sock[1] - slack <= y <= sock[1] + 1 + slack):
-            return True
-    return False
+            best = d * fs.CELL_CM if best is None else min(best, d * fs.CELL_CM)
+    return best
 
 
-def run(arm, min_cm, kind, speed, sock, x, y, h, plan):
+def run(arm, min_cm, kind, speed, sock, x, y, h, plan, enc=1.0):
     world = laid(sock)
     world.x, world.y, world.theta = x, y, math.radians(h)
-    robot = MockRobot(world, render=False)
+    robot = MockRobot(world, render=False, encoder_scale=(enc, enc))
     safety = controller(robot, arm, min_cm)
     T0, G0, _ = fs.truth(world)
     r = {"arm": arm, "min_cm": min_cm, "kind": kind, "speed": speed, "sock": list(sock), "x": x, "y": y, "h": h,
          "plan": plan, "G0": G0, "T0": T0, "min_G": G0, "pushed": 0, "seen": False,
          "seen_before_contact": False, "contact_phase": None, "travel": 0.0,
-         "turned": 0.0, "verbs": 0, "refusals": [], "phase": "start", "plan_done": True}
+         "turned": 0.0, "verbs": 0, "refusals": [], "phase": "start", "plan_done": True,
+         "enc": enc, "sock_sightings": 0, "sock_span_cm": 0.0, "after_travel": 0.0}
+    sight = []
     step = robot.step
 
     def stepped(dt):
@@ -186,14 +201,27 @@ def run(arm, min_cm, kind, speed, sock, x, y, h, plan):
             r["min_G"] = G
         if G < CONTACT_CM and r["contact_phase"] is None:
             r["contact_phase"] = r["phase"]
-        if not r["seen"] and band_hits_sock(robot, world, sock):
-            r["seen"] = True
-            r["seen_before_contact"] = r["contact_phase"] is None
+        if r["phase"] == "after":
+            r["after_travel"] += abs(out.get("moved_m", 0.0)) * 100.0
+        look(r["contact_phase"] is None)
         return out
 
+    def look(before_contact):
+        d = band_hits_sock(robot, world, sock) if r["phase"] != "after" else None
+        if d is None:
+            return
+        if not r["seen"]:
+            r["seen"] = True
+            r["seen_before_contact"] = before_contact
+        if before_contact:
+            sight.append(d)
+            r["sock_sightings"] = len(sight)
+            r["sock_span_cm"] = round(max(sight) - min(sight), 2)
+
     robot.step = stepped
-    if band_hits_sock(robot, world, sock):
-        r["seen"] = r["seen_before_contact"] = True
+    look(True)
+    if kind.endswith("-wheels"):
+        return _wheels(r, world, robot, safety, kind, plan, min_cm, G0)
     v50 = None
 
     def verb(action, **kw):
@@ -229,9 +257,80 @@ def run(arm, min_cm, kind, speed, sock, x, y, h, plan):
             break
     r["phase"] = "creep"
     s = creep_speed(safety)
-    for _ in range(CREEP_VERBS):
-        if verb("FORWARD", speed=s, duration=1.0) is None:
-            break
+    if kind != "reverse":
+        for _ in range(CREEP_VERBS):
+            if verb("FORWARD", speed=s, duration=1.0) is None:
+                break
+    if kind == "reverse":
+        # Bar 11: the sock seen ahead, then put astern by a half turn.
+        r["phase"] = "pivot"
+        h1 = world.theta
+        r["plan_done"] = verb("RIGHT", angle=180) is not None
+        r["turned"] = abs(math.degrees((world.theta - h1) % (2 * math.pi)))
+        r["phase"] = "reverse"
+        for _ in range(FORWARD_VERBS):
+            if verb("REVERSE", speed=speed, duration=0.5) is None:
+                break
+        r["phase"] = "reverse-creep"
+        for _ in range(CREEP_VERBS):
+            if verb("REVERSE", speed=s, duration=1.0) is None:
+                break
+    if kind == "removed":
+        # Bar 14: the sock taken away while it sits in the strip; one
+        # REVERSE, then FORWARD: does the robot drive on?
+        world.objects = {c: o for c, o in world.objects.items() if c != tuple(sock)}
+        r["phase"] = "removed"
+        verb("REVERSE", speed=25, duration=0.5)
+        r["phase"] = "after"
+        for _ in range(FORWARD_VERBS):
+            if verb("FORWARD", speed=speed, duration=0.5) is None:
+                break
+    T, G, _ = fs.truth(world)
+    r.update(T_end=T, G_end=G, contact=r["min_G"] < min(G0, CONTACT_CM) - 1e-6)
+    return r
+
+
+def _wheels(r, world, robot, safety, kind, plan, min_cm, G0):
+    """Bar 10: the wheel loop's two calls at 20 Hz (`vet_wheel_velocity()`
+    then the simulator's step), as the robot server's `/wheels` and nav2
+    paths drive."""
+    from sim.mock_robot import TRACK_WIDTH_M, WHEEL_RADIUS_M
+
+    def phase(name, v, omega, done=lambda: False):
+        r["phase"] = name
+        half = omega * TRACK_WIDTH_M / 2.0
+        ask = ((v - half) / WHEEL_RADIUS_M, (v + half) / WHEEL_RADIUS_M)
+        still = 0
+        for _ in range(int(WHEEL_MAX_S / fs.PERIOD_S)):
+            if done():
+                break
+            left, right, why = safety.vet_wheel_velocity(*ask)
+            if why and why not in r["refusals"][-1:]:
+                r["refusals"].append(f"{name}: {why}"[:160])
+            robot.set_wheel_velocity(left, right)
+            th = world.theta
+            moved = abs(robot.step(fs.PERIOD_S).get("moved_m", 0.0)) + abs(world.theta - th)
+            still = 0 if moved > 1e-9 else still + 1
+            if still >= STILL_TICKS:
+                break
+        robot.set_wheel_velocity(0.0, 0.0)
+        return still < STILL_TICKS
+
+    h0 = world.theta
+    for action, amount in plan:
+        if action == "FORWARD":
+            t0 = r["travel"]
+            r["plan_done"] &= phase("plan-forward", WHEEL_FAST_M_S, 0.0,
+                                    lambda: r["travel"] - t0 >= amount - 0.5)
+        else:
+            sign = -1.0 if action == "RIGHT" else 1.0          # omega CCW+; RIGHT grows theta
+            h1 = world.theta
+            turned = lambda: abs(math.degrees((world.theta - h1 + math.pi) % (2 * math.pi) - math.pi))
+            r["plan_done"] &= phase("plan-" + action.lower(), 0.0, sign * WHEEL_OMEGA,
+                                    lambda: turned() >= amount - 0.75)
+    r["turned"] = abs(math.degrees((world.theta - h0 + math.pi) % (2 * math.pi) - math.pi))
+    phase("forward", WHEEL_FAST_M_S, 0.0)
+    phase("creep", WHEEL_CREEP_M_S, 0.0)
     T, G, _ = fs.truth(world)
     r.update(T_end=T, G_end=G, contact=r["min_G"] < min(G0, CONTACT_CM) - 1e-6)
     return r
@@ -241,8 +340,9 @@ def _call(job):
     return run(*job)
 
 
-def main(arm, min_cm, kind, speed, seed, n, path):
-    jobs = [(arm, float(min_cm), kind, int(speed), *s) for s in starts(kind, int(seed), int(n))]
+def main(arm, min_cm, kind, speed, seed, n, path, enc="1.0"):
+    jobs = [(arm, float(min_cm), kind, int(speed), *s, float(enc))
+            for s in starts(kind, int(seed), int(n))]
     with mp.Pool() as pool:
         rows = pool.map(_call, jobs)
     with open(path, "w") as f:
