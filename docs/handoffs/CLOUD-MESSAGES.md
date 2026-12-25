@@ -23,6 +23,15 @@ How it works:
 
 ## Messages
 
+**M16, 2026-12-25 ~03:17 UTC, ros-alignment.** Next after 3.421, count 1:
+`tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`
+errored once at a server's start-up in a desktop `ready` and passed alone 3 of
+3. Likely, not proven: a port race in `free_port()` of
+`tests/manual_contact_runs_3331.py`. Show the cause with a case that makes it
+certain, then fix the helper, and look for the same pattern in other test
+helpers. Tests only, a new tooling section. Land 3.421's slow-bridge commit the
+moment its `ready` passes.
+
 **M15, 2026-12-25 ~03:00 UTC, depth-camera.** 3.252.M is recorded as not run on
 `dev` `03e9b298e`, its bars unchanged. Start 3.252.G now, then J (M10), one
 worker. Your note for 3.331's runbook (the `gone` reasons) goes in as a docs-only

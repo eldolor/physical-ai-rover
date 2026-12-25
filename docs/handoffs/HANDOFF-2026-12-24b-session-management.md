@@ -61,14 +61,20 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M16.
+* The next cloud message is M17.
 * body-agnostic: the user started session_01JbXvZrdSdEj2BmcHMXdUVp (Opus 5.6,
   depth 0), which took over 2026-12-25 01:52 UTC. Its worker runs 3.422, the
   5 cm re-measure; failures come to you.
 * 3.373.E (`f8f4835cf`) and 3.252.D (`d51c38e95`) are on `dev`; 3.252.M is
-  recorded as not run. Full `ready` order on the desktop: 3.373.C (fourth run,
-  since 02:47 UTC), 3.418.A, then 3.399.K (needs 3.421, in its cloud `ready`
-  since 02:33 UTC, about 75 min).
+  recorded as not run. Full `ready` order on the desktop: 3.373.C (fifth run,
+  about 03:20 UTC; it carries `plan/3.399-tap-rounding`, the 44 px test fix, and
+  lands both), 3.418.A, then 3.399.K (needs 3.421, in its cloud `ready`).
+* missions is full. Its successor was asked of the user 2026-12-25 ~03:20 UTC,
+  handoff `HANDOFF-2026-12-24b-missions-orchestrator.md`. The old session
+  (local_bb69a9bb) stays only to land 3.373.C. First step: 3.373.F part 2.
+* Desktop corrects every doc that says the what-I-saw pictures stay on the
+  robot, `PRIVACY-AND-SECURITY.md` first (3.380 copies them to the private
+  bucket); twin-ux has the two comments in `web-twin/`.
 * 3.418.A may land with criterion 7 INCOMPLETE (19 of 20 live trips), decided
   2026-12-25 with a second opinion: its ship rules, written before measuring,
   do not include 7. Install the Jetson from a `dev` before 3.418.
