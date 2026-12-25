@@ -24,7 +24,7 @@ place in `tests/test_small_rooms_3173.py`, waiting on item 8d.
 
 3.427 (2026-12-25) took the third group, missions and sweeps
 (`docs/plans/ros-alignment/3.427-remeasure-5cm-missions.md`): 11 of its 13
-cases. The bars five of them missed stand in place, a skip or a strict xfail
+cases. The bars six of them missed stand in place, a skip or a strict xfail
 that names 3.427 and 3.424. The other two, `test_disc_movers` and
 `test_inventory_precision_3167`, drive `frontier` and wait for 3.425; item 8f
 may move them again (session management, M21). The last three below are 3.413.A's.

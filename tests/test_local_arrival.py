@@ -268,11 +268,12 @@ def test_o_async_the_local_box_tracks_and_finds_it_at_20cm():
     "guard clamps the turn to the target; waits on 3.424"))
 def test_o_async_the_local_box_tracks_and_finds_it():
     """The same at the shipped stop distance. Anything but the recorded loss (a
-    search that ends `exhausted`, asking no one) is an error, not the xfail."""
+    search that ends `exhausted`, 1.90 m away, asking no one) is an error, not the xfail."""
     runner, grid, tier, sighting, identity, cloud = _blind_mission(async_cloud=True)
     s = runner.status()
-    if s["outcome"] not in (FOUND, "exhausted") or identity.asked:
-        raise RuntimeError(f"not the recorded miss: {s['outcome']}, identity asked {identity.asked}")
+    if s["outcome"] not in (FOUND, "exhausted") or identity.asked or _target_distance_m(grid) > 2.0:
+        raise RuntimeError(f"not the recorded miss: {s['outcome']}, identity asked {identity.asked}, "
+                           f"{_target_distance_m(grid):.2f} m away")
     if s["outcome"] == FOUND and not (_target_distance_m(grid) <= 0.9 and tier.stats.guarded >= 1):
         raise RuntimeError("found, but not as the bars want")
     assert s["outcome"] == FOUND, s["log_tail"]
