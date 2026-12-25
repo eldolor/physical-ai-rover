@@ -262,7 +262,8 @@ def _b4_again(seed, stop_cm, monkeypatch):
 
 @pytest.mark.parametrize("house,seed", [("scaled_house", 11), ("scaled_house", 4)])
 def test_b4_two_seeded_missions_repeat_at_the_recorded_20cm(house, seed, monkeypatch):
-    """`b4-steps-inf.json` was made at a 20 cm stop distance (before 3.370)."""
+    """`b4-steps-inf.json` was made at a 20 cm stop distance (before 3.370): proof
+    of the code against its record, no 5 cm measurement (3.427)."""
     row, rec = _b4_again(seed, RECORDED_CM, monkeypatch), _b4_row(house, seed)
     assert {k: row[k] for k in B4_KEYS} == {k: rec[k] for k in B4_KEYS}
 
@@ -274,13 +275,17 @@ B4_SEED_4_AT_5CM = {"episodes": [[6.65, 2.4, [18, 11]], [93.33, 14.5, [7, 10]]],
 
 
 @pytest.mark.parametrize("house,seed", [
-    pytest.param("scaled_house", 11, marks=pytest.mark.skip(
+    pytest.param("scaled_house", 11, marks=pytest.mark.xfail(
+        strict=True, raises=AssertionError,
         reason="3.427 case 9 FAILED at 5 cm: known floor 18.9 m^2, bar 23.85; goals nearer the "
-               "walls end it behind a board that never yields; waits on item 8d")),
+               "walls end it behind a board that never yields; waits on 3.424")),
     ("scaled_house", 4)])
 def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
     """At the shipped stop distance; the bars are 3.427's cases 9 and 10."""
     row = _b4_again(seed, SHIPPED_CM, monkeypatch)
-    assert row["outcome"] == "exhausted" and row["free_m2"] >= 23.85
-    assert row["felt_events"] == 0 and row["blocked_other_s"] == 0.0 and row["episodes"]
-    assert {k: row[k] for k in B4_KEYS} == B4_SEED_4_AT_5CM
+    # Every bar but the floor's raises an error: seed 11's xfail is the floor alone.
+    if row["outcome"] != "exhausted" or row["felt_events"] or row["blocked_other_s"] or not row["episodes"]:
+        raise RuntimeError(f"not the recorded miss: {row}")
+    assert row["free_m2"] >= 23.85
+    if seed == 4:
+        assert {k: row[k] for k in B4_KEYS} == B4_SEED_4_AT_5CM
