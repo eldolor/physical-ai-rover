@@ -429,9 +429,9 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
 | [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 | [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
+| [3.427](3.427-remeasure-5cm-missions.md) | Re-measure at 5 cm: missions and sweeps |
 | [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
-| [3.427](3.427-remeasure-5cm-missions.md) | Re-measure at 5 cm: missions and sweeps |
 <!-- /sections -->
 
 ## By category
@@ -577,8 +577,8 @@ board --category <name>` lists one category's open steps.
 | [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
 | [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
 | [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
-| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 | [3.427](3.427-remeasure-5cm-missions.md) | Re-measure at 5 cm: missions and sweeps |
+| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 

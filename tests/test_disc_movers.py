@@ -147,16 +147,31 @@ def test_a3_record_verdict_is_what_the_section_file_states():
     assert rec["verdict"]["gate_open"] is (A3_APPROACHES_20 > 0)
 
 
-def test_a3_one_mission_reruns_to_the_bit():
-    """A verbs mission from the record, run again: the same row."""
+# The same mission at the shipped 5 cm (3.427 case 1): the fields that moved.
+A3_ROW_AT_5CM = {
+    "sim_s": 13.3, "closest_robot_T_m": 0.2293, "legs": {"approach": 5, "cross": 3}, "mover_stops": 6,
+    "approaches_30": [
+        {"T_m": 0.2293, "t": 5.28, "robot_share": 0.081, "speed": 2.5, "travel_inside_m": 0.054},
+        {"T_m": 0.2684, "t": 7.32, "robot_share": 0.108, "speed": 2.5, "travel_inside_m": 0.015}]}
+
+
+@pytest.mark.parametrize("stop_cm", [20.0, 5.0])
+def test_a3_one_mission_reruns_to_the_bit(monkeypatch, stop_cm):
+    """A verbs mission from the record, run again: the same row at the 20 cm the
+    record was made at, 3.427's pin at the shipped 5 cm. 3.427's bars, no contact
+    and no approach inside 20 cm, hold at both. Item 8f may move the 5 cm pin (M21)."""
     from tests.approach_sweep import mission
+    from tests.stop_distance import RECORDED_CM, set_stop
+    set_stop(monkeypatch.setattr, stop_cm)
     rec = _record()
     row = next(r for r in rec["rows"]
                if r["drive"] == "verbs" and r["house"] == "scaled_house" and r["speed"] == 2.5)
     args = (row["house"], row["x"], row["y"], row["heading"], row["target"], row["speed"],
             row["drive"], [r for r in rec["rows"] if r["house"] == row["house"]
                            and r["drive"] == "verbs" and r["speed"] == 2.5].index(row))
-    assert json.loads(json.dumps(mission(args))) == row
+    got = json.loads(json.dumps(mission(args)))
+    assert got["contacts"] == 0 and got["approaches_20"] == [] and got["outcome"] != "failed"
+    assert got == (row if stop_cm == RECORDED_CM else {**row, **A3_ROW_AT_5CM})
 
 
 def test_speed_is_bounded():

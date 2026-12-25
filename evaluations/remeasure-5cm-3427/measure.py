@@ -6,7 +6,7 @@
         [--only=KEY,KEY...] [--pivots=off] [--small=off]
     python evaluations/remeasure-5cm-3427/measure.py --verdict OUT.jsonl
 
-CASE: net rooms held low edge local metered coverage procthor; edge20 and low24,
+CASE: net rooms held low edge local metered coverage procthor disc band; edge20 and low24,
 run after the misses to explain them, are the whole sweeps `edge` and `low` each
 take one or two missions of. STOP is the
 brain's stop distance in cm. NAV is the one `tests/felt_sweep.py`'s SlipNav
@@ -55,7 +55,8 @@ def keys(case):
     return {"held": [0, 10], "low": [11, 4], "edge": ["off", "on"], "local": [0],
             "edge20": [[k, g] for k in range(20) for g in ("off", "on")],
             "low24": [[r["house"], r["seed"]] for r in _load("mat-stall-3230/b4-steps-inf.json")["rows"]],
-            "metered": ["won", "lost"], "coverage": ["complex_house"]}[case]
+            "metered": ["won", "lost"], "coverage": ["complex_house"],
+            "disc": [2.5], "band": ["on", "off"]}[case]
 
 
 def _load(path):
@@ -75,6 +76,17 @@ def run_case(case, key):
         from harness import run_house
         from brain.goal_policy import NetGoalPolicy
         return run_house(key, policy=NetGoalPolicy.load())
+    if case == "disc":
+        from tests.approach_sweep import mission
+        rows = [r for r in recorded_a3() if r["speed"] == key]
+        r = rows[0]
+        return mission((r["house"], r["x"], r["y"], r["heading"], r["target"], key, "verbs", 0))
+    if case == "band":
+        from robot.safety import SafetyController
+        from tests import test_inventory_precision_3167 as t
+        if key == "off":
+            SafetyController.floor_clearance = lambda self, *a, **k: (None, "no_floor_band")
+        return {"outcome": "16 ticks", "steps": t._mission_one(16)}
     if case == "procthor":
         from tests.procthor_sweep import run_house
         return run_house(key)
@@ -147,8 +159,15 @@ def run_case(case, key):
     raise SystemExit(f"unknown case {case}")
 
 
+def recorded_a3():
+    from tests.test_disc_movers import _record
+    return [r for r in _record()["rows"] if r["drive"] == "verbs" and r["house"] == "scaled_house"]
+
+
 def recorded(case, key):
     """The 20 cm row the test pins, or None."""
+    if case == "disc":
+        return next(r for r in recorded_a3() if r["speed"] == key)
     if case in ("held", "low"):
         name = {"held": "c-held.json", "low": "b4-steps-inf.json"}[case]
         return next(r for r in _load(f"mat-stall-3230/{name}")["rows"]
