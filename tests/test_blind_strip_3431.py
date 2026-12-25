@@ -277,3 +277,80 @@ def test_seen_then_blind_reproduces_off_and_holds_on(min_cm):
     assert all(r["seen_before_contact"] for r in off)
     assert sum(r["contact"] for r in on) == 0 and sum(r["pushed"] for r in on) == 0
     assert all(r["plan_done"] for r in on)
+
+
+def test_a_big_step_across_an_unread_stretch_forgets_everything():
+    # Review: a reset between two reads in a row keeps the cells (the body
+    # stayed put); the same step across a gap could be a real move, so no
+    # frame places them and the memory answers what the band alone would.
+    mem = bs.BlindStripMemory()
+    _bound_ahead(mem)
+    mem.points(None)                                 # the pose unread for a while
+    x, _y = mem.points((9.0, 60.0))                  # then 60 degrees on
+    assert len(x) == 0 and mem.stats()["cells"] == 0
+    assert mem.forgot["lost_pose"] >= 1
+    mem2 = bs.BlindStripMemory()
+    _bound_ahead(mem2)
+    mem2.points(None)
+    x, _y = mem2.points((9.0, 3.0))                  # a small step across a gap is a move
+    assert len(x) >= 1 and mem2.forgot["lost_pose"] == 0
+
+
+def test_a_corrective_line_up_the_memory_would_refuse_is_skipped():
+    # Review: the dry run before a corrective line-up asks every turn vet,
+    # the memory's too, so the room already won is kept.
+    s = _bound_controller([(12.65 + 0.8, 10.0)])   # by the front-LEFT corner: a RIGHT turn closes
+    s._line_up_turn = lambda need, gains: 20.0       # RIGHT 20
+    s.tilt_refusal = lambda verb: None
+    s.pivot_scale = lambda omega: (1.0, None)
+    s.drop_pivot_blocked = lambda omega: None
+    s.stairs_pivot_blocked = lambda omega: None
+    ran = []
+    s._check_and_execute = lambda *a, **k: ran.append(a) or {}
+    assert s._line_up_for_reverse(10.0, corrective=True) == (None, None)
+    assert ran == []
+    s.blind_strip.points = lambda pose: (np.zeros(0), np.zeros(0))
+    s._line_up_for_reverse(10.0, corrective=True)
+    assert ran
+
+
+def test_one_frame_read_twice_from_a_moved_pose_is_one_clear_look():
+    # Review: on the car the wheel loop and /depth read one depth frame
+    # more than once while the wheels move on; stamped, it counts once.
+    mem = bs.BlindStripMemory()
+    t = [100.0]
+    mem.clock = lambda: t[0]
+    _bound_ahead(mem)
+    mem.observe((9.0, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.01, framed=True)
+    t[0] += 0.01                                     # the same frame, 0.3 cm on
+    mem.observe((9.3, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.02, framed=True)
+    assert mem.stats()["bound"] >= 1
+    t[0] += 0.04                                     # the next frame
+    mem.observe((9.5, 0.0), band(), CENTRES, FOV, 0.0, ORIGIN, MIN_CM, MAX_CM, age_s=0.01, framed=True)
+    assert mem.stats()["bound"] == 0
+
+
+def test_the_camera_floor_view_bounds_what_is_seen_clear():
+    # Review: a real camera's lowest ray meets the floor past its minimum
+    # range, so a low thing nearer reads no target. The OAK-D's band says
+    # where (`floor_from_cm`), and the controller sees clear only past it,
+    # by the depth frame's own age.
+    from tests.test_oakd_depth import GEOM, render
+    floor = GEOM.blocks(render())["floor"]
+    assert floor["floor_from_cm"] >= floor["min_range_cm"]
+    s = _bound_controller([])
+    got = {}
+    s.blind_strip.observe = lambda *a, **k: got.update(args=a, kw=k)
+
+    class Depth:
+        @staticmethod
+        def sensor_age_s():
+            return 0.05
+    s.robot.depth = Depth()
+    s._blind_strip_observe({"min_range_cm": 20.0, "max_range_cm": 150.0, "floor_from_cm": 26.0},
+                           band(), FOV, 0.0, ORIGIN)
+    assert got["args"][6] == 26.0
+    assert got["kw"] == {"age_s": 0.05, "framed": True}
+    del s.robot.depth
+    s._blind_strip_observe({"min_range_cm": 20.0, "max_range_cm": 150.0}, band(), FOV, 0.0, ORIGIN)
+    assert got["args"][6] == 20.0 and got["kw"]["framed"] is False

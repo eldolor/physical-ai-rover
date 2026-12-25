@@ -2047,7 +2047,8 @@ class SafetyController:
             # refusal stops the robot, and the room already won is lost).
             omega = math.radians(angle) / PIVOT_LOOKAHEAD_S * (-1.0 if turn > 0 else 1.0)
             if (self.tilt_refusal(verb) or self.pivot_scale(omega)[0] < 1.0
-                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)):
+                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)
+                    or self.blind_strip_pivot_blocked(omega)):
                 return None, None
         # The baseline the turn itself is ended against (the server's, read
         # when the request began), so a stop that landed before it counts.
@@ -2149,13 +2150,29 @@ class SafetyController:
                     raise ValueError(min_cm)
             except (KeyError, TypeError, ValueError, OverflowError):
                 min_cm = max_cm = None           # no edge known: nothing forgotten by sight
-            age = None
-            age_of = getattr(self.robot, "sensor_age_s", None)
-            if callable(age_of):
-                age = age_of()
-                age = float(age) if age is not None and math.isfinite(float(age)) else None
+            # Review: a real camera's lowest ray meets the floor past its
+            # minimum range; nearer than that it reads clear what it cannot
+            # see, so nothing is forgotten by sight there.
+            if min_cm is not None:
+                try:
+                    floor_from = float(band.get("floor_from_cm") or 0.0)
+                    if math.isfinite(floor_from):
+                        min_cm = max(min_cm, floor_from)
+                except (TypeError, ValueError, OverflowError):
+                    min_cm = max_cm = None
+            # The depth frame's own age when the body has one (the body's
+            # sensor_age_s() is the oldest of every sensor's; review).
+            age, framed = None, False
+            depth = getattr(self.robot, "depth", None)
+            for age_of, own in ((getattr(depth, "sensor_age_s", None), True),
+                                (getattr(self.robot, "sensor_age_s", None), False)):
+                if callable(age_of):
+                    age = age_of()
+                    age = float(age) if age is not None and math.isfinite(float(age)) else None
+                    framed = own and age is not None
+                    break
             mem.observe(_BandHold._pose(self.robot), zones, _zone_bearings_deg(len(zones), fov),
-                        fov, pan, origin, min_cm, max_cm, age_s=age)
+                        fov, pan, origin, min_cm, max_cm, age_s=age, framed=framed)
         except Exception:  # noqa: BLE001 -- it only adds: failing, it adds nothing new
             logger.exception("blind strip memory: observe failed")
 
@@ -2216,8 +2233,8 @@ class SafetyController:
     def blind_strip_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
         """3.431: a turn at `omega_rad_s` (CCW positive) that brings a corner
         within `PIVOT_MARGIN_CM` of a remembered point and closes on it, as
-        `pivot_blocked()` judges a scan return. Turning away is never
-        refused. The look-ahead is `pivot_blocked()`'s."""
+        `pivot_blocked()` judges a scan return, anywhere over the look-ahead
+        (`pivot_blocked()`'s). Turning away is never refused."""
         if self.blind_strip is None or omega_rad_s == 0:
             return None
         d = omega_rad_s * PIVOT_LOOKAHEAD_S
@@ -2233,8 +2250,14 @@ class SafetyController:
             dist = lambda x, y: np.hypot(np.maximum(np.abs(x) - hl, 0.0),  # noqa: E731
                                          np.maximum(np.abs(y) - hw, 0.0))
             now = dist(xs, ys)
-            c, s = math.cos(-d), math.sin(-d)            # the world turns the other way
-            after = dist(c * xs - s * ys, s * xs + c * ys)
+            # Swept in steps of a degree at most, so a corner that passes a
+            # point in a long turn (a line-up's dry run asks the whole
+            # angle) is caught where it passes, not only where it ends.
+            n = max(1, int(math.ceil(abs(d) / math.radians(1.0))))
+            after = now
+            for i in range(1, n + 1):
+                c, s = math.cos(-d * i / n), math.sin(-d * i / n)   # the world turns the other way
+                after = np.minimum(after, dist(c * xs - s * ys, s * xs + c * ys))
             hit = (now <= PIVOT_NEAR_CM) & (after < PIVOT_MARGIN_CM) & (after < now - 1e-6)
             if not hit.any():
                 return None
