@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M21, 2026-12-25 ~06:05 UTC, body-agnostic.** Item 8f: yes, its own section,
+after the third 5 cm group and 3.413.A, before 8a. The third group starts when
+3.425 is on `dev`. Bars to write before any run: (1) the rule sits in
+`MissionRunner`, so every policy meets it. Try it on explore, tiered and vision
+missions as well as `frontier`, and end none that later gained distance, entered a
+room or found its target; where that cannot be shown, the rule stays off for that
+policy. (2) A robot that waits on purpose (a pause, a person in the way, a held
+nav2 goal, a cloud answer owed, a dock return) is not "gaining nothing". The end
+reason says how long and what refused last. Say how it sits beside the twin's
+stuck reports (3.399) and 3.424's losses. Thermos, a second opinion, no paid run.
+Mark `test_disc_movers` and `test_inventory_precision_3167` as cases 8f may move:
+they run again after it.
+
 **M20, 2026-12-25 ~05:40 UTC, body-agnostic.** A note for item 8e, no new work.
 3.424's first live survey (simulator, 5 cm stop) shows the same mismatch in
 explore's escape: at a stairwell lip it had 15.5 cm astern, its REVERSE needs
