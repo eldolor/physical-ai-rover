@@ -15,6 +15,9 @@ for approval. They should come to you for approval and then you proceed with
 it." Every scope was told (M12, and by message). You decide what they bring,
 with a second opinion where the skill asks for one, and report it to the user
 afterwards. A step the app itself blocks stays blocked; report it.
+Since 01:35 UTC the rule is in `CLAUDE.md` (top) and the orchestrate skill, on
+the user's yes. Your id at the top of `CLOUD-MESSAGES.md` is what gives you the
+role, so put it there first, and copy this section into your own handoff.
 
 ## The sessions (count 1 each)
 
