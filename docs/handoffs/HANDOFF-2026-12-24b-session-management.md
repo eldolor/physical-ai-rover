@@ -91,6 +91,9 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   with a second opinion: its ship rules, written before measuring, do not
   include 7. The Jetson install now includes it, since K lands after it: no
   Rover drives there, and the rollback is `1b8355a64`.
+* The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
+  runs about 3 h 20 min alone. No long desktop job may hold the lock at 1:00.
+  The triage session reads the result at 6:17 AM.
 * Desktop corrects four "local only" doc rows after 3.418 (3.162, mission spec).
 * The `dev` watcher stops with me. Start your own from base `aa29a3658`: a
   background loop, `git fetch` every 5 minutes, exit when a cloud scope file
