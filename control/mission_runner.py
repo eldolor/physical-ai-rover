@@ -1162,6 +1162,7 @@ class MissionRunner:
         self._say_lock = threading.Lock()
         self._start_said = False
         self._say_thread: Optional[threading.Thread] = None
+        self._say_generation: Optional[int] = None
         self.room_hint = room_hint
         self.room_prior = room_prior
         # 3.307.B2: the deliberation tier (brain/planner.py). `off` (the
@@ -1978,6 +1979,10 @@ class MissionRunner:
             self._running = True
             self._outcome = RUNNING
             self._started_at = time.monotonic()
+            # 3.252.J (review): a newer start stops an older end line's retries.
+            with MissionRunner._say_gen_lock:
+                MissionRunner._say_gen += 1
+                self._say_generation = MissionRunner._say_gen
             self._started_clock = self.clock()
             self._db_begin()
             # 3.208: the link's silence is counted from here at the latest.
@@ -4518,6 +4523,12 @@ class MissionRunner:
 
     # ---------- 3.252.J: spoken lines (amendment 5) ----------
 
+    # The brain process's mission starts, counted (review): an end line still
+    # asking again on `busy` gives up once a newer mission has started, so
+    # it never speaks over, or into, the next mission.
+    _say_gen = 0
+    _say_gen_lock = threading.Lock()
+
     def _start_wait_s(self) -> float:
         """How long the start line may hold the first move: SAY_START_WAIT_S,
         less what B3.3's hung-tick deadline cannot spare."""
@@ -4590,11 +4601,15 @@ class MissionRunner:
 
     def _say_end_job(self, event: str, target: Optional[str]) -> None:
         """Ask once; on `busy` again every SAY_RETRY_EVERY_S for at most
-        SAY_END_RETRY_S (the start line may still be playing). Any other
-        answer is final."""
+        SAY_END_RETRY_S (the start line may still be playing), unless a
+        newer mission has started (`superseded`). Any other answer is
+        final."""
         deadline = time.monotonic() + SAY_END_RETRY_S
         tries = 0
         while True:
+            if tries and MissionRunner._say_gen != self._say_generation:
+                reply = {"ok": False, "reason": "superseded"}     # a newer mission
+                break
             tries += 1
             try:
                 reply = self.robot.say(event, target) or {}

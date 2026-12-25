@@ -132,9 +132,11 @@ characters and only with `say`) calls `Audio.say()`. `clean_target()`
 drops control characters and square brackets (`espeak-ng`'s `[[...]]`
 phoneme input), makes runs of spaces one, and cuts to `TARGET_MAX_CHARS`
 (40). Under the lock: reap; a chirp playing is terminated
-(`_cut_chirp_locked`: `CLOSE_WAIT_S`, then a kill; one that outlives the
-kill is never spoken over, and the say answers `busy`), counted
-`cut_chirps`; any other sound or line playing answers `busy`; the device
+(`_cut_locked`: `CLOSE_WAIT_S`, then a kill; one that outlives the kill is
+never spoken over, and the say answers `busy`), counted `cut_chirps`; for
+`start` a line playing is cut the same way, its engine killed too, counted
+`cut_lines` (review: a previous mission's end line must not cost the next
+mission its warning); any other sound or line playing answers `busy`; the device
 check as `play()`. Then two `Popen`s, each in its own session: the engine
 `[engine, "--stdout", "--stdin"]` with pipes on stdin and stdout, and the
 player `[player, "-q", "-D", device]` reading the engine's stdout. The
@@ -148,7 +150,7 @@ answer. `GET /sound` is `Audio.now_playing()`: a reap, then `id`,
 `playing` (`say:<event>` for a line) and `playing_s`, cheap enough to poll
 every 50 ms; the brain waits on it for the start line. `GET /health`
 `audio.speech` is `enabled`, `reason`, `engine`, `events`, `spoken`,
-`cut_chirps` and `last` (the event, never the words): description in
+`cut_chirps`, `cut_lines` and `last` (the event, never the words): description in
 `control/health.py`. The robot server never speaks on its own: only a
 `say` does, and only the brain sends one (`RemoteRobot.say`).
 

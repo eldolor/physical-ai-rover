@@ -205,8 +205,9 @@ by default): before a mission's first move, and as a
 mission ends found, stuck, or out of battery. The brain names the event and
 the robot server picks the words from one table, so the brain reaches the
 speaker only as the robot server's client. A spoken line is heard over
-decoration: it cuts a chirp short, and never cuts a named sound or another
-line. The mission waits for the start line at most 4 s and only when it
+decoration: it cuts a chirp short. The warning before a move cuts a
+previous mission's last line too; otherwise a line never cuts a named sound
+or another line. The mission waits for the start line at most 4 s and only when it
 played; speech that fails never ends a mission or holds the wheel loop.
 
 ### A body describes itself; what it is lives in data, not code

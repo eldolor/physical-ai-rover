@@ -23,7 +23,8 @@ ALSA device (`default`, `plughw:CARD=Device,DEV=0`, ...).
 2026-12-20): `LINES` is the one table of what is said, `Audio.say()` speaks
 a line through `espeak-ng` piped into the player, behind `ROBOT_SPEECH`
 (off by default, session management's order M10). A spoken line cuts a chirp
-short; it never cuts a named sound or another line (`busy`).
+short, and the start line cuts a line too (a previous mission's end line);
+otherwise a named sound or a line playing answers `busy`.
 
 3.252.G adds the chirps: original phrases (`tools/audio/chirps.py`
 writes them from a seed) played now and then while the wheels are
@@ -195,6 +196,7 @@ class Audio:
         self._playing_id: Optional[int] = None
         self.spoken = 0
         self.cut_chirps = 0
+        self.cut_lines = 0
         self.last_said: Optional[str] = None
         self._playing: Optional[str] = None
         self._started_at: Optional[float] = None
@@ -289,14 +291,17 @@ class Audio:
             self.played += 1
             return {"ok": True, "sound": name, "id": self._seq}
 
-    def _cut_chirp_locked(self) -> bool:
-        """3.252.J: end a chirp still playing so a spoken line can start.
-        True when nothing plays now. A named sound or a line is never cut."""
+    def _cut_locked(self, lines_too: bool) -> bool:
+        """3.252.J: end a chirp still playing so a spoken line can start,
+        and with `lines_too` a line too (the start line cuts a previous
+        mission's end line: the warning before a move matters more). True
+        when nothing plays now. A named sound is never cut."""
         if self._proc is None:
             return True
-        if self._playing not in CHIRPS:
+        line = (self._playing or "").startswith("say:")
+        if not (self._playing in CHIRPS or (lines_too and line)):
             return False
-        proc = self._proc
+        proc, feeder = self._proc, self._feeder
         try:
             proc.terminate()
             proc.wait(timeout=CLOSE_WAIT_S)
@@ -308,8 +313,12 @@ class Audio:
                 return False        # still on the device: never spoken over
         except OSError:
             pass
-        self.cut_chirps += 1
-        self._proc = self._playing = self._started_at = None
+        self._stop_feeder(feeder)
+        if line:
+            self.cut_lines += 1
+        else:
+            self.cut_chirps += 1
+        self._proc = self._feeder = self._playing = self._started_at = None
         self._playing_id = None
         return True
 
@@ -318,8 +327,8 @@ class Audio:
         engine (`espeak-ng --stdout --stdin`) writes the speech into the
         player's stdin, both subprocesses, never on the server's event loop.
         The words go to the engine on its stdin, never through a shell or
-        argv. A chirp playing is cut short; any other sound playing answers
-        `busy`, dropped, never queued."""
+        argv. A chirp playing is cut short, and for `start` a line too; any
+        other sound playing answers `busy`, dropped, never queued."""
         if event not in LINES:
             return {"ok": False, "reason": "unknown_event", "say": event}
         if not self.enabled:
@@ -331,7 +340,7 @@ class Audio:
             if self._closed:
                 return {"ok": False, "reason": "no_audio", "detail": "closed"}
             self._reap_locked()
-            if not self._cut_chirp_locked():
+            if not self._cut_locked(lines_too=event == "start"):
                 self.busy += 1
                 return {"ok": False, "reason": "busy", "playing": self._playing}
             absent = device_absent(self.device)
@@ -402,6 +411,7 @@ class Audio:
                                "reason": self.speech_off_reason,
                                "engine": self.engine_name, "events": sorted(LINES),
                                "spoken": self.spoken, "cut_chirps": self.cut_chirps,
+                               "cut_lines": self.cut_lines,
                                "last": self.last_said}}
 
     def close(self) -> None:
