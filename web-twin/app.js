@@ -6651,7 +6651,7 @@ import { createReading, readingView } from "./js/reading.js";
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
     const mine = brainPollInFlight = {};
-    const gen = brainPollGen, asked = state.brainUrl;
+    const gen = brainPollGen;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
@@ -6689,15 +6689,17 @@ import { createReading, readingView } from "./js/reading.js";
     // as the other would send you debugging the wrong process. The
     // watchdog readout is the one that names this case.
     if (state.connected) {
+      const newest = reportToken;
       try {
         const frame = await fetchFrame();
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
-      // 3.399.L: the frame can take seconds. Another autopilot connected, or
-      // a search started, meanwhile is not the one that ended here. Contact
-      // lost meanwhile is no reason to leave the ending unsaid (review).
-      if (asked !== state.brainUrl || (wasRunning && !status.running && state.brainMissionRunning)) return;
+      // 3.399.L: the frame can take seconds. Once this page has turned to
+      // another autopilot or started another search, this ending is an old
+      // one, as its report is. Contact lost meanwhile is no reason to leave
+      // it unsaid (review).
+      if (newest !== reportToken) return;
     }
 
     if (wasRunning && !status.running) {
@@ -7247,7 +7249,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (asked !== state.brainUrl) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
-        // because the robot may now move with nobody watching it here.
+        // because the robot may now move with this page watching elsewhere.
         brainRunIsOurs = false;
         state.preStartRefusals = null;
         showToast(t("mission.startedElsewhere"), "warn");
