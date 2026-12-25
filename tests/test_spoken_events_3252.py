@@ -848,6 +848,39 @@ def test_review_an_end_line_stops_asking_once_a_newer_mission_starts(monkeypatch
     nxt.stop()
 
 
+def test_thermos_a_person_who_ended_the_trip_home_hears_no_end_line():
+    """The decided `found` stands, but a person's Stop ended its return."""
+    sp = Speaker(line_s=0.05)
+    runner, robot = _runner(sp)
+    runner.start()
+    _moved(runner, robot)
+    runner._end(FOUND, "found it", interrupt={"note": "stopped by a person",
+                                              "cancelled_by": "stop"})
+    _join_say(runner)
+    assert runner.status()["outcome"] == FOUND
+    assert sp.events() == ["start"] and runner.speech["end"] is None
+
+
+def test_thermos_a_lone_surrogate_in_the_target_is_dropped_not_a_500(monkeypatch, tmp_path):
+    """Over HTTP the JSON parse refuses one (422, never a 500); called
+    directly, the speaker drops it."""
+    engine_log, _ = _speech_on(monkeypatch, tmp_path, 0.1)
+    with TestClient(server.create_app(), raise_server_exceptions=False) as client:
+        r = client.post("/sound", content=b'{"say": "found", "target": "cup\\ud800s"}',
+                        headers={"content-type": "application/json"})
+        assert r.status_code == 422, r.text
+        audio = client.app.state.audio
+        assert audio.say("found", "cup\ud800s")["ok"] is True
+        assert _wait(lambda: client.get("/sound").json()["id"] is None, timeout=3.0)
+    assert _words(engine_log) == ["Found the cup s."]
+
+
+def test_thermos_the_say_deadline_covers_the_servers_cut():
+    from control import remote_robot
+    assert remote_robot.SAY_TIMEOUT_S >= 2 * audio_mod.CLOSE_WAIT_S + 0.5
+    assert mr.SAY_CALL_MARGIN_S >= remote_robot.SAY_TIMEOUT_S + remote_robot.SOUND_POLL_TIMEOUT_S
+
+
 def test_j4_a_line_never_cuts_a_named_sound_or_another_line(tmp_path):
     engine, _ = _fake_engine(tmp_path)
     player, _ = _fake_player(tmp_path, 1.0)

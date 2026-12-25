@@ -129,8 +129,9 @@ on, `audio.enabled`, and the engine is found on the path; otherwise
 `POST /sound {"say", "target"}` (`SoundRequest`: exactly one of `sound` and
 `say`; `say` a name in `LINES`; `target` a string of at most 200
 characters and only with `say`) calls `Audio.say()`. `clean_target()`
-drops control characters and square brackets (`espeak-ng`'s `[[...]]`
-phoneme input), makes runs of spaces one, and cuts to `TARGET_MAX_CHARS`
+drops control characters, square brackets (`espeak-ng`'s `[[...]]`
+phoneme input) and lone surrogates (no UTF-8 form; the words are encoded
+with `errors="replace"` too, Thermos), makes runs of spaces one, and cuts to `TARGET_MAX_CHARS`
 (40). Under the lock: reap; a chirp playing is terminated
 (`_cut_locked`: `CLOSE_WAIT_S`, then a kill; one that outlives the kill is
 never spoken over, and the say answers `busy`), counted `cut_chirps`; for

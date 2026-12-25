@@ -292,9 +292,9 @@ SAY_START, SAY_FOUND, SAY_STUCK, SAY_LOW_BATTERY = "start", "found", "stuck", "l
 # line to end, and only when it played (not on `no_audio` or `busy`).
 SAY_START_WAIT_S = 4.0
 # Held back from B3.3's hung-tick deadline: the wait is at most half of it
-# less this (the say request's and one poll's own deadlines), so a drill's
+# less this (the say request's 2 s and one poll's 0.5 s deadlines), so a drill's
 # short deadline (3 s) gets no wait at all.
-SAY_CALL_MARGIN_S = 1.5
+SAY_CALL_MARGIN_S = 2.5
 SAY_POLL_S = 0.05
 # An end line that meets `busy` (the start line, a test tone) is asked again
 # every SAY_RETRY_EVERY_S for at most SAY_END_RETRY_S, on its own thread.
@@ -4725,7 +4725,11 @@ class MissionRunner:
         # Outside the lock: this is an HTTP call when the robot is remote.
         self._safe_stop()
         self._db_close(outcome)     # 3.359: after the stop; no I/O, never raises
-        self._say_end(outcome, battery)     # 3.252.J: after the stop; a thread, never raises
+        # 3.252.J: after the stop; a thread, never raises. Silent when a
+        # person's Stop or D-pad ended the trip home (Thermos): the decided
+        # outcome stands, but a person who just stopped it hears nothing.
+        if interrupt is None:
+            self._say_end(outcome, battery)
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:

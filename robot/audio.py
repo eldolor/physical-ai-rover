@@ -119,9 +119,10 @@ FOUND_NO_TARGET = "Found it."
 # The target's words are cut to this many characters (amendment 5).
 TARGET_MAX_CHARS = 40
 DEFAULT_SPEECH_ENGINE = "espeak-ng"
-# Not spoken from a target's words: control characters, and the square
-# brackets espeak-ng reads as phoneme input (`[[...]]`).
-_UNSPOKEN = re.compile(r"[\x00-\x1f\x7f\[\]]")
+# Not spoken from a target's words: control characters, the square
+# brackets espeak-ng reads as phoneme input (`[[...]]`), and lone
+# surrogates, which have no UTF-8 form (Thermos).
+_UNSPOKEN = re.compile(r"[\x00-\x1f\x7f\[\]\ud800-\udfff]")
 
 
 def clean_target(target) -> Optional[str]:
@@ -367,7 +368,7 @@ class Audio:
                     feeder.stdout.close()       # the player's now: EOF reaches it
             self._feeder = feeder
             try:
-                feeder.stdin.write(text.encode("utf-8") + b"\n")
+                feeder.stdin.write(text.encode("utf-8", errors="replace") + b"\n")
             except OSError:
                 pass        # an engine that died at once: the player ends on EOF
             finally:
