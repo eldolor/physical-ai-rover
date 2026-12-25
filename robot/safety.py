@@ -136,6 +136,10 @@ DROP_MARGIN_CM = 10.0
 # at least this much on every side, or it could hide a real obstacle at the
 # edge of the body.
 SELF_BOX_EDGE_MIN_CM = 0.5
+# 3.430: a depth reading this much nearer than the lidar's is a thing the lidar
+# does not see, and keeps the open line. Under it, both see the same thing (the
+# simulator's cone measures 2.35 cm nearer than the bumper).
+TIGHT_DEPTH_SLACK_CM = 3.0
 # How far the safety layer asks the scan to look (a HINT: a real lidar
 # ignores it, the sim stops casting there). The corridor only needs the
 # leading edge plus `min_distance_cm` (~34cm to the corridor's far corner),
@@ -1129,8 +1133,15 @@ class SafetyController:
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None,
-                 body=None, band_hold: Optional[bool] = None):
+                 body=None, band_hold: Optional[bool] = None, dynamic_margin: bool = False):
         self.robot = robot
+        # 3.430: in a tight spot the robot slows and may then keep a smaller
+        # line, ahead (and astern where the lidar sees). None: off, and nothing
+        # below differs from a controller built before it.
+        self.tight = None
+        if dynamic_margin:
+            from robot.tight_spot import TightSpot     # lazy: the brain's imports are pinned
+            self.tight = TightSpot()
         # 3.252.H: the floor band passes a near thing that keeps its range
         # while the body drives (`_BandHold`). None reads ROBOT_BAND_HOLD
         # (off unless "1"); a bad value raises here, at start.
@@ -1275,10 +1286,19 @@ class SafetyController:
             bg = self._bg
         return bg[1]
 
-    def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False) -> float:
+    def required_clearance_cm(self, v_m_s: Optional[float], creep: bool = False,
+                              tight: bool = False) -> float:
         """The clearance a straight move at `v_m_s` must keep (3.44). `creep`
         says it was ASKED that slowly; a move only slowed to it keeps the
-        full bar. Unknown speed: the full bar."""
+        full bar. Unknown speed: the full bar. `tight` (3.430): the lidar's
+        line in a tight spot that earned it, by `robot.tight_spot.BANDS`; it is
+        never over the open one, nor under the stopping distance."""
+        if tight and v_m_s is not None and not (creep and abs(v_m_s) <= CREEP_M_S):
+            from robot.tight_spot import BANDS, SPEED_EPS
+            for cap, line in reversed(BANDS):
+                if abs(v_m_s) <= cap + SPEED_EPS:
+                    return max(min(line, float(self.min_distance_cm)),
+                               round(stop_distance_cm(v_m_s), 1))
         if v_m_s is None:
             return float(self.min_distance_cm)
         if creep and abs(v_m_s) <= CREEP_M_S:
@@ -1433,7 +1453,11 @@ class SafetyController:
         the clearance the fastest straight move needs."""
         geom = self.geometry
         need = self.required_clearance_cm(geom.max_v_m_s)
-        return geom.length_m / 2 + 1.5 * need / 100.0
+        hint = geom.length_m / 2 + 1.5 * need / 100.0
+        if self.tight is not None:                # 3.430: a tight spot is judged farther out
+            from robot.tight_spot import SCAN_M
+            return max(hint, SCAN_M)
+        return hint
 
     def footprint_clearance(self, direction: int = 1, scan: Optional[dict] = None,
                             mask_self_box: bool = False
@@ -1768,21 +1792,39 @@ class SafetyController:
         the board: the cone cannot see the chassis' corners or what is
         under its view. So `path_not_observed` is now a body WITHOUT wheels'
         answer only (one whose FORWARD moves nothing, or a person)."""
+        return self._forward_readings(grid)[0]
+
+    def _forward_readings(self, grid: Optional[dict] = None) -> tuple:
+        """`forward_clearance()`, and what 3.430 judges apart: `(answer, lidar,
+        other, scan)`, the lidar's own reading and the rest's, aged alike. With
+        the setting off, or nothing to judge, the last three are None."""
         self._retrace_sample()
         if grid is None:
             get_grid = getattr(self.robot, "get_depth_grid", None)
             grid = get_grid() if get_grid is not None else None
         scan = self._scan()
         if self._blind(scan):
-            return 0.0, "ahead_not_observed"
+            return (0.0, "ahead_not_observed"), None, None, None
         cone, corridor = self.path_clearance(grid, scan), self.footprint_clearance(+1, scan)
         if cone[1] == "depth_grid_facing_away" and corridor[1] == "no_scan":
-            return 0.0, "path_not_observed"
+            return (0.0, "path_not_observed"), None, None, None
         # The stairs reading is not aged: its position is already carried to
         # now by the wheels (review: aging it again stopped it early).
-        return self._nearer(self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
-                                                    self.drop_clearance(+1, grid)), +1),
-                            self.stairs_clearance(+1))
+        floor, drop = self.floor_clearance(grid), self.drop_clearance(+1, grid)
+        stairs = self.stairs_clearance(+1)
+        answer = self._nearer(self._aged(self._nearer(cone, corridor, floor, drop), +1), stairs)
+        if self.tight is None or not (scan and scan.get("usable")):
+            return answer, None, None, None
+        lidar, other = [corridor], [floor, drop]
+        if cone[1].startswith("scan_path"):
+            lidar.append(cone)
+        elif cone[0] is None or (corridor[0] is not None
+                                 and cone[0] >= corridor[0] - TIGHT_DEPTH_SLACK_CM):
+            pass                    # the camera sees nothing the lidar does not
+        else:
+            other.append(cone)      # nearer than the lidar's: a thing it cannot see
+        return (answer, self._aged(self._nearer(*lidar), +1),
+                self._nearer(self._aged(self._nearer(*other), +1), stairs), scan)
 
     def reverse_clearance(self) -> Tuple[Optional[float], str]:
         """What a reverse is vetted against: the rear cone and the swept
@@ -1820,10 +1862,157 @@ class SafetyController:
             # Tagged whichever is nearer: the move is a retrace into the
             # unseen rear either way, and the speed cap keys on the tag.
             return near, source if source == "retrace" else f"{source} (retrace)"
-        return self._nearer(self._aged(self._nearer(self.rear_clearance(scan),
-                                                    self.footprint_clearance(-1, scan),
-                                                    self.drop_clearance(-1)), -1),
-                            self.stairs_clearance(-1))
+        return self._rear_readings(scan)[0]
+
+    def _rear_readings(self, scan: Optional[dict]) -> tuple:
+        """`_forward_readings()` astern, for a body whose lidar sees there."""
+        rear, corridor = self.rear_clearance(scan), self.footprint_clearance(-1, scan)
+        drop, stairs = self.drop_clearance(-1), self.stairs_clearance(-1)
+        answer = self._nearer(self._aged(self._nearer(rear, corridor, drop), -1), stairs)
+        if self.tight is None or not (scan and scan.get("usable")):
+            return answer, None, None, None
+        return (answer, self._aged(self._nearer(rear, corridor), -1),
+                self._nearer(self._aged(drop, -1), stairs), scan)
+
+    # ---- the margin follows the room (3.430) ----
+
+    def _tight_reads(self, direction: int) -> bool:
+        """Whether 3.430 judges a move that way: the setting on, and never
+        astern of a body whose own mast hides it (3.218)."""
+        return self.tight is not None and (direction > 0 or self.self_box_cm is None)
+
+    def _tight_judge(self, direction: int, v_m_s: float, bar_v_m_s: float) -> tuple:
+        """One vet of a straight move at |v| `v_m_s`, asked at `bar_v_m_s`:
+        `(speed, room_cm, reason)`. `speed` is the most it may go now, `room_cm`
+        what is left before the line that holds it (None: nothing in the way),
+        `reason` the refusal's words. Tight and earned: the lidar is held to the
+        slowed speed's line, everything else to the open one. Else: slowed while
+        tight or just out of it, at the line of the asked speed. `tight.note()`
+        is the caller's."""
+        from robot.tight_spot import BANDS
+        if direction > 0:
+            answer, lidar, other, scan = self._forward_readings()
+        else:
+            scan = self._scan()
+            blind = self._blind(scan)
+            answer, lidar, other, scan = (((0.0, "astern_not_observed"), None, None, None)
+                                          if blind else self._rear_readings(scan))
+        way, v = "forward" if direction > 0 else "reverse", abs(v_m_s)
+        if scan is None:
+            self.tight.lost()
+        else:
+            xs, ys = _ScanPoints.of(scan, self.geometry.lidar_x_m)
+            if self.self_box_cm is not None:
+                outside = ~self._in_self_box(xs, ys)
+                xs, ys = xs[outside], ys[outside]
+            tight = self.tight.read(self.robot.get_wheel_state(), xs, ys, self.geometry,
+                                    direction, lidar[0])
+            if tight:
+                blocker = self._blocker(xs, ys, direction) if lidar[0] is not None else None
+                open_line = self.required_clearance_cm(BANDS[0][0])
+                for cap, _line in BANDS:
+                    if not self.tight.earned(cap, blocker):
+                        continue
+                    slowed = min(v, cap)
+                    line = self.required_clearance_cm(slowed, tight=True)
+                    rooms = [(r[0] - need, r, need) for r, need in ((lidar, line), (other, open_line))
+                             if r[0] is not None]
+                    if not rooms:
+                        return slowed, None, None
+                    room, (cm, source), need = min(rooms, key=lambda x: x[0])
+                    if room > 0:
+                        return slowed, room, None
+                    if cap == BANDS[-1][0]:
+                        return slowed, room, f"{way} clamped: {cm}cm <= {need:g}cm ({source}, tight)"
+        if self.tight.slow():
+            v = min(v, BANDS[0][0])
+        clearance, source = answer
+        if clearance is None:
+            return v, None, None
+        need = self.required_clearance_cm(bar_v_m_s)
+        return v, clearance - need, f"{way} clamped: {clearance}cm <= {need:g}cm ({source})"
+
+    def _tight_verb(self, direction: int) -> bool:
+        """Whether a verb that way is 3.430's: a creep keeps its own 3 cm."""
+        return self._tight_reads(direction) and not self._creep_asked
+
+    def _blocker(self, xs, ys, direction: int) -> Optional[Tuple[float, float]]:
+        """The return the swept corridor that way ends at, body frame, cm."""
+        rooms = _corridor_rooms(direction * xs, np.abs(ys), self.geometry)
+        i = int(np.argmin(rooms))
+        return (float(xs[i]), float(ys[i])) if rooms[i] != math.inf else None
+
+    def _tight_wait(self, direction: int) -> Optional[float]:
+        """At rest, up to EARN_S and a little: the fastest band speed a verb may
+        go on at that way, or None when the way stays shut."""
+        from robot.tight_spot import BANDS, EARN_S
+        end = self.tight.clock() + EARN_S + 3 * VERB_PERIOD_S
+        while True:
+            for cap, _line in BANDS:
+                speed, room, _why = self._tight_judge(direction, cap, cap)
+                if room is None or room > VERB_MIN_MOVE_M * 100.0:
+                    self.tight.note(0.0)
+                    return speed
+            self.tight.note(0.0)
+            if not self.tight.tight or self.tight.clock() >= end or self._request_spare_s() <= 0:
+                return None
+            self.settle_sleep(VERB_PERIOD_S)
+
+    def _run_tight_verb(self, plan: dict, forward: bool) -> dict:
+        """3.430: a straight verb with the setting on: `carry_out_verb()` in
+        parts, each at one wheel speed, slower where the spot asks for it and
+        never faster again. The parts share one verb's time."""
+        way = 1 if forward else -1
+        radius = float(self.robot.get_wheel_state().get("wheel_radius_m") or 0.0)
+        full = abs(plan["left_rad_s"] + plan["right_rad_s"]) / 2.0 * radius
+        if full <= 0:
+            return carry_out_verb(self.robot, plan, lambda amount: (amount, None))
+        asked = max(full, abs(self._asked_v_m_s or 0.0))
+        rate, total, slower, waits = full, 0.0, [None], 0
+        stops0 = verb_stop_baseline(self.robot)
+
+        def limit(amount: float):
+            tilt = self.tilt_refusal("FORWARD" if forward else "REVERSE")
+            if tilt:
+                return 0.0, tilt
+            speed, room, why = self._tight_judge(way, rate, asked if rate == full else rate)
+            if speed < rate - 1e-9:
+                slower[0] = speed
+                self.tight.note(rate)
+                return 0.0, "a tight spot: slower"
+            left = amount if room is None else max(0.0, room / 100.0)
+            self.tight.note(rate if left > 0 else 0.0)
+            return left, why
+
+        ends = REQUEST_DEADLINE.get()
+        last = time.monotonic() + VERB_MAX_S
+        token = REQUEST_DEADLINE.set(last if ends is None else min(ends, last))
+        try:
+            while True:
+                k = rate / full
+                slower[0] = None
+                out = carry_out_verb(self.robot, dict(
+                    plan, left_rad_s=plan["left_rad_s"] * k, right_rad_s=plan["right_rad_s"] * k,
+                    target=plan["target"] - total), limit)
+                total += out["done"]
+                if (out["ended"] != "clamped" or plan["target"] - total <= VERB_MIN_MOVE_M
+                        or getattr(self.robot, "stop_count", 0) != stops0):
+                    break
+                if slower[0] is not None:
+                    rate = slower[0]
+                    continue
+                # At a line. A slower band may go on, once it is earned.
+                if waits >= 2 or not self.tight.tight or self.tilt_refusal(
+                        "FORWARD" if forward else "REVERSE"):
+                    break
+                waits += 1
+                speed = self._tight_wait(way)
+                if speed is None:
+                    break
+                rate = min(rate, speed)
+        finally:
+            REQUEST_DEADLINE.reset(token)
+        return dict(out, done=total)
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and
@@ -2194,6 +2383,18 @@ class SafetyController:
 
 
     def vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float, revet: bool = False):
+        """`_vet_wheel_velocity()`, and with 3.430's setting on, the speed it let
+        through remembered: what the smaller line is earned by."""
+        if self.tight is None:
+            return self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
+        self.tight.begin()
+        out = self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
+        if self.tight.open_vet:
+            radius = self.robot.get_wheel_state().get("wheel_radius_m") or 0.0
+            self.tight.note((out[0] + out[1]) / 2.0 * radius)
+        return out
+
+    def _vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float, revet: bool = False):
         """Clamp a wheel-velocity command the way `check_and_execute()` vets
         a verb -- phase R2b.
 
@@ -2264,7 +2465,18 @@ class SafetyController:
             # its re-vets keep the asked bar until a new command (review).
             v_bar = self._capped_bar_v(v_bar, math.inf, True)
         folds = self._drop_guard().folds
-        if v != 0:
+        if v != 0 and not self._creep_asked and self._tight_reads(1 if v > 0 else -1):
+            # 3.430: slowed whole (an arc keeps its curvature), then the
+            # look-ahead below onto the line that holds it.
+            speed, room, why = self._tight_judge(1 if v > 0 else -1, v, v_bar)
+            if room is not None and room <= 0:
+                v, reason = 0.0, why if reason is None else f"{reason}; {why}"
+            else:
+                omega *= speed / abs(v)
+                v = math.copysign(speed, v)
+                if room is not None:
+                    v = math.copysign(min(abs(v), room / 100.0 / VERB_PERIOD_S), v)
+        elif v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
             way = "forward" if v > 0 else "reverse"
             # 3.44: the bar follows the commanded speed; the creep margin
@@ -2591,7 +2803,8 @@ class SafetyController:
             raise SafetyViolation(msg)
         if action in FORWARD_ACTIONS:
             distance, source = self.forward_clearance()
-            if distance is not None and distance < need:
+            if (distance is not None and distance < need
+                    and not (self._tight_verb(+1) and self._tight_wait(+1) is not None)):
                 self.robot.stop()
                 msg = (
                     f"Blocked {action}: distance={distance}cm < "
@@ -2662,7 +2875,8 @@ class SafetyController:
                 # re-vets either way (rule 4).
                 logger.info("%s %s here: passed to the robot server, "
                             "which vets it against its own retrace track", action, source)
-            elif distance is not None and distance < need:
+            elif (distance is not None and distance < need
+                    and not (self._tight_verb(-1) and self._tight_wait(-1) is not None)):
                 self.robot.stop()
                 why = self._rear_diagnosis() if _rear_unseen_shortfall(source) else ""
                 msg = (f"Blocked {action}: rear clearance={distance}cm < "
@@ -2802,11 +3016,14 @@ class SafetyController:
         # 3.29: a backend whose estimate at rest is good enough asks for a
         # settle (`plan["settle"]`); only a real board's wall-clock plans
         # ever do. A correction's own plan never carries it.
+        tight = straight and self._tight_verb(1 if forward else -1)       # 3.430
         if not (plan.get("wall_clock") and plan.get("settle")):
-            return carry_out_verb(self.robot, plan, limit)
+            return (self._run_tight_verb(plan, forward) if tight
+                    else carry_out_verb(self.robot, plan, limit))
         start = self.robot.get_wheel_state()
         stops0 = verb_stop_baseline(self.robot)        # 3.84
-        outcome = carry_out_verb(self.robot, plan, limit)
+        outcome = (self._run_tight_verb(plan, forward) if tight
+                   else carry_out_verb(self.robot, plan, limit))
         if outcome["ended"] == "complete":
             outcome = self._settle(plan, start, stops0, outcome)
         return outcome
