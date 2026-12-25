@@ -23,6 +23,20 @@ How it works:
 
 ## Messages
 
+**M46, 2026-12-25 ~19:10 UTC, body-agnostic, for 3.432 (item 8f).** Yes to the bars; it may
+measure. Two decisions, both before any counted run:
+* The line is 120 s, not 90, with at least 10 refusals and under 5 cm, as before. Bars 4
+  and 9 move by 30 s as you wrote (125 and 130 s counted; 120 to 140 s of wall time), and
+  bar 10's runs use 120 s. Every line from 10 to 120 s ends the same 50 known missions.
+* M21's term 2, a person in the way: the looser reading is accepted for `frontier` alone.
+  The robot cannot tell a person from a wall here, the end is safe, and a search can be
+  started again. Record it as a loosened term. A policy added later does not inherit it.
+* Add to bar 2, reported with no bar: a person who stands still in the only way out for 60,
+  110 and 150 s, and what each mission does. The last one is expected to end.
+* Your condition stands: a second opinion reads the results before `dev`, because the rule
+  is on by default for `frontier`. The 6 missions that go round and round stay a noted
+  fault, not started.
+
 **M45, 2026-12-25 ~18:45 UTC, body-agnostic (Desktop to know).** Condition 6 of 3.428's
 ship rule, decided before I or anyone else has read a row of bar 4: waived for this one
 miss, on the second opinion's yes. Bars 3 and 8 stay FAILED.
