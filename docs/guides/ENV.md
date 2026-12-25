@@ -83,6 +83,7 @@ their own variables and are not listed here.
 | `ROBOT_AUDIO` | 3.252.D: the ALSA device the speakers play on; unset, no audio (`robot/audio.py`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_AUDIO_PLAYER` | 3.252.D: the player program (default `aplay`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_BAND_HOLD` | 3.252.H: `1` on: the floor band passes a near thing that keeps its range over lidar-confirmed travel (off unless 1; a brain-side controller defers those zones to the robot server) | no yaml twin | unset | `robot/safety.py` |
+| `ROBOT_BLIND_STRIP_MEMORY` | 3.431: `1` or `0` overrides the file either way: the veto keeps a low thing the floor band saw after it drops into the blind strip (off by default; anything else refused at start) | `safety.blind_strip_memory` | unset | `robot/blind_strip.py` |
 | `ROBOT_CAMERA` | The camera device | `hardware.camera_device` | unset | `robot/factory.py` |
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |
 | `ROBOT_CHIRPS` | 3.252.G: on/off: a chirp now and then while the wheels are commanded to move; unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
