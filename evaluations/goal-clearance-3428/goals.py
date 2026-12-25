@@ -3,7 +3,7 @@
 """3.428 bars 2, 3 and 8: every goal stood at in 3.427's missions and in three
 surveys, judged on ground truth.
 
-    python evaluations/goal-clearance-3428/goals.py OUT.jsonl CASE[,CASE...] STOP [--only=KEY,...] [--jobs=3]
+    python evaluations/goal-clearance-3428/goals.py OUT.jsonl CASE[,CASE...] STOP [--only=KEY,...] [--jobs=3] [--line=20]
     python evaluations/goal-clearance-3428/goals.py --verdict OUT.jsonl
 
 The cases are 3.427's `measure.py`'s plus `survey`: `home_first_floor`, starts 0
@@ -18,6 +18,10 @@ allowing each (it looks 2.86 degrees ahead, so no part of a turn goes unvetted).
 robot stood at the true pose, as `slam-345/goal_sweep.py` does it, the same for
 both arms. A heading at which the chassis overlaps something on truth is neither
 stood at nor turned through.
+
+--line=20 (a diagnosis, never a bar's arm): the veto's 19.5 cm line for a
+default-speed move is put back to 20, and nothing else. Its rows have "line_cm"
+and go in a file of their own.
 """
 import copy
 import json
@@ -82,11 +86,16 @@ contacts_init = None        # MockRobot's own __init__, kept from contacts.insta
 
 def unit(args):
     global contacts_init
-    case, key, stop = args
+    case, key, stop, line = args
     logging.disable(logging.WARNING)
     from sim.mock_robot import MockRobot
     from tests.stop_distance import set_stop
     set_stop(setattr, stop)
+    if line:
+        from robot.safety import SafetyController
+        real = SafetyController.required_clearance_cm
+        SafetyController.required_clearance_cm = lambda self, v, creep=False: (
+            line if (cm := real(self, v, creep)) == 19.5 else cm)
     contacts_init = MockRobot.__init__
     watches, boards, left = [], set(), []
     contacts.install(watches, boards)
@@ -111,7 +120,7 @@ def unit(args):
     return {"case": case, "key": key, "stop_cm": stop, "wall_s": round(time.time() - t, 1),
             "outcome": row["outcome"], "goals": row.get("goals"), "entered": row.get("entered"),
             "not_entered_seen": row.get("not_entered_seen"), "poses": w.poses, "contacts": w.contacts,
-            "least_gap_cm": min(v["gap_cm"] for v in w.least.values() if v), "leave": left}
+            "least_gap_cm": min(v["gap_cm"] for v in w.least.values() if v), "leave": left} | ({"line_cm": line} if line else {})
 
 
 def verdict(path):
@@ -153,7 +162,7 @@ def main(argv):
                 for r in map(json.loads, Path(out).read_text().splitlines())}
     todo = [u for c in cases.split(",") for k in keys(c)
             if (only is None or str(k[1] if isinstance(k, list) else k) in only.split(","))
-            and json.dumps(list(u := (c, k, float(stop)))) not in done]
+            and json.dumps(list((u := (c, k, float(stop), float(opts.get("line", 0))))[:3])) not in done]
     with Pool(int(opts.get("jobs", 3)), maxtasksperchild=1) as pool, open(out, "a") as f:
         for r in pool.imap_unordered(unit, todo, chunksize=1):
             f.write(json.dumps(r) + "\n")

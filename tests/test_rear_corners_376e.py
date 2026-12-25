@@ -236,7 +236,9 @@ def test_todays_count_on_one_start_of_the_sweep(rear, monkeypatch):
     # Start 24's first 60 s: one start of contact, 64 steps long, with the mast
     # cast, none without it. A fix must bring it to 0, and change this.
     # Until 3.428 this was start 19, with three; the search no longer goes
-    # where it touched. Of the 40 starts' first 60 s, 6, 24 and 31 touch now.
+    # where it touched. Of the 40 starts' first 60 s, 6, 24 and 31 touch now
+    # (evaluations/goal-clearance-3428/mast-40-starts.jsonl), all in nav2's stand-in's
+    # turns: no start touches in a brain's verb there, as start 19's three did.
     # The observer rides along, so its bookkeeping is checked too.
     import logging
     sweep = _sweep()
