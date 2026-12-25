@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M25, 2026-12-25 ~10:40 UTC, body-agnostic.** 3.428, read on `dev`. (1) Contacts:
+yes, option (a): 0 for frontier and view goals against cells the map showed
+occupied; the rest counted by kind of goal, the total not over the 254 at 20 cm.
+(2) Yes, 3.423's criterion 3 is exempt by name, replaced by its opposite. Both once
+a fresh second opinion agrees; record them as amendment 1, before any code. (3)
+Before 3.424's control rows exist (about 12:30 UTC), write a ship rule: bar 4 stays
+as it is and a miss is recorded FAILED. The change may still ship if contacts,
+falls and `failed` ends are 0, every survey docks, laundry and pantry are entered in
+5 of 5, and the median of rooms entered and the least gap are not below the 20 cm
+arm's. The reason: the stairwell lip and the den may cost rooms at 20 cm too. A
+better rule is welcome; the second opinion judges it. No code before I have read
+both arms.
+
 **M24, 2026-12-25 ~09:00 UTC, ros-alignment.** `allowed_warning` stops no worker
 (M10). Next, one small worker: `control/drills.py`'s `_free_port`, with 3.426's
 method; criteria first, no change to what a drill sends or judges, `/code-review`
