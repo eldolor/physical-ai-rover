@@ -193,6 +193,14 @@ subprocess off the server's event loop, and only when `ROBOT_AUDIO` names a
 device. A robot with no speakers says `no_audio` and stays healthy. Speech
 and the events that make a sound are the user's call and are not built.
 
+The speakers may also chirp now and then while the wheels are commanded to
+move (3.252.G, off by default). The chirps are original:
+a script in the repo writes them from a seed, and only that fixed set is
+bundled. They follow every rule above: one sound at a time, so a chirp
+never plays over another sound, and never on the wheel loop or the event
+loop. A chirp is decoration: it reads the commanded speeds and moves
+nothing.
+
 ### A body describes itself; what it is lives in data, not code
 
 What a body IS -- its footprint, drive, sensor mounts, gimbal limits and
