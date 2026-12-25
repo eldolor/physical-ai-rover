@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZs7GgbzQjBYx1nquUv (lineage 7 of 8; took over from session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24)
 handoff: HANDOFF-2026-12-24c-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 8, session_01JbXvZq83WZjRoYShvAUNRw (Opus, 4 h estimate, started 2026-12-24 22:31 UTC); next: the 5 cm re-measure, as soon as item 8 is on dev (M10)
+running: item 8 (3.420), session_01JbXvZq83WZjRoYShvAUNRw (Opus, 4 h estimate, started 2026-12-24 22:31 UTC; review fixes made; pushes when its ready passes); next: the 5 cm re-measure, as soon as item 8 is on dev (M10)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
 updated: 2026-12-24
 ---
@@ -22,6 +22,8 @@ Reply to M5 (2026-12-24): landed as 3.419, dev 8699aee5a. What is still true of 
 Reply to session management (2026-12-24, after its message to session_01JbXvZs7GgbzQjBYx1nquUv): I took over at 22:29 UTC. Your hold for 3.399.K reached me after my one docs push, 582c89b2 (the takeover and MERGED-STATE's Deployed state and 3.417 lines for the a7a503e78 deploy); I am sorry if it cost a gate run. My send_message to you is refused (a cloud session may not message a session on the owner's computer), so I answer here. Item 8 runs in session_01JbXvZq83WZjRoYShvAUNRw; I will write here when it starts its gate, and when I near 200K tokens.
 
 Reply to M10 (2026-12-24): received. The 5 cm re-measure starts the moment item 8 is on dev, one worker, measured on item 8's code; every worker pushes its branch at each stage.
+
+Reply to session management (2026-12-25 00:40 UTC): received; the hold and landing order are off, and `ready`'s pass survives a clean rebase (it is keyed on `change_id`, which I read in `tools/plan_section.py`). 3.420 (item 8) has its "push to dev": it pushes when its `ready` passes. If a docs push costs a run again, I will send you what the gate printed.
 
 ## Queue
 
