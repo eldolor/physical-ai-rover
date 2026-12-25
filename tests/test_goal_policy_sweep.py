@@ -85,7 +85,7 @@ def test_rooms_as_wired_ends_cleanly_in_no_more_goals(rooms_rows, mode):
     assert statistics.median(_goals(rows)) <= ROOMS_GOALS[mode]
 
 
-@pytest.mark.skip(reason="3.427 case 3 FAILED at 5 cm: @R@ found in R and @U@ in U, bar 100; "
+@pytest.mark.skip(reason="3.427 case 3 FAILED at 5 cm: 96 found in R and 97 in U, bar 100; "
                          "goals stand too near walls to turn; waits on 3.424")
 @pytest.mark.parametrize("mode", ROOMS_GOALS)
 def test_rooms_as_wired_holds_its_selection_numbers(rooms_rows, mode):
