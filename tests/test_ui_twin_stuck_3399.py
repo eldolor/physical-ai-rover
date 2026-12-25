@@ -574,8 +574,13 @@ class Held:
         self.on = False
         for route, answer in self.kept:
             quiet(last)(route) if last else quiet(lambda r, a=answer: r.fulfill(**a))(route)
+        if not last:
+            for route, _ in self.kept:             # in the page, whole
+                r = route.request.response()
+                if r:                              # None: the page gave it up
+                    r.finished()
         self.kept = []
-        self.page.wait_for_timeout(300)            # the page has read them
+        self.page.wait_for_timeout(500)            # and read by it
 
     def release(self):
         self._end(None)
@@ -681,6 +686,8 @@ def test_a_late_start_answer_starts_no_search_on_the_next_autopilot(home, server
     page.click("#tab-btn-home")
     new.wait()
     old.release()
+    expect(page.locator(".toast").last).to_contain_text("autopilot you just left started the search")
+    assert jargon_hits(page.locator(".toast").last.inner_text()) == []
     new.drop()
     _never_lost(page)
     expect(page.locator(START)).to_have_text("Start")
@@ -744,6 +751,22 @@ def test_a_late_frame_ends_no_search_of_the_next_autopilot(home, servers):
     frame.release()
     page.wait_for_timeout(500)
     assert page.locator(".toast").all_inner_texts() == []
+
+
+def test_an_ending_is_told_though_contact_is_lost_before_the_frame(home, servers):
+    """L's review: only another autopilot or another search leaves it unsaid."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted"}
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    page.route(brain + "/**", lambda route: route.abort())
+    expect(page.locator(".toast", has_text="Lost the autopilot")).to_be_visible(timeout=5000)
+    frame.release()
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=2000)
 
 
 def test_a_late_report_of_the_last_autopilot_is_not_drawn(home, servers):
