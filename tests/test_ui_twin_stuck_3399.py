@@ -538,6 +538,252 @@ def test_another_autopilot_is_not_said_lost_mid_search(home, servers):
     assert "Lost contact with the autopilot" not in card(page), card(page)
 
 
+# ---------- 3.399.L: what the last autopilot still owes ----------
+# Its answers can land after the page has turned to another one. Each test
+# holds one back at the page's network until then, so the order is certain.
+
+class Held:
+    """Requests to `url` kept unanswered once `on`, until release() or drop().
+    The server's own answer, if it gives one, is read before it is held;
+    `patch(body)` changes it."""
+
+    def __init__(self, page, url, *, on=True, ask=True, patch=None):
+        self.page, self.on, self.ask, self.patch, self.kept = page, on, ask, patch, []
+        page.route(url, quiet(self._meet))
+
+    def _meet(self, route):
+        if not self.on:
+            route.continue_()
+            return
+        answer = None
+        if self.ask:
+            r = route.fetch()
+            body = r.json()
+            if self.patch:
+                self.patch(body)
+            answer = {"response": r, "json": body}
+        self.kept.append((route, answer))
+
+    def wait(self, timeout=15):
+        end = time.monotonic() + timeout
+        while not self.kept:
+            assert time.monotonic() < end, "nothing to hold"
+            self.page.wait_for_timeout(50)
+
+    def _end(self, last):
+        self.on = False
+        for route, answer in self.kept:
+            quiet(last)(route) if last else quiet(lambda r, a=answer: r.fulfill(**a))(route)
+        self.kept = []
+        self.page.wait_for_timeout(300)            # the page has read them
+
+    def release(self):
+        self._end(None)
+
+    def drop(self):
+        self._end(lambda route: route.abort())
+
+
+def _status(brain):
+    return httpx.get(brain + "/mission/status", headers=HDR, timeout=5).json()
+
+
+def _another(page, brain, **status):
+    """Another autopilot, at an address of its own: it answers as `brain`
+    does, but for a status with `status` over it."""
+    url = f"http://127.0.0.1:{free_port()}"
+    body = {**_status(brain), **status}
+
+    @quiet
+    def answer(route):
+        path = route.request.url[len(url):]
+        if path == "/mission/status":
+            route.fulfill(json=body)
+        else:
+            route.fulfill(response=route.fetch(url=brain + path))
+    page.route(url + "/**", answer)
+    return url
+
+
+def _connected_to(page, url):
+    expect(page.locator("#brain-connection-status")).to_contain_text("Connected", timeout=10000)
+    expect(page.locator("#brain-connection-status")).to_contain_text(url)
+
+
+def _never_lost(page, for_ms=6000):
+    end = time.monotonic() + for_ms / 1000
+    while time.monotonic() < end:
+        assert "Lost contact with the autopilot" not in card(page), card(page)
+        page.wait_for_timeout(200)
+
+
+def test_a_late_status_of_the_last_autopilot_starts_no_search(home, servers):
+    """The cause of the test above failing now and then: a status poll out at
+    the change of address set the last search running again, and the new,
+    unreachable address was then reported lost."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    old = Held(page, brain + "/mission/status")
+    old.wait()
+    url = f"http://127.0.0.1:{free_port()}"
+    new = Held(page, url + "/**", ask=False)       # no answer from it yet
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    new.wait()
+    old.release()
+    new.drop()                                     # and now nobody is there
+    _never_lost(page)
+    expect(page.locator(START)).to_have_text("Start")
+
+
+def test_another_autopilots_search_shows_while_the_last_never_answers(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, target_object="teapot")
+    old = Held(page, brain + "/mission/status")
+    old.wait()
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    old.drop()
+    assert "teapot" in card(page), card(page)
+
+
+def test_a_lost_last_autopilot_is_not_said_of_the_next(home, servers):
+    """The idle page's liveness ping, failing after the change of address."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/status", ask=False)
+    old.wait()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    old.drop()
+    _connected_to(page, url)
+    assert "Lost the autopilot" not in page.evaluate("() => document.body.innerText")
+
+
+def test_a_late_start_answer_starts_no_search_on_the_next_autopilot(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    old = Held(page, brain + "/mission/start")
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    url = f"http://127.0.0.1:{free_port()}"
+    new = Held(page, url + "/**", ask=False)
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    new.wait()
+    old.release()
+    new.drop()
+    _never_lost(page)
+    expect(page.locator(START)).to_have_text("Start")
+
+
+def test_a_late_stop_answer_ends_no_search_of_the_next_autopilot(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, target_object="teapot")
+    old = Held(page, brain + "/mission/stop")
+    page.click(START)                              # Stop
+    old.wait()
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    new = Held(page, url + "/mission/status", ask=False)   # no later status puts it right
+    new.wait()
+    old.release()
+    assert "teapot" in card(page), card(page)
+    expect(page.locator(START)).to_have_text("Stop", timeout=1000)
+    new.drop()
+
+
+def test_a_late_failed_stop_polls_no_other_autopilot(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    old = Held(page, brain + "/mission/stop", ask=False)
+    page.click(START)                              # Stop
+    old.wait()
+    url = f"http://127.0.0.1:{free_port()}"
+    asked = []
+    page.on("request", lambda r: r.url.startswith(url) and asked.append(r.url[len(url):]))
+    new = Held(page, url + "/**", ask=False)
+    _settings_connect(page, "brain", url)
+    new.wait()
+    old.drop()
+    expect(page.locator(".toast").last).to_contain_text("Couldn't stop")     # the tap's own outcome, said
+    page.wait_for_timeout(1500)
+    assert "/mission/status" not in asked, asked
+    new.drop()
+
+
+def test_a_late_frame_ends_no_search_of_the_next_autopilot(home, servers):
+    """The status that says a search ended waits for the robot's frame before
+    its ending is told, and before the page stops watching."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, target_object="teapot")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    ended = {**_status(brain), "running": False, "outcome": "exhausted"}
+    page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
+    frame.release()
+    page.wait_for_timeout(500)
+    assert page.locator(".toast").all_inner_texts() == []
+
+
+def test_a_late_report_of_the_last_autopilot_is_not_drawn(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    stop = Held(page, brain + "/mission/stop", patch=lambda b: b["status"].update(report=None))
+    page.click(START)                              # Stop
+    stop.wait()
+    stop.release()
+    report = Held(page, brain + "/mission/status", patch=lambda b: b.update(
+        report={"rooms_entered": ["the pantry"], "mapped_free_m2": 3}))
+    report.wait()
+    url = _another(page, brain, outcome="idle", report=None)
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    report.release()
+    assert "pantry" not in (page.locator("#brain-tel-report").text_content() or "")
+
+
+def test_a_late_check_of_the_last_autopilot_is_not_said(home, servers):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    ended = dict(running=False, outcome="arrived_unconfirmed", target_object="unicorn")
+    waits = _another(page, brain, **ended, late_confirmation={"state": "waiting"})
+    _settings_connect(page, "brain", waits)
+    _connected_to(page, waits)
+    check = Held(page, waits + "/mission/status", ask=False)
+    check.wait()                                   # its next look, 3 s on
+    check.kept = [(route, {"json": {**_status(brain), **ended, "late_confirmation": {
+        "state": "confirmed", "at": 1}}}) for route, _ in check.kept]
+    url = _another(page, brain)
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
+    check.release()
+    assert page.locator(".toast").all_inner_texts() == []
+
+
 def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
     """Review fix 3: the last search's words are not the next one's."""
     robot, brain, ends = servers

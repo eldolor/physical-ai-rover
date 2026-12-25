@@ -6633,28 +6633,30 @@ import { createReading, readingView } from "./js/reading.js";
       // Nor while Record's Drive via brain runs: that walk is a mission
       // too, and its own loop reads and ends it (both reviewers).
       if (state.brainPollTimerId || brainStartStopBusy || driveViaBrainWalking()) return;
+      const asked = state.brainUrl;      // 3.399.L: another autopilot's answer says nothing of this one
       let status;
       try { status = await brainApi("GET", "/mission/status"); }
-      catch (e) { if (brainGone(e)) markBrainLost(e); return; }
-      if (status && status.running && state.brainConnected && !state.brainPollTimerId
+      catch (e) { if (asked === state.brainUrl && brainGone(e)) markBrainLost(e); return; }
+      if (asked === state.brainUrl && status && status.running && state.brainConnected && !state.brainPollTimerId
           && !brainStartStopBusy && !driveViaBrainWalking()) startBrainPolling();
     }, BRAIN_LIVENESS_MS);
   }
 
-  let brainPollGen = 0, brainPollInFlight = false, brainStartStopBusy = false;
+  // `brainPollInFlight`: the one poll out, or null (3.399.L: letGoOfBrain()).
+  let brainPollGen = 0, brainPollInFlight = null, brainStartStopBusy = false;
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
     // to toast the ending a second time, or set "running" back over a
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
-    brainPollInFlight = true;
+    const mine = brainPollInFlight = {};
     const gen = brainPollGen;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
     } catch (e) {
-      brainPollInFlight = false;
+      if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
       if (brainGone(e)) { markBrainLost(e); return; }
       setBrainText("brain-tel-outcome", t("state.brainError", {why: e.message}), "alert");
@@ -6668,7 +6670,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       return;
     }
-    brainPollInFlight = false;
+    if (brainPollInFlight === mine) brainPollInFlight = null;
     if (gen !== brainPollGen) return;
     state.brainPollErrored = false;
 
@@ -6692,6 +6694,9 @@ import { createReading, readingView } from "./js/reading.js";
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.L: the frame can take seconds. A search started, or another
+      // autopilot connected, meanwhile is not the one that ended here.
+      if (gen !== brainPollGen) return;
     }
 
     if (wasRunning && !status.running) {
@@ -6866,6 +6871,15 @@ import { createReading, readingView } from "./js/reading.js";
     brainPollGen++;                  // 3.76: a poll in flight is now stale
     state.brainPollErrored = false;
     setBrainAsk(null);               // 3.88 A: an unwatched choice is not drawn
+  }
+  // 3.399.L: the page turns to another autopilot, and an answer the last one
+  // still owes (its status, an ended search's report, the late check) must
+  // draw nothing. A poll it never answers must not hold up the next one's.
+  function letGoOfBrain() {
+    stopBrainPolling();
+    stopLateWatch();
+    reportToken++;
+    brainPollInFlight = null;
   }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
@@ -7220,6 +7234,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
+    const asked = state.brainUrl;
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
@@ -7228,6 +7243,13 @@ import { createReading, readingView } from "./js/reading.js";
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
       await brainApi("POST", "/mission/start", body);
+      if (asked !== state.brainUrl) {
+        // 3.399.L: the page has turned to another autopilot since. This search
+        // is the last one's, as one already running at the change is.
+        brainRunIsOurs = false;
+        state.preStartRefusals = null;
+        return;
+      }
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
@@ -7323,17 +7345,18 @@ import { createReading, readingView } from "./js/reading.js";
     // failed Stop used to stop the page watching it.
     stopBrainPolling();
     brainStartStopBusy = true;       // F1: the liveness ping keeps off
+    const asked = state.brainUrl;    // 3.399.L: its answer is said, and changes nothing of another autopilot's
     try {
       const res = await brainApi("POST", "/mission/stop");
-      state.brainMissionRunning = false;
-      if (res.status) {
+      if (asked === state.brainUrl) state.brainMissionRunning = false;
+      if (asked === state.brainUrl && res.status) {
         renderBrainStatus(res.status);
         fetchReportOnce(res.status);   // 3.76: a report later than the Stop's 2 s wait
       }
       showToast(t("mission.stopped"), "ok");
     } catch (e) {
       showToast(t("mission.stopFailed", {why: e.message}), "err");
-      if (state.brainConnected) startBrainPolling();
+      if (asked === state.brainUrl && state.brainConnected) startBrainPolling();
     } finally {
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
@@ -7394,7 +7417,10 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++brainConnectGen;
+    let wasPolling = false;
     if (url !== state.brainUrl) {
+      wasPolling = !!state.brainPollTimerId;
+      letGoOfBrain();                  // 3.399.L
       // 3.399.C (review): another autopilot's search is not the last one's;
       // its status says whether it runs one.
       state.brainMissionRunning = false;
@@ -7463,9 +7489,9 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.brainMissionRunning) startBrainPolling();
     } catch (e) {
       if (gen !== brainConnectGen) return;
-      // 3.76: a poll for the old address must not keep running against the
-      // new one, and the liveness loop's reconnect should say it is back.
-      if (state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
+      // 3.76: the poll stops with the connection, and the liveness loop's
+      // reconnect should say it is back.
+      if (wasPolling || state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
       state.brainConnected = false;
       state.brainPerception = null;
       renderResultLine();               // 3.399.D
