@@ -5,7 +5,7 @@
 ## Standing orders
 
 * M12, 2026-12-24: approvals go to session management, the session whose id heads `docs/handoffs/CLOUD-MESSAGES.md` on dev. Ask with a "Question for session management" line in the scope file. Copy this rule into every handoff and successor prompt.
-* M42, M49, 2026-12-25: two workers, and no new step before the reset, 2026-12-26 13:00 UTC. Then M49's order: 3.260.K, 3.428's three pivots by one chair, a new bar 4 (amendment to session management first), 8h, 3.413.A. No new step at 97% of the week; then 3.432 pushes and stops (M47 has the order). 3.413.A waits for 3.428.
+* M42, M49, 2026-12-25: two workers, and no new step before the reset, 2026-12-26 13:00 UTC. Then M49's order: 3.260.K, a new bar 4 for 3.428 (amendment to session management first), 8h, 3.413.A. No new step at 97% of the week; then 3.432 pushes and stops (M47 has the order). 3.413.A waits for 3.428.
 * M32, M44: a failed `ready` goes to session management before a second run. One that sits still in 3.252.J's spoken-events test may be stopped and run once more; record it as that hang.
 * M49: 3.428 does not ship on this run; bar 4 FAILED on docking, 4 of 5.
 * M23: 3.427's failures stay FAILED. Items 9-11, Tier 2 and Y21 are parked.
@@ -14,11 +14,12 @@
 
 * 3.428 has no worker: recorded FAILED on `plan/3.428-goal-clearance-build-2` at `07c5e7aaf`, claim released, worker archived. Keep the branch; rebase it over 3.204.D.
 * 3.204.D (the inventory test) landed at `0955e6716`, bookkeeping done. 3.428 rebases over it before its `ready`.
-* session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
+* session_01JbXvZq2rybzeYQf1UeP6vo, 3.432 (8f): measured, `524c240ae` on `plan/3.432-boxed-in-search`, stopped until you send the answer. Then a rebase over 3.204.D, `ready`, "push to dev".
 
 ## Questions open
 
-None.
+* 3.432, on or off for `frontier`, with bars 2, 3 and 5 FAILED (scope file, 22:00 UTC). I recommend off, then 240 s on fresh starts.
+* M51: write in the scope file what 3.260.K needs from `run-20261225-122218`. The three pivots are Desktop's.
 
 ## Quota
 
