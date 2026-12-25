@@ -33,10 +33,12 @@ so the veto can still judge it once the band cannot see it.
   they were (3.74's hold failed open on a feedback blip). A step over
   RESET_CM of wheel travel or RESET_DEG of heading between two reads in a
   row is a reset of the odometry (a board reboot), not a move: the body
-  stays put and the reference is taken again (`resets`). The same step
-  across an unread stretch could be either, so every cell is forgotten
-  (`forgot["lost_pose"]`): the memory then answers what the band alone
-  would, never a point in a frame it cannot place.
+  stays put and the reference is taken again (`resets`). So is the same
+  step across an unread stretch in which the wheels went unread too: no
+  motion is allowed without fresh wheel feedback (3.34). Across one in
+  which the wheels read and the heading did not, it could be a real turn,
+  so every cell is forgotten (`forgot["lost_pose"]`): the memory then
+  answers what the band alone would, never a point it cannot place.
 
 The memory holds state only; `robot/safety.py`'s `SafetyController` reads the
 pose and the grid, hands them in, and judges the answered points with the
@@ -72,7 +74,6 @@ CONFIRM_SPAN_CM = 5.0         # ... over this lens-range span and lens travel (p
 CLEAR_TOL_CM = 3.0            # a range this far past a point sees it clear
 CLEAR_TIMES = 2               # clear observations in a row that forget a cell
 CLEAR_EDGE_CM = 0.5           # a point this far inside where the band sees floor is unseen
-FRAME_GAP_S = 0.02            # two clear looks from frames this close are one frame read twice
 KEEP_CM = 70.0                # farther than this from base_link: moved away
 MAX_CELLS = 2048
 RECENT_IMAGES = 8             # images remembered, so a repeat is not recorded twice
@@ -105,7 +106,7 @@ def resolved(config_value: bool) -> bool:
 
 class _Cell:
     __slots__ = ("x", "y", "images", "rmin", "rmax", "last", "lens0", "lens1", "clear", "seen_at",
-                 "seen_t")
+                 "seen_frame")
 
     def __init__(self, x, y, r, serial, lens):
         self.x, self.y = x, y            # the latest hit, dead-reckoned cm
@@ -115,7 +116,7 @@ class _Cell:
         self.lens0 = self.lens1 = lens   # the lens at its first and latest hit
         self.clear = 0                   # clear observations in a row
         self.seen_at = None              # the latest clear observation's key
-        self.seen_t = None               # ... and its frame's time, when the band is stamped
+        self.seen_frame = None           # ... and its frame number, when the band carries one
 
     @property
     def bound(self) -> bool:
@@ -143,21 +144,25 @@ class BlindStripMemory:
         self._arrays = None              # (xs, ys) of the bound cells, cached
         self.recorded = 0                # images recorded
         self.forgot = {"seen_clear": 0, "moved_away": 0, "full": 0, "lost_pose": 0}
-        self._gap = False                # an unread pose since the last read
+        self._gap = False                # an unread pose since the last read ...
+        self._gap_moving = False         # ... with the wheels read in it (they could move)
         self.unread = 0                  # calls with an unread pose
         self.resets = 0                  # odometry resets taken
         self._logged = (time.monotonic(), 0, dict(self.forgot))
 
     # -- the pose --
-    def _advance(self, pose) -> bool:
-        """Carry the body to `pose`; False when it is unread."""
+    def _advance(self, pose, moving: bool = False) -> bool:
+        """Carry the body to `pose`; False when it is unread. `moving`: the
+        pose is unread but the wheels read, so the body could be moving."""
         try:
             w, heading = float(pose[0]), float(pose[1])
         except (TypeError, ValueError, IndexError):
             w = heading = float("nan")
         if not (math.isfinite(w) and math.isfinite(heading)):
             self.unread += 1
-            self._gap = self._h is not None
+            if self._h is not None:
+                self._gap = True
+                self._gap_moving = self._gap_moving or bool(moving)
             return False
         if self._h is None:
             self._w, self._raw_h, self._h = w, heading, heading
@@ -165,9 +170,9 @@ class BlindStripMemory:
             dh = (heading - self._raw_h + 180.0) % 360.0 - 180.0
             dw = w - self._w
             self._w, self._raw_h = w, heading
-            if (abs(dw) > RESET_CM or abs(dh) > RESET_DEG) and self._gap:
-                # A move or a reboot across an unread stretch: no frame
-                # places the cells now (review).
+            if (abs(dw) > RESET_CM or abs(dh) > RESET_DEG) and self._gap_moving:
+                # A move or a reboot across a stretch the wheels read in and
+                # the heading did not: no frame places the cells now (review).
                 self.forgot["lost_pose"] += len(self._cells)
                 self._cells.clear()
                 self._arrays = None
@@ -184,7 +189,7 @@ class BlindStripMemory:
                 self._Y += dw * math.sin(mid)
                 self._h += dh
                 self._arrays = None
-        self._gap = False
+        self._gap = self._gap_moving = False
         now = self.clock()
         self._poses.append((now, self._X, self._Y, self._h))
         while self._poses and self._poses[0][0] < now - POSE_HISTORY_S:
@@ -215,17 +220,17 @@ class BlindStripMemory:
     # -- one band image --
     def observe(self, pose, zones: list, centres: list, fov: float, pan: float,
                 origin: float, min_cm: Optional[float], max_cm: Optional[float],
-                age_s: Optional[float] = None, framed: bool = False) -> None:
+                age_s: Optional[float] = None, frame=None, moving: bool = False) -> None:
         """Record a band image and count what it sees clear. `zones` are the
         band's zones, `centres` their centre bearings (deg, right positive),
         `min_cm`/`max_cm` the lens ranges it can see clear between (None:
         unknown, nothing is forgotten by sight; the caller takes the nearer
         floor the camera sees, where a real camera's lowest ray meets it),
-        `age_s` how old it is (None: taken now). `framed`: `age_s` is this
-        frame's own, so its time tells one frame from the next and a frame
-        read twice counts as one clear look (review)."""
+        `age_s` how old it is (None: taken now). `frame`: the depth frame's
+        number when the band carries one, so a frame read twice counts as
+        one clear look (review). `moving`: `_advance()`'s."""
         with self._lock:
-            if not self._advance(pose):
+            if not self._advance(pose, moving):
                 return
             image = (pan, origin, tuple(
                 (z.get("status"), z.get("distance_cm"), z.get("bearing_deg"))
@@ -239,8 +244,7 @@ class BlindStripMemory:
             if min_cm is not None and len(zones):
                 self._count_clear(zones, fov, pan, origin, min_cm,
                                   math.inf if max_cm is None else max_cm, X0, Y0, h0,
-                                  (hash(image), round(X0, 1), round(Y0, 1), round(h0, 1)),
-                                  self.clock() - age_s if framed and age_s is not None else None)
+                                  (hash(image), round(X0, 1), round(Y0, 1), round(h0, 1)), frame)
             self._forget_far()
             self._arrays = None
             self._summary()
@@ -275,7 +279,7 @@ class BlindStripMemory:
                 cell.images += 1
                 cell.last = self._serial
 
-    def _count_clear(self, zones, fov, pan, origin, min_cm, max_cm, X0, Y0, h0, key, frame_t):
+    def _count_clear(self, zones, fov, pan, origin, min_cm, max_cm, X0, Y0, h0, key, frame):
         if not self._cells or not fov > 0:
             return
         keys = list(self._cells)
@@ -307,10 +311,10 @@ class BlindStripMemory:
                 clear = False                # unusable: no evidence either way
             if not clear or cell.seen_at == key:
                 continue                     # the same observation again counts once
-            if frame_t is not None and cell.seen_t is not None and frame_t - cell.seen_t < FRAME_GAP_S:
+            if frame is not None and cell.seen_frame == frame:
                 continue                     # the same frame, read again from a moved pose
             cell.clear += 1
-            cell.seen_at, cell.seen_t = key, frame_t
+            cell.seen_at, cell.seen_frame = key, frame
             if cell.clear >= CLEAR_TIMES:
                 del self._cells[keys[i]]
                 self.forgot["seen_clear"] += 1
@@ -336,11 +340,11 @@ class BlindStripMemory:
             self._arrays = None
 
     # -- the answer --
-    def points(self, pose) -> Tuple[np.ndarray, np.ndarray]:
+    def points(self, pose, moving: bool = False) -> Tuple[np.ndarray, np.ndarray]:
         """The bound cells' points in the body frame now: (x ahead, y LEFT)
         cm from base_link. An unread pose answers the last read one's."""
         with self._lock:
-            if self._advance(pose):
+            if self._advance(pose, moving):
                 self._forget_far()
             if self._arrays is None:
                 pts = [(c.x, c.y) for c in self._cells.values() if c.bound]

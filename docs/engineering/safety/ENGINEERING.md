@@ -187,16 +187,17 @@ hold. Every read and write is under the memory's lock.
   (cm, heading clockwise-positive, body y right). Unread: nothing recorded or
   forgotten, the points answered where they were in the body frame. A step
   over 20 cm or 45 degrees between two reads in a row is a reset (a board
-  reboot), not a move: the body stays put (`resets`). The same step across
-  an unread stretch could be either, so every cell is forgotten
-  (`lost_pose`). The last second of poses is kept.
+  reboot), not a move: the body stays put (`resets`). So is one across an
+  unread stretch in which the wheels went unread too (3.34 allows no
+  motion then). Across one in which the wheels read and the heading did
+  not it could be a real turn, so every cell is forgotten (`lost_pose`). The last second of poses is kept.
 * **Recorded.** `floor_clearance()` hands each parsed band to the memory;
   `blind_strip_pivot_blocked()` and the astern clearance read the grid and
   hand it too (a turn or a reverse reads no band of its own). Every
   `ZONE_RANGE` zone within 60 cm of the lens is a point (range along its
   bearing from the lens), placed at the pose `sensor_age_s()` ago when the
-  body reports an age (the depth camera's own frame age when the body has
-  one, `robot.depth.sensor_age_s()`; else `sensor_age_s()`, the oldest
+  body reports an age (the band's own `age_s` when it carries one, read with
+  its zones: the OAK-D reader stamps it; else `sensor_age_s()`, the oldest
   sensor's), and binned in 2 cm cells: the latest hit point, the
   images that ranged it, the least and most lens range, and the lens at the
   first and latest hit. An image among the last 8 is not recorded again.
@@ -205,8 +206,8 @@ hold. Every read and write is under the memory's lock.
   phantoms (20-23.5 cm from the lens, riding with the body) span 3.5 cm at
   most; noise on a still robot never moves the lens.
 * **Forgotten.** Two clear observations in a row, from different images or
-  poses, and with a stamped frame from frames at least 0.02 s apart (one
-  frame read twice is one look); the point in the band's view at or 0.5 cm
+  poses, and from two frame numbers when the band carries one (`frame`:
+  one frame read twice is one look); the point in the band's view at or 0.5 cm
   past where the camera sees floor (the band's `min_range_cm`, or its
   `floor_from_cm` when farther: a real camera's lowest ray meets the floor
   past its minimum range, and a low thing nearer reads no target), the
@@ -1139,7 +1140,7 @@ robot, so `/health` also carries:
 | `safety.watchdog_timeout_s` | 1.0 (accepted (0, 5]; refused at start outside it, 3.269) | s | `robot/server.py` | Watchdog and authority lapse |
 | `safety.sensor_to_bumper_cm` | 0.0 | cm | `robot/server.py` | Subtracted from cone ranges. To measure on the car |
 | `safety.blind_strip_memory`, `ROBOT_BLIND_STRIP_MEMORY` (env), `SafetyController(blind_strip_memory=)` | false (off); the env `1` or `0` overrides the file; anything else refused at start; the argument: a `BlindStripMemory` (shared), True, False or None (the env) | -- | `config/schema.py`, `robot/server.py`, `robot/blind_strip.py` `setting()`/`resolved()` | 3.431: the blind-strip memory (above). Off until its bars are met |
-| `CELL_CM`, `RECORD_CM`, `CONFIRM_IMAGES`, `CONFIRM_SPAN_CM`, `CLEAR_TOL_CM`, `CLEAR_TIMES`, `CLEAR_EDGE_CM`, `FRAME_GAP_S`, `KEEP_CM`, `MAX_CELLS`, `RECENT_IMAGES`, `POSE_HISTORY_S`, `RESET_CM`, `RESET_DEG` | 2 cm, 60 cm, 3 images, 5 cm, 3 cm, 2, 0.5 cm, 0.02 s, 70 cm, 2048, 8 images, 1.0 s, 20 cm, 45 deg | mixed | `robot/blind_strip.py` | 3.431. `CONFIRM_SPAN_CM` is over the simulator's phantom spread (3.5 cm); `KEEP_CM` is over `RECORD_CM` plus the lens offset, so a cell is never made and dropped in one image (3.431 D7) |
+| `CELL_CM`, `RECORD_CM`, `CONFIRM_IMAGES`, `CONFIRM_SPAN_CM`, `CLEAR_TOL_CM`, `CLEAR_TIMES`, `CLEAR_EDGE_CM`, `KEEP_CM`, `MAX_CELLS`, `RECENT_IMAGES`, `POSE_HISTORY_S`, `RESET_CM`, `RESET_DEG` | 2 cm, 60 cm, 3 images, 5 cm, 3 cm, 2, 0.5 cm, 70 cm, 2048, 8 images, 1.0 s, 20 cm, 45 deg | mixed | `robot/blind_strip.py` | 3.431. `CONFIRM_SPAN_CM` is over the simulator's phantom spread (3.5 cm); `KEEP_CM` is over `RECORD_CM` plus the lens offset, so a cell is never made and dropped in one image (3.431 D7) |
 | `ROBOT_BAND_HOLD` (env), `SafetyController(band_hold=)` | unset (off); `1` on, `0` off, anything else refused at start | -- | `robot/safety.py` `band_hold_setting()` | 3.252.H: the band hold (above). Off until 3.252.I sets the tolerance from the Rover's phantoms (B) |
 | `BAND_HOLD_NEAR_CM`, `BAND_HOLD_TOL_CM`, `BAND_HOLD_CM`, `BAND_HOLD_SLACK_CM`, `BAND_HOLD_EVIDENCE_CM`, `BAND_HOLD_EVIDENCE_TOL_CM`, `BAND_HOLD_ABSENT_MIN`, `BAND_HOLD_LIDAR_TOL_CM`, `BAND_HOLD_PENDING_CM`, `BAND_HOLD_TURN_DEG`, `BAND_HOLD_STALE_CM` | 35, 3.5, 8, 10, 7, 1.5 cm, 3 frames, 2, 2 cm, 20 deg, 6 cm | mixed | `robot/safety.py` | 3.252.H. The tolerance is the simulator's phantom spread (20-23.5 cm); `BAND_HOLD_CM` is at least twice it, so a thing approached slowly closes by more than the tolerance first; `BAND_HOLD_EVIDENCE_CM` puts a projected point past the phantoms' ranges at the field's edge (`tests/test_band_hold_3252.py` pins both). Centimetres of travel, never vets |
 | `WATCHDOG_POLL_INTERVAL_S` | 0.1 | s | `robot/server.py` | Watchdog wake rate; published in `/health` for `control/health.py` |

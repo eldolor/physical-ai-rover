@@ -842,6 +842,9 @@ class DepthCamera:
                         # 3.249 (review): the guard folds each frame once and
                         # ages its candidates in frames, not in calls.
                         blocks["drop"]["frame"] = self._frames + 1
+                    # 3.431 (review): the blind-strip memory counts a frame's
+                    # clear look once, however often the frame is read.
+                    blocks["floor"]["frame"] = self._frames + 1
                     self._blocks = blocks
                     self._arrived_at, self._taken_at = now, min(taken, now)
                     self._frames += 1
@@ -898,6 +901,11 @@ class DepthCamera:
         with self._lock:
             fresh = self._fresh(now)
             blocks, reach = self._blocks, dict(self._reach)
+            if fresh and blocks is not None and "floor" in blocks:
+                # 3.431 (review): the frame's own age, read with it, so the
+                # blind-strip memory places it at the pose it was taken.
+                blocks = {**blocks, "floor": {**blocks["floor"], "age_s": round(
+                    min(max(0.0, now - self._taken_at), now - self._arrived_at + self.stale_s), 4)}}
         if not fresh:
             blocks = unusable_blocks(self.mount, drop=self.drop_mode, **reach)
         if not self.drop:
