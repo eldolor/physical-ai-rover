@@ -92,6 +92,9 @@ cp "$ROOT/web-shared/ui.css"                       "$BUILD/walks/web-shared/"
 mkdir -p "$BUILD/walks/web-twin/js"                # 3.371: the theme control, the Lab's too
 cp "$ROOT/web-twin/js/theme.js"                    "$BUILD/walks/web-twin/js/"
 cp "$ROOT/config/robot.yaml"                       "$BUILD/walks/config/"
+# 3.417: admin_server.create_app reads server.allowed_origins through
+# control/brain_config.load_allowed_origins, which imports config.schema.
+cp "$ROOT/config/__init__.py" "$ROOT/config/schema.py" "$BUILD/walks/config/"
 # admin_prices.py reads the prices and the judge's model from here (Y17).
 cp "$ROOT/config/models.json"                      "$BUILD/walks/config/"
 cp "$ROOT/service/lambda/walks_handler.py"         "$BUILD/walks/"

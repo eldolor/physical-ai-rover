@@ -231,9 +231,11 @@ import json, sys, time, httpx, os
 out, limit = sys.argv[1], int(sys.argv[2])
 h = {"x-app-secret": os.environ["APP_SHARED_SECRET"]}
 b = httpx.Client(base_url="http://127.0.0.1:8001/brain", timeout=60, headers=h)
-# The config's own mission_time_limit_s (1200 s) bounds the mission; older
-# brains reject a per-mission limit.
-r = b.post("/mission/start", json={"target_object": "red backpack", "policy": os.environ["POLICY"]})
+# The config's own mission_time_limit_s (1200 s) bounds the mission, unless
+# MISSION_LIMIT_S gives this one its own (3.373.M); older brains reject one.
+limit_s = os.environ.get("MISSION_LIMIT_S")
+r = b.post("/mission/start", json={"target_object": "red backpack", "policy": os.environ["POLICY"],
+                                   **({"mission_time_limit_s": float(limit_s)} if limit_s else {})})
 print("start", r.status_code, r.text[:200], flush=True)
 if r.status_code != 200:
     raise SystemExit("mission did not start")

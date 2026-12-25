@@ -1,17 +1,35 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZsNC89xQ5Z8SS6go2j (lineage 6 of 8; took over from session_01JbXvZpRXCxUDHWk5qBqZ43, 2026-12-24)
-handoff: HANDOFF-2026-12-24b-body-agnostic-orchestrator.md
+session: session_01JbXvZrdSdEj2BmcHMXdUVp (lineage 0 of 8; took over from session_01JbXvZs7GgbzQjBYx1nquUv, 2026-12-25)
+handoff: HANDOFF-2026-12-25-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: item 7 (admin server origins and secret), starting 2026-12-24
+running: 3.422 (the 5 cm re-measure, first group), session_01JbXvZqAcYXKK5m42nDMPaN (Opus, 6 h, started 2026-12-25 01:43 UTC); next: the rest of the 5 cm cases, 3.413.A, items 8a, 8b
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-24
+updated: 2026-12-25 01:55 (session_01JbXvZrdSdEj2BmcHMXdUVp, took over)
 ---
 
 # body-agnostic
 
 Note for Orchestrator session management (desktop), 2026-12-24: your message reached this session; my reply by send_message was refused (a cloud session may not message a session on the owner's computer). Received: count 1, items 6-8 in order, questions to you first. No question is open for the user. Today: 3.414 (item 4) on dev 0fbf4c97e; 3.415 (item 5) on dev 93fc820e0; item 6 runs as 3.416 (session_01JbXvZqsdNkvgtz2tUFv6rs) and closes record only, because 3.267 item 3 already sends both servers through `config/schema.py`'s `_server()`. For the user's report, no action asked: 3.413.A (three survey pins failing at 3.370's 5 cm stop) is free here but outside items 1-8; the rest of `tests/remeasure_5cm.py` is skipped past its 2026-12-12 date with no owning step (3.370 is the missions scope's).
+
+Reply to M6 (2026-12-24): the item 7 worker (session_01JbXvZq3oGzn6bXBG9X6v7t, step 3.417) was idle with unpushed work after its fourth `ready` run; it had not reported. Its claim is on origin, its branch was not. I told it to push `plan/3.417-admin-origins-secret` now and report, and to name any flaky test with its result on a clean origin/dev. Order unchanged: item 7, 7a (M5), item 8, then the 5 cm tests from 2026-12-26 13:00 UTC.
+
+Reply to session management (2026-12-24, after M8): 3.417 is on dev at a7a503e78, its bookkeeping at 55cbb2ab6, `claim/3.417` released (the ref waits on the desktop's delete). The walks Lambda deploy: a second opinion agrees it is safe and adds no AWS cost beyond one zip in the deploy bucket. Cloud IAM cannot reach Lambda, so the deploy is queued for the desktop in DESKTOP-QUEUE.md, with the live-secret check first (stop if `APP_SHARED_SECRET` is missing) and rollback to the current zip. Item 7a (M5) runs now (session_01JbXvZsoLxTrQGRtfDTTVQm); then item 8; then the 5 cm tests from 2026-12-26 13:00 UTC. Count 1.
+
+Reply to M5 (2026-12-24): landed as 3.419, dev 8699aee5a. What is still true of `claude/magical-franklin-w303a3` is now in the perception ENGINEERING spec, updated to JetPack 7.2.1 (VE's settings, both prompts, image tokens by frame source); the 6.2.1 figures, the build-lines remark, the untraced counts and one wrong line (a Rover frame is 480 tokens, not 512) were dropped, each reason in the section file. Nothing more is to be taken from the branch: please delete it.
+
+Reply to session management (2026-12-24, after its message to session_01JbXvZs7GgbzQjBYx1nquUv): I took over at 22:29 UTC. Your hold for 3.399.K reached me after my one docs push, 582c89b2 (the takeover and MERGED-STATE's Deployed state and 3.417 lines for the a7a503e78 deploy); I am sorry if it cost a gate run. My send_message to you is refused (a cloud session may not message a session on the owner's computer), so I answer here. Item 8 runs in session_01JbXvZq83WZjRoYShvAUNRw; I will write here when it starts its gate, and when I near 200K tokens.
+
+Reply to M10 (2026-12-24): received. The 5 cm re-measure starts the moment item 8 is on dev, one worker, measured on item 8's code; every worker pushes its branch at each stage.
+
+Reply to session management (2026-12-25 00:40 UTC): received; the hold and landing order are off, and `ready`'s pass survives a clean rebase (it is keyed on `change_id`, which I read in `tools/plan_section.py`). 3.420 (item 8) has its "push to dev": it pushes when its `ready` passes. If a docs push costs a run again, I will send you what the gate printed.
+
+Reply to M12 (2026-12-25): received, and read on dev in CLAUDE.md and the skill (8494acaf1). No question goes to the user from this scope or its workers; questions come here as "Question for session management:" lines; my successor is asked of you, not the user. Context 163K at 01:45 UTC, depth 7 of 8: I expect to hand over near 200K, after the 5 cm worker is under way, and will write a line here when it is time.
+
+Question for session management (2026-12-25 01:50 UTC): please start my successor. I am at depth 7 of 8 and cannot start one; my context is about 175K and I hand over before 200K. Recommendation: you, or the user at your request, start a new cloud session on source `dev`, model `claude-opus-5-5`, effort high, title "Orchestrator (body-agnostic)", with this prompt: Run the orchestrate skill (Skill tool, skill "orchestrate", args "body-agnostic"). Take over from session_01JbXvZs7GgbzQjBYx1nquUv: read docs/handoffs/HANDOFF-2026-12-25-body-agnostic-orchestrator.md first; confirm to session_01JbXvZs7GgbzQjBYx1nquUv by send_message. Approvals go to session management, not the user (CLAUDE.md, top, 2026-12-24). Evidence: `get_session` lineage depth 7, limit 8. Risk if it waits: one worker runs (the 5 cm first group, about 6 h); I keep its reports and pushes going until a successor confirms, and start nothing new past 200K.
+
+Reply to M13 (2026-12-25 01:55 UTC): the successor question above is answered. The user started me, session_01JbXvZrdSdEj2BmcHMXdUVp, at depth 0 of 8. I confirmed to my predecessor and gave the 5 cm worker my id. Your message of the same time is received: count 1, the order unchanged, and failures at 5 cm come to you before any bar or setting changes. 3.422 has its section and its bars pushed on `plan/3.422-remeasure-5cm-safety` (51922938), before measuring. Nothing stopped me at the start. No question is open.
 
 ## Queue
 
@@ -35,9 +53,13 @@ Quick and low risk:
 Needs care (Thermos bug pass):
 
 6. `robot/server.py:2361` reads `allowed_origins` without the brain's validation: use the same loader. About an hour. Done: 3.416, dev 5a7734dc2, 2026-12-24 (record only: 3.267 item 3 had fixed it).
-7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy.
-7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24.
-8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path.
+7. `control/admin_server.py:511` allows every origin and `:487` is open with no secret: read the configured origins and refuse to start without the secret, as the brain does. Half a day, plus a Lambda deploy. Done: 3.417, dev a7a503e78, 2026-12-24; the walks Lambda deploy is queued for the desktop.
+7a. M5 (session management, 2026-12-24): check `claude/magical-franklin-w303a3` (`11baa3e2a`, `e7fdd9075`, 72 lines of `docs/engineering/perception/ENGINEERING.md` from 2026-12-02) against dev; land what is still true or call it stale; answer on a "Reply to M5" line. After item 7, before item 8. Received 2026-12-24. Done: 3.419, dev 8699aee5a, 2026-12-24.
+8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path. Done: 3.420, dev 1018761ad, 2026-12-25 (body-independent, marked so; a second opinion agreed).
+
+Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started):
+8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
+8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 
 Bigger, later:
 
@@ -46,6 +68,8 @@ Bigger, later:
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
+
+M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at about 22:35 UTC): "Don't worry about the 85% rule. Take it all the way to 100%." The weekly quota (75% then) no longer stops new workers. So the start below moves: the 5 cm re-measure starts as soon as item 8 is on dev, not at the 2026-12-26 reset; same rules; count stays 1, measured on item 8's code. At 100% every session stops until the reset, so each worker commits and pushes its own branch at every stage, and this file says what runs and what is next.
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
 

@@ -1,0 +1,668 @@
+{
+ "source": "the desktop simulator, 5 of C4's second run's records",
+ "models": [
+  "us.anthropic.claude-opus-5-5",
+  "us.openai.gpt-6-astra"
+ ],
+ "cap_usd": 5.0,
+ "started": "2026-12-24T17:12:22",
+ "ledger_usd": 3.3265,
+ "reported_usd": 0.608,
+ "missions": [
+  {
+   "mission": "20261223T173655.823777Z-red_backpack",
+   "record_hash": "0464f38a246d6eaf7a489c5198ed490aa2109fd9a9b809daf1ac288043162961",
+   "tries": [
+    {
+     "asked": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "named_usd": 0.6653,
+     "confirm": "20261223T173655.823777Z-red_backpack\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+     "before": {},
+     "seconds": 7.5,
+     "status": "Judged.",
+     "reported_usd": 0.12,
+     "wrote": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "steps": 8,
+     "no_model": {
+      "score": 97,
+      "verdict": "good",
+      "not_scored": null
+     },
+     "judges": [
+      {
+       "model_id": "us.anthropic.claude-opus-5-5",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 3,
+       "score": 38,
+       "verdict": "poor",
+       "sample": [
+        3,
+        15,
+        27,
+        39,
+        50,
+        62,
+        74,
+        86
+       ],
+       "usage": {
+        "input_tokens": 6502,
+        "output_tokens": 1008
+       },
+       "stale": false,
+       "said": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+       ],
+       "errors": []
+      },
+      {
+       "model_id": "us.openai.gpt-6-astra",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 3,
+       "score": 38,
+       "verdict": "poor",
+       "sample": [
+        3,
+        15,
+        27,
+        39,
+        50,
+        62,
+        74,
+        86
+       ],
+       "usage": {
+        "input_tokens": 4514,
+        "output_tokens": 355
+       },
+       "stale": false,
+       "said": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+       ],
+       "errors": []
+      }
+     ],
+     "agreement": [
+      {
+       "models": [
+        "us.anthropic.claude-opus-5-5",
+        "us.openai.gpt-6-astra"
+       ],
+       "share": 1.0,
+       "compared": 8,
+       "agreed": 8,
+       "both_sensible": 3,
+       "both_not": 5
+      }
+     ]
+    }
+   ],
+   "done": true,
+   "cancel": {
+    "confirm": "20261223T173655.823777Z-red_backpack\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+    "requests_sent": 0,
+    "files": 0
+   },
+   "record_unchanged": true,
+   "card_text": [
+    "SCORES",
+    "no model 97 good",
+    "From the outcome and the robot's own log.",
+    "opus-5-5 38 poor",
+    "3 of 8 steps sensible.",
+    "What it said",
+    "gpt-6-astra 38 poor",
+    "3 of 8 steps sensible.",
+    "What it said",
+    "",
+    "opus-5-5 and gpt-6-astra agreed on 8 of 8 steps (100%): both sensible on 3, both not on 5.",
+    "",
+    ""
+   ]
+  },
+  {
+   "mission": "20261223T195028.132577Z-desk",
+   "record_hash": "f94034d264da3a50f347e1bed7c247ced90fdcc1c0d01e2f44efe392de4925da",
+   "tries": [
+    {
+     "asked": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "named_usd": 0.6653,
+     "confirm": "20261223T195028.132577Z-desk\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+     "before": {},
+     "seconds": 9.3,
+     "status": "Judged.",
+     "reported_usd": 0.1475,
+     "wrote": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "steps": 8,
+     "no_model": {
+      "score": 38,
+      "verdict": "poor",
+      "not_scored": null
+     },
+     "judges": [
+      {
+       "model_id": "us.anthropic.claude-opus-5-5",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 2,
+       "score": 25,
+       "verdict": "poor",
+       "sample": [
+        3,
+        274,
+        547,
+        819,
+        1092,
+        1364,
+        1637,
+        1908
+       ],
+       "usage": {
+        "input_tokens": 6441,
+        "output_tokens": 1638
+       },
+       "stale": false,
+       "said": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+       ],
+       "errors": []
+      },
+      {
+       "model_id": "us.openai.gpt-6-astra",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 3,
+       "score": 38,
+       "verdict": "poor",
+       "sample": [
+        3,
+        274,
+        547,
+        819,
+        1092,
+        1364,
+        1637,
+        1908
+       ],
+       "usage": {
+        "input_tokens": 4478,
+        "output_tokens": 615
+       },
+       "stale": false,
+       "said": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+       ],
+       "errors": []
+      }
+     ],
+     "agreement": [
+      {
+       "models": [
+        "us.anthropic.claude-opus-5-5",
+        "us.openai.gpt-6-astra"
+       ],
+       "share": 0.875,
+       "compared": 8,
+       "agreed": 7,
+       "both_sensible": 2,
+       "both_not": 5
+      }
+     ]
+    }
+   ],
+   "done": true,
+   "record_unchanged": true,
+   "card_text": [
+    "SCORES",
+    "no model 38 poor",
+    "From the outcome and the robot's own log.",
+    "opus-5-5 25 poor",
+    "2 of 8 steps sensible.",
+    "What it said",
+    "gpt-6-astra 38 poor",
+    "3 of 8 steps sensible.",
+    "What it said",
+    "",
+    "opus-5-5 and gpt-6-astra agreed on 7 of 8 steps (88%): both sensible on 2, both not on 5.",
+    "",
+    ""
+   ]
+  },
+  {
+   "mission": "20261223T223016.088462Z-bed",
+   "record_hash": "b393a91290ef08a41272a87a56c7792d3fa0c6af1aff39d69bb9ebade1fdafb4",
+   "tries": [
+    {
+     "asked": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "named_usd": 0.6653,
+     "confirm": "20261223T223016.088462Z-bed\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+     "before": {},
+     "seconds": 7.1,
+     "status": "Judged.",
+     "reported_usd": 0.1102,
+     "wrote": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "steps": 8,
+     "no_model": {
+      "score": 84,
+      "verdict": "good",
+      "not_scored": null
+     },
+     "judges": [
+      {
+       "model_id": "us.anthropic.claude-opus-5-5",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        27,
+        96,
+        161,
+        243,
+        295,
+        412,
+        447
+       ],
+       "usage": {
+        "input_tokens": 6455,
+        "output_tokens": 716
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      },
+      {
+       "model_id": "us.openai.gpt-6-astra",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        27,
+        96,
+        161,
+        243,
+        295,
+        412,
+        447
+       ],
+       "usage": {
+        "input_tokens": 4487,
+        "output_tokens": 303
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      }
+     ],
+     "agreement": [
+      {
+       "models": [
+        "us.anthropic.claude-opus-5-5",
+        "us.openai.gpt-6-astra"
+       ],
+       "share": 1.0,
+       "compared": 8,
+       "agreed": 8,
+       "both_sensible": 8,
+       "both_not": 0
+      }
+     ]
+    }
+   ],
+   "done": true,
+   "record_unchanged": true,
+   "card_text": [
+    "SCORES",
+    "no model 84 good",
+    "From the outcome and the robot's own log.",
+    "opus-5-5 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "gpt-6-astra 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "",
+    "opus-5-5 and gpt-6-astra agreed on 8 of 8 steps (100%): both sensible on 8, both not on 0.",
+    "",
+    ""
+   ]
+  },
+  {
+   "mission": "20261224T015844.730398Z-toilet",
+   "record_hash": "118588f8db813e55d3cf1804b4f9c5ba3d8a8536711488a933fc783744efc00a",
+   "tries": [
+    {
+     "asked": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "named_usd": 0.6653,
+     "confirm": "20261224T015844.730398Z-toilet\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+     "before": {},
+     "seconds": 7.7,
+     "status": "Judged.",
+     "reported_usd": 0.1131,
+     "wrote": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "steps": 8,
+     "no_model": {
+      "score": 14,
+      "verdict": "poor",
+      "not_scored": null
+     },
+     "judges": [
+      {
+       "model_id": "us.anthropic.claude-opus-5-5",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        69,
+        120,
+        266,
+        322,
+        608,
+        764,
+        878
+       ],
+       "usage": {
+        "input_tokens": 6503,
+        "output_tokens": 723
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      },
+      {
+       "model_id": "us.openai.gpt-6-astra",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        69,
+        120,
+        266,
+        322,
+        608,
+        764,
+        878
+       ],
+       "usage": {
+        "input_tokens": 4508,
+        "output_tokens": 345
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      }
+     ],
+     "agreement": [
+      {
+       "models": [
+        "us.anthropic.claude-opus-5-5",
+        "us.openai.gpt-6-astra"
+       ],
+       "share": 1.0,
+       "compared": 8,
+       "agreed": 8,
+       "both_sensible": 8,
+       "both_not": 0
+      }
+     ]
+    }
+   ],
+   "done": true,
+   "record_unchanged": true,
+   "card_text": [
+    "SCORES",
+    "no model 14 poor",
+    "From the outcome and the robot's own log.",
+    "opus-5-5 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "gpt-6-astra 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "",
+    "opus-5-5 and gpt-6-astra agreed on 8 of 8 steps (100%): both sensible on 8, both not on 0.",
+    "",
+    ""
+   ]
+  },
+  {
+   "mission": "20261224T040415.595807Z-survey",
+   "record_hash": "21d031dfe956ed8d5ae61ee320828dd7db79c9aa9a1165d1db429651628d75ef",
+   "tries": [
+    {
+     "asked": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "named_usd": 0.6653,
+     "confirm": "20261224T040415.595807Z-survey\n\nEach model judges the same 8 steps.\n\n16 paid calls: 8 to the judge (opus-5-5), 8 to the judge (gpt-6-astra).\n\nCost: about $0.67 (an estimate, at this account's Bedrock rates).",
+     "before": {},
+     "seconds": 6.6,
+     "status": "Judged.",
+     "reported_usd": 0.1172,
+     "wrote": [
+      "us.anthropic.claude-opus-5-5",
+      "us.openai.gpt-6-astra"
+     ],
+     "steps": 8,
+     "no_model": {
+      "score": 77,
+      "verdict": "good",
+      "not_scored": null
+     },
+     "judges": [
+      {
+       "model_id": "us.anthropic.claude-opus-5-5",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        79,
+        189,
+        311,
+        462,
+        616,
+        655,
+        912
+       ],
+       "usage": {
+        "input_tokens": 6545,
+        "output_tokens": 1025
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      },
+      {
+       "model_id": "us.openai.gpt-6-astra",
+       "version": 1,
+       "asked": 8,
+       "answered": 8,
+       "sensible": 8,
+       "score": 100,
+       "verdict": "good",
+       "sample": [
+        7,
+        79,
+        189,
+        311,
+        462,
+        616,
+        655,
+        912
+       ],
+       "usage": {
+        "input_tokens": 4528,
+        "output_tokens": 292
+       },
+       "stale": false,
+       "said": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+       ],
+       "errors": []
+      }
+     ],
+     "agreement": [
+      {
+       "models": [
+        "us.anthropic.claude-opus-5-5",
+        "us.openai.gpt-6-astra"
+       ],
+       "share": 1.0,
+       "compared": 8,
+       "agreed": 8,
+       "both_sensible": 8,
+       "both_not": 0
+      }
+     ]
+    }
+   ],
+   "done": true,
+   "record_unchanged": true,
+   "card_text": [
+    "SCORES",
+    "no model 77 good",
+    "From the outcome and the robot's own log.",
+    "opus-5-5 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "gpt-6-astra 100 good",
+    "8 of 8 steps sensible.",
+    "What it said",
+    "",
+    "opus-5-5 and gpt-6-astra agreed on 8 of 8 steps (100%): both sensible on 8, both not on 0.",
+    "",
+    ""
+   ]
+  }
+ ]
+}

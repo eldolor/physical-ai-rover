@@ -193,8 +193,9 @@ returns status `error`. `ask(frame, box=True)` (3.80.D, every frame's
 question; the brain passes `functools.partial(client.ask, box=True)` as the
 policy's `local_sighting_fn`) adds `box_frac`: the box over the size Qwen2.5-VL
 saw the frame at (`model_size()`, its processor's `smart_resize`: each side
-to a multiple of 28, the area held between the board engines' 128 and 512
-image tokens of 28 x 28 pixels each (3.80.I); 640x480 is seen as 644x476,
+to a multiple of 28, the area held between 128 and 512
+image tokens of 28 x 28 pixels each (3.80.I; the 7.2.1 build's cap is 391,
+"The board's engine VE"); 640x480 is seen as 644x476,
 1280x720 as 840x448), clipped to [0, 1]. The board's engine VE keeps 17,920
 of Qwen2.5's 151,665 output tokens (3.78 amendment 5,
 `tools/jetson/edgellm_vocab_map.py`): a reply needing a token outside them
@@ -504,7 +505,75 @@ brain's own `APP_SHARED_SECRET` is sent, to a loopback URL only
 | `DIRECTION_MAX_TOKENS`, `DIRECTION_MIN_MASS` | 8, 0.5 | driver | the direction reply's length, and the share of the deciding token's probability the three words must hold |
 | `TAIL_S` | 2 s | client | added to the deadline for the client's own HTTP timeout (the cancelled tail B6 measured) |
 | `PROBE_TIMEOUT_S` | 0.8 s | client | the health probe's phases, summed (3.152) |
-| `PATCH`, `MIN_PIXELS`, `MAX_PIXELS` | 28, 28 x 28 x 128, 28 x 28 x 512 | client | the board engines' image-token bounds, for `model_size()` (3.80.I) |
+| `PATCH`, `MIN_PIXELS`, `MAX_PIXELS` | 28, 28 x 28 x 128, 28 x 28 x 512 | client | the image-token bounds `model_size()` assumes (3.80.I); the 7.2.1 build's cap is 391 ("The board's engine VE") |
+
+**The board's engine VE.** 3.78's recipe, built again for JetPack 7.2.1
+under TensorRT Edge-LLM v0.12.1 (3.385.D). The local VLM is off on the
+board: 3.385's criterion 8 (memory) FAILED, and the miss was accepted
+(3.385.F). The engines 3.385.F names are `~/bench-385D2/VE/engines`, with their
+runtime in `~/bench-385D/ell121`. The paths in the environment table above
+and under "Procedures" point into `~/bench-378`, which did not survive the
+flash (3.385.I).
+
+| Setting | Value | Source |
+|---|---|---|
+| Model | Qwen2.5-VL-3B-Instruct | `evaluations/jetpack-385/D/host_export.sh` |
+| LLM weights | INT4 AWQ | the same script, `tensorrt-edgellm-quantize llm --quantization int4_awq`, on the export host |
+| Visual encoder | FP16 | 3.385.D's recipe |
+| Output vocabulary | 17,920 ids: `input_aware` 16,384 plus forced ids, padded to a multiple of 128 | 3.385.D; `tools/jetson/edgellm_vocab_map.py` |
+| Input embedding table | FP8 | `--fp8-embedding`, the same script |
+| Batch, input length, KV cache | 1, 1,024 tokens, 1,024 tokens | `evaluations/jetpack-385/D/retry2/board_build2.sh`, `llm_build` |
+| Image tokens per image | 128 to 391, 28 x 28 px each | the same script, `visual_build`. The first 7.2.1 build allowed 512 (`evaluations/jetpack-385/D/board_build.sh`) |
+| Generated tokens a request | stops at the deciding token, or reads on for the box; at most 64 (identity) or 8 (direction) | `tools/jetson/bench_identity_trt.py`, `service/local_vlm/driver.py` |
+
+`model_size()` in `brain/local_vlm.py` still assumes a 512-token cap. A
+1280x720 frame is 480 tokens there, over this build's 391. I have not
+measured the boxes on that build.
+
+On the Jetson at 15 W, JetPack 7.2.1, with this build (3.385.D):
+
+* Decision p90 844 ms over 299 frames, desktop off, the stack stopped.
+* Memory drop 3,354 MB against a bar of 3,000 MB (criterion 8, FAILED).
+* `MemAvailable` minimum 119 MB under full load, against 1 GB (FAILED).
+
+**The prompts.** A request is one user message, the image and then the text,
+behind the chat template's system turn. Greedy (`top_k` 1), top-20
+logprobs. The code is canonical. The text is copied here for reading.
+
+* Identity (sighting and arrival questions; `PROMPT` in
+  `tools/jetson/bench_identity_llama.py`, imported by the bench and the
+  service), at most 64 tokens:
+  `Output the bounding box of the {target} as JSON: [{"bbox_2d": [x1, y1, x2, y2]}]. If it is not visible, output []. Output JSON only.`
+  The score is the probability that the reply opens an object (`{`) rather
+  than closing the list (`]`), read from the logprobs (`p_localised`).
+* Direction (`DIRECTION_PROMPT` in `service/local_vlm/driver.py`; off unless
+  `tier_local_direction`), at most 8 tokens:
+  `You are the camera of a small indoor robot searching a house for a {target}. Which single move brings the robot closer to finding the {target}: turn left, turn right, or go forward? Go forward only if the way ahead is open. Reply with one line in the form "Move: <word>", where <word> is one of left, right or forward.`
+
+**Image tokens by frame source.** Computed from `model_size()` (each side to
+a multiple of 28, the area held between 128 and 512 tokens), not measured:
+
+| Source | Frame | Seen as | Image tokens |
+|---|---|---|---|
+| Simulator (`sim/renderer.py` default) | 320x200 | 420x252, scaled up to the floor | 135 |
+| Phone walks, 3.78's corpus | 640x480 | 644x476 | 391 |
+| The Rover's camera (`robot/camera_stream.py` default) | 1280x720 | 840x448, scaled down | 480 |
+
+A 640x480 request is about 455 prompt tokens, image and text (3.78
+amendment 4). That fits inside the 1,024 caps with the 64 generated.
+
+**One question at a time.** The brain has one question out at a time
+(`_who_one_at_a_time` in `brain/tiered.py`), and the driver serves one
+request under a lock. A frame that arrives while a question is out is
+answered by YOLOE + CLIP alone. The arrival takes the score of its own
+frame's sighting, and waits only for another question's local phase ("One VE
+answer per arrival frame", 3.272.B).
+
+**How often VE is asked.** 3.272.A's 23 stacks on the Jetson on the bench (15 W,
+JetPack 6.2.1, a simulated house): 5,415 sightings, p50 529 ms and p90
+602 ms; 21 arrival questions, p50 726 ms and p90 793 ms. VE was busy 49% of
+a mission (p50). The 3.135 soak served 14,084 questions in 4 h on the same
+board.
 
 The unit (`tools/jetson/systemd/picar-local-vlm.service`):
 `OOMScoreAdjust=1000` (`picar-stack` is -900), `OOMPolicy=continue`,

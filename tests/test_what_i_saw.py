@@ -138,10 +138,14 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     # 3.273: the environment registry names WHAT_I_SAW_DIR in its ENV.md row
     # (a string; it reads no store and uploads nothing).
     out = [p for p in out if p != "tools/env_registry.py"]
+    # 3.399.E: its UI test and shots write a found picture into a temporary
+    # store, as test_ui_debrief_3359.py does.
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
+                           "evaluations/twin-ux-3399/E/shots.py",
                            "tests/test_debrief_3359.py", "tests/test_last_seen.py",
                            "tests/test_ui_debrief_3359.py", "tests/test_ui_last_seen.py",
+                           "tests/test_ui_twin_home_3399.py",
                            "tests/test_ui_what_i_saw.py", "tests/test_what_i_saw.py",
                            "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py"]
     assert "jpeg" not in (ROOT / "control" / "inventory_store.py").read_text().lower()

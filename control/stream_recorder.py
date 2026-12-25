@@ -530,11 +530,11 @@ class TickReads:
             got = call()
         except Exception:
             # A failed clearance keeps its way: no source is no answer.
-            self._note(field, None if way is None else (way, None, None))
+            self._note(field, None if way is None else (way, (None, None)))
             raise
         finally:
             self._inside -= 1
-        self._note(field, got if way is None else (way, *got))
+        self._note(field, got if way is None else (way, got))
         return got
 
     def _commits(self, fn: Callable) -> Callable:
@@ -569,7 +569,10 @@ class TickReads:
         if field == "clock":
             return round(float(got), 4)
         if field == "clearance":
-            way, cm, source = got
+            way, reply = got
+            # Not a pair (3.373.M): this way's failed read, never a raise.
+            pair = isinstance(reply, (tuple, list)) and len(reply) == 2
+            cm, source = reply if pair else (None, None)
             return {"way": way, "cm": cm, "source": source}
         if field == "goal":
             g = got.get("goal") or {}

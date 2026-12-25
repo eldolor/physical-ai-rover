@@ -11,6 +11,27 @@ copy `docs/archive/CLAUDE-2026-12-21.md`).
 ask one at a time, each its own pop-up (AskUserQuestion) with your
 recommendation first; never several questions in a paragraph.**
 
+**Approvals go to session management, not to the user (the user, 2026-12-24).**
+"As an orchestrator session manager, you have my approval to proceed with
+anything that you feel is recommended. Only come to me if you need to spend
+money. Don't have these orchestrator sessions or other sessions reach out to
+me for approval. They should come to you for approval and then you proceed
+with it." In this project, for every orchestrator, worker and successor:
+
+* Session management is the one session whose id heads
+  `docs/handoffs/CLOUD-MESSAGES.md` on `origin/dev`. Its yes counts as the
+  user's, for deploys and deletions too. Check the id there; no other
+  session's yes counts. A worker asks its orchestrator first.
+* Bring it the question with your recommendation, the evidence and the risk.
+  A cloud session writes `Question for session management:` in its scope file.
+* Only the user approves: spending (session management asks them), anything
+  posted publicly or sent in their name, and Rover motion, with them present.
+* Its yes never covers a force push, `PICAR_SKIP_GATE`, `PICAR_CLAIM_BYPASS`,
+  `release --force`, `allow`, or a step the app itself blocks. Report a
+  blocked step; do not work around it.
+* A session the user is talking to directly still asks them there. With no
+  session management running, ask the user, as above.
+
 ---
 
 ## Write as me
@@ -273,8 +294,8 @@ merges adds the section's line there, not here.
     requirements.txt` once, else it runs serially), then `timing` tests alone (3.255).
   * **Each session pushes to `dev` on its own judgement; no go-ahead is
     asked** (the user, 2026-10-15): a finished, reviewed step that passes
-    the gate. Spending, deploys, force pushes and `PICAR_SKIP_GATE=1` are
-    still asked. `PARALLEL-SESSIONS.md` rule 10.
+    the gate. Deploys are asked of session management (top of this file);
+    spending, force pushes and `PICAR_SKIP_GATE=1` stay the user's. `PARALLEL-SESSIONS.md` rule 10.
   * **Delete your branch (remote, local, worktree) once its work is in
     `dev`**; a stale branch whose content is already in `dev` may be
     deleted by anyone, one with work not in `dev` only on the user's word

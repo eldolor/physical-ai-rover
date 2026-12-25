@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """3.132 Stage 2B: the twin's modules are published, served and only declare.
 
 web-twin/app.js is the entry module, and code moves out of it into

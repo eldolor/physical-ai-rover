@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
 """3.132 Stage 2B criteria 4 and 6, in a real browser.
 
 * **No new global (criterion 4).** app.js is an ES module, so its top level

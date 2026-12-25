@@ -67,6 +67,16 @@ changes hands moves its owner line (both scopes' queues in the commit).
 
 ## Standing decisions (the user)
 
+* **2026-12-24: approvals go to session management, not to the user**
+  (CLAUDE.md, top, has the user's words and the limits). Session management
+  is the session whose id heads `docs/handoffs/CLOUD-MESSAGES.md` on
+  `origin/dev`; check it there. It decides what the bullets below say to
+  ask the user, and only it asks them, about spending. Send it the question with
+  your recommendation, the evidence and the risk (a cloud session: a
+  `Question for session management:` line in its scope file). Copy this rule
+  into every handoff and successor prompt. The bullets on asking the user
+  apply to session management itself, to a session the user is talking
+  to directly, and when no session management runs.
 * **2026-12-03: "I approve the orchestrator to proceed with any options
   that it recommends, and only reach out to me if it's about spending money
   on AWS. Everything else should be managed by the orchestrator."**
@@ -195,10 +205,11 @@ reports.
   * **`depth + 2 <= limit`** (at a limit of 8: depth 6 or less): start the
     successor yourself (next bullet). It lands at `depth + 1` and can still
     start workers.
-  * **Otherwise** (depth 7 or more): do not start one. Ask the user to:
-    one `PushNotification` (via ToolSearch) and one AskUserQuestion that
-    names the scope and gives the successor prompt below to paste into a
-    new session they start (source `dev`, your model, effort high);
+  * **Otherwise** (depth 7 or more): do not start one. Tell session
+    management, which asks the user to start it (their hands are needed);
+    with none running, ask the user yourself: one `PushNotification` (via
+    ToolSearch) and one AskUserQuestion that names the scope and gives the
+    successor prompt below to paste into a new session they start (source `dev`, your model, effort high);
     recommended option "I started it". A session the user starts is depth
     0, so the chain starts again. Keep working until it confirms; the
     rest of this handoff is the same.

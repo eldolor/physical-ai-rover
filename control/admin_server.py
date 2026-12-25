@@ -95,11 +95,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from control.brain_config import load_brain_config
+from control.brain_config import load_allowed_origins, load_brain_config
 from control.metrics_routes import register_metrics_routes
 from control.hw_rollup_routes import register_hw_rollup_routes
 from control.backup_routes import register_backup_routes
 from control.fleet_routes import make_require_rover, register_fleet_routes, registry_for
+from control.mission_judge_routes import mission_store, register_mission_judge_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
 from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
@@ -485,16 +486,116 @@ def require_secret(x_app_secret: str = Header(default="")):
     deployed, so there is no reason for them to share one."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
     if not expected:
-        return                     # unset or empty: inert, as local dev and the suite run
+        # Unset or empty: inert, as local dev and the suite run. Since 3.417
+        # create_app() refuses to start like this in Lambda or on a bind that
+        # is not loopback, so only a loopback uvicorn gets here.
+        return
     # 3.267 item 2: constant time, and either form of a non-ASCII secret
     # (_secret_matches: a browser's latin-1 bytes or a client's UTF-8).
     # A blank secret is never a secret: on this public Lambda it would admit
     # anyone who sends the same spaces, so it admits no one -- closed.
-    if not expected.strip() or not _secret_matches(x_app_secret, expected):
+    # 3.417: one with no UTF-8 bytes (changed after start) admits no one,
+    # a 401 and never a 500, as the brain's gate.
+    if not expected.strip() or not _encodable(expected) or not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
+def _encodable(secret: str) -> bool:
+    """False for a str with a lone surrogate (a stray non-UTF-8 byte in the
+    secrets file, which POSIX decodes as `\\udcXX`): it has no UTF-8 bytes.
+    A copy of `robot/secret_gate.encodable`, as the brain keeps one: the walks
+    Lambda ships no robot/ (tests/test_admin_refusal_3417.py pins the copy)."""
+    try:
+        secret.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _bind_host(argv, environ) -> str:
+    """The host uvicorn was told to bind: `--host H` / `--host=H` on its
+    command line, else UVICORN_HOST, else its default. A copy of the brain's
+    (`control/brain_server._bind_host`, pinned by
+    tests/test_admin_refusal_3417.py): this module never imports the brain
+    server, which pulls the brain's dependencies into the walks Lambda."""
+    for i, arg in enumerate(argv):
+        if arg == "--host" and i + 1 < len(argv):
+            return argv[i + 1].strip()
+        if arg.startswith("--host="):
+            return arg[len("--host="):].strip()
+    return (environ.get("UVICORN_HOST") or "127.0.0.1").strip()
+
+
+def _is_loopback(host: str) -> bool:
+    """A copy of the brain's (`control/brain_server._is_loopback`, pinned)."""
+    import ipaddress
+    host = host.strip("[]").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:             # a hostname (`127.example.com`) may resolve anywhere
+        return False
+
+
+def refuse_unusable_secret(environ=None) -> None:
+    """3.417, the brain's rule (3.267 open work 7): refuse to start on an
+    APP_SHARED_SECRET with no UTF-8 bytes; every gated request would be
+    refused."""
+    environ = os.environ if environ is None else environ
+    value = environ.get("APP_SHARED_SECRET", "")
+    if value and not _encodable(value):
+        raise RuntimeError(
+            "APP_SHARED_SECRET is not valid UTF-8 (a stray byte in the secrets file?): every "
+            "gated request would be refused. Rewrite it as UTF-8 text.")
+
+
+def refuse_open_service(argv=None, environ=None) -> None:
+    """3.417: the walks service is never served open by accident. Anyone who
+    reaches an open one can read and delete the recorded walks.
+
+    * In Lambda (`AWS_LAMBDA_FUNCTION_NAME`, which the runtime sets in every
+      function): refuse without a non-blank APP_SHARED_SECRET, with no
+      escape. The function is always behind a public URL.
+    * Anywhere else, the brain's `refuse_open_lan` rule: a bind that is not
+      loopback refuses without the secret unless `PICAR_INSECURE=1`. A
+      loopback bind (the suite, local dev, tests/test_ui_admin.py) is
+      unchanged.
+
+    Blank counts as unset here, as in the brain: it admits no one, so a
+    service started with it serves nothing."""
+    import sys
+    argv = sys.argv if argv is None else argv
+    environ = os.environ if environ is None else environ
+    if environ.get("APP_SHARED_SECRET", "").strip():
+        return
+    if environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        raise RuntimeError(
+            "the walks service refuses to start in Lambda without APP_SHARED_SECRET: anyone "
+            "who can reach its URL could read and delete the recorded walks. Deploy the stack "
+            "with WalksSharedSecret set (service/lambda/build.sh prints the command).")
+    host = _bind_host(argv, environ)
+    if _is_loopback(host):
+        return
+    if environ.get("PICAR_INSECURE") == "1":
+        logger.warning("walks service bound to %s with no APP_SHARED_SECRET: every route is "
+                       "OPEN (PICAR_INSECURE=1)", host)
+        return
+    raise RuntimeError(
+        f"the walks service refuses to start on {host} without APP_SHARED_SECRET: anyone who "
+        "can reach this port could read and delete the recorded walks. Set APP_SHARED_SECRET, "
+        "bind to 127.0.0.1, or set PICAR_INSECURE=1 to run open on purpose.")
+
+
 def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
+    # 3.417: refused before anything is built, as the brain refuses
+    # (refuse_open_lan, refuse_unusable_secret).
+    refuse_open_service()
+    refuse_unusable_secret()
+    # 3.417: the brain's loader, config/schema.py's one parser of
+    # `server.allowed_origins` (3.267 item 3), read first so a malformed list
+    # stops this service with the same ConfigError as both servers.
+    allowed_origins = load_allowed_origins(config_path)
     config = load_brain_config(config_path)
     # The one place this service decides where walks live. Injectable so a
     # test can hand in a store without a config file, the same way the
@@ -508,7 +609,7 @@ def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
     app = FastAPI(title="vision-picar admin server")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowed_origins,
         allow_methods=["GET", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
@@ -562,6 +663,9 @@ def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
     register_hw_rollup_routes(app, store, require_secret,
                               summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID,
                               require_rover=require_rover)
+    # 3.373.E: a recorded mission judged by the models a person picks (paid).
+    register_mission_judge_routes(app, mission_store(store, config), require_secret,
+                                  enabled=lambda: JUDGE_ENABLED, sample=lambda: JUDGE_SAMPLE_FRAMES)
     # 3.380.C: presigned PUTs for the board's store-and-forward backup (S3 store only).
     register_backup_routes(app, store, require_rover)
 

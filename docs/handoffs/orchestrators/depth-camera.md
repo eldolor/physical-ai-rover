@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpJdyFDHHkoDsbho3B (took over from session_01JbXvZpDB4iQrghsxTJieLM, 2026-12-22 ~22:21 UTC; lineage 3 of 8)
+session: session_01JbXvZrLnG8e5pRtvqfW2ym (took over from session_01JbXvZpJdyFDHHkoDsbho3B, 2026-12-24 ~18:25 UTC; lineage 4 of 8)
 handoff: HANDOFF-2026-12-23-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
-slots: 0 (2026-12-23: nothing claimable in the cloud; 1 again when 3.252.M or D frees)
-running: none (3.252.H on dev at ad8cb94e3, parked; nothing else claimable in the cloud: D waits on 3.335.C, M on the desktop's answer)
+slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
+running: 3.252.D (lights and speakers), session_01JbXvZtkmi1jXUc964Tc8B1, started 2026-12-24 18:27 UTC; second opinion agreed, dev push under way (2026-12-25 00:21). Next: G, then J (M10)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-23 21:10 (session_01JbXvZpJdyFDHHkoDsbho3B, idle)
+updated: 2026-12-25 00:21 (session_01JbXvZrLnG8e5pRtvqfW2ym, 3.252.D pushing)
 ---
 
 # depth-camera
@@ -28,11 +28,22 @@ replacement Rover; it went back with the Rover on 2026-12-12. So every live-came
 arm (F1-F5, the brightness and device filters) waits for late January; cloud work
 and replays of saved frames go first.
 
+Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md on dev at 18:35 UTC). The count is 1, for 3.252.D only; I ask session management before I start G or J. The board refuses 3.252.M while D holds its claim (one session per section), so the desktop runs M after D. I write here, on a line that starts `3.252.D claim released`, when it is.
+
+Reply to M9 (2026-12-24): the depthai install is queue item 5a, not started; the new hardwood frames are written under it for the next Rover session.
+
+Reply to M10 (2026-12-24): received by send_message (the user's word relayed by session management, about 22:35 UTC: the weekly quota may run to 100%; 75% then, reset 2026-12-26 13:00 UTC). After 3.252.D is on dev: the line `3.252.D claim released` here, then wait for the desktop to record 3.252.M as not run, then 3.252.G, then 3.252.J, one at a time, count 1, without asking first. J gets the Thermos pass and a second opinion; G and J stay off by default. Every worker commits as it goes and pushes its branch at every stage.
+
+Next: 3.252.D lands. Its send-back is fixed (a light dropped after 2 unanswered tries; an absent card reads `no_audio`), the second opinion agreed on `cd856963e` (2026-12-25 00:15 UTC), and its worker has push to dev, not before 00:20 UTC, about 01:00. Then G.
+Note for session management (2026-12-25 00:21 UTC): a cloud send_message to your session is refused (trusted-device rule), so this line is the notice that D is ready to land. I am leaving the trust card alone.
+
+Reply to M12 (2026-12-25): received. I open no question for the user, and neither do my workers. Questions go on a line here that starts `Question for session management:`, with my recommendation, the evidence and the risk. The Still never list, the second-opinion rule and no Rover motion without the user present still stand.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
 
-1. 3.252.D: the front lights (`T:132`) and the speakers through the robot
+1. 3.252.D (started 2026-12-24, session_01JbXvZtkmi1jXUc964Tc8B1): the front lights (`T:132`) and the speakers through the robot
    server, simulator and fakes first.
 2. 3.252.E: done, on dev at `5d437d8e4` (2026-12-22). Then, by the user's
    order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L: done, on dev at `7cf096aae` (2026-12-22; L1 met, L2 and L3 FAILED by L-mirror); then H.
@@ -41,10 +52,16 @@ Cloud sessions, now (no Rover until late January 2027):
    Thermos pass, judged on ground truth; H2 needs a session with the ROS
    image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
    parked (H2 FAILED; the rule changes and B's numbers first).
-4. 3.252.G, after D: original droid chirps while the wheels move, off by
+4. 3.252.G, after D (no ask needed, M10 2026-12-24): original droid chirps while the wheels move, off by
    default.
 5. 3.252.J, after D: spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
+
+The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
+
+5a. depthai on the board: the desktop found no depthai installed after the JetPack 7.2.1 flash (DESKTOP-QUEUE.md, 2026-12-24 21:26 UTC), so `robot/oakd_depth.py`'s `OakdSource` cannot open the OAK-D there. Install `depthai==2.33.0.0` (the version 3.222 put on the board, the user 2026-11-26; `OakdSource` is written for depthai 2.x) in the environment the robot server runs in, plus Luxonis's udev rule, under the board lock. Whether a 2.33.0.0 wheel exists for the board's Python 3.12.3 on aarch64 is not known: check it first, and if none exists, ask before any other version. Done means `python -c 'import depthai; print(depthai.__version__)'` prints 2.33.0.0 there and `tests/test_oakd_depth.py` passes on the board. Desktop work, under the board lock; it must land before 6.
+
+New hardwood frames (M9, 2026-12-24): the November 29 frames are gone, so 3.252.M is not run (the desktop records it when D releases). The next Rover session must save fresh frames for M's bars (M1 with L-wedge, M2 with L-mirror): at least 30 frames of glossy hardwood in daylight, no motion, with the board script's saved-frames output, kept on the board and the desktop only. F repeats M on them.
 
 The Rover, the user present (late January; Rover work runs in the Rover
 desktop session, which this scope asks, and the board lock is taken there):
