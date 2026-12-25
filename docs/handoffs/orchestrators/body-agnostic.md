@@ -2,14 +2,20 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrDZBuZN7spf1oT8ZZ (lineage 5 of 8; took over from session_01JbXvZtFSMDk7iP169SuPG5, 2026-12-25 09:11 UTC)
-handoff: HANDOFF-2026-12-25f-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-25g-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.427, the third 5 cm group (11 of its 13 cases until 3.425 is on dev), session_01JbXvZqeETa4tmyD3Qouj6V, since 2026-12-25 08:29 UTC. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: 11 of 13 cases measured, small fixes, then it waits for 3.425; it lands 3.428 (docs only) first. 3.425 (item 8e), session_01JbXvZsSrQT56uuKJJJKpoP, is parked with its claim until 3.399.K and L are on dev. Next: 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 09:19 (session_01JbXvZrDZBuZN7spf1oT8ZZ; 3.427 running, 3.425 parked)
+updated: 2026-12-25 10:33 (session_01JbXvZrDZBuZN7spf1oT8ZZ, handing over past 200K tokens; 3.427 finishing, 3.425 parked)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-25 10:33 UTC), on 3.428's bars; nothing waits on it before you read 3.424's two arms. 3.428 (docs only, `plan/3.428-goal-clearance-own`, on dev soon) now proposes a goal clearance of 7 cells on SLAM's 5 cm map (2 on the simulator's 30 cm cells), with the small-room goal's gate compared in cells. Its first draft had 5 cells and left out driving away from a goal. Two of your M23 bars cannot be met by any goal clearance as written. May I amend them, before any code?
+(1) Contacts (3.423's gap over 0, and 0 goals in contact on 30 cm cells). Evidence, simulator, in process, `FakeNav`, 3.427's `contacts-map.jsonl`: at the 20 cm stop, already 2 cells, 254 goals stood in contact. 211 were frontier goals beside a cell the map did not know yet, 41 approach goals and 2 small-room goals (1 cell each, by their own rules). No frontier or view goal touched a cell the map showed occupied: 0 at 20 cm, 1,336 at 5 cm. Recommendation: the bar is 0 for frontier and view goals against cells the map showed occupied, and every other contact is counted beside it and may not be more than the 254 at 20 cm. The second half is mine, so that a new contact of another kind still shows. Risk: goals beside unknown cells stay possible, as they were at 20 cm.
+(2) "Nothing lost that is met at 5 cm today". 3.423's criterion 3 records "the small-room goal is off at 5 cm" as met, and the proposal turns that goal back on, because laundry, pantry and low step 11 need it. Recommendation: exempt that one criterion by name. Risk: low; it recorded what the code did and is no safety bar.
+
+Report on 3.427 (2026-12-25 10:33 UTC): all 11 cases it could run are measured on `plan/3.427-remeasure-5cm-missions` (`2c77ec95a`); not on dev, it waits for 3.425. Met at 5 cm: both held missions, low step 4, metered, coverage. FAILED, bars unchanged: network 194 of 200 (196) and median 9 (8), rooms 96 and 97 of 100 (100), ProcTHOR 94 (99), local arrival, low step 11, the inventory rows. With the goal clearance at 20 cm and the rest at 5, all of them come back. Safety half: hops in contact FAILED in seven cases, 0 from a turn or a drive. A second opinion (Sonnet, 2026-12-25) reran 62 missions with 0 differences and agrees it can land. It also found a loss the section had left out: over the 24-mission low-step sweep, goals reached fall from 264 to 98 and rooms from 138 to 126 at 5 cm. The worker adds it.
 
 Correction for session management (2026-12-25 09:19 UTC), to this scope's question of 08:47 UTC on 3.427's four FAILED cases, which M23 answered: "One cause" was wrong for one of the four. The arm behind it (goal clearance computed at a 20 cm stop, the rest at 5 cm) also turns 3.173's small-room goal back on in a survey, because `small_room_m` (`brain/explore.py`) compares its 0.25 m with that same clearance. 3.427's worker found this and separated the two. I reran three of the four cases both ways and got its numbers (simulator, in process, `FakeNav`, one run each, `abb9bee9d`, goal clearance at 20 cm, the rest at 5):
 
