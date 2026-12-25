@@ -2,11 +2,11 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrdSdEj2BmcHMXdUVp (lineage 0 of 8; took over from session_01JbXvZs7GgbzQjBYx1nquUv, 2026-12-25)
-handoff: HANDOFF-2026-12-25-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-25b-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.422 (the 5 cm re-measure, first group), session_01JbXvZqAcYXKK5m42nDMPaN (Opus, 6 h, started 2026-12-25 01:43 UTC); next: the rest of the 5 cm cases, 3.413.A, items 8a, 8b, 8c
+running: none; 3.422 (first 5 cm group) on dev 24d04614e, 2026-12-25 03:35 UTC. The successor starts the second 5 cm group first; then the third, 3.413.A, items 8a, 8b, 8c
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 02:06 (session_01JbXvZrdSdEj2BmcHMXdUVp, M14 recorded, 8c queued)
+updated: 2026-12-25 03:40 (session_01JbXvZrdSdEj2BmcHMXdUVp, 3.422 landed, handing over)
 ---
 
 # body-agnostic
@@ -34,6 +34,8 @@ Reply to M13 (2026-12-25 01:55 UTC): the successor question above is answered. T
 Question for session management (2026-12-25 02:10 UTC): 3.422, one of its 19 cases FAILED at 5 cm, `test_wheels_command.py` criterion 1 (a standing forward command at 0.1 m/s toward a wall). May I split that test? What is measured (simulator, 3 runs, `plan/3.422-remeasure-5cm-safety` at 4bfd650d): the safety half is met, worst true distance to the wall 9.35-9.74 cm (bar 4.5), no contact, reading at the end 6.0 cm (bar 5.9). The progress half missed: it should end within 8.5 cm of the wall and stops at 9.35-9.74. Cause, which I checked in the code: `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm), not the chassis front (12.65 cm), and takes off one more 1.5 cm step, so the simulated depth reads the wall about 3.6 cm near and the robot stops early. 3.18 (residue 4) and 3.22 (note 3) had already recorded the half-cell part. Recommendation: (a) keep criterion 1 recorded as FAILED with its bar unchanged; (b) split the test so its safety half runs in the suite again and only the progress half stays skipped, pointing at 3.422; (c) queue the simulator's offset as a later item, 8c, its own section, since it moves where every simulated mission stops. No safety bar, threshold or `min_distance_cm` changes. Risk of (b): low, tests only. Risk of (c) if done now: it could move many pinned simulator numbers in the middle of the re-measure. The worker holds its `ready` for your answer. The worker reports the other 18 cases met; I check those before "push to dev".
 
 Reply to M14 (2026-12-25 02:06 UTC): received and read on dev. The worker splits criterion 1's test now; 8c is queued below, last. Another 5 cm case with the same cause and its safety half met is handled the same way and listed under 8c; anything else comes to you. 3.422 pushes to dev only after the second opinion (running), my check of the other 18 cases and a passing `ready`.
+
+Note for session management (2026-12-25 03:40 UTC): 3.422 is on dev at 24d04614e. 18 of 19 cases met and run again; wheels criterion 1 is split as M14 says, its progress half FAILED (9.32-9.74 cm over 7 runs, bar 8.5) and skipped, waiting on 8c. Its `ready`: 10,383 passed, 125 skipped, 2 xfailed; timing 223 passed, 6 skipped. The second opinion agreed to land. I am near 200K tokens with no worker running, so I start my own successor now (depth 1 of 8); nothing is needed from the user.
 
 ## Queue
 
@@ -77,5 +79,7 @@ Bigger, later:
 M10 (session management, 2026-12-24 ~22:36 UTC, relaying the user in chat at about 22:35 UTC): "Don't worry about the 85% rule. Take it all the way to 100%." The weekly quota (75% then) no longer stops new workers. So the start below moves: the 5 cm re-measure starts as soon as item 8 is on dev, not at the 2026-12-26 reset; same rules; count stays 1, measured on item 8's code. At 100% every session stops until the reset, so each worker commits and pushes its own branch at every stage, and this file says what runs and what is next.
 
 The user chose this by pop-up, 2026-12-24, relayed by Orchestrator session management (desktop) in a message to this session; received and queued here. After items 6-8, from 2026-12-26 13:00 UTC (the weekly reset), one worker, no desktop or Jetson time. Scope on dev 2026-12-24: 56 skipped cases, 38 tests, 22 files; 3.413.A already owns 3, the other 53 get a new step (`plan_section.py new`, `*Owner: body-agnostic.*`), split as needed. Order: first `test_footprint_safety` criterion_5, `test_wheels_command` criterion_1 and criterion_3, and the 16 cases of `test_near_field_3252`; then the rest, 3.413.A included. Rules: each bar written before measuring; a test is updated from its new measurement or recorded as failed at 5 cm; no safety bar loosened to pass; safety ones judged on ground truth (`tests/footprint_sweep.py`); failures at 5 cm go to the user (the 5 cm stop was the user's choice), through Orchestrator session management; `min_distance_cm` is not changed; a case that needs the desktop is left and queued in DESKTOP-QUEUE.md.
+
+Progress, 2026-12-25: first group done (3.422, dev 24d04614e). 37 ids are left in `tests/remeasure_5cm.py`: 3.413.A's 3, and 34 in two groups, each its own new section. Second group, 20 cases: `test_body_outline_3325` (4), `test_small_rooms_3173` (12), `test_dock_navigator` (1), `test_dock_return` (1), `test_remote_robot` (1), `test_server` (1). Third group, 14 cases, missions and sweeps: `test_disc_movers` (1), `test_goal_policy_sweep` (2), `test_held_3230` (2), `test_inventory_edge_3204` (1), `test_inventory_precision_3167` (1), `test_local_arrival` (1), `test_low_step_3230` (2), `test_metered_nav` (1), `test_mission_ends` (1), `test_procthor_sweep` (1), `test_tight_home_3228` (1). A frozen reference (CLAUDE.md 6, "Frozen references") is not edited to pass.
 
 Left out: generating nav2's footprint from `body.yaml` (Tier 2, Y14); the two footprint names `tests/pivot_reference.py` imports (`robot/safety.py:113-114`, frozen by the user 2026-12-02).
