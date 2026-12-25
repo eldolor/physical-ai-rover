@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """
-tools/audio/droid_chirps.py -- the Rover's chirps, generated from a seed.
+tools/audio/chirps.py -- the Rover's chirps, generated from a seed.
 
 `PLAN-ros-alignment.md` 3.252.G. Original sounds only: each phrase is a few
 elements of three kinds, all plain synthesis written here,
@@ -15,8 +15,8 @@ test tone's format) is what this script writes with its defaults. Nothing
 else is bundled, and the set is never edited by hand: change the script or
 the seed, run it, commit the WAVs with it.
 
-    python tools/audio/droid_chirps.py            # write the set
-    python tools/audio/droid_chirps.py --check    # the set matches the script
+    python tools/audio/chirps.py            # write the set
+    python tools/audio/chirps.py --check    # the set matches the script
 
 `--check` allows one step of rounding per sample, so a board whose `sin()`
 differs in the last bit still passes; `tests/test_chirps_3252.py` runs it.

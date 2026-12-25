@@ -22,7 +22,7 @@ ALSA device (`default`, `plughw:CARD=Device,DEV=0`, ...).
 Speech and the events that make a sound (a mission start, a find, a low
 battery) are not built: the user's call, one question at a time.
 
-3.252.G adds the chirps: original phrases (`tools/audio/droid_chirps.py`
+3.252.G adds the chirps: original phrases (`tools/audio/chirps.py`
 writes them from a seed) played now and then while the wheels are
 commanded to move, behind `ROBOT_CHIRPS` (off by default). `Chirper` is the
 schedule alone, on whatever clock it is handed, so a test drives it for
@@ -44,7 +44,7 @@ from typing import Dict, Optional
 SOUND_DIR = Path(__file__).resolve().parent / "sounds"
 # name -> file. The route accepts these names and no other.
 SOUNDS = {"test_tone": "test_tone.wav"}
-# 3.252.G: the chirps tools/audio/droid_chirps.py writes (its COUNT).
+# 3.252.G: the chirps tools/audio/chirps.py writes (its COUNT).
 CHIRPS = tuple(f"chirp_{i:02d}" for i in range(1, 9))
 SOUNDS.update({c: f"{c}.wav" for c in CHIRPS})
 DEFAULT_PLAYER = "aplay"
