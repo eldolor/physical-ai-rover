@@ -763,7 +763,8 @@ def _robot_client(app, before, seen=None):
     waits, up to QUIET_S, for the brain's late threads to end and for no
     request to be in flight, then exits the client on a thread of its own
     and fails the test if either wait runs out: it never hangs the suite.
-    `seen`, a dict, gets the requests still in flight once the wait ended."""
+    `seen`, a dict, gets the requests still in flight once the wait ended
+    (`open_at_exit`) and when it ended (`quiet_at`)."""
     rc = TestClient(app, base_url=ASGI_BASE_URL)
     handle = rc._transport.handle_request
     lock = threading.Lock()
@@ -805,6 +806,7 @@ def _robot_client(app, before, seen=None):
         late, in_flight = _late_brain_threads(before), open_[0]
         if seen is not None:
             seen["open_at_exit"] = in_flight
+            seen["quiet_at"] = time.monotonic()
         exited, raised = threading.Event(), []
 
         def leave():
@@ -906,26 +908,39 @@ def test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_i
 
 def test_3434_the_robot_client_exits_only_after_the_brains_late_map_reads(monkeypatch, tmp_path):
     """3.434: the shape of the two tests above, with every map read held 2.5 s,
-    so the mission record's last snapshot and the end report are still
-    reading the map through the robot server as the brain's client exits.
-    `_robot_client` must hold the robot client's exit until none is in
-    flight; the exit then returns. With that wait made a no-op, reads were in
-    flight at the exit and the exit hung, 3 runs of 3 (3.434's log)."""
+    so the end report is still reading the map through the robot server as
+    the brain's client exits, and the mission record's last snapshot held
+    5 s before it reads (the brain's exit never waits for it), so its read
+    begins after the report's ends: the request counter alone would call
+    the robot server quiet.
+    `_robot_client` must hold the robot client's exit until no request is in
+    flight (the counter) and until the report's thread is done (the thread
+    wait): nothing open at the exit, and no map read begun after the wait
+    ended. With the wait made a no-op, reads were in flight at the exit and
+    the exit hung, 3 runs of 3 (3.434's log)."""
     from control.brain_server import create_app as brain_app
     from sim import mock_world
     before = set(threading.enumerate())
     slow_get_map = mock_world.MockWorld.get_map
 
     ended = threading.Event()
-    late_maps = []
+    late_maps, late_record = [], []
     seen = {}
 
     def get_map(self):
         if ended.is_set():
-            late_maps.append(round(time.monotonic(), 2))
+            late_maps.append(time.monotonic())
         time.sleep(2.5)         # longer than the brain's exit: a late read is in flight
         return slow_get_map(self)
     monkeypatch.setattr(mock_world.MockWorld, "get_map", get_map)
+    from control import stream_recorder
+    finish = stream_recorder.MissionRecorder._finish
+
+    def late_finish(self):
+        time.sleep(5.0)         # past the report's 2.5 s read: alive, its request not sent
+        late_record.append(time.monotonic())
+        return finish(self)
+    monkeypatch.setattr(stream_recorder.MissionRecorder, "_finish", late_finish)
     with _robot_client(server.create_app(), before, seen) as rc:
         remote = RemoteRobot(ASGI_BASE_URL, client=rc)
         with TestClient(brain_app(config_path=_brain_config(tmp_path),
@@ -937,11 +952,19 @@ def test_3434_the_robot_client_exits_only_after_the_brains_late_map_reads(monkey
             assert r.status_code == 200, r.text
             s = _wait_mission(brain, timeout=30)
             ended.set()
-    print(f"3.434: {s['outcome']}; map reads begun after the end {len(late_maps)}; "
+    after_quiet = [t for t in late_maps if t >= seen["quiet_at"]]
+    print(f"3.434: {s['outcome']}; map reads begun after the end {len(late_maps)}, "
+          f"after the wait {len(after_quiet)}; the record's last pass "
+          f"{[round(t - seen['quiet_at'], 2) for t in late_record]} s from the wait's end; "
           f"open at the robot client's exit {seen['open_at_exit']}")
     assert s["outcome"] == OUT_OF_BUDGET
-    assert late_maps, "no late map read: this test no longer shows the hazard"
+    # The thread half of the wait: the record's last pass (held 5 s) began
+    # before the wait ended. Empty means the wait ended, and the test with it,
+    # while that thread was still to call the robot server.
+    assert late_record and late_record[0] < seen["quiet_at"], (
+        "the wait ended before the mission record's last pass", late_record)
     assert seen["open_at_exit"] == 0
+    assert not after_quiet, "a map read began after the wait called the robot server quiet"
 
 
 def test_3434_every_late_thread_name_is_one_the_brain_starts():
