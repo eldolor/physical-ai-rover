@@ -150,6 +150,9 @@ INTENTIONALLY_UNROUTED = {
     ("admin.yaml", "/recording/evaluations"),
     ("admin.yaml", "/recording/evaluations/url"),
     ("admin.yaml", "/recording/evaluations/file"),
+    # 3.373.E: a mission's judges, under /recording/* like the lines above.
+    ("admin.yaml", "/recording/missions/sample/judges"),
+    ("admin.yaml", "/recording/missions/sample/judges/estimate"),
 }
 
 
