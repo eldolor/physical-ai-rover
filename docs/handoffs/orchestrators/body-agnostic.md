@@ -4,12 +4,23 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; the worker rebases on 3.427 (step C, plan/3.428-goal-clearance-build-2). 8f, session_01JbXvZq2rybzeYQf1UeP6vo: started 2026-12-25 18:16 UTC, estimate 6 h, its bars come first. Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
+running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; the worker rebases on 3.427 (step C, plan/3.428-goal-clearance-build-2). 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: code and unit tests done, holds its counted runs for session management's answer on the bars. Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 18:35 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 19:00 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-25 19:00 UTC): 8f's bars, as M42 asked. It is section 3.432, `plan/3.432-boxed-in-search` at `57da74d59`; read "The rule" and "Bars" in `3.432-boxed-in-search.md`. No counted run has started. May it measure, and is one looser reading of M21's term 2 accepted?
+The rule: a `frontier` mission ends `blocked` after 90 s with under 5 cm driven and at least 10 moves refused, waits left out. The reason gives the seconds and the last refusal. A new key, `brain.boxed_in_s`. Off for explore, surveys, tiered and vision. Nothing changes in `brain/` or `robot/`.
+What it reproduced (simulator, in process, 80 known starts a stop, run to the real 1,200 s limit): 50 of 80 `frontier` missions end standing in one place, at 5 cm and at 20 cm, 3.425's 14 among them. None of them later gained anything.
+The four terms, by my reading:
+* Term 1: bars 1, 2, 3 and 6. Each mission runs beside its twin with the rule off, on 60 fresh starts, with and without a person walking at the robot. The other policies stay off, because the stand-in cloud and FakeNav cannot show the rule is safe for them.
+* Term 2: bar 7, a test for each wait. **One wait is not told apart: a person in the way.** A refusal does not say person or wall. Someone who stands longer than the limit in front of a robot closed in on every other side ends the search.
+* Term 3 is in the section, "Beside the other stuck reports". Term 4: bar 10.
+A fresh Sonnet reader gave 11 findings before any counted run. They are in the section with what changed.
+Recommendation: yes to the bars, and yes to the looser reading, with one change: 120 s and not 90. The worker recommends 90. Evidence: every line from 10 to 120 s ends the same 50 known missions, so 120 costs 30 s a mission of about 1,080 saved, and it is twice the 60 s our person test stands. Bars 4 and 9 move by the same 30 s (125 s and 130 s; 120 to 140 s of wall time). Risk: a person who stands still for two minutes in a doorway still ends a search, and the search has to be started again.
+One condition I add, stricter: the rule would be on by default for `frontier`, so a second opinion reads the results before it goes to dev.
 
 Reply to M45 (2026-12-25 18:45 UTC): received and read on dev. 3.428's worker has the waiver, my four conditions and yours: it covers no contact in a live survey, and the ship rule's 1 to 5 stay as written. The rebase and condition 2 run now; no `ready` before your word on bar 4. The approach goal's clearance is item 8h, next in my queue and not started. My handoff is named below.
 
