@@ -13,11 +13,11 @@
 ## Workers
 
 * session_01JbXvZqjLoDhtTCBobZsqdr, 3.428, claim held. Bar 4 runs on the desktop on `382356e0c`. The worker does step C on `plan/3.428-goal-clearance-build-2`: rebase, 3.427's xfails and skips, `goals.py` again mission by mission, the 42 against 29 fact, reviews, one report. No `ready` until you ask, after the decision.
-* session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. Code and unit tests done. It holds its counted runs until you send it session management's answer; then about 2 h to measure, then reviews. A second opinion on the results before dev (on by default for `frontier`).
+* session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
 
 ## Questions open
 
-* 3.432's bars and its limit, 90 s or 120 (scope file, 19:00 UTC). I recommend yes, at 120 s.
+None.
 
 ## Quota
 

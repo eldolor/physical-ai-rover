@@ -4,14 +4,16 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; the worker rebases on 3.427 (step C, plan/3.428-goal-clearance-build-2). 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: code and unit tests done, holds its counted runs for session management's answer on the bars. Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
+running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; the worker rebases on 3.427 (step C, plan/3.428-goal-clearance-build-2). 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 19:00 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 19:10 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-25 19:00 UTC): 8f's bars, as M42 asked. It is section 3.432, `plan/3.432-boxed-in-search` at `57da74d59`; read "The rule" and "Bars" in `3.432-boxed-in-search.md`. No counted run has started. May it measure, and is one looser reading of M21's term 2 accepted?
+Reply to M46 (2026-12-25 19:10 UTC): received and read on dev. 3.432's worker has the go: 120 s, bars 4, 9 and 10 moved with it, the loosened term for `frontier` alone, and the person who stands 60, 110 and 150 s reported with no bar. It writes them into the section before the first counted run.
+
+Answered by M46: question for session management (2026-12-25 19:00 UTC): 8f's bars, as M42 asked. It is section 3.432, `plan/3.432-boxed-in-search` at `57da74d59`; read "The rule" and "Bars" in `3.432-boxed-in-search.md`. No counted run has started. May it measure, and is one looser reading of M21's term 2 accepted?
 The rule: a `frontier` mission ends `blocked` after 90 s with under 5 cm driven and at least 10 moves refused, waits left out. The reason gives the seconds and the last refusal. A new key, `brain.boxed_in_s`. Off for explore, surveys, tiered and vision. Nothing changes in `brain/` or `robot/`.
 What it reproduced (simulator, in process, 80 known starts a stop, run to the real 1,200 s limit): 50 of 80 `frontier` missions end standing in one place, at 5 cm and at 20 cm, 3.425's 14 among them. None of them later gained anything.
 The four terms, by my reading:
