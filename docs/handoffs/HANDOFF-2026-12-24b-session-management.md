@@ -61,7 +61,7 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M14.
+* The next cloud message is M15.
 * body-agnostic: the user started session_01JbXvZrdSdEj2BmcHMXdUVp (Opus 5.6,
   depth 0), which took over 2026-12-25 01:52 UTC. Its worker runs 3.422, the
   5 cm re-measure; failures come to you.

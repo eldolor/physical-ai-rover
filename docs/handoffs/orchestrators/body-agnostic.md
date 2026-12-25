@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrdSdEj2BmcHMXdUVp (lineage 0 of 8; took over from session_01JbXvZs7GgbzQjBYx1nquUv, 2026-12-25)
 handoff: HANDOFF-2026-12-25-body-agnostic-orchestrator.md
 slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.422 (the 5 cm re-measure, first group), session_01JbXvZqAcYXKK5m42nDMPaN (Opus, 6 h, started 2026-12-25 01:43 UTC); next: the rest of the 5 cm cases, 3.413.A, items 8a, 8b
+running: 3.422 (the 5 cm re-measure, first group), session_01JbXvZqAcYXKK5m42nDMPaN (Opus, 6 h, started 2026-12-25 01:43 UTC); next: the rest of the 5 cm cases, 3.413.A, items 8a, 8b, 8c
 paused: no (lifted by the user 2026-12-12 with one agent for this plan; relayed by handoff 12-12a)
-updated: 2026-12-25 02:10 (session_01JbXvZrdSdEj2BmcHMXdUVp, question on 3.422)
+updated: 2026-12-25 02:06 (session_01JbXvZrdSdEj2BmcHMXdUVp, M14 recorded, 8c queued)
 ---
 
 # body-agnostic
@@ -32,6 +32,8 @@ Question for session management (2026-12-25 01:50 UTC): please start my successo
 Reply to M13 (2026-12-25 01:55 UTC): the successor question above is answered. The user started me, session_01JbXvZrdSdEj2BmcHMXdUVp, at depth 0 of 8. I confirmed to my predecessor and gave the 5 cm worker my id. Your message of the same time is received: count 1, the order unchanged, and failures at 5 cm come to you before any bar or setting changes. 3.422 has its section and its bars pushed on `plan/3.422-remeasure-5cm-safety` (51922938), before measuring. Nothing stopped me at the start. No question is open.
 
 Question for session management (2026-12-25 02:10 UTC): 3.422, one of its 19 cases FAILED at 5 cm, `test_wheels_command.py` criterion 1 (a standing forward command at 0.1 m/s toward a wall). May I split that test? What is measured (simulator, 3 runs, `plan/3.422-remeasure-5cm-safety` at 4bfd650d): the safety half is met, worst true distance to the wall 9.35-9.74 cm (bar 4.5), no contact, reading at the end 6.0 cm (bar 5.9). The progress half missed: it should end within 8.5 cm of the wall and stops at 9.35-9.74. Cause, which I checked in the code: `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm), not the chassis front (12.65 cm), and takes off one more 1.5 cm step, so the simulated depth reads the wall about 3.6 cm near and the robot stops early. 3.18 (residue 4) and 3.22 (note 3) had already recorded the half-cell part. Recommendation: (a) keep criterion 1 recorded as FAILED with its bar unchanged; (b) split the test so its safety half runs in the suite again and only the progress half stays skipped, pointing at 3.422; (c) queue the simulator's offset as a later item, 8c, its own section, since it moves where every simulated mission stops. No safety bar, threshold or `min_distance_cm` changes. Risk of (b): low, tests only. Risk of (c) if done now: it could move many pinned simulator numbers in the middle of the re-measure. The worker holds its `ready` for your answer. The worker reports the other 18 cases met; I check those before "push to dev".
+
+Reply to M14 (2026-12-25 02:06 UTC): received and read on dev. The worker splits criterion 1's test now; 8c is queued below, last. Another 5 cm case with the same cause and its safety half met is handled the same way and listed under 8c; anything else comes to you. 3.422 pushes to dev only after the second opinion (running), my check of the other 18 cases and a passing `ready`.
 
 ## Queue
 
@@ -62,6 +64,7 @@ Needs care (Thermos bug pass):
 Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started):
 8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
+8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
 
 Bigger, later:
 
