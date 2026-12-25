@@ -11,17 +11,26 @@ from control.mission_runner import FOUND
 from tests.procthor_sweep import sweep
 
 
-@pytest.mark.skip(reason="3.427 case 13 FAILED at 5 cm: 94 found, bar 99 (100 of 100 end cleanly); "
-                         "goals nearer the walls, where the turn to the target is refused; waits on item 8d")
-def test_explore_ends_cleanly_and_finds_in_new_houses():
+@pytest.fixture(scope="module")
+def first_100():
+    """The hundred missions once, for both halves (3.427 split them)."""
     rows = sweep(100)
     assert len(rows) == 100
-    bad = [r for r in rows if r["outcome"] in ("exception", "running") or r.get("capped")]
+    return rows
+
+
+def test_explore_ends_cleanly_in_new_houses(first_100):
+    bad = [r for r in first_100 if r["outcome"] in ("exception", "running") or r.get("capped")]
     assert not bad, bad                                            # 5a: 100%
+
+
+@pytest.mark.skip(reason="3.427 case 13 FAILED at 5 cm: 94 found, bar 99; goals nearer the walls, "
+                         "where the turn to the target is refused; waits on item 8d")
+def test_explore_finds_in_new_houses(first_100):
     # 5b's bar was 90 and FAILED at 84 (2026-10-10; the 16 misses are
     # classified in 3.66's entry). 3.69 fixed 15 of them: 99, the miss left
     # is house 27 (a passage with nowhere to stop; recorded in 3.69).
-    assert sum(r["outcome"] == FOUND for r in rows) >= 99
+    assert sum(r["outcome"] == FOUND for r in first_100) >= 99
 
 
 def test_a_sweep_can_start_past_the_first_houses(monkeypatch):
