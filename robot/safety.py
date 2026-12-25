@@ -2211,14 +2211,27 @@ class SafetyController:
         """`_BandHold._pose()`, and whether the wheels read when it is unread
         (the body could then be moving; without wheel feedback 3.34 allows
         no motion)."""
-        pose = _BandHold._pose(self.robot)
-        if pose is not None:
-            return pose, False
+        # One wheel read for both answers (Thermos: two reads let a stale
+        # board's first fresh frame land between them and call a re-zero a
+        # move). The pose is `_BandHold._pose()`'s, read the same way.
         try:
             w = self.robot.get_wheel_state() or {}
-            return None, bool(w.get("usable") and w.get("left") and w.get("right"))
         except Exception:  # noqa: BLE001 -- unread wheels: no motion
             return None, False
+        if not (w.get("usable") and w.get("left") and w.get("right")):
+            return None, False
+        try:
+            o = self.robot.get_odometry() or {}
+            if not (o.get("usable") and o.get("heading_deg") is not None):
+                return None, True
+            travel = ((float(w["left"]["position_rad"]) + float(w["right"]["position_rad"]))
+                      / 2.0 * float(w["wheel_radius_m"]) * 100.0)
+            heading = float(o["heading_deg"])
+        except Exception:  # noqa: BLE001 -- the wheels read: unknown motion
+            return None, True
+        if not (math.isfinite(travel) and math.isfinite(heading)):
+            return None, True
+        return (travel, heading), False
 
     def _blind_strip_points(self):
         """The memory's bound points now, body cm (x ahead, y left), or None
