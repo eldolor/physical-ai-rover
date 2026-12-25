@@ -10,23 +10,70 @@ criterion, against a real app with its control loop and watchdog running on
 real time (TestClient as a context manager runs the lifespan).
 """
 
+import math
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
+import robot.server as server
 from robot.server import create_app
 from sim.mock_robot import WHEEL_RADIUS_M
+from tests import footprint_sweep as fs
 
 # 0.1 m/s forward, as wheel rad/s. Slow enough that one 50ms control period
 # is half a centimetre of travel.
 FWD = 0.1 / WHEEL_RADIUS_M
+
+# 3.422: criteria 1 and 3 re-measured at the 5 cm stop distance (3.370), on
+# ground truth (`tests/footprint_sweep.py`). At 0.1 m/s the line is
+# max(5, stop_distance_cm(0.1)) = 6.5 cm; 3.18's bar is the line less one
+# period's 0.5 cm and the 1.5 cm ray-march quantum. A REVERSE verb at the
+# default speed (0.3 m/s) keeps 19.5 cm.
+LINE_CM = 6.5
+T_BAR_5CM = 4.5
+REACHED_CM = 8.5        # progress: the last T within 2 cm of the line
+HOLD_S = 4.5            # past the wall ~32 cm ahead: only the clamp stops it short
 
 
 @pytest.fixture
 def client():
     with TestClient(create_app()) as c:
         yield c
+
+
+@pytest.fixture
+def placed(monkeypatch):
+    """A client, and the world its robot drives in (for ground truth)."""
+    real, built = server.get_robot, {}
+
+    def keep(*a, **kw):
+        built["robot"] = real(*a, **kw)
+        return built["robot"]
+    monkeypatch.setattr(server, "get_robot", keep)
+    with TestClient(server.create_app()) as c:
+        yield c, built["robot"].world
+
+
+def _hold_judged(c, world, left, right, seconds, direction, driver="ros"):
+    """`_hold()`, judged on ground truth as tests/test_footprint_safety.py's
+    criterion 5 is: travel-to-contact along `direction` after any interval
+    in which the robot moved, the gap at any time. Returns the last reply,
+    (T0, G0, worst T, min G, last T) in cm, and the distance covered."""
+    T0, G0, _ = fs.truth(world, direction)
+    worst_T, min_G, last = math.inf, G0, (world.x, world.y)
+    x0, y0 = world.x, world.y
+    end, reply = time.monotonic() + seconds, None
+    while time.monotonic() < end:
+        reply = _wheels(c, left, right, driver)
+        time.sleep(0.3)
+        T, G, _ = fs.truth(world, direction)
+        if (world.x, world.y) != last:
+            worst_T, last = min(worst_T, T), (world.x, world.y)
+        min_G = min(min_G, G)
+    T_end = fs.truth(world, direction)[0]
+    travelled = math.hypot(world.x - x0, world.y - y0) * fs.CELL_CM
+    return reply, (T0, G0, worst_T, min_G, T_end), travelled
 
 
 def _clearance(c):
@@ -53,7 +100,15 @@ def _act(c, action, driver="twin-dpad", **kw):
                   headers={"x-driver": driver}).json()
 
 
-def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(client):
+def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
+    """3.422: FAILED at 5 cm, on its progress half; skipped in
+    tests/remeasure_5cm.py with a pointer to the section file. The safety
+    half is met (worst T 9.35-9.74 cm, bar 4.5; the reading 6.0 cm, bar 5.9),
+    but the robot stops 9.35-9.74 cm short on ground truth against a bar of
+    8.5: the simulator's depth grid measures past the robot's half cell
+    (15 cm) less a ray-march step, where the chassis' half length is 12.65 cm,
+    so it reads the wall 3.6 cm near and the clamp fires early."""
+    client, world = placed
     # From the start (2.5, 2.5) face north: the wall's face is 1.5 cells away.
     _act(client, "LEFT", angle=90)
     time.sleep(1.2)  # let the D-pad's authority lapse before ROS drives
@@ -61,13 +116,14 @@ def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(client):
     assert start >= 20, start
     reply = _wheels(client, FWD, FWD)
     assert reply["executed"] is True and reply["clamped"] is None
-    # 3s at 0.1 m/s is 30cm of travel -- past the wall, never mind the
-    # collar -- so only the clamp can explain stopping short of it.
-    _hold(client, FWD, FWD, 3.0)
+    _, (T0, G0, worst_T, min_G, T_end), _ = _hold_judged(client, world, FWD, FWD, HOLD_S, +1)
     end = _clearance(client)
     assert end < start, "the command must actually move the robot"
-    # Stops within one control period's travel (0.5cm) of the threshold.
-    assert end >= 20 - 0.5 - 0.1, f"drove to {end}cm, under the 20cm collar"
+    # Stops within one control period's travel (0.5cm) of the line, read.
+    assert end >= LINE_CM - 0.5 - 0.1, f"drove to {end}cm, under the {LINE_CM}cm line"
+    assert worst_T >= T_BAR_5CM, f"travel-to-contact fell to {worst_T:.1f}cm"
+    assert min_G >= min(G0, fs.G_BAR_CM), f"the chassis touched ({min_G:.2f}cm)"
+    assert T_end <= REACHED_CM, f"stopped {T_end:.1f}cm short, the line is {LINE_CM}cm"
     health = client.get("/health").json()
     assert health["last_refusal"]["reason"] in ("safety_distance", "watchdog")
 
@@ -85,26 +141,30 @@ def test_criterion_2_a_pivot_against_the_wall_still_turns(client):
     assert after != pytest.approx(before, abs=1.0), "the pivot did not turn"
 
 
-def test_criterion_3_reverse_is_checked_against_the_rear_beams(client):
+def test_criterion_3_reverse_is_checked_against_the_rear_beams(placed):
     """Facing east from the start, the west wall is 1.5 cells behind: rear
-    clearance 45cm - 15cm to the bumper = 30cm. One REVERSE is allowed; the
-    next would put the bumper into the wall and is refused -- on /action, and
-    a negative /wheels velocity is clamped for the same reason."""
+    clearance 45cm - 12.65cm to the bumper = 32.35cm. One REVERSE is
+    allowed; at the default speed it keeps 19.5 cm, so the next is refused
+    -- on /action -- and a standing negative /wheels velocity is clamped
+    at its own line (6.5 cm at 0.1 m/s), judged on ground truth behind.
+    3.422, at 5 cm, 3 runs: after the first REVERSE 19.55 cm behind; the
+    standing reverse travelled 13.47-13.94 cm, worst rear T 5.61-6.08 cm,
+    min G 3.45 cm (the start's, beside the corridor's wall)."""
+    client, world = placed
     assert _act(client, "REVERSE")["executed"] is True
     second = _act(client, "REVERSE")
     assert second["executed"] is False and second["reason"] == "safety_distance"
     assert "rear" in second["detail"]
     time.sleep(1.2)
-    reply = _wheels(client, -FWD, -FWD)
-    if reply["clamped"]:
-        assert "reverse" in reply["clamped"]
-    else:
-        # Since 3.22 the first REVERSE stops AT the line (a guarded verb),
-        # not a whole cell past it, so a standing reverse may start legal --
-        # and must then be clamped by the wheel loop within a period or two.
-        time.sleep(0.3)
-        last = client.get("/health").json()["last_refusal"]
-        assert last and "reverse clamped" in last["detail"], last
+    reply, (T0, G0, worst_T, min_G, T_end), travelled = _hold_judged(
+        client, world, -FWD, -FWD, HOLD_S, -1)
+    last = client.get("/health").json()["last_refusal"]
+    assert (reply["clamped"] and "reverse" in reply["clamped"]) or \
+        (last and "reverse clamped" in last["detail"]), (reply, last)
+    assert travelled > 1.0, "the standing reverse had room: it must move"
+    assert worst_T >= T_BAR_5CM, f"rear travel-to-contact fell to {worst_T:.1f}cm"
+    assert min_G >= min(G0, fs.G_BAR_CM), f"the chassis touched ({min_G:.2f}cm)"
+    assert T_end <= REACHED_CM, f"stopped {T_end:.1f}cm short behind, the line is {LINE_CM}cm"
 
 
 def test_criterion_4_silence_zeroes_a_standing_command(client):
