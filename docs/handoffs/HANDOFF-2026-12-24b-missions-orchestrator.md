@@ -4,7 +4,7 @@ From `local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50` (desktop), over its context li
 follows `HANDOFF-2026-12-24-missions-orchestrator.md`, whose standing orders hold except
 as changed here.
 
-## State, December 24, 9:20 PM Central
+## State, December 24, 10:05 PM Central
 
 * 3.373.M is on dev (`ed10324d7`): every criterion met on the Jetson, simulated body.
 * 3.373.E is on dev (`f8f4835cf`): C6 met on 5 simulator records. At most $0.88 of its
@@ -13,16 +13,16 @@ as changed here.
   (`Lab.missionJudges`); three wording and test nits are left for G: "tick to ask again"
   stays after the box is ticked; with two models picked, the confirm can read as one answer
   replacing both scores; the new UI check does not assert that Cancel sends nothing.
-* 3.373.C is finished on `work/3.373-c` (`9c22b10c7`), not on dev. C3 is met on the desktop
+* 3.373.C is on dev (`d0982ab3e`), with `plan/3.399-tap-rounding`. C3 is met on the desktop
   simulator and on the Jetson (a simulated body); the board half ran before the collector's
-  last change, and the section says so. It waits on `plan/3.399-tap-rounding`: a 44 px
-  button reads 43.99998 and stops the UI pass. Then: merge dev, `ready`, push, release the
-  claim. `ready` refuses to start on a branch behind dev, so dev must be still for a moment.
-  I stay until it lands. If this session is gone: claim 3.373.C and do that.
+  last change, and the section says so. `ready` passed on `e7158e2d0`; the merge after it
+  brought four of 3.422's test files, and I ran `test_footprint_safety.py` on the merged tree
+  (passed, with C's and E's tests). The full suite has not run on `d0982ab3e` itself.
+* No worker runs and no claim is held.
 
 ## Next, in the order the user approved on December 23
 
-1. **3.373.F part 2**, after C is on dev (both change the recordings ENGINEERING spec).
+1. **3.373.F part 2**, free to start.
    Replay under other policies for tiered and explore records only, then the closed-loop
    course. Vision replay on sampled steps, up to $10 of Bedrock. Fix `f2_live.py`'s loop
    first: it restarts a killed mission.
