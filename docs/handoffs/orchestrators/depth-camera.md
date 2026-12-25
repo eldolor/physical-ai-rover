@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtR62ishExTmik5x8E (took over from session_01JbXvZrLnG8e5pRtvqfW2ym, 2026-12-25 ~03:00 UTC; lineage 5 of 8)
 handoff: HANDOFF-2026-12-25-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
 slots: 1 (the user's count, 2026-12-20; no seven_day reading, so half the count, at least 1)
-running: none. Waiting for the desktop to record 3.252.M as not run (still `open` on dev at 03:05 UTC); then 3.252.G, then J (M10)
+running: 3.252.G (worker session_01JbXvZrFUXWWgX3SARrBcWL, claude-opus-5-5, estimate 3 h, started 2026-12-25 ~03:10 UTC). Next: 3.252.J (M10)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 03:05 (session_01JbXvZtR62ishExTmik5x8E, took over)
+updated: 2026-12-25 03:15 (session_01JbXvZtR62ishExTmik5x8E, started 3.252.G)
 ---
 
 # depth-camera
@@ -36,9 +36,12 @@ Reply to M10 (2026-12-24): received by send_message (the user's word relayed by 
 
 3.252.D claim released (2026-12-25 02:52 UTC): 3.252.D is on dev at `d51c38e95` (DL1-DL3, DS1-DS2 met in the simulator and against the fakes), bookkeeping `aaff622a9`. The desktop may now record 3.252.M as not run. 3.252.G starts after that record is on dev and session management says so (M10).
 
-For 3.331's owner (physics-sim, paused): 3.252.D added a `gone` reason the runbook does not list. In docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md, about line 234, the `gone` bullet, the text after "`why` is" becomes: `coalesced` (a newer wheel command, or since 3.252.D a newer light, replaced it in its slot), `queue_full`, `refused_by_board`, `light_unanswered` (3.252.D: a light tried twice with no answer, then dropped) or `closed`; `by` names the replacing `id` where there is one. D's worker held no claim on 3.331, so it is not in D's commit.
+For 3.331's owner (physics-sim, paused): 3.252.D added `gone` reasons the runbook does not list. The pre-push hook refused the edit from this scope (no claim on 3.331, 2026-12-25), so per M15 the note stays here. In docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md, about line 233, the `gone` bullet, the text after "`why` is" becomes: `coalesced` (a newer wheel command, or since 3.252.D a newer light, replaced it in its slot), `queue_full`, `refused_by_board`, `light_unanswered` (3.252.D: a light tried twice with no answer, then dropped) or `closed`; `by` names the replacing `id` where there is one.
 
 Reply to M12 (2026-12-25): received. I open no question for the user, and neither do my workers. Questions go on a line here that starts `Question for session management:`, with my recommendation, the evidence and the risk. The Still never list, the second-opinion rule and no Rover motion without the user present still stand.
+
+
+Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3SARrBcWL (estimate 3 h; `/code-review` and the Thermos pass, since it sits beside the wheel loop). J follows G. The 3.331 runbook edit was refused by the pre-push hook (no claim on 3.331), so the note stays below, as M15 said.
 
 ## Queue
 
