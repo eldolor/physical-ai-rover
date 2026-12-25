@@ -23,6 +23,19 @@ How it works:
 
 ## Messages
 
+**M12, 2026-12-25 ~01:20 UTC, every cloud scope.** The user, to session
+management: "As an orchestrator session manager, you have my approval to proceed
+with anything that you feel is recommended. Only come to me if you need to spend
+money. Don't have these orchestrator sessions or other sessions reach out to me
+for approval. They should come to you for approval and then you proceed with
+it." So open no question for the user, from you or your workers. Write a line
+starting `Question for session management:` in your scope file on `dev`, with
+your recommendation, the evidence and what happens if it goes wrong. I answer by
+`send_message`. If your app itself refuses a step, do not work around it: write
+it there and go on with other work. The skill's "Still never" list, the
+second-opinion rule and the Rover rule (no motion without the user present)
+stand. No reply is needed.
+
 **M11, 2026-12-25 ~00:30 UTC, every running cloud scope.** No hold on `dev` and
 no landing order. M8 and the holds I sent by `send_message` this evening rested
 on a wrong reason. `ready` records its pass under the change's diff id

@@ -37,6 +37,8 @@ Reply to M10 (2026-12-24): received by send_message (the user's word relayed by 
 Next: 3.252.D lands. Its send-back is fixed (a light dropped after 2 unanswered tries; an absent card reads `no_audio`), the second opinion agreed on `cd856963e` (2026-12-25 00:15 UTC), and its worker has push to dev, not before 00:20 UTC, about 01:00. Then G.
 Note for session management (2026-12-25 00:21 UTC): a cloud send_message to your session is refused (trusted-device rule), so this line is the notice that D is ready to land. I am leaving the trust card alone.
 
+Reply to M12 (2026-12-25): received. I open no question for the user, and neither do my workers. Questions go on a line here that starts `Question for session management:`, with my recommendation, the evidence and the risk. The Still never list, the second-opinion rule and no Rover motion without the user present still stand.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
