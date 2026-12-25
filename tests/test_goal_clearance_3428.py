@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from brain import explore as E
+from brain.agent import DEFAULT_VERB_SPEED
 from brain.frontier import reach
 from robot.interface import RobotInterface
 from robot.motion import verb_speed_m_s
@@ -48,11 +49,11 @@ def test_the_default_speed_is_the_verbs_own():
     """The line is the one the veto holds an unasked speed to."""
     for f in (MockRobot.drive_forward, MockRobot.reverse):
         assert inspect.signature(f).parameters["speed"].default in (inspect.Parameter.empty,
-                                                                    E.DEFAULT_VERB_SPEED)
+                                                                    DEFAULT_VERB_SPEED)
     assert issubclass(MockRobot, RobotInterface)
     from sim.maps import build_world
     safety = SafetyController(MockRobot(build_world("starter_house"), render=False), 5.0)
-    v = verb_speed_m_s(E.DEFAULT_VERB_SPEED, ROVER.verbs.step_m)
+    v = verb_speed_m_s(DEFAULT_VERB_SPEED, ROVER.verbs.step_m)
     assert E.goal_room_m(ROVER) * 100 == pytest.approx(
         ROVER.footprint.length_m * 50 + safety.required_clearance_cm(v))
 

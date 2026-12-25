@@ -28,13 +28,27 @@ from typing import Callable, Optional
 
 from robot.interface import RobotInterface
 from robot.motion import SafetyViolation, verb_speed_m_s
-from robot.safety import VERB_MIN_MOVE_M, SafetyController
+from robot.safety import PIVOT_MARGIN_CM, VERB_MIN_MOVE_M, SafetyController, stop_distance_cm
 from brain.arrival import (ARRIVED, CHECKING, NOT_JUDGED, REFUSED, SOURCE_LOCAL, ArrivalCheck,
                            arrived_scene)
 from brain.memory import MissionMemory
 from world.interface import NullWorld, WorldInterface, unusable_pose
 
 logger = logging.getLogger("agent")
+
+DEFAULT_VERB_SPEED = 50      # a straight verb's, when none is asked
+
+
+def leave_lines_cm(body) -> tuple:
+    """3.428: (straight, turn), the room the safety layer wants for `body` to
+    leave a place: ahead of the bumper for a default-speed verb
+    (`stop_distance_cm`, 19.5 on the Rover), whatever `min_distance_cm` is set
+    to, and round the chassis for a turn (`PIVOT_MARGIN_CM`). Here because this
+    module is the brain's one door to robot/safety.py (D-7);
+    `brain/explore.py`'s `goal_room_m` is the reader."""
+    return (stop_distance_cm(verb_speed_m_s(DEFAULT_VERB_SPEED, body.verbs.step_m)),
+            PIVOT_MARGIN_CM)
+
 
 ALLOWED_ACTIONS = {"FORWARD", "LEFT", "RIGHT", "REVERSE", "STOP", "LOOK_LEFT", "LOOK_RIGHT"}
 
@@ -158,7 +172,8 @@ class ConstrainedAgent:
     def forward_line_cm(self) -> float:
         """3.425: the clearance the safety layer holds a straight verb to at
         the default speed (50), the one `step()`'s FORWARD is sent at."""
-        return self.safety.required_clearance_cm(verb_speed_m_s(50, self.body.verbs.step_m))
+        return self.safety.required_clearance_cm(verb_speed_m_s(DEFAULT_VERB_SPEED,
+                                                               self.body.verbs.step_m))
 
     def sensed_scene(self, frame: dict) -> dict:
         """A scene built from the robot's own sensors -- the free policy's eyes.

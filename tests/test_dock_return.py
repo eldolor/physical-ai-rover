@@ -168,14 +168,16 @@ def test_no_nav2_is_skipped_never_guessed():
 
 
 def test_no_nav2_and_wedged_backs_out_then_is_skipped():
-    """3.423: the search ends wedged in a corner (after 4 ticks, at the 5 cm
-    stop distance) and nav2 is gone. The return's escape (3.228.B) backs the
+    """3.423: the search ends wedged in a corner and nav2 is gone. The robot is
+    stood there: since 3.428 no goal at the 5 cm stop distance is that near a
+    wall (before it the first one was, this pose, after 4 ticks). The return's escape (3.228.B) backs the
     robot straight out, a few cm, and the return then ends `skipped`: no turn
     and nothing toward the dock."""
     runner, nav, grid, robot = mission()
     runner.start()
     for _ in range(4):
         runner.tick()
+    grid.x, grid.y, grid.theta = 1.5, 1.5, -2.601173153319209
     assert wedged(runner.agent.safety)
     nav.never_ready = True
     x0, y0, theta = grid.x, grid.y, grid.theta

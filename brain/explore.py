@@ -50,7 +50,7 @@ import threading
 import time
 from typing import Callable, Optional, Protocol, Union
 
-from brain.agent import MissionAgent, StepResult
+from brain.agent import MissionAgent, StepResult, leave_lines_cm
 from brain.arrival import (APPROACHING, ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED,
                            ArrivalCheck)
 from brain.floor_eye import target_floor_range
@@ -74,7 +74,6 @@ from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              cut_by_time, driver_priority, only_lined_up)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
-from robot.safety import PIVOT_MARGIN_CM, stop_distance_cm
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
                                  ros_silent_from_headers, setup_fault_message)
 from world import nogo
@@ -159,7 +158,6 @@ VETO_RESTART_S = 0.75
 # CLIMB_CROSSED_M and the verb was not stalled. Otherwise the place is
 # marked and backed out of, as with the climb off.
 CLIMB_SPEED = 50
-DEFAULT_VERB_SPEED = 50      # a straight verb's, when none is asked (`RobotInterface.drive_forward`)
 CLIMB_DURATION_S = 0.5
 CLIMB_LENGTH_M = 0.30
 CLIMB_PLACE_M = 0.45
@@ -528,9 +526,9 @@ def goal_room_m(body) -> float:
     (the Rover's 0.22 m): they are judged by the arrival rule, at the
     lidar's 0.40 m, not left again. `body`: from `GET /body` (Y8)."""
     fp = body.footprint
-    straight_cm = stop_distance_cm(verb_speed_m_s(DEFAULT_VERB_SPEED, body.verbs.step_m))
+    straight_cm, turn_cm = leave_lines_cm(body)
     return max(fp.length_m / 2 + straight_cm / 100.0,
-               math.hypot(fp.length_m, fp.width_m) / 2 + PIVOT_MARGIN_CM / 100.0)
+               math.hypot(fp.length_m, fp.width_m) / 2 + turn_cm / 100.0)
 
 
 def goal_cells(body, res: float) -> int:
