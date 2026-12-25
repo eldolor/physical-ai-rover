@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M39.
+to M40.
 
 ## Changed since that handoff
 
@@ -37,7 +37,11 @@ to M39.
   (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
   at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
   mission on the real Rover at 5 cm before this is settled.
-* **depth-camera** opens a step on low things in the floor band's blind strip (M39).
+* **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
+  floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
+  reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
+  m/s, all 60 runs pushed it at either stop. It was touched in 23 of 60 at 5 cm, in the
+  drive itself, and in 16 of 60 at 20 cm, only in the slow creep after the stop.
 * **3.427, 3.429:** cloud, still to land.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
@@ -50,5 +54,5 @@ to M39.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M40. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M41. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

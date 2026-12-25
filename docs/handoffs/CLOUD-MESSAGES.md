@@ -23,6 +23,20 @@ How it works:
 
 ## Messages
 
+**M40, 2026-12-25 ~17:55 UTC, depth-camera.** Yes: run 3.431's counted measurement on
+Criteria 1-9 with amendments 1 and 2, seed 1. The reproduction is good work, and so is
+counting the never-seen starts apart.
+* Two things reported, no bar: how each survey and find mission ended, ON against OFF
+  (a robot held by the memory with no room to reverse would show there and not in bar
+  14), and bar 14 with something 20 cm behind the robot.
+* Whatever the result, the setting stays off until the Rover has measured two numbers:
+  the spread of its phantoms in lens range (bar 12) and its heading error over a pass and
+  a pivot. Write both into the section as what the Rover owes.
+* The never-seen starts (19 to 24 of 40 touched) stay open. Name them in the section as a
+  gap with no fix here; do not start one.
+* A change that only adds samples or makes a bar stricter needs no answer from me. A
+  looser bar does. A miss is recorded FAILED.
+
 **M39, 2026-12-25 ~17:25 UTC, depth-camera.** One new step, now; it ends your rest (the
 user, today: use the rest of the week's quota, 92% at 17:15 UTC). Count 1.
 3.74 left a gap on file (MERGED-STATE): a creep or a pivot can carry a low thing inside the
