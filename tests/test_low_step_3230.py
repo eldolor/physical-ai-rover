@@ -283,8 +283,10 @@ B4_SEED_4_AT_5CM = {"episodes": [[6.65, 2.4, [18, 11]], [93.33, 14.5, [7, 10]]],
 def test_b4_two_seeded_missions_repeat(house, seed, monkeypatch):
     """At the shipped stop distance; the bars are 3.427's cases 9 and 10."""
     row = _b4_again(seed, SHIPPED_CM, monkeypatch)
-    # Every bar but the floor's raises an error: seed 11's xfail is the floor alone.
-    if row["outcome"] != "exhausted" or row["felt_events"] or row["blocked_other_s"] or not row["episodes"]:
+    # Every bar but the floor's raises an error, and so does less floor than 3.427
+    # measured: seed 11's xfail is the recorded loss alone.
+    if (row["outcome"] != "exhausted" or row["felt_events"] or row["blocked_other_s"]
+            or not row["episodes"] or row["free_m2"] < 18.9):
         raise RuntimeError(f"not the recorded miss: {row}")
     assert row["free_m2"] >= 23.85
     if seed == 4:
