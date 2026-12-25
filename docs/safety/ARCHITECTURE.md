@@ -629,8 +629,11 @@ are commitments, not tuning.
   low object into the range the depth camera cannot measure. Remembering
   the sighting is stateful safety across three controllers; refusing a
   forward creep whenever the band is fitted costs the creep escape.
-  Decide on the car's numbers (how often creep escape runs at all).
-  Owner: the user.
+  3.431 built the memory, off by default: one instance the robot server
+  hands its two controllers, the brain's keeping none, points held in the
+  body frame by odometry until the band sees that floor clear or the robot
+  moves 70 cm away. Whether to turn it on waits on 3.431's bars and the
+  car's numbers. Owner: the user.
 
 - **Braking, and a faster planner.** The stopping distance now follows
   speed (Decisions, 3.44), but its braking rate is a placeholder until it
