@@ -10,7 +10,7 @@ to M52.
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM, 97% at 5:17 PM. The hanging test is fixed on `dev` (3.434, `e6135de93`), so 3.429 may run its `ready`; 3.431 was told to push and stop until the reset. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
