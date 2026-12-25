@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpc7SiaHSasGr9xcUL (lineage 5 of 8; took over from session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25 ~06:30 UTC)
 handoff: HANDOFF-2026-12-25b-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
-running: M16, the free_port() race in the contact-run helpers (new tooling section), worker session_01JbXvZrVz9StkEJbvoGpBRy, started 2026-12-25 06:19 UTC, estimate 3 h
+running: none (3.426 on dev 965405af8 and 6130b4882, 2026-12-25 ~08:50 UTC; no slot refilled: seven_day at allowed_warning)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 06:35 (session_01JbXvZpc7SiaHSasGr9xcUL, taking over; M16 started)
+updated: 2026-12-25 08:55 (session_01JbXvZpc7SiaHSasGr9xcUL, 3.426 landed)
 ---
 
 # ros-alignment
@@ -15,7 +15,7 @@ updated: 2026-12-25 06:35 (session_01JbXvZpc7SiaHSasGr9xcUL, taking over; M16 st
 
 2026-12-25: 3.421 landed on dev (f6940ad45, b249ae10c).
 
-Next after 3.421 (session management, M16, 2026-12-25; worker count stays 1): a new tooling section for `tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`, which errored once at a server's start-up in a desktop `ready` (10,455 passed, 1 error) and passed alone 3 of 3. Suspected, not proven: a port race in `free_port()` of `tests/manual_contact_runs_3331.py`. Show the cause with a case that makes it certain, fix the helper, look for the same pattern in other test helpers. Tests only; 3.331 itself is physics-sim's and paused.
+2026-12-25: M16 landed as 3.426 on dev (965405af8, 6130b4882): test helpers keep a picked port in TIME_WAIT until their server binds it. Its match to the desktop's one error is inferred. Next candidate, not started (product code, a follow-up 3.426 names): control/drills.py `_free_port` has the same race. No slot refilled while seven_day reads allowed_warning.
 
 2026-12-25, session management (M12, relaying the user's word to it): open no question for the user, from this orchestrator or its workers. A question goes on a line starting "Question for session management:" in this file on dev, with the recommendation, the evidence and the risk; it answers by send_message. A step the app refuses is written there, not worked around. Spending still goes to the user through session management. The "Still never" list and the second-opinion rule stand. Permanent since `8494acaf` (CLAUDE.md top and the orchestrate skill).
 

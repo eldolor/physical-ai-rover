@@ -35,6 +35,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 
 2026-12-22 (depth-camera orchestrator session_01JbXvZrp9Ye1CJN6nMmxtx9): `plan/3.252-board-nb-options`, `-r2`, `-r3`, `-r4`, `-r5` (3.252.E; content on dev at `5d437d8e4`, the earlier ones superseded rebases) and `claim/3.252.E` (released).
+2026-12-25 (cloud ros-alignment orchestrator session_01JbXvZpc7SiaHSasGr9xcUL): `plan/3.426-free-port-race` (content on dev at `965405af8` and `6130b4882`; origin holds the pre-rebase copies `eb82190f1`, `b3231cecb`, `d0a8bfe89`) and `claim/3.426` (released).
 
 ## Open requests
 
