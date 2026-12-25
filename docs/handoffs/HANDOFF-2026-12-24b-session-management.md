@@ -61,7 +61,10 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   Missions runs 3.373.C now.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
-* The next cloud message is M31.
+* The next cloud message is M32.
+* 3.425 (`06113949a`) and 3.252.J (`aeebe7e8f`) are on `dev` and released, 2026-12-25
+  6:40 AM Central. Once 3.427 is on `dev` (2026-12-26), ask the user to start the
+  body-agnostic successor: the present one is depth 7 of 8 (M31).
 * Quota pause (the user, 2026-12-25 ~5:25 AM Central, at 89%): until the reset,
   2026-12-26 7:00 AM Central, only 3.425, 3.252.J and 3.424's surveys go on (M30).
   Paused: 3.427, 3.429's push, 3.413.A, 8f, 8a to 8c, 3.248.D, reading 3.424's two arms,
