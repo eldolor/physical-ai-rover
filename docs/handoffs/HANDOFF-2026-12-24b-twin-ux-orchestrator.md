@@ -14,6 +14,13 @@ The orchestrator session management session, now `local_ee67dd84-9ec1-450f-af8c-
 - The user, 12/24 at about 4:00 PM Central, via session management: install dev on the Jetson now, after K is on dev, so the board gets K's joystick fix.
 - Auto mode refused one message that told a builder to push to dev, deploy and delete branches all at once. Separate those steps. Ask the user in your own chat if a step is refused, and do not work around it.
 
+## Latest from session management (12/24, about 7 PM Central), overriding the order below
+
+- K's next `ready` waits until ros-alignment's fix for the slow-bridge test (3.421) is on dev and 3.373.E's `ready` is done. That test failed 3 of the day's 7 finished fast tiers on this desktop. Session management says when both are done and keeps the desktop orchestrator from starting an exclusive run in that window.
+- 3.373.C takes its Jetson hold now, before the install. The install waits for K on dev and for missions' word that the board is free. The user's approval of the install stands ("Install dev now").
+- Until then the first worker does the stuck-card flake with the 3.399.D flake (item 3). 3.392.C (item 4) may run beside it if no files overlap.
+- `test_silent_stop_trace_3396` and `test_ros_silent_stop` belong to the desktop scope; session management has given them to it.
+
 ## Order of work
 
 1. **Land 3.399.K** (the joystick's 10-a-second limit, by send time). The builder's work is done. Criteria 1, 2 and 3 are met: a real double post with three causes, each now caught by a test that fails on the old page; 30 of 30 loaded runs passed. Two Sonnet reviews and a Thermos pass are recorded. The clean branch is `land-3399K` in `/tmp/claude-1000/s/516854382782/scratchpad/wt-joy`: 6 cherry-picks onto dev (b19bfbe7f, 4bec92643, 331019ee6, 62349e482, 8ec79803f, a6b096673), 12 commits behind dev `8c0e420dd`. Three `ready` runs failed, only on tests outside K, under load from other scopes' exclusive-lock runs:
