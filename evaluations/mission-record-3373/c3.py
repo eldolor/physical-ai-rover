@@ -5,8 +5,7 @@
 command; one cut by a restart is marked unfinished, never lost.
 
     python evaluations/mission-record-3373/c3.py desktop --work DIR [--house H]
-    python tools/jetson/board_lock.py run --priority normal --max 2400 --why "3.373.C C3" -- \\
-        python evaluations/mission-record-3373/c3.py board --profile P
+    python evaluations/mission-record-3373/c3.py board --profile P [--wait S]
 
 Run `desktop` under `tools/desktop_lock.py shared`. It runs the two missions on this machine (robot server, brain and the
 stand-in local VLM of tests/demo_local_tier.py; the cloud at a dead address:
@@ -15,12 +14,17 @@ both servers in the second, starts them again, and collects into a directory.
 
 `board` does the same on the Jetson's own picar-stack with a simulated body,
 into the walks bucket. A /run drop-in points the cloud at a dead address (no
-paid call) and is taken away at the end, whatever happened. The listings it
+paid call) and is taken away at the end, whatever happened. It takes the
+board's lock itself (`board_lock.py hold`) and lets it go only when the board
+was not touched, or reads exactly as it did before (`Jetson.state`, the
+other records); else the lock stays, up to its `--max`, and it says what differs.
+The listings it
 compares are `find` on the board and `aws s3 ls`, both apart from the
 collector. Both parts add counts only to c3.json: no frame, scan or map.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -41,6 +45,8 @@ from tools.rover.test_day import Board          # noqa: E402
 
 OUT = Path(__file__).with_name("c3.json")
 TOOL = str(ROOT / "tools/rover/mission_collect.py")
+BOARD_LOCK = str(ROOT / "tools/jetson/board_lock.py")
+HOLD_S = 4 * 3600       # a hold that outlives a bad put-back; a good one releases in minutes
 LIMIT_S = 300
 # Each server's own logger names, as the lines carry them.
 LOGGERS = {"robot": ("server", "safety"), "brain": ("brain_server", "mission_runner", "vision_agent")}
@@ -196,7 +202,8 @@ SERVICE = "~/vision-picar-service"
 DROPIN = "/run/systemd/system/picar-stack.service.d/c3-3373.conf"
 KEYS = {"VISION_URL": "http://127.0.0.1:9", "INVENTORY_BUCKET": "", "ROBOT_MODE": "sim",
         "SIM_MAP": "scaled_house"}
-UNITS = "picar-stack picar-ngrok picar-local-vlm picar-backup picar-metrics"
+UNITS = ("picar-stack", "picar-ngrok", "picar-local-vlm", "picar-backup", "picar-metrics")
+CGROUP = "/sys/fs/cgroup"
 
 
 class Jetson:
@@ -240,12 +247,66 @@ class Jetson:
             n[1] += int(size)
         return {k: v for k, v in got.items() if k not in mine and k != "_none"}
 
-    def units(self) -> str:
-        return self.board.sh(f"systemctl is-active {UNITS} || true", change=False)
+    def health(self, path) -> tuple:
+        """The status code (0: no answer) and the body of an open health route."""
+        said = self.board.sh(f"curl -s -m 20 -w '\\n%{{http_code}}' http://127.0.0.1:{path} || true", change=False)
+        text, _, code = said.rpartition("\n")
+        try:
+            return int(code), json.loads(text)
+        except ValueError:
+            return int(code) if code.isdigit() else 0, {}
+
+    def pids(self, app) -> str:
+        """Shell: the pids in picar-stack's own cgroup that serve `app`."""
+        return (f"$(for p in $(cat {CGROUP}$(systemctl show -P ControlGroup picar-stack)/cgroup.procs); do "
+                f"tr '\\0' ' ' < /proc/$p/cmdline | grep -qE '({app}):app' && echo $p; done)")
+
+    def kill_servers(self) -> int:
+        """Both in one kill, before run.sh sees one gone and sends the other a TERM."""
+        return int(self.board.sh(
+            f"set -- {self.pids('robot.server|control.brain_server')}; kill -9 $@ && echo $#"))
+
+    def address(self) -> str:
+        """A hash of the cloud address the running brain has, "" for none.
+        Compared in memory; neither it nor the address is printed or kept."""
+        return self.board.sh(f"for p in {self.pids('control.brain_server')}; do "
+                             "a=$(tr '\\0' '\\n' < /proc/$p/environ | sed -n 's/^VISION_URL=//p'); "
+                             "[ -n \"$a\" ] && printf %s \"$a\" | sha256sum | cut -d' ' -f1; break; done; true",
+                             change=False)
+
+    def state(self) -> dict:
+        """What must be the same after the put-back, read only."""
+        units = self.board.sh(f"systemctl is-active {' '.join(UNITS)} || true", change=False).split()
+        robot_code, robot = self.health("8000/health")
+        brain_code, brain = self.health("8001/brain/health")
+        return {"units": dict(zip(UNITS, units)), "robot_health": robot_code, "brain_health": brain_code,
+                "mode": robot.get("mode"), "house": robot.get("sim_map"),
+                "installed": self.board.sh(f"git -C {SERVICE} rev-parse HEAD", change=False),
+                "robot_revision": (robot.get("identity") or {}).get("git_revision"),
+                "brain_revision": (brain.get("identity") or {}).get("git_revision"),
+                "mission_running": brain.get("mission_running"),
+                "dropin": self.board.sh(f"test -e {DROPIN} && echo yes || echo no", change=False) == "yes",
+                "address": self.address()}
 
 
-def on_board(args) -> dict:
-    j, bucket = Jetson(), bucket_name()
+def unhealthy(state) -> list:
+    """Why this is no board to start on, or to call put back."""
+    bad = [f"{u} is {state['units'].get(u)}" for u in UNITS[:2] if state["units"].get(u) != "active"]
+    bad += [f"{k} is {state[k]}" for k in ("robot_health", "brain_health") if state[k] != 200]
+    bad += [f"no {k}" for k in ("mode", "installed", "address") if not state[k]]
+    # Else a restart brings up another build than the one found running.
+    bad += [f"{k} {state[k]} is not the installed one" for k in ("robot_revision", "brain_revision")
+            if not state[k] or not state["installed"].startswith(state[k])]
+    bad += ["a mission is running"] if state["mission_running"] is not False else []
+    return bad + (["the drop-in is there"] if state["dropin"] else [])
+
+
+def shown(state) -> dict:
+    return {k: v for k, v in state.items() if k != "address"}
+
+
+def missions(j, bucket, out, mine):
+    """C3's four checks on the board, its stack already under the drop-in."""
     env = {**os.environ, "RECORDING_BUCKET": bucket}
 
     def collect(*ids):
@@ -283,89 +344,145 @@ def on_board(args) -> dict:
     def running():
         return j.brain("GET", "/mission/status").get("running")
 
-    def stop(signum, _frame):
-        raise SystemExit(f"signal {signum}")            # so that the board is put back
-    for s in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(s, stop)
-    before, units, mine = j.others(), j.units(), []
-    out = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "units_before": units.split(),
-           "other_records": len(before), "other_bytes": sum(v[1] for v in before.values())}
+    health = j.up()
+    if health.get("mode") != "sim":
+        raise RuntimeError(f"the body is {health.get('mode')!r}, not simulated: nothing was started")
+    # What the brain runs with, past any other drop-in or the secrets file.
+    if j.address() != hashlib.sha256(KEYS["VISION_URL"].encode()).hexdigest():
+        raise RuntimeError("the brain's cloud address is not the dead one: nothing was started")
+    out["revision"] = j.board.sh(f"git -C {SERVICE} rev-parse --short=9 HEAD", change=False)
+    whole = begin("red backpack")
+    mine.append(whole)
+    end = time.monotonic() + 240
+    while running():
+        if time.monotonic() > end:
+            raise RuntimeError("the first mission did not end in 240 s")
+        time.sleep(2)
+    out["whole_outcome"] = j.brain("GET", "/mission/status").get("outcome")
+    time.sleep(62)                                  # the settle
+    source = j.listing(whole)
+    r = collect(whole)
+    out["1_whole"] = {"exit": r.returncode, **verdict(source, in_bucket(whole),
+                                                      json.loads(fetch(whole, "collected.json"))),
+                      "log_lines": log_servers(fetch(whole, "logs/process.log")),
+                      "robot_rows_beside_the_brains": "sensors/scan.jsonl" in source}
+
+    cut = begin(NOWHERE)
+    mine.append(cut)
+    time.sleep(4)
+    was = running()
+    r = collect(cut)
+    out["3_running"] = {"was_running": was, "exit": r.returncode, "said": "running" in r.stdout,
+                        "sent": len(in_bucket(cut)), "still_running": running()}
+    out["killed"] = j.kill_servers()
+    if out["killed"] < 2:
+        raise RuntimeError("both servers were not killed")
+    time.sleep(8)                                   # run.sh ends, systemd starts it again
+    j.up()
+    time.sleep(122)                                 # the quiet
+    source = j.listing(cut)
+    ends = j.board.sh(f"grep -c '\"kind\": \"end\"' {SERVICE}/recordings/missions/{cut}/trace.jsonl || true",
+                      change=False)
+    r = collect(cut)
+    out["2_cut"] = {"exit": r.returncode, "end_rows": int(ends),
+                    **verdict(source, in_bucket(cut), json.loads(fetch(cut, "collected.json"))),
+                    "source_kept": j.listing(cut) == source}
+    held = {n: in_bucket(n) for n in mine}
+    r = collect(whole, cut)
+    out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
+                      "store_same": {n: in_bucket(n) for n in mine} == held}
+
+
+def on_signals(do):
+    for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(s, do)
+
+
+def stop(signum, _frame):
+    raise SystemExit(f"signal {signum}")                # so that the board is put back
+
+
+def on_board(j, bucket, out):
+    """Fills `out`. `touched` is set before the first change; `put_back` is
+    True only when the board then reads as it did before."""
+    before, others, mine = j.state(), j.others(), []
+    out.update(at=time.strftime("%Y-%m-%dT%H:%M:%S%z"), before=shown(before), touched=False,
+               other_records=len(others), other_bytes=sum(v[1] for v in others.values()))
+    out["unhealthy_before"] = unhealthy(before)
+    if out["unhealthy_before"]:
+        return
     text = "[Service]\n" + "".join(f'Environment="{k}={v}"\n' for k, v in KEYS.items())
     try:
+        out.update(touched=True, put_back=False)
         j.board.sh(f"sudo mkdir -p {os.path.dirname(DROPIN)} && printf '%s' '{text}' | sudo tee {DROPIN} "
                    ">/dev/null && sudo systemctl daemon-reload && sudo systemctl restart picar-stack")
-        health = j.up()
-        if health.get("mode") != "sim":
-            raise RuntimeError(f"the body is {health.get('mode')!r}, not simulated: nothing was started")
-        # What the brain runs with, past any other drop-in or the secrets file.
-        dead = j.board.sh("tr '\\0' '\\n' < /proc/$(pgrep -of 'control.brain_server:app')/environ | "
-                          f"grep -cx 'VISION_URL={KEYS['VISION_URL']}' || true", change=False)
-        if dead != "1":
-            raise RuntimeError("the brain's cloud address is not the dead one: nothing was started")
-        out["revision"] = j.board.sh(f"git -C {SERVICE} rev-parse --short=9 HEAD", change=False)
-        whole = begin("red backpack")
-        mine.append(whole)
-        end = time.monotonic() + 240
-        while running():
-            if time.monotonic() > end:
-                raise RuntimeError("the first mission did not end in 240 s")
-            time.sleep(2)
-        out["whole_outcome"] = j.brain("GET", "/mission/status").get("outcome")
-        time.sleep(62)                                  # the settle
-        source = j.listing(whole)
-        r = collect(whole)
-        out["1_whole"] = {"exit": r.returncode, **verdict(source, in_bucket(whole),
-                                                          json.loads(fetch(whole, "collected.json"))),
-                          "log_lines": log_servers(fetch(whole, "logs/process.log")),
-                          "robot_rows_beside_the_brains": "sensors/scan.jsonl" in source}
-
-        cut = begin(NOWHERE)
-        mine.append(cut)
-        time.sleep(4)
-        was = running()
-        r = collect(cut)
-        out["3_running"] = {"was_running": was, "exit": r.returncode, "said": "running" in r.stdout,
-                            "sent": len(in_bucket(cut)), "still_running": running()}
-        # Both in one kill, before run.sh sees one gone and sends the other a TERM.
-        out["killed"] = int(j.board.sh(
-            "hit=; for p in $(cat /sys/fs/cgroup$(systemctl show -P ControlGroup picar-stack)/cgroup.procs); do "
-            "tr '\\0' ' ' < /proc/$p/cmdline | grep -qE '(robot.server|control.brain_server):app' "
-            "&& hit=\"$hit $p\"; done; kill -9 $hit && set -- $hit && echo $#"))
-        if out["killed"] < 2:
-            raise RuntimeError("both servers were not killed")
-        time.sleep(8)                                   # run.sh ends, systemd starts it again
-        j.up()
-        time.sleep(122)                                 # the quiet
-        source = j.listing(cut)
-        ends = j.board.sh(f"grep -c '\"kind\": \"end\"' {SERVICE}/recordings/missions/{cut}/trace.jsonl || true",
-                          change=False)
-        r = collect(cut)
-        out["2_cut"] = {"exit": r.returncode, "end_rows": int(ends),
-                        **verdict(source, in_bucket(cut), json.loads(fetch(cut, "collected.json"))),
-                        "source_kept": j.listing(cut) == source}
-        held = {n: in_bucket(n) for n in mine}
-        r = collect(whole, cut)
-        out["4_again"] = {"exit": r.returncode, "said_0_sent": sent_none(r.stdout),
-                          "store_same": {n: in_bucket(n) for n in mine} == held}
+        missions(j, bucket, out, mine)
     finally:
         # As found, whatever happened above; a second signal does not cut this short.
-        for s in (signal.SIGTERM, signal.SIGHUP):
-            signal.signal(s, signal.SIG_IGN)
-        j.board.sh(f"sudo rm -f {DROPIN}; sudo rmdir {os.path.dirname(DROPIN)} 2>/dev/null; "
-                   "sudo systemctl daemon-reload; sudo systemctl "
-                   f"{'restart' if units.split()[0] == 'active' else 'stop'} picar-stack")
-        if units.split()[0] == "active":
-            try:
-                j.up()
-            except RuntimeError as e:
-                out["put_back_error"] = str(e)
-        out["dropin_gone"] = j.board.sh(f"test ! -e {DROPIN} && echo yes || true", change=False) == "yes"
-        out["units_after"] = j.units().split()
-        out["5_others_same"] = j.others(*mine) == before
-        print(json.dumps(out, indent=1), flush=True)
-    out["put_back"] = (out["dropin_gone"] and out["units_after"] == out["units_before"]
-                       and "put_back_error" not in out)
-    out["met"] = met(out) and out["5_others_same"] and out["1_whole"]["robot_rows_beside_the_brains"]
+        on_signals(signal.SIG_IGN)
+        differs = out["differs"] = []
+        try:
+            j.board.sh(f"sudo rm -f {DROPIN} && {{ sudo rmdir {os.path.dirname(DROPIN)} 2>/dev/null || true; }} "
+                       "&& sudo systemctl daemon-reload && sudo systemctl restart picar-stack")
+            j.up()
+        except Exception as e:  # noqa: BLE001 -- a failed or lost command is a bad put-back
+            print(f"the put-back failed: {e}", flush=True)
+            differs.append(f"the put-back command or the start after it failed ({type(e).__name__})")
+        # Reads only, from here on.
+        try:
+            after = j.state()
+            out["after"] = shown(after)
+            differs += [f"{k}: {before[k]} before, {after[k]} after" if k != "address" else
+                        "the brain's cloud address is not the one it had"
+                        for k in before if after[k] != before[k]]
+            differs += [f"after: {x}" for x in unhealthy(after)]
+            out["5_others_same"] = j.others(*mine) == others
+            if not out["5_others_same"]:
+                differs.append("the other records are not the same")
+        except Exception as e:  # noqa: BLE001
+            print(f"the board could not be read after the put-back: {e}", flush=True)
+            differs.append(f"the board could not be read after the put-back ({type(e).__name__})")
+        out["put_back"] = not differs
+
+
+def lock(*args) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, BOARD_LOCK, *args], capture_output=True, text=True)
+
+
+def board(args) -> dict:
+    """The lock around `on_board`: let go only when the board was never
+    touched or is put back."""
+    if lock("env").returncode == 0:
+        raise SystemExit("this worktree already holds the board: a put-back that was not good, or another "
+                         "job. Look at the board first; nothing was started")
+    out = {}
+    on_signals(stop)
+    try:
+        got = lock("hold", "--priority", "normal", "--why", "3.373.C C3", "--wait", str(args.wait),
+                   "--max", str(HOLD_S))
+        print(got.stderr.strip(), flush=True)
+        token = lock("env").stdout.strip().rpartition("=")[2]
+        if got.returncode or not token:
+            raise RuntimeError("the board's lock was not taken")
+        os.environ["PICAR_BOARD_TOKEN"] = token
+        on_board(Jetson(), bucket_name(), out)
+    except BaseException as e:  # noqa: BLE001 -- filed and shown; the lock is decided below
+        # An AWS error can name the account: its kind is enough.
+        said = e if isinstance(e, (RuntimeError, SystemExit)) else ""
+        print(f"C3 stopped: {type(e).__name__} {said}", flush=True)
+        out["stopped"] = type(e).__name__
+    finally:
+        on_signals(signal.SIG_IGN)
+        out["lock_held"] = lock("env").returncode == 0      # to the end, not lost on the way
+        if not out.get("touched") or out.get("put_back"):
+            out["lock_released"] = lock("release").returncode == 0
+        else:
+            out["lock_released"] = False
+            print("THE BOARD IS NOT AS IT WAS FOUND. Its lock stays held, at most "
+                  f"{HOLD_S // 3600} h from the start. What differs:\n  " + "\n  ".join(out.get("differs") or ["not known"]),
+                  flush=True)
+    out["met"] = bool("stopped" not in out and out.get("put_back") and out["lock_held"]
+                      and met(out) and out["1_whole"]["robot_rows_beside_the_brains"])
     return out
 
 
@@ -377,16 +494,19 @@ def main():
     d.add_argument("--house", default="scaled_house")
     b = sub.add_parser("board")
     b.add_argument("--profile", required=True)
+    b.add_argument("--wait", type=float, default=0.0, help="seconds to wait for a busy board")
     args = ap.parse_args()
     if args.verb == "board":
-        if not os.environ.get("PICAR_BOARD_TOKEN"):
-            raise SystemExit("take the board first: tools/jetson/board_lock.py run ... -- (see the docstring)")
         os.environ["AWS_PROFILE"] = args.profile
-    got = desktop(args) if args.verb == "desktop" else on_board(args)
-    print(json.dumps(got, indent=1))
+    got = desktop(args) if args.verb == "desktop" else board(args)
+    print(json.dumps(got, indent=1), flush=True)
+    if args.verb == "board" and not got.get("touched"):
+        raise SystemExit("nothing was started")         # no run, so no row
     both = json.loads(OUT.read_text()) if OUT.exists() else {}
     both.setdefault(args.verb, []).append(got)
     OUT.write_text(json.dumps(both, indent=1) + "\n")
+    if args.verb == "board" and not got["put_back"]:
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":
