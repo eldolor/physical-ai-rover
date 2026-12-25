@@ -381,8 +381,8 @@ def test_debug_info_has_no_code_map_or_picture(twin, servers):
         route.fulfill(response=r, json=body)
 
     def plant(page):
-        # Before the page opens (3.399.L): a parked Drive tab asks for one
-        # frame, as it connects, and that one can be over by the time it is open.
+        # Before the page opens (3.399.L): a parked Drive tab asks for a frame
+        # only as it connects, which can be over by the time it is open.
         page.route(robot + "/health", planted_health)
         page.route(robot + "/world/map", planted_map)
         page.route(robot + "/frame", planted_frame)
