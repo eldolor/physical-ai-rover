@@ -421,26 +421,104 @@
  },
  {
   "bar": "5",
-  "row": "survey C",
-  "verdict": "FAILED",
-  "detail": "missing"
+  "row": "survey C: binds with nothing there",
+  "verdict": "met",
+  "detail": "0 (true 26146, decided 26146, binds 40081)"
+ },
+ {
+  "bar": "6",
+  "row": "survey C: coverage median",
+  "verdict": "met",
+  "detail": "ON 0.5468 OFF 0.5642"
+ },
+ {
+  "bar": "7",
+  "row": "survey C: contacts low / other",
+  "verdict": "met",
+  "detail": "ON 11 / 0; OFF 36 / 0"
+ },
+ {
+  "bar": "13",
+  "row": "survey C: record",
+  "verdict": "reported",
+  "detail": "controllers [2] sharing [2]; left out ON 0 OFF 0"
+ },
+ {
+  "bar": "M40a",
+  "row": "survey C: outcomes",
+  "verdict": "reported",
+  "detail": "ON {'exhausted': 47, 'out_of_budget': 8}; OFF {'exhausted': 44, 'out_of_budget': 11}"
  },
  {
   "bar": "5",
-  "row": "survey Q",
-  "verdict": "FAILED",
-  "detail": "missing"
+  "row": "survey Q: binds with nothing there",
+  "verdict": "met",
+  "detail": "0 (true 197, decided 197, binds 410)"
+ },
+ {
+  "bar": "6",
+  "row": "survey Q: coverage median",
+  "verdict": "met",
+  "detail": "ON 0.2644 OFF 0.2644"
+ },
+ {
+  "bar": "7",
+  "row": "survey Q: contacts low / other",
+  "verdict": "met",
+  "detail": "ON 3 / 0; OFF 4 / 0"
+ },
+ {
+  "bar": "13",
+  "row": "survey Q: record",
+  "verdict": "reported",
+  "detail": "controllers [2] sharing [2]; left out ON 0 OFF 0"
+ },
+ {
+  "bar": "M40a",
+  "row": "survey Q: outcomes",
+  "verdict": "reported",
+  "detail": "ON {'exhausted': 55}; OFF {'exhausted': 55}"
  },
  {
   "bar": "5",
-  "row": "survey P",
-  "verdict": "FAILED",
-  "detail": "missing"
+  "row": "survey P: binds with nothing there",
+  "verdict": "met",
+  "detail": "0 (true 136, decided 136, binds 502)"
+ },
+ {
+  "bar": "6",
+  "row": "survey P: coverage median",
+  "verdict": "met",
+  "detail": "ON 0.2644 OFF 0.2644"
+ },
+ {
+  "bar": "7",
+  "row": "survey P: contacts low / other",
+  "verdict": "met",
+  "detail": "ON 3 / 0; OFF 3 / 0"
+ },
+ {
+  "bar": "13",
+  "row": "survey P: record",
+  "verdict": "reported",
+  "detail": "controllers [2] sharing [2]; left out ON 0 OFF 0"
+ },
+ {
+  "bar": "M40a",
+  "row": "survey P: outcomes",
+  "verdict": "reported",
+  "detail": "ON {'exhausted': 55}; OFF {'exhausted': 55}"
  },
  {
   "bar": "5",
   "row": "survey W",
   "verdict": "FAILED",
   "detail": "missing"
+ },
+ {
+  "bar": "5",
+  "row": "survey C+Q+P: true binds",
+  "verdict": "met",
+  "detail": "26479"
  }
 ]

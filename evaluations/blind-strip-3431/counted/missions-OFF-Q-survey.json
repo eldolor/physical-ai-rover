@@ -1,0 +1,3367 @@
+{
+ "setting": "OFF",
+ "arm": "Q",
+ "kind": "survey",
+ "summary": {
+  "missions": 55,
+  "left_out": 0,
+  "coverage_median": 0.2644,
+  "low_contacts": 4,
+  "other_contacts": 0,
+  "outcomes": {
+   "exhausted": 55
+  },
+  "binds": 0,
+  "decided": 0,
+  "decided_true": 0,
+  "decided_false": 0,
+  "controllers": [
+   2
+  ],
+  "sharing": [
+   0
+  ]
+ },
+ "wall_s": 400,
+ "rows": [
+  {
+   "arm": "Q",
+   "house": "complex_house_hazards",
+   "x": 25.5,
+   "y": 6.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 698.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2094,
+   "ticks": 687,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 4
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     31,
+     7
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 7655,
+   "band_hold": null,
+   "wall_s": 52.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 52.6
+  },
+  {
+   "arm": "Q",
+   "house": "complex_house_hazards",
+   "x": 5.5,
+   "y": 40.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 101.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.09,
+   "ticks": 169,
+   "capped": false,
+   "hazard_moves_refused": 3,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     7,
+     43
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 3,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1011,
+   "band_hold": null,
+   "wall_s": 9.6,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 9.9
+  },
+  {
+   "arm": "Q",
+   "house": "complex_house_hazards",
+   "x": 13.5,
+   "y": 7.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 305.0,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.171,
+   "ticks": 400,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3116,
+   "band_hold": null,
+   "wall_s": 32.2,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 32.6
+  },
+  {
+   "arm": "Q",
+   "house": "complex_house_hazards",
+   "x": 40.5,
+   "y": 40.5,
+   "heading": 270,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 212.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.08,
+   "ticks": 279,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2590,
+   "band_hold": null,
+   "wall_s": 17.7,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 18.0
+  },
+  {
+   "arm": "Q",
+   "house": "complex_house_hazards",
+   "x": 45.5,
+   "y": 8.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 440.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1615,
+   "ticks": 466,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5483,
+   "band_hold": null,
+   "wall_s": 30.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 30.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:0",
+   "x": 6.5,
+   "y": 3.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 260.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1724,
+   "ticks": 329,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     10,
+     4
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2774,
+   "band_hold": null,
+   "wall_s": 17.6,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 17.9
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:0",
+   "x": 35.5,
+   "y": 20.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 304.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.242,
+   "ticks": 384,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2774,
+   "band_hold": null,
+   "wall_s": 21.2,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 21.5
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:0",
+   "x": 36.5,
+   "y": 14.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 393.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2677,
+   "ticks": 450,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     35,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4229,
+   "band_hold": null,
+   "wall_s": 30.7,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 31.0
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:0",
+   "x": 53.5,
+   "y": 17.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 179.4,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1188,
+   "ticks": 253,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1827,
+   "band_hold": null,
+   "wall_s": 13.7,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 14.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:0",
+   "x": 12.5,
+   "y": 22.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 363.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3415,
+   "ticks": 365,
+   "capped": false,
+   "hazard_moves_refused": 42,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     9,
+     25
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 26,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 16,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3738,
+   "band_hold": null,
+   "wall_s": 26.8,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 27.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:2",
+   "x": 34.5,
+   "y": 17.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 387.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1785,
+   "ticks": 433,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4095,
+   "band_hold": null,
+   "wall_s": 27.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 28.2
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:2",
+   "x": 4.5,
+   "y": 11.5,
+   "heading": 15,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 383.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1068,
+   "ticks": 460,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3405,
+   "band_hold": null,
+   "wall_s": 22.2,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 22.6
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:2",
+   "x": 24.5,
+   "y": 14.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 608.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2973,
+   "ticks": 648,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 6484,
+   "band_hold": null,
+   "wall_s": 49.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 49.6
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:2",
+   "x": 15.5,
+   "y": 13.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 512.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2495,
+   "ticks": 618,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 6576,
+   "band_hold": null,
+   "wall_s": 40.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 40.3
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:2",
+   "x": 34.5,
+   "y": 5.5,
+   "heading": 345,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 151.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0584,
+   "ticks": 242,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1224,
+   "band_hold": null,
+   "wall_s": 10.2,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 10.5
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:3",
+   "x": 38.5,
+   "y": 19.5,
+   "heading": 30,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 228.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1586,
+   "ticks": 349,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2305,
+   "band_hold": null,
+   "wall_s": 16.8,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 17.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:3",
+   "x": 17.5,
+   "y": 36.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 383.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3563,
+   "ticks": 459,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4190,
+   "band_hold": null,
+   "wall_s": 29.7,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 30.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:3",
+   "x": 22.5,
+   "y": 14.5,
+   "heading": 285,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 225.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1432,
+   "ticks": 303,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2363,
+   "band_hold": null,
+   "wall_s": 14.4,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 14.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:3",
+   "x": 14.5,
+   "y": 28.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 225.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2781,
+   "ticks": 282,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2346,
+   "band_hold": null,
+   "wall_s": 18.4,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 18.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:3",
+   "x": 19.5,
+   "y": 34.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 467.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3955,
+   "ticks": 451,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5154,
+   "band_hold": null,
+   "wall_s": 33.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 33.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:4",
+   "x": 20.5,
+   "y": 23.5,
+   "heading": 210,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 514.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4818,
+   "ticks": 603,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5310,
+   "band_hold": null,
+   "wall_s": 38.6,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 38.9
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 13.5,
+   "heading": 150,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 200.8,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.3027,
+   "ticks": 339,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1092,
+   "band_hold": null,
+   "wall_s": 19.2,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 19.6
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 20.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 451.4,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.4231,
+   "ticks": 700,
+   "capped": false,
+   "hazard_moves_refused": 23,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 23,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4469,
+   "band_hold": null,
+   "wall_s": 44.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 44.6
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:4",
+   "x": 17.5,
+   "y": 20.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 393.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4501,
+   "ticks": 486,
+   "capped": false,
+   "hazard_moves_refused": 21,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     23,
+     20
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 21,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4312,
+   "band_hold": null,
+   "wall_s": 31.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 31.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:4",
+   "x": 19.5,
+   "y": 8.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 218.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2567,
+   "ticks": 352,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2383,
+   "band_hold": null,
+   "wall_s": 16.5,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 16.8
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:5",
+   "x": 12.5,
+   "y": 20.5,
+   "heading": 120,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 235.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4741,
+   "ticks": 350,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2300,
+   "band_hold": null,
+   "wall_s": 16.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 17.2
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:5",
+   "x": 20.5,
+   "y": 12.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 168.4,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5065,
+   "ticks": 164,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     16,
+     14
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1889,
+   "band_hold": null,
+   "wall_s": 11.4,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 11.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:5",
+   "x": 15.5,
+   "y": 23.5,
+   "heading": 45,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 196.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3362,
+   "ticks": 240,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2238,
+   "band_hold": null,
+   "wall_s": 14.5,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 14.8
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:5",
+   "x": 27.5,
+   "y": 12.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 204.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4612,
+   "ticks": 307,
+   "capped": false,
+   "hazard_moves_refused": 9,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     30,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 9,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1956,
+   "band_hold": null,
+   "wall_s": 15.6,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 15.9
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:5",
+   "x": 23.5,
+   "y": 8.5,
+   "heading": 300,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 249.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4914,
+   "ticks": 269,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     30,
+     10
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2600,
+   "band_hold": null,
+   "wall_s": 17.4,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 17.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:9",
+   "x": 49.5,
+   "y": 37.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 341.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1504,
+   "ticks": 423,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3564,
+   "band_hold": null,
+   "wall_s": 30.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 30.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:9",
+   "x": 59.5,
+   "y": 25.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 84.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0642,
+   "ticks": 174,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 597,
+   "band_hold": null,
+   "wall_s": 10.5,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 10.9
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:9",
+   "x": 44.5,
+   "y": 20.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 525.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1169,
+   "ticks": 611,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5802,
+   "band_hold": null,
+   "wall_s": 43.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 43.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:9",
+   "x": 23.5,
+   "y": 42.5,
+   "heading": 165,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 168.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0767,
+   "ticks": 224,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     24,
+     38
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1832,
+   "band_hold": null,
+   "wall_s": 14.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 14.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:9",
+   "x": 7.5,
+   "y": 32.5,
+   "heading": 75,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 251.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0676,
+   "ticks": 317,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2858,
+   "band_hold": null,
+   "wall_s": 18.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 18.3
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:10",
+   "x": 31.5,
+   "y": 16.5,
+   "heading": 105,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 474.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4816,
+   "ticks": 504,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     21,
+     15
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5256,
+   "band_hold": null,
+   "wall_s": 38.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 38.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:10",
+   "x": 24.5,
+   "y": 8.5,
+   "heading": 135,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 610.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4331,
+   "ticks": 633,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 6
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     20,
+     3
+    ],
+    [
+     29,
+     8
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 6707,
+   "band_hold": null,
+   "wall_s": 46.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 46.3
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:10",
+   "x": 18.5,
+   "y": 18.5,
+   "heading": 255,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 888.7,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.5107,
+   "ticks": 937,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 9332,
+   "band_hold": null,
+   "wall_s": 67.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 68.2
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:10",
+   "x": 9.5,
+   "y": 31.5,
+   "heading": 315,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 66.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1337,
+   "ticks": 146,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 243,
+   "band_hold": null,
+   "wall_s": 6.8,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 7.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:10",
+   "x": 32.5,
+   "y": 25.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 281.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2374,
+   "ticks": 347,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3160,
+   "band_hold": null,
+   "wall_s": 20.7,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 21.0
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:11",
+   "x": 40.5,
+   "y": 23.5,
+   "heading": 135,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 235.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1646,
+   "ticks": 311,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 2
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     34,
+     23
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2564,
+   "band_hold": null,
+   "wall_s": 18.8,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 19.1
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:11",
+   "x": 12.5,
+   "y": 18.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 352.5,
+   "low_contacts": 1,
+   "other_contacts": 0,
+   "coverage": 0.2763,
+   "ticks": 495,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4592,
+   "band_hold": null,
+   "wall_s": 35.8,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 36.2
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:11",
+   "x": 24.5,
+   "y": 21.5,
+   "heading": 225,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 760.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3139,
+   "ticks": 813,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 8305,
+   "band_hold": null,
+   "wall_s": 55.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 56.3
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:11",
+   "x": 18.5,
+   "y": 21.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 674.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3126,
+   "ticks": 1003,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5992,
+   "band_hold": null,
+   "wall_s": 72.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 72.3
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:11",
+   "x": 20.5,
+   "y": 21.5,
+   "heading": 60,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 729.1,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3305,
+   "ticks": 927,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 7266,
+   "band_hold": null,
+   "wall_s": 67.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 67.5
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:12",
+   "x": 27.5,
+   "y": 13.5,
+   "heading": 195,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 551.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2644,
+   "ticks": 639,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 6110,
+   "band_hold": null,
+   "wall_s": 43.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 44.2
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:12",
+   "x": 16.5,
+   "y": 17.5,
+   "heading": 345,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 338.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2805,
+   "ticks": 382,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3599,
+   "band_hold": null,
+   "wall_s": 34.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 34.5
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:12",
+   "x": 30.5,
+   "y": 19.5,
+   "heading": 150,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 544.0,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1968,
+   "ticks": 595,
+   "capped": false,
+   "hazard_moves_refused": 27,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 3
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     34,
+     19
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 14,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 13,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 6000,
+   "band_hold": null,
+   "wall_s": 45.3,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 45.7
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:12",
+   "x": 14.5,
+   "y": 32.5,
+   "heading": 330,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 363.2,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.0909,
+   "ticks": 511,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 5001,
+   "band_hold": null,
+   "wall_s": 25.5,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 25.9
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:12",
+   "x": 43.5,
+   "y": 21.5,
+   "heading": 120,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 259.9,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.1225,
+   "ticks": 304,
+   "capped": false,
+   "hazard_moves_refused": 5,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     45,
+     24
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 4,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 1,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2641,
+   "band_hold": null,
+   "wall_s": 19.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 19.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:13",
+   "x": 21.5,
+   "y": 10.5,
+   "heading": 240,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 356.4,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.4446,
+   "ticks": 404,
+   "capped": false,
+   "hazard_moves_refused": 16,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 1
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [
+    [
+     13,
+     8
+    ]
+   ],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 16,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 3793,
+   "band_hold": null,
+   "wall_s": 27.5,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 27.8
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:13",
+   "x": 24.5,
+   "y": 10.5,
+   "heading": 0,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 453.3,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3854,
+   "ticks": 465,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 4424,
+   "band_hold": null,
+   "wall_s": 31.1,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 31.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:13",
+   "x": 21.5,
+   "y": 19.5,
+   "heading": 285,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 280.5,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3475,
+   "ticks": 352,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2913,
+   "band_hold": null,
+   "wall_s": 20.6,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 21.0
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:13",
+   "x": 4.5,
+   "y": 29.5,
+   "heading": 270,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 220.6,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.3005,
+   "ticks": 278,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 2390,
+   "band_hold": null,
+   "wall_s": 18.0,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 18.4
+  },
+  {
+   "arm": "Q",
+   "house": "procthor:val:13",
+   "x": 34.5,
+   "y": 20.5,
+   "heading": 180,
+   "job": "survey",
+   "phantom": "0.2",
+   "outcome": "exhausted",
+   "sim_s": 193.8,
+   "low_contacts": 0,
+   "other_contacts": 0,
+   "coverage": 0.2155,
+   "ticks": 301,
+   "capped": false,
+   "hazard_moves_refused": 0,
+   "hazards_added": {
+    "camera": 0,
+    "floor_band": 0
+   },
+   "hazards_inside_refused": 0,
+   "hazards_swept": 0,
+   "inside_ticks": 0,
+   "inside_ids": 0,
+   "marked_low": [],
+   "false_hazards": 0,
+   "false_open_hazards": 0,
+   "refusals": {
+    "turn": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    },
+    "straight": {
+     "true": 0,
+     "open": 0,
+     "other": 0,
+     "inside": 0
+    }
+   },
+   "refusals_floor_band": 1896,
+   "band_hold": null,
+   "wall_s": 16.9,
+   "setting": "OFF",
+   "controllers": 2,
+   "sharing": 0,
+   "memory": null,
+   "binds": 0,
+   "decided": 0,
+   "decided_true": 0,
+   "decided_false": 0,
+   "decided_kinds": {
+    "forward": 0,
+    "reverse": 0,
+    "turn": 0
+   },
+   "wall_s_job": 17.3
+  }
+ ]
+}
