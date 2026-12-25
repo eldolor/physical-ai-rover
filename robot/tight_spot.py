@@ -40,7 +40,7 @@ SCAN_M = 1.5              # the scan's range: a wall within NEAR_M shows its len
 EARN_S = 0.5              # TIGHT_EARN_S
 HOLD_S = 0.5              # TIGHT_HOLD_S: open readings before the speed comes up
 GAP_S = 0.25              # nobody vetted for this long: nothing is remembered
-STILL_CM = 4.0            # a return within this of the blocker, then: it was there
+STILL_CM = 2.0            # a return within this of the blocker, then: it was there
 SPEED_EPS = 1e-6
 
 

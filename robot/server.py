@@ -958,6 +958,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     trip_after_s = TRIP_FRACTION * float(cfg.brain_tick_timeout_s)
     min_distance = cfg.safety.min_distance_cm
     sensor_to_bumper = cfg.safety.sensor_to_bumper_cm
+    dynamic_margin = cfg.safety.dynamic_margin          # 3.430, off by default
     # Same resolution get_robot() uses internally -- reported in /health so
     # a client can tell "wrong deployment" (e.g. Robot view's "drive via
     # brain" pointed at a mode: sim server) apart from "not reachable at
@@ -1032,7 +1033,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
-                              body=body)        # Y8: its geometry; the box checked at start
+                              body=body,        # Y8: its geometry; the box checked at start
+                              dynamic_margin=dynamic_margin)
     safety.track_name = "server"
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
@@ -1043,7 +1045,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # SafetyController, re-vetted every period -- and autonomy is refused.
     fallback_safety = (SafetyController(robot.inner, min_distance_cm=min_distance,
                                         sensor_to_bumper_cm=sensor_to_bumper,
-                                        self_box_cm=self_box_cm, body=body)
+                                        self_box_cm=self_box_cm, body=body,
+                                        dynamic_margin=dynamic_margin)
                        if by_velocity else None)
     # 3.243: the stairs a person marked on the saved map -- a hard stop in
     # both controllers, judged on the world's pose carried forward by the
@@ -4517,6 +4520,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # instead of a second hardcoded constant that can drift from
             # it (PLAN-sim-hardening.md definition of done, item 10).
             "min_distance_cm": min_distance,
+            # 3.430: whether the margin follows the room, and if the last vet
+            # read a tight spot (None when off). Description only.
+            "dynamic_margin": dynamic_margin,
+            "tight_spot": safety.tight.tight if safety.tight is not None else None,
             # 3.218: the lidar's self box, or None -- description only.
             "lidar_self_box_cm": (list(safety.self_box_cm)
                                   if safety.self_box_cm is not None else None),

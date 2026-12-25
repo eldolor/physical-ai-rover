@@ -58,6 +58,7 @@ class ConfigError(ValueError):
 
 
 # --- criterion b's bounds (3.269's section file, written before the code) ---
+DYNAMIC_MARGIN_OPEN_CM = 20.0      # 3.430
 MIN_DISTANCE_CM_BOUNDS = (5.0, 100.0)        # [5, 100]
 WATCHDOG_TIMEOUT_S_BOUNDS = (0.0, 5.0)       # (0, 5]
 
@@ -110,6 +111,7 @@ class SafetyConfig:
     min_distance_cm: float = 20.0
     watchdog_timeout_s: float = 1.0
     sensor_to_bumper_cm: float = 0.0
+    dynamic_margin: bool = False          # 3.430
     # (3.218's lidar_self_box_cm moved to the unit's calibration file, Y7)
 
 
@@ -132,7 +134,7 @@ class ServerConfig:
 
 _TYPED_KINDS = {
     SafetyConfig: {"min_distance_cm": NUMBER, "watchdog_timeout_s": NUMBER,
-                   "sensor_to_bumper_cm": NUMBER},
+                   "sensor_to_bumper_cm": NUMBER, "dynamic_margin": BOOL},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
     ServerConfig: {"allowed_origins": ORIGINS},
@@ -271,6 +273,10 @@ def _typed(cls, given: Mapping, name: str, where: str):
 
 
 def _check_bounds(safety: SafetyConfig, where: str) -> None:
+    if safety.dynamic_margin and safety.min_distance_cm < DYNAMIC_MARGIN_OPEN_CM:
+        # 3.430: the open room's line; the smaller ones are earned, never the default.
+        raise ConfigError(f"{where}: `safety.dynamic_margin` needs `safety.min_distance_cm` of at "
+                          f"least {DYNAMIC_MARGIN_OPEN_CM:g} cm, got {safety.min_distance_cm!r}")
     lo, hi = MIN_DISTANCE_CM_BOUNDS
     if not lo <= safety.min_distance_cm <= hi:
         raise ConfigError(f"{where}: `safety.min_distance_cm` must be in [{lo:g}, {hi:g}] cm, "
