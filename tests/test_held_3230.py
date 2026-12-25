@@ -510,7 +510,8 @@ def _held_again(seed, stop_cm, monkeypatch):
 
 @pytest.mark.parametrize("seed", [0, 10])
 def test_two_seeded_held_missions_repeat_at_the_recorded_20cm(seed, monkeypatch):
-    """`c-held.json` was made at a 20 cm stop distance (before 3.370)."""
+    """`c-held.json` was made at a 20 cm stop distance (before 3.370): proof of
+    the code against its record, no 5 cm measurement (3.427)."""
     from tests.stop_distance import RECORDED_CM
     row, rec = _held_again(seed, RECORDED_CM, monkeypatch)
     assert {k: row[k] for k in HELD_KEYS} == {k: rec[k] for k in HELD_KEYS}
