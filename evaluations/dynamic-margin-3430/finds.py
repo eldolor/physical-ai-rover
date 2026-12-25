@@ -31,7 +31,7 @@ def load(name, path):
     return sys.modules[name]
 
 
-def set_arm(arm, made):
+def set_arm(arm, made, body):
     """Every SafetyController from here on has the arm's margin, on simulated time."""
     from robot.safety import SafetyController
     line, on = ARMS[arm]
@@ -40,9 +40,9 @@ def set_arm(arm, made):
     def forced(self, robot, min_distance_cm=20.0, *a, **k):
         k["dynamic_margin"] = on
         init(self, robot, line, *a, **k)
-        world = robot.world
+        world = body[0].world                   # the brain's is a wrapper of it
         self.settle_clock = lambda: world.sim_time
-        self.settle_sleep = robot.pass_time
+        self.settle_sleep = body[0].pass_time
         if on:
             self.tight.clock = lambda: world.sim_time
         made.append(self)
@@ -51,14 +51,15 @@ def set_arm(arm, made):
 
 def job(task):
     arm, where, k = task
-    made = []
-    set_arm(arm, made)
+    made, body = [], []
+    set_arm(arm, made, body)
     s37 = load("sweep3237", "explore3-3237")
     walked = [0.0, 0, 0]
     build = s37.build_robot
 
     def metered(a, world):
         robot = build(a, world)
+        body.append(robot)
         step = robot.step
 
         def counted(dt):
