@@ -106,10 +106,12 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
   (`local_7a530a6a`) to land 3.399.K and L after the nightly, before Desktop's
   next survey, since no successor is started. The successor then begins at the
   Jetson install. 3.425's first cloud `ready` failed on K's joystick test.
-* 3.427 (third 5 cm group, simulator in process): four cases FAILED from one cause,
-  goals too near walls. With only the goal clearance at 20 cm all four recover. The
-  option of a goal clearance of its own is drafted docs only (M23) and decided after
-  3.424's two arms: it would keep the user's 5 cm stop.
+* 3.427 (third 5 cm group, simulator in process): FAILED cases, mostly from goals too
+  near walls. A goal clearance at 20 cm with the 5 cm stop recovers three of the
+  first four; low step `scaled_house-11` also needs 3.173's small-room goal, which
+  the same clearance turns on. Hops in contact at 5 cm: 484 in 94 of 100 ProcTHOR
+  houses, 52 in 42 at 20 cm (`FakeNav` hops, no drive). The option is 3.428, docs
+  only (M23), decided after 3.424's two arms: it would keep the user's 5 cm stop.
 * 3.425's two `ready` runs failed only on the two twin-ux flakes. It waits for
   3.399.K and L: send body-agnostic word when both are on `dev`.
 * The nightly suite starts at 1:00 AM Central, waits 2 h at most for the lock and
