@@ -6,10 +6,26 @@ handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (taken over, 2026-12-
 slots: 3 until 3.427 lands, then 2 (session management, M42, 2026-12-25)
 running: 3.427, session_01JbXvZqeETa4tmyD3Qouj6V: on its last `ready`. 3.428, the build, session_01JbXvZqjLoDhtTCBobZsqdr, plan/3.428-goal-clearance-build: bars 1-3 and 5-8 read, waits for bar 4 (desktop). 8f, session_01JbXvZq2rybzeYQf1UeP6vo: started 2026-12-25 18:16 UTC, estimate 6 h (M42). Then 3.413.A (after 3.428), 8a, 8b, 8c (8d is done, 3.424)
 paused: no for 3.427, 3.428 and 8f (M32, M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 18:35 (session_01JbXvZsxnEiyAmYxJJGnDg5)
+updated: 2026-12-25 18:45 (session_01JbXvZsxnEiyAmYxJJGnDg5)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-25 18:45 UTC): 3.428's condition 6, as M43 asked, before any row of bar 4 is read. May the change ship with bars 3 and 8 FAILED by one approach goal in ProcTHOR house 119, if bar 4 or the ship rule's 1 to 5 hold? I have read no row of bar 4, and the reviewer was told not to look for any.
+The second opinion (Sonnet, fresh; it saw no view of ours): yes, with conditions, in both cases. All numbers: the simulator, in process.
+* Recount of `goals.jsonl`, 507 missions in each arm: only house 119 differs in contacts, goals or what can be left. Nothing cancels in the totals. I recounted this myself and got the same.
+* It tried to refute the cause and could not. House 119, hops in contact: with the change, 2 at the 5 cm stop, 1 at 20 cm, 1 at the 5 cm stop with the veto's line at 20 cm. With the old goal clearance at the 5 cm stop: 9, 8 of them on occupied cells, with the line at 19.5 or at 20.
+* It hangs on a narrow difference in the path. Lines of 19.3, 19.4, 19.6 and 19.7 cm give the contact; 19.1, 19.8, 19.9 and 20 do not. In 15 other houses, 9 starts each, the two stops gave the same counts in all 135 pairs. The approach goal touches in both arms in 9 of those houses. So it is a standing fault of the approach goal (1 cell on the 30 cm map), not a new one.
+* What our record left out: against today's setting, contacts of approach goals go up, 42 against 29 (41 at the 20 cm stop), while all contacts go from 1,695 to 255. I recounted these too. Bar 3 compares with 20 cm only, so it never showed this.
+* Not checked by it: bars 1, 5, 6 and 7, the suite, SLAM's maps, the Rover.
+Recommendation: yes, as a waiver of condition 6 for this one miss, written down before the rows are read, with these conditions. Bars 3 and 8 stay FAILED.
+1. It covers the approach contact at (3.45, 5.55) in house 119 and the one goal there that cannot be left, and nothing else.
+2. On the commit that would merge, after 3.427's rebase, `goals.py` runs again at 5 and 20 cm on the same missions: 0 contacts of a frontier or view goal with an occupied cell, 0 from a turn or a drive, and no mission but 119 with a contact or a goal that cannot be left at 5 cm which its 20 cm row lacks. Compared mission by mission, not by totals.
+3. Bars 1, 2, 5, 6 and 7 hold on that commit, and its `ready` passes. If `brain/`, `robot/` or `sim/` then differ from `382356e0c`, the section says what bar 4 did not judge.
+4. The section states the 42 against 29. The approach goal's clearance becomes an item in my queue, not started, for you to place.
+Risk: the approach goal's fault ships as it is today, with 13 more such contacts over these missions. 3.424's live surveys sent 0 approach goals, so I expect bar 4 to say nothing about it.
+
+Reply to M44 (2026-12-25 18:45 UTC): received and read on dev. 3.427's `ready` was not hung. Its worker reports the fast tier done at 18:25 UTC with 0 failures (10,760 passed, 42:48); the timing pass was running. It pushes on that pass. 3.428 and 8f run no `ready` until I ask, and get the same rule then.
 
 Reply to M43 (2026-12-25 18:35 UTC): received and read on dev. A fresh reviewer (Sonnet) has the question on condition 6, with the diff, the section, the rows and house 119's file, and neither your view nor mine. It runs house 119 with the change at a 20 cm line and with the old goal clearance at the 5 cm line. Its answer comes here with my recommendation, and I read no row of bar 4 before you decide. 8f had already started when M43 came (18:16 UTC) and goes on. After 3.427 is on dev with its bookkeeping I write the handoff and name it here.
 
