@@ -3,14 +3,11 @@
 """3.173.B: a survey's goal into a room of its map where no goal at the goal
 clearance can stand (docs/plans/ros-alignment/3.173-surveys-small-rooms.md).
 
-3.423: the goal exists only while its clearance (the Rover's 0.25 m) is below
-the goal clearance (half-length + the stop distance), so over 12.35 cm on the
-Rover. At 3.370's 5 cm it is off for every body
-(`tests/test_body_outline_3325.py`), and every "no goal" case here would pass
-whatever the code did. So these tests set the stop distance to 20 cm by name.
-They prove the code at 20 cm. They are NOT a measurement at 5 cm, where the
-goal they test is never sent. What a survey does at the shipped 5 cm is the
-last three tests (3.423, criterion 4)."""
+3.428: the goal is on where its cells (the Rover's 0.25 m: 5 of 5 cm) are fewer
+than an ordinary goal's (`goal_cells`: 7), whatever the stop distance is set to;
+these tests run at the configured 5 cm. From 3.370 to 3.428 the goal clearance
+moved with that setting, the goal was off at 5 cm, and 3.423 ran them at 20.
+What a whole survey does is the last tests (3.423 criterion 4)."""
 
 import functools
 import importlib.util
@@ -19,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from brain.explore import leave_clearance_m
+from brain.explore import goal_reach_m
 from brain.frontier import reach
-from control.mission_runner import MissionRunner
+from control.mission_runner import DEFAULT_MIN_DISTANCE_CM, MissionRunner
 from sim.maps import build_world
 from sim.mock_robot import MockRobot
 from sim.mock_world import MockWorld
@@ -30,13 +27,12 @@ from world.interface import CELL_FREE, CELL_OCCUPIED
 import tests.rover_geometry as _rg
 
 RES = 0.05
-STOP_CM = 20.0      # 3.423: a stop distance at which the small-room goal is on
 
 
 def _map():
     """A 3 m room (x 0.1-3.1 m), a 0.45 m door in its east wall, and east of it a
     room 0.55 m wide (y) by 1.5 m: its middle cells keep 0.30 m, so no goal at the
-    goal clearance (7 cells, 0.35 m) stands in it, and one at 0.25 m does."""
+    goal clearance (7 cells, 0.35 m centre to centre) stands in it, and one at 0.25 m does."""
     w, h = 100, 70
     cells = [[CELL_OCCUPIED] * w for _ in range(h)]
 
@@ -51,12 +47,12 @@ def _map():
             "origin_x_m": 0.0, "origin_y_m": 0.0, "cells": [c for row in cells for c in row]}
 
 
-def _agent(target=None, stop_cm=STOP_CM):
+def _agent(target=None):
     grid = build_world("scaled_house")
     robot = MockRobot(grid, render=False)
     nav = FakeNav(robot)
     runner = MissionRunner(robot, policy="explore", navigator=nav, world=MockWorld(grid),
-                           min_distance_cm=stop_cm, target_object=target, **({} if target else {"job": "survey"}))
+                           min_distance_cm=DEFAULT_MIN_DISTANCE_CM, target_object=target, **({} if target else {"job": "survey"}))
     runner.start()
     runner.agent.fake_nav = nav           # the runner wraps the navigator it is given
     return runner.agent
@@ -67,7 +63,7 @@ POSE = {"usable": True, "x_m": 1.5, "y_m": 1.5, "heading_deg": 0.0}
 
 def _goal(agent, m=None, pose=POSE):
     m = m or _map()
-    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m), pass_m=_rg.PASS_CLEARANCE_M)
+    rch = reach(m, pose["x_m"], pose["y_m"], clearance_m=goal_reach_m(agent.body, RES), pass_m=_rg.PASS_CLEARANCE_M)
     return agent._small_room_goal(m, pose, rch, agent.clock())
 
 
@@ -150,7 +146,7 @@ def test_review_a_whole_survey_sends_one_goal_into_each_small_room():
     room = {c: n for n, cs in sorted(truth.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
     robot = MockRobot(grid, render=False)
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=FakeNav(robot),
-                           world=MockWorld(grid), min_distance_cm=STOP_CM,
+                           world=MockWorld(grid), min_distance_cm=DEFAULT_MIN_DISTANCE_CM,
                            mission_time_limit_s=sw.TIME_LIMIT_S,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     runner.start()
@@ -269,7 +265,7 @@ def test_amendment3_review2_a_tried_goal_never_marks_the_room_behind_a_wall():
     m = _back_to_back_map()
     agent = _agent()
     rch = reach(m, HALL_POSE["x_m"], HALL_POSE["y_m"],
-                clearance_m=leave_clearance_m(agent.safety.min_distance_cm, agent.body.footprint.length_m), pass_m=_rg.PASS_CLEARANCE_M)
+                clearance_m=goal_reach_m(agent.body, RES), pass_m=_rg.PASS_CLEARANCE_M)
     seg, _ = segment(m)
     reg = agent._small_regions(m, seg, rch)
     south, north = int(reg[int(3.0 / RES), int(1.4 / RES)]), int(reg[int(4.6 / RES), int(1.4 / RES)])
@@ -334,7 +330,7 @@ def test_3172e_a_held_refusal_is_waited_through_not_counted():
     room = {c: n for n, cs in sorted(truth.rooms.items(), key=lambda kv: -len(kv[1])) for c in cs}
     robot = MockRobot(grid, render=False)
     runner = MissionRunner(robot, job="survey", policy="explore", navigator=_HeldNav(robot),
-                           world=MockWorld(grid), min_distance_cm=STOP_CM,
+                           world=MockWorld(grid), min_distance_cm=DEFAULT_MIN_DISTANCE_CM,
                            mission_time_limit_s=sw.TIME_LIMIT_S,
                            clock=lambda: grid.sim_time, idle=robot.pass_time)
     runner.start()

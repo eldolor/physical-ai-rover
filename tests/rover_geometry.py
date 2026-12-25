@@ -44,3 +44,10 @@ HALF_BASE_M = BODY.drive.diff.wheelbase_m / 2
 # 3.316: the body's goal_clearance_m / pass_clearance_m, with no default.
 GOAL_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).goal_clearance_m(BODY.footprint)
 PASS_CLEARANCE_M = __import__("brain.frontier", fromlist=["x"]).pass_clearance_m(BODY.footprint)
+
+
+def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
+    """3.45's goal clearance, half the length plus the stop distance setting:
+    `brain/explore.py`'s rule until 3.428 (`goal_room_m` there now). Kept here
+    for the scripts that remake records made with it, never for new work."""
+    return length_m / 2 + min_distance_cm / 100.0

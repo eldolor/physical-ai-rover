@@ -63,7 +63,7 @@ def frontier():
     import random
     from brain import dock as dk
     from brain import frontier as fr
-    from brain.explore import leave_clearance_m
+    from tests.rover_geometry import leave_clearance_m      # 3.45's rule, moved by 3.428
     goal, pas = _clearances()
     fp = _rover()
     leave = leave_clearance_m(20.0, fp.length_m)

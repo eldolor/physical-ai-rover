@@ -74,6 +74,7 @@ from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
                              cut_by_time, driver_priority, only_lined_up)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
+from robot.safety import PIVOT_MARGIN_CM, stop_distance_cm
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
                                  ros_silent_from_headers, setup_fault_message)
 from world import nogo
@@ -158,6 +159,7 @@ VETO_RESTART_S = 0.75
 # CLIMB_CROSSED_M and the verb was not stalled. Otherwise the place is
 # marked and backed out of, as with the climb off.
 CLIMB_SPEED = 50
+DEFAULT_VERB_SPEED = 50      # a straight verb's, when none is asked (`RobotInterface.drive_forward`)
 CLIMB_DURATION_S = 0.5
 CLIMB_LENGTH_M = 0.30
 CLIMB_PLACE_M = 0.45
@@ -294,7 +296,7 @@ RESEEN_ROUNDS = 2               # 3.192.B: an exhausted find looks again where i
 # camera looks ahead; the floor under and behind it is where it stands).
 SIGHT_KEEP_M = 0.6
 # 3.173.B: a survey's goal into a room of its map that holds no cell at the
-# goal clearance (laundry and pantry: 0.366 m on truth, the goal's 0.35 m on
+# goal clearance (laundry and pantry: 0.366 m on truth, the goal's 7 cells on
 # SLAM's map) may stand at a smaller clearance, `small_room_clearance_m()`:
 # 3.173 A3's floor -- the body's half-diagonal plus SMALL_ROOM_BODY_GAP_M, at
 # which it touches nothing at any heading (the Rover's 0.181 m) -- plus
@@ -512,20 +514,40 @@ def small_room_clearance_m(footprint) -> float:
                              + SMALL_ROOM_BODY_GAP_M + SMALL_ROOM_MARGIN_M) * 100.0, 6)) / 100.0
 
 
-def leave_clearance_m(min_distance_cm: float, length_m: float) -> float:
-    """3.45: the room a frontier or view goal keeps from anything occupied on
-    the map -- the chassis' half-length plus the safety layer's stopping
-    distance. Stood there, at ANY heading, the move straight ahead and the
-    one straight back each have the full bar, so the robot can always drive
-    away. 3.31's 0.22 m (`frontier.goal_clearance_m`, the Rover's) was sized to clear
-    nav2's 0.12 m inflation, not the 20 cm bar: on the furnished-home maps
-    explore really had, only 36% of the goals it chose could be left at
-    every heading on ground truth, and 0.30 m still only 52% (0.33 m rounds
-    up to the map's next 5 cm cell, 0.35 m: 98%). `evaluations/slam-345/goal_sweep.py`.
-    Approach points toward a seen target keep 0.22 m: they are judged by
-    the arrival rule, at the lidar's 0.40 m, not left again. `length_m`:
-    the body's footprint length (Y8: from `GET /body`)."""
-    return length_m / 2 + min_distance_cm / 100.0
+def goal_room_m(body) -> float:
+    """3.428: the room, centre to a wall's FACE, that a frontier, view or
+    leave_zone goal keeps -- the larger of what it takes to leave it:
+    straight, the half-length plus the line the veto holds a default-speed
+    verb to (`robot.safety.stop_distance_cm`, 19.5 cm at the Rover's 0.30
+    m/s), or by a turn to any heading, the half-diagonal plus the pivot
+    guard's margin. The Rover's is 32.15 cm. The stop distance setting
+    (`min_distance_cm`) is not in it: 3.370 lowered that from 20 to 5 cm and
+    the goals moved 15 cm nearer walls with it, which nobody chose (3.427's
+    lost finds). Until 3.428 it was half the length plus that setting (3.45).
+    Approach points toward a seen target keep `frontier.goal_clearance_m`
+    (the Rover's 0.22 m): they are judged by the arrival rule, at the
+    lidar's 0.40 m, not left again. `body`: from `GET /body` (Y8)."""
+    fp = body.footprint
+    straight_cm = stop_distance_cm(verb_speed_m_s(DEFAULT_VERB_SPEED, body.verbs.step_m))
+    return max(fp.length_m / 2 + straight_cm / 100.0,
+               math.hypot(fp.length_m, fp.width_m) / 2 + PIVOT_MARGIN_CM / 100.0)
+
+
+def goal_cells(body, res: float) -> int:
+    """3.428: `goal_room_m` in whole cells of `res`, counted centre to centre
+    as `frontier.reach` does. The wall's face is half a cell nearer than its
+    cell's centre, hence the 0.5: 7 cells for the Rover on SLAM's 5 cm map
+    (32.5 cm to the face), 2 on the simulator's 30 cm one. Every caller that
+    needs these cells takes them from here. (Rounded first, so binary noise
+    never adds a cell.)"""
+    return max(1, math.ceil(round(goal_room_m(body) / res + 0.5, 6)))
+
+
+def goal_reach_m(body, res: float) -> float:
+    """`goal_cells` as the metres `frontier.reach` rounds up to exactly that
+    many cells: the distance to the wall's face, half a cell short of a whole
+    number, so the division's noise cannot change the count."""
+    return (goal_cells(body, res) - 0.5) * res
 
 
 # 3.45: decisions kept for a run's record (`events`), newest last.
@@ -565,22 +587,12 @@ class ExploreAgent(MissionAgent):
         return pass_clearance_m(self.body.footprint)
 
     @property
-    def small_room_m(self) -> Optional[float]:
+    def small_room_m(self) -> float:
         """3.325: the clearance a survey's small-room goal keeps -- the
-        body's (`small_room_clearance_m`; the Rover's 0.25 m) -- or None when
-        it is not below the goal clearance (`leave_clearance_m`): such a
-        goal could stand nowhere a goal stop cannot, so the small-room goal
-        is off for this body, said once (at the survey's first small-room
-        choice: the body is read lazily, over GET /body in the brain)."""
-        small = small_room_clearance_m(self.body.footprint)
-        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
-        if small < leave:
-            return small
-        if not self._small_off_logged:
-            self._small_off_logged = True
-            logger.warning("small rooms: off for this body (clearance %.2f m is not below "
-                           "the goal clearance %.4f m)", small, leave)
-        return None
+        body's (`small_room_clearance_m`; the Rover's 0.25 m). Whether the
+        goal is on is `_small_room_goal`'s to say, in cells of the map in
+        hand (3.428)."""
+        return small_room_clearance_m(self.body.footprint)
 
     def __init__(
         self,
@@ -848,7 +860,7 @@ class ExploreAgent(MissionAgent):
         self._small_held = None             # 3.172.E: (pick, info, first held refusal's time)
         self._small_none_on = None          # review: the map a cut last found nothing on
         self._small_error_logged = False
-        self._small_off_logged = False      # 3.325: said once, `small_room_m`
+        self._small_off_logged = False      # 3.325: said once, `_small_room_goal`
         self._glimpse_backoffs: list = []   # where the robot stood when a glimpse did
         self._glimpse_spent: list = []      # where a glimpse's turns were given up (3.80.O)
         # Frontier goals already reached, with how often. A frontier still
@@ -2263,7 +2275,7 @@ class ExploreAgent(MissionAgent):
             raise _setup_fault("the map", m)
         if not pose.get("usable") or not m.get("usable"):
             return "WAIT", False, "no map yet"
-        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
+        leave = goal_reach_m(self.body, m["resolution_m"])
         frame = pose.get("frame_id")
         if (getattr(self, "zone_source", None) is not None and frame
                 and frame != self._zone_frame_asked):
@@ -2488,18 +2500,15 @@ class ExploreAgent(MissionAgent):
         if not self._survey() or not SMALL_ROOMS:
             return None
         small_m = self.small_room_m
-        if small_m is None:
-            return None
-        res = m.get("resolution_m")
-        leave = leave_clearance_m(self.safety.min_distance_cm, self.body.footprint.length_m)
-        if res and math.ceil(small_m / res) >= math.ceil(leave / res):
-            # Review (3.325): reach counts both clearances in whole cells
-            # (`frontier.reach`'s need); on this map they are the same need,
-            # so the cut could find nothing a goal stop does not reach.
+        res = m["resolution_m"]
+        if math.ceil(small_m / res) >= goal_cells(self.body, res):
+            # 3.428: compared in whole cells of this map, as `frontier.reach`
+            # counts them (3.325's review); with no fewer cells than an
+            # ordinary goal the cut could find nothing one does not reach.
             if not self._small_off_logged:
                 self._small_off_logged = True
-                logger.warning("small rooms: off on this map (%.2f m and the goal clearance "
-                               "%.4f m are the same %g m cells)", small_m, leave, res)
+                logger.warning("small rooms: off on this map (%.2f m is no fewer %g m cells "
+                               "than a goal's %d)", small_m, res, goal_cells(self.body, res))
             return None
         t = self.clock()
         if self._small_held is not None:
@@ -2590,8 +2599,7 @@ class ExploreAgent(MissionAgent):
         free cell within that radius; none there, no region."""
         from scipy import ndimage
         h, w = free.shape
-        need = max(1, int(math.ceil(leave_clearance_m(
-            self.safety.min_distance_cm, self.body.footprint.length_m) / m["resolution_m"])))
+        need = goal_cells(self.body, m["resolution_m"])
         j0, j1, i0, i1 = max(0, j - need), min(h, j + need + 1), max(0, i - need), min(w, i + need + 1)
         jj, ii = np.mgrid[j0:j1, i0:i1]
         d2 = (jj - j) ** 2 + (ii - i) ** 2
@@ -2610,8 +2618,7 @@ class ExploreAgent(MissionAgent):
         `reach` itself keeps clear -- split 8-connected."""
         from scipy import ndimage
         w, h, res = m["width"], m["height"], m["resolution_m"]
-        need = max(1, int(math.ceil(leave_clearance_m(
-            self.safety.min_distance_cm, self.body.footprint.length_m) / res)))
+        need = goal_cells(self.body, res)
         stops = np.zeros(w * h, dtype=bool)
         if len(rch):
             stops[rch.order] = True

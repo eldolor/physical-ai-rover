@@ -97,9 +97,9 @@ def _job(a):
 
 
 def map_cells():
-    from brain.explore import leave_clearance_m
     from brain.frontier import reach
-    from tests.rover_geometry import FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, PASS_CLEARANCE_M
+    from tests.rover_geometry import (FOOTPRINT_LENGTH_M, FOOTPRINT_WIDTH_M, PASS_CLEARANCE_M,
+                                      leave_clearance_m)      # 3.45's rule, moved by 3.428
     from tests.test_small_rooms_3173 import POSE, RES, _map
     from world.interface import CELL_OCCUPIED
     m = _map()
