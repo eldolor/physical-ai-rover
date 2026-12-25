@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M42.
+to M43.
 
 ## Changed since that handoff
 
@@ -16,7 +16,10 @@ to M42.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
-  `plan/3.428-goal-clearance-build`, estimate 5 h. Off `dev` until bar 4 (five live surveys,
+  `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
+  `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
+  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. Decide the ship rule's
+  condition 6 on a fresh second opinion (M43) BEFORE you read Desktop's rows. Off `dev` until bar 4 (five live surveys,
   Desktop's; send it the commit) and your decision by the ship rule.
 * **3.430.A** started early (M34), session_01JbXvZsfa8ibuys7Gs9A6GR. Amendment 1 approved
   with conditions (M36), amendment 2 too (M37). **FAILED** the same day on bars 1, 4, 6, 7, 11 and
@@ -27,7 +30,7 @@ to M42.
   to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
   shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
 * **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is done (`419e3b135`).
-  Desktop is free and waits for 3.428's commit. 3.396.F needed no build: it is on `dev`, two
+  Desktop runs 3.428's bar 4. 3.396.F needed no build: it is on `dev`, two
   nights are read (`31064abec`), no verdict before a night with a wall-clock failure.
 * **After the reset, to decide:** a small step for the tests that leave threads behind
   (`test_brain_server.py` 23, `test_room_prior_start.py` 19, `test_mission_record_3373.py`
@@ -59,5 +62,5 @@ to M42.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M43. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M44. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
