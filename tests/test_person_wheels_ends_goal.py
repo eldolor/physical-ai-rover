@@ -40,6 +40,12 @@ class CountingBridge(GoalBridge):
         self.goal_reads = 0
         self.fail_reads = 0          # the next N goal reads answer 500
         self.read_delay_s = 0.0      # a slow (hung) bridge
+        # 3.433: an Event the next goal read waits on, once, after it has
+        # taken its answer; `read_out` is set while that read is out. A test
+        # can then act during a read without racing a clock against it.
+        self.hold_read = None
+        self.read_out = threading.Event()
+        self._hold_lock = threading.Lock()
 
     def handler(self, request):
         if (request.url.path == "/goal" and request.method == "GET"
@@ -50,6 +56,11 @@ class CountingBridge(GoalBridge):
                 answer = httpx.Response(500, json={"detail": "bridge hiccup (test)"})
             else:
                 answer = super().handler(request)      # what nav2 held when the read arrived
+            with self._hold_lock:
+                hold, self.hold_read = self.hold_read, None
+            if hold is not None:
+                self.read_out.set()
+                assert hold.wait(10.0), "the test never let the held read go"
             if self.read_delay_s:
                 time.sleep(self.read_delay_s)
             return answer
@@ -241,17 +252,26 @@ def test_a_slow_bridge_leaves_the_streams_later_posts_fast(served):
 
 def test_a_goal_accepted_during_the_streams_read_is_seen_by_the_next_post(served):
     """Review 3: the mark kept is the one from before the read, so a goal
-    accepted while the first post's read was out is not stored as seen."""
+    accepted while the first post's read was out is not stored as seen.
+
+    3.433: the read is held until the goal is in, not timed. A 0.15 s sleep
+    against a 0.4 s read failed under load: the first post reached the
+    bridge after the sleep, read at once, took the robot, and the goal
+    (naming no one, so ranked `ros`) was refused `preempted`, as 3.23
+    says it must be while a person drives."""
     client, bridge, nav2_tick, wheel_speeds = served
-    bridge.read_delay_s = 0.4
+    release = threading.Event()
+    bridge.hold_read = release
     first = threading.Thread(target=lambda: client.post(
         "/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"}))
     first.start()
-    time.sleep(0.15)                                 # the first post's read is out ("no goal")
-    bridge.read_delay_s = 0.0
-    r = client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()
-    assert r["accepted"] is True, r
-    first.join()
+    try:
+        assert bridge.read_out.wait(10.0), "the first post never read the bridge"
+        r = client.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}).json()  # its read: "no goal"
+        assert r["accepted"] is True, r
+    finally:
+        release.set()
+        first.join()
     client.post("/wheels", json=FORWARD, headers={"x-driver": "twin-dpad"})
     assert _wait(lambda: bridge.goal is None), "a goal accepted during the read was taken as seen"
 

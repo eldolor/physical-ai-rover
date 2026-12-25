@@ -13,6 +13,7 @@ import json
 import math
 import os
 import random
+import statistics
 import threading
 import time
 
@@ -488,19 +489,58 @@ def test_both_keys_ship_off():
     assert cfg["explore_held_keep"] == "off"
 
 
-@pytest.mark.parametrize("seed", [0, 10])
-def test_two_seeded_held_missions_repeat(seed, monkeypatch):
+HELD_KEYS = ("episodes", "episode_s", "hold_s", "returns", "held_events", "latencies",
+             "free_m2", "goals_reached", "ticks")
+
+
+def _held_again(seed, stop_cm, monkeypatch):
+    """The recorded survey's start again, brain and nav stand-in at `stop_cm`;
+    the row and the record."""
+    from tests.stop_distance import set_stop
     monkeypatch.setenv("SIM_FLOOR_BAND", "0")
     monkeypatch.delenv("SIM_LOW_STEP", raising=False)
     monkeypatch.syspath_prepend(EVAL)
+    set_stop(monkeypatch.setattr, stop_cm)
     import held_baseline
     rec = next(r for r in _load("c-held.json")["rows"]
                if r["house"] == "scaled_house" and r["seed"] == seed)
-    row = held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
-                                 math.inf, True))
-    for k in ("episodes", "episode_s", "hold_s", "returns", "held_events", "latencies",
-              "free_m2", "goals_reached", "ticks"):
-        assert row[k] == rec[k], k
+    return held_baseline.mission((rec["house"], rec["x"], rec["y"], rec["heading"], rec["seed"],
+                                  math.inf, True)), rec
+
+
+@pytest.mark.parametrize("seed", [0, 10])
+def test_two_seeded_held_missions_repeat_at_the_recorded_20cm(seed, monkeypatch):
+    """`c-held.json` was made at a 20 cm stop distance (before 3.370): proof of
+    the code against its record, no 5 cm measurement (3.427)."""
+    from tests.stop_distance import RECORDED_CM
+    row, rec = _held_again(seed, RECORDED_CM, monkeypatch)
+    assert {k: row[k] for k in HELD_KEYS} == {k: rec[k] for k in HELD_KEYS}
+
+
+# 3.427: the same starts at the shipped 5 cm stop distance.
+HELD_AT_5CM = {
+    0: {"episodes": [[46.2, 1.55, [9, 3], False], [148.06, 2.2, [18, 10], False]],
+        "episode_s": 3.75, "hold_s": 3.2, "returns": 0, "held_events": 2,
+        "latencies": [1.55, 2.2], "free_m2": 23.85, "goals_reached": 4, "ticks": 248},
+    10: {"episodes": [[6.9, 0.05, [13, 4], False], [9.3, 1.8, [13, 6], False],
+                      [13.13, 1.7, [13, 6], True], [135.1, 0.5, [13, 6], True],
+                      [136.35, 1.75, [13, 6], True], [142.01, 0.1, [13, 6], True],
+                      [143.16, 1.85, [13, 6], True]],
+         "episode_s": 7.75, "hold_s": 6.7, "returns": 5, "held_events": 5,
+         "latencies": [1.7, 1.7, 1.75, 1.85], "free_m2": 23.85, "goals_reached": 2, "ticks": 245}}
+
+
+@pytest.mark.parametrize("seed", [0, 10])
+def test_two_seeded_held_missions_repeat(seed, monkeypatch):
+    """At the shipped stop distance; the bars are 3.427's cases 4 and 5 (3.230
+    C1 and C4, and the floor the 20 cm row knew)."""
+    from tests.stop_distance import SHIPPED_CM
+    row, _ = _held_again(seed, SHIPPED_CM, monkeypatch)
+    assert row["outcome"] == "exhausted" and row["free_m2"] >= 23.85
+    assert row["held_events"] >= 1 and row["held_false"] == 0
+    assert max(e[1] for e in row["episodes"]) <= 4.0
+    assert statistics.median(row["latencies"]) <= 2.0
+    assert {k: row[k] for k in HELD_KEYS} == HELD_AT_5CM[seed]
 
 
 # ---------------- review fixes ----------------

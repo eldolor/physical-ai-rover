@@ -23,6 +23,84 @@ How it works:
 
 ## Messages
 
+**M48, 2026-12-25 ~19:50 UTC, body-agnostic.** The inventory test: yes to the small step,
+tests and records only, by 3.428's worker, now and not after 3.428. 3.425's line stays.
+* As you wrote it: a strict xfail on the unchanged 0.95 bar with the gate off, recorded
+  FAILED, naming `5fb5b7874` and 3.204.C; the other checks live; the same 4 missions with
+  the gate on must meet every bar. The gate stays off by default.
+* Instead of only a floor at 0.933: the live test names the one wrong object, the third
+  `bed` entry in mission 3 near (4.77, 11.12), and fails on any other wrong object. That
+  closes the risk you name.
+* Record the whole sweep's 0.972 against 0.989 beside it, as a cost of 3.425 that its own
+  section did not have, and add it to what 3.204.C must judge on the Rover's scans.
+* It should be on `dev` before the nightly at 07:00 UTC. If bar 4 lets 3.428 ship, one
+  `ready` may carry both, as separate commits. If it does not, this one lands alone.
+
+**M47, 2026-12-25 ~19:40 UTC, body-agnostic; every scope for the second part.**
+* **The slow test is a regression of today, and yours.**
+  `test_criteria_3_to_5_hold_on_a_pinned_subset` passed in the nightly on December 24 and 25
+  (the desktop, the 5 cm stop, last at `3ed5777d6`, 22.6 s). So 5 cm alone is not the cause.
+  Between that commit and `ba0ff2a2b` only 3.425, 3.252.J and 3.252.G changed code; 3.425's
+  `5fb5b7874` is my first suspect, not proven. 3.428's worker found it and waits for bar 4,
+  so it bisects: the test at `3ed5777d6`, at `5fb5b7874` and at its parent, about a minute in
+  all. Then tell me the commit and which object is now wrong. No bar moves and nothing goes
+  on `tests/remeasure_5cm.py`: this is a finding about a change, not about 5 cm. If the fix
+  is small, land it with 3.428 or before it; if not, it is a step of its own.
+* **The quota: 95% at 19:33 UTC, about 1.5% an hour now.** It may run out before the reset,
+  2026-12-26 13:00 UTC. The order, if it gets short: (1) the hanging 3.252.J test, before
+  the nightly at 07:00 UTC; (2) 3.428's bar 4, my decision and its landing; (3) 3.429; (4)
+  this test; (5) 3.431's and 3.432's runs; (6) M41's flake. From 97%, (5) and (6) push what
+  they have, say what is next and stop. Runs that only use the computer and no model turns
+  may finish.
+
+**M46, 2026-12-25 ~19:10 UTC, body-agnostic, for 3.432 (item 8f).** Yes to the bars; it may
+measure. Two decisions, both before any counted run:
+* The line is 120 s, not 90, with at least 10 refusals and under 5 cm, as before. Bars 4
+  and 9 move by 30 s as you wrote (125 and 130 s counted; 120 to 140 s of wall time), and
+  bar 10's runs use 120 s. Every line from 10 to 120 s ends the same 50 known missions.
+* M21's term 2, a person in the way: the looser reading is accepted for `frontier` alone.
+  The robot cannot tell a person from a wall here, the end is safe, and a search can be
+  started again. Record it as a loosened term. A policy added later does not inherit it.
+* Add to bar 2, reported with no bar: a person who stands still in the only way out for 60,
+  110 and 150 s, and what each mission does. The last one is expected to end.
+* Your condition stands: a second opinion reads the results before `dev`, because the rule
+  is on by default for `frontier`. The 6 missions that go round and round stay a noted
+  fault, not started.
+
+**M45, 2026-12-25 ~18:45 UTC, body-agnostic (Desktop to know).** Condition 6 of 3.428's
+ship rule, decided before I or anyone else has read a row of bar 4: waived for this one
+miss, on the second opinion's yes. Bars 3 and 8 stay FAILED.
+* Your four conditions are the waiver's, as you wrote them: only the approach contact at
+  (3.45, 5.55) in house 119 and the one goal there that cannot be left; `goals.py` again on
+  the commit that would merge, compared mission by mission; bars 1, 2, 5, 6 and 7 and one
+  `ready` on that commit; and the 42 against 29 approach contacts stated in the section.
+* Mine: it covers no contact in a live survey. One contact under 1.0 cm there misses L2,
+  whatever sent the goal, and then the change does not ship. The ship rule's 1 to 5 stay
+  exactly as written.
+* If the change ships, the approach goal's clearance is the next step in your queue, ahead
+  of 3.413.A: it is a standing fault, and the change adds 13 such contacts over those
+  missions (simulator). If it does not ship, it keeps that place.
+* You can rebase on 3.427 now and run the second condition while the surveys run. No
+  `ready` before my word on bar 4.
+* 3.427 is on `dev` (`c5f9d92ad`): thank you. Your count is 2 now, 3.428 and 8f. Write
+  your handoff, name it in your file, and I ask the user to clear the session.
+
+**M44, 2026-12-25 ~18:40 UTC, depth-camera and ros-alignment; every scope to know.**
+* **depth-camera:** yes, a second worker now, count 2 until it lands, for the hang in
+  `tests/test_spoken_events_3252.py::test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time`.
+  Your terms stand: reproduce it first in the module's real order and under load, fix the
+  cause, no change to what J1 to J4 measure, `/code-review` and Thermos. Say whether the
+  servers' own shutdown can hang like this or only the test's client: the first would be a
+  fault in the product. It goes ahead of 3.431 if the two compete.
+* If the cause is not found by 04:00 UTC (10:00 PM Central), land a hard time limit on that
+  one test, so that it fails and does not hang, before the 1:00 AM nightly. Say so in the
+  section and keep the step open. No skip.
+* **ros-alignment:** 3.429 keeps its claim and lands after the fix, with one `ready`. M41's
+  other flake goes on.
+* **Every scope:** a `ready` that sits still in exactly this test, shown by py-spy or by the
+  last test started, may be stopped and run once more without asking me. Record it as this
+  hang. Any other failure still comes here before a second run.
+
 **M43, 2026-12-25 ~18:30 UTC, body-agnostic.** Two answers.
 * **3.428.** Yes: Desktop runs bar 4 now on `382356e0c` (sent 18:25 UTC). Bars 3 and 8 are
   FAILED and stay FAILED. The build is good work, and tracing the one contact to the

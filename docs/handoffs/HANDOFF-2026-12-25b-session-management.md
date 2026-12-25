@@ -4,13 +4,13 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M43.
+to M48.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  12:14 PM, 95% at 1:33 PM. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
@@ -18,8 +18,9 @@ to M43.
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
   `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
   `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
-  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. Decide the ship rule's
-  condition 6 on a fresh second opinion (M43) BEFORE you read Desktop's rows. Off `dev` until bar 4 (five live surveys,
+  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. The ship rule's
+  condition 6 is waived for that one miss, with conditions, before any row was read (M45).
+  Read Desktop's rows (about 3:05 PM) against L1 to L3, then the rule's 1 to 5. Off `dev` until bar 4 (five live surveys,
   Desktop's; send it the commit) and your decision by the ship rule.
 * **3.430.A** started early (M34), session_01JbXvZsfa8ibuys7Gs9A6GR. Amendment 1 approved
   with conditions (M36), amendment 2 too (M37). **FAILED** the same day on bars 1, 4, 6, 7, 11 and
@@ -46,12 +47,22 @@ to M43.
   (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
   at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
   mission on the real Rover at 5 cm before this is settled.
+* **3.432** (item 8f, boxed-in searches, body-agnostic): bars approved, the line at 120 s (M46).
+* **A slow test fails on `dev`** (`test_inventory_mission.py`, precision 0.933, bar 0.95) and
+  passed in the last two nightlies: 3.425's correct line exposed
+  3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
+  that bed, to land before the nightly (M48).
 * **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
   floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
   reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
   m/s, all 60 runs pushed it at either stop. It was touched in 23 of 60 at 5 cm, in the
   drive itself, and in 16 of 60 at 20 cm, only in the slow creep after the stop.
-* **3.427, 3.429:** cloud, still to land.
+* **A hanging test on `dev`:** 3.252.J's `test_j3_...` can hang any full `ready` and the
+  nightly. depth-camera's second worker fixes it (M44), or puts a time limit on that test by
+  10:00 PM Central. 3.429 waits for it. ros-alignment is session_01JbXvZrkDA1s4pgu8d7TjLd now.
+* **3.427 is on `dev`** (`c5f9d92ad`). 3.429 is still to land. body-agnostic asked for
+  a clear; I asked the user at 12:37 PM Central (its handoff is `...25j-body-agnostic-...`, the
+  prompt is in its scope file). Same id after it; check that it took over.
 * **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
   install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
   it is reported to the user. It waits, with missions, for the reset.
@@ -62,5 +73,5 @@ to M43.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M44. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M49. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

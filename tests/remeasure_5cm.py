@@ -21,22 +21,16 @@ small-room goal is off at the shipped 5 cm, so they run at a 20 cm stop
 distance set by name and prove the code there. A new test pins the goal as
 off. Two bars of 3.423's own criterion 4 FAILED at 5 cm and are skipped in
 place in `tests/test_small_rooms_3173.py`, waiting on item 8d.
+
+3.427 (2026-12-25) took the third group, missions and sweeps
+(`docs/plans/ros-alignment/3.427-remeasure-5cm-missions.md`): all 13 cases.
+The bars seven of them missed stand in place, a skip or a strict xfail that
+names 3.427. Its `test_disc_movers` and `test_inventory_precision_3167` cases
+drive `frontier`, measured after 3.425; item 8f may move them, and they run
+again after it (session management, M21). The last three below are 3.413.A's.
 """
 
 REMEASURE = frozenset("""
-tests/test_disc_movers.py::test_a3_one_mission_reruns_to_the_bit
-tests/test_goal_policy_sweep.py::test_rooms_as_wired_holds_its_selection_numbers
-tests/test_goal_policy_sweep.py::test_the_network_holds_its_test_set_numbers
-tests/test_held_3230.py::test_two_seeded_held_missions_repeat[0]
-tests/test_held_3230.py::test_two_seeded_held_missions_repeat[10]
-tests/test_inventory_edge_3204.py::test_the_code_still_makes_the_recorded_rows
-tests/test_inventory_precision_3167.py::test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission
-tests/test_local_arrival.py::test_o_async_the_local_box_tracks_and_finds_it
-tests/test_low_step_3230.py::test_b4_two_seeded_missions_repeat[scaled_house-11]
-tests/test_low_step_3230.py::test_b4_two_seeded_missions_repeat[scaled_house-4]
-tests/test_metered_nav.py::test_house_36_arm_r_is_the_same_whichever_way_the_end_races
-tests/test_mission_ends.py::test_the_coverage_estimate_is_within_two_points_of_truth_at_the_end_of_a_search[complex_house]
-tests/test_procthor_sweep.py::test_explore_ends_cleanly_and_finds_in_new_houses
 tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regress[rooms]
 tests/test_survey_sweep.py::test_label_calls_and_where_labels_land_do_not_regress[spacing]
 tests/test_walk_dist_sweep.py::test_every_walk_of_the_sim_surveys_gives_the_old_distances

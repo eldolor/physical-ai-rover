@@ -251,14 +251,33 @@ def test_o_a_cloud_outage_ends_arrived_unconfirmed_never_found():
     assert identity.asked == 0
 
 
-def test_o_async_the_local_box_tracks_and_finds_it():
+def test_o_async_the_local_box_tracks_and_finds_it_at_20cm():
     """The brain runs the tier asynchronously: an answer lands a frame or more
-    after its question, so the close-in waits for each one and tracks."""
-    runner, grid, tier, sighting, identity, cloud = _blind_mission(async_cloud=True)
+    after its question, so the close-in waits for each one and tracks. At a 20 cm
+    stop distance by name: proof of the code, no 5 cm measurement (3.427)."""
+    runner, grid, tier, sighting, identity, cloud = _blind_mission(async_cloud=True,
+                                                                   min_distance_cm=20.0)
     s = runner.status()
     assert s["outcome"] == FOUND, s["log_tail"]
     assert _target_distance_m(grid) <= 0.9
     assert identity.asked == 0 and tier.stats.guarded >= 1
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "3.427 case 8 FAILED at 5 cm (0 of 20 runs find it): a goal in a corner cell, where the pivot "
+    "guard clamps the turn to the target; waits on 3.424"))
+def test_o_async_the_local_box_tracks_and_finds_it():
+    """The same at the shipped stop distance. Anything but the recorded loss (a
+    search that ends `exhausted`, 1.90 m away, asking no one) is an error, not the xfail."""
+    runner, grid, tier, sighting, identity, cloud = _blind_mission(async_cloud=True)
+    s = runner.status()
+    lost_there = s["outcome"] == "exhausted" and abs(_target_distance_m(grid) - 1.897) <= 0.02
+    if not (s["outcome"] == FOUND or lost_there) or identity.asked or (lost_there and cloud.calls):
+        raise RuntimeError(f"not the recorded miss: {s['outcome']}, identity asked {identity.asked}, cloud calls {cloud.calls}, "
+                           f"{_target_distance_m(grid):.2f} m away")
+    if s["outcome"] == FOUND and not (_target_distance_m(grid) <= 0.9 and tier.stats.guarded >= 1):
+        raise RuntimeError("found, but not as the bars want")
+    assert s["outcome"] == FOUND, s["log_tail"]
 
 
 # ---------- review fixes ----------

@@ -13,6 +13,8 @@ Nothing in `brain/inventory.py` changed.
 """
 import random
 
+import pytest
+
 from control.mission_runner import MissionRunner
 from robot.safety import SafetyController
 from sim.maps import build_world
@@ -68,16 +70,51 @@ def test_the_recorded_bisect_and_seeds_are_pinned():
     assert round(pooled("b45c949d"), 4) == 0.9685 and pooled("b45c949d") >= 0.95
 
 
-def test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission(monkeypatch):
-    """Mission 1 takes the same actions with the band on and off, but a
-    FORWARD the band clamps ends shorter, and the poses part from there."""
-    on = _mission_one(16)
+def _band_on_and_off(monkeypatch, ticks, stop_cm):
+    """Mission 1 with the floor band and without it. Returns both, and the first
+    step whose poses part (None: they never do)."""
+    from tests.stop_distance import set_stop
+    set_stop(monkeypatch.setattr, stop_cm)
+    on = _mission_one(ticks)
     monkeypatch.setattr(SafetyController, "floor_clearance",
                         lambda self, *a, **k: (None, "no_floor_band"))
-    off = _mission_one(16)
-    assert [a for a, _, _ in on] == [a for a, _, _ in off]
-    parted = next(i for i, (p, q) in enumerate(zip(on, off)) if p[1:] != q[1:])
+    off = _mission_one(ticks)
+    if [a for a, _, _ in on] != [a for a, _, _ in off]:
+        raise RuntimeError("the band changed the actions, not only a pose")
+    return on, off, next((i for i, (p, q) in enumerate(zip(on, off)) if p[1:] != q[1:]), None)
+
+
+def _moved(steps, i):
+    (_, x0, y0), (_, x1, y1) = steps[i - 1], steps[i]
+    return ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+
+
+def test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission(monkeypatch):
+    """Mission 1 takes the same actions with the band on and off, but a
+    FORWARD the band clamps ends shorter, and the poses part from there. At the
+    20 cm stop distance 3.167 was made at, by name (3.427): no 5 cm measurement."""
+    from tests.stop_distance import RECORDED_CM
+    on, off, parted = _band_on_and_off(monkeypatch, 16, RECORDED_CM)
     assert on[parted][0] == "FORWARD"
-    prev = on[parted - 1][1:]
-    moved = lambda p: ((p[0] - prev[0]) ** 2 + (p[1] - prev[1]) ** 2) ** 0.5   # noqa: E731
-    assert moved(on[parted][1:]) < moved(off[parted][1:])
+    assert _moved(on, parted) < _moved(off, parted)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
+    "3.427 case 7 FAILED at 5 cm: over the bar's 16 ticks the band shortens nothing, the lowest floor "
+    "reading there, 19.7 cm, is over a FORWARD's 19.5 cm bar; item 8f may move it (M21)"))
+def test_the_floor_band_shortens_a_forward_within_16_ticks_at_the_shipped_stop(monkeypatch):
+    from tests.stop_distance import SHIPPED_CM
+    on, off, parted = _band_on_and_off(monkeypatch, 16, SHIPPED_CM)
+    if len(on) != 16 or (parted is not None and not (
+            on[parted][0] == "FORWARD" and _moved(on, parted) < _moved(off, parted))):
+        raise RuntimeError(f"not the recorded miss: {len(on)} steps, parted at {parted}")
+    assert parted is not None
+
+
+def test_the_floor_band_still_acts_at_the_shipped_stop_distance(monkeypatch):
+    """Not 3.427's bar, which stays missed above: a regression pin of what the
+    longer run showed. The band first shortens a FORWARD at step 27, by 1 mm."""
+    from tests.stop_distance import SHIPPED_CM
+    on, off, parted = _band_on_and_off(monkeypatch, 30, SHIPPED_CM)
+    assert parted == 27 and on[parted][0] == "FORWARD"
+    assert _moved(on, parted) < _moved(off, parted)

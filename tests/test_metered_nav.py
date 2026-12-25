@@ -67,7 +67,16 @@ def test_the_end_thread_is_the_one_named_here():
     assert f'name="{_harness().END_THREAD}"' in inspect.getsource(mr.MissionRunner._end)
 
 
-def test_house_36_arm_r_is_the_same_whichever_way_the_end_races(monkeypatch, sweep_run):
+# 3.307.N's measured row (20 cm), and 3.427's at the shipped 5 cm: the goal sent
+# on the last tick is not driven.
+HOUSE_36_R = {20.0: {"outcome": "found", "ticks": 60, "goals": 15, "metres": 37.81},
+              5.0: {"outcome": "found", "ticks": 50, "goals": 13, "metres": 37.8}}
+
+
+@pytest.mark.parametrize("stop_cm", HOUSE_36_R)
+def test_house_36_arm_r_is_the_same_whichever_way_the_end_races(monkeypatch, sweep_run, stop_cm):
+    from tests.stop_distance import set_stop
+    set_stop(monkeypatch.setattr, stop_cm)
     _race(monkeypatch, end_wins=True)
     won = sweep_run("procthor:val:36", TARGET, "R")
     held = _race(monkeypatch, end_wins=False)
@@ -78,9 +87,7 @@ def test_house_36_arm_r_is_the_same_whichever_way_the_end_races(monkeypatch, swe
     assert not held[0].is_alive()
     assert won["outcome"] == "found", won
     assert {k: won[k] for k in KEYS} == {k: lost[k] for k in KEYS}
-    # 3.307.N's measured row: the goal sent on the last tick is not driven.
-    assert {k: won[k] for k in KEYS} == {"outcome": "found", "ticks": 60, "goals": 15,
-                                         "metres": 37.81}
+    assert {k: won[k] for k in KEYS} == HOUSE_36_R[stop_cm]
 
 
 def test_the_end_s_poll_neither_drives_nor_meters_nor_moves_the_robot():

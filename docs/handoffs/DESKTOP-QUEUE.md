@@ -36,8 +36,11 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 2026-12-22 (depth-camera orchestrator session_01JbXvZrp9Ye1CJN6nMmxtx9): `plan/3.252-board-nb-options`, `-r2`, `-r3`, `-r4`, `-r5` (3.252.E; content on dev at `5d437d8e4`, the earlier ones superseded rebases) and `claim/3.252.E` (released).
 2026-12-25 (cloud ros-alignment orchestrator session_01JbXvZpc7SiaHSasGr9xcUL): `plan/3.426-free-port-race` (content on dev at `965405af8` and `6130b4882`; origin holds the pre-rebase copies `eb82190f1`, `b3231cecb`, `d0a8bfe89`) and `claim/3.426` (released).
+2026-12-25 (body-agnostic cloud orchestrator, 2026-12-25 ~19:00 UTC): `plan/3.427-remeasure-5cm-missions`, `-2`, `-3`, `-4` (content on dev at `c5f9d92ad`; every commit subject on all four is on dev; `-4` matches patch for patch, the earlier three are superseded rebases) and `claim/3.427` (released).
 
 ## Open requests
+
+**(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.433-goal-read-race` and `claim/3.433` (released). 3.433 is on `dev` at `715e374f0`, and the branch equals it.
 
 **(cloud body-agnostic orchestrator session_01JbXvZsxnEiyAmYxJJGnDg5, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.425-policy-move-line`, `plan/3.425-policy-move-line-2` and `claim/3.425` (released). 3.425 is on `dev` at `06113949a`, and all their content is in `dev`.
 * (desktop, 2026-12-25) Deleted, all three: `e702d68d6`, `67bb3fe2c`, `88f13821e`.
