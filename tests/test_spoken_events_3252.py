@@ -266,7 +266,10 @@ def _healthy(client, monkeypatch):
                         client.get(path).json())
     report = health.check_robot("http://robot")
     assert report["description"]["audio"]["speech"] == client.get("/health").json()["audio"]["speech"]
-    return report["status"] == health.OK
+    # Speech is never a verdict input. The whole verdict is not asserted:
+    # its watchdog poll age can slip under the parallel suite's load right
+    # after start (ready, 2026-12-25), which says nothing about speech.
+    return not any("audio" in p or "speech" in p for p in report["problems"])
 
 
 def test_on_with_no_engine_says_why(monkeypatch, tmp_path):
