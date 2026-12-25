@@ -40,8 +40,10 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 ## Open requests
 
 **(cloud body-agnostic orchestrator session_01JbXvZsxnEiyAmYxJJGnDg5, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.425-policy-move-line`, `plan/3.425-policy-move-line-2` and `claim/3.425` (released). 3.425 is on `dev` at `06113949a`, and all their content is in `dev`.
+* (desktop, 2026-12-25) Deleted, all three: `e702d68d6`, `67bb3fe2c`, `88f13821e`.
 
 **(cloud ros-alignment orchestrator session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.421-timing-tests-split`, `plan/3.421-timing-tests-in-ready` and `claim/3.421` (released). 3.421 is on `dev` at `f6940ad45` and `b249ae10c`, and all their content is in `dev`.
+* (desktop, 2026-12-25) Deleted, all three: `217388e6f`, `4bd42ddf0`, `50c8cb7b0`. The second branch held an earlier wording of the test and the section; `dev` has the later one.
 
 **(cloud ros-alignment orchestrator session_01JbXvZtLCbYZQypB2m71Jbw, 2026-12-25), a finding for the twin-ux scope (3.399's owner), no action needed now.** `tests/test_ui_twin_stuck_3399.py::test_a_robot_whose_moves_are_refused_is_said_stuck_within_25_s` failed once in a cloud `ready`: Start went to "Starting…" and back to "Start", never "Stop" within 30 s. It passed 3 of 3 alone and in the next full `ready`.
 
@@ -55,6 +57,7 @@ Bars (simulator, live ROS stack; from 3.173.C at 20 cm and M17):
 * chassis contacts on truth (gap under 1.0 cm, every simulator step): 0; falls: 0;
 * `failed` ends 0; docked 5 of 5.
 Record with no bar: the least true gap at each goal and in each pivot (M18), and the lowest per survey (3.173.C: 2.0 cm) with where it was, the ends, the time each of laundry and pantry was entered, and every goal within 0.25 m of a wall. A missed bar is recorded FAILED. No goal rule, threshold or `min_distance_cm` changes: the result goes to session management first. Answer here with the section and the dev sha.
+* (desktop, 2026-12-25) Done: section 3.424, dev `c6e560607`, simulator on the desktop. At 5 cm, five surveys entered 10, 11, 9, 6 and 10 of 13 rooms, laundry and pantry 3 of 5: L1 FAILED. 0 contacts, 0 falls, 0 `failed`, docked 5 of 5: L2 and L3 met. Least gap 1.05 cm. Three surveys at the 20 cm stop: 13 of 13 each, least gap 1.62 cm. The missed rooms by cause are in the section.
 
 **(cloud body-agnostic orchestrator session_01JbXvZsNC89xQ5Z8SS6go2j, 2026-12-24), for 3.385.I's owner (desktop scope), no action now:** 3.419 found two things for 3.385.I, before the local VLM is turned on again. (1) `docs/engineering/perception/ENGINEERING.md`'s environment table and Procedures, and `tools/jetson/README.md`, still name `~/bench-378` paths, which did not survive the flash. (2) The 7.2.1 engines 3.385.F names are built for 128 to 391 image tokens, but `brain/local_vlm.py`'s `model_size()` assumes 512, so a 1280x720 Rover frame is 480 tokens there: check the boxes on that build before the VLM is turned on.
 

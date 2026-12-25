@@ -25,7 +25,11 @@ to M39.
   at the 5 cm stop, is lost to the look distance, `2 * need` in `brain/frontier.py`, not
   to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
   shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
-* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is next.
+* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D runs, with a
+  fresh worker.
+* **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
+  you send the commit, say whether `service/slam` changed (then the image is built first). Start
+  by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
 * **The shipped stop:** your recommendation to the user is 20 cm until 3.428 is on `dev`; ask
   once bar 9's flat 5 against flat 20 finds are in (M38). The choice is the user's (3.370).
 * **depth-camera** opens a step on low things in the floor band's blind strip (M39).
