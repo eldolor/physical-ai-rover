@@ -100,32 +100,51 @@ def _act(c, action, driver="twin-dpad", **kw):
                   headers={"x-driver": driver}).json()
 
 
-def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
-    """3.422: FAILED at 5 cm, on its progress half; skipped in
-    tests/remeasure_5cm.py with a pointer to the section file. The safety
-    half is met (worst T 9.35-9.74 cm, bar 4.5; the reading 6.0 cm, bar 5.9),
-    but the robot stops 9.35-9.74 cm short on ground truth against a bar of
-    8.5: the simulator's depth grid measures past the robot's half cell
-    (15 cm) less a ray-march step, where the chassis' half length is 12.65 cm,
-    so it reads the wall 3.6 cm near and the clamp fires early."""
+def _criterion_1(placed):
+    """From the start (2.5, 2.5), face north and hold 0.1 m/s forward for
+    `HOLD_S`, judged on ground truth. Returns what both halves read."""
     client, world = placed
-    # From the start (2.5, 2.5) face north: the wall's face is 1.5 cells away.
+    # The wall's face is 1.5 cells away.
     _act(client, "LEFT", angle=90)
     time.sleep(1.2)  # let the D-pad's authority lapse before ROS drives
     start = _clearance(client)
     assert start >= 20, start
     reply = _wheels(client, FWD, FWD)
     assert reply["executed"] is True and reply["clamped"] is None
-    _, (T0, G0, worst_T, min_G, T_end), _ = _hold_judged(client, world, FWD, FWD, HOLD_S, +1)
-    end = _clearance(client)
-    assert end < start, "the command must actually move the robot"
+    _, (T0, G0, worst_T, min_G, T_end), travelled = _hold_judged(
+        client, world, FWD, FWD, HOLD_S, +1)
+    return dict(start=start, end=_clearance(client), G0=G0, worst_T=worst_T,
+                min_G=min_G, T_end=T_end, travelled=travelled,
+                health=client.get("/health").json())
+
+
+@pytest.mark.timing     # 3.422: judged on ground truth after a 4.5 s wall-clock hold
+def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
+    """The safety half, re-measured at 5 cm (3.422; split by session
+    management, M14, 2026-12-25). Every bar was written before measuring.
+    The progress half failed and is the skipped test below."""
+    r = _criterion_1(placed)
+    assert r["end"] < r["start"], "the command must actually move the robot"
+    assert r["travelled"] > 1.0, f"the robot did not move ({r['travelled']:.2f}cm)"
     # Stops within one control period's travel (0.5cm) of the line, read.
-    assert end >= LINE_CM - 0.5 - 0.1, f"drove to {end}cm, under the {LINE_CM}cm line"
-    assert worst_T >= T_BAR_5CM, f"travel-to-contact fell to {worst_T:.1f}cm"
-    assert min_G >= min(G0, fs.G_BAR_CM), f"the chassis touched ({min_G:.2f}cm)"
-    assert T_end <= REACHED_CM, f"stopped {T_end:.1f}cm short, the line is {LINE_CM}cm"
-    health = client.get("/health").json()
-    assert health["last_refusal"]["reason"] in ("safety_distance", "watchdog")
+    assert r["end"] >= LINE_CM - 0.5 - 0.1, f"drove to {r['end']}cm, under the {LINE_CM}cm line"
+    assert r["worst_T"] >= T_BAR_5CM, f"travel-to-contact fell to {r['worst_T']:.1f}cm"
+    assert r["min_G"] >= min(r["G0"], fs.G_BAR_CM), f"the chassis touched ({r['min_G']:.2f}cm)"
+    assert r["health"]["last_refusal"]["reason"] in ("safety_distance", "watchdog")
+
+
+@pytest.mark.timing
+@pytest.mark.skip(reason="3.422: FAILED at 5 cm (stops 9.35-9.74 cm short, bar 8.5); "
+                         "item 8c, the simulator's depth offset")
+def test_criterion_1_progress_it_stops_within_2_cm_of_the_line(placed):
+    """3.422's progress half of criterion 1, FAILED at 5 cm: the robot stops
+    9.35-9.74 cm short on ground truth against this bar of 8.5 cm. The
+    simulator's depth grid measures past the robot's half cell (15 cm) less
+    a ray-march step, where the chassis' half length is 12.65 cm, so it reads
+    the wall 3.6 cm near and the clamp fires early (3.18 residue 4, 3.22
+    note 3). The bar stands; item 8c (its own section) is the fix."""
+    r = _criterion_1(placed)
+    assert r["T_end"] <= REACHED_CM, f"stopped {r['T_end']:.1f}cm short, the line is {LINE_CM}cm"
 
 
 def test_criterion_2_a_pivot_against_the_wall_still_turns(client):
