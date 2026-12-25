@@ -780,22 +780,32 @@ def test_a_directory_store_never_frees_the_source(board):
 
 # ---------- C3 ----------
 
-def test_c3_on_the_desktop_is_pinned():
-    """Run 1 failed on two faults of the harness and stays recorded; run 2 met
-    every check. The board part adds its own rows when it has run."""
+@pytest.mark.parametrize("part, mets, wholes, cuts, lines", [
+    ("desktop", [False, True], ((91, 787690), (99, 852090)), ((19, 118955), (20, 127385)),
+     {"robot": 87, "brain": 173}),
+    ("board", [True], ((92, 851146), (100, 914061)), ((25, 177449), (26, 188707)),
+     {"robot": 4, "brain": 187})], ids=["desktop", "board"])
+def test_c3_is_pinned(part, mets, wholes, cuts, lines):
+    """The desktop's run 1 failed on two faults of the harness and stays
+    recorded; its run 2 and the Jetson's run 1 met every check."""
     runs = json.loads((Path(__file__).resolve().parents[1]
-                       / "evaluations/mission-record-3373/c3.json").read_text())["desktop"]
-    assert [r["met"] for r in runs] == [False, True]
-    whole, cut, live, again = (runs[1][k] for k in ("1_whole", "2_cut", "3_running", "4_again"))
-    for r, record, stored in ((whole, (91, 787690), (99, 852090)), (cut, (19, 118955), (20, 127385))):
+                       / "evaluations/mission-record-3373/c3.json").read_text())[part]
+    assert [r["met"] for r in runs] == mets
+    whole, cut, live, again = (runs[-1][k] for k in ("1_whole", "2_cut", "3_running", "4_again"))
+    for r, (record, stored) in ((whole, wholes), (cut, cuts)):
         assert (r["source_files"], r["source_bytes"]) == record == (
             r["store_record_files"], r["store_record_bytes"])
         assert (r["store_files"], r["store_bytes"]) == stored == (r["manifest_files"], r["manifest_bytes"])
         assert r["exit"] == 0 and r["equal"]
-    assert whole["unfinished"] is False and whole["log_lines"] == {"robot": 87, "brain": 173}
+    assert whole["unfinished"] is False and whole["log_lines"] == lines
     assert cut["unfinished"] is True and cut["end_rows"] == 0 and cut["source_kept"]
     assert live["was_running"] and live["still_running"] and live["sent"] == 0
     assert again["said_0_sent"] == 2 and again["store_same"]
+    if part == "board":
+        run = runs[-1]
+        assert run["put_back"] and run["before"] == run["after"] and run["lock_held"] and run["killed"] == 2
+        assert run["5_others_same"] and run["other_records"] == 0       # there were none
+        assert whole["robot_rows_beside_the_brains"]
 
 
 # ---------- C3 on the board: the lock and the put-back ----------

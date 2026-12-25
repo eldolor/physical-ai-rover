@@ -108,5 +108,110 @@
    },
    "met": true
   }
+ ],
+ "board": [
+  {
+   "at": "2026-12-24T18:42:02-0600",
+   "before": {
+    "units": {
+     "picar-stack": "active",
+     "picar-ngrok": "active",
+     "picar-local-vlm": "inactive",
+     "picar-backup": "active",
+     "picar-metrics": "active"
+    },
+    "robot_health": 200,
+    "brain_health": 200,
+    "mode": "sim",
+    "house": "starter_house",
+    "installed": "1b8355a64098fdcb4f5b9f4c46e8cb7cb8850332",
+    "robot_revision": "1b8355a64",
+    "brain_revision": "1b8355a64",
+    "mission_running": false,
+    "dropin": false,
+    "sudo": true
+   },
+   "touched": true,
+   "other_records": 0,
+   "other_bytes": 0,
+   "unhealthy_before": [],
+   "put_back": true,
+   "revision": "1b8355a64",
+   "whole_outcome": "found",
+   "1_whole": {
+    "exit": 0,
+    "source_files": 92,
+    "source_bytes": 851146,
+    "store_record_files": 92,
+    "store_record_bytes": 851146,
+    "store_files": 100,
+    "store_bytes": 914061,
+    "manifest_files": 100,
+    "manifest_bytes": 914061,
+    "state": "finished",
+    "unfinished": false,
+    "why": null,
+    "equal": true,
+    "log_lines": {
+     "robot": 4,
+     "brain": 187
+    },
+    "robot_rows_beside_the_brains": true
+   },
+   "3_running": {
+    "was_running": true,
+    "exit": 1,
+    "said": true,
+    "sent": 0,
+    "still_running": true
+   },
+   "killed": 2,
+   "2_cut": {
+    "exit": 0,
+    "end_rows": 0,
+    "source_files": 25,
+    "source_bytes": 177449,
+    "store_record_files": 25,
+    "store_record_bytes": 177449,
+    "store_files": 26,
+    "store_bytes": 188707,
+    "manifest_files": 26,
+    "manifest_bytes": 188707,
+    "state": "cut",
+    "unfinished": true,
+    "why": "no end row",
+    "equal": true,
+    "source_kept": true
+   },
+   "4_again": {
+    "exit": 0,
+    "said_0_sent": 2,
+    "store_same": true
+   },
+   "differs": [],
+   "after": {
+    "units": {
+     "picar-stack": "active",
+     "picar-ngrok": "active",
+     "picar-local-vlm": "inactive",
+     "picar-backup": "active",
+     "picar-metrics": "active"
+    },
+    "robot_health": 200,
+    "brain_health": 200,
+    "mode": "sim",
+    "house": "starter_house",
+    "installed": "1b8355a64098fdcb4f5b9f4c46e8cb7cb8850332",
+    "robot_revision": "1b8355a64",
+    "brain_revision": "1b8355a64",
+    "mission_running": false,
+    "dropin": false,
+    "sudo": true
+   },
+   "5_others_same": true,
+   "lock_held": true,
+   "lock_released": true,
+   "met": true
+  }
  ]
 }
