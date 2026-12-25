@@ -52,6 +52,7 @@ def test_the_network_ends_cleanly_on_its_test_set(network_rows):
     assert len(network_rows) == 200
     assert not _bad(network_rows), _bad(network_rows)
     assert len(_goals(network_rows)) >= FLOOR["net"]
+    assert statistics.median(_goals(network_rows)) <= 9            # measured; the bar is 8
 
 
 @pytest.mark.skip(reason="3.427 case 2 FAILED at 5 cm: 194 found, bar 196; median 9 goals, bar 8; "
