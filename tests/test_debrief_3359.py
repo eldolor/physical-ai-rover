@@ -446,6 +446,7 @@ def test_d6_the_time_buckets_add_up_to_the_elapsed_time(sweep):
         assert abs(t["buckets_sum_s"] - t["elapsed_s"]) <= 0.05 * t["elapsed_s"] + 0.1, (start, t)
 
 
+@pytest.mark.timing      # 3.421: a micro-benchmark (3.255 class B); in ready's serial pass
 def test_d7_the_recorder_costs_the_tick_nothing_it_can_feel(sweep):
     samples = [runner.status()["debrief"]["recorder_ms"] for _, runner, _, _ in sweep]
     p50 = statistics.median(s["p50"] for s in samples)
