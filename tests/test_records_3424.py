@@ -65,6 +65,8 @@ def test_the_missed_rooms_and_what_was_set_aside():
     assert len(last) == 4 and all(p["failed_in"] == 4 and list(p["ended"]) == ["lip"] for p in last)
     bath = [r["half_bath_frontier_goal"] for r in five]
     assert sum(b["maps"] for b in bath) == sum(b["at_20cm"] for b in bath) == 436
+    assert sum(b["at_5cm_wide_look"] for b in bath) == 436
+    assert [r["let_go_s"] for r in five] == [None, None, 907.8, 363.6, None]
     assert sum(b["at_5cm"] for b in bath) == 0
 
 

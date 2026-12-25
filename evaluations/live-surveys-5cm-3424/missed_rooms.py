@@ -14,9 +14,11 @@ One line of JSON per counted survey:
   it), `no_plan`, or another end, and where the robot stood;
 * `first_choice`: another count of the same: the candidates its first frontier
   choice skipped as set aside, and the rooms of those logged (at most 20);
+* `let_go_s`: when the brain let the whole list go within the survey, or null;
 * `missed`: per room not entered, the goals sent into it and the same of them;
 * `half_bath_frontier_goal`: on how many recorded maps the shipped rule has a
-  frontier goal in the half bath, at each arm's goal clearance.
+  frontier goal in the half bath, at each arm's goal clearance, and at 5 cm's
+  with only the look for a place (twice the clearance) as wide as at 20 cm.
 """
 import json
 import math
@@ -25,6 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
+import brain.frontier as F  # noqa: E402
 import lost_time as L  # noqa: E402
 import predict_20cm as Q  # noqa: E402
 from brain.explore import leave_clearance_m  # noqa: E402
@@ -83,8 +86,9 @@ def missed(events, ends, entered, rooms):
 
 
 def frontier_goals_in(recs, rooms, name):
-    """(maps read, maps with a frontier goal in `name` at 5 cm, at 20 cm)."""
-    n, got = 0, {5.0: 0, 20.0: 0}
+    """(maps read, maps with a frontier goal in `name` at 5 cm, at 20 cm, and
+    at 5 cm looking as far from the frontier for a place as at 20 cm does)."""
+    n, wide, got, look = 0, 0, {5.0: 0, 20.0: 0}, F._goals_for
     for r in recs:
         m, p = Q.unpack_map(r["map"]), r["pose"]
         if not (m.get("usable") and p.get("usable")):
@@ -95,7 +99,17 @@ def frontier_goals_in(recs, rooms, name):
             rch = reach(m, p["x_m"], p["y_m"], clearance_m=c, pass_m=w)
             fr = find_frontiers(m, p["x_m"], p["y_m"], clearance_m=c, reach_map=rch, pass_m=w)
             got[stop] += any(room_of(rooms, f.goal) == name for f in fr)
-    return n, got[5.0], got[20.0]
+            need = rch.need
+            if stop == 5.0:
+                near = (rch, c, w)
+        rch, c, w = near
+        F._goals_for = lambda pieces, middles, dense, ok, _: look(pieces, middles, dense, ok, 2 * need)
+        try:
+            fr = find_frontiers(m, p["x_m"], p["y_m"], clearance_m=c, reach_map=rch, pass_m=w)
+        finally:
+            F._goals_for = look
+        wide += any(room_of(rooms, f.goal) == name for f in fr)
+    return n, got[5.0], got[20.0], wide
 
 
 def records(row, state):
@@ -120,11 +134,14 @@ def main(argv):
         events = L.brain_events((raw / "explore_brain.log").read_text(errors="replace").splitlines())
         ros = [s for p in sorted(raw.glob("explore_ros_*.log")) for s in p.read_text(errors="replace").splitlines()]
         ends = ended(events, L.plan_failures(ros))
-        n, at5, at20 = frontier_goals_in(records(row, state), rooms, ROOM)
+        n, at5, at20, wide = frontier_goals_in(records(row, state), rooms, ROOM)
         print(json.dumps({"run": row["run"], "arm": row.get("arm", "stop5"), "aside": carried(aside, past, rooms),
                           "first_choice": first_choice(events, rooms),
+                          "let_go_s": next((round(t - row["t0"], 1) for t, e in events
+                                            if e["event"] == "set_aside_released"), None),
                           "missed": missed(events, ends, row["truth"]["rooms_entered_s"], rooms),
-                          "half_bath_frontier_goal": {"maps": n, "at_5cm": at5, "at_20cm": at20}}))
+                          "half_bath_frontier_goal": {"maps": n, "at_5cm": at5, "at_20cm": at20,
+                                                      "at_5cm_wide_look": wide}}))
         past.append(ends)
         aside = json.loads(report.read_text())["set_aside"]
 
