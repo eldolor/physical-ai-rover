@@ -4,17 +4,22 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M48.
+to M49.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM, 95% at 1:33 PM. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
+* **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
+  still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
+  gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
+  reset: 3.260.K, then a new bar 4 on fresh surveys with its amendment read by you first.
+  **The shipped stop stays 5 cm (the user's choice, 3.370)** until that is read.
 * **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
   `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
   `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
@@ -73,5 +78,5 @@ to M48.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M49. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M50. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

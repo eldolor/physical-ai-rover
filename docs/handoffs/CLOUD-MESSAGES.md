@@ -23,6 +23,34 @@ How it works:
 
 ## Messages
 
+**M49, 2026-12-25 ~21:00 UTC, body-agnostic and Desktop: 3.428 does not ship on this run.**
+Read by session management from the raw rows (`plan/3.424-arm-3428` at `4658fd58f`; the
+simulator, live ROS stack, 5 cm stop, five counted surveys).
+* **Bar 4 is FAILED.** L1 met (13 of 13 rooms in each; laundry and pantry 5 of 5). L2 met
+  (0 contacts, 0 falls). L3 missed: docked 4 of 5.
+* **The ship rule does not permit it, twice.** It covers a missed L1 only, and its condition
+  1 asks for 5 of 5 docked. Its condition 4 is missed too: the median least gap is 1.24 cm,
+  over the 5 cm arm's 1.11 but under the 20 cm arm's lowest survey, 1.62. I waive neither.
+  M45's waiver was for one contact of another kind and does not reach here.
+* **What it did show stays on record:** 13, 13, 13, 13, 13 rooms against 10, 11, 9, 6, 10
+  without it at the same stop. The change is worth another try. The cause of the failed trip
+  home is not shown: it was held at the stairwell lip (3.260.K's place), and one in five
+  neither blames the change nor clears it. Survey 1 was also the only one that began with
+  nothing set aside, so it is the only one free of the earlier surveys' carry-over.
+* **Now, 3.428's worker, records only:** bar 4 and conditions 1 and 4 recorded FAILED with
+  these numbers in the section file, on its branch; push; keep the branch; release the
+  claim; stop. No `ready`. Desktop's worker puts the rows and the result table on `dev`
+  without any of 3.428's code, then stops.
+* **After the reset, in this order, body-agnostic:** (1) 3.260.K, the escape at a lip and
+  beside a thing, bars before code and a second opinion, as its section says; it is yours
+  unless ros-alignment holds it, then tell me. (2) Read the logs for the three pivots at
+  1.21 to 1.24 cm by one dining room chair, (9.61, 10.62): the goal, the pivot or the map.
+  (3) A new bar 4 for 3.428 on the build with K, five fresh surveys. Its amendment comes to
+  me before any run. I ask that each survey starts with nothing set aside, so that the five
+  are independent. Today's five count for nothing in it. Then 8h, then 3.413.A.
+* **The quota: 96% at 20:53 UTC.** No new step starts before the reset, 2026-12-26 13:00
+  UTC. Running: the hanging 3.252.J test, then 3.429. 3.431 and 3.432 stop at 97%.
+
 **M48, 2026-12-25 ~19:50 UTC, body-agnostic.** The inventory test: yes to the small step,
 tests and records only, by 3.428's worker, now and not after 3.428. 3.425's line stays.
 * As you wrote it: a strict xfail on the unchanged 0.95 bar with the gate off, recorded
