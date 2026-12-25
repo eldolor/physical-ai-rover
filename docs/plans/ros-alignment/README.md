@@ -430,6 +430,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
 | [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 <!-- /sections -->
 
 ## By category
@@ -633,6 +634,7 @@ board --category <name>` lists one category's open steps.
 | [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
