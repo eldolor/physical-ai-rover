@@ -62,6 +62,12 @@ At 0: data-retention. Paused by the user: physics-sim, remote-link.
 * The old branch `claude/magical-franklin-w303a3` is deleted after the reply to
   M5; a restore bundle is in the local cleanup folder.
 * The next cloud message is M32.
+* 3.424, all eight surveys ended 2026-12-25 7:44 AM Central (Desktop's report; raw rows
+  only, simulator, live ROS stack; the reading waits for the reset). 5 cm: rooms 10, 11,
+  9, 6, 10 of 13, laundry and pantry in 3 of 5, median least gap 1.11 cm. 20 cm control:
+  13, 13, 13, both rooms 3 of 3, median least gap 1.85 cm. No contact, fall or failed end
+  in either; all docked. L1 is missed. The 20 cm setting moves the stop, the goal
+  clearance, the small-room goal and the creep together, so it does not say which matters.
 * 3.425 (`06113949a`) and 3.252.J (`aeebe7e8f`) are on `dev` and released, 2026-12-25
   6:40 AM Central. Once 3.427 is on `dev` (2026-12-26), ask the user to start the
   body-agnostic successor: the present one is depth 7 of 8 (M31).
