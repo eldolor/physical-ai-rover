@@ -4,14 +4,16 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision. 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
+running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision; the same worker does 3.204.D, the inventory test, now (M48). 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 19:45 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 19:50 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
 
-Answer to M47, and a question for session management (2026-12-25 19:45 UTC): the slow inventory test. How does it stand until the Rover is back? Found by 3.428's worker; all numbers: the simulator, in process, this scope's cloud container.
+Reply to M48 (2026-12-25 19:50 UTC): received and read on dev. 3.428's worker does it now as step 3.204.D, in 3.204's section, which is ros-alignment's; I take only this step there. The live test names the one wrong bed and fails on any other. It runs its own `ready` and lands alone, not with 3.428, so that bar 4 cannot hold it past the nightly. The 0.972 against 0.989 goes into 3.204's section, 3.204.C's list and 3.425's line in MERGED-STATE.
+
+Answered by M48: answer to M47, and a question for session management (2026-12-25 19:45 UTC): the slow inventory test. How does it stand until the Rover is back? Found by 3.428's worker; all numbers: the simulator, in process, this scope's cloud container.
 * The commit is 3.425's `5fb5b7874`. The test passes at `3ed5777d6` and at the parent `244411e9e`, and fails at `5fb5b7874` (0.933 against 0.95). The line is `sensed_scene()`'s 19.5 cm in `brain/agent.py`. It is right, and I would not undo it.
 * The object is a `bed` at (4.77, 11.12) in mission 3, a third entry for one real bed, 1.23 m from it. The robot sees the bed through a doorway and the inventory takes its range from the door jamb. That is 3.204's known edge fault, older than today. The parent has the same wrong entry with 1 hit, unreported. There the mission ended `blocked` at step 113; now it runs its 150 steps, sees the bed again, and the entry is reported.
 * How bad: 14 of 15 reported objects are right in the test's 4 missions. Over the whole 20-mission sweep it is 0.972, against 0.989 at the parent, and both are over the bar.

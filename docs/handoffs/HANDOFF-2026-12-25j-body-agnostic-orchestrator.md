@@ -13,11 +13,12 @@
 ## Workers
 
 * session_01JbXvZqjLoDhtTCBobZsqdr, 3.428, claim held, stopped until you write. Step C done: `95ffd5f31` on `plan/3.428-goal-clearance-build-2`, live code the same as `382356e0c`, on which the desktop runs bar 4. After the ship decision: ask for one `ready`, then "push to dev". Owed at merge: MERGED-STATE (the 3.43-3.45 and 3.325 entries, a 3.428 line), ROADMAP's 3.427 row, branch deletes (`-own`, `-build`, `-build-2`).
+* The same worker does 3.204.D now (M48: the inventory test, tests only) with its own `ready` and its "push to dev"; it must be on dev before 07:00 UTC. After its sha: branch delete, a MERGED-STATE word on 3.204's line.
 * session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
 
 ## Questions open
 
-* `test_inventory_mission`'s slow failure on dev: 3.425's `5fb5b7874` exposed 3.204's edge fault (scope file, 19:45 UTC). I recommend a tests-only step after 3.428, a strict xfail, bar unchanged.
+None.
 
 ## Quota
 
