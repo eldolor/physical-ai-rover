@@ -437,6 +437,62 @@ def test_j1_the_robot_servers_battery_refusal_says_low_battery():
     assert sp.events() == ["start", "low_battery"]
 
 
+class _NoNav:
+    """A navigator that is there (so D3 runs) and never drives."""
+    sent_goal = False
+
+    def end(self):
+        pass
+
+    def cancel_own(self):
+        pass
+
+
+def _reserve_runner(sp, clock, **kw):
+    """A started mission with D3's real home budget (`brain/dock.py`
+    `HomeBudget.reserve_reason`) and a dock far from the robot, so the
+    return reserve is what ends it."""
+    from brain import dock as docking
+    runner, robot = _runner(sp, target_object="purple elephant", clock=clock,
+                            max_steps=None, **kw)
+    runner.start()
+    runner._home = docking.HomeBudget({"x_m": 20.0, "y_m": 20.0, "theta": 0.0},
+                                      pass_m=lambda: 0.3)
+    runner._navigator = _NoNav()        # a trip home is possible
+    return runner, robot
+
+
+def test_j1_a_return_reserve_short_on_battery_says_low_battery():
+    """Second opinion (b): the battery side of the return reserve, through
+    the real `reserve_reason` wording, so a reworded reason fails here."""
+    sp = Speaker(line_s=0.05)
+    clock = _Clock()
+    runner, robot = _reserve_runner(sp, clock, battery_floor_v=10.5)
+    runner._home.observe_battery(12.0, -1000.0)     # a drain of 1.4 V in 1,000 s
+    runner._home.observe_battery(10.6, -1.0)
+    robot.get_battery = lambda: {"usable": True, "v": 10.55}    # over the floor
+    clock.t = 1.0
+    assert runner._out_of_budget() is True
+    _join_say(runner)
+    s = runner.status()
+    assert s["outcome"] == OUT_OF_BUDGET, s["end_reason"]
+    assert s["end_reason"].startswith("return reserve -- battery:"), s["end_reason"]
+    assert sp.events() == ["low_battery"]
+
+
+def test_j1_a_return_reserve_short_on_time_is_silent():
+    sp = Speaker(line_s=0.05)
+    clock = _Clock()
+    runner, _ = _reserve_runner(sp, clock, mission_time_limit_s=60.0)
+    clock.t = 1.0
+    assert runner._out_of_budget() is True
+    _join_say(runner)
+    s = runner.status()
+    assert s["outcome"] == OUT_OF_BUDGET, s["end_reason"]
+    assert s["end_reason"].startswith("return reserve -- time:"), s["end_reason"]
+    assert sp.events() == [] and runner.speech["end"] is None
+
+
 def test_j1_the_end_mapping_is_exactly_the_amendments():
     """Every outcome the runner can end with, against the table."""
     outcomes = {v for k, v in vars(mr).items()
@@ -671,6 +727,22 @@ def _wait_mission(client, timeout=120.0):
 def test_j1_j2_through_both_servers_found_says_start_then_found(monkeypatch, tmp_path):
     from control.brain_server import create_app as brain_app
     engine_log, player_log = _speech_on(monkeypatch, tmp_path, line_s=1.0)
+    first_wheel = []
+    built = server.get_robot
+
+    def get_robot(cfg):
+        """The robot server's body, recording its first wheel command."""
+        body = built(cfg)
+        for name in WHEELS:
+            inner = getattr(body, name)
+
+            def wrapped(*a, _inner=inner, _name=name, **kw):
+                if not first_wheel and (_name != "set_wheel_velocity" or any(v for v in a[:2])):
+                    first_wheel.append(time.time())
+                return _inner(*a, **kw)
+            setattr(body, name, wrapped)
+        return body
+    monkeypatch.setattr(server, "get_robot", get_robot)
     robot_app = server.create_app()
     with TestClient(robot_app, base_url=ASGI_BASE_URL) as rc:
         remote = RemoteRobot(ASGI_BASE_URL, client=rc)
@@ -693,6 +765,11 @@ def test_j1_j2_through_both_servers_found_says_start_then_found(monkeypatch, tmp
     assert words == ["Starting. Please stand clear.", "Found the red backpack."]
     assert speech["spoken"] == 2 and speech["last"] == "found"
     assert len(sounds) == 2 and sounds[0][1] <= sounds[1][0]
+    # J2 over HTTP (second opinion c): the first wheel command after the
+    # start line began, within its length (1.0 s) plus 0.5 s.
+    gap = first_wheel[0] - sounds[0][0]
+    print(f"J2 over HTTP: first wheel command {gap:.3f} s after the start line began")
+    assert 1.0 - 0.05 <= gap <= 1.0 + 0.5, gap
 
 
 # ---------- J3 through the robot server: a hung player ----------
