@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.248.D: the quiet CPU time of `tests/stamp_reference.py`'s stamp, timed
+"""3.248.D: the quiet CPU time of `tests/stamp_yardstick.py`'s stamp, timed
 beside `RetraceTrack.update()` as criterion 6's test does; 12 fresh processes."""
 import json
 import math
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 if len(sys.argv) > 1 and sys.argv[1] == "one":
     from robot.body import nominal
     from robot.retrace import RetraceTrack
-    from tests.stamp_reference import stamp
+    from tests.stamp_yardstick import stamp
     track, cells = RetraceTrack(nominal()), {}
     t = s = x = y = 0.0
     ups, refs = [], []

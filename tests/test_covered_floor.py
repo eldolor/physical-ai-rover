@@ -30,7 +30,7 @@ from sim.grid_world import GridWorld
 from sim.mock_robot import MockRobot, WHEEL_RADIUS_M
 from tests import covered_floor_sweep as cs
 from tests import footprint_sweep as fs
-from tests import stamp_reference
+from tests import stamp_yardstick
 
 
 def _straight(track, cm, t=0.0, s=0.0, heading=0.0, step_cm=1.0):
@@ -276,7 +276,7 @@ def test_one_back_out_never_passes_the_cap():
     assert track.covered_room_cm(t) <= RETRACE_MAX_CM - 30.0 + 0.5
 
 
-# The quiet CPU time of tests/stamp_reference.py's stamp on the desktop: the
+# The quiet CPU time of tests/stamp_yardstick.py's stamp on the desktop: the
 # median of 12 fresh processes (3.248.D, evaluations/update-cost-3248), on an
 # i5-10400 under Python 3.14.4. Measure it again (calibrate.py there) when the
 # desktop's hardware, the Python version, the footprint or the reference changes.
@@ -298,8 +298,8 @@ def test_criterion_6_the_update_is_cheap():
     back on the quiet scale. The ratio is taken pair by pair, because the
     thread can change cores half way."""
     track, cells = RetraceTrack(nominal()), {}
-    assert track.outline_cm == (stamp_reference.HALF_LENGTH_CM, stamp_reference.HALF_WIDTH_CM), \
-        ("the body's footprint is not the reference's: change tests/stamp_reference.py and "
+    assert track.outline_cm == (stamp_yardstick.HALF_LENGTH_CM, stamp_yardstick.HALF_WIDTH_CM), \
+        ("the body's footprint is not the reference's: change tests/stamp_yardstick.py and "
          "recalibrate STAMP_QUIET_MS (evaluations/update-cost-3248/calibrate.py)")
     t = s = x = y = 0.0
     updates, ratios = [], []
@@ -312,7 +312,7 @@ def test_criterion_6_the_update_is_cheap():
         a = time.thread_time()
         track.update(t, s, heading)
         b = time.thread_time()
-        stamp_reference.stamp(cells, t, x, y, heading)
+        stamp_yardstick.stamp(cells, t, x, y, heading)
         c = time.thread_time()
         updates.append(b - a)
         ratios.append((b - a) / (c - b))
