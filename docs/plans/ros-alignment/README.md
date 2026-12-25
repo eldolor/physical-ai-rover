@@ -419,8 +419,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
 | [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
 | [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
-| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 | [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
+| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
 <!-- /sections -->
