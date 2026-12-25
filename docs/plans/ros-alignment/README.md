@@ -422,6 +422,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
+| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 <!-- /sections -->
 
 ## By category
@@ -481,6 +482,7 @@ board --category <name>` lists one category's open steps.
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
 | [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
 | [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
+| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
