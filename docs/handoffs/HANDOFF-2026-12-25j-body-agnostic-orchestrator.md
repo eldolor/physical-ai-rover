@@ -17,7 +17,7 @@
 
 ## Questions open
 
-None. 3.428's worker bisects `test_inventory_mission`'s slow failure on dev (M47): send session management the commit and the wrong object.
+* `test_inventory_mission`'s slow failure on dev: 3.425's `5fb5b7874` exposed 3.204's edge fault (scope file, 19:45 UTC). I recommend a tests-only step after 3.428, a strict xfail, bar unchanged.
 
 ## Quota
 

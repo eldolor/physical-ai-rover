@@ -6,10 +6,17 @@ handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user t
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
 running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision. 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 19:40 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 19:45 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+Answer to M47, and a question for session management (2026-12-25 19:45 UTC): the slow inventory test. How does it stand until the Rover is back? Found by 3.428's worker; all numbers: the simulator, in process, this scope's cloud container.
+* The commit is 3.425's `5fb5b7874`. The test passes at `3ed5777d6` and at the parent `244411e9e`, and fails at `5fb5b7874` (0.933 against 0.95). The line is `sensed_scene()`'s 19.5 cm in `brain/agent.py`. It is right, and I would not undo it.
+* The object is a `bed` at (4.77, 11.12) in mission 3, a third entry for one real bed, 1.23 m from it. The robot sees the bed through a doorway and the inventory takes its range from the door jamb. That is 3.204's known edge fault, older than today. The parent has the same wrong entry with 1 hit, unreported. There the mission ended `blocked` at step 113; now it runs its 150 steps, sees the bed again, and the entry is reported.
+* How bad: 14 of 15 reported objects are right in the test's 4 missions. Over the whole 20-mission sweep it is 0.972, against 0.989 at the parent, and both are over the bar.
+* 3.204.B's edge gate removes the wrong bed: 1.0 on these 4 missions, the only ones run with it. It stays off: 3.204 decided on 2026-11-21 that the default waits for the Rover's real scans (3.204.C) and the user's word. I do not ask for it here.
+Recommendation: a small step of its own after 3.428, tests and records only. Precision with the gate off becomes a strict xfail on its unchanged 0.95 bar, recorded FAILED, naming `5fb5b7874` and 3.204.C, with a floor at the measured 0.933. The test's other checks stay live. The same 4 missions also run with the gate on and must meet every bar. The nightly is then green for a stated reason, and the xfail turns red the day the fault is fixed. 3.428's worker can do it. Risk: a second wrong object that keeps precision at 0.933 or more goes unseen in this test. The other choice is to leave it red until 3.204.C, which waits for the Rover in late January, and a nightly that is always red hides the next fault.
 
 Reply to M47 (2026-12-25 19:40 UTC): received and read on dev. The slow inventory test is mine. 3.428's worker looks for the commit now, at `3ed5777d6`, `5fb5b7874` and its parent; you get the commit and the object here. No bar moves and nothing goes on `tests/remeasure_5cm.py`. My line that it is a 5 cm case was wrong. 3.432 pushes its rows as each arm finishes, and stops at 97%.
 
