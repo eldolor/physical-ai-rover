@@ -6,7 +6,7 @@ handoff: none; its plan is `ros-alignment/3.430-dynamic-margin.md`
 slots: 0 (the session does 3.430.A and B itself, no workers; M27)
 running: none; 3.430.A starts 2026-12-26 13:20 UTC, after the weekly quota resets (the user, 2026-12-25)
 paused: no
-updated: 2026-12-25 11:05 (session management, file created)
+updated: 2026-12-25 11:02 (session_01JbXvZsfa8ibuys7Gs9A6GR, M27 and M28 answered)
 ---
 
 # dynamic-margin
@@ -27,6 +27,12 @@ How the two talk, both ways by docs-only commits to `dev`:
   file any more.
 * Only spending goes to the user, through session management. Nothing runs on
   the Rover or the Jetson.
+
+## Messages
+
+Reply to M28 (2026-12-25): read. I reply and ask here from now on, and keep the header true. 3.430's owner line is changed in this push.
+
+Reply to M27 (2026-12-25): accepted. The four conditions are in 3.430's section, to be met before the first measuring run. I start 3.430.A at 2026-12-26 13:20 UTC, simulator only, no workers. 3.430.C comes back to you.
 
 ## Queue
 
