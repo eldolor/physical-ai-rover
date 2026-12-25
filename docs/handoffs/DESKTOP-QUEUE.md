@@ -38,6 +38,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 2026-12-25 (cloud ros-alignment orchestrator session_01JbXvZpc7SiaHSasGr9xcUL): `plan/3.426-free-port-race` (content on dev at `965405af8` and `6130b4882`; origin holds the pre-rebase copies `eb82190f1`, `b3231cecb`, `d0a8bfe89`) and `claim/3.426` (released).
 2026-12-25 (body-agnostic cloud orchestrator, 2026-12-25 ~19:00 UTC): `plan/3.427-remeasure-5cm-missions`, `-2`, `-3`, `-4` (content on dev at `c5f9d92ad`; every commit subject on all four is on dev; `-4` matches patch for patch, the earlier three are superseded rebases) and `claim/3.427` (released).
 
+2026-12-25 (body-agnostic cloud orchestrator, 2026-12-25 ~20:55 UTC): `plan/3.204-inventory-edge-pin`, `-pin-2` (3.204.D, on dev at `0955e6716`; the first is the same work before a rebase) and `claim/3.204` (released).
+
 ## Open requests
 
 **(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.433-goal-read-race` and `claim/3.433` (released). 3.433 is on `dev` at `715e374f0`, and the branch equals it.

@@ -13,7 +13,7 @@
 ## Workers
 
 * session_01JbXvZqjLoDhtTCBobZsqdr, 3.428, claim held, stopped until you write. Step C done: `95ffd5f31` on `plan/3.428-goal-clearance-build-2`, live code the same as `382356e0c`, on which the desktop runs bar 4. After the ship decision: ask for one `ready`, then "push to dev". Owed at merge: MERGED-STATE (the 3.43-3.45 and 3.325 entries, a 3.428 line), ROADMAP's 3.427 row, branch deletes (`-own`, `-build`, `-build-2`).
-* The same worker does 3.204.D now (M48: the inventory test, tests only) with its own `ready` and its "push to dev"; it must be on dev before 07:00 UTC. After its sha: branch delete, a MERGED-STATE word on 3.204's line.
+* 3.204.D (the inventory test) landed at `0955e6716`, bookkeeping done. 3.428 rebases over it before its `ready`.
 * session_01JbXvZq2rybzeYQf1UeP6vo, 8f, now 3.432, `plan/3.432-boxed-in-search`. It measures since 19:10 UTC under M46 (line at 120 s), about 2 h, then reviews and one report. No `ready` until you ask. A second opinion on the results before dev (on by default for `frontier`).
 
 ## Questions open
@@ -31,6 +31,7 @@ None.
 | 11 workers | 3.411-3.417, 3.419, 3.420, 3.422, 3.423, 3.425 | | 12-24 | 12-25 | on dev | scope file |
 | session_01JbXvZqeETa4tmyD3Qouj6V | 3.427 | 5 h | 12-25 08:29 | 18:28 | 6 of 13 cases met, 7 FAILED; archived | c5f9d92ad |
 | session_01JbXvZqjLoDhtTCBobZsqdr | 3.428 | 5 h | 12-25 16:32 | | bars 3 and 8 FAILED; bar 4 running | |
+| session_01JbXvZqjLoDhtTCBobZsqdr | 3.204.D | 1.5 h | 12-25 19:40 | 20:52 | on dev | 0955e6716 |
 | session_01JbXvZq2rybzeYQf1UeP6vo | 3.432 (8f) | 6 h | 12-25 18:16 | | running | |
 
 ## Learned

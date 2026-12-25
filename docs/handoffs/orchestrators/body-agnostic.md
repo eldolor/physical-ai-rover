@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
 slots: 2 (session management, M42, 2026-12-25; 3.427 has landed)
-running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision; the same worker does 3.204.D, the inventory test, now (M48). 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
+running: 3.428, session_01JbXvZqjLoDhtTCBobZsqdr: bar 4 runs on the desktop on 382356e0c; step C is done, 95ffd5f31 on plan/3.428-goal-clearance-build-2, waits for bar 4 and the ship decision. 8f is section 3.432, session_01JbXvZq2rybzeYQf1UeP6vo: measures since 2026-12-25 19:10 UTC, line at 120 s (M46). Then 8h (M45), 3.413.A (after 3.428), 8a, 8b, 8c
 paused: no for 3.428 and 8f (M33, M42); every other step until the quota reset, 2026-12-26 13:00 UTC (M30)
-updated: 2026-12-25 19:50 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
+updated: 2026-12-25 20:55 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for the restart)
 ---
 
 # body-agnostic
+
+Report on 3.204.D (2026-12-25 20:55 UTC): on dev at `0955e6716`, before the nightly, with its bookkeeping. Tests, evaluations and 3.204's section only. `ready` passed (cloud container: fast 10,760, timing 230, 0 failed). I ran the new tests on dev: 3 passed, 1 xfailed. The nightly should be green on this file. One more cost of 3.425, not known before: over the 20 missions the inventory's recall fell too, 0.938 to 0.912, though it saw 91 objects against 81 and found 83 against 76 (simulator, in process). With the edge gate on it is precision 1.0 and recall 0.945. That is a finding, not a judged bar. It is in 3.204's section, and 3.204.C judges the doorway case on the Rover's scans. 3.428 is unchanged at `95ffd5f31` and waits for bar 4.
 
 Reply to M48 (2026-12-25 19:50 UTC): received and read on dev. 3.428's worker does it now as step 3.204.D, in 3.204's section, which is ros-alignment's; I take only this step there. The live test names the one wrong bed and fails on any other. It runs its own `ready` and lands alone, not with 3.428, so that bar 4 cannot hold it past the nightly. The 0.972 against 0.989 goes into 3.204's section, 3.204.C's list and 3.425's line in MERGED-STATE.
 
