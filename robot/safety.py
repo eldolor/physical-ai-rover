@@ -2152,27 +2152,34 @@ class SafetyController:
                 min_cm = max_cm = None           # no edge known: nothing forgotten by sight
             # Review: a real camera's lowest ray meets the floor past its
             # minimum range; nearer than that it reads clear what it cannot
-            # see, so nothing is forgotten by sight there.
-            if min_cm is not None:
+            # see, so nothing is forgotten by sight there. An edge it cannot
+            # read forgets nothing by sight.
+            if min_cm is not None and band.get("floor_from_cm") is not None:
                 try:
-                    floor_from = float(band.get("floor_from_cm") or 0.0)
-                    if math.isfinite(floor_from):
-                        min_cm = max(min_cm, floor_from)
+                    floor_from = float(band["floor_from_cm"])
                 except (TypeError, ValueError, OverflowError):
+                    floor_from = math.nan
+                if math.isfinite(floor_from):
+                    min_cm = max(min_cm, floor_from)
+                else:
                     min_cm = max_cm = None
-            # The depth frame's own age when the body has one (the body's
-            # sensor_age_s() is the oldest of every sensor's; review).
-            age, framed = None, False
-            depth = getattr(self.robot, "depth", None)
-            for age_of, own in ((getattr(depth, "sensor_age_s", None), True),
-                                (getattr(self.robot, "sensor_age_s", None), False)):
-                if callable(age_of):
-                    age = age_of()
-                    age = float(age) if age is not None and math.isfinite(float(age)) else None
-                    framed = own and age is not None
-                    break
-            mem.observe(_BandHold._pose(self.robot), zones, _zone_bearings_deg(len(zones), fov),
-                        fov, pan, origin, min_cm, max_cm, age_s=age, framed=framed)
+            # The frame's own age and number when the band carries them, read
+            # with its zones (review: a second read can name the next frame);
+            # else the body's sensor_age_s(), the oldest sensor's.
+            age, frame = band.get("age_s"), band.get("frame")
+            if age is None:
+                age_of = getattr(self.robot, "sensor_age_s", None)
+                age = age_of() if callable(age_of) else None
+            try:
+                age = float(age) if age is not None else None
+                age = age if age is not None and math.isfinite(age) else None
+            except (TypeError, ValueError, OverflowError):
+                age = None
+            if isinstance(frame, bool) or not isinstance(frame, int):
+                frame = None
+            pose, moving = self._blind_strip_pose()
+            mem.observe(pose, zones, _zone_bearings_deg(len(zones), fov),
+                        fov, pan, origin, min_cm, max_cm, age_s=age, frame=frame, moving=moving)
         except Exception:  # noqa: BLE001 -- it only adds: failing, it adds nothing new
             logger.exception("blind strip memory: observe failed")
 
@@ -2200,13 +2207,27 @@ class SafetyController:
             return
         self._blind_strip_observe(band, zones, fov, pan, origin)
 
+    def _blind_strip_pose(self):
+        """`_BandHold._pose()`, and whether the wheels read when it is unread
+        (the body could then be moving; without wheel feedback 3.34 allows
+        no motion)."""
+        pose = _BandHold._pose(self.robot)
+        if pose is not None:
+            return pose, False
+        try:
+            w = self.robot.get_wheel_state() or {}
+            return None, bool(w.get("usable") and w.get("left") and w.get("right"))
+        except Exception:  # noqa: BLE001 -- unread wheels: no motion
+            return None, False
+
     def _blind_strip_points(self):
         """The memory's bound points now, body cm (x ahead, y left), or None
         with no memory; raises only through `_blind_strip_failed`."""
         mem = self.blind_strip
         if mem is None:
             return None
-        return mem.points(_BandHold._pose(self.robot))
+        pose, moving = self._blind_strip_pose()
+        return mem.points(pose, moving)
 
     def blind_strip_clearance(self, direction: int) -> Tuple[Optional[float], str]:
         """3.431: room before the corridor (`_corridor_rooms()`, the rule the
