@@ -4,14 +4,16 @@ kind: cloud
 session: session_01JbXvZtLCbYZQypB2m71Jbw (lineage 4 of 8; took over from session_01JbXvZtjWnq29T6biN9t2Fa, 2026-12-25 ~00:45 UTC)
 handoff: HANDOFF-2026-12-25-ros-alignment-orchestrator.md
 slots: 1 (2026-12-25: one triage step at the session-management orchestrator's count of 1)
-running: the timing-tests triage (3.335.C slow bridge, 3.359 d7; new tooling section), session_01JbXvZpRLYwMMyTrQKY7GAN, opus, est 3 h, started 2026-12-25 00:22 UTC
+running: none (3.421 on dev f6940ad45 and b249ae10c, 2026-12-25 06:14 UTC; next: M16, the port race, in a fresh worker)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 02:20 (session_01JbXvZtLCbYZQypB2m71Jbw, M16 queued after 3.421)
+updated: 2026-12-25 06:20 (session_01JbXvZtLCbYZQypB2m71Jbw, 3.421 landed)
 ---
 
 # ros-alignment
 
 ## Queue
+
+2026-12-25: 3.421 landed on dev (f6940ad45, b249ae10c).
 
 Next after 3.421 (session management, M16, 2026-12-25; worker count stays 1): a new tooling section for `tests/test_contact_runs_3331.py::test_c3_a_person_stop_latches_the_driver_out_3_of_3`, which errored once at a server's start-up in a desktop `ready` (10,455 passed, 1 error) and passed alone 3 of 3. Suspected, not proven: a port race in `free_port()` of `tests/manual_contact_runs_3331.py`. Show the cause with a case that makes it certain, fix the helper, look for the same pattern in other test helpers. Tests only; 3.331 itself is physics-sim's and paused.
 
