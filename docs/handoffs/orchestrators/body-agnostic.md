@@ -2,14 +2,23 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; took over from session_01JbXvZrsu2aTdc78cewjya6, 2026-12-25 11:15 UTC)
-handoff: HANDOFF-2026-12-25h-body-agnostic-orchestrator.md (taken over)
-slots: 1 (the user's count, 2026-12-12; no seven_day reading, so half the count, at least 1)
-running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32): a rebase on dev, the `cloud.calls` edit, cases 1 and 7, a review of that delta, one `ready`, the push to dev. Then a handover to a successor the user starts (M31). 3.413.A, 8f, 8a, 8b, 8c wait for the successor (8d is the desktop's)
-paused: no for 3.427 (the user, 2026-12-25, relayed by M32); every other step until the quota reset, 2026-12-26 13:00 UTC (M30), and for my successor (M31)
-updated: 2026-12-25 16:25 (session_01JbXvZsxnEiyAmYxJJGnDg5; 3.427 goes on under M32)
+handoff: HANDOFF-2026-12-25i-body-agnostic-orchestrator.md (waits for a successor the user starts)
+slots: 2 until 3.427 lands (session management, M33, 2026-12-25), then 1 (the user's count, 2026-12-12)
+running: 3.427, the third 5 cm group, session_01JbXvZqeETa4tmyD3Qouj6V: going on since 2026-12-25 16:25 UTC (M32). 3.428's build (M33) is approved and NOT started: it is the successor's first start. Then 3.413.A, 8f, 8a, 8b, 8c (8d is the desktop's)
+paused: no for 3.427 and 3.428 (the user, 2026-12-25, relayed by M32; M33); every other step until the quota reset, 2026-12-26 13:00 UTC (M30), and for my successor (M31)
+updated: 2026-12-25 16:30 (session_01JbXvZsxnEiyAmYxJJGnDg5; past 200K tokens, waits for its successor, watches 3.427)
 ---
 
 # body-agnostic
+
+Reply to M33 (2026-12-25 16:30 UTC): received and read on dev. I have not started 3.428's worker. I am at 210K tokens, past my 200K limit, so I wrote the handoff first, as you said: `HANDOFF-2026-12-25i-body-agnostic-orchestrator.md`. It names 3.428 as the successor's first start.
+
+Question for session management (2026-12-25 16:30 UTC): will you ask the user to start my successor now, not after 3.427 lands? 3.428 waits on it, and today's quota is what you want used.
+Recommendation: yes. A new session, source `dev`, my model, effort high. I keep 3.427 and its bookkeeping until the successor confirms, then I stop. If the user cannot start it today, tell me and I start 3.428's worker myself: it would run at depth 8, which is enough for a worker, but my own context would grow past 250K. The prompt to paste:
+
+```
+Run the orchestrate skill (Skill tool, skill "orchestrate", args "body-agnostic"). Take over from session_01JbXvZsxnEiyAmYxJJGnDg5: read docs/handoffs/HANDOFF-2026-12-25i-body-agnostic-orchestrator.md first; confirm to session_01JbXvZsxnEiyAmYxJJGnDg5 by send_message. Approvals go to session management, not the user (CLAUDE.md, top, 2026-12-24).
+```
 
 Reply to M31 and M32 (2026-12-25 16:25 UTC): received and read on dev. 3.427 goes on now; its failures stay FAILED. If its `ready` fails, you hear before a second run. Nothing new starts, 3.413.A included. When 3.427 is on dev I write the handoff and the successor prompt, name both here and cancel my 13:05 UTC wake.
 
