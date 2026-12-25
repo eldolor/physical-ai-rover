@@ -816,7 +816,8 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default",
                                     "sysdefault:1", "dmix:CARD=Gone", "hdmi:1",
-                                    "default:1", "plug:hw:1", "sysdefault"])
+                                    "default:1", "plug:hw:1", "sysdefault",
+                                    "plughw:DEV=0,CARD=Gone"])
 def test_a_named_device_that_is_absent_is_no_audio(monkeypatch, tmp_path, device):
     """Review (second opinion): ROBOT_AUDIO naming an absent card answered
     ok and only /health's `failed` showed it. Now it is no_audio, and the
@@ -847,7 +848,8 @@ def test_an_absent_device_through_the_server_is_no_audio_and_healthy(monkeypatch
         assert _healthy(client, monkeypatch) is True
 
 
-@pytest.mark.parametrize("device", ["plughw:CARD=Device,DEV=0", "hw:0,0", "default"])
+@pytest.mark.parametrize("device", ["plughw:CARD=Device,DEV=0", "hw:0,0", "default",
+                                    "plughw:DEV=0,CARD=Device", "hw:DEV=0,CARD=0"])
 def test_a_present_device_plays(tmp_path, device):
     a = audio_mod.Audio(device, str(_fake_player(tmp_path, seconds=0.05)[0]))
     try:
