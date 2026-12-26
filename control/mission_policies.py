@@ -68,8 +68,9 @@ class MissionPolicy(Protocol):
     # `policy != "explore"`).
     asks_by_goal: bool
     # 3.432: a mission under it that is boxed in (`boxed_in_s` with nothing
-    # gained while the safety layer refuses its moves) ends `blocked`. True
-    # only where missions showed the rule ends none that later gained.
+    # gained while the safety layer refuses its moves) ends `blocked`, once
+    # the config gives it a line; it ships off. True only for a policy whose
+    # boxed-in missions were measured.
     ends_boxed_in: bool
 
     def explores(self, tier_search: Optional[str]) -> bool:
