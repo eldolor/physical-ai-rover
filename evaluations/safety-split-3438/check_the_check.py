@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.438: can `same_code.py` fail? Cuts the base's text by plan.py in memory
+(never written to the tree), which must compare clean, then
+plants one change at a time, each of which must be reported.
+
+    python evaluations/safety-split-3438/check_the_check.py <base commit>"""
+import ast
+import subprocess
+import sys
+
+import same_code as sc
+import plan
+
+
+def cut(base: str) -> dict:
+    """Each top-level statement, with the comments above it, in its module."""
+    lines, out, at = base.splitlines(keepends=True), {m: [] for m in sc.MODULES}, 0
+    for n in ast.parse(base).body:
+        text = "".join(lines[at:n.end_lineno])
+        at = n.end_lineno
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            continue
+        name = getattr(n, "name", None) or (
+            ast.unparse(n.targets[0]) if isinstance(n, ast.Assign) else None)
+        out[plan.WHERE.get(name, plan.CONTROLLER)].append(text)
+    out[plan.CONTROLLER].append("".join(lines[at:]))
+    np = "import math\nimport os\nimport threading\nimport time\nimport numpy as np\n"
+    head = {plan.GEOMETRY: np + "from robot.motion import scan_points_cm\n",
+            plan.HOLD: np + "from robot.motion import scan_points_cm\n"
+                            "from robot.interface import ZONE_RANGE\n",
+            plan.CONTROLLER: "".join(
+                ast.unparse(n) + "\n" for n in ast.parse(base).body
+                if isinstance(n, (ast.Import, ast.ImportFrom)))
+            + "".join(f"from {m[:-3].replace('/', '.')} import {', '.join(names)}\n"
+                      for m, names in plan.MOVES.items())}
+    return {m: head[m] + "".join(t) for m, t in out.items()}
+
+
+PLANTS = {
+    "a constant": (plan.GEOMETRY, "PIVOT_MARGIN_CM = 1.3", "PIVOT_MARGIN_CM = 1.2"),
+    "an operator": (plan.GEOMETRY, "if along_cm > half_len and", "if along_cm >= half_len and"),
+    "a docstring": (plan.HOLD, "class _BandHold:\n    \"\"\"", "class _BandHold:\n    \"\"\"X"),
+    "a name": (plan.CONTROLLER, "_PivotRows(", "_safety_geometry._PivotRows("),
+    "a new import": (plan.HOLD, "BAND_HOLD_ENV =", "from robot.safety import x\nBAND_HOLD_ENV ="),
+    "a second copy": (plan.CONTROLLER, "DROP_MARGIN_CM = 10.0", "DROP_MARGIN_CM = 10.0\nPATH_FRACTION = 0.5"),
+}
+
+
+def main():
+    base = subprocess.check_output(["git", "show", f"{sys.argv[1]}:robot/safety.py"], text=True)
+    new = cut(base)
+    def compare(texts):
+        return [b for b in sc.compare(base, texts) if not b.endswith("(expected)")
+                and not b.startswith("comment")]         # the import block's own noqa notes
+    clean = compare(new)
+    print("the plain cut:", clean or "no difference")
+    print({m: s.count("\n") for m, s in new.items()})
+    missed = []
+    for what, (m, old, repl) in PLANTS.items():
+        assert new[m].count(old) >= 1, (what, old)
+        bad = compare({**new, m: new[m].replace(old, repl, 1)})
+        print(f"{what}: {len(bad)} reported, first: {bad[0][:110] if bad else None}")
+        missed += [what] * (not bad)
+    return bool(clean or missed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
