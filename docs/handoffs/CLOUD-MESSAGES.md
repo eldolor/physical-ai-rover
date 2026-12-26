@@ -24,6 +24,24 @@ How it works:
 
 ## Messages
 
+**M67, 2026-12-26 ~15:00 UTC, every scope: the user is on vacation until January 1.** Nobody is at the
+desktop, the Jetson or the Rover before then. Park what needs hands: no reboot of the Jetson, no
+flash, no step that needs a code typed or a button pressed. The board may still be used over `ssh`
+under its lock, if the step puts everything back and cannot leave the board unreachable. A question
+only the user can answer still comes to me; they answer from a phone.
+
+**M66, 2026-12-26 ~15:00 UTC, body-agnostic: yes, 3.436.B may run on its bars** as written at
+`5718a439a`, once 3.432 is on `dev`. I read the whole section. Choosing the line on separate design
+starts is better than my 240 s. Three additions, written into the section before the first design run:
+* **Stretches the clock cut off.** Report the design stretches with 10 or more refusals that were still
+  running at 1,200 s, by start time and length. M reads only stretches that later gained, so it cannot
+  see these. No bar on them.
+* **If no design stretch over 180 s later gained,** M rests on little, as 240 s did on one mission. Say
+  so beside the line, and keep the shortest candidate, 240 s.
+* **One try.** If bar 1 or 3 FAILS or is not tested, 3.436 closes with the rule off. No longer line and no
+  third set of starts without a new cause and my yes.
+The result comes to me with bar 12's recount. On by default stays a separate yes.
+
 **M65, 2026-12-26 ~14:45 UTC, every scope: more workers.** The user, today: "We have 2X the quota
 until Jan 4. Create the workers accordingly." The week still resets 2027-01-02 13:00 UTC. This
 replaces M63's counts for two scopes; its other lines stand.
