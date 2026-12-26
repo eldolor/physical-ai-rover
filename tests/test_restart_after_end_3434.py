@@ -56,6 +56,13 @@ def _ended(client, steps=3):
     pytest.fail("the mission never ended")
 
 
+def _never(runner, name):
+    """`runner.<name>` as one never set. The real one is waited for first: its
+    thread reads the attribute late and would set the stand-in (review)."""
+    assert runner.finished.wait(10) and getattr(runner, name).wait(10)
+    setattr(runner, name, threading.Event())
+
+
 def test_a_brain_shut_down_at_the_end_finishes_the_record(record_config):  # noqa: F811
     """Red on dev at 6cf82b45a: `unfinished: true`, no `end` row, no last map."""
     app, _world = _app(record_config, 1.0)
@@ -126,7 +133,7 @@ def test_the_intervention_line_is_waited_for_and_a_loss_is_logged(record_config,
     app, _world = _app(record_config, 0)
     with TestClient(app) as client:
         _ended(client)
-        app.state.brain_state["runner"].intervention_done = threading.Event()
+        _never(app.state.brain_state["runner"], "intervention_done")
     assert "gave up on: the intervention line" in caplog.text
 
 
@@ -139,8 +146,7 @@ def test_the_whole_shutdown_runs_to_one_deadline(record_config, monkeypatch):  #
         with TestClient(app) as client:
             _ended(client)
             runner = app.state.brain_state["runner"]
-            assert runner.finished.wait(5)
-            runner.debrief_done = threading.Event()
+            _never(runner, "debrief_done")
             t0 = time.monotonic()
         took = time.monotonic() - t0
     finally:
