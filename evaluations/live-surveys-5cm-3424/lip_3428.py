@@ -59,7 +59,7 @@ def readings(rec, key):
 
 def clamps(lines, a, b, way="forward"):
     """The server's refusals of nav2's straight moves in [a, b]: how many, and
-    each different reading in order, [cm, source, the bar]."""
+    each different reading in order, [cm, source, the bar when first read]."""
     n, got = 0, []
     for t, text in lines:
         m = CLAMP.search(text) if a <= t <= b else None
@@ -120,7 +120,9 @@ def rows(world):
             if v["event"] == "verb" and (sent is None or v["at"] < sent["at"]):
                 b = BLOCKED.search(v["detail"])
                 moves.append({"s": s(v["at"]), "move": v["action"], "ran": v["executed"],
-                              **({"creep": True} if v.get("speed") == 5 else {}),
+                              **({"creep": True, "nudge": any(c["event"] == "creep" and c["nudge"] and
+                                                              0 <= c["at"] - v["at"] < .1 for c in after)}
+                                 if v.get("speed") == 5 else {}),
                               **(moved(v["detail"]) if v["executed"] else {"why": v["detail"]})})
                 if b and v["action"] == "REVERSE":
                     refusal = [float(b[2]), b[4], float(b[3])]
