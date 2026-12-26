@@ -1042,6 +1042,33 @@ def test_a_tilde_is_expanded_for_the_write_as_for_the_check(tmp_path, monkeypatc
     assert a.save == str(tmp_path / "f.npz") and a.still == str(tmp_path / "f.png")
 
 
+@pytest.mark.parametrize("path", ["{repo}/", "{repo}/.", "{repo}/evaluations/..", "{tmp}", ""])
+def test_a_folder_is_refused_as_an_output(path, tmp_path):
+    p = path.format(repo=nb.REPO_ROOT, tmp=tmp_path)
+    for flag in ("--save", "--still"):
+        with pytest.raises(SystemExit, match="names a folder"):
+            nb.check_args(_args("--open-floor", f"{flag}={p}"))
+
+
+def test_the_npz_suffix_is_added_before_the_check(tmp_path):
+    """numpy writes f.npz for "f": a link at f.npz into a checkout is caught."""
+    (tmp_path / "f.npz").symlink_to(os.path.join(nb.REPO_ROOT, "nb-x.npz"))
+    with pytest.raises(SystemExit, match="outside the checkout"):
+        nb.check_args(_args("--open-floor", "--save", str(tmp_path / "f")))
+    a = _args("--open-floor", "--save", str(tmp_path / "g"))
+    nb.check_args(a)
+    assert a.save == str(tmp_path / "g.npz")
+
+
+def test_this_scripts_tree_is_refused_without_a_git_folder(tmp_path, monkeypatch):
+    tree = tmp_path / "copied-service"
+    (tree / "evaluations").mkdir(parents=True)
+    monkeypatch.setattr(nb, "REPO_ROOT", str(tree))
+    with pytest.raises(SystemExit, match="outside the checkout"):
+        nb.check_args(_args("--open-floor", "--save", str(tree / "evaluations" / "f.npz")))
+    nb.check_args(_args("--open-floor", "--save", str(tmp_path / "f.npz")))
+
+
 def test_repo_root_is_a_checkout():
     assert os.path.isfile(os.path.join(nb.REPO_ROOT, "CLAUDE.md"))
     assert nb.checkout_of(os.path.join(nb.REPO_ROOT, "x.npz")) == os.path.realpath(nb.REPO_ROOT)
