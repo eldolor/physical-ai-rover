@@ -28,6 +28,8 @@ COUNTS = {"mid": 60, "mid-sim": 20, "mid-gate": 10, "mid-gate-open": 1, "mid-wir
 # The end's own words are not judged where no mission ran or no hook did.
 END_NOT_JUDGED = {"mid-start", "mid-int2", "mid-write", "mid-both"}
 CONTROL = "mid-gate-open"           # must break bar 3
+# Here the held move is the mission's first of the wheels, and it is never handled.
+NO_WHEEL_MOVE = {"mid-start", "mid-sim", "mid-gate", "mid-wire-hung"}
 
 
 def by_cell(rows):
@@ -42,7 +44,7 @@ def misses(r):
     k, out = r["kind"], []
     if "error" in r:
         return [f"error {r['error']}"]
-    if k not in ("mid-start", "mid-sim") and not r["wheels_seen"]:
+    if k not in NO_WHEEL_MOVE and not r["wheels_seen"]:
         out.append("not a run: the wheel sampler saw nothing")
     # mid-hung: judged on what the server handles once woken, at the brain's exit.
     since = (r["exit_s"] or 0) if k == "mid-hung" else 0
