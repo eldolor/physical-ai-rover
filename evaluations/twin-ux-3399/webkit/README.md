@@ -9,6 +9,9 @@ unless it says Chromium. Run on December 26, 2026, at `dev` `02a9c856d`:
 Playwright 1.64.1, WebKit 27.2, Chromium 156.0.8078.4. This is WebKit on
 Linux. It is not Safari on an iPhone.
 
+**3.399.O fixed it**: see "The fix" below. Everything above that section is N's
+record, as measured before the fix.
+
 ## Test modules (desktop, simulator, WebKit)
 
 Each module ran as its own pytest run, in file order, under the shared desktop
@@ -101,13 +104,53 @@ this file (`<screen>-light.png`, device scale 2).
    and, on several screens, squarer corners than the fields beside it. It is
    cosmetic. axe reports nothing.
 
+## The fix: 3.399.O (desktop, simulator, December 26, 2026)
+
+**The extra 6 px was the tab's opening slide.** `tab-in` moved the whole tab
+from `translateY(6px)` to 0 in 0.19 s, and the test sometimes read the box
+while it ran. `diag_tab_in.py` notes every frame: in WebKit the tab starts at a
+shift of 6.0 px, and the box's end without the shift is 602.6 px on each frame
+once Board health is drawn. One read caught `tab-in:running` with 0.1 px left
+(`results/tab_in.webkit.before.json`). Chromium slides the same 6 px and had
+the room for it.
+
+Three CSS changes:
+
+| Change | WebKit, px |
+|---|---|
+| `select` drops the engine's appearance; its arrow is two gradients in `--text-dim` | 51 to 44 tall |
+| Board health's line height is `--lh-tight` (WebKit wraps it to two rows) | 70 to 65.8 tall |
+| The tab fades in and no longer slides | 6 to 0 shift |
+
+| Engineer Home, 390x664, after a search | Box ends before | Box ends after | Tab bar starts |
+|---|---|---|---|
+| WebKit | 602.6 to 608.6 | 591.4 | 599 |
+| Chromium | 586.6 (592.6 with the slide) | 586.6 | 602 |
+
+* N's 6 cases, ten runs each: 60 of 60 in WebKit and 60 of 60 in Chromium
+  (`repeat_cases.py`, `results/repeat.*.json`).
+* The 7 modules, 213 tests now (M added 10): Chromium 212 passed and the 1
+  expected failure. WebKit 211 passed, the 1 expected failure and the 1 that
+  cannot run (`results/o/`).
+* WebKit had 16 teardown failures, all "due to access control checks". 15 are
+  the count N had. The other is `one_connect::test_a_reload_reconnects_both`.
+  Run alone 12 times, it ended that way 6 times on the new CSS and 4 times on
+  the old, so it is not from this change.
+* `screens.py`, 12 screens in both themes: 0 axe violations, 390 / 390, 0 under
+  44 px, in both engines. The planted faults were caught.
+* `selects.py`, the 8 lists of the twin and 9 of the Lab: 44 px tall, with the
+  background, border, corners and font of a text field, in both engines and
+  themes. The focused one keeps its ring. A list that is off is dimmed in both.
+
+Screenshots, each WebKit light, WebKit dark, Chromium light, Chromium dark:
+`after-engineer-found-390x664.png`, `after-selects-twin.png` and
+`after-selects-lab.png` (every list with a long label planted, one focused;
+the Lab's first three are off).
+
 ## Open
 
-* The fix for 1 has to leave more than the 3.4 px that `appearance: none`
-  gives. I did not find why the box sits up to 6 px lower when the test reads
-  it.
-* The phone (3.399.I): Safari on iPhone draws a `select` its own way, so 1 and
-  3 need a look there.
+* The phone (3.399.I): the box has 7.6 px to spare in WebKit on Linux. Safari's
+  fonts differ, so 1 and 3 need a look there.
 * Not covered: the real clipboard. The tests and `screens.py` replace it, so
   Safari's `ClipboardItem` path never ran. The fake camera switches are
   dropped in WebKit, and no test in these 7 modules failed for it.

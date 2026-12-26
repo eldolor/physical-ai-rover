@@ -1,0 +1,206 @@
+{
+ "engine_asked": "webkit",
+ "launches": [
+  {
+   "browser": "webkit",
+   "version": "27.2",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+   "args_dropped": [
+    "--host-resolver-rules=MAP vision-picar.test 127.0.0.1",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream"
+   ]
+  }
+ ],
+ "tests": {
+  "tests/test_ui_twin_engineer_3399.py::test_a_running_mission_is_on_the_first_screen_with_the_brains_policy[chromium-430x740]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.95
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_running_mission_is_on_the_first_screen_with_the_brains_policy[chromium-390x664]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.23
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_stopped_mission_says_who_stopped_it[chromium-430x740]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.83
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_stopped_mission_says_who_stopped_it[chromium-390x664]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.73
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_failed_mission_names_its_error[chromium-430x740]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.34
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_failed_mission_names_its_error[chromium-390x664]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.43
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_found_mission_gives_its_reason[chromium-430x740]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.3
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_found_mission_gives_its_reason[chromium-390x664]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.28
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_policy_is_the_one_the_brain_reports[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.26
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_refusal_count_is_this_missions[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.25
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_earlier_refusals_are_not_this_missions[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.12
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_log_button_jumps_to_the_log[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.77
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_page_that_joins_a_running_mission_does_not_claim_its_count[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.16
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_has_what_diagnoses[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.77
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_keeps_the_last_50_log_lines[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 12.79
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_has_no_code_map_or_picture[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.28
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_refused_clipboard_shows_the_text_to_select[chromium-settings]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.7
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_refused_clipboard_shows_the_text_to_select[chromium-result-line]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.78
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_standard_mode_copies_the_same_in_plain_words[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.92
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_names_no_address_only_its_kind[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.97
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_secrets_it_does_not_hold[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.89
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_gives_up_on_a_silent_server_and_a_second_tap_waits[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.26
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_writes_the_clipboard_in_the_tap[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.98
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_an_ended_start_leaves_no_baseline_for_a_joined_mission[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.06
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_null_mission_ids_do_not_merge_two_missions_logs[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 13.74
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_copy_across_a_stop_keeps_the_watched_log[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.75
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_bare_addresses[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.12
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_copy_that_cannot_be_gathered_says_so_and_frees_the_button[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.02
+  },
+  "tests/test_ui_twin_engineer_3399.py::test_a_start_before_the_first_status_keeps_its_baseline[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.75
+  }
+ },
+ "collected": [
+  "tests/test_ui_twin_engineer_3399.py::test_a_running_mission_is_on_the_first_screen_with_the_brains_policy[chromium-430x740]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_running_mission_is_on_the_first_screen_with_the_brains_policy[chromium-390x664]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_stopped_mission_says_who_stopped_it[chromium-430x740]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_stopped_mission_says_who_stopped_it[chromium-390x664]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_failed_mission_names_its_error[chromium-430x740]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_failed_mission_names_its_error[chromium-390x664]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_found_mission_gives_its_reason[chromium-430x740]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_found_mission_gives_its_reason[chromium-390x664]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_policy_is_the_one_the_brain_reports[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_refusal_count_is_this_missions[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_earlier_refusals_are_not_this_missions[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_log_button_jumps_to_the_log[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_page_that_joins_a_running_mission_does_not_claim_its_count[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_has_what_diagnoses[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_keeps_the_last_50_log_lines[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_debug_info_has_no_code_map_or_picture[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_refused_clipboard_shows_the_text_to_select[chromium-settings]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_refused_clipboard_shows_the_text_to_select[chromium-result-line]",
+  "tests/test_ui_twin_engineer_3399.py::test_standard_mode_copies_the_same_in_plain_words[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_names_no_address_only_its_kind[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_secrets_it_does_not_hold[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_gives_up_on_a_silent_server_and_a_second_tap_waits[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_writes_the_clipboard_in_the_tap[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_an_ended_start_leaves_no_baseline_for_a_joined_mission[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_null_mission_ids_do_not_merge_two_missions_logs[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_copy_across_a_stop_keeps_the_watched_log[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_the_copy_scrubs_bare_addresses[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_copy_that_cannot_be_gathered_says_so_and_frees_the_button[chromium]",
+  "tests/test_ui_twin_engineer_3399.py::test_a_start_before_the_first_status_keeps_its_baseline[chromium]"
+ ],
+ "counts": {
+  "passed": 29,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 0,
+  "collected": 29
+ },
+ "seconds": 155.0,
+ "exit_status": 0
+}
