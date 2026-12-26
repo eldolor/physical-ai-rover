@@ -40,6 +40,27 @@ the filter's enable or limits; its other values stay the preset's:
     --speckle on|off       speckle filter
     --range-mm MIN,MAX     threshold filter: depth outside (mm, 0-65535) is dropped
 
+3.252.N (amendment 7), the scoring F7 to F11 need. Every run prints:
+    floor_bands            rows 380-479, the return share of each 64 px band (u 0-63, ..., 576-639)
+    floor_return_share     the mean of the five bands u 128-447 (the corridor, clear of the wedge)
+    floor_on_plane_share   of the returned pixels in those five bands, the share within the
+                           driver's own floor tolerance (`Tuning.floor_tol_cm` + `tol_per_m_cm`)
+    center_strip_share     rows 380-479, u 256-383 (F7's bar)
+and, with the scene's option (both also score a --replay):
+    --lip-cm CM            a taped lip CM from the lens, square ahead: `lip_share` (median over
+                           frames 10 on of the share of 3.249 B1's truth columns with drop evidence
+                           within 10 cm of the tape, after blanking every pixel whose ray crosses
+                           the floor more than 10 cm short of it), `lip_frames` (frames 10 on with
+                           at least 5 such columns, 3.249 E2's count) and `false_floor_share` (of
+                           the pixels whose ray crosses the floor 10-30 cm past the tape, the share
+                           reading floor)
+    --target-cm CM         a flat printed page CM ahead: the image's center 64 x 64 px patch's
+                           median depth (cm) and return share
+    --speckle-range N --speckle-diff N   the speckle filter's search range and difference
+                           threshold, with --speckle on only (live only)
+    --save                 also keeps the right mono frames (`right`), from the script's own
+                           pipeline (`--exposure`), so a brightness limit can be replayed later
+
 Before it (CLAUDE.md 3c, 6): `python tools/jetson/board_lock.py hold --why
 "3.252 N-B"`, `sudo systemctl stop picar-stack picar-ngrok` (the stack holds
 the OAK-D), the local VLM held with `tools/jetson/vlm_hold.sh`; after, all
@@ -66,7 +87,8 @@ from types import SimpleNamespace
 import numpy as np
 
 from brain.hazards import BAND_NEAR_CM, band_points
-from robot.oakd_depth import COLS, FOV_DEG, DepthGeometry, Intrinsics, Mount, OakdSource
+from robot.oakd_depth import (COLS, EVIDENCE_FAR_CM, FOV_DEG, DepthGeometry, Intrinsics, Mount,
+                              OakdSource)
 from robot.safety import _corridor_room
 
 BINS = ((20, 25), (25, 30), (30, 35), (35, 50), (50, 151))
@@ -166,6 +188,7 @@ class _MonoSource:
         self._qc = self._device.getOutputQueue("conf", maxSize=4, blocking=True)
         self.last_right = None
         self.confidence = []          # per frame, saved beside the depth (`--save`)
+        self.mono = []                # the right mono frames, saved beside the depth (`--save`)
         self._match = SeqMatcher(("depth", "right", "conf"))
 
     def intrinsics(self):
@@ -186,6 +209,7 @@ class _MonoSource:
         d, r, c = got
         self.last_right = r
         self.confidence.append(c.getFrame().copy())
+        self.mono.append(r.getFrame().copy())
         return d.getFrame(), {"exposure_us": r.getExposureTime().total_seconds() * 1e6,
                               "iso": r.getSensitivity()}
 
@@ -223,6 +247,15 @@ def filter_options(a) -> dict:
         out["brightness"] = parse_pair("--brightness", a.brightness, 256)
     if a.range_mm is not None:
         out["range_mm"] = parse_pair("--range-mm", a.range_mm, 65535)
+    for name, top in (("speckle_range", 65535), ("speckle_diff", 255)):
+        v = getattr(a, name)
+        if v is not None:
+            flag = "--" + name.replace("_", "-")
+            if not 0 <= v <= top:
+                raise SystemExit(f"{flag} is 0-{top}, got {v}")
+            if a.speckle != "on":
+                raise SystemExit(f"{flag} needs --speckle on (the filter is off without it)")
+            out[name] = v
     return out
 
 
@@ -237,6 +270,10 @@ def apply_filters(stereo, filters: dict) -> None:
             pp.brightnessFilter.minBrightness, pp.brightnessFilter.maxBrightness = value
         elif name == "range_mm":
             pp.thresholdFilter.minRange, pp.thresholdFilter.maxRange = value
+        elif name == "speckle_range":
+            pp.speckleFilter.speckleRange = value
+        elif name == "speckle_diff":
+            pp.speckleFilter.differenceThreshold = value
         else:
             getattr(pp, f"{name}Filter").enable = value
     stereo.initialConfig.set(cfg)
@@ -324,6 +361,152 @@ def phantom_share(rows):
     return round(sum(r["phantom_cols"] for r in use) / cols, 3) if cols else None
 
 
+# 3.252.N: the near floor by band. Rows 380-479, 64 px bands; the five u 128-447
+# lie in the corridor and clear of the blind wedge on the right (computed at
+# 13.6 cm and 2.3 deg; `tests/test_board_nb_3252.py` pins it).
+FLOOR_ROWS = (380, 480)
+BAND_PX = 64
+FIVE_BANDS = (2, 3, 4, 5, 6)            # u 128-447
+CENTER_STRIP = (256, 384)               # F7's bar: the wood that does return
+LIP_NEAR_CM = 10.0                      # blanked: crossing more than this short of the tape
+LIP_WITHIN_CM = 10.0                    # B1's +/-10 cm
+LIP_MIN_COLS = 5                        # E2's count
+VOID_CM = (10.0, 30.0)                  # past the tape: floor here is a guess over a void
+TARGET_PX = 64
+
+
+class Scorer:
+    """The 3.252.N scores of one frame, on the driver's strided grid (the
+    pixels `DepthGeometry` reads). Built once per geometry."""
+
+    def __init__(self, geom, lip_cm=None, target_cm=None):
+        self.geom, self.lip_cm, self.target_cm = geom, lip_cm, target_cm
+        s, intr = geom._s, geom.intr
+        shape = geom._xn.shape
+        u = np.arange(0, intr.width, s)[None, :].repeat(shape[0], 0)
+        v = geom._rows[:, None].repeat(shape[1], 1)
+        rows = (v >= FLOOR_ROWS[0]) & (v < FLOOR_ROWS[1])
+        nb = intr.width // BAND_PX
+        self.bands = [(rows & (u >= b * BAND_PX) & (u < (b + 1) * BAND_PX)).ravel()
+                      for b in range(nb)]
+        self.five = np.logical_or.reduce([self.bands[b] for b in FIVE_BANDS])
+        self.strip = (rows & (u >= CENTER_STRIP[0]) & (u < CENTER_STRIP[1])).ravel()
+        # The driver's floor tolerance along each ray (its `_build_bounds`): a
+        # point at depth z cm is floor if |H + up z| <= a + c z.
+        tn = geom.tuning
+        self._H = float(geom.mount.height_cm)
+        self._up = geom._up.astype(np.float64).ravel()
+        self._a = float(tn.floor_tol_cm)
+        self._c = float(tn.tol_per_m_cm) * 0.01 * geom._rng_per_z.astype(np.float64).ravel()
+        # Where each ray crosses the floor, forward of the lens (cm): a lip
+        # square ahead is a line of constant forward distance.
+        down = geom._up < -1e-6
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(down, self._H / np.where(down, -geom._up, 1.0), np.inf)
+        self.cross_fwd = np.where(down, t * geom._fwd, np.inf).astype(np.float64).ravel()
+        self.truth = {}
+        if lip_cm is not None:
+            self.truth = lip_truth(geom, lip_cm)
+            if not self.truth:
+                raise SystemExit(f"no column's ray meets a lip at {lip_cm:g} cm inside "
+                                 f"{EVIDENCE_FAR_CM:g} cm: nothing to score")
+            self.blank = self.cross_fwd < lip_cm - LIP_NEAR_CM
+            in_field = (geom._floor_col >= 0) & ~geom._blind
+            self.void = (in_field.ravel() & (self.cross_fwd >= lip_cm + VOID_CM[0])
+                         & (self.cross_fwd <= lip_cm + VOID_CM[1]))
+            if not self.void.any():
+                raise SystemExit(f"no pixel crosses the floor {VOID_CM[0]:g}-{VOID_CM[1]:g} cm "
+                                 f"past a lip at {lip_cm:g} cm: nothing to score")
+        h, w = intr.height, intr.width
+        r0, c0 = h // 2 - TARGET_PX // 2, w // 2 - TARGET_PX // 2
+        self.target = (slice(r0, r0 + TARGET_PX), slice(c0, c0 + TARGET_PX))
+
+    def on_floor(self, d):
+        """Of the strided depth `d` (mm, flat), the pixels returned and within
+        the floor tolerance."""
+        z = d.astype(np.float64) * 0.1
+        return (d > 0) & (np.abs(self._H + self._up * z) <= self._a + self._c * z)
+
+    def lip_columns(self, d, blank=True) -> int:
+        """Truth columns with drop evidence within 10 cm of the tape. `blank`:
+        pixels crossing the floor more than 10 cm short of it are no return
+        first (False is B1's own score: each column's nearest evidence)."""
+        if blank:
+            d = d.copy()
+            d[self.blank] = 0
+        zones = self.geom._evidence(d)["zones"]
+        return sum(1 for k, r in self.truth.items() if zones[k]["status"] == "range"
+                   and abs(zones[k]["distance_cm"] - r) <= LIP_WITHIN_CM)
+
+    def frame(self, depth) -> dict:
+        d = self.geom._strided(depth)
+        got = d > 0
+        floor = self.on_floor(d)
+        shares = [round(float(got[m].mean()), 3) for m in self.bands]
+        nret = int(got[self.five].sum())
+        row = {"floor_bands": shares,
+               "floor_return_share": round(float(np.mean([shares[b] for b in FIVE_BANDS])), 3),
+               "floor_on_plane_share": (round(float(floor[self.five].sum()) / nret, 3)
+                                        if nret else None),
+               "center_strip_share": round(float(got[self.strip].mean()), 3),
+               "_five_returned": nret, "_five_floor": int(floor[self.five].sum())}
+        if self.lip_cm is not None:
+            n = self.lip_columns(d)
+            row.update(lip_cols=n, lip_share=round(n / len(self.truth), 3),
+                       false_floor_share=round(float(floor[self.void].mean()), 3),
+                       _void_floor=int(floor[self.void].sum()), _void=int(self.void.sum()))
+        if self.target_cm is not None:
+            p = depth[self.target]
+            ret = p[p > 0]
+            row.update(target_depth_cm=round(float(np.median(ret)) * 0.1, 1) if ret.size else None,
+                       target_return_share=round(float(ret.size) / p.size, 3))
+        return row
+
+    def summary(self, rows) -> dict:
+        """Frames `PHANTOM_FROM` on. Shares of pixels are pooled; lip_share is
+        the median of the frames'."""
+        use = [r for r in rows if r["frame"] >= PHANTOM_FROM]
+        if not use:
+            return {}
+        bands = [round(float(np.mean([r["floor_bands"][b] for r in use])), 3)
+                 for b in range(len(self.bands))]
+        ret = sum(r["_five_returned"] for r in use)
+        out = {"scored_frames": len(use), "floor_bands": bands,
+               "floor_return_share": round(float(np.mean([bands[b] for b in FIVE_BANDS])), 3),
+               "floor_on_plane_share": (round(sum(r["_five_floor"] for r in use) / ret, 3)
+                                        if ret else None),
+               "center_strip_share": round(float(np.mean([r["center_strip_share"]
+                                                          for r in use])), 3)}
+        if self.lip_cm is not None:
+            out.update(lip_cm=self.lip_cm, lip_truth_columns=len(self.truth),
+                       lip_share=round(float(np.median([r["lip_share"] for r in use])), 3),
+                       lip_frames=sum(r["lip_cols"] >= LIP_MIN_COLS for r in use),
+                       false_floor_share=round(sum(r["_void_floor"] for r in use)
+                                               / sum(r["_void"] for r in use), 3))
+        if self.target_cm is not None:
+            ds = [r["target_depth_cm"] for r in use if r["target_depth_cm"] is not None]
+            out.update(target_cm=self.target_cm,
+                       target_depth_cm=round(float(np.median(ds)), 1) if ds else None,
+                       target_return_share=round(float(np.mean([r["target_return_share"]
+                                                                for r in use])), 3))
+        return out
+
+
+def lip_truth(geom, lip_cm) -> dict:
+    """3.249 B1's truth: per column, the range at which its centre ray meets a
+    lip `lip_cm` square ahead, for columns whose floor reaches it inside
+    `EVIDENCE_FAR_CM` (`evaluations/drops-3249/board_b1.py`'s rule)."""
+    truth = {}
+    fr, col = geom._floor_range, geom._floor_col
+    for k in range(geom.cols):
+        c = math.cos(math.radians(-geom.fov_deg / 2 + geom.fov_deg * (k + 0.5) / geom.cols))
+        r = lip_cm / c
+        sel = (col == k) & np.isfinite(fr)
+        if sel.any() and fr[sel].min() <= r <= min(EVIDENCE_FAR_CM, fr[sel].max()):
+            truth[k] = r
+    return truth
+
+
 def _frame_row(geom, mount, depth):
     band = geom.blocks(depth, drop="off")["floor"]
     hist = {f"{lo}-{hi}": 0 for lo, hi in BINS}
@@ -396,6 +579,10 @@ def build_parser():
     ap.add_argument("--temporal", choices=("on", "off"), help="the stereo temporal filter")
     ap.add_argument("--speckle", choices=("on", "off"), help="the stereo speckle filter")
     ap.add_argument("--range-mm", help="MIN,MAX in mm: the stereo threshold filter")
+    ap.add_argument("--speckle-range", type=int, help="with --speckle on: its search range")
+    ap.add_argument("--speckle-diff", type=int, help="with --speckle on: its difference threshold")
+    ap.add_argument("--lip-cm", type=float, help="a taped lip this far ahead of the lens, square")
+    ap.add_argument("--target-cm", type=float, help="a flat printed page this far ahead, centred")
     return ap
 
 
@@ -429,6 +616,16 @@ def check_args(a):
             raise SystemExit(f"{', '.join(bad)} need the device; --replay reads saved frames")
     if a.lights:
         parse_lights(a.lights)
+    for flag, v in (("--lip-cm", a.lip_cm), ("--target-cm", a.target_cm)):
+        if v is not None and not (MIN_SCENE_CM <= v <= EVIDENCE_FAR_CM):
+            raise SystemExit(f"{flag} is {MIN_SCENE_CM:g}-{EVIDENCE_FAR_CM:g} cm, got {v:g}")
+    if a.sock_cm is not None and (a.lip_cm is not None or a.target_cm is not None):
+        raise SystemExit("--lip-cm and --target-cm are scenes of their own, not with --sock-cm")
+    if a.lip_cm is not None and a.target_cm is not None:
+        raise SystemExit("--lip-cm and --target-cm are one scene each: run them apart")
+
+
+MIN_SCENE_CM = 20.0          # MinZ, rounded up (robot/oakd_depth.py's MIN_RANGE_CM)
 
 
 def _make_source(a):
@@ -464,6 +661,7 @@ def run(a, make_source=_make_source, make_lights=open_lights,
     lights = None
     try:
         geom = DepthGeometry(src.intrinsics(), mount, cols=COLS, fov_deg=FOV_DEG)
+        scorer = Scorer(geom, lip_cm=a.lip_cm, target_cm=a.target_cm)
         frames = np.load(a.replay)["depth"] if a.replay else None
         rows, saved, last = [], [], time.monotonic()
         n = len(frames) if frames is not None else a.frames
@@ -502,6 +700,7 @@ def run(a, make_source=_make_source, make_lights=open_lights,
                     extra = meta
                 saved.append(depth.copy())
             row, band = _frame_row(geom, mount, depth)
+            row.update(scorer.frame(depth))
             row.update(frame=i + 1, **extra)
             if lights is not None:
                 row["lights_on"] = lamp_on
@@ -510,11 +709,14 @@ def run(a, make_source=_make_source, make_lights=open_lights,
             if a.sock_cm is not None:
                 row["sock_marked"] = _sock_hit(band, mount, a.sock_cm)
             rows.append(row)
-            out(json.dumps(row))
+            out(json.dumps({k: v for k, v in row.items() if not k.startswith("_")}))
             i += 1
         if a.save and saved:
             conf = getattr(src, "confidence", None)
             extra = {"confidence": np.stack(conf)} if conf else {}
+            mono = getattr(src, "mono", None)
+            if mono:
+                extra["right"] = np.stack(mono)
             np.savez_compressed(a.save, depth=np.stack(saved), **extra)
         if a.still and getattr(src, "last_right", None) is not None:
             import cv2
@@ -530,6 +732,7 @@ def run(a, make_source=_make_source, make_lights=open_lights,
                    "frames_marked_before": sum(r["marked_before"] > 0 for r in rows),
                    "frames_forward_room_le_20": sum(r["forward_room_cm"] is not None
                                                     and r["forward_room_cm"] <= 20 for r in rows)}
+        summary.update(scorer.summary(rows))
         opts = {k: v for k, v in (("confidence", a.confidence), ("exposure_us", a.exposure_us),
                                   ("iso", a.iso), ("crop_bottom", a.crop_bottom),
                                   ("lights", a.lights), ("blocks", a.blocks),
@@ -547,7 +750,10 @@ def run(a, make_source=_make_source, make_lights=open_lights,
                     arms[name] = {"frames": len(arm),
                                   "return_share": round(sum(r["return_share"] for r in late)
                                                         / len(late), 3) if late else None,
-                                  "phantom_share": phantom_share(arm)}
+                                  "phantom_share": phantom_share(arm),
+                                  "floor_return_share": round(float(np.mean(
+                                      [r["floor_return_share"] for r in late])), 3)
+                                  if late else None}
             summary["by_lights"] = arms
         if a.sock_cm is not None:
             summary["sock_marked_share"] = round(sum(r["sock_marked"] for r in rows) / len(rows), 3)

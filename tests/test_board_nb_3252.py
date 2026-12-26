@@ -197,7 +197,8 @@ def test_blocks_alternate_every_n_frames():
     assert [r["settling"] for r in rows[:6]] == [True] * 4 + [False] * 2
     assert [r["settling"] for r in rows[14:21]] == [False] + [True] * 4 + [False] * 2
     assert summary["by_lights"]["on"]["frames"] == 22 == summary["by_lights"]["off"]["frames"]
-    assert set(summary["by_lights"]["on"]) == {"frames", "return_share", "phantom_share"}
+    assert set(summary["by_lights"]["on"]) == {"frames", "return_share", "phantom_share",
+                                               "floor_return_share"}
 
 
 def test_lights_arms_report_phantom_share_per_arm():
@@ -721,3 +722,267 @@ def test_the_summary_records_the_filter_flags():
 def test_refused_filter_values(argv, msg):
     with pytest.raises(SystemExit, match=msg):
         nb.check_args(_args(*argv))
+
+
+# ---- 3.252.N (amendment 7): the near floor by band, a taped lip, a flat page ----
+
+LIP = 100.0
+
+
+def _geom():
+    from robot.oakd_depth import COLS, FOV_DEG, DepthGeometry
+    return DepthGeometry(synth.BOARD, MOUNT, cols=COLS, fov_deg=FOV_DEG)
+
+
+def lip_frames(n=20, seed=7, phantom=False, paint=0.0, lip=LIP):
+    """Synthetic frames of a lip `lip` cm square ahead (3.249's scene: 18 cm down,
+    a wall 90 cm past it). `phantom`: 80% of the bottom 60 rows read 30-90 cm,
+    garbage both sides of the plane, the kind that put B1's nearest evidence at
+    23 cm. `paint`: that share of the void's scored pixels (10-30 cm past the
+    tape) reads the floor that is not there."""
+    rng = np.random.default_rng(seed)
+    z, flat = synth.depth_cm(MOUNT, lip_cm=lip), synth.depth_cm(MOUNT)
+    sc = nb.Scorer(_geom(), lip_cm=lip)
+    void = np.flatnonzero(sc.void)
+    out = []
+    for _ in range(n):
+        d = synth.noisy_mm(z, rng)
+        if phantom:
+            blk = d[420:480]
+            m = rng.random(blk.shape) < 0.8
+            blk[m] = rng.integers(300, 900, int(m.sum()))
+        if paint:
+            v, f = d[::2, ::2], synth.noisy_mm(flat, rng)[::2, ::2]
+            pick = rng.choice(void, int(paint * void.size), replace=False)
+            r, c = np.unravel_index(pick, v.shape)
+            v[r, c] = f[r, c]
+        out.append(d)
+    return out
+
+
+def _score(frames, **kw):
+    """The Scorer's summary of `frames`, numbered from PHANTOM_FROM (all scored)."""
+    sc = nb.Scorer(_geom(), **kw)
+    rows = []
+    for i, d in enumerate(frames):
+        r = sc.frame(d)
+        r["frame"] = nb.PHANTOM_FROM + i
+        rows.append(r)
+    return sc, rows, sc.summary(rows)
+
+
+def test_the_five_bands_are_rows_380_479_u_128_447_and_clear_of_the_blind_wedge():
+    g, sc = _geom(), nb.Scorer(_geom())
+    assert len(sc.bands) == 10
+    u = np.arange(0, 640, g._s)[None, :].repeat(g._xn.shape[0], 0).ravel()
+    v = g._rows[:, None].repeat(g._xn.shape[1], 1).ravel()
+    assert u[sc.five].min() == 128 and u[sc.five].max() == 446
+    assert v[sc.five].min() == 380 and v[sc.five].max() == 478
+    assert not (g._blind.ravel() & sc.five).any()            # 13.6 cm, 2.3 deg (computed)
+    assert (g._blind.ravel() & np.logical_or.reduce(sc.bands)).any()   # the wedge is there
+    assert (g._floor_col.ravel()[sc.five] >= 0).all()        # every pixel inside the band's field
+
+
+def test_floor_bands_read_a_glare_hole_and_phantoms_leave_the_plane():
+    _, _, clean = _score(open_floor(12, seed=4))
+    assert clean["floor_return_share"] > 0.95 and clean["floor_on_plane_share"] > 0.95
+    glare = [d.copy() for d in open_floor(12, seed=4)]
+    for d in glare:
+        d[380:480, 192:256] = 0                              # band 3 returns nothing
+    _, _, g = _score(glare)
+    assert g["floor_bands"][3] == 0.0
+    assert g["floor_return_share"] == pytest.approx(clean["floor_return_share"] - 0.2, abs=0.01)
+    assert g["floor_on_plane_share"] == pytest.approx(clean["floor_on_plane_share"], abs=0.01)
+    _, _, ph = _score(open_floor(12, seed=4, phantom=True))
+    assert ph["floor_on_plane_share"] < clean["floor_on_plane_share"] - 0.05   # 0.915 vs 0.99
+    assert ph["center_strip_share"] == pytest.approx(clean["center_strip_share"], abs=0.01)
+
+
+def test_floor_scores_count_frames_ten_on_only():
+    frames = open_floor(9, seed=5) + open_floor(3, seed=6)
+    for d in frames[:9]:
+        d[380:480] = 0
+    s, _, _ = run(["--open-floor", "--frames", "12"], frames)
+    assert s["scored_frames"] == 3 and s["floor_return_share"] > 0.95
+
+
+def test_bar_lip_share_is_the_same_with_and_without_phantoms_and_b1s_is_not():
+    """The bar: a lip at 100 cm, 20 frames, lip_share within 0.02 with and without
+    phantoms in the bottom 60 rows. B1's own score (each column's nearest
+    evidence) is printed beside it to show the phantoms bite."""
+    sc, rows, clean = _score(lip_frames(), lip_cm=LIP)
+    _, prows, ph = _score(lip_frames(phantom=True), lip_cm=LIP)
+    assert len(sc.truth) == 91
+    assert abs(clean["lip_share"] - ph["lip_share"]) <= 0.02
+    assert clean["lip_share"] == ph["lip_share"] == 1.0      # 91 of 91, both ways
+    assert clean["lip_frames"] == ph["lip_frames"] == 20
+    b1 = np.median([sc.lip_columns(_geom()._strided(d), blank=False) / len(sc.truth)
+                    for d in lip_frames(phantom=True)])
+    assert b1 < 0.5                                          # 0.0 on these frames
+
+
+def test_bar_painted_floor_over_five_percent_of_the_void_raises_false_floor_share():
+    _, _, clean = _score(lip_frames(), lip_cm=LIP)
+    _, _, painted = _score(lip_frames(paint=0.05), lip_cm=LIP)
+    assert clean["false_floor_share"] <= 0.005               # 0.001
+    assert painted["false_floor_share"] - clean["false_floor_share"] >= 0.02   # 0.050
+    assert painted["lip_share"] == clean["lip_share"]
+
+
+def test_one_frame_that_loses_the_lip_is_counted():
+    frames = lip_frames(12)
+    sc = nb.Scorer(_geom(), lip_cm=LIP)
+    v = frames[5][::2, ::2].reshape(-1)
+    v[sc.cross_fwd >= LIP - 5] = 0                           # nothing returns past the tape
+    frames[5][::2, ::2] = v.reshape(frames[5][::2, ::2].shape)
+    _, rows, s = _score(frames, lip_cm=LIP)
+    assert rows[5]["lip_cols"] < nb.LIP_MIN_COLS
+    assert s["lip_frames"] == 11 and s["scored_frames"] == 12
+
+
+def test_blanking_only_takes_pixels_more_than_ten_cm_short_of_the_tape():
+    sc = nb.Scorer(_geom(), lip_cm=LIP)
+    fwd = sc.cross_fwd
+    assert (fwd[sc.blank] < LIP - 10).all() and not sc.blank[fwd >= LIP - 10].any()
+    assert ((fwd[sc.void] >= LIP + 10) & (fwd[sc.void] <= LIP + 30)).all()
+
+
+def test_a_lip_no_column_can_see_is_refused():
+    from robot.oakd_depth import DepthGeometry, Mount
+    steep = DepthGeometry(synth.BOARD, Mount(height_cm=13.6, pitch_deg=40.0, x_cm=9.5))
+    with pytest.raises(SystemExit, match="nothing to score"):     # its top ray meets the floor at ~57 cm
+        nb.Scorer(steep, lip_cm=100.0)
+
+
+def page_frames(n=12, cm=100.0, hole=0.0, seed=8):
+    """Open floor with a flat page `cm` ahead filling the image's center; `hole`:
+    that share of the patch's rows returns nothing."""
+    out = []
+    for d in open_floor(n, seed=seed):
+        d[180:300, 260:380] = int(cm * 10)
+        if hole:
+            d[208:208 + int(64 * hole), 288:352] = 0
+        out.append(d)
+    return out
+
+
+def test_target_patch_reads_the_page_depth_and_its_return_share():
+    _, _, s = _score(page_frames(), target_cm=100.0)
+    assert s["target_depth_cm"] == 100.0 and s["target_return_share"] == 1.0
+    _, _, h = _score(page_frames(hole=0.5, cm=103.0), target_cm=100.0)
+    assert h["target_depth_cm"] == 103.0 and h["target_return_share"] == 0.5
+    sc = nb.Scorer(_geom(), target_cm=100.0)
+    assert sc.target == (slice(208, 272), slice(288, 352))
+
+
+@pytest.mark.parametrize("argv,changed", [
+    (["--speckle", "on", "--speckle-range", "200", "--speckle-diff", "2"],
+     {"postProcessing.speckleFilter.enable": True,
+      "postProcessing.speckleFilter.speckleRange": 200}),
+    (["--speckle", "on", "--speckle-range", "50", "--speckle-diff", "3"],
+     {"postProcessing.speckleFilter.enable": True,
+      "postProcessing.speckleFilter.differenceThreshold": 3}),
+])
+def test_speckle_values_reach_the_pipeline_config(argv, changed):
+    assert _changed(*argv) == changed
+
+
+def test_the_scoring_options_change_neither_the_source_nor_the_config():
+    assert _changed("--lip-cm", "100") == {} and _changed("--target-cm", "100") == {}
+    with mock.patch.object(nb, "_MonoSource") as mono, mock.patch.object(nb, "OakdSource") as plain:
+        nb._make_source(_args("--open-floor", "--lip-cm", "100"))
+        nb._make_source(_args("--open-floor", "--target-cm", "100"))
+        assert plain.call_count == 2 and not mono.called
+
+
+@pytest.mark.parametrize("argv,msg", [
+    (["--open-floor", "--speckle-range", "50"], "needs --speckle on"),
+    (["--open-floor", "--speckle", "off", "--speckle-diff", "2"], "needs --speckle on"),
+    (["--open-floor", "--speckle", "on", "--speckle-range=-1"], "0-65535"),
+    (["--open-floor", "--speckle", "on", "--speckle-diff", "256"], "0-255"),
+    (["--replay", "x.npz", "--speckle", "on", "--speckle-range", "50"], "need the device"),
+    (["--sock-cm", "60", "--lip-cm", "100"], "not with --sock-cm"),
+    (["--open-floor", "--lip-cm", "100", "--target-cm", "100"], "run them apart"),
+    (["--open-floor", "--lip-cm", "10"], "20-200"),
+    (["--open-floor", "--target-cm", "250"], "20-200"),
+])
+def test_refused_scoring_values(argv, msg):
+    with pytest.raises(SystemExit, match=msg):
+        nb.check_args(_args(*argv))
+
+
+def test_the_summary_records_the_speckle_values():
+    s, _, _ = run(["--open-floor", "--frames", "3", "--speckle", "on", "--speckle-range", "50",
+                   "--speckle-diff", "2"], open_floor(3))
+    assert s["options"] == {"speckle": True, "speckle_range": 50, "speckle_diff": 2}
+
+
+def test_save_keeps_the_right_mono_frames_beside_the_depth(tmp_path):
+    src = FakeSource(open_floor(4))
+    src.mono = [np.full((480, 640), k, np.uint8) for k in range(4)]
+    f = tmp_path / "s.npz"
+    run(["--open-floor", "--frames", "4", "--exposure", "--save", str(f)], source=src)
+    got = np.load(f)
+    assert got["depth"].shape == (4, 480, 640) and got["right"].shape == (4, 480, 640)
+    assert [int(m[0, 0]) for m in got["right"]] == [0, 1, 2, 3]
+    plain = tmp_path / "p.npz"
+    run(["--open-floor", "--frames", "2", "--save", str(plain)], source=FakeSource(open_floor(2)))
+    assert "right" not in np.load(plain)                     # OakdSource has no mono out
+
+
+def test_the_scripts_source_keeps_each_right_frame_with_its_depth():
+    src = _mono(depth=[1, 2], right=[1, 2], conf=[1, 2])
+    src.read(), src.read()
+    assert [int(m[0, 0]) for m in src.mono] == [1, 2]
+
+
+def test_rows_print_no_internal_counts():
+    _, lines, _ = run(["--open-floor", "--lip-cm", "100", "--frames", "2"], lip_frames(2))
+    row = json.loads(lines[0])
+    assert not [k for k in row if k.startswith("_")]
+    assert {"floor_bands", "floor_return_share", "floor_on_plane_share", "center_strip_share",
+            "lip_cols", "lip_share", "false_floor_share"} <= set(row)
+
+
+def test_lights_arms_report_the_five_bands_mean():
+    s, _, _ = run(["--open-floor", "--frames", "40", "--lights", "255,0", "--blocks", "10"],
+                  open_floor(40, 9), make_lights=lambda: FakeLights())
+    assert s["by_lights"]["on"]["floor_return_share"] > 0.95
+
+
+def test_runbook_f7_to_f11_end_to_end(tmp_path):
+    """The order in one hold, every run with --exposure, against a fake source:
+    C0, F7's three, F8's two, F9, F10's two on the floor; the sock at three
+    distances; the plane's page; the stairwell's edge runs, saved and the
+    F4 winner scored on C0's saved edge frames."""
+    c = ["--exposure", "--confidence", "245"]
+    floor = [[], ["--brightness", "0,250"], ["--brightness", "0,230"], ["--brightness", "0,200"],
+             ["--speckle", "on", "--speckle-range", "50", "--speckle-diff", "2"],
+             ["--speckle", "on", "--speckle-range", "200", "--speckle-diff", "2"],
+             ["--brightness", "0,230", "--speckle", "on", "--speckle-range", "50",
+              "--speckle-diff", "2"],
+             ["--spatial", "on"], ["--temporal", "on"]]
+    for k, arm in enumerate(floor):                                          # step 1
+        s, _, _ = run(["--open-floor", "--frames", "60", *c, *arm], open_floor(60, 20 + k))
+        assert s["scored_frames"] == 51 and len(s["floor_bands"]) == 10
+        assert s["phantom_share"] is not None and s["floor_on_plane_share"] > 0.9
+        assert s["center_strip_share"] > 0.9
+    for cm in (40, 60, 100):                                                 # step 2
+        s, _, _ = run(["--sock-cm", str(cm), "--frames", "60", *c, "--brightness", "0,230"],
+                      open_floor(60, cm))
+        assert "sock_marked_share" in s
+    s, _, _ = run(["--open-floor", "--target-cm", "100", "--frames", "40", *c],
+                  page_frames(40))                                           # steps 3, 4
+    assert s["target_depth_cm"] == 100.0 and s["target_return_share"] == 1.0
+    edge = tmp_path / "c0-edge.npz"                                          # step 6
+    c0, _, _ = run(["--open-floor", "--lip-cm", "100", "--frames", "40", *c, "--save", str(edge)],
+                   lip_frames(40))
+    assert c0["lip_frames"] == c0["scored_frames"] == 31 and c0["lip_share"] >= 0.5
+    for arm in floor[1:4] + floor[4:5]:
+        s, _, _ = run(["--open-floor", "--lip-cm", "100", "--frames", "40", *c, *arm],
+                      lip_frames(40, phantom=True))
+        assert s["lip_frames"] == 31 and s["lip_share"] >= c0["lip_share"] - 0.05
+        assert s["false_floor_share"] <= c0["false_floor_share"] + 0.02
+    f4, _, _ = run(["--replay", str(edge), "--lip-cm", "100", "--crop-bottom", "40"],
+                   source=FakeSource([]))
+    assert f4["lip_share"] == c0["lip_share"] and f4["frames"] == 40
