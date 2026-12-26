@@ -986,3 +986,25 @@ def test_runbook_f7_to_f11_end_to_end(tmp_path):
     f4, _, _ = run(["--replay", str(edge), "--lip-cm", "100", "--crop-bottom", "40"],
                    source=FakeSource([]))
     assert f4["lip_share"] == c0["lip_share"] and f4["frames"] == 40
+
+
+def test_blanking_never_makes_a_dim_frame_read_blind():
+    """Thermos: the 2% blind rule is judged on the frame as it came. A frame
+    whose returns are mostly near floor (blanked) still scores its lip; a
+    frame blind as it came scores none."""
+    sc = nb.Scorer(_geom(), lip_cm=LIP)
+    d = lip_frames(1)[0]
+    v = d[::2, ::2].reshape(-1).copy()
+    keep = sc.blank | ((sc.cross_fwd >= LIP - 3) & (sc.cross_fwd <= LIP + 8))
+    v[~keep] = 0
+    assert np.count_nonzero(v[~sc.blank]) < 0.02 * v.size <= np.count_nonzero(v)
+    assert sc.lip_columns(v) >= nb.LIP_MIN_COLS
+    assert sc.lip_columns(np.zeros_like(v)) == 0
+    from robot import oakd_depth
+    assert oakd_depth.BLIND_SHARE == 0.02                    # put back
+
+
+def test_save_without_the_scripts_pipeline_says_no_mono_was_saved(tmp_path, capsys):
+    run(["--open-floor", "--frames", "2", "--save", str(tmp_path / "p.npz")],
+        source=FakeSource(open_floor(2)))
+    assert "no right mono frames saved" in capsys.readouterr().err
