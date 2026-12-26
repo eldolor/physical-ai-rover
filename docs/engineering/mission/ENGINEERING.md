@@ -365,7 +365,8 @@ as it was, since the path length only grows and the next read shows any gain;
 a body that never has usable odometry (a phone walk) is never judged.
 `load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It ships off
 (`boxed_in_s: 0`) for every policy: at 120 s it ended a search a person stood
-in the way of for 195 s and then left (3.432's bar 2, FAILED). Switched on, it
+in the way of for 195 s and then left (3.432's bar 2, FAILED). No line up to 600 s was found for it either: with a
+person about, one robot stood 1,070 s and then drove on (3.436). Switched on, it
 runs only under a policy whose `ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
 at one spot with refusals and then drove on (3.424), and for the model
 policies no recorded mission shows it safe. It is a verdict on the search and
@@ -1832,6 +1833,7 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: a mission's verbs go through the safety layer's guarded plan; the gate forwards plan and stop count; a finished mission refuses a plan |
 | `tests/test_bearing_turns.py` | `blocked` after `stuck_after` refusals `RETRY_LIMIT` times over (3.31: `stuck_episodes` 3, a back-off between), never on an arrival, switchable off, reset by progress |
 | `tests/test_boxed_in_3432.py` | 3.432: boxed in ends `blocked` with the seconds and the last refusal; off by default, on in the config, `frontier` only; a gain, a restarted odometer and a body with no odometry; a pause, a held nav2 goal, a cloud answer owed, a slow model call, a cooldown, a person who moves on and a dock return never count |
+| `tests/test_boxed_in_3436.py` | 3.436: the 360 design missions give no line from 240 to 600 s |
 | `tests/test_arrival_reconfirm.py` (26) | 3.53: once the cloud is back, exactly one paid call on all 12 clear starts for a cloud that sees the target and one that does not; the outcome unchanged; no robot method called; free and bounded probing (`expired`); two paid attempts, half a window apart, then `failed`, and a server-side outage that clears in the window `confirmed`; a cancel never pays, also when it lands between the probe and the call; a cap refusal counts no paid call; a hung call is never doubled (a second attempt only once it has ended, 3.76 G1); only an unconfirmed arrival records anything; the metrics row re-sent, not added; through `brain_server`, a new mission drops it, a refused start and a Stop after the ending (also one in the loop's last sleep) do not; the brain's own loop asks |
 | `tests/test_review_376g.py` (14) | 3.76 G1, G4: a late answer that outlived its guard is used once it lands (not paid twice, not held to the retry), also on the last attempt, in the window's last interval, and when it lands at the guard itself; its error landing during a probe is not counted twice, and the attempt then due is sent at once; a last call ending in an error ends the check with that error; a call ending after a cancel ships its cost; a call out all window with the cloud never up is `expired`; a confirmation still out delays the ask without ending the window or blocking a probe; a window that ends with nothing out is not "still in flight"; the cloud watch's `age_s` survives a wall-clock step |
 | `tests/test_robot_contract.py` | `_HaltGate` passes the body conformance suite as a backend |
