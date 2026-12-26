@@ -4,9 +4,9 @@ kind: desktop
 session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
 handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 3.374.C, the held-turn fix, on `plan/3.374-centre-band`; its runs go in blocks between `ready` runs. 3.369.A is in my batch `ready`, started 17:00 UTC. 3.373.F part 2 parks on `plan/3.373-replay-other` and follows 3.374.C; then 3.369.J and 3.373.G
+running: 3.374.C, the held-turn fix, on `plan/3.374-centre-band`; its runs go in blocks between `ready` runs. Next 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`; the state is in its section), then 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-26 17:25
+updated: 2026-12-26 17:50
 ---
 
 # missions
@@ -35,7 +35,7 @@ updated: 2026-12-26 17:25
   fails, none lands until the cause is known. The desktop's nightly guards go first.
 * The Jetson runs `dev` `6f37788e0` since 2026-12-26 14:25 UTC (twin-ux); its ROS image is older.
 * **3.369.A** (desktop simulator): G1 to G4 met, G5 FAILED. A second opinion and session
-  management agreed that it closes so. B0 is `dev` as shipped, B0h runs beside it with no bar, and
+  management agreed that it closes so. On dev `5ff625444`. B0 is `dev` as shipped, B0h runs beside it with no bar, and
   3.369.J, a body that reads the layouts' real shapes, comes before B, C and G (amendment 3).
 * **3.374.C** (desktop simulator): C4 met so far, 17.6 s to 1.9 s, with `explore_floor_range` on
   and no product code changed. The lidar read the wall behind a low target; centering was 4.4%
