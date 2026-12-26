@@ -11,7 +11,8 @@ self box. No controller state, no move and no veto here; it never imports
 
 Everything here is re-exported by `robot/safety.py`, and code outside
 `robot/` imports it from there. A test that REPLACES a name must set it on the
-module whose functions read it: here, for a name these functions use.
+module whose functions read it: here, for a name these functions use, and on
+both when the controller reads it too (`PIVOT_MARGIN_CM`, for one).
 """
 
 import logging
