@@ -10,7 +10,7 @@ change what is counted) and `path` (a hash over every tick's pose and what
 explore did, to the first arrived frame).
 
     python evaluations/arrival-3374/pair.py run SET[,SET...] DIR [--minutes M] [--root TREE]
-    python evaluations/arrival-3374/pair.py compare BASE_DIR FIX_DIR
+    python evaluations/arrival-3374/pair.py compare BASE_DIR FIX_DIR [--drop SET.FIELD ...]
     python evaluations/arrival-3374/pair.py control BASE_DIR AGAIN_DIR
 
 `run` writes DIR/<set>.jsonl and goes on from the rows already there. It
@@ -21,6 +21,9 @@ not run again. `--root` runs another worktree's code with this harness; each
 mission imports it from disk, so give each side a worktree nobody edits.
 DIR/<set>.code names its commit, and rows from two commits never share a file.
 `control` names every field that differs between two runs of the same code.
+`compare --drop SET.FIELD` (repeatable) leaves such a field out of F2 for
+that set and lists it in the result; `path` and `outcome` are never dropped,
+and F3 reads its fields whatever is dropped.
 
 SET: arms (five of `sweep.py`'s arms, 275 missions), one of them by name
 (A3-graze ...), one of the arms C7 and G2 need (A3-tall, A3-graze-look,
@@ -31,6 +34,7 @@ scatter): in a house with none, nothing can hold a turn unseen. Records only.
 """
 
 import fcntl
+import functools
 import hashlib
 import json
 import math
@@ -60,6 +64,7 @@ HELD_DEG = 0.5                          # robot/safety.py's VERB_MIN_TURN_DEG
 # from run to run on the same code, after the arrival (step C's diagnosis).
 LOOSE = {"wall_s"}
 LOOSE_ARM = LOOSE | {"sim_s"}
+KEPT = ("path", "outcome")              # never dropped
 
 
 def _sweep():
@@ -325,9 +330,27 @@ def control(base, again):
                                          for s in out.values())}
 
 
-def compare(base, fix):
+def dropping(named, base, fix):
+    """The `--drop SET.FIELD`s as {set: [fields]}: what the control found to
+    differ between two runs of the same code."""
+    out = {}
+    for one in named:
+        name, _, field = one.partition(".")
+        if name not in COUNTS:
+            raise SystemExit(f"--drop {one}: no set {name!r}; SET is one of {', '.join(COUNTS)}")
+        if field in KEPT:
+            raise SystemExit(f"--drop {one}: {' and '.join(KEPT)} are never dropped")
+        if not any(field in r for side in (base, fix) for r in side.get(name) or []):
+            raise SystemExit(f"--drop {one}: no row of {name} has a field {field!r}")
+        out[name] = sorted({*out.get(name, []), field})
+    return out
+
+
+def compare(base, fix, drop=()):
     """F2 and F3 over the rows of both sides, by set. A set that is short, or
-    a row that errored on either side, reads None: not met."""
+    a row that errored on either side, reads None: not met. `drop`: see
+    `dropping`; the result names what was dropped."""
+    drop = dropping(drop, base, fix)
     out, whole = {}, True
     clean_differ, finds_lost, rooms_lost, ends_lost, capped = [], [], [], [], []
     for name, n in COUNTS.items():
@@ -335,7 +358,7 @@ def compare(base, fix):
         whole &= len(a) == len(b) == n and a.keys() == b.keys() and not any(
             errored(r) for r in (*a.values(), *b.values()))
         both = sorted(a.keys() & b.keys())
-        loose = LOOSE_ARM if name in ARMS else LOOSE
+        loose = (LOOSE_ARM if name in ARMS else LOOSE) | set(drop.get(name, ()))
         for k in both:
             # The class is read off the base run: no held turn there.
             if a[k]["held_turns"] == 0 and differing(a[k], b[k], loose):
@@ -354,7 +377,7 @@ def compare(base, fix):
         out[name] = {"n": [len(a), len(b)], "held_missions": sum(r["held_turns"] > 0 for r in a.values()),
                      "clean": sum(a[k]["held_turns"] == 0 for k in both),
                      "found": [sum(r.get("outcome") == "found" for r in s.values()) for s in (a, b)]}
-    return {"sets": out, "whole": whole,
+    return {"dropped": drop, "sets": out, "whole": whole,
             "F2": (not clean_differ) if whole else None,
             "F3": (not (finds_lost or rooms_lost or ends_lost)) if whole else None,
             "clean_differ": clean_differ, "finds_lost": finds_lost, "rooms_lost": rooms_lost,
@@ -385,8 +408,10 @@ def main(argv):
         if not left:
             listen()
             return run(argv[1], Path(argv[2]), None if minutes is None else float(minutes), root)
-    if len(argv) == 3 and argv[0] in ("compare", "control"):
-        read = {"compare": compare, "control": control}[argv[0]]
+    drop = argv[4::2]
+    if (len(argv) >= 3 and len(argv) % 2 == 1 and argv[0] in ("compare", "control")
+            and set(argv[3::2]) <= ({"--drop"} if argv[0] == "compare" else set())):
+        read = (functools.partial(compare, drop=drop) if argv[0] == "compare" else control)
         (one, by), (two, by_too) = commit_of(Path(argv[1])), commit_of(Path(argv[2]))
         if by != by_too:
             raise SystemExit(f"{argv[0]}: two versions of pair.py counted the sides")

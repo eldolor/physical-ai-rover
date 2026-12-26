@@ -1397,3 +1397,58 @@ def test_c_a_misspelt_pair_command_runs_nothing(monkeypatch, argv):
     monkeypatch.setattr(pair.subprocess, "Popen", lambda *a, **k: pytest.fail("ran"))
     with pytest.raises(SystemExit):
         pair.main(argv)
+
+
+def _sides(tmp_path, monkeypatch, fix_row):
+    """Two marked sides of one two-mission set; the fix side's second row is
+    the base's with `fix_row` over it."""
+    pair = _script("pair")
+    monkeypatch.setattr(pair, "COUNTS", {"houses": 2})
+    rows = [{"key": f"house {i}", "outcome": "found", "path": "p", "held_turns": 0, "goals": 3}
+            for i in range(2)]
+    dirs = []
+    for side, commit, got in (("base", "a" * 40, rows), ("fix", "b" * 40, [rows[0], {**rows[1], **fix_row}])):
+        d = tmp_path / side
+        d.mkdir()
+        (d / "houses.jsonl").write_text("".join(json.dumps(r) + "\n" for r in got))
+        (d / "houses.code").write_text(json.dumps({"commit": commit, "pair": "marked"}))
+        dirs.append(str(d))
+    return pair, dirs
+
+
+def test_c_a_dropped_field_leaves_f2_and_is_named(tmp_path, monkeypatch, capsys):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4})
+    pair.main(["compare", *dirs])
+    said = json.loads(capsys.readouterr().out)
+    assert (said["dropped"], said["F2"], said["clean_differ"]) == ({}, False, ["house 1"])
+    pair.main(["compare", *dirs, "--drop", "houses.goals"])
+    said = json.loads(capsys.readouterr().out)
+    assert (said["dropped"], said["F2"], said["clean_differ"]) == ({"houses": ["goals"]}, True, [])
+
+
+def test_c_nothing_dropped_is_the_same_verdict_and_a_drop_hides_no_other_field(tmp_path, monkeypatch):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4, "path": "q", "outcome": "exhausted"})
+    base, fix = (pair.rows(Path(d)) for d in dirs)
+    plain = pair.compare(base, fix)
+    assert pair.compare(base, fix, []) == plain
+    said = pair.compare(base, fix, ["houses.goals"])
+    assert (said["F2"], said["F3"], said["finds_lost"]) == (False, False, ["house 1"])
+    assert {**said, "dropped": {}} == plain
+
+
+@pytest.mark.parametrize("argv", [["--drop", "houses.path"], ["--drop", "houses.outcome"],
+                                  ["--drop", "hovses.goals"], ["--drop", "surveys.goals"],
+                                  ["--drop", "houses.gaols"], ["--drop", "houses"],
+                                  ["--drop"], ["--skip", "houses.goals"]])
+def test_c_a_drop_that_may_not_be_is_refused(tmp_path, monkeypatch, capsys, argv):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4})
+    with pytest.raises(SystemExit):
+        pair.main(["compare", *dirs, *argv])
+    assert not capsys.readouterr().out
+
+
+def test_c_the_control_takes_no_drop(tmp_path, monkeypatch):
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    with pytest.raises(SystemExit) as refused:
+        pair.main(["control", dirs[0], dirs[0], "--drop", "houses.goals"])
+    assert refused.value.code == pair.__doc__
