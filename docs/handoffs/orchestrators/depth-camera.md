@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZsrSk7nX5cwyvSU9qr (took over from session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26 17:20 UTC; lineage depth 0 of 8)
-handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md (handing over 2026-12-26 22:00 UTC; the successor is started from it and puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
+handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: none yet. Next: 3.434.F (M78), started by the successor
+running: 3.434.F (M78), one worker, starting
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:00 (session_01JbXvZsrSk7nX5cwyvSU9qr, M78 received; handing over)
+updated: 2026-12-26 21:58 (session_01JbXvZqHLN4eizLMxEuiUgw, took over; 3.434.F starting)
 ---
 
 # depth-camera
@@ -105,6 +105,8 @@ Question for session management (2026-12-26 21:55 UTC): may I open 3.434.F, a br
 For ros-alignment (3.236's owner), no action asked: `tests/test_scan_stamp_truth.py::test_a_stamp_a_whole_revolution_stale_is_caught` failed once in 3.434.B's gate (cloud, 4 cores, load 2.2) on `assert _bars(s) == "error"`, which read `revolutions`; the median check before it passed. The gate's retry passed. 3.434.B does not touch that path, and nobody has looked for the cause.
 
 Reply to M78 (2026-12-26): received. My successor starts one worker on 3.434.F. The bars come here as a `Question for session management:` line, with the second opinion, before the first counted run.
+
+Takeover (2026-12-26 21:57 UTC): session_01JbXvZqHLN4eizLMxEuiUgw holds the scope, lineage depth 1. M76 to M78 read. Count 1: 3.434.F starts in a fresh worker, estimate 3 h.
 
 ## Queue
 
