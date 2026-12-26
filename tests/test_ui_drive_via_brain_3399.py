@@ -142,6 +142,20 @@ def test_a_start_the_last_autopilot_took_is_said_and_goes_no_further(home, serve
     late.shows_no_search()
 
 
+def test_stop_is_not_promised_for_a_robot_the_page_has_left(home, servers):  # noqa: F811
+    """STOP goes to the page's robot. With both addresses changed, that is not
+    the one the last autopilot drives."""
+    late = Late(home, servers)
+    late.tap_start()
+    robot = late.rec.other("robot")
+    _settings_connect(late.page, "robot", robot)
+    expect(late.page.locator("#connection-status")).to_contain_text(robot, timeout=10000)
+    late.another()
+    late.take()
+    text = said(late.page, "connected to before")
+    assert "now goes to another robot" in text and "Tap STOP to stop the robot" not in text, text
+
+
 # ---------- criterion 3: no answer ----------
 
 def _real_search(route):
@@ -182,6 +196,20 @@ def test_a_start_never_answered_gives_records_start_back(home, servers):  # noqa
     late.rec.put_back()
 
 
+def test_a_start_refused_after_the_limit_says_why(home, servers):  # noqa: F811
+    """An answer that says no: only then does the line say nothing started. It
+    shows also when a change of mode had hidden the line."""
+    late = Late(home, servers)
+    line = late.page.locator(LINE)
+    shorten(late.page, START_LIMIT_MS)
+    late.tap_start()
+    expect(line).to_be_visible(timeout=6000)
+    late.page.evaluate("() => { document.getElementById('guide-start-error').style.display = 'none'; }")
+    late.start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    expect(line).to_have_text("Couldn't start: the robot is busy")
+    late.rec.put_back()
+
+
 def test_a_start_taken_after_the_limit_is_stopped_if_stop_was_tapped(home, servers):  # noqa: F811
     late = Late(home, servers)
     shorten(late.page, START_LIMIT_MS, 6000)
@@ -195,23 +223,28 @@ def test_a_start_taken_after_the_limit_is_stopped_if_stop_was_tapped(home, serve
     late.shows_no_search()
 
 
-def test_a_late_starts_stop_leaves_a_newer_search_alone(home, servers):  # noqa: F811
-    """The autopilot took a second start from this page, so the first one's
-    search is over. Its late answer must not stop the second."""
+@pytest.mark.parametrize("running", ["second", "first"])
+def test_a_late_starts_stop_meets_its_own_search_only(home, servers, running):  # noqa: F811
+    """The autopilot took a second start from this page. The first one's late
+    answer stops nothing while the second one's search runs. If the first
+    reached the autopilot last, its own search runs, and it is stopped."""
     late = Late(home, servers)
     shorten(late.page, START_LIMIT_MS, 6000)
     late.tap_start()
     late.tap_stop()
     expect(late.page.locator(LINE)).to_be_visible(timeout=10000)
     first = late.start.kept.pop()
+    now = {"mission_id": "second", "running": True}
+    late.page.route(late.brain + "/mission/status", lambda route: route.fulfill(json=now))
     late.page.click(RECORD)
     late.start.wait()
-    late.take()
+    late.start._end(lambda route: route.fulfill(json={"started": True, "status": now}))
     expect(late.page.locator(RECORD)).to_have_text("Stop", timeout=5000)
     at = time.monotonic()
-    first[0].fulfill(json=TAKEN)
+    now["mission_id"] = running
+    first[0].fulfill(json={"started": True, "status": {"mission_id": "first", "running": True}})
     late.page.wait_for_timeout(1500)
-    assert late.sent(late.brain + "/mission/stop", at) == []
+    assert len(late.sent(late.brain + "/mission/stop", at)) == (1 if running == "first" else 0)
 
 
 # ---------- criterion 7: a STOP while the start is out ----------
@@ -259,7 +292,7 @@ def test_a_late_starts_stop_that_fails_is_said(home, servers, via, answer):  # n
     if answer == "refused":
         stop._end(lambda route: route.fulfill(status=500, json={"detail": "Internal Server Error"}))
     text = said(late.page, "may still be running there")
-    assert "STOP" in text and "switch it off" in text, text
+    assert "Tap STOP to stop the robot" in text and "switch it off" in text, text
     expect(late.page.locator(".toast", has_text=re.compile("^Stopped"))).to_have_count(0)
     late.shows_no_search()
     if answer == "none":

@@ -6958,22 +6958,36 @@ import { createReading, readingView } from "./js/reading.js";
   let startSeq = 0;
   const lastTaken = {};              // address -> the newest start it took from this page
   function postStart(body) {
-    const seq = ++startSeq, to = brainNow(), stops = state.personStops;
+    const seq = ++startSeq, to = brainNow(), stops = state.personStops, robot = state.serverUrl;
     const out = brainStartOut = brainApi("POST", "/mission/start", body);
     out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function () {});
     return {
       out: out, to: to,
       here: function () { return to.url === state.brainUrl; },
       stopped: function () { return state.personStops !== stops; },
-      // It took a later start since, and it runs one search at a time: this one is over.
-      over: function () { return lastTaken[to.url] > seq; },
+      // What STOP does for this start: nothing, if the page is on another robot now.
+      stopWords: function () {
+        return t(robot === state.serverUrl ? "mission.stopHere" : "mission.stopThere");
+      },
+      // It took a later start since. Either search may be the one that runs.
+      passed: function () { return lastTaken[to.url] > seq; },
     };
   }
   // Resolves once the stop is answered (true: it was taken), or after
   // LATE_STOP_WAIT_MS.
   async function stopLateStart(start) {
-    if (start.over()) return true;
-    const failed = function (why) { showToast(t("mission.lateStopFailed", {why: why}), "err"); };
+    if (start.passed()) {
+      // Review: a stop ends whatever runs there. If that is the later start's
+      // search, this one is over. Not known: the stop goes out.
+      const answer = await start.out;
+      const id = ((answer && answer.status) || {}).mission_id;
+      const now = await brainApi("GET", "/mission/status", undefined,
+        AbortSignal.timeout(LATE_STOP_WAIT_MS), start.to).catch(function () { return null; });
+      if (id && now && now.mission_id && now.mission_id !== id) return true;
+    }
+    const failed = function (why) {
+      showToast(t("mission.lateStopFailed", {why: why, stop: start.stopWords()}), "err");
+    };
     let timer = null;
     const waited = new Promise(function (resolve) {
       timer = setTimeout(function () { failed("no answer"); resolve(false); }, LATE_STOP_WAIT_MS);
@@ -7363,7 +7377,7 @@ import { createReading, readingView } from "./js/reading.js";
         // because the robot may now move with this page watching elsewhere.
         // 3.399.P (review): turned back since, its status says what runs.
         const back = start.here();
-        showToast(t(back ? "mission.started" : "mission.startedElsewhere"), back ? "ok" : "warn");
+        showToast(t(back ? "mission.started" : "mission.startedElsewhere", {stop: start.stopWords()}), back ? "ok" : "warn");
         if (back && state.brainConnected) {
           startBrainPolling();
           brainLastLook = true;          // it may be over already: then the poll ends (Thermos)
@@ -9951,8 +9965,9 @@ import { createReading, readingView } from "./js/reading.js";
   // The limit has passed: Record's Start is given back. The late answer changes
   // only the line, unless a STOP or Close was tapped: then the search is stopped.
   let noAnswerLine = null;           // the start the line speaks of
-  function startNotAnswered(start, shut) {
-    const line = document.getElementById("guide-start-error"), said = t("mission.startNoAnswer");
+  function startNotAnswered(start, shut, onRefused) {
+    const line = document.getElementById("guide-start-error");
+    const said = t("mission.startNoAnswer", {stop: start.stopWords()});
     if (!shut) {
       state.guidanceViaBrain = false;
       stopGuidance();
@@ -9960,16 +9975,21 @@ import { createReading, readingView } from "./js/reading.js";
     showGuideStartError(said);
     noAnswerLine = start;
     const say = function (words) {
-      if (noAnswerLine !== start || line.textContent !== said) return;
+      // Another start's words, or a walk under way, are not this one's to change.
+      if (noAnswerLine !== start || line.textContent !== said
+          || state.guidanceStarting || state.guidanceRunning) return;
       line.textContent = words;
-      if (!words) line.style.display = "none";
+      line.style.display = words ? "" : "none";    // a change of mode had hidden it (review)
     };
     start.out.then(async function () {
       if (shut || start.stopped()) { if (await stopLateStart(start)) say(""); }
-      else say(t(start.here() ? "mission.startTakenLate" : "mission.startedElsewhere"));
+      else say(t(start.here() ? "mission.startTakenLate" : "mission.startedElsewhere",
+                 {stop: start.stopWords()}));
     }, function (e) {
       // Only an autopilot that answered can say that nothing started.
-      if (!brainGone(e)) say(batteryStartWords(e) || t("mission.startFailed", {why: e.message}));
+      if (brainGone(e)) return;
+      say(batteryStartWords(e) || t("mission.startFailed", {why: e.message}));
+      onRefused();
     });
   }
 
@@ -10080,7 +10100,7 @@ import { createReading, readingView } from "./js/reading.js";
         stopGuidance();
       }
       if (stop) await stopLateStart(start);
-      else showToast(t("mission.startedElsewhere"), "warn");
+      else showToast(t("mission.startedElsewhere", {stop: start.stopWords()}), "warn");
       return true;
     };
     if (state.guidanceViaBrain) {
@@ -10133,6 +10153,23 @@ import { createReading, readingView } from "./js/reading.js";
       // watch, and this start's own resume takes the job over if refused.
       const wasWatchingLate = !!state.lateWatchTimerId || state.lateResumePending;
       stopLateWatch();
+      // A refused start leaves the last mission's late check running on
+      // the brain (3.53, amendment 1), so watch it again from a fresh
+      // status rather than leave its verdict unseen.
+      const resumeLateWatch = function () {
+        if (!wasWatchingLate || turn !== brainTurn) return;
+        // Tied to this moment's watch token: a newer Guide start (which
+        // stops the watch, bumping it) makes this answer stale on landing.
+        const resumeToken = lateWatchToken;
+        state.lateResumePending = true;
+        brainApi("GET", "/mission/status").then(function (s) {
+          if (resumeToken !== lateWatchToken) return;  // a newer start owns it
+          state.lateResumePending = false;
+          resumeLateConfirmation(s);
+        }, function () {
+          if (resumeToken === lateWatchToken) state.lateResumePending = false;
+        });
+      };
       try {
         // The model picker applies here too, not just to a one-off
         // /navigate call: the brain binds it into the mission's vision_fn,
@@ -10176,7 +10213,9 @@ import { createReading, readingView } from "./js/reading.js";
           prompt_variant: state.navigatePromptVariant || null,
         }, streamExtras));
         if (!await answeredInTime(start.out)) {
-          startNotAnswered(start, closed());
+          startNotAnswered(start, closed(), function () {
+            if (!state.guidanceStarting && !state.guidanceRunning) resumeLateWatch();
+          });
           return;
         }
         if (turn === brainTurn) {
@@ -10198,22 +10237,7 @@ import { createReading, readingView } from "./js/reading.js";
           state.guidanceViaBrain = false;
           stopGuidance();
         }
-        // A refused start leaves the last mission's late check running on
-        // the brain (3.53, amendment 1), so watch it again from a fresh
-        // status rather than leave its verdict unseen.
-        if (wasWatchingLate && turn === brainTurn) {
-          // Tied to this moment's watch token: a newer Guide start (which
-          // stops the watch, bumping it) makes this answer stale on landing.
-          const resumeToken = lateWatchToken;
-          state.lateResumePending = true;
-          brainApi("GET", "/mission/status").then(function (s) {
-            if (resumeToken !== lateWatchToken) return;  // a newer start owns it
-            state.lateResumePending = false;
-            resumeLateConfirmation(s);
-          }, function () {
-            if (resumeToken === lateWatchToken) state.lateResumePending = false;
-          });
-        }
+        resumeLateWatch();
         return;
       } finally {
         if (start && brainStartOut === start.out) brainStartOut = null;
