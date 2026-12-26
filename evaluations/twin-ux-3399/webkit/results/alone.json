@@ -1,0 +1,383 @@
+{
+ "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.33,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:55569/battery due to access control checks.', '/127.0.0.1:55569/frame due to access control checks.', '/127.0.0.1:55569/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:55569/battery due to access control checks.', '/127.0.0.1:55569/frame due to access control checks.', '/127.0.0.1:55569/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:55569/battery due to access control checks.', '/127.0.0.1:55569/frame due to access control checks.', '/127.0.0.1:55569/battery due to access control checks.'] = <Page url='http://127.0.0.1:53457/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.92
+  }
+ },
+ "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.21,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:50413/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:50413/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:50413/health due to access control checks.'] = <Page url='http://127.0.0.1:52919/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.46
+  }
+ },
+ "tests/test_ui_twin_status_3399.py::test_engineer_mode_says_why_start_is_off_under_it[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 7.7,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:36061/battery due to access control checks.', '/127.0.0.1:36061/frame due to access control checks.']",
+    "E           assert not ['/127.0.0.1:36061/battery due to access control checks.', '/127.0.0.1:36061/frame due to access control checks.']",
+    "E            +  where ['/127.0.0.1:36061/battery due to access control checks.', '/127.0.0.1:36061/frame due to access control checks.'] = <Page url='http://127.0.0.1:58197/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.58
+  }
+ },
+ "tests/test_ui_twin_status_3399.py::test_a_robot_off_at_load_is_connected_when_it_comes_up[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 24.79,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:38407/battery due to access control checks.', '/127.0.0.1:38407/frame due to access control checks.', '/127.0.0.1:38407/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:38407/battery due to access control checks.', '/127.0.0.1:38407/frame due to access control checks.', '/127.0.0.1:38407/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:38407/battery due to access control checks.', '/127.0.0.1:38407/frame due to access control checks.', '/127.0.0.1:38407/battery due to access control checks.'] = <Page url='http://127.0.0.1:38735/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 21.87
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_refusal_clears_when_another_driver_moves_the_robot[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 12.35,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:41017/world/map due to access control checks.', '/127.0.0.1:36503/schedules due to access control checks.']",
+    "E           assert not ['/127.0.0.1:41017/world/map due to access control checks.', '/127.0.0.1:36503/schedules due to access control checks.']",
+    "E            +  where ['/127.0.0.1:41017/world/map due to access control checks.', '/127.0.0.1:36503/schedules due to access control checks.'] = <Page url='http://127.0.0.1:41017/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.71
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-preempted-brain is driving -- twin-dpad is lower priority and was refused-another phone is driving]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 8.85,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:45147/schedules due to access control checks.', '/127.0.0.1:45147/mission/status due to access control checks.', '/127.0.0.1:45147/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:45147/schedules due to access control checks.', '/127.0.0.1:45147/mission/status due to access control checks.', '/127.0.0.1:45147/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:45147/schedules due to access control checks.', '/127.0.0.1:45147/mission/status due to access control checks.', '/127.0.0.1:45147/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:38997/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.47
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-no_feedback-no wheel feedback for 0.6 s-wheels aren't reporting]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.11,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:59147/schedules due to access control checks.', '/127.0.0.1:59147/mission/status due to access control checks.', '/127.0.0.1:59147/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:59147/schedules due to access control checks.', '/127.0.0.1:59147/mission/status due to access control checks.', '/127.0.0.1:59147/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:59147/schedules due to access control checks.', '/127.0.0.1:59147/mission/status due to access control checks.', '/127.0.0.1:59147/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:43957/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.49
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint)-a corner is too close to turn]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.37,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:36871/schedules due to access control checks.', '/127.0.0.1:36871/mission/status due to access control ch...49501/world/map due to access control checks.', '/127.0.0.1:36871/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:36871/schedules due to access control checks.', '/127.0.0.1:36871/mission/status due to access control ch...49501/world/map due to access control checks.', '/127.0.0.1:36871/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:36871/schedules due to access control checks.', '/127.0.0.1:36871/mission/status due to access control ch...49501/world/map due to access control checks.', '/127.0.0.1:36871/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:49501/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.53
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-Blocked LEFT: something only a later server says-something is too close]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.29,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:35923/schedules due to access control checks.', '/127.0.0.1:35923/mission/status due to access control checks.', '/127.0.0.1:35923/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:35923/schedules due to access control checks.', '/127.0.0.1:35923/mission/status due to access control checks.', '/127.0.0.1:35923/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:35923/schedules due to access control checks.', '/127.0.0.1:35923/mission/status due to access control checks.', '/127.0.0.1:35923/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:51355/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.3
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_engineer_safety_line_never_says_ok_unless_it_is[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 18.44,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:42689/battery due to access control checks.', '/127.0.0.1:42689/frame due to access control checks.', '/127.0.0.1:42689/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:42689/battery due to access control checks.', '/127.0.0.1:42689/frame due to access control checks.', '/127.0.0.1:42689/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:42689/battery due to access control checks.', '/127.0.0.1:42689/frame due to access control checks.', '/127.0.0.1:42689/battery due to access control checks.'] = <Page url='http://127.0.0.1:44271/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.22
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 11.2,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:43463/battery due to access control checks.', '/127.0.0.1:43463/frame due to access control checks.', '/127.0.0.1:43463/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:43463/battery due to access control checks.', '/127.0.0.1:43463/frame due to access control checks.', '/127.0.0.1:43463/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:43463/battery due to access control checks.', '/127.0.0.1:43463/frame due to access control checks.', '/127.0.0.1:43463/battery due to access control checks.'] = <Page url='http://127.0.0.1:37969/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.01
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_another_autopilot_is_not_said_lost_mid_search[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 16.18,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:56837/health due to access control checks.', '/127.0.0.1:56837/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:56837/health due to access control checks.', '/127.0.0.1:56837/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:56837/health due to access control checks.', '/127.0.0.1:56837/health due to access control checks.'] = <Page url='http://127.0.0.1:48875/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.67
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_late_status_of_the_last_autopilot_starts_no_search[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 16.87,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:59177/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:59177/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:59177/health due to access control checks.'] = <Page url='http://127.0.0.1:47353/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.38
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_late_start_answer_starts_no_search_on_the_next_autopilot[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 15.61,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:51073/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:51073/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:51073/health due to access control checks.'] = <Page url='http://127.0.0.1:36979/'>.errors"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 13.93
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_camera_refusal_clears_on_the_cameras_next_turn[chromium]": {
+  "webkit": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.66
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.56
+  }
+ },
+ "tests/test_ui_twin_stuck_3399.py::test_a_robot_that_backs_off_between_refusals_is_said_stuck[chromium]": {
+  "webkit": {
+   "body": "xfailed",
+   "teardown": "passed",
+   "seconds": 38.69,
+   "why": [
+    "E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded."
+   ]
+  },
+  "chromium": {
+   "body": "xfailed",
+   "teardown": "passed",
+   "seconds": 36.54,
+   "why": [
+    "E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded."
+   ]
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-light]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 7.76,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 561.1400146484375, 'bottom': 605.1400146484375, 'shown': True}, ...})",
+    "E           assert (561.1400146484375 >= (58 - 0.5) and 605.1400146484375 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.21
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-dark]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 8.14,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 558.640625, 'bottom': 602.640625, 'shown': True}, ...})",
+    "E           assert (558.640625 >= (58 - 0.5) and 602.640625 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.4
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-light]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 7.85,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 564.640625, 'bottom': 608.640625, 'shown': True}, ...})",
+    "E           assert (564.640625 >= (58 - 0.5) and 608.640625 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.55
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-dark]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 8.15,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 558.640625, 'bottom': 602.640625, 'shown': True}, ...})",
+    "E           assert (558.640625 >= (58 - 0.5) and 602.640625 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.58
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-light]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 7.41,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 561.5640258789062, 'bottom': 605.5245361328125, 'shown': True}, ...})",
+    "E           assert (561.5640258789062 >= (58 - 0.5) and 605.5245361328125 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.61
+  }
+ },
+ "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-dark]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 7.82,
+   "why": [
+    "E           AssertionError: ('brain-target', {'scrolled': 0, 'head': 58, 'floor': 599, 'brain-target': {'top': 558.640625, 'bottom': 602.640625, 'shown': True}, ...})",
+    "E           assert (558.640625 >= (58 - 0.5) and 602.640625 <= (599 + 0.5))"
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.57
+  }
+ },
+ "tests/test_ui_one_connect.py::test_the_notice_never_moves_connect_from_under_the_tap[chromium]": {
+  "webkit": {
+   "body": "failed",
+   "teardown": "passed",
+   "seconds": 6.08,
+   "why": [
+    "E           playwright._impl._errors.Error: Page.goto: Error resolving \u201cvision-picar.test\u201d: Name or service not known",
+    "E           Call log:",
+    "E             - navigating to \"http://vision-picar.test:35993/\", waiting until \"load\""
+   ]
+  },
+  "chromium": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.23
+  }
+ }
+}
