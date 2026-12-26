@@ -67,6 +67,11 @@ class MissionPolicy(Protocol):
     # Explore's ask mode (`explore_ask_timeout_s`) may run under it (was
     # `policy != "explore"`).
     asks_by_goal: bool
+    # 3.432: a mission under it that is boxed in (`boxed_in_s` with nothing
+    # gained while the safety layer refuses its moves) ends `blocked`, once
+    # the config gives it a line; it ships off. True only for a policy whose
+    # boxed-in missions were measured.
+    ends_boxed_in: bool
 
     def explores(self, tier_search: Optional[str]) -> bool:
         """Whether the mission runs explore's goal loop over a navigator.
@@ -98,6 +103,7 @@ class BuiltinPolicy:
     runs_survey: bool = False
     takes_tier_search: bool = False
     asks_by_goal: bool = False
+    ends_boxed_in: bool = False
     always_explores: bool = False
     extras: Callable[[object], dict] = field(default=_no_extras, compare=False)
 
@@ -129,7 +135,7 @@ def _tiered_extras(vision_fn) -> dict:
 
 
 BUILTINS: Tuple[BuiltinPolicy, ...] = (
-    BuiltinPolicy("frontier", ObjectSearchAgent),
+    BuiltinPolicy("frontier", ObjectSearchAgent, ends_boxed_in=True),
     BuiltinPolicy("vision", VisionAgent, needs_vision_fn=True, paid_call_per_step=True),
     BuiltinPolicy("tiered", VisionAgent, needs_vision_fn=True, takes_tier_search=True,
                   extras=_tiered_extras),

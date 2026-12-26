@@ -37,7 +37,8 @@ name, every policy question the loop has: `needs_vision_fn` (refused
 without one), `runs_survey` (a survey), `paid_call_per_step` (counted in
 `budget.cloud_calls`, capped by `vision_max_calls`), `takes_tier_search`
 (else `tier_search` is None), `explores(tier_search)` (explore's goal loop
-and its navigator), `asks_by_goal` (ask mode), `agent_class(explores)` and
+and its navigator), `asks_by_goal` (ask mode), `ends_boxed_in` (3.432's
+rule may end it), `agent_class(explores)` and
 `explore_extras(vision_fn)` (`sight_from`, `local_track_fn`).
 `control/mission_runner.py` holds no `policy ==` comparison
 (`tests/test_policy_registry.py`, which also runs a mission under a toy
@@ -339,9 +340,36 @@ never starts).
    arrival's identity was refused, else one episode -- `_back_off()`, one
    guarded REVERSE and a wait of `retry_cooldown_s` (`RETRY_COOLDOWN_S`,
    30 s, `brain/frontier.py`; ticks in it move nothing) with the count reset
-   -- and `blocked` on episode `retry_limit` (`RETRY_LIMIT`, 3); a WAIT step
+   -- and `blocked` on episode `retry_limit` (`RETRY_LIMIT`, 3); else, on a
+   tick that lost no read, `_boxed_in()` (3.432, below); a WAIT step
    idles 0.25 s; then the budget check again; then
    `out_of_budget` if `len(agent.history) >= max_steps` (the step backstop).
+
+**Boxed in (3.432).** `stuck_after` counts refused FORWARDs in a row and any
+executed move, a STOP included, clears it, so a `frontier` robot closed in on
+every side (three STOPs, a refused RIGHT, again) stood to its time limit.
+`_boxed_in(result, mark)` ends it `blocked` after `boxed_in_s` in which the
+body's own path length (`get_odometry()`'s `distance_m`) grew under
+`BOXED_IN_GAIN_M` (0.05 m) and at least `BOXED_IN_REFUSED` (10) moves were
+refused; the reason carries the seconds, the centimeters, the count and the
+last refusal's words. A gain, or a path that shrank (a restarted robot
+server), begins it again. The time is the mission clock's between judged
+steps: `_step_tick()` takes `_still_mark` and only a judged step puts it back,
+so a cooldown, a person's hold, a route hold and the charger leave none; a
+WAIT step, one with `_tier["in_flight"]` and one the server refused with
+`battery_check` are not judged; `_paused_s()` and
+`_call_wait_s` (time inside `_guarded_vision()` and `_judged_confirm()`) are
+taken off. `_return_tick()` never reaches it. The odometry is read only on a
+refused step, the only one it can end on. A read that is lost leaves the count
+as it was, since the path length only grows and the next read shows any gain;
+a body that never has usable odometry (a phone walk) is never judged.
+`load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It ships off
+(`boxed_in_s: 0`) for every policy: at 120 s it ended a search a person stood
+in the way of for 195 s and then left (3.432's bar 2, FAILED). Switched on, it
+runs only under a policy whose `ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
+at one spot with refusals and then drove on (3.424), and for the model
+policies no recorded mission shows it safe. It is a verdict on the search and
+no failsafe: B3.1 to B3.3 are as they were.
 
 **The budget (3.70 E4).** `_out_of_budget()` runs at the top of every tick
 (before the cooldown wait and before any step, so a tick that starts past
@@ -1496,7 +1524,7 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
 
 ### In-process
 
-- `MissionRunner(robot, target_object=None, target_room=None, mission=None, max_steps=None, min_distance_cm=20.0, policy="frontier", vision_fn=None, vision_timeout_s=20.0, max_vision_failures=3, max_camera_failures=3, link_dead_s=3.0, link_max_failed_ticks=20, world=None, stuck_after=5, ..., inventory=True, detections_fn=None, watch_list=None, inventory_edge_gate=False, mission_time_limit_s=None, battery_floor_v=None)` (3.70: with no time limit -- the in-process harnesses -- the backstop is 120 and no clock limit applies; the brain server always passes the config's) (3.46: the object inventory, recorded and reported only; `runner.inventory_sink` is set by the brain server like the metrics fields) (3.175.H: `inventory_save_state()` is `{state, mission_id, error}`: `none` until the end hands the report to the sink, `pending` set just before the sink is called, then `saved` or `failed` when `inventory_saved(mission_id, ok, error)` is called -- once, for that mission's pending save -- or `failed` when the sink raises; its own lock, never the tick lock. The brain server's sink passes `on_local=functools.partial(runner.inventory_saved, mission_id)` to `InventoryStore.save_async`, which calls it once when the local file settles, before the pending count drops; a callback that raises is logged, never the save's failure; S3 is not part of it. A sink that never reports, as the in-process harnesses' plain `store.save`, leaves `pending`) (3.178: `watch_list` None is the default five, `()` off; `inventory_report()` then carries `watch`, `brain.watch_list.watch_block()` over the report with the target excluded; no policy reads it);
+- `MissionRunner(robot, target_object=None, target_room=None, mission=None, max_steps=None, min_distance_cm=20.0, policy="frontier", vision_fn=None, vision_timeout_s=20.0, max_vision_failures=3, max_camera_failures=3, link_dead_s=3.0, link_max_failed_ticks=20, world=None, stuck_after=5, boxed_in_s=None, ..., inventory=True, detections_fn=None, watch_list=None, inventory_edge_gate=False, mission_time_limit_s=None, battery_floor_v=None)` (3.70: with no time limit -- the in-process harnesses -- the backstop is 120 and no clock limit applies; the brain server always passes the config's) (3.46: the object inventory, recorded and reported only; `runner.inventory_sink` is set by the brain server like the metrics fields) (3.175.H: `inventory_save_state()` is `{state, mission_id, error}`: `none` until the end hands the report to the sink, `pending` set just before the sink is called, then `saved` or `failed` when `inventory_saved(mission_id, ok, error)` is called -- once, for that mission's pending save -- or `failed` when the sink raises; its own lock, never the tick lock. The brain server's sink passes `on_local=functools.partial(runner.inventory_saved, mission_id)` to `InventoryStore.save_async`, which calls it once when the local file settles, before the pending count drops; a callback that raises is logged, never the save's failure; S3 is not part of it. A sink that never reports, as the in-process harnesses' plain `store.save`, leaves `pending`) (3.178: `watch_list` None is the default five, `()` off; `inventory_report()` then carries `watch`, `brain.watch_list.watch_block()` over the report with the target excluded; no policy reads it);
   `start()`, `tick() -> bool`, `stop(reason)`, `abort(reason)`,
   `is_running()`, `status()`. `start()` on a used runner raises.
 - `vision_fn(frame: dict) -> dict` -- the scene schema (policy domain).
@@ -1605,6 +1633,7 @@ are equal.
 | `room_label_max_calls` | 60 | 60 | calls | runner | 3.70 S2: asks per survey; `spacing`'s 9 sim surveys' median (29) x 2, rounded up to the most any of 100 ProcTHOR surveys asked (60). Each is a paid call on the car. Reaching it leaves the rest unlabelled. 0 = no cap. Published on the brain's `/health` (null for 0) so the phone states it before a survey (3.70 S5) |
 | `vision_max_calls` | 120 | 120 | paid calls | runner | 3.70: the user's call 2026-10-12, what the 120-step cap allowed before 3.70; `vision` only. Ends `out_of_budget`. 0 = no cap; a negative or fractional value is refused at load |
 | `stuck_after` | 5 | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
+| `boxed_in_s` | 0 | 0.0 | s | runner | 3.432: off by default (M52). Above 0: nothing gained (under 5 cm) for this long, 10 moves refused in it: `blocked`, `frontier` only. It was measured at 120 |
 | `min_distance_cm` | 5.0 | 5.0 | cm | agent's brain-side pre-check | 5 since 2026-12-10 (3.370; was 20); matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
 | `request_timeout_s` | 10.0 | 10.0 | s | robot and world clients, allow-list check | |
 | `vision_timeout_s` | 20.0 | 20.0 | s | B3.2 per-call timeout | `load_brain_config()` refuses one that is not a finite number > 0, as it does `tick_timeout_s`, `request_timeout_s` and the two drill deadlines (3.76 N1: 0 timed out every call, or aborted every mission on its first tick); `arrival_confirm_timeout_s` must be finite too |
@@ -1801,6 +1830,7 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_camera_centred_start.py` (11) | 3.20's four criteria: centred first decision under `frontier` and `vision` (tiered is not parametrised), no step or vision call spent, centred start unchanged against `tests/data/frontier_trace_centred.json`, a refused centring ends the mission like any refused move |
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: a mission's verbs go through the safety layer's guarded plan; the gate forwards plan and stop count; a finished mission refuses a plan |
 | `tests/test_bearing_turns.py` | `blocked` after `stuck_after` refusals `RETRY_LIMIT` times over (3.31: `stuck_episodes` 3, a back-off between), never on an arrival, switchable off, reset by progress |
+| `tests/test_boxed_in_3432.py` | 3.432: boxed in ends `blocked` with the seconds and the last refusal; off by default, on in the config, `frontier` only; a gain, a restarted odometer and a body with no odometry; a pause, a held nav2 goal, a cloud answer owed, a slow model call, a cooldown, a person who moves on and a dock return never count |
 | `tests/test_arrival_reconfirm.py` (26) | 3.53: once the cloud is back, exactly one paid call on all 12 clear starts for a cloud that sees the target and one that does not; the outcome unchanged; no robot method called; free and bounded probing (`expired`); two paid attempts, half a window apart, then `failed`, and a server-side outage that clears in the window `confirmed`; a cancel never pays, also when it lands between the probe and the call; a cap refusal counts no paid call; a hung call is never doubled (a second attempt only once it has ended, 3.76 G1); only an unconfirmed arrival records anything; the metrics row re-sent, not added; through `brain_server`, a new mission drops it, a refused start and a Stop after the ending (also one in the loop's last sleep) do not; the brain's own loop asks |
 | `tests/test_review_376g.py` (14) | 3.76 G1, G4: a late answer that outlived its guard is used once it lands (not paid twice, not held to the retry), also on the last attempt, in the window's last interval, and when it lands at the guard itself; its error landing during a probe is not counted twice, and the attempt then due is sent at once; a last call ending in an error ends the check with that error; a call ending after a cancel ships its cost; a call out all window with the cloud never up is `expired`; a confirmation still out delays the ask without ending the window or blocking a probe; a window that ends with nothing out is not "still in flight"; the cloud watch's `age_s` survives a wall-clock step |
 | `tests/test_robot_contract.py` | `_HaltGate` passes the body conformance suite as a backend |

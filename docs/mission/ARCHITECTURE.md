@@ -176,7 +176,7 @@ them. The first outcome wins and later stops cannot rewrite it.
 | **out_of_budget** | end state | the mission's time limit or the battery floor was reached (or the step backstop derived from the time limit, or a `vision` mission's cap on paid calls); the robot stops and reports where it looked | warn |
 | **cancelled** | end state | a person ended it from the phone: Stop (`cancelled_by: stop`) or a D-pad or tap-to-goal takeover (`cancelled_by: dpad`); it reports where it looked. A refusal naming another AUTONOMOUS driver is no person's doing and ends `failed` | neutral |
 | room_reached | goal | a room-only mission reached its room | ok |
-| blocked | fault | the safety layer kept refusing forward | warn |
+| blocked | fault | the safety layer kept refusing forward, or the robot was boxed in: it gained nothing for a set time while its moves were refused | warn |
 | arrived_unconfirmed | fault | parked at an arrival the cloud never answered (never shown as found) | warn |
 | failed | fault | B3.2's vision budget, B3.3's tick deadline, or a body fault | error |
 
@@ -202,7 +202,8 @@ Four are deliberately not "failed":
   counted beside it, never as an intervention.
 - **out_of_budget** -- it was still trying; the limit is the operator's.
 - **blocked** -- the policy kept asking to drive forward and the safety
-  layer kept refusing (R1b, `PLAN-ros-alignment.md` 3.4). Nothing broke;
+  layer kept refusing (R1b, `PLAN-ros-alignment.md` 3.4), or the robot was
+  boxed in and gained nothing for a set time (3.432). Nothing broke;
   going around is route planning, and nav2 reports an unreachable goal the
   same way.
 - **arrived_unconfirmed** -- the vision budget ran out while the robot was
@@ -531,6 +532,7 @@ tools, a tool runner belongs inside the vision function, below the runner.
 | Stop lands while a tick is in flight | the halt gate refuses that tick's move or pan | after a mission ends, no further movement command from it reaches the robot |
 | A person takes the robot | the mission ends **cancelled** (`cancelled_by: dpad`); it stops the car, not retries | a preempted brain never re-takes the robot |
 | The time limit passes or the battery reads under its floor | the mission ends **out_of_budget**, the robot stopped, with a report of where it looked | ends within one tick of the limit; two low readings in a row that are distinct samples of the board (one is a motor's sag; the car's board measures only every 10 s, 3.76 M2.7) |
+| Boxed in: no distance gained for a set time while moves are refused | the mission ends **blocked** and says how long and what refused last; a wait on purpose is not counted; off by default, until a set time is shown to end no search that had more to gain | with the time set, no such search stands in one spot to its time limit; as shipped it does |
 | The safety layer keeps refusing forward | the mission ends **blocked** after a short run of refusals | no mission spends its budget pushing into a wall |
 | A body read or move raises anything else | the mission ends **failed** with the robot stopped | the brain never loops blind on a dead robot link |
 | World unreachable | missions run without a map | a mapper outage costs exploration efficiency, never a mission |
