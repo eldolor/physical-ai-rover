@@ -718,6 +718,8 @@ class ExploreAgent(MissionAgent):
         self.lip_free_escapes = 0          # no-plan wedges not charged to MAX_ESCAPES
         self.lip_released = 0              # times every lip was dropped so the robot could go on
         self._lips_let_go = False          # the search's one release is spent
+        self._lip_charged: list = []       # places charged for a goal with no plan while marks were up
+        self._nav_lost = False             # the last post was not taken (kept only with lips on)
         self._home_lips = None             # the trip home: None, "fresh", "refused" or "released"
         self._nav_from_lips: list = []     # lips the last post was made from inside: (x, y, d, r)
         # The places a lip's disc must stay clear of (the runner's: the dock
@@ -1080,7 +1082,8 @@ class ExploreAgent(MissionAgent):
                 # 3.213.B: the live approach is better supported; wait on it
                 # (below) as for a sighting that has not moved. Kept as seen.
                 moved = False
-            if moved and self.retry.available(tx, ty, now, approach=True):
+            if (moved and self.retry.available(tx, ty, now, approach=True)
+                    and not self.retry.is_lip_aside(tx, ty)):       # 3.260.L
                 return self._send_approach(tx, ty, now, scene)
             if (self._goal is None and self._at_target(tx, ty)
                     and self.retry.available(tx, ty, now, approach=True)):
@@ -1575,6 +1578,7 @@ class ExploreAgent(MissionAgent):
                        or d < d0 - hazards_mod.HELD_INSIDE_CLEAR_M / 2.0
                        for x, y, d0, r in self._nav_from_lips)
         if (self._nav_hazard_rev != self.hazards.rev or left
+                or (self._nav_lost and now - self._nav_told_at >= lips_mod.REPOST_S)   # 3.260.L
                 or (len(self.hazards) and now - self._nav_told_at >= hazards_mod.NAV_RESEND_S)):
             # Also again every NAV_RESEND_S while any live (review): a hazard
             # seen again lives on here but nav2 holds its first post's
@@ -1753,6 +1757,8 @@ class ExploreAgent(MissionAgent):
         except Exception as exc:  # noqa: BLE001 -- steering only: nav2 not told this time
             reply = {"accepted": False, "reason": str(exc)[:120]}
         self.hazard_nav_sends += 1
+        # 3.260.L (review): a release that is lost would leave nav2 the marks.
+        self._nav_lost = bool(getattr(self, "lips_on", False)) and not reply.get("accepted")
         if not reply.get("accepted") and not self._nav_hazard_warned:
             self._nav_hazard_warned = True
             logger.warning("hazards: nav2 not told (%s); explore still avoids them (said once)",
@@ -2154,6 +2160,8 @@ class ExploreAgent(MissionAgent):
             self._last_seen = None
             self._pending = [("FACE", (tx, ty), 90, False, True)]
             return self._do_pending()
+        if self.retry.is_lip_aside(tx, ty):
+            return None                   # 3.260.L: held until no mark covers its goal
         out = self._send_approach(tx, ty, now)
         if out[0] == "GOAL":
             out = (out[0], out[1], f"back to the last sighting; {out[2]}")
@@ -2179,7 +2187,8 @@ class ExploreAgent(MissionAgent):
         to the first carried place of the target and face it: one try each,
         dropped once a goal to it is taken, reached or not. A place set aside
         never blocks it (it is where the target was, as an approach)."""
-        if not self.recall or self._last_seen is not None:
+        if not self.recall or (self._last_seen is not None
+                               and not self.retry.is_lip_aside(*self._last_seen)):    # 3.260.L: not one held
             return None             # review: this mission's own sighting, even cooling, comes first
         pose = self._pose()
         if not pose.get("usable"):
@@ -2197,6 +2206,8 @@ class ExploreAgent(MissionAgent):
             # spent on a straight-line goal through walls: frontiers grow the
             # map, and the next choice asks again.
             return None
+        if getattr(self, "lips_on", False) and self._in_lip(*spot):
+            return None                   # 3.260.L: kept, not spent, until no mark covers it
         out = self._send(spot[0], spot[1], "recall", now, at=[round(tx, 2), round(ty, 2)])
         if out[0] == "GOAL":
             self.recall.pop(0)
@@ -2231,11 +2242,12 @@ class ExploreAgent(MissionAgent):
             return None
         res = m["resolution_m"]
         best = None
+        lips_on = getattr(self, "lips_on", False)
         for (cx, cy), n in steps.items():
             px = m["origin_x_m"] + (cx + 0.5) * res
             py = m["origin_y_m"] + (cy + 0.5) * res
             if APPROACH_NEAR_M <= math.hypot(px - tx, py - ty) <= APPROACH_FAR_M:
-                if best is None or n < best[0]:
+                if (best is None or n < best[0]) and not (lips_on and self._in_lip(px, py)):
                     best = (n, px, py)
         return None if best is None else (best[1], best[2])
 
@@ -3660,8 +3672,9 @@ class ExploreAgent(MissionAgent):
 
     def _mark_lip(self, press_s: float, now: float) -> int:
         """Mark the remembered edge the robot is refused at as lip hazards and
-        tell explore's zones and nav2 at once, as a felt mark does. The number
-        of new marks; -1 when the brain's floor memory holds no edge ahead, or
+        tell explore's zones and nav2 at once, as a felt mark does. 1 when the
+        edge ahead was not marked, 0 when it was (a live lip within STEP_M of
+        its nearest point; refreshed); -1 when the brain's floor memory holds no edge ahead, or
         cannot be read (nothing marked, logged). Steers only."""
         pose = self._pose()
         try:
@@ -3678,6 +3691,9 @@ class ExploreAgent(MissionAgent):
             self.hazards = hazards_mod.HazardList()
         if self._hazard_map is None:
             self._hazard_map = pose.get("map_id")
+        known = any(math.hypot((z["x0"] + z["x1"]) / 2.0 - points[0][0],
+                               (z["y0"] + z["y1"]) / 2.0 - points[0][1]) <= lips_mod.STEP_M
+                    for z in self.hazards.zones(now) if z["source"] == hazards_mod.LIP_SOURCE)
         new = sum(self.hazards.add_lip(x, y, now)
                   for x, y in reversed(points[:hazards_mod.LIP_CAP]))   # the nearest last: kept longest
         self.lip_marks += new
@@ -3685,7 +3701,7 @@ class ExploreAgent(MissionAgent):
         self._event("lip", pose=pose, press_s=round(press_s, 2), new=new, n=len(points),
                     points=[[round(x, 2), round(y, 2)] for x, y in points[:hazards_mod.LIP_CAP]])
         self._publish_hazards(now, pose)
-        return new
+        return 0 if known else 1
 
     def _drop_lips(self, why: str, now: float) -> bool:
         """Drop every lip mark and post the set; False with none alive."""
@@ -3693,6 +3709,9 @@ class ExploreAgent(MissionAgent):
             return False
         gone = self.hazards.drop_where(lambda x, y, src: src == hazards_mod.LIP_SOURCE)
         self.retry.lip_aside = []
+        for x, y in self._lip_charged:       # review: or the places stay dropped for the marks' sake
+            self.retry.forgive(x, y)
+        self._lip_charged = []
         self.lip_released += 1
         self.lip_events += 1
         self._event("lips_released", why=why, n=len(gone))
@@ -3710,12 +3729,21 @@ class ExploreAgent(MissionAgent):
 
     def lips_go_home(self) -> None:
         """The runner: a trip home begins (`agent.step()` does not run in it).
-        The marks stay; the set is posted again, clear of the dock."""
-        if not self.lips_on:
-            return
-        self._home_lips = "fresh"
-        if self._lips_live():
-            self._tell_nav(self.clock(), self._pose())
+        The marks stay. Called under the runner's lock: nothing is read or sent."""
+        if self.lips_on:
+            self._home_lips = "fresh"
+            self._nav_lost = self._lips_live()      # posted again on the first step, clear of the dock
+
+    def lips_home_step(self) -> None:
+        """Each step of the trip home: the brain's floor memory kept at the
+        robot's pose, and nav2's set posted again when it is due (the robot
+        out of a disc it stood in, a lost post, every NAV_RESEND_S)."""
+        try:
+            self.safety.drop_clearance(+1)
+        except Exception as exc:  # noqa: BLE001 -- steering only: the memory waits for the next read
+            logger.debug("lips: the floor memory not read on the way home: %s", exc)
+        if self.hazards is not None and (len(self.hazards) or self._nav_lost):
+            self._publish_hazards(self.clock(), self._pose())
 
     def lips_home_failed(self, press_s: float) -> bool:
         """A goal of the trip home failed, after `press_s` seconds of
@@ -3729,7 +3757,7 @@ class ExploreAgent(MissionAgent):
         if press_s >= lips_mod.PRESS_S and self._home_lips == "fresh":
             self._home_lips = "refused"
             if self._mark_lip(press_s, now) != 0:
-                return False
+                return False              # marked, or no edge remembered: not the marks' failure
         self._home_lips = "released"
         return self._drop_lips("home", now)
 
@@ -3985,6 +4013,8 @@ class ExploreAgent(MissionAgent):
             return
         target = g.get("target") or (g["x_m"], g["y_m"])
         self.goals_failed += 1
+        no_plan = (getattr(self, "lips_on", False) and not pressed
+                   and state in ("aborted", "rejected") and self._lips_live())    # 3.260.L
         if g.get("climb"):
             # 3.230.C: held at a low step with the way open: one climb first;
             # its failure charges the place and backs out (`_do_climb`).
@@ -4046,11 +4076,12 @@ class ExploreAgent(MissionAgent):
                 # (An approach wedging at all counts: a sighting that wedges
                 # the robot every time must still run out of tries.)
                 self.retry.fail(target[0], target[1], now, known=self._known_at, wall=wall)
+                if no_plan:
+                    self._lip_charged.append(target)
                 self._note_held(target, wall)
                 self._room_failed(g)
             charged = state != "stalled"
-            if (charged and getattr(self, "lips_on", False) and never_left and not pressed
-                    and state in ("aborted", "rejected") and self._lips_live()
+            if (charged and no_plan and never_left
                     and self.lip_free_escapes < lips_mod.FREE_ESCAPES):
                 # 3.260.L: nav2 had no plan round the marks: no wedge.
                 self.lip_free_escapes += 1
@@ -4065,6 +4096,8 @@ class ExploreAgent(MissionAgent):
             logger.info(self.last_event)
             return
         n = self.retry.fail(target[0], target[1], now, known=self._known_at, wall=wall)
+        if no_plan:
+            self._lip_charged.append(target)
         self._note_held(target, wall)
         self._room_failed(g)
         if g["kind"] == "approach":

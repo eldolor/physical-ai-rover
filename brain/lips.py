@@ -14,6 +14,7 @@ PRESS_S = 2.0           # a goal that ended after a `drop_edge` run this long ma
 STEP_M = 0.10           # one mark every 10 cm of lip
 FREE_ESCAPES = 3        # wedges with no plan not charged to MAX_ESCAPES, a mission
 ASIDE_M = 0.20          # a place this near one held aside is held aside too
+REPOST_S = 5.0          # a set nav2 did not take is posted again after this
 CLEAR_TOL_M = 0.10      # nav2's goal tolerance: no disc nearer the dock than this
 
 
@@ -23,8 +24,11 @@ def edge_points(safety, pose: dict) -> list:
     are the samples in the corridor the guard follows, and one cell beside it
     (the memory is 5 cm cells); the rest are chained to them at LIP_LINK_CM."""
     from robot import drop_guard     # here: the brain's import list is pinned (test_brain_server)
-    safety.forward_clearance()       # one read, so the memory is at this pose
     guard = safety._drop_guard()
+    folds = guard.folds
+    safety.drop_clearance(+1)        # one read, so the memory is at this pose
+    if guard.folds == folds:
+        return []                    # it could not be: a point would land elsewhere (review)
     lips = guard.lips()
     ahead = guard.half_len + drop_guard.RUN_CM
     side = guard.half_wid + guard.side_margin + drop_guard.CELL_CM

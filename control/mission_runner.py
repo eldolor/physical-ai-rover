@@ -4183,7 +4183,8 @@ class MissionRunner:
             self._dock, self._navigator, self.agent.safety, self.world.get_pose,
             self.clock, wait_s=self.return_wait_s, idle=self.idle,
             get_map=self.world.get_map,
-            goal_failed=self.agent.lips_home_failed if lips else None)
+            goal_failed=self.agent.lips_home_failed if lips else None,
+            each_step=self.agent.lips_home_step if lips else None)
 
     @staticmethod
     def _person_holder(e: BaseException) -> Optional[tuple]:

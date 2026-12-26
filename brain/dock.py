@@ -519,7 +519,11 @@ class ReturnTrip:
                  clock: Callable[[], float], wait_s: float = RETURN_WAIT_S,
                  max_s: float = RETURN_MAX_S, idle: Optional[Callable[[float], None]] = None,
                  get_map: Optional[Callable[[], dict]] = None,
-                 goal_failed: Optional[Callable[[float], bool]] = None):
+                 goal_failed: Optional[Callable[[float], bool]] = None,
+                 each_step: Optional[Callable[[], None]] = None):
+        # 3.260.L: run at every step of the trip (the brain's floor memory and
+        # nav2's marks are kept up by explore's tick, which does not run now).
+        self.each_step = each_step
         # 3.260.L: `goal_failed(seconds pressed at a drop's edge)`, called when
         # a goal of the trip fails, before the back-off; True when it dropped
         # the lip marks (a goal nav2 would not take is then asked for again).
@@ -631,6 +635,8 @@ class ReturnTrip:
             return FAILED, f"timeout: not docked in {self.max_s:.0f} s"
         if self.nav is None:
             return SKIPPED, "no_nav2"
+        if self.each_step is not None:
+            self.each_step()
         if not self._escape_checked and self.state == "goal":
             self._escape_checked = True
             if wedged(self.safety):
@@ -780,6 +786,8 @@ class ReturnTrip:
         run, self._drop_run = self._drop_run, None
         fresh = run is not None and self.clock() - run[1] <= DROP_RECENT_S
         if self.goal_failed(run[0] if fresh else 0.0):
+            # The marks may have failed it: this try is not counted (once a trip).
+            self.tries, self.stuck_rounds = max(0, self.tries - 1), max(0, self.stuck_rounds - 1)
             self.log.append("the lip marks dropped")
 
     def _unmoved(self, pose: dict) -> bool:

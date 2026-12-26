@@ -200,7 +200,11 @@ def test_no_disc_over_the_dock_or_its_staging_point():
     z = _lip(run.agent)[0]
     x, y = (z["x0"] + z["x1"]) / 2, (z["y0"] + z["y1"]) / 2
     run._dock = {"x_m": x + 0.25, "y_m": y, "theta": 0.0}
+    n = len(nav.posts)
     run.agent.lips_go_home()
+    assert len(nav.posts) == n                 # under the runner's lock: nothing read or sent
+    w.sim_time += 10.0
+    run.agent.lips_home_step()
     spots = nav.posts[-1]
     keep = [(run._dock["x_m"], run._dock["y_m"]), staging_point(run._dock)]
     assert len(spots) < len(_lip(run.agent))
@@ -218,7 +222,8 @@ def test_a_goal_inside_a_mark_is_held_aside_uncharged_until_no_mark_covers_it():
     before = [(e.x_m, e.y_m, e.failures) for e in a.retry.entries]
     assert a._send(gx, gy, "frontier", a.clock())[0] == "WAIT" and nav.goal is None
     assert [(e.x_m, e.y_m, e.failures) for e in a.retry.entries] == before
-    assert not a.retry.available(gx, gy, a.clock()) and not a.retry.available(gx, gy, a.clock(), approach=True)
+    assert not a.retry.available(gx, gy, a.clock())
+    assert a.retry.available(gx, gy, a.clock(), approach=True)          # the close-in sends no goal
     a._drop_lips("test", a.clock())
     assert not a.retry.lip_aside
 
@@ -232,7 +237,9 @@ def test_an_approach_into_a_mark_holds_the_sighting_not_a_loop():
     p = a._pose()
     tx, ty = p["x_m"] + 3.0, p["y_m"]
     assert a._send_approach(tx, ty, a.clock())[0] == "WAIT"
-    assert not a.retry.available(tx, ty, a.clock(), approach=True)     # not asked again next tick
+    assert a.retry.is_lip_aside(tx, ty)                                # not asked again next tick
+    a._last_seen = (tx, ty)
+    assert a._back_to_sighting(a.clock()) is None and a._last_seen
 
 
 # ---------------- no way round ----------------
@@ -361,6 +368,144 @@ def test_the_trip_tells_the_press_of_the_goal_that_failed():
         if told:
             break
     assert told[0] == 0.0
+
+
+# ---------------- the reviews' findings ----------------
+
+def test_a_carried_place_inside_a_mark_is_kept_not_spent():
+    run, *_ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    z = _lip(a)[0]
+    a.recall = [(9.0, 9.0)]
+    a._band_point = lambda pose, tx, ty: ((z["x0"] + z["x1"]) / 2, (z["y0"] + z["y1"]) / 2)
+    for _ in range(20):
+        assert a._recall_goal(a.clock()) is None
+    assert a.recall == [(9.0, 9.0)] and a._recall_refused == 0
+
+
+def test_a_held_sighting_does_not_block_the_carried_places():
+    run, *_ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    z = _lip(a)[0]
+    x, y = (z["x0"] + z["x1"]) / 2, (z["y0"] + z["y1"]) / 2
+    a.recall, a._last_seen = [(9.0, 9.0)], (x, y)
+    a._band_point = lambda pose, tx, ty: (9.0, 8.5)
+    a._goal = None
+    a._send = lambda *args, **k: ("WAIT", {}, "asked")
+    assert a._recall_goal(a.clock()) is None                           # its own sighting comes first
+    a.retry.lip_aside = [(x, y, x, y)]
+    assert a._recall_goal(a.clock())[2] == "asked"
+
+
+def test_held_places_and_free_escapes_are_bounded():
+    """The reviewers' question: neither keeps a mission going by itself."""
+    run, *_ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    assert a._let_go_lips("boxed", a.clock()) is True
+    a.hazards.add_lip(6.0, 6.0, a.clock())
+    assert a._let_go_lips("boxed", a.clock()) is False                 # once a mission
+    assert a._let_go_lips("exhausted", a.clock()) is False
+    assert lips.FREE_ESCAPES == 3
+    a.retry.lip_aside = [(6.0, 6.0, 6.0, 6.0)]
+    assert not a.retry.cooling(a.clock())                              # nothing to wait for
+
+
+def test_an_approach_takes_a_band_cell_outside_the_marks():
+    run, *_ = _at_the_lip()
+    a = run.agent
+    p = a._pose()
+    tx, ty = p["x_m"] + 0.9, p["y_m"] - 0.3
+    before = a._band_point(p, tx, ty)
+    a.hazards = hz.HazardList()
+    a.hazards.add_lip(*before, a.clock())
+    a._publish_hazards(a.clock(), p)
+    after = a._band_point(p, tx, ty)
+    assert a._in_lip(*before) and after is not None and not a._in_lip(*after)
+
+
+def test_a_memory_not_brought_to_this_pose_marks_nothing():
+    run, *_ = _at_the_lip()
+    run.agent.safety.drop_clearance = lambda direction, grid=None: (0.0, "x")
+    _end(run.agent)
+    assert run.agent.lip_none == 1 and not _lip(run.agent)
+
+
+def test_a_release_nav2_did_not_hear_is_posted_again():
+    run, w, robot, nav, _ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    took, nav.set_hazards = nav.set_hazards, lambda spots, map_id=None: (_ for _ in ()).throw(TimeoutError())
+    a._drop_lips("test", a.clock())
+    nav.set_hazards = took
+    a._publish_hazards(a.clock(), a._pose())
+    assert nav.posts[-1]                                               # not at once
+    w.sim_time += lips.REPOST_S + 0.1
+    a._publish_hazards(a.clock(), a._pose())
+    assert nav.posts[-1] == []
+    n = len(nav.posts)
+    w.sim_time += 60.0
+    a._publish_hazards(a.clock(), a._pose())
+    assert len(nav.posts) == n
+
+
+def test_the_release_takes_back_what_the_marks_cost_the_places():
+    run, *_ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    for _ in range(4):
+        _end(a, "aborted", press=0.0, xy=(6.0, 6.0))
+    assert a.retry.dropped(6.0, 6.0)
+    a._drop_lips("test", a.clock())
+    assert a.retry.available(6.0, 6.0, a.clock())
+
+
+def test_the_same_edge_a_little_along_is_a_marked_edge_on_the_way_home():
+    run, w, robot, nav, _ = _at_the_lip()
+    a = run.agent
+    _end(a)
+    w.x += 0.05 / CELL
+    a.lips_go_home()
+    assert a.lips_home_failed(3.0) is True and not _lip(a)
+
+
+def test_the_trip_that_drops_the_marks_gets_one_more_goal():
+    t, told = [0.0], []
+    nav = Nav()
+
+    class Safe:
+        min_distance_cm = 5.0
+
+        def forward_clearance(self):
+            return 100.0, "x"
+        reverse_clearance = forward_clearance
+
+        def pivot_blocked(self, w):
+            return None
+
+        def check_and_execute(self, action, **kw):
+            t[0] += 0.5
+            return {"executed": True}
+
+    def run(on):
+        del told[:]
+        t[0] = 0.0
+        sent = []
+        nav.set_goal = lambda x, y: sent.append((x, y)) or setattr(
+            nav, "goal", {"x_m": x, "y_m": y, "state": "aborted"}) or {"accepted": True}
+        trip = ReturnTrip({"x_m": 5.0, "y_m": 5.0, "theta": 0.0}, nav, Safe(),
+                          lambda: {"usable": True, "x_m": 0.0, "y_m": 0.0, "heading_deg": 0.0},
+                          lambda: t[0], idle=lambda s: t.__setitem__(0, t[0] + s),
+                          goal_failed=(lambda s: told.append(s) or len(told) == 4) if on else None)
+        trip.direct, trip.target = True, (5.0, 5.0)
+        while trip.step() is None:
+            pass
+        return len(sent)
+    n = run(False)
+    told.extend([0] * 3)
+    assert run(True) >= n                                              # released on a later try: one more
 
 
 # ---------------- the switch ----------------

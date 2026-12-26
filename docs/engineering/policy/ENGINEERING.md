@@ -1382,8 +1382,9 @@ only: `robot/safety.py` never reads a felt mark (pinned by a test).
 marked or sent) a goal of the mission's own that ends other than `succeeded`
 after a `drop_edge` run of at least `PRESS_S` (2 s, `_edge_press()`, last
 refused within `EDGE_RECENT_S`) marks the edge inside `_goal_ended()`
-(`_mark_lip()`). `lips.edge_points()` reads the clearance once, so the
-brain's own drop guard is at this pose, then takes its remembered samples in
+(`_mark_lip()`). `lips.edge_points()` reads `drop_clearance()` once, so the
+brain's own drop guard is at this pose (a guard that did not fold gives no
+point), then takes its remembered samples in
 the corridor ahead (and one 5 cm cell beside it), those chained to them at
 `LIP_LINK_CM`, one every `STEP_M` (0.10 m), nearest first. No sample: nothing
 is marked (event `lip_none`). **The mark** is a hazard, source and label
@@ -1400,11 +1401,16 @@ or moved 4 cm deeper. A disc over the dock or its staging point, or within
 * A lip gates none of explore's own moves (`_onto_hazard()`): the drop guard does.
 * **A goal inside a mark** is refused, not moved, and not charged (event
   `goal_at_lip`): the place, and an approach's sighting with it, is held in
-  `RetryBook.lip_aside` (within `ASIDE_M`, 0.20 m, an approach included)
-  until no live mark covers the goal.
+  `RetryBook.lip_aside` (within `ASIDE_M`, 0.20 m)
+  until no live mark covers the goal. An approach stops on a band cell outside
+  the marks when there is one (`_band_point()`); a held sighting still takes
+  the close-in, which sends no goal; a carried place whose cell is inside a
+  mark is kept, not spent, and a held sighting does not block one.
 * **No way round.** A goal nav2 ends `aborted` or `rejected`, the robot
   unmoved, no drop press, with a mark alive, queues its escape uncharged, at
-  most `FREE_ESCAPES` (3) a mission; the place is charged as ever. Before an escape is charged as
+  most `FREE_ESCAPES` (3) a mission; the place is charged as ever, and
+  dropping the marks takes those charges back (`RetryBook.forgive()`). A set
+  nav2 did not take is posted again after `REPOST_S` (5 s), an empty one too. Before an escape is charged as
   boxed in, and once nothing is left to try or cool, the marks are
   dropped, the held places with them, and the search goes on:
   `_let_go_lips()`, **once a mission** (event `lips_released`). So neither a
@@ -1413,7 +1419,11 @@ or moved 4 cm deeper. A disc over the dock or its staging point, or within
   marks stay. The first drop refusal of the trip at an edge not yet marked
   marks it; one with no edge remembered changes nothing; any other failed
   goal, a goal nav2 will not take, or a second refusal drops every mark, once
-  a trip (`lips_go_home()`, `lips_home_failed()`).
+  a trip, and that try is not counted (`lips_go_home()`, `lips_home_failed()`).
+  An edge is marked when a live lip is within `STEP_M` of its nearest point.
+  `lips_home_step()` runs each step of the trip: the floor memory kept at the
+  robot's pose, and the set posted when due (nothing is sent under the
+  runner's lock).
 `lip_stats()` (`marks`, `none`, `aside`, `released`, `free_escapes`) is the
 status's `explore.lips` when on. A replay (`control/mission_replay.py`) does
 not take the key: a mission recorded with it on replays as off. Steers only:

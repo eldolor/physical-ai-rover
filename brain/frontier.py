@@ -609,8 +609,9 @@ class RetryBook:
     # near one is still approached (`available(approach=True)` ignores them).
     edge_aside: list = field(default_factory=list)
     # 3.260.L: places whose goal lay inside a lip mark, [(x, y, goal x, goal y)]:
-    # no goal there, an approach included, while a live mark covers the goal
-    # (explore prunes the list). Never charged.
+    # no frontier, view or room goal there while a live mark covers the goal
+    # (explore prunes the list, and checks an approach itself: the close-in at
+    # a target sends no goal). Never charged.
     lip_aside: list = field(default_factory=list)
     lip_aside_m: float = 0.0
     # 3.260.H: with `wall_retry_m` set, a place charged to `limit` at a wall
@@ -689,7 +690,7 @@ class RetryBook:
         sighted, which a place set aside by an earlier mission never refuses.
         `held_ok` False: a held place (3.260.H) is not offered either -- for a
         goal whose send does not spend the hold (a `leave_zone`, review)."""
-        if any(math.hypot(x - x_m, y - y_m) <= self.lip_aside_m for x, y, _, _ in self.lip_aside):
+        if not approach and self.is_lip_aside(x_m, y_m):
             return False
         if not approach and (self.is_set_aside(x_m, y_m) or self.is_edge_aside(x_m, y_m)):
             return False
@@ -717,6 +718,19 @@ class RetryBook:
             return False
         self.edge_aside.append((x_m, y_m))
         return True
+
+    def is_lip_aside(self, x_m: float, y_m: float) -> bool:
+        return any(math.hypot(x - x_m, y - y_m) <= self.lip_aside_m for x, y, _, _ in self.lip_aside)
+
+    def forgive(self, x_m: float, y_m: float) -> None:
+        """3.260.L: take one failure back (a goal with no plan round marks
+        that are gone now); with none left the place is as if never tried."""
+        e = self._near(x_m, y_m)
+        if e is None:
+            return
+        e.failures -= 1
+        if e.failures <= 0:
+            self.entries.remove(e)
 
     def is_edge_aside(self, x_m: float, y_m: float) -> bool:
         return any(math.hypot(x - x_m, y - y_m) <= self.radius_m for x, y in self.edge_aside)
