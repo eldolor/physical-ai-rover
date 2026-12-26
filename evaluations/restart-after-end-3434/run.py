@@ -118,6 +118,7 @@ def trial(kind, hold_s, delay_s):
     benv = {**base, "ROBOT_URL": robot_url, "MISSION_RECORD_DIR": str(root / "missions"),
             "INTERVENTION_DIR": str(root / "int"), "INVENTORY_DIR": str(root / "inv"),
             "WHAT_I_SAW_DIR": str(root / "saw"), "SCHEDULE_DIR": str(root / "sched"),
+            "INVENTORY_BUCKET": "", "METRICS_URL": "",      # nothing leaves the machine
             "EXPLORE_CHOICE_DIR": str(root / "choices"), "TIMES": str(root / "times"),
             "SAW_HOLD_S": "2" if kind.startswith("saw") else "0"}
     robot = brain = None
