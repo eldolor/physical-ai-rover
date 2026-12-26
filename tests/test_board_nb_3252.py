@@ -1000,6 +1000,10 @@ def test_blanking_never_makes_a_dim_frame_read_blind():
     assert np.count_nonzero(v[~sc.blank]) < 0.02 * v.size <= np.count_nonzero(v)
     assert sc.lip_columns(v) >= nb.LIP_MIN_COLS
     assert sc.lip_columns(np.zeros_like(v)) == 0
+    lone = lip_frames(1)[0][::2, ::2].reshape(-1).copy()
+    lone[~((sc.cross_fwd >= LIP - 3) & (sc.cross_fwd <= LIP + 8))] = 0   # only the lip band
+    assert 0 < np.count_nonzero(lone) < 0.02 * lone.size     # blind as it came, by the driver's rule
+    assert sc.lip_columns(lone) == 0
     from robot import oakd_depth
     assert oakd_depth.BLIND_SHARE == 0.02                    # put back
 
