@@ -6903,6 +6903,7 @@ import { createReading, readingView } from "./js/reading.js";
     stopLateWatch();
     reportToken++;
     brainPollInFlight = null;
+    brainStartOut = null;
   }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
@@ -7261,14 +7262,15 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
     const asked = state.brainUrl;
+    let out = null;
     try {
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
       // 3.399.D: this mission's refusals count from here; `after` is the mission
       // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
-      brainStartOut = brainApi("POST", "/mission/start", body);
-      await brainStartOut;
+      out = brainStartOut = brainApi("POST", "/mission/start", body);
+      await out;
       if (asked !== state.brainUrl) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
@@ -7298,7 +7300,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.preStartRefusals = null;   // 3.399.D
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
-      brainStartOut = null;
+      if (brainStartOut === out) brainStartOut = null;
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
       updateBrainControls();
