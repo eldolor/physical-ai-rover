@@ -18,6 +18,8 @@ to M58.
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
   Waiting on the user: starting the missions, twin-ux and body-agnostic successors, 3.435's review.
   The Lab page check is done (the user, December 26).
+* **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
+  the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
   at as a keepout. Its bars come to you before any counted run.
