@@ -4241,17 +4241,17 @@ import { createReading, readingView } from "./js/reading.js";
     }
   };
 
-  // 3.399.O: the scroll below can put Yes where Shut down was, so a double
-  // tap's second tap would answer a question nobody has read. A tap that soon,
+  // 3.399.O: the scroll below can put Yes or Cancel where Shut down was, so a
+  // double tap's second tap would answer a question nobody has read. A tap that soon,
   // on the same spot, is that second tap; a key (detail 0) never is.
   var shutdownOpened = null;
   function shutdownSecondTap(e) {
     const o = shutdownOpened;
-    return !!(o && e.detail && Date.now() - o.at < 600
+    return !!(o && e.detail && e.timeStamp - o.at < 600
       && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 40);
   }
   document.getElementById("btn-shutdown").onclick = function (e) {
-    shutdownOpened = { at: Date.now(), x: e.clientX, y: e.clientY };
+    shutdownOpened = { at: e.timeStamp, x: e.clientX, y: e.clientY };
     document.getElementById("shutdown-confirm-text").textContent = shutdownConfirmWords();
     document.getElementById("shutdown-error").textContent = "";
     const box = document.getElementById("shutdown-confirm");
@@ -4261,7 +4261,8 @@ import { createReading, readingView } from "./js/reading.js";
     // in view where it is; twin.css's scroll margin is the bars' room.
     box.scrollIntoView({ block: "nearest" });
   };
-  document.getElementById("btn-shutdown-cancel").onclick = function () {
+  document.getElementById("btn-shutdown-cancel").onclick = function (e) {
+    if (shutdownSecondTap(e)) return;
     document.getElementById("shutdown-confirm").hidden = true;
   };
   document.getElementById("btn-shutdown-yes").onclick = function (e) {
