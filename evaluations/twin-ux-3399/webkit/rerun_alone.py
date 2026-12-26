@@ -33,7 +33,8 @@ def run(node, engine, scratch):
                    cwd=ROOT, env=env, capture_output=True, timeout=1800)
     if not scratch.exists():
         return {"body": "not run", "teardown": "not run"}
-    return next(iter(json.loads(scratch.read_text())["tests"].values()))
+    tests = json.loads(scratch.read_text())["tests"]     # empty when the id matches nothing
+    return next(iter(tests.values()), {"body": "not run", "teardown": "not run"})
 
 
 def main():
