@@ -524,3 +524,58 @@ def test_a_refused_request_says_why_and_the_button_stays(browser, twin_server, s
     if status == 409:
         page.screenshot(path=os.path.join(os.environ.get("UI_SHOTS", "/tmp"), "shutdown-restarting-390.png"))
     page.context.close()
+
+
+# 3.399.O: the question opens below Shut down, which can sit just above the
+# tab bar: the page must bring all of it into view, or Yes is under the bar.
+_BARS_TOP = """() => Math.min(...['.tab-bar', '#stop-bar']
+    .map(s => document.querySelector(s))
+    .filter(e => !e.hidden).map(e => e.getBoundingClientRect().top))"""
+
+
+def _settled_settings(browser, twin_server, height, stop_bar):  # noqa: F811
+    page, errors, posts = _page(browser, twin_server, answer=reply("stopping")["ladder"]["request"])
+    page.set_viewport_size({"width": 390, "height": height})
+    if stop_bar:      # someone holds the robot, so the STOP bar shows
+        health = page.request.get(twin_server + "/health").json()
+        health["authority_holder"] = "brain"
+        page.route("**/health", lambda route: route.fulfill(
+            status=200, content_type="application/json", body=_json(health)))
+        sync_api.expect(page.locator("#stop-bar")).to_be_visible(timeout=20000)
+    page.wait_for_timeout(1000)     # past the tab's 250 ms opening fade
+    return page, errors, posts
+
+
+@pytest.mark.parametrize("stop_bar", [False, True], ids=["tab-bar", "stop-bar"])
+@pytest.mark.parametrize("height", [844, 664])
+def test_the_question_opens_above_the_bars(browser, twin_server, height, stop_bar):  # noqa: F811
+    page, errors, posts = _settled_settings(browser, twin_server, height, stop_bar)
+    # Shut down sits just above the bars, as it does unscrolled at 844.
+    page.evaluate("""(top) => window.scrollBy(0,
+        document.getElementById('btn-shutdown').getBoundingClientRect().bottom - top + 4)""",
+                  page.evaluate(_BARS_TOP))
+    page.click("#btn-shutdown")
+    sync_api.expect(page.locator("#shutdown-confirm")).to_be_visible()
+    _route_battery(page, reply("stopping"))
+    top = page.evaluate(_BARS_TOP)
+    for sel in ("#shutdown-confirm", "#btn-shutdown-yes", "#btn-shutdown-cancel"):
+        box = page.locator(sel).bounding_box()
+        assert box["y"] >= 0 and box["y"] + box["height"] <= top + 0.5, (sel, box, top)
+    yes = page.locator("#btn-shutdown-yes").bounding_box()
+    x, y = yes["x"] + yes["width"] / 2, yes["y"] + yes["height"] / 2
+    assert page.evaluate("([x, y]) => (document.elementFromPoint(x, y) || {}).id",
+                         [x, y]) == "btn-shutdown-yes"
+    page.mouse.dblclick(x, y)
+    page.wait_for_timeout(500)
+    assert len(posts) == 1 and not errors, (posts, errors)
+    page.context.close()
+
+
+def test_a_question_already_in_view_leaves_the_page_where_it_is(browser, twin_server):  # noqa: F811
+    page, errors, _ = _settled_settings(browser, twin_server, 844, False)
+    page.evaluate("() => document.getElementById('btn-shutdown').scrollIntoView({block: 'center'})")
+    before = page.evaluate("() => window.scrollY")
+    page.click("#btn-shutdown")
+    sync_api.expect(page.locator("#shutdown-confirm")).to_be_visible()
+    assert page.evaluate("() => window.scrollY") == before and not errors, errors
+    page.context.close()

@@ -4244,7 +4244,12 @@ import { createReading, readingView } from "./js/reading.js";
   document.getElementById("btn-shutdown").onclick = function () {
     document.getElementById("shutdown-confirm-text").textContent = shutdownConfirmWords();
     document.getElementById("shutdown-error").textContent = "";
-    document.getElementById("shutdown-confirm").hidden = false;
+    const box = document.getElementById("shutdown-confirm");
+    box.hidden = false;
+    // 3.399.O: below the button it can open under the bars, so Yes is not
+    // seen and a tap there hits a tab. "nearest" leaves a question already
+    // in view where it is; twin.css's scroll margin is the bars' room.
+    box.scrollIntoView({ block: "nearest" });
   };
   document.getElementById("btn-shutdown-cancel").onclick = function () {
     document.getElementById("shutdown-confirm").hidden = true;
