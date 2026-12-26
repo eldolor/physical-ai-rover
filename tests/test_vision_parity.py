@@ -203,6 +203,14 @@ def _image_files():
     return out
 
 
+def test_an_edit_to_a_shipped_file_asks_for_the_thermos_pass():
+    """The push gate's risky paths (CLAUDE.md section 6: paid cloud calls)
+    hold every file the service ships, the ones from brain/ included."""
+    import plan_section                          # tests/conftest.py puts tools/ on the path
+    for name in {*_zip_files(), *_image_files()} - {"config/models.json", f"{SERVICE}/requirements.lock"}:
+        assert plan_section.risky([name]), name
+
+
 @pytest.mark.parametrize("files", [_zip_files, _image_files])
 def test_what_a_build_ships_starts_without_the_repo(files, tmp_path):
     shipped = files()

@@ -1588,6 +1588,8 @@ RISKY_PREFIXES = (
     "robot/lidar_ld19.py", "control/mission_runner.py", "control/brain_server.py",
     "control/walk_store.py", "control/recording_routes.py", "control/walk_replay.py",
     "control/walk_eval.py", "control/remote_", "brain/navigate.py", "brain/vision.py",
+    # 3.440: what the deployed vision service ships from brain/ (a paid route).
+    "brain/vision_text.py", "brain/rooms.py",
     "brain/explore.py", "brain/inventory", "world/ros_world.py", "web-twin/app.js",
     # Review of this list (2026-10-09): stored data, sidecars and paid calls
     # it first missed.
