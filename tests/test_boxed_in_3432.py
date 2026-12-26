@@ -15,11 +15,12 @@ import math
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from brain.agent import StepResult
 from brain.perceive import FrameReportedPipeline
 from brain.tiered import TieredVision
-from control import mission_policies
+from control import brain_server, mission_policies
 from control.brain_config import DEFAULTS, load_brain_config
 from control.mission_runner import (BLOCKED, BOXED_IN_GAIN_M, BOXED_IN_REFUSED, OUT_OF_BUDGET,
                                     MissionRunner)
@@ -118,6 +119,27 @@ def test_the_shipped_config_has_it_off_for_each_policy(every_policy, policy):
         runner, robot, _ = _runner(policy, boxed=given, limit=200.0)
         _script(runner, robot, boxed)
         assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
+
+
+@pytest.mark.parametrize("line, passed", [(None, 0.0), (240, 240.0)])
+def test_the_brain_server_passes_the_configs_line(tmp_path, monkeypatch, line, passed):
+    """None: the shipped file, untouched."""
+    path = None
+    if line:
+        path = tmp_path / "robot.yaml"
+        path.write_text(f"brain:\n  boxed_in_s: {line}\n")
+    made, init = [], MissionRunner.__init__
+
+    def kept(self, *args, **kw):
+        init(self, *args, **kw)
+        made.append(self.boxed_in_s)
+    monkeypatch.setattr(MissionRunner, "__init__", kept)
+    robot = MockRobot(build_world("scaled_house"), render=False)
+    app = brain_server.create_app(config_path=path and str(path), robot_factory=lambda: robot)
+    with TestClient(app) as client:
+        client.post("/mission/start", json={"target_object": TARGET, "policy": "frontier",
+                                            "max_steps": 1}).raise_for_status()
+    assert made == [passed]
 
 
 def test_the_constructor_has_it_off():
