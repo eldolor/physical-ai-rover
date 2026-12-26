@@ -609,3 +609,26 @@ def test_the_waits_fit_every_launchers_limit():
     assert int(re.search(r"TimeoutStopSec=(\d+)", unit).group(1)) >= given + 2.0
     # restart.sh kills only what still listens; uvicorn closes that first.
     assert re.search(r"kill -9", (ROOT / "service/tunnel/restart.sh").read_text())
+
+
+# ---------- the recorded runs ----------
+
+def test_the_recorded_runs_meet_the_bars():
+    """`before-mid.json` on dev's code, `after-mid.json` on this one (the
+    simulator, a cloud container); judged by the harness's own `bars.py`."""
+    import importlib.util
+    here = ROOT / "evaluations/restart-after-end-3434"
+    spec = importlib.util.spec_from_file_location("bars_3434", here / "bars.py")
+    bars = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bars)
+    before, after = (json.loads((here / f"{n}-mid.json").read_text()) for n in ("before", "after"))
+    assert bars.judge(after, before) == []
+    # What the change is for: a request held open. On dev the brain drove on.
+    held = [r for r in before if r["kind"] in ("mid-conn", "mid-conn-nolimit")]
+    assert len(held) == 15 and min(r["last_motion_s"] for r in held) > 12
+    assert max(r["wheels_zero_s"] for r in after if r["kind"] in ("mid-conn", "mid-conn-nolimit")) <= 0.35
+    assert [r["via"] for r in after if r["kind"] == "mid-both"].count("robot_stop") == 1    # M80's fix, for real
+    old = json.loads((here / "after-f.json").read_text())       # 3.434.B's cells, bar 8
+    grid = [r for r in old if r["kind"] == "grid"]
+    assert len(grid) == 60 and len(old) == 80 and max(r["exit_s"] for r in old) <= 7.5
+    assert all(r[f] == "whole" for r in grid for f in ("meta", "walk", "trace", "map", "saw"))
