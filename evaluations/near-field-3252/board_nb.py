@@ -627,10 +627,16 @@ def check_args(a):
             raise SystemExit(f"{', '.join(bad)} need the device; --replay reads saved frames")
     if a.lights:
         parse_lights(a.lights)
-    for flag, path in (("--save", a.save), ("--still", a.still)):
-        if path is not None and inside_repo(path):
-            raise SystemExit(f"{flag} {path}: frames are images of a home; write them outside the "
-                             f"checkout ({REPO_ROOT}), e.g. ~/{os.path.basename(path)}")
+    for name in ("save", "still"):
+        path = getattr(a, name)
+        if path is None:
+            continue
+        path = os.path.expanduser(path)          # "--save=~/f.npz" reaches us unexpanded
+        setattr(a, name, path)                   # the path checked is the path written
+        repo = checkout_of(path)
+        if repo is not None:
+            raise SystemExit(f"--{name} {path}: frames are images of a home; write them outside "
+                             f"the checkout ({repo}), e.g. ~/{os.path.basename(path)}")
     for flag, v in (("--lip-cm", a.lip_cm), ("--target-cm", a.target_cm)):
         if v is not None and not (MIN_SCENE_CM <= v <= EVIDENCE_FAR_CM):
             raise SystemExit(f"{flag} is {MIN_SCENE_CM:g}-{EVIDENCE_FAR_CM:g} cm, got {v:g}")
@@ -643,11 +649,19 @@ def check_args(a):
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 
-def inside_repo(path: str, root: str = REPO_ROOT) -> bool:
-    """True if `path` (resolved, links followed) lies in the checkout, where a
-    `git add` could commit it."""
-    p, r = os.path.realpath(os.path.expanduser(path)), os.path.realpath(root)
-    return os.path.commonpath([p, r]) == r
+def checkout_of(path: str):
+    """The git checkout `path` (resolved, links followed) would land in, where a
+    `git add` could commit it: the nearest folder above it holding `.git` (a
+    clone's directory or a worktree's file). Any checkout counts, not only
+    this script's: a worktree sits inside the main one. None outside all."""
+    d = os.path.dirname(os.path.realpath(os.path.expanduser(path)))
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        up = os.path.dirname(d)
+        if up == d:
+            return None
+        d = up
 
 
 MIN_SCENE_CM = 20.0          # MinZ, rounded up (robot/oakd_depth.py's MIN_RANGE_CM)
