@@ -363,6 +363,12 @@ def test_the_risky_list_covers_what_claude_md_names():
     assert not ps.risky(["tests/test_explore.py", "docs/README.md"])
 
 
+def test_a_model_id_change_asks_for_the_thermos_pass():
+    """3.441: config/models.json holds every cloud model id, the paid routes' included."""
+    assert ps.risky(["config/models.json"])
+    assert not ps.risky(["config/robot.yaml"])
+
+
 def test_a_closed_stderr_never_stops_a_push(tmp_path, monkeypatch):
     repo, g = _scratch_repo(tmp_path, monkeypatch)
     base = g("rev-parse", "HEAD")
