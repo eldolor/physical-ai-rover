@@ -2,11 +2,11 @@
 scope: missions
 kind: desktop
 session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
-handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
+handoff: HANDOFF-2026-12-26-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
 running: 3.374.C, the held-turn fix, on `plan/3.374-centre-band`; its runs go in blocks between `ready` runs. Next 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`; the state is in its section), then 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-26 17:50
+updated: 2026-12-26 17:55 (handing over)
 ---
 
 # missions
