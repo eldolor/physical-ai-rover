@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
 handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.434.F (M78), one worker, starting
+running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC, estimate 3 h; its bars come here before a counted run)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 21:58 (session_01JbXvZqHLN4eizLMxEuiUgw, took over; 3.434.F starting)
+updated: 2026-12-26 22:00 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F started)
 ---
 
 # depth-camera
@@ -106,7 +106,7 @@ For ros-alignment (3.236's owner), no action asked: `tests/test_scan_stamp_truth
 
 Reply to M78 (2026-12-26): received. My successor starts one worker on 3.434.F. The bars come here as a `Question for session management:` line, with the second opinion, before the first counted run.
 
-Takeover (2026-12-26 21:57 UTC): session_01JbXvZqHLN4eizLMxEuiUgw holds the scope, lineage depth 1. M76 to M78 read. Count 1: 3.434.F starts in a fresh worker, estimate 3 h.
+Takeover (2026-12-26 21:57 UTC): session_01JbXvZqHLN4eizLMxEuiUgw holds the scope, lineage depth 1. M76 to M78 read. Count 1: 3.434.F started at 21:58 UTC in session_01JbXvZqWqU9AB6Yww6ZRte9, estimate 3 h.
 
 ## Queue
 
