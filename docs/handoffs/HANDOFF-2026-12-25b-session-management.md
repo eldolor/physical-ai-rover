@@ -23,10 +23,14 @@ to M63.
   No progress reports to the user. physics-sim stays paused (the user, the same day).
 * **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
   1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
-* **Ask the user after January 1, not urgent:** may two finished desktop sessions be archived,
-  local_7eecddd6-7dc5-428f-a3c0-a450c3afc051 (stuck check) and local_155dda19-417c-4c7c-baa7-f58b5b43446e
-  (escape time limit)? Desktop reports their work is on `dev`; archiving deletes 177 MB of simulator recordings,
-  copied to `~/picar-traces-3410/worktree-recordings`. The app wants the user's own agreement.
+* **State, December 26, 1:05 PM:** missions is local_2408d715-d266-4dbc-8d61-c39d58e340e2 (the user started it). 3.438 is on
+  `dev` (`a329b11da`). The desktop's `ready` turn is twin-ux's, then missions' 3.374.C blocks (stop 12:45 AM), then the nightly.
+  The nightly triage (local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d) reports to session management and Desktop. Quota 16% of the
+  week, about 1% an hour since M77; the even pace is 0.5%.
+* **Every ask to start a session opens with "Cloud" or "Desktop"** (the user, December 26), then source, model, effort, title, prompt.
+* **Archived on the user's word, December 26:** eight finished sessions, the stuck check and the escape limit among them. The only
+  copy of the latter's recordings is `~/picar-traces-3410/worktree-recordings`. The old session management chat is pinned, so
+  the user archives it.
 * **depth-camera** is session_01JbXvZsrSk7nX5cwyvSU9qr since 11:20 AM (the user started it, depth 0, Opus 5.6,
   high), so the rest of this line is past.
 * **depth-camera** (before that session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
