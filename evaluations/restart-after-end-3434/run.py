@@ -41,6 +41,7 @@ from tests.ports import free_port  # noqa: E402
 EXIT_LIMIT_S = 60.0
 MID_EXIT_LIMIT_S = 12.0     # past run.sh's 8 s: "did not exit in time"
 MOTION = ("/action", "/wheels", "/world/goal")
+PERSON = "twin-dpad"
 
 # 3.434.F's cells. env: read by slow_robot.py (both holds and the slowness start
 # at a flag file) and slow_brain.py; robot: what happens to the robot server just
@@ -51,9 +52,15 @@ MOTION = ("/action", "/wheels", "/world/goal")
 MID = {
     "mid": {},
     "mid-sim": {"sim": True},
-    "mid-gate": {"env": {"GATE_HOLD_S": "1"}, "held": True},
+    "mid-gate": {"env": {"GATE_HOLD_S": "1", "RECORD_HOLD_S": "2"}, "held": True},
+    "mid-gate-open": {"env": {"GATE_HOLD_S": "1", "RECORD_HOLD_S": "2", "DOOR_OUT": "1"},
+                      "held": True},
     "mid-wire": {"env": {"WIRE_HOLD_S": "1"}, "held": True},
     "mid-wire-hung": {"env": {"WIRE_HOLD_S": "30"}, "held": True},
+    "mid-person": {"env": {"WIRE_HOLD_S": "30"}, "held": True, "person": True},
+    "mid-start": {"env": {"START_HOLD_S": "3"}, "start": True},
+    "mid-int": {"signals": (signal.SIGINT,)},
+    "mid-int2": {"signals": (signal.SIGTERM, signal.SIGINT)},
     "mid-conn": {"conn": True},
     "mid-conn-nolimit": {"conn": True, "limit": None},
     "mid-dead": {"robot": "dead"},
@@ -62,6 +69,8 @@ MID = {
     "mid-write": {"env": {"RECORD_HOLD_S": "60"}},
     "mid-both": {"robot": "both"},
 }
+TURNING = ("mid", "mid-conn", "mid-conn-nolimit")   # a run counts only so (bar 2)
+TURNING_TRIES = 5
 
 
 def run_sh_limit():
@@ -171,23 +180,26 @@ def json_rows(path):
 
 
 def judge_mid(root, t_sig, t_exit):
-    """The robot server's own log against the signal. Times in s after it."""
-    posts = [{**p, "at": p["t"] - t_sig} for p in json_rows(root / "posts") if p["ev"] == "in"]
-    done = {p["n"]: p for p in json_rows(root / "posts") if p["ev"] == "out"}
-    after = [p for p in posts if p["at"] >= 0]
-    stops = [p for p in after if p["path"] == "/stop"]
-    first = stops[0]["at"] if stops else None
-    moves = [p for p in after if p["path"] in MOTION]
-    late = [p for p in moves if first is not None and p["at"] > first]
-    # Commands that reached the app after the first /stop, a held one included.
-    held = [p for p in posts if p["path"] in MOTION and first is not None
-            and p["at"] < first < p["app"] - t_sig]
+    """The robot server's own log against the signal. Times in s after it: a
+    request's arrival, and `app`, when a held one was handled."""
     rnd = lambda x: None if x is None else round(x, 3)  # noqa: E731
+    log = json_rows(root / "posts")
+    done = {p["n"]: p for p in log if p["ev"] == "out"}
+    posts = [{**p, "at": p["t"] - t_sig, "app": p["app"] - t_sig} for p in log
+             if p["ev"] == "in" and p["driver"] != PERSON]
+    stops = [p for p in posts if p["path"] == "/stop" and p["at"] >= 0]
+    first = min((p["at"] for p in stops), default=None)
+    moves = [p for p in posts if p["path"] in MOTION and p["app"] >= 0]
+    late = [p for p in moves if first is not None and p["app"] > first]
+    last_move = max((p["app"] for p in moves), default=None)
     out = {"stop_after_s": rnd(first), "stops": len(stops),
-           "motion_after_stop": len(late), "motion_held_past_stop": len(held),
-           "held_outcomes": [done.get(p["n"], {}).get("body") for p in held + late],
-           "last_motion_s": rnd(max((p["app"] - t_sig for p in moves + held), default=None)),
-           "last_stop_s": rnd(stops[-1]["at"]) if stops else None}
+           "motion_after_stop": len(late),
+           "motion_after_stop_was": [(rnd(p["at"]), rnd(p["app"]),
+                                      done.get(p["n"], {}).get("body", "")[:120]) for p in late],
+           "last_motion_s": rnd(last_move),
+           "last_stop_s": rnd(max((p["app"] for p in stops), default=None)),
+           "stop_follows": bool(stops) and (last_move is None
+                                            or max(p["app"] for p in stops) >= last_move)}
     # Wheel spans: [began, stood], from a 5 ms sampler in the robot server.
     spans, began = [], None
     for m in json_rows(root / "motion"):
@@ -197,12 +209,26 @@ def judge_mid(root, t_sig, t_exit):
             spans.append((began, m["t"] - t_sig))
             began = None
     out["moving_at_signal"] = any(a <= 0 < b for a, b in spans) or (began is not None and began <= 0)
-    ends = [b for a, b in spans if b > 0]
-    out["wheels_zero_s"] = None if began is not None else rnd(max(ends, default=0.0))
-    if first is not None:
-        out["moving_after_stop_s"] = rnd(sum(b - max(a, first) for a, b in spans if b > first))
+    out["wheels_zero_s"] = (None if began is not None
+                            else rnd(max((b for _, b in spans if b > 0), default=0.0)))
+    if late:
+        since = min(p["app"] for p in late)
+        out["moving_after_late_s"] = rnd(sum(b - max(a, since) for a, b in spans if b > since))
     out["exit_s"] = None if t_exit is None else round(t_exit - t_sig, 2)
+    text = (root / "log").read_text()
+    out["door_refused"] = text.count("refused at the door")
+    shut = re.search(r"door shut, (\d+) in flight", text)
+    out["door_in_flight"] = int(shut.group(1)) if shut else None
     return out
+
+
+def judge_end(root):
+    """How the mission's record and 3.99's log say it ended."""
+    trace = [r for p in (root / "missions").glob("*/trace.jsonl") for r in rows(p)[0]]
+    end = next((r for r in trace if r.get("kind") == "end"), {})
+    lines = [r for p in (root / "int").rglob("*.jsonl") for r in json_rows(p)]
+    return {"outcome": end.get("outcome"), "via": end.get("via"),
+            "interventions": sum(1 for ln in lines if ln.get("intervention"))}
 
 
 def trial_mid(name):
@@ -223,7 +249,7 @@ def trial_mid(name):
                     SIM_SENSORS_URL=f"http://127.0.0.1:{sensor_port}",
                     SIM_BODY_SHM=f"r3434_{body_port}")
     robot = brain = conn = None
-    sims = []
+    sims, later, pool = [], [], concurrent.futures.ThreadPoolExecutor(1)
     try:
         if not opt.get("sim"):
             sims.append(serve("sim.body_server:app", body_port, base, log))
@@ -234,14 +260,21 @@ def trial_mid(name):
         up(robot_url, robot)
         brain = serve("slow_brain:app", ports[1], brain_env(base, root, robot_url), log, limit)
         up(brain_url, brain)
-        with httpx.Client(base_url=brain_url, timeout=30) as c:
-            c.post("/mission/start", json={
-                "target_object": "red backpack", "policy": "frontier",
-                "max_steps": 100000, "mission_time_limit_s": 600}).raise_for_status()
-            end = time.monotonic() + 60
-            while c.get("/mission/status").json().get("step", 0) < (12 if opt.get("sim") else 3):
-                assert time.monotonic() < end, "the mission never moved"
-                time.sleep(0.02)
+        mission = {"target_object": "red backpack", "policy": "frontier",
+                   "max_steps": 100000, "mission_time_limit_s": 600}
+        end = time.monotonic() + 60
+        if opt.get("start"):
+            httpx.post(robot_url + "/stop", headers={"x-driver": PERSON}).raise_for_status()
+            (root / "hold").touch()
+            later.append(pool.submit(lambda: httpx.post(
+                brain_url + "/mission/start", json=mission, timeout=30).status_code))
+            wait_file(root / "held", 30, "no start was held")
+        else:
+            with httpx.Client(base_url=brain_url, timeout=30) as c:
+                c.post("/mission/start", json=mission).raise_for_status()
+                while c.get("/mission/status").json().get("step", 0) < (12 if opt.get("sim") else 3):
+                    assert time.monotonic() < end, "the mission never moved"
+                    time.sleep(0.02)
         if opt.get("conn"):
             conn = socket.create_connection(("127.0.0.1", ports[1]))
             conn.sendall(b"POST /mission/explore/pick HTTP/1.1\r\nHost: x\r\n"
@@ -250,7 +283,7 @@ def trial_mid(name):
         if opt.get("held"):
             (root / "hold").touch()             # the next move is held, and says so
             wait_file(root / "held", 30, "no move was held")
-        elif not opt.get("sim"):
+        elif not (opt.get("sim") or opt.get("start")):
             with httpx.Client(base_url=robot_url, timeout=5) as c:
                 while not abs(c.get("/wheels").json()["left"]["velocity_rad_s"] or 0) > 0.5:
                     assert time.monotonic() < end, "the wheels never turned"
@@ -264,7 +297,17 @@ def trial_mid(name):
         t_sig = time.time()
         if opt.get("robot") == "both":          # run.sh's order
             robot.send_signal(signal.SIGTERM)
-        brain.send_signal(signal.SIGTERM)
+        sigs = opt.get("signals", (signal.SIGTERM,))
+        brain.send_signal(sigs[0])
+        if len(sigs) > 1:
+            time.sleep(0.05)
+            brain.send_signal(sigs[1])
+        if opt.get("person"):
+            def drive():
+                time.sleep(max(0.0, t_sig + 0.5 - time.time()))
+                return httpx.post(robot_url + "/action", headers={"x-driver": PERSON}, timeout=30,
+                                  json={"action": "FORWARD", "speed": 50, "duration": 1.0}).json()
+            later.append(pool.submit(drive))
         t_exit = closed = None
         while time.time() < t_sig + MID_EXIT_LIMIT_S:
             if closed is None and not listening(ports[1]):
@@ -277,7 +320,16 @@ def trial_mid(name):
             robot.send_signal(signal.SIGCONT)   # what the hung server does on waking
         time.sleep(2.5)                         # past the watchdog's 1 s and a held move
         out = {"kind": name, "limit": limit[1:] or None, **judge_mid(root, t_sig, t_exit),
-               "port_closed_s": closed, **judge(root)}
+               "port_closed_s": closed, **judge(root), **judge_end(root)}
+        if opt.get("person"):
+            out["person"] = later[0].result(timeout=30)
+        if opt.get("start"):
+            try:
+                out["start_answer"] = later[0].result(timeout=30)
+            except httpx.HTTPError as e:
+                out["start_answer"] = type(e).__name__
+            out["latch"] = httpx.get(robot_url + "/health", timeout=5).json()["autonomy_latch"]
+        out["debrief"] = "whole" if list((root / "saw").rglob("debrief.json")) else "missing"
         out["saw"] = "whole" if list((root / "saw").rglob("report.json")) else "missing"
         out["gave_up"] = [ln.split("gave up on: ")[1] for ln in (root / "log").read_text().splitlines()
                           if "gave up on: " in ln]
@@ -289,6 +341,7 @@ def trial_mid(name):
             if p is not None and p.poll() is None:
                 p.kill()
                 p.wait()
+        pool.shutdown(wait=False)
         for p in sims:                          # asked: the body frees its shared memory
             p.terminate()
         for p in sims:
@@ -298,6 +351,16 @@ def trial_mid(name):
                 p.kill()
                 p.wait()
         log.close()
+
+
+def counted_mid(name):
+    """A trial that counts: with the wheels turning at the signal, where a cell
+    needs them to. How many were run again is in the row."""
+    for again in range(TURNING_TRIES):
+        got = trial_mid(name)
+        if name not in TURNING or got["moving_at_signal"]:
+            break
+    return {**got, "run_again": again}
 
 
 def trial(kind, hold_s, delay_s):
@@ -376,7 +439,7 @@ def main():
 
     def one(job):
         try:
-            r = trial_mid(job[0]) if job[0] in MID else trial(*job)
+            r = counted_mid(job[0]) if job[0] in MID else trial(*job)
         except Exception as e:  # noqa: BLE001 -- a trial that broke is a row, not a hole
             r = {"kind": job[0], "hold_s": job[1], "delay_s": job[2], "error": repr(e)}
         with lock:

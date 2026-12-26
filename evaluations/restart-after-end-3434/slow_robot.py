@@ -77,7 +77,8 @@ async def app(scope, receive, send):
             (RUN_DIR / "held").touch()
             await asyncio.sleep(WIRE_HOLD_S)
     if post:
-        _log("posts", ev="in", n=n, t=t_in, app=time.time(), path=path)
+        driver = dict(scope["headers"]).get(b"x-driver", b"").decode()
+        _log("posts", ev="in", n=n, t=t_in, app=time.time(), path=path, driver=driver)
 
     async def noted(message):
         if post and message["type"] == "http.response.body":
@@ -87,4 +88,4 @@ async def app(scope, receive, send):
     await robot_app(scope, receive, noted)
     if post:
         _log("posts", ev="out", n=n, t=time.time(), path=path,
-             body=b"".join(answer).decode(errors="replace")[:300])
+             body=b"".join(answer).decode(errors="replace")[:600])

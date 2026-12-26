@@ -4,7 +4,7 @@
 the mission's end and of the debrief's file written to TIMES (run.py starts it).
 3.434.F: one move held GATE_HOLD_S between the mission's gate and the request,
 once RUN_DIR/hold is there; the record's last write held RECORD_HOLD_S once
-RUN_DIR/armed is."""
+RUN_DIR/armed is; a mission's runner held START_HOLD_S as it is built."""
 import os
 import time
 from pathlib import Path
@@ -17,6 +17,7 @@ from control.remote_robot import RemoteRobot
 HOLD_S = float(os.environ.get("SAW_HOLD_S", "0"))
 GATE_HOLD_S = float(os.environ.get("GATE_HOLD_S", "0"))
 RECORD_HOLD_S = float(os.environ.get("RECORD_HOLD_S", "0"))
+START_HOLD_S = float(os.environ.get("START_HOLD_S", "0"))
 RUN_DIR = Path(os.environ["RUN_DIR"])
 
 
@@ -38,15 +39,17 @@ def _around(cls, name, before=None, after=None):
     setattr(cls, name, call)
 
 
-def _hold_move():
+def _hold_once():
     if (RUN_DIR / "hold").exists() and not (RUN_DIR / "held").exists():
         (RUN_DIR / "held").touch()
-        time.sleep(GATE_HOLD_S)
+        time.sleep(GATE_HOLD_S or START_HOLD_S)
 
 
 if GATE_HOLD_S:
     for _name in ("drive_forward", "reverse", "turn_left", "turn_right"):
-        _around(RemoteRobot, _name, before=_hold_move)
+        _around(RemoteRobot, _name, before=_hold_once)
+if START_HOLD_S:
+    _around(MissionRunner, "__init__", before=_hold_once)
 if RECORD_HOLD_S:
     _around(stream_recorder, "finish_walk_meta",
             before=lambda: (RUN_DIR / "armed").exists() and time.sleep(RECORD_HOLD_S))
