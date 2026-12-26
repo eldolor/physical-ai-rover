@@ -1,10 +1,10 @@
 # Session management: handoff, 2026-12-25 ~10:50 AM Central
 
-For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e46e14`. The
-user may clear that session and go on in it: same id, same folder, empty conversation. Read
+For the session management role, held by `local_896d9289-8dae-4c64-bbf9-aeefc00549d1` since
+December 26, 8:35 AM Central (before it `local_ee67dd84-9ec1-450f-af8c-491538e46e14`). Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M59.
+to M63.
 
 ## Changed since that handoff
 
@@ -16,15 +16,43 @@ to M59.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
-  Waiting on the user: starting the missions, twin-ux and body-agnostic successors, 3.435's review.
+  Waiting on the user: 3.435's review. The body-agnostic successor, session_01JbXvZpYfL5ha6YgsZC1jGm,
+  holds its scope since 8:32 AM (`7db4fcab5`), three slots running.
   The Lab page check is done (the user, December 26).
 * **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
-  at as a keepout. Its bars come to you before any counted run.
+  at as a keepout. K closes; **3.260.L** builds it, approved in
+  M61: lands off for every mode, L7 (nav2's planner) first and a stop if it fails, results to you.
 * **The chair pivots are read (M59):** the 1.2 cm gap is the pivot guard's limit at a 5 cm stop, not
   3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
+* **The Jetson runs `dev` `6f37788e0`** since December 26, about 8:25 AM Central; rollback `1b8355a64`.
+  I read the commit and the services on the board. CLAUDE.md's line is updated. Next for twin-ux: the
+  twin sync, 3.399.M, 3.392.C (asks before the board lock or a reboot).
+* **Running at 8:33 AM:** 3.432 (landing, off), 3.260.L (building, L10 and L7 first), 8j (bars only); 3.434.A,
+  M60's timing mark; 3.424's landing, 3.396.J, two doc lines; 3.369.A, 3.374.C, then 3.373.F and G
+  (G: the walks Lambda before the Lab page, and I hear before that deploy); 3.399.M, 3.392.C. 3.431 landed
+  off. `ready` runs are the limit on the desktop, so small branches may share one. The watcher looks for
+  "Question for session management" and `ready` FAILED on `dev`, and for released claims.
+* **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
+  criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
+  are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **3.260.L FAILED L7 and closes, code off `dev` (M69).** 3.428's new bar 4 now waits for the user's 3.435
+  review. For that review: nav2 clears the drop in 92 of 96 routes when it knows the whole shape, 58 with
+  L's marks, 39 with none (simulator).
+* **3.440 (item 10) does not land (M68):** only new pins in `tests/test_vision_parity.py` do.
+  body-agnostic is session_01JbXvZphf4P7VDZktFTGsyb since 8:52 AM. At 8:54 AM the 5-hour limit read
+  8%, 14 minutes after its reset, and the week 6%. Desktop's test-thread cleanup reaches `dev` only after
+  the December 27 nightly is read.
+* **Counts since M65 (December 26, 8:45 AM; the user: "2X the quota until Jan 4. Create the workers
+  accordingly"):** body-agnostic 6, depth-camera 3, Desktop 3, missions 3, twin-ux 2. Start nothing new
+  at 85% of the 5-hour limit. The week read 5% at 8:35 AM. The line below has the counts before it.
+* **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
+  until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
+  Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
+  (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`, started by the user today). Refill
+  slots; look for more independent work when one is idle. The week read 3% at 8:17 AM.
 * **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
   still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
   gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
@@ -105,5 +133,5 @@ to M59.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M60. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M70. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

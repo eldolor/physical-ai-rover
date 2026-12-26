@@ -120,6 +120,11 @@ safety:
   # evening; was 20). Set without the footprint sweep or a simulator run, by
   # the user's decision: judge it there before trusting it (CLAUDE.md 6).
   min_distance_cm: 5 # ultrasonic/simulated-distance floor before forced STOP
+  # 3.431: the veto keeps a low thing the floor band saw after it drops inside
+  # the band's minimum range, carried by the wheels, until the band sees that
+  # floor clear or the robot is 70 cm away. Off until its bars are met.
+  # ROBOT_BLIND_STRIP_MEMORY=1 or 0 overrides this either way.
+  blind_strip_memory: false
   watchdog_timeout_s: 1.0 # max silence from MacBook before Pi stops motors
   # How far the range sensor sits BEHIND the leading edge of the chassis,
   # subtracted from every measured clearance so min_distance_cm above is

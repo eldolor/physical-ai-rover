@@ -68,6 +68,7 @@ from robot.motion import (  # noqa: E402,F401
 )
 
 from robot.body import description_of, nominal as _nominal_body  # noqa: E402
+from robot import blind_strip as _blind_strip  # noqa: E402
 
 logger = logging.getLogger("safety")
 
@@ -1129,7 +1130,7 @@ class SafetyController:
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None,
-                 body=None, band_hold: Optional[bool] = None):
+                 body=None, band_hold: Optional[bool] = None, blind_strip_memory=None):
         self.robot = robot
         # 3.252.H: the floor band passes a near thing that keeps its range
         # while the body drives (`_BandHold`). None reads ROBOT_BAND_HOLD
@@ -1141,6 +1142,18 @@ class SafetyController:
         hold_on = band_hold_setting(band_hold)
         self._band_defer = hold_on and _body_vets_moves(robot)
         self._band_hold = _BandHold() if hold_on and not self._band_defer else None
+        # 3.431: the floor band's sightings kept past its blind edge
+        # (`robot/blind_strip.py`). A `BlindStripMemory` is used as given
+        # (the robot server hands its two controllers one); True makes one;
+        # None reads ROBOT_BLIND_STRIP_MEMORY (off unless "1"; a bad value
+        # raises here, at start). A controller whose body vets every move
+        # again on the server keeps none, as the band hold (rule 4).
+        if isinstance(blind_strip_memory, _blind_strip.BlindStripMemory):
+            mem = blind_strip_memory
+        else:
+            mem = (_blind_strip.BlindStripMemory()
+                   if _blind_strip.setting(blind_strip_memory) else None)
+        self.blind_strip = None if mem is None or _body_vets_moves(robot) else mem
         # Y8 (3.278): the body this controller judges by -- its robot's
         # `describe()` (in the brain, `RemoteRobot`'s `GET /body`), read on
         # first use and kept (`body` / `geometry` below); `body=` names one.
@@ -1666,6 +1679,7 @@ class SafetyController:
                 return None, "floor_band_unusable"
         except (TypeError, ValueError, OverflowError):
             return None, "floor_band_unusable"
+        self._blind_strip_observe(band, zones, fov, pan, origin)
         best, seen = None, False
         # 3.252.H: with the hold on, a zone nearer than BAND_HOLD_NEAR_CM in
         # the corridor waits for the hold's answer; every other zone binds
@@ -1780,9 +1794,11 @@ class SafetyController:
             return 0.0, "path_not_observed"
         # The stairs reading is not aged: its position is already carried to
         # now by the wheels (review: aging it again stopped it early).
+        # 3.431: the remembered points are carried to now by the wheels, as
+        # the stairs reading is: not aged.
         return self._nearer(self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
                                                     self.drop_clearance(+1, grid)), +1),
-                            self.stairs_clearance(+1))
+                            self.stairs_clearance(+1), self.blind_strip_clearance(+1))
 
     def reverse_clearance(self) -> Tuple[Optional[float], str]:
         """What a reverse is vetted against: the rear cone and the swept
@@ -1816,14 +1832,14 @@ class SafetyController:
             # has no sensor age, so the room is not aged; the corridor is.
             corridor = self._aged(self.footprint_clearance(-1, scan, mask_self_box=True), -1)
             near, source = self._nearer((room, "retrace"), corridor, self.drop_clearance(-1),
-                                        self.stairs_clearance(-1))
+                                        self.stairs_clearance(-1), self.blind_strip_clearance(-1))
             # Tagged whichever is nearer: the move is a retrace into the
             # unseen rear either way, and the speed cap keys on the tag.
             return near, source if source == "retrace" else f"{source} (retrace)"
         return self._nearer(self._aged(self._nearer(self.rear_clearance(scan),
                                                     self.footprint_clearance(-1, scan),
                                                     self.drop_clearance(-1)), -1),
-                            self.stairs_clearance(-1))
+                            self.stairs_clearance(-1), self.blind_strip_clearance(-1))
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and
@@ -2031,7 +2047,8 @@ class SafetyController:
             # refusal stops the robot, and the room already won is lost).
             omega = math.radians(angle) / PIVOT_LOOKAHEAD_S * (-1.0 if turn > 0 else 1.0)
             if (self.tilt_refusal(verb) or self.pivot_scale(omega)[0] < 1.0
-                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)):
+                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)
+                    or self.blind_strip_pivot_blocked(omega)):
                 return None, None
         # The baseline the turn itself is ended against (the server's, read
         # when the request began), so a stop that landed before it counts.
@@ -2115,6 +2132,175 @@ class SafetyController:
         except Exception:  # noqa: BLE001 -- see the docstring
             logger.exception("stairs guard failed")
             return 0.0, "stairs guard failed"
+
+    # ---------------- 3.431: the blind strip's memory ----------------
+
+    def _blind_strip_observe(self, band: dict, zones: list, fov: float, pan: float,
+                             origin: float) -> None:
+        """Hand the memory this band image (`floor_clearance()`'s parsed
+        fields). Failing, it records nothing and what it holds still binds."""
+        mem = self.blind_strip
+        if mem is None:
+            return
+        try:
+            try:
+                min_cm = float(band["min_range_cm"])
+                max_cm = float(band.get("max_range_cm") or math.inf)
+                if not (math.isfinite(min_cm) and min_cm >= 0.0):
+                    raise ValueError(min_cm)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                min_cm = max_cm = None           # no edge known: nothing forgotten by sight
+            # Review: a real camera's lowest ray meets the floor past its
+            # minimum range; nearer than that it reads clear what it cannot
+            # see, so nothing is forgotten by sight there. An edge it cannot
+            # read forgets nothing by sight.
+            if min_cm is not None and band.get("floor_from_cm") is not None:
+                try:
+                    floor_from = float(band["floor_from_cm"])
+                except (TypeError, ValueError, OverflowError):
+                    floor_from = math.nan
+                if math.isfinite(floor_from):
+                    min_cm = max(min_cm, floor_from)
+                else:
+                    min_cm = max_cm = None
+            # The frame's own age and number when the band carries them, read
+            # with its zones (review: a second read can name the next frame);
+            # else the body's sensor_age_s(), the oldest sensor's.
+            age, frame = band.get("age_s"), band.get("frame")
+            if age is None:
+                age_of = getattr(self.robot, "sensor_age_s", None)
+                age = age_of() if callable(age_of) else None
+            try:
+                age = float(age) if age is not None else None
+                age = age if age is not None and math.isfinite(age) else None
+            except (TypeError, ValueError, OverflowError):
+                age = None
+            if isinstance(frame, bool) or not isinstance(frame, int):
+                frame = None
+            pose, moving = self._blind_strip_pose()
+            mem.observe(pose, zones, _zone_bearings_deg(len(zones), fov),
+                        fov, pan, origin, min_cm, max_cm, age_s=age, frame=frame, moving=moving)
+        except Exception:  # noqa: BLE001 -- it only adds: failing, it adds nothing new
+            logger.exception("blind strip memory: observe failed")
+
+    def _blind_strip_look(self) -> None:
+        """D1: a turn or a reverse reads no band of its own; hand the memory
+        the grid now, so what it sees there is recorded or seen clear. The
+        parse is `floor_clearance()`'s; a band it cannot read adds nothing."""
+        if self.blind_strip is None:
+            return
+        try:
+            get_grid = getattr(self.robot, "get_depth_grid", None)
+            band = ((get_grid() if get_grid is not None else None) or {}).get("floor")
+            if not isinstance(band, dict) or not band.get("zones"):
+                return
+            fov = float(band["fov_deg"])
+            pan = float(band.get("pan_deg") or 0.0)
+            origin = float(band.get("origin_x_cm") or 0.0)
+            zones, cols = band["zones"], band.get("cols")
+            if not (fov > 0 and math.isfinite(fov) and math.isfinite(pan)
+                    and math.isfinite(origin) and isinstance(zones, list)):
+                return
+            if cols is not None and int(cols) != len(zones):
+                return
+        except Exception:  # noqa: BLE001 -- unread: nothing new, what is held still binds
+            return
+        self._blind_strip_observe(band, zones, fov, pan, origin)
+
+    def _blind_strip_pose(self):
+        """`_BandHold._pose()`, and whether the wheels read when it is unread
+        (the body could then be moving; without wheel feedback 3.34 allows
+        no motion)."""
+        # One wheel read for both answers (Thermos: two reads let a stale
+        # board's first fresh frame land between them and call a re-zero a
+        # move). The pose is `_BandHold._pose()`'s, read the same way.
+        try:
+            w = self.robot.get_wheel_state() or {}
+        except Exception:  # noqa: BLE001 -- unread wheels: no motion
+            return None, False
+        if not (w.get("usable") and w.get("left") and w.get("right")):
+            return None, False
+        try:
+            o = self.robot.get_odometry() or {}
+            if not (o.get("usable") and o.get("heading_deg") is not None):
+                return None, True
+            travel = ((float(w["left"]["position_rad"]) + float(w["right"]["position_rad"]))
+                      / 2.0 * float(w["wheel_radius_m"]) * 100.0)
+            heading = float(o["heading_deg"])
+        except Exception:  # noqa: BLE001 -- the wheels read: unknown motion
+            return None, True
+        if not (math.isfinite(travel) and math.isfinite(heading)):
+            return None, True
+        return (travel, heading), False
+
+    def _blind_strip_points(self):
+        """The memory's bound points now, body cm (x ahead, y left), or None
+        with no memory; raises only through `_blind_strip_failed`."""
+        mem = self.blind_strip
+        if mem is None:
+            return None
+        pose, moving = self._blind_strip_pose()
+        return mem.points(pose, moving)
+
+    def blind_strip_clearance(self, direction: int) -> Tuple[Optional[float], str]:
+        """3.431: room before the corridor (`_corridor_rooms()`, the rule the
+        scan and the band are judged by) reaches a remembered point, `direction`
+        +1 ahead, -1 astern. `(None, "blind_strip_no_target")` with nothing in
+        the corridor or no memory. A memory that cannot answer refuses
+        (`(0.0, "blind_strip_failed")`): what it held may be there."""
+        if self.blind_strip is None:
+            return None, "blind_strip_no_target"
+        if direction < 0:
+            self._blind_strip_look()
+        try:
+            xs, ys = self._blind_strip_points()
+            if not len(xs):
+                return None, "blind_strip_no_target"
+            best = float(_corridor_rooms(direction * xs, np.abs(ys), self.geometry).min())
+        except Exception:  # noqa: BLE001 -- a veto never fails open
+            logger.exception("blind strip memory failed")
+            return 0.0, "blind_strip_failed"
+        if best == math.inf:
+            return None, "blind_strip_no_target"
+        return round(best, 1), "blind_strip_memory"
+
+    def blind_strip_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
+        """3.431: a turn at `omega_rad_s` (CCW positive) that brings a corner
+        within `PIVOT_MARGIN_CM` of a remembered point and closes on it, as
+        `pivot_blocked()` judges a scan return, anywhere over the look-ahead
+        (`pivot_blocked()`'s). Turning away is never refused."""
+        if self.blind_strip is None or omega_rad_s == 0:
+            return None
+        d = omega_rad_s * PIVOT_LOOKAHEAD_S
+        if not exact and abs(d) < math.radians(PIVOT_MIN_LOOKAHEAD_DEG):
+            d = math.copysign(math.radians(PIVOT_MIN_LOOKAHEAD_DEG), d)
+        side = "left" if omega_rad_s > 0 else "right"
+        self._blind_strip_look()
+        try:
+            xs, ys = self._blind_strip_points()
+            if not len(xs):
+                return None
+            hl, hw = self.geometry.half_len_cm, self.geometry.half_wid_cm
+            dist = lambda x, y: np.hypot(np.maximum(np.abs(x) - hl, 0.0),  # noqa: E731
+                                         np.maximum(np.abs(y) - hw, 0.0))
+            now = dist(xs, ys)
+            # Swept in steps of a degree at most, so a corner that passes a
+            # point in a long turn (a line-up's dry run asks the whole
+            # angle) is caught where it passes, not only where it ends.
+            n = max(1, int(math.ceil(abs(d) / math.radians(1.0))))
+            after = now
+            for i in range(1, n + 1):
+                c, s = math.cos(-d * i / n), math.sin(-d * i / n)   # the world turns the other way
+                after = np.minimum(after, dist(c * xs - s * ys, s * xs + c * ys))
+            hit = (now <= PIVOT_NEAR_CM) & (after < PIVOT_MARGIN_CM) & (after < now - 1e-6)
+            if not hit.any():
+                return None
+            worst = float(after[hit].min())
+        except Exception:  # noqa: BLE001 -- a veto never fails open
+            logger.exception("blind strip memory failed")
+            return f"turn {side} clamped: blind_strip_failed"
+        return (f"turn {side} clamped: a corner would come within {worst:.1f}cm "
+                f"< {PIVOT_MARGIN_CM}cm (blind_strip_memory)")
 
     def stairs_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
         """A turn at `omega_rad_s` (CCW positive) that would bring a corner
@@ -2294,6 +2480,11 @@ class SafetyController:
         if drop:
             omega = 0.0
             pivot = f"pivot clamped ({drop})"
+            reason = pivot if reason is None else f"{reason}; {pivot}"
+        mem = self.blind_strip_pivot_blocked(omega) if omega else None   # 3.431
+        if mem:
+            omega = 0.0
+            pivot = f"pivot clamped ({mem})"
             reason = pivot if reason is None else f"{reason}; {pivot}"
         stairs = self.stairs_pivot_blocked(omega) if omega else None     # 3.243
         if stairs:
@@ -2797,6 +2988,9 @@ class SafetyController:
             stairs = self.stairs_pivot_blocked(omega * scale, exact=True) if scale > 0 else None
             if stairs:
                 return 0.0, f"pivot refused ({stairs})"
+            mem = self.blind_strip_pivot_blocked(omega * scale, exact=True) if scale > 0 else None
+            if mem:
+                return 0.0, f"pivot refused ({mem})"
             return amount * scale, why
 
         # 3.29: a backend whose estimate at rest is good enough asks for a

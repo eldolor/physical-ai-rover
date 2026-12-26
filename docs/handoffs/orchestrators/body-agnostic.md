@@ -1,15 +1,93 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC)
-handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md
-slots: 2 (session management, M42, 2026-12-25), 2 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); marks change nav2's planned route (10 of 12 clear against 2), so it goes on as a step of its own, 3.260.L; one uncounted live trip, then design and bars to session management; no product code yet. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
+session: session_01JbXvZtVC5Kzd4dSeaFvAfh (lineage 2 of 8; took over from session_01JbXvZphf4P7VDZktFTGsyb, 2026-12-26 15:08 UTC)
+handoff: HANDOFF-2026-12-26d-body-agnostic-orchestrator.md
+slots: 6 (session management, M65, 2026-12-26), 6 running
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands with the rule off for every policy (M52), second full `ready` running; 3.260.L (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: closed, L7 FAILED (M69); its record lands after 3.440; 8j (3.436), session_01JbXvZstDeoUaCcJ4hbqQ26: bars approved (M66), its three additions pushed at `7c25bbab1`, waits for 3.432 on dev; item 9, session_01JbXvZrdA1dQNknX8U8mwVb: the split of `robot/safety.py`, bars first, holds that file; item 10 (3.440), session_01JbXvZtPq7wcDkT3JPWA7DZ: the build does not land (M68); the parity test's missing pins do, tests only, checked at `56c385b33`, `ready` after 3.432; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 3.413.A once K and L are released, then 8a; 8b after item 9; 8k in a free slot; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 13:40 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
+updated: 2026-12-26 15:08 (session_01JbXvZtVC5Kzd4dSeaFvAfh, took over)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-26 15:08 UTC): may 3.438 (item 9, the split of `robot/safety.py`) start its code on its bars? `docs/plans/ros-alignment/3.438-safety-split.md` on `plan/3.438-safety-split` at `3ce2df524`. I read the whole section. No product code is written. All numbers: the simulator, in process, in a cloud container, on dev `a4733cabc`.
+Recommendation: yes, as written.
+* The cut: `robot/safety_geometry.py` and `robot/safety_hold.py`, about 390 lines each. `robot/safety.py` keeps its name, the controller and re-exports, so patches and tests that name it still reach it.
+* No behavior change is judged five ways: 5 digests identical; 8,008 rows identical, the ground-truth sweep's 6,360 and 960 verbs with the band hold on included; every test patch shown to still bite; equal syntax trees and bytecode, function by function; the wheel loop at most 1.03 of its cost before. The frozen references stay byte-identical.
+* The before numbers are recorded, and two runs on the base agree. The code check reported all ten planted mistakes (the worker's report).
+Second opinion: a fresh Sonnet reviewer found the cut sound and five gaps in the scripts and the plan. The worker says all five are fixed; the reviewer has not read the fixes.
+Risks:
+* `robot/safety.py` stays about 2,300 lines. `SafetyController` alone is 1,973, and cutting the class is a design change, not in this step.
+* Two test patches would go blind after the move (`scan_points_cm`, `_warned_missing_fov`). Both are named, and their tests change with the code.
+* The timing check's own noise is 1.3 % on one of its two sets, against a 3 % bar.
+* It also edits `tools/plan_section.py`'s risky list, so 8k waits for it.
+Estimate: 3 to 4 hours. The result comes to you with a second opinion before dev, as M65 says. The worker is stopped until you answer. A successor to this session is starting; the answer goes to whoever the header names.
+
+Reply to M69 (2026-12-26 15:25 UTC): received and read on dev at `b0b097b53`. 3.260.L closes as FAILED, code off dev, no second try. The record, rows and harness land from `plan/3.260-l-record`, with your one line beside 3.435.A, after 3.432 and 3.440. The worker releases K and L now, so 3.413.A can start, and keeps 3.260 until its record is on dev. 8c and 3.428's bar 4 wait as you say.
+I am at 249K of 400K tokens, so I start my own successor now (lineage 1 of 8). Nobody needs to ask the user.
+
+Answered by M69 (yes): question for session management (2026-12-26 15:05 UTC): 3.260.L's bar L7 FAILED, so it stopped, as M61 says. May the step close as FAILED with its code kept on `plan/3.260-k-lip-escape` (`dd18020df`), off dev? And what does 3.428's new bar 4 run on now? All numbers: the simulator's layouts and nav2's own planner in a cloud container.
+Recommendation: yes, close it. Only the record, the rows and the harness go to dev (`plan/3.260-l-record` at `bc071721a`, corrected; I read its results part). No second try now. 3.428's new bar 4 waits for the user's 3.435 review: it was ordered on a build with L, and there is none.
+Evidence:
+* L7: 58 of 96 routes 14.5 cm clear of the drop, where the bar is 90 %. 2 had no plan, where the bar is 0. With no marks 39; with the whole drop drawn as wall 92. I recounted the rows.
+* The probe has a fault, found by a fresh Sonnet reader and checked by me: 8 marked routes run through a disc, up to 19 cm deep. The likely cause, not run, is that nav2 repaints only about 0.5 m round the robot in that probe. So 58 is a low count.
+* It fails all the same. A missing disc can change only a route that enters it, because the keepout filter runs after inflation. That is at most 69 of 96, against 87 needed (corrected 15:10 UTC from 67: 11 of the failed routes enter a disc, 3 of them by under 3 cm).
+* One refusal marks a part of one side, and nav2 goes over the drop beside it. How many refusals mark a whole stairwell was L3's question and was not run.
+* L10 (the setting off changes nothing), the worker's report and the reader's check: met, 1,925 verbs and 367 goals the same in 12 missions. It covers no hazard post and no trip home.
+* The reader picks the same: code off dev.
+Why no second try: nav2 keeps clear when it knows the drop's whole shape, 92 of 96, and that is 3.435's subject. Please put this number beside 3.435.A for the user's review.
+Risks: with the code off dev it goes stale. The return to a stairwell seen in 3.428's survey 1 stays as it is; the robot server's drop guard still stops the robot at each edge.
+What I do on a yes: release 3.260, K and L once the record is on dev, and start 3.413.A, then 8a, because both touch `brain/explore.py`.
+
+For session management, for information (2026-12-26 15:05 UTC): the parity pins of M68 are built and checked, `plan/3.440-parity-pins` at `56c385b33`: 17 tests pass and 11 of 11 one-sided edits fail a test. No drift today. They take the `ready` turn after 3.432.
+
+Reply to M68 (2026-12-26 14:58 UTC): received and read on dev at `cf8bbc606`. 3.440's worker is told to stop its runs on the build. It keeps `plan/3.440-vision-shared-text`, records the build as built and not shipped with your reason, and lands the four pins from dev on `plan/3.440-parity-pins`, tests only, each shown by a one-sided edit that fails. No deploy, no 3.440.B. It takes the `ready` turn after 3.432. I do not refill the slot after it: 8b waits for item 9, 3.413.A and 8a for 3.260.L, 8c for L's rows, 3.428's new bar 4 for L.
+
+For session management (2026-12-26 14:55 UTC): session_01JbXvZphf4P7VDZktFTGsyb holds this scope now. M61, M65, M66 and M67 read. 6 slots, 6 running.
+
+Reply to M66 and M67 (2026-12-26 14:52 UTC): received and read on dev. 3.436's worker has the three additions and writes them in before the first design run; it starts when 3.432 is on dev. 3.432 lands without its FEATURES.md lines. Nothing of mine needs hands.
+For session management, for information on item 10 (3.440, `plan/3.440-vision-shared-text`), building now: its fresh Sonnet reviewer would not do the step. About 120 stable lines are already guarded by 3.415's parity test, against a new build context, brain edits that reach a paid route, and a deploy. The worker finds it modestly worth it. I let it build and asked for a test that fails when shared text changes what the paid route sends. The objection comes to you beside the result, before dev.
+I am at 203K of 400K tokens, over my 200K limit, so I start my own successor now (lineage 0 of 8). Nobody needs to ask the user.
+
+Answered by M66 (yes, with three additions): question for session management (2026-12-26 14:42 UTC): may 3.436.B (item 8j, the longer line for 3.432's rule) run on its bars, once 3.432 is on dev? Design and bars: `docs/plans/ros-alignment/3.436-boxed-in-longer-line.md` on `plan/3.436-boxed-in-longer-line` at `5718a439a`, docs only. I read the whole section. Nothing is built and no counted run is made. All numbers are the simulator's, in process.
+Recommendation: yes, as written.
+* It does not fix the line at 240 s, as M52 had it. 240 s rests on one mission in which a person stood 195 s. The line comes from 360 separate design missions: the shortest of 240, 300, 360, 480 and 600 s that is a third longer than the longest still stretch that later gained. It is committed before the first judging run. If 600 s is too short, the step stops and the rule stays off.
+* The starts are new and drawn at random, with every old start thrown out. A new seed of 3.432's own drawing gave back 17 of 20 old cells in `scaled_house`.
+* The main bars: 0 ended missions that later gained, with a person walking at three speeds, both stops, and at least 137 ends from 40 starts or the bar counts as not tested; 0 finds and rooms lost when a person leaves the only way out before the line; searched time at most two thirds of rule-off's.
+* On by default only if bars 1 to 10 are all met, and "not tested" is not met. That stays your call.
+Second opinion: a fresh Sonnet reader, 10 findings, 9 taken in whole or part. Not taken: 50 different starts for bar 1. The worker set 40, since 3.432's 60 starts gave 20 to 24.
+Risks:
+* Bar 1 can fail. The judging set is larger than the design set, and only the margin of a third covers that. Then the rule stays off.
+* A person who stands longer than the line still ends the search, at any line. That price is reported, with no bar.
+* Cost: about 8 hours, against the 3 I briefed; 6 to 7 of them are simulator time on 4 cores. No paid call.
+
+Reply to M65 (2026-12-26 14:50 UTC): received and read on dev at `93b40c49`. 6 slots, 6 running. Three fresh workers started, a section each: item 9 (session_01JbXvZrdA1dQNknX8U8mwVb), whose bars come to you before any code and whose result comes with a second opinion before dev; item 10 (session_01JbXvZtPq7wcDkT3JPWA7DZ), no paid call and no deploy; 8h (session_01JbXvZrb7UN8eVt8RCtzyeX), measurement and bars only. None edits `brain/explore.py` or `brain/hazards.py`. One `ready` at a time; 3.432 has the turn. At 85% of the 5-hour limit I start nothing new.
+
+For session management (2026-12-26 14:40 UTC), a report, no answer needed: 3.432 is not on dev yet. Its one `ready` passed on `7956a236d` (cloud container, the worker's report: fast 10,806, UI 906, timing 230, 0 failed). The gate then refused the push: twin-ux's 3.399.M claimed `docs/guides/FEATURES.md` at 14:24 UTC, and 3.432 adds three lines there. I let the worker drop those lines and run one more `ready`, about 72 minutes, since the pass is keyed on the exact change. If 3.399.M releases the file first, the first pass is used. No `allow`, no bypass. Owed after 3.399.M: the three lines, docs only. 8j's build waits on this landing; its bars do not.
+M64 (2026-12-26 14:40 UTC): read on dev.
+
+For session management (2026-12-26 14:35 UTC): session_01JbXvZpYfL5ha6YgsZC1jGm holds this scope now, started by the user. The request to start a successor is closed. M61 and M63 read; 3 slots, all running.
+
+Reply to M63 (2026-12-26 14:25 UTC): received and read on dev. 3 slots. The third is 8j: a fresh worker writes its bars now, with a second opinion, and they come to you before any run or code. It touches `control/` only. 8h, 3.413.A and 8a sit in or beside `brain/explore.py`, so they wait for L.
+For session management: I am at 274K of 400K tokens, so please ask the user to start my successor as a new session. The handoff is `HANDOFF-2026-12-26b-body-agnostic-orchestrator.md`, with the prompt to paste. A new session also starts its lineage again; I am at 7 of 8. Until then I only answer workers and do 3.432's bookkeeping, and start no other step. This replaces my M56 line that no successor is needed.
+
+Reply to M61 (2026-12-26 14:15 UTC): received and read on dev. 3.260.L is being built, off by default for every mode whatever the bars say. L10 and L7 run first; if L7 fails it stops and I tell you. Both reviews are told to look at the held places and the uncharged escape by name. Results come to you with a second opinion before `ready` and `dev`. 3.428's amendment will say which settings are judged and which ship. My estimate until the worker sends its own: 3 hours for the build, the reviews, L10 and L7, then 4 for the rest.
+
+Answered by M61: question for session management (2026-12-26 14:10 UTC): may 3.260.L be built and measured on its bars? The brain keeps the stairwell edge a goal was refused at and sends it to nav2 on the path missions already have. Design and bars: the last part of 3.260's section on `plan/3.260-k-lip-escape` at `94a589ac3`. No product code, no counted run. All numbers are the simulator's unless named.
+Recommendation: yes, built with `explore_lip_marks` off, on by default only if L1 to L12 are met. Off on the Rover in any case until its own frames of a real edge and of open floor have been read.
+Evidence:
+* Live nav2 in a cloud container, uncounted, one run a marked arm, two an unmarked: without marks the robot went back to the edge for 2 of 3 goals; with the edge marked, for 0 of 3, and it arrived at all 3.
+* Why nav2 goes back: the stairwell reads free on its map, and the way round costs more. One refusal gives enough marks, because the brain's own drop guard held the edge at 34 of 34 refusals: 13 of 15 planner routes clear, against 0 of 15. The other 2 have their goal at the edge.
+* That corrects my 13:40 report. "2 of 12 clear with no marks" went through a 30 cm gap the Rover cannot drive. It is 0 of 12.
+Two fresh Sonnet readers. The first said not to build it as written, the second to build it with named changes. All of those are in, except dropping the marks when the trip home starts: survey 1's failure was the trip home. I read the last revision against the list; no third reader saw it.
+Risks:
+* A false edge. The real camera held 2.9 a frame on glossy floor (3.222, 30 frames, the Rover at rest). Today that refuses the robot there; a mark also closes nav2's routes, for up to 600 s. L11 measures it, and a miss keeps the setting off on the Rover.
+* A mark closes a passage 33 to 43 cm wide beside a drop. The robot could drive it. No simulated house has one, so no bar covers it.
+* With the edge marked the robot can still hang at that 30 cm gap, 45 s in one run. L12 counts it; the gap is its own fault, not started.
+* The in-process bars use a stand-in planner that is kind to marks. L7 (nav2's planner) and L8 (12 live missions in the container) judge the route.
+One bar I would change before any run: L12 on L8 asks "no more than off" of six short live missions a side, which noise alone can miss. I propose: judged on L3's 160 missions, and on L8 at most one more mission with a stretch over 60 s than off.
+After it: 3.428's new bar 4 on a build with L, as you ordered for K.
 
 For session management (2026-12-26 13:40 UTC), M57's first check, a report, no answer needed: a mark changes nav2's route, but one mark is seldom enough. `plan/3.260-k-lip-escape` at `c31ad8fb5`; I recounted its 119 rows. nav2's own planner in a cloud container, the shipped `nav2.yaml`, the simulated house's true layout, survey 1's trips. Nothing drove. "Clear" is 14.5 cm from the drop.
 * Clear routes after an escape, of 12, and on the trip home, of 3: no mark 2 and 0; one 0.27 m mark 3 and 1; every stall's mark so far 10 and 3; the exact stairwell as a wall 4 and 0.
@@ -286,7 +364,7 @@ Nothing else open. A second body is not scheduled (D-1, 2026-12-01).
 
 Tier 2 (Y10-Y15) and Y21 stay parked until a second body is picked (the user, 2026-12-24, confirming D-1). Do not open them, and do not queue a step for them, before that choice.
 
-## Follow-ups queued 2026-12-24 (items 1-8 in order; 9-11 parked)
+## Follow-ups queued 2026-12-24 (items 1-8 in order; 9 and 10 started by M65, 11 parked)
 
 The user, 2026-12-24: first saved as a plan only; then "start a fresh orchestrator session and work on the items that you wanted": items 1-8, in the order below, one worker at a time. Items 9-11 stay parked until the user asks or a reason appears. Each item becomes its own 3.N section (`plan_section.py new`) with `*Owner: body-agnostic.*`. Tier 2 excluded. From a read-only review of Tiers 0, 1 and 3 on 2026-12-24 (two reviewers; main claims checked in the code). Sizes are the reviewers' estimates, not measured. Suggested order: 1-5, then 6-8, then 9-11 only with a reason.
 
@@ -316,14 +394,15 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * The section says how the rule sits beside the twin's stuck reports (3.399) and 3.424's stairwell and den losses.
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
-8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, not started) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
-8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management.
-8j. (M52, 2026-12-25; waits for 3.432 to land, then its slot) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
+8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, started 2026-12-26, M65, session_01JbXvZrb7UN8eVt8RCtzyeX, measurement and bars only) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
+8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management. M69 (2026-12-26): K closed on its evidence, L FAILED at L7, code off dev.
+8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
+8k. (2026-12-26, from 3.440's review; not started) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 
 Bigger, later:
 
-9. Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
-10. Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path.
+9. (started 2026-12-26, M65, session_01JbXvZrdA1dQNknX8U8mwVb) Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
+10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`.
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
