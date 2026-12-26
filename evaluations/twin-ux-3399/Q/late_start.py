@@ -310,12 +310,15 @@ def judge(name, stopped, let_go, watched, bar, soon, late, page, sampler, logs):
     rows = [r for r in sampler.rows if r["t"] <= watched]
     after = [r for r in rows if r["t"] >= let_go]
     acts = [a for a in logs["robot"] if a["path"] == "/action" and a["t"] >= let_go and a["driver"] == "brain"]
-    took = [a for a in acts if a.get("reply", {}).get("executed")]
+    took = [a for a in acts if a.get("reply", {}).get("executed")
+            and a["body"].get("action") in ("FORWARD", "REVERSE", "LEFT", "RIGHT")]     # no camera pan
+    refused = [a for a in acts if not a.get("reply", {}).get("executed")]
     starts = [s for s in logs["brain"] if s["path"] == "/mission/start"]
     out = {"case": name, "start_accepted": bool(starts and starts[0]["status"] == 200),
            "let_go_s": rel(let_go), "watched_s": rel(watched), "bar_showed_with_nobody_else": bar,
            "search_running_at_end": rows[-1]["running"], "outcome": rows[-1]["outcome"],
-           "brain_moves_accepted": len(took), "brain_moves_refused": len(acts) - len(took),
+           "brain_moves_accepted": len(took), "brain_pans_accepted": len(acts) - len(took) - len(refused),
+           "brain_verbs_refused": len(refused),
            "first_brain_move_s": rel(took[0]["t"]) if took else None,
            "samples": len(after), "samples_failed": sampler.failed}
     wheels = rows[0]["path_cm"] is not None
