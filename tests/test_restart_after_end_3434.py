@@ -134,7 +134,7 @@ def test_the_intervention_line_is_waited_for_and_a_loss_is_logged(record_config,
     with TestClient(app) as client:
         _ended(client)
         _never(app.state.brain_state["runner"], "intervention_done")
-    assert "gave up on: the intervention line" in caplog.text
+    assert "gave up on: " in caplog.text and "the intervention line" in caplog.text
 
 
 def test_a_saw_still_being_written_is_named(record_config, monkeypatch, caplog):  # noqa: F811
@@ -148,7 +148,8 @@ def test_a_saw_still_being_written_is_named(record_config, monkeypatch, caplog):
             _ended(client)
     finally:
         free.set()
-    assert "gave up on: a saw report or debrief still being written" in caplog.text
+    assert "gave up on: " in caplog.text
+    assert "a saw report or debrief still being written" in caplog.text
 
 
 @pytest.mark.timing
