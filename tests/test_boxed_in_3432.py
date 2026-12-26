@@ -20,7 +20,7 @@ from brain.agent import StepResult
 from brain.perceive import FrameReportedPipeline
 from brain.tiered import TieredVision
 from control import mission_policies
-from control.brain_config import load_brain_config
+from control.brain_config import DEFAULTS, load_brain_config
 from control.mission_runner import (BLOCKED, BOXED_IN_GAIN_M, BOXED_IN_REFUSED, OUT_OF_BUDGET,
                                     MissionRunner)
 from robot.interface import BATTERY_CHECK
@@ -109,11 +109,19 @@ def test_a_robot_boxed_in_ends_blocked_and_says_how_long_and_what_refused_last()
     assert s["stuck_episodes"] == 0
 
 
-def test_it_is_off_unless_asked_for_and_the_brain_asks():
-    runner, robot, _ = _runner(boxed=None, limit=200.0)
-    _script(runner, robot, boxed)
-    assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
-    assert load_brain_config()["boxed_in_s"] == BOXED_S
+@pytest.mark.parametrize("policy", [p.name for p in mission_policies.BUILTINS])
+def test_the_shipped_config_has_it_off_for_each_policy(every_policy, policy):
+    """M52. Every policy's own switch is on here, so only the config spares it."""
+    shipped = load_brain_config()["boxed_in_s"]
+    assert shipped == 0 and DEFAULTS["boxed_in_s"] == 0
+    for given in (shipped, shipped or None):        # as read, and as `brain_server` passes it
+        runner, robot, _ = _runner(policy, boxed=given, limit=200.0)
+        _script(runner, robot, boxed)
+        assert _drive(runner, robot)["outcome"] == OUT_OF_BUDGET
+
+
+def test_the_constructor_has_it_off():
+    assert MissionRunner(MockRobot(build_world("scaled_house"), render=False), target_object=TARGET).boxed_in_s == 0
 
 
 def test_only_a_policy_that_says_so_is_ended():

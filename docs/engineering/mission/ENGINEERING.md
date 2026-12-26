@@ -363,8 +363,10 @@ taken off. `_return_tick()` never reaches it. The odometry is read only on a
 refused step, the only one it can end on. A read that is lost leaves the count
 as it was, since the path length only grows and the next read shows any gain;
 a body that never has usable odometry (a phone walk) is never judged.
-`load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It runs only under a policy whose
-`ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
+`load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It ships off
+(`boxed_in_s: 0`) for every policy: at 120 s it ended a search a person stood
+in the way of for 195 s and then left (3.432's bar 2, FAILED). Switched on, it
+runs only under a policy whose `ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
 at one spot with refusals and then drove on (3.424), and for the model
 policies no recorded mission shows it safe. It is a verdict on the search and
 no failsafe: B3.1 to B3.3 are as they were.
@@ -1631,7 +1633,7 @@ are equal.
 | `room_label_max_calls` | 60 | 60 | calls | runner | 3.70 S2: asks per survey; `spacing`'s 9 sim surveys' median (29) x 2, rounded up to the most any of 100 ProcTHOR surveys asked (60). Each is a paid call on the car. Reaching it leaves the rest unlabelled. 0 = no cap. Published on the brain's `/health` (null for 0) so the phone states it before a survey (3.70 S5) |
 | `vision_max_calls` | 120 | 120 | paid calls | runner | 3.70: the user's call 2026-10-12, what the 120-step cap allowed before 3.70; `vision` only. Ends `out_of_budget`. 0 = no cap; a negative or fractional value is refused at load |
 | `stuck_after` | 5 | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
-| `boxed_in_s` | 120 | 120.0 | s | runner | 3.432: nothing gained (under 5 cm) for this long, 10 moves refused in it: `blocked`, `frontier` only. Twice the 60 s `tests/test_stuck_retry.py`'s person stands in a door. 0 disables; the constructor's default is off |
+| `boxed_in_s` | 0 | 0.0 | s | runner | 3.432: off by default (M52). Above 0: nothing gained (under 5 cm) for this long, 10 moves refused in it: `blocked`, `frontier` only. It was measured at 120 |
 | `min_distance_cm` | 5.0 | 5.0 | cm | agent's brain-side pre-check | 5 since 2026-12-10 (3.370; was 20); matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
 | `request_timeout_s` | 10.0 | 10.0 | s | robot and world clients, allow-list check | |
 | `vision_timeout_s` | 20.0 | 20.0 | s | B3.2 per-call timeout | `load_brain_config()` refuses one that is not a finite number > 0, as it does `tick_timeout_s`, `request_timeout_s` and the two drill deadlines (3.76 N1: 0 timed out every call, or aborted every mission on its first tick); `arrival_confirm_timeout_s` must be finite too |
