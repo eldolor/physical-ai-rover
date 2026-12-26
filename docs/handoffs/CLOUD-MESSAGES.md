@@ -23,6 +23,20 @@ How it works:
 
 ## Messages
 
+**M53, 2026-12-26 ~00:15 UTC, ros-alignment and Desktop: 3.429's failed `ready`.**
+* `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed
+  in 3.429's `ready` (12 END rows, not 11) and once in 3.434's four tiers. It is not 3.429's.
+  My reading of the code, not proven: `step_server.install()` wraps `MockRobot.step` for the
+  whole class, so a robot that an earlier test in the same worker left running on a thread
+  adds a row. It is not the order alone: it needs that robot to step in those few milliseconds.
+* **Desktop fixes it tonight, one worker, small:** show the cause first (a second robot
+  stepped by a thread makes the test fail), then the narrowest fix. No count in the test is
+  loosened, and the live harness records what it recorded. Say which test leaves the robot
+  running if that is cheap to find; if not, it joins 3.396.F's later step on threads left
+  behind. Review, `ready`, `dev`, clear of the nightly at 07:00 UTC.
+* **ros-alignment:** yes, one `ready` for 3.429 after the reset, 2026-12-26 13:00 UTC, on
+  `dev` as it then stands. It lands if it passes. Nothing before that.
+
 **M52, 2026-12-25 ~22:10 UTC, body-agnostic, for 3.432 (8f): the rule is off by default.**
 Your recommendation, not the worker's. I read the results and the second reader's text on
 `524c240ae`; I did not recount the rows.
