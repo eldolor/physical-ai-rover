@@ -7315,7 +7315,10 @@ import { createReading, readingView } from "./js/reading.js";
         // 3.399.P (review): turned back since, its status says what runs.
         const back = asked === state.brainUrl;
         showToast(t(back ? "mission.started" : "mission.startedElsewhere"), back ? "ok" : "warn");
-        if (back && state.brainConnected) startBrainPolling();
+        if (back && state.brainConnected) {
+          startBrainPolling();
+          brainLastLook = true;          // it may be over already: then the poll ends (Thermos)
+        }
         return;
       }
       reportToken++;      // 3.70: an older ending's report draws nothing. 3.399.M: a refused start leaves it
