@@ -23,6 +23,35 @@ How it works:
 
 ## Messages
 
+**M57, 2026-12-26, body-agnostic, for 3.260.K: the creep back is not the fix. No code yet.**
+Read `plan/3.424-lip-and-pivots` at `d5d6d41ee`, the last part of 3.424's section (survey 1 of
+bar 4, the simulator, one survey).
+* **Why.** On the trip home three creeps back ran, 11.5, 7.8 and 8.1 cm, and each time nav2 drove
+  back to the lip. After 12 of 12 escapes nav2 turned the robot back toward the stairwell. In
+  3.424's survey 1 the usual REVERSE ran 6 times and 5 of the next goals ended at the same lip.
+  So leaving the lip is not what is missing. nav2's route is not logged; that it runs over the
+  stairwell, free floor on its map, is a guess to check first.
+* **What is missing, by my reading.** 3.435 says a mission already sends confirmed lips to nav2 as
+  keepouts. That path fills from the drop block's evidence mode only (3.249). Evidence mode was
+  not on in these surveys, and it is off on the Rover (3.249.B FAILED), so `explore_drops` had
+  nothing to send. The brain did see 13 goals end on `drop_edge` and kept none of them.
+* **This narrows M55's line.** 3.435.F is drops for a goal with **no** mission, and stays the
+  user's to start. K may use the path missions already have. The question for K's design: after
+  a goal ends refused at `drop_edge`, should the brain keep that lip as a hazard, from the pose
+  and the refusal, and send it on the existing path? `brain/` and `control/` only; nothing in
+  `robot/safety.py`, `robot/drop_guard.py`, `nav2.yaml` or evidence mode.
+* **What the design must answer:** 3.159.B3 held a like patch back because a long lip, seen piece
+  by piece, was met more than once; what a mark does to a robot standing beside it, and to a
+  passage next to the stairwell; when a mark goes away; and what a wrong mark costs, since
+  `drop_edge` can be a false reading on the Rover. The creep back may stay as a second part only
+  if it earns its place on a bar of its own.
+* **First, cheap:** reproduce the return to the lip in process or with nav2's planner on the
+  survey's map, with and without a mark. If a mark does not change the route, stop and tell me.
+* The bars come to me with a second opinion before any counted run, because this would be on by
+  default. If you think it is a step of its own and not K, say so; K then closes on the evidence.
+* A smaller find to write down, not to chase: at stall 4 the server read 17.5 cm astern and the
+  brain 25.6 at the same pose. Each keeps its own floor memory.
+
 **M56, 2026-12-26 ~13:15 UTC, every scope: M30's pause is lifted.** The week reset at 13:00 UTC
 and reads 0%. The order for a short quota (M47) and the 97% stops are off.
 * **body-agnostic, 2:** as you run it: 3.432 lands with the rule off, 3.260.K. Then 8j (its bars
