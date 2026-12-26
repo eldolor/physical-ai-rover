@@ -281,8 +281,8 @@ def test_dl2_a_light_already_on_the_wire_still_lets_the_stop_land():
 
 @pytest.mark.timing
 def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
-    """Reported, not judged: the stop waits behind a light that left.
-    3.437: the wall-clock bar, run alone."""
+    """The stop waits behind a light that left: 3.252.D's reported figure,
+    bounded at 150 ms. 3.437: the wall-clock bar, run alone."""
     waits = _stops_behind_a_light_on_the_wire()
     print(f"DL2 (reported): a stop behind a light on the wire landed in "
           f"max {max(waits) * 1000:.0f} ms over {len(waits)}")
@@ -757,7 +757,7 @@ def _play_then_ask_ten_times(monkeypatch, tmp_path):
         audio = client.get("/health").json()["audio"]
         assert audio["enabled"] and audio["playing"] == "test_tone"
         assert audio["played"] == 1 and audio["busy"] == 10
-        assert _wait(lambda: log.exists())
+        assert _wait(lambda: log.exists() and log.read_text().endswith("\n"))
         args = log.read_text().split()
         assert args[:3] == ["-q", "-D", "plughw:CARD=Device,DEV=0"]
         assert args[3].endswith("robot/sounds/test_tone.wav") and os.path.exists(args[3])
