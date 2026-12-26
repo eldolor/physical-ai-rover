@@ -3,8 +3,10 @@
 """3.438 bar 3: a pytest plugin that writes down every name set on the
 `robot.safety` module while the tests run, however the test spells it.
 
-    PATCHWATCH=<file> PYTHONPATH=evaluations/safety-split-3438 \\
-        pytest -p patchwatch <tests>
+    PYTEST_PLUGINS=patchwatch PATCHWATCH=<file> \\
+        PYTHONPATH=evaluations/safety-split-3438 pytest <tests>
+
+(Not `-p patchwatch`: pytest-xdist's workers do not load it from there.)
 
 One line per write: the name and the test's file. `_warned_missing_fov` set by
 `path_zone_indices()` itself is a global write, not an attribute set, and is
