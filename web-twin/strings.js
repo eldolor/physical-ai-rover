@@ -404,7 +404,7 @@
     "lastSeen.daysAgo": "{n} days ago",
     "lastSeen.engineer": "",
     "mission.waitDpad": "Waiting for your last move to finish…",
-    "mission.startCancelled": "Start cancelled.",
+    "mission.startCancelled": "Start canceled.",
     "mission.stillHeld": "Someone is still driving the robot. Tap Start once it stops.",
     "wizard.noUrl": "Type the address first.",
     "wizard.connecting": "Connecting…",
