@@ -322,9 +322,10 @@ either place means the env var (the template parameter) still wins.
 
 **Mirror a prompt or room change.** Any change to `brain/vision.py`'s
 schema or to `brain/rooms.py` is copied into `vision_core.py` /
-`rooms_core.py` by hand. `tests/test_vision_parity.py` (3.415) fails when one side
-changes alone: the scene prompt (outside its listed differences), the reply parser and
-the room logic. To read the differences yourself, from the repo root:
+`rooms_core.py` by hand. `tests/test_vision_parity.py` (3.415, 3.440) fails when one side
+changes alone: the scene prompt (outside its listed differences), the reply parser, the
+room logic, the room prior's parser, `DISTANCE_ESTIMATES`, the clean stop reasons and
+`MAX_TARGET_CHARS`. To read the differences yourself, from the repo root:
 
 ```bash
 diff <(sed -n '/^ROOM_FEATURES/,/^}/p' brain/rooms.py) \
@@ -376,7 +377,7 @@ constants equal; the parse cases run through both copies).
 | `tests/test_cfn_templates.py` | cfn-lint over the templates. Skips without cfn-lint. |
 | `tests/test_models_parity.py` (13) | Y17 (3.284): no model-id literal outside `config/models.json` and the excluded trees (`git grep --untracked`; tests, docs, evaluations, `cloudformation/`); `serverless.yaml`'s `NavigateModelId`/`RoomModelId` defaults equal `models.json`; every other model parameter in a live template fails it (the deleted `admin.yaml`/`service.yaml` are frozen records, exempt); the brain, admin and inventory values byte for byte as before Y17; `build.sh` ships the file to both zips and the Dockerfile copies it; a missing or broken file raises naming the path |
 | `service/vision_analyze/tests/test_models_config.py` (8) | Y17: `vision_core`'s defaults byte for byte as before (choices in order, region pins, effort ids); a flat copy (the zip's layout, no repo above) loads the same values; the copy beside the module wins, and the real candidate list puts it first; the image's `/app/vision_core.py` (two parents) gets no repo fallback instead of an `IndexError` at import (review); no stray copy beside the module in the repo; no file anywhere fails the import naming where it looked |
-| `tests/test_vision_parity.py` (12) | 3.415: the service's copies of `brain/`: the reply parser and the room logic are the same code, the scene prompt differs only as listed, each sender sends `SCENE_PROMPT` and parses with `_parse_scene_json`, and every top-level name of the brain's two files is classified |
+| `tests/test_vision_parity.py` (17) | 3.415: the service's copies of `brain/`: the reply parser and the room logic are the same code, and since 3.440 so is the whole room-prior parser; `DISTANCE_ESTIMATES`, the clean stop reasons and `MAX_TARGET_CHARS` are equal on both sides (3.440); the scene prompt differs only as listed, each sender sends `SCENE_PROMPT` and parses with `_parse_scene_json`, and every top-level name of the brain's two files is classified |
 | `tests/test_vision.py` (9) | `brain/vision.py`'s parsing and frame entry points, with the API mocked |
 
 **Not automated:** the real Bedrock call. After any change to
