@@ -12,11 +12,11 @@ updated: 2026-12-26 15:05 (session_01JbXvZphf4P7VDZktFTGsyb, 3.260.L's L7 FAILED
 # body-agnostic
 
 Question for session management (2026-12-26 15:05 UTC): 3.260.L's bar L7 FAILED, so it stopped, as M61 says. May the step close as FAILED with its code kept on `plan/3.260-k-lip-escape` (`dd18020df`), off dev? And what does 3.428's new bar 4 run on now? All numbers: the simulator's layouts and nav2's own planner in a cloud container.
-Recommendation: yes, close it. Only the record, the rows and the harness go to dev (`plan/3.260-l-record`, being corrected). No second try now. 3.428's new bar 4 waits for the user's 3.435 review: it was ordered on a build with L, and there is none.
+Recommendation: yes, close it. Only the record, the rows and the harness go to dev (`plan/3.260-l-record` at `bc071721a`, corrected; I read its results part). No second try now. 3.428's new bar 4 waits for the user's 3.435 review: it was ordered on a build with L, and there is none.
 Evidence:
 * L7: 58 of 96 routes 14.5 cm clear of the drop, where the bar is 90 %. 2 had no plan, where the bar is 0. With no marks 39; with the whole drop drawn as wall 92. I recounted the rows.
 * The probe has a fault, found by a fresh Sonnet reader and checked by me: 8 marked routes run through a disc, up to 19 cm deep. The likely cause, not run, is that nav2 repaints only about 0.5 m round the robot in that probe. So 58 is a low count.
-* It fails all the same. A missing disc can change only a route that enters it, because the keepout filter runs after inflation. That is at most 67 of 96, against 87 needed.
+* It fails all the same. A missing disc can change only a route that enters it, because the keepout filter runs after inflation. That is at most 69 of 96, against 87 needed (corrected 15:10 UTC from 67: 11 of the failed routes enter a disc, 3 of them by under 3 cm).
 * One refusal marks a part of one side, and nav2 goes over the drop beside it. How many refusals mark a whole stairwell was L3's question and was not run.
 * L10 (the setting off changes nothing), the worker's report and the reader's check: met, 1,925 verbs and 367 goals the same in 12 missions. It covers no hazard post and no trip home.
 * The reader picks the same: code off dev.
