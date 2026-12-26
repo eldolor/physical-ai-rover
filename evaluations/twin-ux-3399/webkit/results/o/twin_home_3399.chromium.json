@@ -1,0 +1,262 @@
+{
+ "engine_asked": "chromium",
+ "launches": [
+  {
+   "browser": "chromium",
+   "version": "156.0.8078.4",
+   "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+   "args_dropped": null
+  }
+ ],
+ "tests": {
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.8
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.18
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.05
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.22
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.02
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.94
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.8
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.75
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.11
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.11
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.11
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.16
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.0
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.95
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.79
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.8
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.07
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.12
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.19
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.39
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.09
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.2
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.9
+  },
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.89
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_standing_paragraph_hides_after_a_search_and_returns_for_another_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 1.2
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_standing_paragraph_shows_through_a_search_and_after_a_lost_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 4.45
+  },
+  "tests/test_ui_twin_home_3399.py::test_a_live_search_ended_by_stop_leaves_the_box_on_the_first_screen[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.53
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.74
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.71
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.68
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.83
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-430x740-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.66
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-430x740-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.72
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-390x664-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.76
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-390x664-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.88
+  },
+  "tests/test_ui_twin_home_3399.py::test_theme_is_on_settings_and_the_rooms_line_is_gone[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.74
+  },
+  "tests/test_ui_twin_home_3399.py::test_records_vision_words_are_on_record_and_the_header_keeps_the_robots[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.83
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_edge_test_line_is_under_the_header_and_off_is_engineer_modes[chromium-standard]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.51
+  },
+  "tests/test_ui_twin_home_3399.py::test_the_edge_test_line_is_under_the_header_and_off_is_engineer_modes[chromium-engineer]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.64
+  }
+ },
+ "collected": [
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-standard-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-found-engineer-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-standard-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-failed-engineer-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-standard-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_after_a_search_the_box_and_start_are_on_the_first_screen[chromium-out_of_time-engineer-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_the_standing_paragraph_hides_after_a_search_and_returns_for_another_autopilot[chromium]",
+  "tests/test_ui_twin_home_3399.py::test_the_standing_paragraph_shows_through_a_search_and_after_a_lost_autopilot[chromium]",
+  "tests/test_ui_twin_home_3399.py::test_a_live_search_ended_by_stop_leaves_the_box_on_the_first_screen[chromium]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-standard-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-430x740-light]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-430x740-dark]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-390x664-light]",
+  "tests/test_ui_twin_home_3399.py::test_the_header_is_one_line_with_one_robot_status_on_every_tab[chromium-engineer-390x664-dark]",
+  "tests/test_ui_twin_home_3399.py::test_theme_is_on_settings_and_the_rooms_line_is_gone[chromium]",
+  "tests/test_ui_twin_home_3399.py::test_records_vision_words_are_on_record_and_the_header_keeps_the_robots[chromium]",
+  "tests/test_ui_twin_home_3399.py::test_the_edge_test_line_is_under_the_header_and_off_is_engineer_modes[chromium-standard]",
+  "tests/test_ui_twin_home_3399.py::test_the_edge_test_line_is_under_the_header_and_off_is_engineer_modes[chromium-engineer]"
+ ],
+ "counts": {
+  "passed": 39,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 0,
+  "collected": 39
+ },
+ "seconds": 139.5,
+ "exit_status": 0
+}
