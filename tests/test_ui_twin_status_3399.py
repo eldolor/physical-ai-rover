@@ -85,16 +85,20 @@ def home(browser):  # noqa: F811
     made = []
 
     def open_(stack, *, robot=None, brain=None, robot_code=CODE, brain_code=CODE, engineer=False,
-              page_from=None):
+              page_from=None, seed=None, plant=None):
+        """`seed`: more saved settings; `plant(page)` runs before the page opens."""
+        more = seed or {}
         ctx = browser.new_context(viewport=PHONE, legacy_tab=None)
         seed = {"vp_active_tab": "home", "vp_debug_readouts": "1" if engineer else "0",
                 "vp_server_url": robot or stack[0], "vp_cfg_server_secret": robot_code,
-                "vp_brain_url": brain or stack[1], "vp_cfg_brain_secret": brain_code}
+                "vp_brain_url": brain or stack[1], "vp_cfg_brain_secret": brain_code, **more}
         ctx.add_init_script("(() => { const s = %s; for (const k in s) localStorage.setItem(k, s[k]); })()"
                             % _json(seed))
         page = ctx.new_page()
         page.errors = []
         page.on("pageerror", lambda e: page.errors.append(str(e)))
+        if plant:
+            plant(page)
         page.goto(page_from or stack[0], wait_until="load")
         page.wait_for_function("() => !!document.body.dataset.tab")
         made.append((ctx, page))

@@ -515,6 +515,9 @@ phone is one working instance of "live camera" and a PiCar will be
 another -- the same config-change promise `PLAN-brain-relocation.md`
 already made for the robot side now holds for the brain side too.
 
+Drive via brain's start is canceled if the robot's or the autopilot's address
+changes, or on a STOP, before it is sent (3.399.P).
+
 **Topology (before vs. after):**
 
 ```
@@ -1012,6 +1015,9 @@ finished map at mission start; N1's discovered map replaced it.)
   - **Outcome `blocked`** -- the mission stopped itself after five FORWARDs in
     a row were refused (`brain.stuck_after`), rather than pushing into a wall
     until its budget ran out. Going around is route planning -- nav2, R6.
+    A rule-based search shut in on every side can end the same way after a set
+    time with nothing gained (`brain.boxed_in_s`, off by default), and its
+    reason says so.
 
 **The tiered policy** (`brain/tiered.py` over `brain/perceive.py`) puts a local
 perception tier in front of the vision policy; the paid `/navigate` call goes

@@ -4,9 +4,9 @@ kind: desktop
 session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
 handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 3.399.P (built, `plan/3.399-P-drive-via-brain`, holds `web-twin/app.js`): its 30 counted runs and `ready` wait for the desktop after 3.374.C's first block
+running: none; 3.399.Q is next, its first step (what the robot does after a STOP, in the simulator) after 3.374.C's second block
 paused: no
-updated: 2026-12-26 19:35 (3.399.M, N (FAILED), O and 3.392.C's desk half on `dev` `9118d5e0b`; the cloud page runs it)
+updated: 2026-12-26 22:55 (3.399.P on `dev` `1c9d30b73`; the cloud page runs it)
 ---
 
 # twin-ux
@@ -31,7 +31,8 @@ screen, and an Engineer mode that says what went wrong.
    3.399.C done, on `dev` `c5b6bc2cb` (criterion 3 FAILED; 3.399.J opened). Triage owed:
    `test_a_wiggle_posts_at_most_ten_a_second` fails under load on `dev` (12 of 18).
 5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. 3.399.M, N (FAILED) and O done, on `dev`
-   `9118d5e0b`; on the cloud page, not yet on the Jetson. Next 3.399.P, then Q, J, then
+   `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
+   `1c9d30b73`; on the cloud page, not yet on the Jetson. Next 3.399.Q, then J, then
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.

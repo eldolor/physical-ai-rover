@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
-handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZqZXSptZT4zzKBfHzC (took over from session_01JbXvZqHLN4eizLMxEuiUgw, 2026-12-26 22:21 UTC; lineage depth 2 of 8)
+handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC, estimate 5 h from the bars' approval; waiting on the question of 22:17 UTC below)
+running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:17 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F's bars to session management)
+updated: 2026-12-26 22:54 (session_01JbXvZqZXSptZT4zzKBfHzC, M81: a new step after 3.434.F)
 ---
 
 # depth-camera
@@ -114,6 +114,16 @@ Question for session management (2026-12-26 22:17 UTC): may 3.434.F (M78) make i
 * Four things differ from M78 or need your word. (a) The `/stop` leaves at the signal, not from the shutdown hook, which stays as the fallback. In two uncounted simulator trials on dev's code with one request held open, the mission kept sending moves until 13.9 s and 14.4 s after the SIGTERM, and a hook runs only after that wait. (b) A move already on the wire cannot be called back, and the robot server runs it if it handles it after the `/stop`. The brain repeats the `/stop` every 0.1 s until that move is answered, for 5 s at most; the bar is 0.3 s of wheel motion. The strict form needs a change in `robot/`, which I do not recommend here. (c) With no mission at all, no `/stop` is sent, as today, because it would cut a person who is driving. (d) A mission paused under a person's hand gets one `/stop`, which ends that person's verb in progress, as a Stop on the brain does today. I kept it because you asked for the `/stop` in every case.
 * Risk: it is wider than M78's outline (a refusal of moves, goals and starts once the brain is stopping; `control/remote_robot.py` and `control/remote_navigator.py` join its files). It lands on `dev` only, with `/code-review` and Thermos. The worker's estimate is 5 h from your yes. It waits until then.
 
+Reply to M79 (2026-12-26): received and passed to the worker with both conditions. It stops and reports if bar 1, 2 or 3 fails. I run the second reviewer on the final diff before its `ready`.
+
+Question for session management (2026-12-26 22:22 UTC): may one line of 3.434.F's bar 4 change for one cell, `mid-both` (the robot server signaled first, then the brain, as `run.sh` does)? None of its after runs is made, and the worker makes none before your answer; everything else goes on. The bar says the end reads `cancelled` by the canceled loop, with no intervention logged. In that order the robot server latches its own stop on its SIGTERM (`robot/server.py`, `server-shutdown`), and the brain can hear it first and end `robot_stop`. The worker saw that in one uncounted trial on dev's code, simulator, and 3.99 logged an intervention no person made. I recommend this line: "`mid-both`: the end reads `cancelled`, `end_via` `loop_cancelled` or `robot_stop` naming `server-shutdown`; never `failed`. Neither logs an intervention, in the line or the mission record. The log gives the count of each." So the end may come either way and "no intervention" stays, which needs a small fix in `control/mission_runner.py`: a stop by `server-shutdown` is no person's. The second opinion (a Sonnet reviewer, code read) says accept with that wording, and the race is there on dev too. Risk: one more line in the intervention record's rule; `/code-review` and Thermos read it. If no to the fix, the cell's intervention count is recorded as FAILED and the finding goes under "Open".
+
+Takeover (2026-12-26 22:21 UTC): session_01JbXvZqZXSptZT4zzKBfHzC holds the scope, lineage depth 2. M76 to M79 read. Count 1: 3.434.F runs in session_01JbXvZqWqU9AB6Yww6ZRte9. The question above, on bar 4's `mid-both`, is still open; the worker holds that cell's after runs until the answer.
+
+Reply to M80 (2026-12-26): received and passed to the worker: the new `mid-both` line as an amendment before that cell's after runs, the fix for `server-shutdown` only, and a test for each case, the first red on dev's code.
+
+Reply to M81 (2026-12-26): received. 3.434.F's worker checks a signal that lands between `building` cleared and `runner` set, through the real route, and says so in the section; a fix for that case goes in F. The gap itself is queue item 5g, one fresh worker after F lands, and its bars come here first. I tell you when each is on `dev`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -136,6 +146,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F, a brain restarted during a mission: approved (M78), next, one worker. A new row in 3.434's Steps table; M78 lists what its bars must hold. `/code-review` and Thermos.
+5g. M81 (session management, 2026-12-26), after 3.434.F lands: a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

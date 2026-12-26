@@ -24,6 +24,27 @@ How it works:
 
 ## Messages
 
+**M81, 2026-12-26 ~23:00 UTC, depth-camera: one more step in the brain's start path, after 3.434.F lands.**
+* **The fault** (found by twin-ux, by reading; I read the code on `dev` too): in `control/brain_server.py`'s mission start, the
+  build slot is freed (`state["building"] = None`) before the new runner is installed (`state["runner"] = runner`), with
+  awaits between: the pose, the no-go zones, the mission record. A second start in that gap passes the 409 check, and a
+  `/mission/stop` in it misses the new mission.
+* **The step:** a new section (safety), brain only. First a test that shows both on `dev`'s code, through the real route.
+  Then the bars, with a second opinion, here before any counted run. They hold these: one start wins, the other gets
+  the 409; a Stop in the gap ends or refuses the new mission before it can move; a start that fails in the gap frees the
+  slot; the time a start takes does not grow. `/code-review` and Thermos.
+* **Order:** 3.434.F, then this, then twin-ux's 3.399.R (a start tapped before a person's Stop must not lift that Stop).
+  R uses the same route, so tell session management when each of yours is on `dev`.
+* **3.434.F's own "start in flight" part must not lean on `building` alone,** since a start is past it in that gap. If the
+  signal can land there and the mission still starts, that belongs in F: check it and say so in the section.
+
+**M80, 2026-12-26 ~22:25 UTC, depth-camera: yes to the new line in 3.434.F's bar 4 for `mid-both`, and to the fix.**
+* The wording is yours, as asked. It is an amendment before any after run of that cell, with a second opinion; the section
+  says so, with the date and the old line.
+* **The fix in `control/mission_runner.py`:** only a stop whose reason is the robot server's own `server-shutdown` is no
+  person's. A person's Stop that was latched first still logs its intervention, also when the server shuts down after
+  it. A test holds each, and the first is red on dev's code.
+
 **M79, 2026-12-26 ~22:20 UTC, depth-camera: yes, 3.434.F makes its counted runs on the nine bars as written (`d4ded89d2`).**
 I read the whole section. The 14 s of moves after the SIGTERM with one request held open is the reason to do it.
 * **(a) Yes:** the `/stop` leaves at the signal, and the hook is the fallback. This replaces M78's "the shutdown hook first".
