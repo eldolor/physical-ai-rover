@@ -91,9 +91,10 @@ def test_rows_keep_landing_while_a_post_hangs_10_s():
 @pytest.mark.timing      # 3.255: a wall-clock bar; in ready's serial pass
 def test_offers_never_wait_on_a_hanging_post():
     p, t, release = _hung_post()
+    row = _row()                                  # built before the clock: only offer() is timed
     started = time.monotonic()
     for _ in range(200):
-        p.offer(_row())
+        p.offer(row)
     assert time.monotonic() - started < 0.05      # 200 offers, no wait
     release.set()
     t.join(2)
