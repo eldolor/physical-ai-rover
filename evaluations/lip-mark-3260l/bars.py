@@ -147,6 +147,7 @@ def run(job):
     st.update(m=0.0, contacts=0, over=0.0, rooms={world.room_at(math.floor(world.x), math.floor(world.y))},
               live=True)
     st["from"] = (world.x, world.y)
+    st["anchor"] = (world.x * CELL, world.y * CELL, world.sim_time)     # a mission may start stuck
     start_t = world.sim_time
     kw = {"target_object": job["target"]} if job.get("job") == "find" else {"job": "survey"}
     if job.get("on") is not None:
@@ -177,7 +178,7 @@ def run(job):
         goal = ag._goal
         press = ag._edge_press(goal, ag.clock()) if goal else None
         if press and press[0] >= 2.0 and press[1] <= 2.0 and state != "succeeded":
-            ends.append({"t": round(now, 1), "at": [round(world.x * CELL, 3), round(world.y * CELL, 3)],
+            ends.append({"sent": len(sent), "t": round(now, 1), "at": [round(world.x * CELL, 3), round(world.y * CELL, 3)],
                          "stairwell": group_of(world, world.x, world.y), "kind": goal["kind"],
                          "goal": [round(goal["x_m"], 2), round(goal["y_m"], 2)]})
         return ended(state, now)
@@ -213,7 +214,9 @@ def run(job):
                     break
             if not ends or not ends[0]["stairwell"]:
                 return {**job, "skipped": True}
-            n = len(sent)
+            # The goals sent BEFORE that end: explore may send the next one in the same tick.
+            # The counted L7 run read len(sent) here and so took a later start at stops 2, 10, 13 and 20.
+            n = ends[0]["sent"]
             for _ in range(60):
                 if len(sent) > n or not runner.tick():
                     break
