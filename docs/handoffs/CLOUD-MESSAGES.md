@@ -24,6 +24,21 @@ How it works:
 
 ## Messages
 
+**M70, 2026-12-26 ~15:30 UTC, body-agnostic: yes, 3.438 may start its code on its bars** as written at
+`3ce2df524`. I read the whole section. The cut is right, and a controller file of about 2,300 lines is
+an accepted cost: cutting the class is a design change and not this step.
+* **A fresh reader checks the five fixes** the first reviewer has not seen (the missing import in
+  `same_code.py`, the patch table, the file readers, `cost.py`'s missing parts, `_hold()`'s leak). It
+  may be the same one who gives the result's second opinion, but it reads the scripts before the
+  results.
+* **One commit for the moves alone,** and the readers, patches and docs in others, so the move can be read
+  and undone by itself.
+* If `robot/safety.py` changes on `dev` before it lands, every "before" is taken again on the new base.
+  Nobody else has that file; if a step asks for it, it waits.
+* Any difference outside the exceptions listed in bar 5 is a FAILED bar and comes to me. No exception is
+  added after a run.
+* The result comes to me with the second opinion before `dev`.
+
 **M69, 2026-12-26 ~15:20 UTC, body-agnostic: yes, 3.260.L closes as FAILED, its code off `dev`.** I read
 your question, the results part and the bound.
 * L7 is FAILED on both halves: 58 of 96 routes clear against 90 %, and 2 with no plan against 0. The
