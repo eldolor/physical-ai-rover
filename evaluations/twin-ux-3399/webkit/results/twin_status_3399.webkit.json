@@ -1,0 +1,172 @@
+{
+ "engine_asked": "webkit",
+ "launches": [
+  {
+   "browser": "webkit",
+   "version": "27.2",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+   "args_dropped": [
+    "--host-resolver-rules=MAP vision-picar.test 127.0.0.1",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream"
+   ]
+  }
+ ],
+ "tests": {
+  "tests/test_ui_twin_status_3399.py::test_ready_says_ready_and_start_is_on[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.23
+  },
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.73
+  },
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.86
+  },
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.54
+  },
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 3.67,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:41259/battery due to access control checks.', '/127.0.0.1:41259/frame due to access control checks.', '/127.0.0.1:41259/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:41259/battery due to access control checks.', '/127.0.0.1:41259/frame due to access control checks.', '/127.0.0.1:41259/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:41259/battery due to access control checks.', '/127.0.0.1:41259/frame due to access control checks.', '/127.0.0.1:41259/battery due to access control checks.'] = <Page url='http://127.0.0.1:42803/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 3.98,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:37645/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:37645/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:37645/health due to access control checks.'] = <Page url='http://127.0.0.1:42803/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_status_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.8
+  },
+  "tests/test_ui_twin_status_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.49
+  },
+  "tests/test_ui_twin_status_3399.py::test_survey_on_a_robot_that_cannot_is_off_before_a_tap[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.47
+  },
+  "tests/test_ui_twin_status_3399.py::test_engineer_mode_keeps_the_raw_survey_reason[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.35
+  },
+  "tests/test_ui_twin_status_3399.py::test_engineer_mode_says_why_start_is_off_under_it[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 3.64,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:41151/battery due to access control checks.', '/127.0.0.1:41151/frame due to access control checks.']",
+    "E           assert not ['/127.0.0.1:41151/battery due to access control checks.', '/127.0.0.1:41151/frame due to access control checks.']",
+    "E            +  where ['/127.0.0.1:41151/battery due to access control checks.', '/127.0.0.1:41151/frame due to access control checks.'] = <Page url='http://127.0.0.1:42803/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_status_3399.py::test_a_robot_off_at_load_is_connected_when_it_comes_up[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 25.14,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:36025/battery due to access control checks.', '/127.0.0.1:36025/frame due to access control checks.', '/127.0.0.1:36025/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:36025/battery due to access control checks.', '/127.0.0.1:36025/frame due to access control checks.', '/127.0.0.1:36025/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:36025/battery due to access control checks.', '/127.0.0.1:36025/frame due to access control checks.', '/127.0.0.1:36025/battery due to access control checks.'] = <Page url='http://127.0.0.1:55517/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_status_3399.py::test_a_start_waiting_out_a_hold_can_still_be_cancelled_when_the_robot_goes_quiet[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.46
+  },
+  "tests/test_ui_twin_status_3399.py::test_a_connect_says_connecting_not_the_last_codes_refusal[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.65
+  },
+  "tests/test_ui_twin_status_3399.py::test_server_text_is_put_in_plain_words_only_in_standard_mode[chromium-standard]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.16
+  },
+  "tests/test_ui_twin_status_3399.py::test_server_text_is_put_in_plain_words_only_in_standard_mode[chromium-engineer]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.42
+  },
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size0-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.35
+  },
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size0-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.15
+  },
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size1-light]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.83
+  },
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size1-dark]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.54
+  }
+ },
+ "collected": [
+  "tests/test_ui_twin_status_3399.py::test_ready_says_ready_and_start_is_on[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]",
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]",
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]",
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]",
+  "tests/test_ui_twin_status_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]",
+  "tests/test_ui_twin_status_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_survey_on_a_robot_that_cannot_is_off_before_a_tap[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_engineer_mode_keeps_the_raw_survey_reason[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_engineer_mode_says_why_start_is_off_under_it[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_a_robot_off_at_load_is_connected_when_it_comes_up[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_a_start_waiting_out_a_hold_can_still_be_cancelled_when_the_robot_goes_quiet[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_a_connect_says_connecting_not_the_last_codes_refusal[chromium]",
+  "tests/test_ui_twin_status_3399.py::test_server_text_is_put_in_plain_words_only_in_standard_mode[chromium-standard]",
+  "tests/test_ui_twin_status_3399.py::test_server_text_is_put_in_plain_words_only_in_standard_mode[chromium-engineer]",
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size0-light]",
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size0-dark]",
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size1-light]",
+  "tests/test_ui_twin_status_3399.py::test_the_camera_views_words_read_over_a_black_and_a_white_scene[chromium-size1-dark]"
+ ],
+ "counts": {
+  "passed": 20,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 4,
+  "collected": 20
+ },
+ "seconds": 122.5,
+ "exit_status": 1
+}
