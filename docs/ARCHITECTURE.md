@@ -473,7 +473,8 @@ house and names its rooms.
   one tunnel, split by path between the robot server and the brain, behind
   a shared secret.
 - **Recordings** (S3): recorded walks, their scores, and mission
-  inventories (labels and positions only). Maps stay on the rover.
+  inventories (labels and positions only). Maps and the rover's other files
+  go there only as its backup (3.380).
 - **On the rover**, systemd starts everything at boot: the robot stack
   (protected from the out-of-memory killer), the tunnel, and the local VLM
   (the first process it kills).

@@ -154,7 +154,10 @@ def test_shutdown_ends_the_open_episode(tmp_path, monkeypatch):
     (ep,) = dr.episodes(demos)
     got = dr.read_episode(ep)
     assert got["meta"]["ended"] == "shutdown" and not got["unfinished"]
-    assert got["samples"][0]["commands"][0]["action"] == "LEFT"
+    # A sample can be taken before the route answers: the command is in force
+    # from arrival and listed once, in the sample after the answer.
+    assert got["samples"][0]["command"]["action"] == "LEFT"
+    assert [c["action"] for x in got["samples"] for c in x["commands"]] == ["LEFT"]
 
 
 def test_the_brain_alone_opens_no_episode(tmp_path, monkeypatch):

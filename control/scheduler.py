@@ -10,8 +10,9 @@ amendments).
   local time), enabled}`, plus one master switch.
 * `ScheduleStore`: `<schedule_dir>/schedules.json` (written whole: a temporary
   file, fsynced, renamed in) and `<schedule_dir>/runs.jsonl` (one line per due
-  time's end, flushed and fsynced). A home's routine: local only, never
-  uploaded or committed.
+  time's end, flushed and fsynced). A home's routine: never committed. The
+  brain uploads neither file; the board's backup of recordings/ copies them
+  to the user's own private bucket (3.380).
 * `Scheduler`: one `tick()` every `TICK_S`. A due time (date, id) is tried at
   every tick until it starts or `GRACE_S` runs out (D2). A `firing` line is
   written before the start is asked, so a due time never fires twice, even

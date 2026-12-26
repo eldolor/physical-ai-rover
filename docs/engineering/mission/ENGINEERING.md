@@ -655,8 +655,9 @@ logged. A survey's own replaces it at its end.
 So a find carries a survey's labels on to the next head, a fall-back (a new
 `frame_id`) or a detached inventory carries none, and `GET
 /mission/inventory` shows the block. `_for_s3()` strips `room_labels` (a
-floor plan; local only until 3.50.D6). Nothing reads the carried labels for
-a goal yet (M1-M2).
+floor plan; out of that upload until 3.50.D6). The board's backup copies the
+local file, labels included (3.380). Nothing reads the carried labels for a
+goal yet (M1-M2).
 
 ### How a tiered mission is built
 

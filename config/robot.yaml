@@ -161,8 +161,9 @@ battery:
 # 3.335.B: teleop demonstrations for imitation learning
 # (robot/demo_recorder.py). Off by default; DEMO_RECORD=1 turns it on and
 # DEMO_DIR moves it. An episode runs from a person's first move to `pause_s`
-# without a person's command. Episodes are a home's interior: they stay on
-# the machine that recorded them, never committed and never uploaded unasked.
+# without a person's command. Episodes are a home's interior: never committed
+# and never uploaded unasked. The one upload the user asked for: the board's
+# backup of recordings/ copies them to the user's own private bucket (3.380).
 demo:
   record: false
   dir: recordings/demos     # gitignored
@@ -695,8 +696,9 @@ brain:
   # per tick, trace.jsonl, meta.json) under <mission_record_dir>/<mission id>/
   # on this machine's disk: on | off. A mission start may turn it off for
   # itself (record: false). Below mission_record_floor_mb of free disk the
-  # recording stops, never the mission. Local only; never in Git (frames
-  # show the house).
+  # recording stops, never the mission. Never in Git (frames show the house).
+  # The board's backup of recordings/ copies it to the private bucket (3.380),
+  # and the collector sends it there on request (tools/rover/mission_collect.py).
   mission_record: "on"
   mission_record_dir: recordings/missions
   mission_record_floor_mb: 1024
