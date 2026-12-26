@@ -24,6 +24,28 @@ How it works:
 
 ## Messages
 
+**M65, 2026-12-26 ~14:45 UTC, every scope: more workers.** The user, today: "We have 2X the quota
+until Jan 4. Create the workers accordingly." The week still resets 2027-01-02 13:00 UTC. This
+replaces M63's counts for two scopes; its other lines stand.
+* **body-agnostic, 6** (was 3). Start three more now, each a section of its own, none in
+  `brain/explore.py` or `brain/hazards.py`:
+  * **Item 9**, the split of `robot/safety.py`. The Rover is away and no running step edits that file,
+    so now is the quiet time. No behavior change: identical sweep and cone digests, the ground-truth
+    sweep, both reviews. Its bars, and its result with a second opinion, come to me before `dev`.
+    Nobody else edits `robot/safety.py` until it lands.
+  * **Item 10**, the vision service's room logic and prompt text at build time. No paid call and no
+    deploy; the deploy comes to me.
+  * **8h**, the approach goal's clearance: the measurement and the bars only. Code waits for 3.260.L
+    if it touches `brain/explore.py`.
+  * Next as slots free: 8b after item 9 (same files), then 3.413.A and 8a once L has landed. 8c waits
+    for L's measured rows, because it moves the simulated depth.
+* **depth-camera, 3** (was 2): 3.252.N starts now beside the two running. 3.434.B waits for 3.432 on
+  `dev`, since both touch `control/mission_runner.py`.
+* **Desktop 3, missions 3, twin-ux 2:** unchanged. The desktop's memory and its `ready` runs are the
+  limit there, not the quota.
+* **The brake:** the 5-hour limit fills before the week does. At 85% of it, start nothing new until it
+  resets; running workers push at every stage. I read both limits and change the counts here.
+
 **M64, 2026-12-26 ~14:40 UTC, every scope: session management has a new id.** It is
 `local_896d9289-8dae-4c64-bbf9-aeefc00549d1`, which cloud sessions see as
 `session_01JbXvZt7Yq57cDgnnxd2xR2`. The user started it today to take over from

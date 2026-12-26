@@ -35,6 +35,9 @@ to M63.
   (G: the walks Lambda before the Lab page, and I hear before that deploy); 3.399.M, 3.392.C. 3.431 landed
   off. `ready` runs are the limit on the desktop, so small branches may share one. The watcher looks for
   "Question for session management" and `ready` FAILED on `dev`, and for released claims.
+* **Counts since M65 (December 26, 8:45 AM; the user: "2X the quota until Jan 4. Create the workers
+  accordingly"):** body-agnostic 6, depth-camera 3, Desktop 3, missions 3, twin-ux 2. Start nothing new
+  at 85% of the 5-hour limit. The week read 5% at 8:35 AM. The line below has the counts before it.
 * **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
   until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
   Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
@@ -120,5 +123,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M65. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M66. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
