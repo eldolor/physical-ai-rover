@@ -146,11 +146,16 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     # 3.373.C: the collector puts a recorded mission's report in its record in
     # the private walks bucket (3.373.A, the user, 2026-12-12). Its board half
     # reads the directory; c3.py names a temporary one.
+    # 3.434.B: the restart harness (its two files) and its test, each on a
+    # simulator run's temporary directory; nothing uploads.
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
                            "evaluations/mission-record-3373/c3.py",
+                           "evaluations/restart-after-end-3434/run.py",
+                           "evaluations/restart-after-end-3434/slow_brain.py",
                            "evaluations/twin-ux-3399/E/shots.py",
                            "tests/test_debrief_3359.py", "tests/test_last_seen.py",
+                           "tests/test_restart_after_end_3434.py",
                            "tests/test_ui_debrief_3359.py", "tests/test_ui_last_seen.py",
                            "tests/test_ui_twin_home_3399.py",
                            "tests/test_ui_what_i_saw.py", "tests/test_what_i_saw.py",

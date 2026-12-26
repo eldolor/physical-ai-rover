@@ -18,6 +18,7 @@ from control.stream_recorder import MissionRecorder
 from control.walk_store import LocalWalkStore
 from tests.conftest import RecordingRobot, fresh_mock_robot, mock_world_for
 from tests.test_mission_record_3373 import FakeRunner, _lines, record_config  # noqa: F401
+from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
 
 
 class HeldWorld:
