@@ -50,3 +50,6 @@ build/
 
 # coverage.py databases -- artifacts of a local run, not source
 .coverage
+
+# 3.252.N: saved OAK-D frames (depth, confidence, right mono) are images of a home; never commit them
+*.npz
