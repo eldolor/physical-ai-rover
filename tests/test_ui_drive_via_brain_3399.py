@@ -289,6 +289,9 @@ def test_a_late_starts_stop_that_fails_is_said(home, servers, via, answer):  # n
     late.tap_stop()
     late.take()
     stop.wait()
+    # A start sent now could meet this stop, so the button waits for it.
+    if answer == "none":
+        expect(late.page.locator(START if via == "home" else RECORD)).to_contain_text("Stopping", timeout=1000)
     if answer == "refused":
         stop._end(lambda route: route.fulfill(status=500, json={"detail": "Internal Server Error"}))
     text = said(late.page, "may still be running there")

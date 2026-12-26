@@ -6981,8 +6981,11 @@ import { createReading, readingView } from "./js/reading.js";
       // search, this one is over. Not known: the stop goes out.
       const answer = await start.out;
       const id = ((answer && answer.status) || {}).mission_id;
-      const now = await brainApi("GET", "/mission/status", undefined,
-        AbortSignal.timeout(LATE_STOP_WAIT_MS), start.to).catch(function () { return null; });
+      const ctl = new AbortController();
+      const limit = setTimeout(function () { ctl.abort(); }, LATE_STOP_WAIT_MS);
+      const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to)
+        .catch(function () { return null; });
+      clearTimeout(limit);
       if (id && now && now.mission_id && now.mission_id !== id) return true;
     }
     const failed = function (why) {
@@ -9965,7 +9968,7 @@ import { createReading, readingView } from "./js/reading.js";
   // The limit has passed: Record's Start is given back. The late answer changes
   // only the line, unless a STOP or Close was tapped: then the search is stopped.
   let noAnswerLine = null;           // the start the line speaks of
-  function startNotAnswered(start, shut, onRefused) {
+  function startNotAnswered(start, shut, onFailed) {
     const line = document.getElementById("guide-start-error");
     const said = t("mission.startNoAnswer", {stop: start.stopWords()});
     if (!shut) {
@@ -9987,9 +9990,8 @@ import { createReading, readingView } from "./js/reading.js";
                  {stop: start.stopWords()}));
     }, function (e) {
       // Only an autopilot that answered can say that nothing started.
-      if (brainGone(e)) return;
-      say(batteryStartWords(e) || t("mission.startFailed", {why: e.message}));
-      onRefused();
+      if (!brainGone(e)) say(batteryStartWords(e) || t("mission.startFailed", {why: e.message}));
+      onFailed();
     });
   }
 
@@ -10099,8 +10101,13 @@ import { createReading, readingView } from "./js/reading.js";
         state.guidanceViaBrain = false;
         stopGuidance();
       }
-      if (stop) await stopLateStart(start);
-      else showToast(t("mission.startedElsewhere", {stop: start.stopWords()}), "warn");
+      if (stop) {
+        // Start stays off until then: a start sent now could meet this stop.
+        const btn = document.getElementById("btn-guidance");
+        setButtonBusy(btn, true, "Stopping\u2026");
+        try { await stopLateStart(start); }
+        finally { setButtonBusy(btn, false); }
+      } else showToast(t("mission.startedElsewhere", {stop: start.stopWords()}), "warn");
       return true;
     };
     if (state.guidanceViaBrain) {
