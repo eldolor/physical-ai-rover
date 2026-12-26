@@ -390,8 +390,11 @@ def test_sim_render_reaches_the_fake_boards_body(monkeypatch):
     from robot.factory import build_fake_body, load_config
 
     monkeypatch.setenv("SIM_RENDER", "1280x720")
-    body, _ = build_fake_body(load_config())
-    assert _frame_size(body) == (1280, 720)
+    body, board = build_fake_body(load_config())
+    try:
+        assert _frame_size(body) == (1280, 720)
+    finally:
+        board.close()                    # else its loop runs on for the whole suite (3.396.J)
 
 
 def test_sim_render_reaches_the_sensor_servers_replica(monkeypatch):

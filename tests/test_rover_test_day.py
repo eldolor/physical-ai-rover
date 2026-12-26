@@ -9,6 +9,8 @@ tests/test_rover_rehearsal_live.py."""
 
 import json
 import os
+import time
+import types
 
 import pytest
 
@@ -92,7 +94,9 @@ def locks(monkeypatch):
         return Done(0)
 
     monkeypatch.setattr(td, "lock", fake_lock)
-    monkeypatch.setattr(td.time, "sleep", lambda s: None)
+    # td's own name, never the module's `sleep`: a thread an earlier test left
+    # polling would spin, and `tmp_path` then took up to 60 s (3.396.J).
+    monkeypatch.setattr(td, "time", types.SimpleNamespace(**{**vars(time), "sleep": lambda s: None}))
     return calls
 
 
