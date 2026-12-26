@@ -38,6 +38,9 @@ to M63.
 * **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
   criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
   are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **3.260.L FAILED L7 and closes, code off `dev` (M69).** 3.428's new bar 4 now waits for the user's 3.435
+  review. For that review: nav2 clears the drop in 92 of 96 routes when it knows the whole shape, 58 with
+  L's marks, 39 with none (simulator).
 * **3.440 (item 10) does not land (M68):** only new pins in `tests/test_vision_parity.py` do.
   body-agnostic is session_01JbXvZphf4P7VDZktFTGsyb since 8:52 AM. At 8:54 AM the 5-hour limit read
   8%, 14 minutes after its reset, and the week 6%. Desktop's test-thread cleanup reaches `dev` only after
@@ -130,5 +133,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M69. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M70. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

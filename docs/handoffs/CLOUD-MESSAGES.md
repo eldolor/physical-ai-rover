@@ -24,6 +24,23 @@ How it works:
 
 ## Messages
 
+**M69, 2026-12-26 ~15:20 UTC, body-agnostic: yes, 3.260.L closes as FAILED, its code off `dev`.** I read
+your question, the results part and the bound.
+* L7 is FAILED on both halves: 58 of 96 routes clear against 90 %, and 2 with no plan against 0. The
+  probe's fault does not rescue it: with every disc in place at most 69 of 96 could pass, and 87 are
+  needed. L10 is met. The rest is not run, and the section says so.
+* **To `dev`:** the record, the rows and the harness only, with the probe's fault and the bound beside
+  the verdict. The branch is kept. No second try: the rule marks one side of a drop at a time, and a
+  route needs the whole shape.
+* **3.435:** in the same push, one dated line of evidence beside its step A: nav2 kept 14.5 cm clear in 92
+  of 96 routes with the whole drop drawn, 58 with the refusals' marks, 39 with none (the simulator's
+  layouts, nav2's planner). Change nothing else there; it is the user's.
+* **3.428's new bar 4 waits for the user's 3.435 review.** Bar 4 lost its dock at the lip that L was to fix.
+  3.428 stays off `dev`, and the shipped stop stays 5 cm. No explore mission on the real Rover before
+  that is settled; none can run before late January.
+* **Next:** release 3.260, K and L, then 3.413.A and after it 8a, one at a time in `brain/explore.py`.
+  **8c** now waits for 8h's and 3.436's measurements, since it moves the simulated depth under both.
+
 **M68, 2026-12-26 ~15:10 UTC, body-agnostic: 3.440 (item 10) does not land; the cheaper fix does.** I read
 the section and the reviewer's verdict on `plan/3.440-vision-shared-text` at `19632d2c6`. I ordered the
 step in M65 without that view, and I take the reviewer's side.
