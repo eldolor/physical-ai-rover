@@ -126,7 +126,9 @@ def translate(record: mr.Record, i: int, policy: str) -> mr.Record:
     seen = _detections(now)
     if seen is not None:
         reads["detections"] = [seen]
-    scan = (now.reads or {}).get("scan") or (now.reads or {}).get("tier_scan")
+    scan = (now.reads or {}).get("scan")
+    if not scan and policy == "tiered":     # the tier's own is cast short of a farther target
+        scan = (now.reads or {}).get("tier_scan")
     if scan:
         reads["scan"] = scan[:1]
     if policy == "explore":
@@ -234,6 +236,8 @@ class OtherReplay(mr.Replay):
         if not self.runner.explores and self.agent.history:
             nav = self.agent.history[-1].scene.get("_navigate") or {}
             kind = TARGET if nav.get("target_visible") else kind
+        elif self.runner.explores and _glimpsed(self.agent.events):
+            kind = TARGET
         return {"other": list(choice), "other_kind": kind, "missing": missing,
                 "answered": not missing and choice[0] != "error"}
 
@@ -267,6 +271,12 @@ def kind_of(choice: tuple, goal: Optional[str] = None) -> str:
     return TARGET if goal == "approach" else SEARCH if goal else OTHER
 
 
+def _glimpsed(events) -> bool:
+    """Explore saw the target with the camera panned, and centers it to turn
+    the body there: a move at the target, though it reads as a look."""
+    return any(e["event"] == "glimpse" for e in events)
+
+
 def recorded_kinds(record: mr.Record) -> list:
     """[(choice, kind)] of the recorded mission, read after the replay."""
     out, live = [], None
@@ -279,7 +289,7 @@ def recorded_kinds(record: mr.Record) -> list:
         if record.policy == "tiered" and kind != STOP and row.get("target_visible"):
             kind = TARGET
         elif record.policy == "explore" and choice[0] == "verb":
-            kind = OTHER                    # its looks, turns and escapes
+            kind = TARGET if _glimpsed(events) else OTHER       # its looks, turns and escapes
         out.append((choice, kind))
     return out
 

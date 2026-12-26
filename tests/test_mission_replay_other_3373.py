@@ -136,6 +136,24 @@ def test_the_map_the_recorder_would_have_to_add_makes_the_step_held(tmp_path):
     assert [x["missing"] for x in _ask(d, "explore")] == [[], [], ["detections"], [], []]
 
 
+def test_the_tiers_own_short_scan_is_not_held_for_explore(tmp_path):
+    d = tiered_find(tmp_path)
+    rows = [json.loads(x) for x in (d / "trace.jsonl").read_text().splitlines()]
+    seen = next(r for r in rows if r.get("tick") == 2)
+    seen["inputs"]["tier_scan"] = seen["inputs"].pop("scan")
+    _write(d / "trace.jsonl", rows)
+    assert _ask(d, "explore")[1]["missing"] == ["scan"]
+
+
+def test_a_glimpse_with_the_camera_panned_is_a_move_at_the_target(tmp_path):
+    d = tiered_find(tmp_path)
+    rows = [json.loads(x) for x in (d / "trace.jsonl").read_text().splitlines()]
+    next(r for r in rows if r.get("tick") == 2)["pan_deg"] = 45.0
+    _write(d / "trace.jsonl", rows)
+    got = _ask(d, "explore")[1]
+    assert got["other"][:2] == ["verb", "LOOK_CENTER"] and got["other_kind"] == other.TARGET
+
+
 # ---------- nothing is copied, nothing is asked ----------
 
 @pytest.mark.parametrize("make, policy", [(tiered_find, "explore"), (explore_find, "tiered")])
@@ -244,7 +262,9 @@ def course():
 
 
 def test_the_course_is_the_same_starts_under_both_policies(course):
-    jobs = course.course()
+    every = course.course()
+    jobs = [j for j in every if not j.get("again")]
+    assert [j["id"] for j in every[180:]] == [f"again-{j['id']}" for j in jobs[:8]]
     assert len(jobs) == len({j["id"] for j in jobs}) == 180
     each = {p: [(j["house"], j["target"], j["k"], tuple(j["start"])) for j in jobs if j["policy"] == p]
             for p in course.POLICIES}
@@ -300,10 +320,10 @@ def _case(course, k, tiered, explore, view=True, goes=True):
     """One pair: did each reach it, and what tiered is said to do on
     explore's record."""
     row = lambda p, ok: {"id": f"{k}-{p}", "house": "h", "target": "t", "k": k, "policy": p,  # noqa: E731
-                         "outcome": "found" if ok else "out_of_budget", "end_to_target_m": 0.5 if ok else 3.0,
-                         "sim_s": 10.0, "metres": 1.0, "rooms": 1, "contacts": 0, "refused": 0, "still_s": 0.0}
+                         "outcome": "found" if ok else "out_of_budget", "end_to_target_m": 0.5,
+                         "start_to_target_m": 3.0, "reached_s": 10.0 if ok else None, "metres": 1.0, "rooms": 1, "contacts": 0, "refused": 0, "still_s": 0.0}
     step = {"answered": True, "in_view": view, "other_kind": other.TARGET if goes else other.SEARCH,
-            "other": ["verb", "RIGHT", 45]}
+            "other": ["verb", "RIGHT", 45], "place": "p"}
     return ([row("tiered", tiered), row("explore", explore)],
             {f"{k}-explore": {"steps": [step]}, f"{k}-tiered": {"steps": [dict(step)]}})
 
@@ -322,23 +342,47 @@ def test_the_judge_counts_what_the_replay_said_against_what_was_reached(course):
     a = got["tiered_asked"]
     assert (a["goes_reached"], a["goes_not_reached"], a["no_sight_reached"]) == (3, 6, 1)
     assert (a["right_share"], a["constant_share"], a["says_reached"], a["reached"]) == (0.3, 0.6, 9, 4)
-    assert got["pairs"] == {"n": 10, "both": 4, "tiered_only": 0, "explore_only": 6, "neither": 0,
-                            "p": 0.03125}
-    rows[0]["end_to_target_m"] = 4.0        # found, and the target is somewhere else
-    assert not course.reached(rows[0])
+    pairs = got["pairs"]
+    assert (pairs["n"], pairs["both"], pairs["explore_only"], pairs["tiered_only"]) == (10, 4, 6, 0)
+    assert (pairs["starts"], pairs["starts_explore_won"], pairs["p"]) == (10, 6, 0.03125)
+    assert pairs["reaches_more"] == "explore"
+    rows[0]["start_to_target_m"] = 0.8      # there already: the pair is left out
+    sides = {r["id"]: {"steps": []} for r in rows}
+    left = course.judge(rows, sides, [])
+    assert (left["near_starts_left_out"], left["pairs"]["n"], left["tiered_asked"]["no_answer_reached"]) == (1, 9, 3)
 
 
 def test_the_bars_as_the_section_writes_them(course):
-    first = [{"one_tick": True, "policy": "tiered", "at": "start", "from": "0-explore", "step": 0,
-              "first": ["verb", "RIGHT", 45]}] * 100
-    _, got = _judged(course, [(True, True)] * 9 + [(False, True, False)] * 11, first)
-    got.update(missions=180, of=180, rows_dropped=0,
+    at = {"policy": "tiered", "house": "h", "target": "t", "k": 0, "from": "0-explore", "step": 0}
+    first = [{**at, "one_tick": True, "at": n, "first": ["verb", "RIGHT", 45]} for n in ("start", "sight")] * 50
+    short = [{**at, "at": "sight", "start_to_target_m": 2.0, "reached_s": 5.0}] * 20
+    blind = [{**at, "at": "middle", "start_to_target_m": 2.0, "reached_s": None}] * 20
+    _, got = _judged(course, [(True, True)] * 9 + [(False, True, False)] * 11, first + short + blind)
+    got.update(missions=188, of=188, rows_dropped=0, not_the_same_twice=0,
                own_policy={p: {"share": 1.0} for p in course.POLICIES})
     v = course.verdict(got)
-    assert v["B1"] and v["B2 tiered"] and v["B4 tiered"]
-    assert v["B2 explore"] is None and v["B3 tiered"] is None            # too few to say
-    assert not v["B4 explore"]                                          # it said no sight, and it was reached
-    got["tiered_asked"]["first_choice"]["all"]["share"] = 0.94
-    got["own_policy"]["explore"]["share"] = 0.94
+    assert v["B1"] and v["B2 tiered"] and v["B3 tiered"] and v["B4 tiered"]
+    assert v["B2 explore"] is v["B3 explore"] is None                   # too few to say
+    assert v["B4 explore"] is None                                      # always reached: a constant is right
+    a = got["tiered_asked"]
+    a["from_no_sight"]["share"] = 0.8               # as good from anywhere: the sight says nothing
+    a["first_choice"]["sight"]["share"] = 0.94      # hidden in the pool of easy ones
     v = course.verdict(got)
-    assert v["B2 tiered"] is False and v["B1"] is False
+    assert v["B3 tiered"] is False and v["B2 tiered"] is False
+    assert course.verdict({**got, "not_the_same_twice": 1}) == {"B1": False}        # nothing else is scored
+
+
+def test_reached_is_one_rule_for_both_policies(course):
+    """In view and within 1.0 m, by the simulator's own places and the very
+    name: a desk chair is not the desk."""
+    grid = types.SimpleNamespace(x=0.5, y=0.5, sim_time=7.0, objects={(2, 0): "desk chair", (9, 0): "desk"})
+    seen = [{"label": "desk chair"}, {"label": "desk"}]
+    robot = types.SimpleNamespace(get_camera_frame=lambda: {"detections": seen})
+    near = course.drawn(robot, grid, "desk")
+    assert robot.get_camera_frame()["metadata"] == {"source": "sim"} and near == []
+    grid.x = 6.5
+    robot.get_camera_frame()
+    assert near == [7.0]
+    seen.pop()
+    robot.get_camera_frame()
+    assert near == [7.0]
