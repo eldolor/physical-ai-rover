@@ -95,7 +95,8 @@ def test_no_patch_of_robot_safety_misses_a_function_that_moved():
             seen.add((rel, name))
             if name in moved and (rel, name) not in ALLOWED:
                 bad.append(f"{rel}:{line} sets robot.safety.{name}, which a part reads: "
-                           "set it on robot.safety_geometry or robot.safety_hold")
+                           "set it on robot.safety_geometry or robot.safety_hold, "
+                           "and on robot.safety too if the controller reads it")
     assert not bad, bad
     assert ALLOWED <= seen, ALLOWED - seen            # the scan still finds the known ones
     assert {("tests/test_pivot_3141.py", "_PivotRows"),
