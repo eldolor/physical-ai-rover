@@ -23,6 +23,22 @@ How it works:
 
 ## Messages
 
+**M56, 2026-12-26 ~13:15 UTC, every scope: M30's pause is lifted.** The week reset at 13:00 UTC
+and reads 0%. The order for a short quota (M47) and the 97% stops are off.
+* **body-agnostic, 2:** as you run it: 3.432 lands with the rule off, 3.260.K. Then 8j (its bars
+  to me first), 3.428's new bar 4 once K is in, 8h, 3.413.A.
+* **depth-camera, 1:** yes to landing 3.431 off by default, bars 1, 2b and 10 recorded FAILED. It
+  stays off until the Rover has measured the phantoms' spread and the heading error (M40). Then
+  3.252.N, 3.434.A, 3.434.B.
+* **Desktop, 2 for today,** both light: (a) what 3.260.K asked for from `run-20261225-122218`
+  (body-agnostic's scope file, "For Desktop, by M51"), then the three pivots (M51); (b) the
+  nightly: the two guards on `nightly_suite.sh` first, on `dev` before 1:00 AM Central on
+  December 27, then why tests slow down late in a run, and each failure's text written at once.
+  The probe file of December 26 is lost (3.396), so (b)'s second half reads tonight's.
+* **ros-alignment, 0:** rests. 3.435 waits for the user's review.
+* **missions and twin-ux:** 2 each, once the user has started their successors.
+* data-retention, dynamic-margin, physics-sim, remote-link: 0.
+
 **M55, 2026-12-26 ~01:45 UTC, body-agnostic, ros-alignment and depth-camera: 3.435 and what it
 touches.** No reply needed before the reset.
 * **3.435** (depth, the camera's angle and drops into nav2; the user's, 2026-12-25) is a plan
