@@ -354,9 +354,9 @@ class CommandDrop:
     A stand-in: the rate is not the Rover's (nothing has measured it), and
     a lost frame on the Rover leaves the previous setpoint running until the
     next frame or the 200 ms heartbeat, where here the body holds still.
-    The body reports such a period as a move that fell short (the encoders
-    count nothing), so it is not for a run with `MockRobot.slip_low` on,
-    which would count it as slip against a low thing (review)."""
+    `MockRobot.step()` asks once a step, at the step's start, and treats a
+    lost period as a tick with no command: the encoders count nothing, and it
+    is never reported as `blocked`, a slip (`slip_low`) or a step's hold."""
 
     def __init__(self, p: float, period_s: float = 0.05, seed: int = 0):
         p, period_s = float(p), float(period_s)

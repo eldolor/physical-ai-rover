@@ -48,7 +48,8 @@ START_X = (1.2, 1.8)
 TARGET_Y = (0.3, 0.45)
 TARGET_X = (0.5, 2.5)
 CHASSIS_W = 0.231
-MAX_DRAWS = 200
+MAX_DRAWS = 60                         # a seed's draws in all, whatever ended them
+MAX_BUDGET_HITS = 5                    # a seed's draws the planner ran out of budget on
 PLACE_TRIES = 300
 CORRIDOR_POCKET_HALF = PIVOT_R + 0.05      # a bend's pocket: the circle + 5 cm a side
 WALL_COVER_M = 0.09                        # a hole in an object wall: under 18 cm
@@ -359,19 +360,40 @@ def _draw(spec: TierSpec, rng: random.Random, seed: int) -> Layout:
                   target=target, objects=objects, dials=dials)
 
 
-def generate(tier: str, seed: int) -> Layout:
+class Capped(RuntimeError):
+    """A seed that hit a cap with nothing solved: no layout, and the counts
+    of what its draws came to, for the record."""
+
+    def __init__(self, tier, seed, cap, counts):
+        super().__init__(f"{tier} seed {seed}: nothing solvable before {cap} ({counts})")
+        self.tier, self.seed, self.cap, self.counts = tier, seed, cap, dict(counts)
+
+
+def generate(tier: str, seed: int, on_draw=None) -> Layout:
     """The tier's layout for this seed: drawn, checked by the planner, and
     drawn again until solved. `draws` counts every draw the planner judged
     (so `draws - 1` were unsolvable); draws that broke the tier's own rules
-    first are redrawn too and counted in `dials["rebuilds"]`."""
+    first are redrawn too and counted in `dials["rebuilds"]`, and draws the
+    planner ran out of budget on in `dials["budget"]`.
+
+    Raises `Capped` after MAX_BUDGET_HITS budget hits or MAX_DRAWS draws.
+    The caps count draws and expansions, never seconds, so what a seed gives
+    does not depend on the machine. `on_draw(result, expanded)` is called
+    after each draw ("rebuild", "budget", "unsolved" or "solved")."""
     spec = TIERS[tier]
     rng = random.Random(f"3369:{tier}:{seed}")
     judged = rebuilds = budget = 0
+    tell = on_draw or (lambda result, expanded: None)
+
+    def capped(cap):
+        return Capped(tier, seed, cap, {"draws": judged, "unsolved": judged,
+                                        "rebuilds": rebuilds, "budget": budget})
     for _ in range(MAX_DRAWS):
         try:
             layout = _draw(spec, rng, seed)
         except Rebuild:
             rebuilds += 1
+            tell("rebuild", 0)
             continue
         planner = Planner(layout)
         path = planner.solve()
@@ -379,8 +401,12 @@ def generate(tier: str, seed: int) -> Layout:
             # Out of search budget is not "unsolvable" (review): redrawn,
             # but counted apart, never in the redraw rate.
             budget += 1
+            tell("budget", planner.expanded)
+            if budget >= MAX_BUDGET_HITS:
+                raise capped("MAX_BUDGET_HITS")
             continue
         judged += 1
+        tell("unsolved" if path is None else "solved", planner.expanded)
         if path is not None:
             layout.draws = judged
             layout.unsolved = judged - 1
@@ -388,7 +414,7 @@ def generate(tier: str, seed: int) -> Layout:
             layout.dials["rebuilds"] = rebuilds
             layout.dials["budget"] = budget
             return layout
-    raise RuntimeError(f"{tier} seed {seed}: nothing solvable in {MAX_DRAWS} draws")
+    raise capped("MAX_DRAWS")
 
 
 # ---------------- 3.358.A's gym course, as a generator layout (G4) ----------------

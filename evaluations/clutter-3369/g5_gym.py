@@ -16,14 +16,24 @@ camera hazards, tilt -15 deg, perception's sightings, `found` only from a
 confirmed arrival), given this world. Arm `off` runs the same layout with
 every knob off, beside it, for comparison only.
 
+`results/g5-before-3358b.jsonl` is arm `on` again under the explore of
+2026-12-10, before 3.358.B's object list landed: this script run in a
+worktree of `e76f81490` (3.369.A's first build, whose brain has no 3.358.B),
+its rows copied here. Beside it too: G5's verdict is arm `on`'s, `dev`'s
+explore as it is now (amendment 2).
+
 Counted here, beside the sweep's own row:
-  * each new camera hazard (`HazardList.add` returning True), counted
+  * each new camera hazard (`HazardList._new`, which both `add` and
+    3.358.B's `add_sighting` make one through), counted
     against the layout object nearest its point (`RunMeter.hazard`);
   * each explore verb that did not run and was not a wait (a blocked step),
     and `hazard_moves_refused`, explore's own refusals among them.
 
     python evaluations/clutter-3369/g5_gym.py on off
     python evaluations/clutter-3369/g5_gym.py judge
+
+A row is written and printed as each mission ends, so a stopped run resumes:
+a start with a row is not run again (delete the file to run an arm afresh).
 """
 
 import importlib.util
@@ -40,8 +50,10 @@ if str(ROOT) not in sys.path:
 
 RESULTS = Path(__file__).with_name("results")
 ARMS = ("on", "off")
+BESIDE = ("before-3358b",)     # judged for comparison, run elsewhere (above)
 WORKERS = int(os.environ.get("SWEEP_WORKERS", "4"))
 CELL_M = 0.30
+STARTS = 10
 G5_PER_DUMBBELL = 2.0          # more than
 G5_OWN_SHARE = 0.5             # at least
 
@@ -75,14 +87,13 @@ def _hooks():
         return event(self, name, pose, **fields)
     explore.ExploreAgent._event = counted_event
     explore.ExploreAgent._g5_hooked = True
-    add = hazards.HazardList.add
+    new = hazards.HazardList._new
 
-    def counted_add(self, x, y, now, source, *a, **kw):
-        new = add(self, x, y, now, source, *a, **kw)
-        if new and source == "camera":
+    def counted_new(self, x, y, now, source, *a, **kw):
+        if source == "camera":
             _COUNT["hazards"].append((x, y))
-        return new
-    hazards.HazardList.add = counted_add
+        return new(self, x, y, now, source, *a, **kw)
+    hazards.HazardList._new = counted_new
 
 
 def world_for_arm(arm):
@@ -118,6 +129,9 @@ def job(args):
     meter = RunMeter(gym_1209())
     for hx, hy in _COUNT["hazards"]:
         meter.hazard(hx - CELL_M, hy - CELL_M)      # the house frame has the wall cell
+    if not row.get("error") and len(_COUNT["hazards"]) != row["camera_hazards"]:
+        row["error"] = (f"counted {len(_COUNT['hazards'])} camera hazards, the list "
+                        f"{row['camera_hazards']}")
     row["blocked_verbs"] = _COUNT["blocked"]
     row["blocked_why"] = dict(sorted(_COUNT["why"].items(), key=lambda kv: -kv[1]))
     drop = getattr(_LAST_WORLD.get("w"), "command_drop", None)
@@ -132,14 +146,26 @@ def job(args):
 def run_arm(arm):
     s58 = _load_3358()
     RESULTS.mkdir(exist_ok=True)
-    tasks = [(arm, k, x, y, h) for k, x, y, h in s58.starts()]
-    with Pool(WORKERS, maxtasksperchild=1) as pool:
-        rows = sorted(pool.map(job, tasks), key=lambda r: r["k"])
     path = RESULTS / f"g5-{arm}.jsonl"
-    with path.open("w") as f:
-        for r in rows:
-            f.write(json.dumps(r, sort_keys=True) + "\n")
+    rows = {r["k"]: r for r in rows_of(arm)}
+    tasks = [(arm, k, x, y, h) for k, x, y, h in s58.starts() if k not in rows]
+    print(f"{arm}: {len(rows)} rows kept, {len(tasks)} to run", file=sys.stderr, flush=True)
+
+    def write():
+        path.write_text("".join(json.dumps(rows[k], sort_keys=True) + "\n" for k in sorted(rows)))
+    if tasks:
+        with Pool(WORKERS, maxtasksperchild=1) as pool:
+            for row in pool.imap_unordered(job, tasks):
+                rows[row["k"]] = row
+                write()
     return path
+
+
+def rows_of(arm):
+    path = RESULTS / f"g5-{arm}.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.open() if line.strip()]
 
 
 def per_dumbbell(row) -> tuple:
@@ -177,12 +203,12 @@ def stats(rows) -> tuple:
 
 def judge():
     out = {}
-    for arm in ARMS:
-        path = RESULTS / f"g5-{arm}.jsonl"
-        if path.exists():
-            rows = [json.loads(line) for line in path.open() if line.strip()]
+    for arm in ARMS + BESIDE:
+        rows = rows_of(arm)
+        if rows:
             st, v = stats(rows)
-            out[arm] = {"stats": st, "G5": v if arm == "on" else None}
+            out[arm] = {"stats": st, "G5": (v and len(rows) == STARTS) if arm == "on" else None,
+                        "would_hold": v}
     print(json.dumps(out, indent=1))
     return out
 

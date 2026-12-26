@@ -621,6 +621,13 @@ class MockRobot(RobotInterface):
         v_right = self._cmd_right_rad_s * WHEEL_RADIUS_M
         v = (v_right + v_left) / 2.0
         omega = (v_right - v_left) / TRACK_WIDTH_M
+        # 3.369.A: a lost command period is a tick with no command: nothing
+        # moves, and nothing was in the way (never `blocked`, a slip or a
+        # step's hold). The clock moves only below, so one answer serves
+        # every sub-step.
+        drop = getattr(self.world, "command_drop", None)
+        if drop is not None and (v or omega) and drop.dropped(self.world.sim_time):
+            v = omega = 0.0
 
         # One sub-step per MAX_SUBSTEP_CELLS of travel and per
         # MAX_SUBSTEP_RAD of rotation, whichever is stricter.

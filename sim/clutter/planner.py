@@ -55,7 +55,9 @@ GOAL_RANGE_M = 0.40
 GOAL_BEARING_DEG = 20.0
 PIVOT_COST = 0.03                               # a bin's pivot, as metres (a whole turn: 0.96 m)
 OCTILE = 1.0824                                 # 8-connected length / straight length, at most
-MAX_EXPANSIONS = 600_000
+# The search's budget. 54 draws over T1-T5 at seeds outside the counted 0-49
+# took 5,109 to 71,794 expansions, all solved (2026-12-26, this desktop).
+MAX_EXPANSIONS = 200_000
 
 
 def head_angle(k: int) -> float:
@@ -235,6 +237,7 @@ class Planner:
         return out
 
     exhausted = False                 # the last solve ran out of MAX_EXPANSIONS
+    expanded = 0                      # the last solve's expansions
 
     def solve(self, start=None):
         """The cheapest path, as a list of (x, y, theta) poses, or None. Its
@@ -243,6 +246,7 @@ class Planner:
         denominator) counts translation only."""
         sx, sy, syaw = start if start is not None else self.layout.start
         k0 = head_bin(math.radians(syaw))
+        self.exhausted, self.expanded = False, 0
         if not self.pose_free(sx, sy, k0):
             return None
 
@@ -277,8 +281,6 @@ class Planner:
         # Ties go to the deeper state (-g), which keeps a plateau of equal f
         # from being expanded wide; the cheapest path is unchanged.
         heap = [(h(sx, sy), 0.0, 0, 0.0)]
-        expanded = 0
-        self.exhausted = False
         free, W, pad = self.free, self.W, self.pad
         inv = 1.0 / RES
         while heap:
@@ -290,8 +292,8 @@ class Planner:
             closed.add(kk)
             if self.at_goal(x, y, k):
                 return self._path(nid, nodes)
-            expanded += 1
-            if expanded > MAX_EXPANSIONS:
+            self.expanded += 1
+            if self.expanded > MAX_EXPANSIONS:
                 self.exhausted = True       # out of budget: not "no path"
                 return None
             moves = []

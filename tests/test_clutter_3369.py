@@ -21,11 +21,14 @@ import pytest
 from sim.clutter import geometry as geo
 from sim.clutter.catalogue import CATALOGUE, TARGETS, missing_fields
 from sim.clutter.honesty import OFF, ON, Honesty
-from sim.clutter.layout import (CHASSIS_W, TIERS, Layout, Placement, gym_1209, generate, place,
+from sim.clutter import layout as layout_mod
+from sim.clutter import planner as planner_mod
+from sim.clutter.layout import (CHASSIS_W, TIERS, Capped, Layout, Placement, gym_1209, generate, place,
                                 to_grid_world)
 from sim.clutter.metrics import RunMeter, judge_tier
 from sim.clutter.planner import PIVOT_R, Planner, path_length_m
 from sim.grid_world import CommandDrop, GridWorld, Heading
+from sim.mock_robot import MockRobot
 
 ROOT = Path(__file__).resolve().parent.parent
 EVAL = ROOT / "evaluations" / "clutter-3369"
@@ -156,6 +159,50 @@ def test_g3_an_emitted_layout_is_solved_and_round_trips():
     assert path is not None and round(path_length_m(path), 3) == lay.shortest_m
 
 
+def test_a_seed_that_hits_a_cap_says_so_with_its_counts(monkeypatch):
+    seen = []
+    monkeypatch.setattr(planner_mod, "MAX_EXPANSIONS", 50)
+    with pytest.raises(Capped) as e:
+        generate("T1", 0, on_draw=lambda result, n: seen.append(result))
+    assert e.value.cap == "MAX_BUDGET_HITS"
+    assert e.value.counts == {"draws": 0, "unsolved": 0, "rebuilds": seen.count("rebuild"),
+                              "budget": layout_mod.MAX_BUDGET_HITS}
+    monkeypatch.undo()
+    monkeypatch.setattr(Planner, "solve", lambda self, start=None: None)
+    monkeypatch.setattr(layout_mod, "MAX_DRAWS", 3)
+    with pytest.raises(Capped) as e:
+        generate("T4", 0)
+    assert e.value.cap == "MAX_DRAWS"
+    assert e.value.counts["unsolved"] + e.value.counts["rebuilds"] == 3
+
+
+def test_a_stopped_generator_run_resumes(monkeypatch, tmp_path):
+    g = _eval("generator")
+    drawn = []
+
+    def fake(tier, seed, which):
+        drawn.append(seed)
+        return {"tier": tier, "seed": seed, "pass": which, "stamp": g.stamp(), "capped": "MAX_DRAWS",
+                "draws": 1, "unsolved": 1, "rebuilds": 0, "budget": 0, "expanded_max": 9, "wall_s": 0.0}
+    monkeypatch.setattr(g, "RESULTS", tmp_path)
+    monkeypatch.setattr(g, "draw", fake)
+    assert g.part("T1", 1, seeds=3) == 0
+    path = g.rows_path("T1", 1)
+    whole = path.read_text()
+    lines = whole.splitlines(keepends=True)
+    old = json.dumps(dict(json.loads(lines[1]), stamp={"code": "another"})) + "\n"
+    path.write_text(lines[0] + old + lines[2][:20])      # another code's row, a cut line
+    drawn.clear()
+    assert g.part("T1", 1, seeds=3) == 0
+    assert drawn == [1, 2] and path.read_text() == whole
+    assert g.part("T1", 1, deadline=0.0, seeds=5) == 2   # out of time: seeds left, none lost
+    assert path.read_text() == whole
+    # A capped seed is counted, and is no layout.
+    st = g.tier_stats(g.read_rows(path), g.read_rows(path))
+    assert st["capped"] == [0, 1, 2] and st["layouts"] == 0 and st["redraw_rate"] == 1.0
+    assert st["same_twice"] == 3
+
+
 def test_every_tier_has_its_dials():
     assert TIERS["T1"].gap[0] == pytest.approx(CHASSIS_W + 0.40)
     assert TIERS["T2"].gap == (0.50, 0.70)
@@ -238,6 +285,29 @@ def test_a_dropped_period_moves_nothing_and_is_seeded():
     assert 30 <= sum(seq) <= 90
     # Asked twice within one window, the same answer.
     assert [d1.dropped(t * 0.05 + 0.01) for t in range(200)] == seq
+
+
+@pytest.mark.parametrize("wheels", [(2.0, 2.0), (-2.0, 2.0)], ids=["straight", "pivot"])
+def test_a_lost_command_is_not_a_blocked_move(wheels):
+    """Review: a lost period read as `blocked`, a slip against a low thing
+    and a step's hold, though nothing was in the way."""
+    w = _open_world()
+    w.objects = {(2, 1): "sock"}
+    w.object_heights = {"sock": 0.05}                    # ahead, under the lidar
+    r = MockRobot(w, render=False, slip_low=True, low_steps=0.5)
+    r.step(0.05)                                         # at rest: the clock moves
+    w.command_drop = CommandDrop(1.0)
+    r.set_wheel_velocity(*wheels)
+    pose, clock = (w.x, w.y, w.theta), w.sim_time
+    before = r.get_wheel_state()
+    out = r.step(0.05)
+    assert out["blocked"] is False
+    assert (out["moved_m"], out["turned_deg"], r.slip_m, r.step_hold_s) == (0.0, 0.0, 0.0, 0.0)
+    assert (w.x, w.y, w.theta) == pose and w.sim_time == pytest.approx(clock + 0.05)
+    assert out["left"]["position_rad"] == before["left"]["position_rad"]
+    assert w.command_drop.dropped_windows == 1
+    w.command_drop = None
+    assert r.step(0.05)["moved_m" if wheels[0] > 0 else "turned_deg"] != 0.0
 
 
 @pytest.mark.parametrize("p,period", [(-0.1, 0.05), (1.5, 0.05), (0.1, 0.0), (math.nan, 0.05)])
