@@ -165,7 +165,8 @@ def test_the_whole_shutdown_runs_to_one_deadline(record_config, monkeypatch):  #
         took = time.monotonic() - t0
     finally:
         world.free.set()
-    assert 1.9 <= took < 3.0, took
+    # The waits before the writes' share end at 1 s, the whole at 2 s.
+    assert 2.0 - bs.END_WRITE_S - 0.1 <= took < 2.5, took
 
 
 def test_finish_by_gives_up_a_map_already_being_read(tmp_path):
