@@ -14,7 +14,10 @@ hold ON: 60 periods of a drive at a sock with phantoms, every reading the
 simulator gave recorded once and played back to both sides, so the block
 times the vet and not the simulator's rays. Reported for each: the median
 over pairs of (new / base) for a block's time, each side's median per vet.
-`--aa` loads the base twice: the harness's own noise."""
+`--aa` loads the base twice: the harness's own noise. Prints PASS or FAIL
+against bar 6 (at most 1.03; --aa within 0.98 to 1.02) and exits 1 on a FAIL.
+Refuses a base that is split, and without --aa a tree that is not: either
+would time a thing against itself."""
 import gc
 import importlib.util
 import logging
@@ -29,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()))
 CASES, PAIRS = 400, 60
+BAR, AA = 1.03, (0.98, 1.02)
 logging.disable(logging.CRITICAL)
 
 
@@ -46,7 +50,11 @@ def main():
     import robot.safety as now
     from tests.test_pivot_3141 import Body, case
     text = subprocess.check_output(["git", "show", f"{sys.argv[1]}:robot/safety.py"], text=True)
-    base = load(text, "safety_base")
+    if "class _PivotRows" not in text:
+        raise SystemExit(f"{sys.argv[1]} is already split: not a base")
+    if "--aa" not in sys.argv and now._PivotRows.__module__ != "robot.safety_geometry":
+        raise SystemExit("this tree is not split: it would be timed against itself")
+    base, bad = load(text, "safety_base"), 0
     new = load(text, "safety_base_again") if "--aa" in sys.argv else now
     rng = random.Random(3438)
     cases = [case(rng) for _ in range(CASES)]
@@ -81,7 +89,11 @@ def main():
         ratio = statistics.median(b / a for a, b in zip(times["base"], times["new"]))
         us = {s: statistics.median(t) / n * 1e6 for s, t in times.items()}
         print(f"{name} {'A/A' if '--aa' in sys.argv else 'new/base'} median ratio {ratio:.4f}; "
-              f"median per vet: base {us['base']:.1f} us, new {us['new']:.1f} us")
+              f"median per vet: base {us['base']:.1f} us, new {us['new']:.1f} us", end=": ")
+        ok = AA[0] <= ratio <= AA[1] if "--aa" in sys.argv else ratio <= BAR
+        print("PASS" if ok else "FAIL")
+        bad |= not ok
+    return int(bad)
 
 
 class Tape:
@@ -115,4 +127,4 @@ def record():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

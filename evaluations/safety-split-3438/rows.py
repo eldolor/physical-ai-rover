@@ -22,13 +22,17 @@ Run from the repo root of the tree being measured. Simulator, in process.
                clutter: every forward clearance, the pose after each verb, and
                the hold's own counters. The other parts never build the hold.
 
-Writes <part>.jsonl and prints its row count and sha256."""
+Writes <part>.jsonl and prints its row count and sha256. Which tree it measured
+goes to <out dir>.tree.json, beside the directory, so `diff -r` compares rows
+only. Refuses a directory that already holds rows, and a robot.safety that is
+not this tree's. Exits 1 if the hold part passed no zone or never voided."""
 import hashlib
 import itertools
 import json
 import logging
 import multiprocessing as mp
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -148,9 +152,29 @@ def jobs(part):
     raise SystemExit(f"unknown part {part}")
 
 
+def tree() -> dict:
+    """What was measured: the module that was loaded, the commit and the text."""
+    import robot.safety
+    loaded = Path(robot.safety.__file__).resolve()
+    if loaded != (Path.cwd() / "robot/safety.py").resolve():
+        raise SystemExit(f"robot.safety is {loaded}, not this tree's")
+
+    def git(*a):
+        return subprocess.run(["git", *a], capture_output=True, text=True, check=True).stdout.strip()
+    return {"robot.safety": str(loaded), "commit": git("rev-parse", "HEAD"),
+            "changed": git("status", "--porcelain", "--", "robot", "sim", "tests", "brain", "control",
+                           "config", "world", "bodies"),
+            "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in sorted(Path("robot").glob("safety*.py"))}}
+
+
 def main():
     out = Path(sys.argv[1])
+    if out.exists() and any(out.glob("*.jsonl")):
+        raise SystemExit(f"{out} already holds rows: name a new directory")
     out.mkdir(parents=True, exist_ok=True)
+    Path(f"{out}.tree.json").write_text(json.dumps(tree(), indent=1) + "\n")
+    bad = 0
     with mp.get_context("spawn").Pool(int(os.environ.get("ROWS_WORKERS", os.cpu_count() or 1))) as pool:
         for part in sys.argv[2:] or ["foot", "foot_lidar", "verbs", "corner", "drops", "strip", "hold"]:
             rows = [r for rs in pool.imap(_job, jobs(part), chunksize=1) for r in rs]
@@ -158,7 +182,13 @@ def main():
             (out / f"{part}.jsonl").write_text(text)
             print(f"{part:11s} {len(rows):6d} rows  {hashlib.sha256(text.encode()).hexdigest()}",
                   flush=True)
+            if part == "hold":
+                last = [r for r in rows if r["k"] == 39]        # each run's counters at its end
+                passed, voids = sum(r["passed"] for r in last), sum(sum(r["voids"].values()) for r in last)
+                bad = not (passed and voids)
+                print(f"hold judged: {passed} zones passed, {voids} voids: {'FAIL' if bad else 'PASS'}")
+    return int(bad)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

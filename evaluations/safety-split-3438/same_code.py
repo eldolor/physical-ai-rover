@@ -15,10 +15,15 @@ base (from git) with the three modules here:
   order     the names each module holds are in the base's order
   comments  every comment line of the base is in exactly one module, as often
   names     every name `robot.safety` has at the base it has now (imported
-            names included), and a moved one is the same object as the new
-            module's; the import graph has no cycle and no new edge
+            names included): a moved one is the same object as the new
+            module's and equal to the base's, an imported one is the base's
+            object; the import graph has no cycle and no new edge
+  globals   every name each module loads, at its top level too, resolves there
+            to what it was
 
-Prints each difference; the exit code is 1 when there is any."""
+Prints each difference. The two call instructions and the comments that bar 5
+excepts (one on an import, or one that names the module it sits in) are printed
+with a note and do not count; the exit code is 1 when anything else is there."""
 import ast
 import builtins
 import collections
@@ -89,6 +94,29 @@ def codes(src: str) -> dict:
     return out
 
 
+EXPECTED = "(expected: calls an import)"
+COVERED = "(covered by bar 5: "
+
+
+def counts(line: str) -> bool:
+    """Whether a printed difference fails the bar."""
+    return not (line.endswith(EXPECTED) or COVERED in line)
+
+
+def covered(src: str, module: str, comment: str) -> str:
+    """Why bar 5's own words except this comment of `src`, or "": it is on, or
+    directly above, an import, or it names the module it sits in."""
+    at = [t.start[0] for t in tokenize.generate_tokens(io.StringIO(src).readline)
+          if t.type == tokenize.COMMENT and t.string.strip() == comment]
+    body = [(n.lineno, n.end_lineno, isinstance(n, (ast.Import, ast.ImportFrom)))
+            for n in ast.parse(src).body]
+    if at and all(next((imp for _a, b, imp in body if b >= line), False) for line in at):
+        return COVERED + "import block)"
+    if module in comment or module[:-3].replace("/", ".") + " " in comment + " ":
+        return COVERED + "names its module)"
+    return ""
+
+
 def comments(src: str) -> collections.Counter:
     return collections.Counter(
         t.string.strip() for t in tokenize.generate_tokens(io.StringIO(src).readline)
@@ -98,8 +126,11 @@ def comments(src: str) -> collections.Counter:
 def robot_imports(src: str) -> set:
     out = set()
     for n in ast.walk(ast.parse(src)):
-        if isinstance(n, ast.ImportFrom) and (n.module or "").startswith("robot"):
-            out |= {f"robot.{a.name}" for a in n.names} if n.module == "robot" else {n.module}
+        if isinstance(n, ast.ImportFrom):
+            # `from . import x` and `from .x import y`: the package is robot
+            mod = ".".join(p for p in (("robot",) if n.level else ()) + (n.module or "",) if p)
+            if mod.split(".")[0] == "robot":
+                out |= {f"robot.{a.name}" for a in n.names} if mod == "robot" else {mod}
         elif isinstance(n, ast.Import):
             out |= {a.name for a in n.names if a.name.startswith("robot")}
     return out
@@ -133,10 +164,13 @@ def compare(base: str, new: dict) -> list:
             b[k] += v
     for k in sorted(set(a) | set(b)):
         if sorted(map(repr, a.get(k, []))) != sorted(map(repr, b.get(k, []))):
-            bad.append(f"bytecode: {k}{' (expected)' if k in CALLS_AN_IMPORT else ''}")
+            bad.append(f"bytecode: {k}{' ' + EXPECTED if k in CALLS_AN_IMPORT else ''}")
     want, have = comments(base), sum((comments(s) for s in new.values()), collections.Counter())
-    bad += [f"comment lost ({n}): {c}" for c, n in (want - have).items()]
-    bad += [f"comment new ({n}): {c}" for c, n in (have - want).items()]
+    bad += [f"comment lost ({n}): {c} {covered(base, plan.CONTROLLER, c)}".rstrip()
+            for c, n in (want - have).items()]
+    for c, n in (have - want).items():
+        why = [covered(s, m, c) for m, s in new.items() if c in comments(s)]
+        bad.append(f"comment new ({n}): {c} {why[0] if all(why) else ''}".rstrip())
     for m, s in new.items():
         may = MAY_IMPORT[m] | (robot_imports(base) if m == plan.CONTROLLER else set())
         extra = robot_imports(s) - may
@@ -146,7 +180,8 @@ def compare(base: str, new: dict) -> list:
 
 
 def loads(src: str) -> set:
-    """Every global name the module's functions and classes load."""
+    """Every global name the module loads: its top level (defaults, decorators
+    and annotations included), its functions and its classes."""
     out = set()
 
     def walk(code):
@@ -155,17 +190,21 @@ def loads(src: str) -> set:
         for c in code.co_consts:
             if hasattr(c, "co_code"):
                 walk(c)
-    for c in compile(src, "x", "exec").co_consts:
-        if hasattr(c, "co_code"):
-            walk(c)
+    walk(compile(src, "x", "exec"))
     return {n for n in out if not n.startswith("__")}
 
 
 def same(a, b) -> bool:
-    """One object, or (a name each module defines for itself) equal numbers
-    and sets, or a function or class of the same name."""
-    return a is b or (type(a) is type(b) and (
-        a.__qualname__ == b.__qualname__ if hasattr(a, "__qualname__") else a == b))
+    """One object, or a definition of each module's own: a function or class of
+    the same name (its code is `compare()`'s), or a value equal in type and
+    content (`Geometry` field by field: each side has its own class)."""
+    if a is b:
+        return True
+    if hasattr(a, "__qualname__") or hasattr(b, "__qualname__"):
+        return type(a) is type(b) and a.__qualname__ == b.__qualname__
+    if type(a).__name__ == type(b).__name__ == "Geometry":
+        return all(getattr(a, k) == getattr(b, k) for k in type(b).__slots__)
+    return type(a) is type(b) and a == b
 
 
 def load(text: str, name: str):
@@ -175,34 +214,47 @@ def load(text: str, name: str):
     return mod
 
 
-def resolve(old, mods: dict, new: dict) -> list:
-    """Every global a function loads resolves in its own module, to what it
-    was. A missing import is not a syntax error, and several guards catch
-    Exception and refuse: a NameError there would read as a veto (or, in
-    `_BandHold._sector()`, as no scan)."""
+def resolve(old, mods: dict, new: dict, base: str) -> list:
+    """Every global a module loads resolves in that module, to what it was. A
+    missing import is not a syntax error, and several guards catch Exception
+    and refuse: a NameError there would read as a veto (or, in
+    `_BandHold._sector()`, as no scan). And bar 4: every name of the base's
+    robot.safety, whether or not anything there loads it."""
     bad = []
+    defined = {name for name, _, _ in items(base)}
     for m, mod in mods.items():
         for name in sorted(loads(new[m])):
             if not hasattr(mod, name):
                 if not hasattr(builtins, name):
                     bad.append(f"globals: {m} loads {name}, which it does not have")
-            elif name not in plan.WHERE and name in vars(old) and not same(
-                    getattr(mod, name), getattr(old, name)):
+            elif name in vars(old) and not same(getattr(mod, name), getattr(old, name)):
                 bad.append(f"globals: {name} in {m} is not the base's")
     now = mods[plan.CONTROLLER]
-    for name in vars(old):
+    for name, was in vars(old).items():
         if name.startswith("__"):
             continue
         if not hasattr(now, name):
             bad.append(f"names: robot.safety.{name} is gone")
-        elif name in plan.WHERE and getattr(mods[plan.WHERE[name]], name, None) is not getattr(now, name):
-            bad.append(f"names: robot.safety.{name} is not {plan.WHERE[name]}'s object")
+            continue
+        is_ = getattr(now, name)
+        if name not in defined:                     # the base imported it: the same object
+            if is_ is not was:
+                bad.append(f"names: robot.safety.{name} is another object than the base's import")
+            continue
+        if not same(is_, was):
+            bad.append(f"names: robot.safety.{name} is {is_!r}, the base's {was!r}")
+        if name in plan.WHERE:
+            part = mods[plan.WHERE[name]]
+            if getattr(part, name, None) is not is_:
+                bad.append(f"names: robot.safety.{name} is not {plan.WHERE[name]}'s object")
+            if not same(getattr(part, name, None), was):
+                bad.append(f"names: {name} in {plan.WHERE[name]} is not the base's value")
     return bad
 
 
 def runtime(base: str, new: dict) -> list:
     return resolve(load(base, "safety_base"), {
-        m: importlib.import_module(m[:-3].replace("/", ".")) for m in MODULES}, new)
+        m: importlib.import_module(m[:-3].replace("/", ".")) for m in MODULES}, new, base)
 
 
 def main() -> int:
@@ -212,9 +264,11 @@ def main() -> int:
     if all(new.values()):
         bad += runtime(base, new)
     print("\n".join(bad))
-    bad = [b for b in bad if not b.endswith("(expected)")]
+    excepted = [b for b in bad if not counts(b)]
+    bad = [b for b in bad if counts(b)]
     print(f"{len(items(base))} definitions, {sum(map(len, codes(base).values()))} functions, "
-          f"{sum(comments(base).values())} comment lines at the base; {len(bad)} differences")
+          f"{sum(comments(base).values())} comment lines at the base; {len(excepted)} differences bar 5 "
+          f"excepts, {len(bad)} it does not: {'FAIL' if bad else 'PASS'}")
     return bool(bad)
 
 
