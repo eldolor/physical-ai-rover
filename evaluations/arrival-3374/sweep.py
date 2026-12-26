@@ -23,7 +23,9 @@ A1 the camera at tilt -15 alone (B1); A2 tilt -15 with `arrival_low_target`
 on (B2-B5) and the frames' pixel boxes (`SIM_DETECTION_BOX=on`; A0 and A1
 draw none, as dev). `--look` (C6) places a look-alike in each house: an
 object the detector reports under the target's label, at the target's kind,
-which the geometry's identity check knows by its own name.
+which the geometry's identity check knows by its own name. 3.374.C: A3 is
+A2 with `explore_floor_range` on, so explore's sightings take the camera's
+floor range that arrival already reads.
 
     python evaluations/arrival-3374/sweep.py A0 A2 [--kind graze|low|tall] [--look]
     python evaluations/arrival-3374/sweep.py judge
@@ -51,10 +53,13 @@ RESULTS = Path(__file__).with_name("results")
 CELL_M = 0.30
 LOW_TARGET_M = 0.10
 KINDS = ("graze", "low", "tall")
-ARMS = ("A0", "A1", "A2")
+ARMS = ("A0", "A1", "A2", "A3")
 # 3.374.B: each arm's camera tilt (up positive), `arrival_low_target`, and
 # whether frames carry pixel boxes.
-ARM_SPEC = {"A0": (0.0, "off", False), "A1": (-15.0, "off", False), "A2": (-15.0, "on", True)}
+ARM_SPEC = {"A0": (0.0, "off", False), "A1": (-15.0, "off", False), "A2": (-15.0, "on", True),
+            "A3": (-15.0, "on", True)}
+# 3.374.C (amendment 3): A3 is A2 with 3.365's `explore_floor_range` on too.
+FLOOR_RANGE = {"A3": "on"}
 # The simulator's own camera (sim/grid_world.py: lens 0.210 m up, 0.039 m
 # ahead of the centre, 15 deg mount, 60 deg field), handed to the brain as
 # its floor geometry: the brain's default field is the Rover's 66 deg.
@@ -71,6 +76,8 @@ C3_GAIN = 0.30                       # C3: found rate at least A0's plus 30 poin
 C4_MAX_S = 15.0                      # C4: median first-gate-within-0.6 m to arrival
 C6_GAIN = 0.05                       # C6: wrong arrivals at most A0's plus 5 points
 C7_BAND = 0.05                       # C7: tall found rate within 5 points of A0's
+G4_MIN = 17                          # G4: A3's arrivals within 15 s, graze and low (A2: 15)
+G1_BAND = 0.05                       # G1: A3's found rate at least A2's less 5 points
 
 
 def _load_3237():
@@ -332,6 +339,7 @@ def _run(args):
                            world=MockWorld(world), target_object=target,
                            mission_time_limit_s=s37.LIMIT_S, clock=lambda: world.sim_time,
                            idle=robot.pass_time, arrival_low_target=low_target,
+                           explore_floor_range=FLOOR_RANGE.get(arm, "off"),
                            floor_camera=SIM_CAMERA if low_target == "on" else None)
     runner.mission_id = f"{arm}-{kind}-{house}-{x}-{y}-{heading}"
     t0 = time.time()
@@ -505,8 +513,55 @@ def judge():
         verdict["C6"] = None if a2w is None or a0w is None else a2w <= a0w + C6_GAIN
     if "A2-tall" in out and "A0-tall" in out:
         verdict["C7"] = abs(out["A2-tall"]["found_rate"] - out["A0-tall"]["found_rate"]) <= C7_BAND
+    if any(name.startswith("A3-") for name in out):
+        verdict["C"] = judge_c(out)
     print(json.dumps({"stats": out, "verdict": verdict}, indent=1))
     return out, verdict
+
+
+def gate_seconds(rows):
+    """C4's seconds, a mission's start to its seconds: the first detected
+    frame within 0.6 m to arrival, over the missions that arrived."""
+    return {(r["kind"], r["house"], r["x"], r["y"], r["heading"]):
+            r["first_arrived_s"] - r["first_gate_near_s"] for r in rows
+            if not r.get("error") and r.get("first_gate_near_s") is not None
+            and r.get("first_arrived_s") is not None
+            and r["first_arrived_s"] >= r["first_gate_near_s"]}
+
+
+def judge_c(out):
+    """3.374.C (amendment 3): C4 on A3, and the guards against what B won.
+    A bar whose rows are missing or carry an error reads None: not met."""
+    low_kinds = ("graze", "low")
+
+    def have(*names):
+        return all(n in out and out[n]["n"] == 55 and out[n]["errors"] == 0 for n in names)
+    v = dict.fromkeys(("C4", "C2", "G1", "C7", "G2", "G3", "G4"))
+    a3 = [f"A3-{k}" for k in low_kinds]
+    if have(*a3):
+        new = gate_seconds([r for k in low_kinds for r in rows_of("A3", k)])
+        v["C4_median_s"] = round(statistics.median(new.values()), 1) if new else None
+        v["C4_n"], v["over_15_s"] = len(new), sum(s > C4_MAX_S for s in new.values())
+        v["C4"] = bool(new) and statistics.median(new.values()) <= C4_MAX_S
+        v["G4_within_15_s"] = sum(s <= C4_MAX_S for s in new.values())
+        v["G4"] = v["G4_within_15_s"] >= G4_MIN
+        v["C2"] = all((out[n]["judged_rate_of_near"] or 0) >= C2_MIN for n in a3)
+        if have("A2-graze", "A2-low"):
+            old = gate_seconds([r for k in low_kinds for r in rows_of("A2", k)])
+            both = sorted(old.keys() & new.keys())
+            v["paired_n"] = len(both)
+            v["paired_A2_s"] = round(statistics.median(old[k] for k in both), 1) if both else None
+            v["paired_A3_s"] = round(statistics.median(new[k] for k in both), 1) if both else None
+            v["G1"] = all(out[f"A3-{k}"]["found"] >= out[f"A2-{k}"]["found"] - G1_BAND * 55
+                          for k in low_kinds)
+            v["G3"] = all(out[f"A3-{k}"]["target_contacts"] <= out[f"A2-{k}"]["target_contacts"]
+                          for k in low_kinds)
+    if have("A3-tall", "A0-tall"):
+        v["C7"] = abs(out["A3-tall"]["found"] - out["A0-tall"]["found"]) <= C7_BAND * 55
+    if have("A3-graze-look", "A2-graze-look"):
+        v["G2"] = (out["A3-graze-look"]["wrong_arrival_missions"]
+                   <= out["A2-graze-look"]["wrong_arrival_missions"])
+    return v
 
 
 def main(argv):

@@ -650,3 +650,40 @@ def test_c_a_tick_is_put_in_its_group():
     assert s._off((0.45, 0.45), [(1, 1)]) == 0.0
     assert s._off((0.0, 0.45), [(1, 1)]) == pytest.approx(0.3)
     assert s._off(None, [(1, 1)]) is None
+
+
+def _a3_arm(monkeypatch, seconds, found=None, contacts=(0, 0)):
+    """`judge_c` over a made-up A3 beside B's recorded A2 and A0."""
+    sw = _sweep()
+    real = sw.rows_of
+    made = {}
+    for kind, secs, hits in zip(("graze", "low"), seconds, contacts):
+        rows = [dict(r) for r in real("A2", kind)]
+        for i, r in enumerate(rows):
+            on = i < len(secs)
+            r.update(arm="A3", target_contacts=hits if i == 0 else 0, error=None,
+                     frames_near=1 if on else 0, arrivals_judged=int(on),
+                     outcome="found" if on else "exhausted",
+                     first_gate_near_s=100.0 if on else None,
+                     first_near_s=100.0 if on else None,
+                     first_arrived_s=100.0 + secs[i] if on else None)
+        made[("A3", kind)] = rows
+    monkeypatch.setattr(sw, "rows_of", lambda arm, kind, look=False:
+                        (None if look else made.get((arm, kind))) if arm == "A3"
+                        else real(arm, kind, look))
+    names = [("A2", "graze"), ("A2", "low"), ("A3", "graze"), ("A3", "low")]
+    return sw.judge_c({sw.name_of(a, k): sw.stats(sw.rows_of(a, k)) for a, k in names})
+
+
+def test_c_the_guards_catch_a_median_that_fell_by_losing_missions(monkeypatch):
+    v = _a3_arm(monkeypatch, ([2.0] * 10 + [90.0] * 5, [2.0] * 5), contacts=(97, 17))
+    assert v["C4"] is True and v["C4_n"] == 20          # the speed alone passes
+    assert v["G1"] is False and v["G4"] is False and v["G4_within_15_s"] == 15
+    assert v["G3"] is True
+    assert v["C7"] is None and v["G2"] is None          # arms not run: not met
+
+
+def test_c_the_guards_pass_an_arm_that_is_faster_and_loses_nothing(monkeypatch):
+    v = _a3_arm(monkeypatch, ([2.0] * 17, [15.0] * 12), contacts=(98, 0))
+    assert all(v[k] is True for k in ("C4", "C2", "G1", "G4"))
+    assert v["G3"] is False                              # 98 contacts, A2's 97
