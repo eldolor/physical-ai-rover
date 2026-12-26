@@ -1285,6 +1285,25 @@ does `POST /mission/stop`'s status (with a runner or idle), the last one the
 twin draws before its poll stops. It is
 not in `/health` (M5) and nothing reads it but the twin.
 
+### A shutdown right after a mission's end (3.434.B)
+
+uvicorn raises the SIGTERM again once its shutdown is done, and the process
+dies there: no thread outlives it, daemon or not. So the brain's shutdown
+(`_finish_ended_mission()`) waits for what an ended mission still writes, all
+to one deadline, `END_SHUTDOWN_WAIT_S` (7 s) from its start: the end itself
+(`finished`: its `/stop`, the saw, the debrief handed over), the saw's write,
+the debrief (`debrief_done`), the writer's queue, the mission record
+(`MissionRecorder.finish_by()`, which gives up a map read `RECORD_WRITE_S`,
+1 s, before the deadline) and the no-go keeper's thread (at most 2 s of it).
+`service/tunnel/run.sh`'s cleanup waits 8 s before systemd kills what is left.
+The report (`mission-report`) is stored only inside the debrief, which waits
+2 s for it, so nothing else waits for it here.
+
+A mission still running is not waited for, and no `/stop` is sent for it: the
+process dies before `mission_loop` is canceled, and the robot server's watchdog
+stops the robot. The hook holds the event loop on purpose, so no schedule can
+start a mission while it waits.
+
 ### The end-of-mission debrief (3.359)
 
 What a person reads after every find and survey

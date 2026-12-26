@@ -149,9 +149,13 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
-# 3.359: a restart waits this long for an ended mission's debrief to be queued
-# (its report wait, DEBRIEF_REPORT_WAIT_S, plus a build and the hand's join).
-DEBRIEF_SHUTDOWN_WAIT_S = 8.0
+# 3.434.B: every wait of the shutdown runs to one deadline, this long after it
+# starts: an ended mission's stop, record, saw, debrief (3.359) and the no-go
+# keeper. Under the 8 s service/tunnel/run.sh gives the brain before systemd
+# kills it.
+END_SHUTDOWN_WAIT_S = 7.0
+# Of that, kept for the record's last writes once its map is given up.
+RECORD_WRITE_S = 1.0
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
 # logged again.
@@ -1758,19 +1762,45 @@ def create_app(
             cloud_watch.stop()
 
     @app.on_event("shutdown")
-    def _finish_saw_writes():
-        """3.162: a report handed over just before a restart is still written."""
+    def _finish_ended_mission():
+        """3.162, 3.359, 3.434.B: what a mission ended just before a restart
+        still has to write is waited for, to one deadline. The threads behind
+        it do not outlive this: uvicorn raises the SIGTERM again after the
+        shutdown and the process dies there, daemon thread or not. A mission
+        still running is waited for by nothing here. Not async, on purpose:
+        the event loop is held, so no schedule starts a mission meanwhile."""
+        by = time.monotonic() + END_SHUTDOWN_WAIT_S
+
+        def left() -> float:
+            return max(0.0, by - time.monotonic())
+
+        state["shutdown_by"] = by
+        if nogo_keeper["stop"] is not None:
+            nogo_keeper["stop"].set()       # joined below, by the same deadline
+        runner, rec = state.get("runner"), state.get("mission_recorder")
+        ended = runner is not None and not runner.is_running()
+        if rec is not None and not (ended and rec.runner is runner):
+            rec = None
+        if rec is not None:
+            # The loop's own `rec.stop()` needs the event loop, held here.
+            rec.finish_by(END_SHUTDOWN_WAIT_S - RECORD_WRITE_S)
+        finished = getattr(runner, "finished", None)
+        if ended and finished is not None:
+            # `is_running()` turns first: the end's own stop, and the saw and
+            # the debrief it hands over, come after.
+            finished.wait(left())
         if "hand" in saw:
-            saw["hand"].join(5.0)
+            saw["hand"].join(left())
         # 3.359: the debrief is built after the report (it waits on the map
         # read) and queued after it; the writer's thread is a daemon.
-        runner = state.get("runner")
         done = getattr(runner, "debrief_done", None)
-        ended = getattr(runner, "finished", None)
-        if done is not None and ended is not None and ended.is_set():
-            done.wait(DEBRIEF_SHUTDOWN_WAIT_S)
+        if done is not None and finished is not None and finished.is_set():
+            done.wait(left())
         if "writer" in saw:
-            saw["writer"].flush(5.0)
+            saw["writer"].flush(left())
+        if rec is not None and not rec.finished.wait(left()):
+            logger.warning("mission record %s not finished before the shutdown: "
+                           "its meta.json still says unfinished", rec.walk)
 
     # See module docstring. "" (the default) reproduces every route exactly
     # as before this existed.
@@ -2499,7 +2529,9 @@ def create_app(
     def _nogo_keeper_end():
         if nogo_keeper["stop"] is not None:
             nogo_keeper["stop"].set()
-            nogo_keeper["thread"].join(timeout=2.0)
+            by = state.get("shutdown_by")       # 3.434.B: the shutdown's one deadline
+            left = 2.0 if by is None else min(2.0, by - time.monotonic())
+            nogo_keeper["thread"].join(timeout=max(0.0, left))
 
     app.state.nogo_restore = _nogo_restore          # tests drive mission_loop's end with it
 

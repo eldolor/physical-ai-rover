@@ -319,6 +319,8 @@ MAX_MISSION_FRAMES = 9999
 MAP_EVERY_S = 30.0
 # Snapshots past this many are not written (counted in `maps_skipped`).
 MAX_MAPS = 500
+# 3.434.B: how often a map read in flight looks for a shutdown's limit.
+MAP_WAIT_POLL_S = 0.05
 # 3.373.L: maps filed as the policy read them (packed, a few KB each); past
 # this many a row says `not_filed` (counted in `maps_read_skipped`).
 MAX_READ_MAPS = 2000
@@ -669,6 +671,7 @@ class MissionRecorder:
         # its own; the brain stops it when the loop's last tick returned.
         self.grace_s = grace_s
         self._idle_since: Optional[float] = None
+        self._map_by: Optional[float] = None    # 3.434.B: no map is waited for past this
         self.finished = threading.Event()
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="mission-recorder", daemon=True)
@@ -717,6 +720,13 @@ class MissionRecorder:
 
     def stop(self) -> None:
         """Drain, then finish. Idempotent."""
+        self._stop.set()
+
+    def finish_by(self, within_s: float) -> None:
+        """3.434.B: `stop()`, for a brain that is shutting down. A map not
+        read `within_s` from now is given up and counted in `maps_failed`,
+        so the `end` row and meta.json are still written."""
+        self._map_by = self._clock() + within_s
         self._stop.set()
 
     def abandon(self, why: str) -> None:
@@ -898,7 +908,7 @@ class MissionRecorder:
             self.maps_skipped += 1
             return
         try:
-            snap = self._map_fn()
+            snap = self._ask_map()
             self._trace_seq += 1
             name = f"map-{self.maps:04d}.json"
             path = self._sensors_dir() / name
@@ -914,6 +924,28 @@ class MissionRecorder:
             self.maps_failed += 1
             if self.maps_failed == 1:
                 logger.warning("mission recorder: a map was not saved: %s", e)
+
+    def _ask_map(self) -> Optional[dict]:
+        """`map_fn()` on a thread of its own, so that a robot server that does
+        not answer cannot hold the record past `finish_by`'s limit (3.434.B)."""
+        box: dict = {}
+        done = threading.Event()
+
+        def read():
+            try:
+                box["snap"] = self._map_fn()
+            except Exception as e:  # noqa: BLE001 -- raised on the writer's thread
+                box["error"] = e
+            finally:
+                done.set()
+
+        threading.Thread(target=read, name="mission-map", daemon=True).start()
+        while not done.wait(MAP_WAIT_POLL_S):
+            if self._map_by is not None and self._clock() >= self._map_by:
+                raise TimeoutError("not read before the brain's shutdown")
+        if "error" in box:
+            raise box["error"]
+        return box["snap"]
 
     def _record_dir(self):
         from pathlib import Path
