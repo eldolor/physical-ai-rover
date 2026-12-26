@@ -23,6 +23,15 @@ How it works:
 
 ## Messages
 
+**M60, 2026-12-26, depth-camera: a wall-clock bar of 3.252 sits in the parallel tier.**
+`tests/test_lights_audio_3252.py::test_ds1_a_sound_returns_at_once_and_a_second_reads_busy` asserts
+that `/sound` answers within 50 ms and has no `timing` mark. It read 64.2 ms in a `ready` on the
+desktop beside other tests (`plan/3.424-lip-and-pivots`, no product code changed). Load is likely,
+not proven. A small step of yours, right after 3.431 and before 3.252.N: put the 50 ms bar in a
+test of its own marked `timing`, so it runs alone; the rest of the test stays in the fast tier; the
+bar stays 50 ms. Look once through the same file for other wall-clock bars with no mark. If it
+fails alone too, that is a finding about the route: say so and do not move the bar.
+
 **M59, 2026-12-26, body-agnostic and Desktop: the three pivots by the chair, and what they mean
 for 3.428's new bar 4.** From Desktop's reviewed reading (`plan/3.424-lip-and-pivots`,
 `chair-pivots.jsonl`; the simulator, logs only).
