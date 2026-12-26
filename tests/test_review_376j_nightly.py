@@ -503,7 +503,7 @@ def test_r14_a_stop_during_the_fetch_is_stopped_not_yesterdays_pass(nightly):
     _until_running(p)
     os.killpg(proc.pid, 15)
     proc.communicate(timeout=30)
-    latest = p["latest"].read_text()
+    latest = p["latest"].read_text().splitlines()[0]     # the PASS is under it, "earlier:" (3.396.I)
     assert "PASS" not in latest and "STOPPED" in latest, latest
     assert not p["mails"].exists() or "send-email" not in p["mails"].read_text()
 

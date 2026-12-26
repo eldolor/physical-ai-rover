@@ -780,6 +780,7 @@ SLOW_FILES = [
     "test_walk_dist_sweep.py",         # 3.120: the frozen walk on the same maps and surveys (~8 min)
     "test_review_376j_nightly.py",     # 3.76 J: the nightly script's stops and limits (~35 s)
     "test_nightly_linux_3396.py",      # 3.396.B: the same script's Linux half (~15 s)
+    "test_nightly_guards_3396.py",     # 3.396.I: its arguments, file names and failures file (~12 s)
     "test_board_lock.py",              # 3.93: real waits for the silence limit and the maximum (~70 s)
     "test_room_features_ctx_sweep.py", # 3.131: every room_features call in 24 missions vs the frozen copy
     "test_blind_pivot_sweep.py",       # 3.271: 1,200 pivots on ground truth (~55 s)

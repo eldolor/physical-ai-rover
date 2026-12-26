@@ -8,6 +8,10 @@
 # Runs in its own worktree so it never touches a session's checkout, and
 # writes to ~/.local/state/vision-picar/ (NIGHTLY_LOG_DIR overrides it):
 #   nightly-<date>.log   the refresh's and the whole pytest output
+#   nightly-<date>-failures.txt   each failure's text, written when it happens
+#                        (tools/nightly_failures.py, 3.396.I)
+#                        A second run on one date writes nightly-<date>-2.log and
+#                        so on, and never touches the first one's files.
 #   nightly-latest.txt   the night's line: date, commit tested ("-" if none,
 #                        "?" if the run's own report never landed),
 #                        RUNNING (written at the start, so a run that dies
@@ -21,7 +25,8 @@
 #                        "email failed". The first line is the night's verdict
 #                        -- or, when no run got the lock tonight (a holder
 #                        that is not a nightly run), tonight's "- SKIPPED".
-#   Then a line for each test with three or more retries (3.396.B).
+#   "earlier: <line>" is the verdict of a run today that this one replaced
+#   (3.396.I). Then a line for each test with three or more retries (3.396.B).
 # and, on a FAIL only, emails the failing tests (see the end). The plan
 # board shows any night that did not pass, a skipped or missed one too. STOPPED (the
 # job was stopped mid-run: TERM, HUP, Ctrl-C) is not emailed; a signal that
@@ -40,7 +45,15 @@
 #   sh tools/nightly_suite.sh --uninstall   disable the timer (the files stay)
 # The unit runs this script as origin/dev has it, not the main checkout's
 # copy, which nothing keeps current.
+# Any other argument is refused, exit 2, before anything is written or locked:
+# a mistyped flag once started a run over the night's files (3.396.I).
 set -u
+case "$#:${1:-}" in
+  0:|1:--install|1:--uninstall) ;;
+  2:--units) case "$2" in ""|-*) echo "nightly: --units DIR" >&2; exit 2 ;; esac ;;
+  *) echo "nightly: arguments not known: $*; one of --units DIR, --install, --uninstall, or none to run the suite" >&2
+     exit 2 ;;
+esac
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 common="$(git -C "$repo" rev-parse --git-common-dir)" && [ -n "$common" ] \
   || { echo "nightly: $repo is not a git checkout" >&2; exit 1; }
@@ -91,7 +104,6 @@ WantedBy=timers.target
 EOF
 }
 if [ "${1:-}" = "--units" ]; then
-  [ -n "${2:-}" ] || { echo "nightly: --units DIR" >&2; exit 2; }
   write_units "$2" && echo "wrote $2/$unit.service and $unit.timer (nothing enabled)"
   exit $?
 fi
@@ -183,10 +195,11 @@ def lines():
         return []
 
 def report(line):
-    """Tonight's line, with tonight's refused runs kept under it (round 18;
+    """Tonight's line, with tonight's refused runs and the verdicts it
+    replaced (3.396.I) kept under it (round 18;
     any line, the first too: round 19). A failed write is said and never
     stops the run (round 19: a full disk ended the night before the suite)."""
-    keep = [l for l in lines() if l.startswith(f"{day} - SKIPPED ")]
+    keep = [*earlier, *(l for l in lines() if l.startswith((f"{day} - SKIPPED ", f"earlier: {day} ")))]
     tmp = f"{latest}.new.{os.getpid()}"              # its own name (round 21)
     try:
         with open(tmp, "w") as fh:
@@ -199,7 +212,7 @@ def report(line):
         except OSError:
             pass
 
-locked = True
+locked, earlier = True, []
 try:
     fd = os.open(lock, os.O_CREAT | os.O_RDWR, 0o644)
     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -242,7 +255,12 @@ for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
         signal.signal(s, forward)
 # Tonight's line, before the sh can die (round 17): an earlier run today
 # must not stand in for this one.
+# That run's verdict is kept under this one's (3.396.I).
+first = (lines() or [""])[0]
+if first.startswith(day + " ") and not first.startswith(f"{day} - SKIPPED "):
+    earlier = [f"earlier: {first}"]
 report(f"{day} - RUNNING  {'locked' if locked else 'unlocked'} {time.strftime('%H:%M')}")  # the sh's: "started"
+earlier = []                             # in the file now, kept from there
 try:
     child = subprocess.Popen([sh, script, *args], stdin=subprocess.DEVNULL)   # close_fds: no lock
 except OSError as exc:                   # no fork, no sh (round 20): a FAIL, said
@@ -294,7 +312,12 @@ unlocked="${NIGHTLY_UNLOCKED:-}"
 unset NIGHTLY_LOCKED NIGHTLY_SH NIGHTLY_UNLOCKED   # not into pytest, nor any script a test runs
 wt="$common/nightly-worktree"
 day="$(date +%Y-%m-%d)"
-log="$logs/nightly-$day.log"
+# This run's own files: a run earlier today keeps its own (3.396.I).
+base="$logs/nightly-$day"; n=1
+while [ -e "$base.log" ] || [ -e "$base-probe.jsonl" ] || [ -e "$base-failures.txt" ]; do
+  n=$((n + 1)); base="$logs/nightly-$day-$n"
+done
+log="$base.log"; failures="$base-failures.txt"
 rc=0; sha="-"; was_stopped=0; nodesk=""; probe_off=""     # sha: the commit tested; none until the refresh holds
 drv=""; job=""; stopped=0
 # TERM now and once more a second later (round 16): a TERM that lands in a
@@ -310,11 +333,11 @@ trap 'stopped=1; was_stopped=1; [ -n "$drv" ] && stop_job "$drv"
 # The night's line before anything can hang (round 14), after the trap (15):
 # a run that dies in the fetch or the refresh leaves RUNNING, never
 # yesterday's verdict.
-# Tonight's line, with tonight's refused runs (their SKIPPED lines) kept
-# under it (rounds 17-18). Known limit: one refused in the milliseconds
+# Tonight's line, with tonight's refused runs (their SKIPPED lines) and the
+# verdicts it replaced ("earlier:") kept under it (rounds 17-18, 3.396.I). Known limit: one refused in the milliseconds
 # between the grep and the mv is lost.
 report() {
-  skipped="$(grep "^$day - SKIPPED " "$logs/nightly-latest.txt" 2>/dev/null)"
+  skipped="$(grep -E "^($day - SKIPPED |earlier: $day )" "$logs/nightly-latest.txt" 2>/dev/null)"
   # Moved only if every write succeeded (round 20: a full disk wrote nothing,
   # the group still succeeded, and an empty file replaced the report).
   { printf '%s\n' "$1" && { [ -z "$skipped" ] || printf '%s\n' "$skipped"; }; } > "$logs/nightly-latest.txt.new.$$" \
@@ -395,7 +418,7 @@ if [ $rc -eq 0 ]; then
   # tools/desktop_lock.py, or a lock that cannot be used, runs unlocked,
   # said in the report.
   # 3.396.F: the per-test probe's file, beside the log; out by January 31, 2027.
-  NIGHTLY_PROBE_LOG="$logs/nightly-$day-probe.jsonl" \
+  NIGHTLY_PROBE_LOG="$base-probe.jsonl" NIGHTLY_FAILURES_LOG="$failures" \
   "$main/.venv/bin/python" - "$wt" "$limit" "$main/.venv/bin/python" \
     "$lock_wait" "$mem_wait" >> "$log" 2>&1 <<'PY' &
 import os, signal, subprocess, sys, time
@@ -504,6 +527,11 @@ if env.get("NIGHTLY_PROBE_LOG") and os.path.isfile(os.path.join(wt, "tools", "ni
     cmd += ["-p", "tools.nightly_probe"]
 else:
     env.pop("NIGHTLY_PROBE_LOG", None)
+# 3.396.I: each failure's text as it happens, likewise.
+if env.get("NIGHTLY_FAILURES_LOG") and os.path.isfile(os.path.join(wt, "tools", "nightly_failures.py")):
+    cmd += ["-p", "tools.nightly_failures"]
+else:
+    env.pop("NIGHTLY_FAILURES_LOG", None)
 if hasattr(desktop_lock, "suite_limits"):
     unit = f"picar-nightly-suite-{os.getpid()}"
     cmd = desktop_lock.own_scope(cmd, [*desktop_lock.suite_limits(),
@@ -608,6 +636,8 @@ fi
 if [ "$verdict" = FAIL ] && [ -n "$to" ]; then
   aws="$(command -v aws || echo /usr/local/bin/aws)"
   failed="$(grep -E '^(FAILED|ERROR) ' "$log" | head -20)"
+  # A run that ended before pytest's summary: from the text kept as it went.
+  [ -n "$failed" ] || failed="$(grep -E '^(FAILED|ERROR) ' "$failures" 2>/dev/null | head -20)"
   body="Nightly full suite FAILED on origin/dev $sha ($day).
 
 $summary
@@ -617,6 +647,8 @@ $failed
 $flaky
 
 Full log: $log"
+  [ -s "$failures" ] && body="$body
+Each failure's text: $failures"
   "$aws" sesv2 send-email --region us-east-2 \
     --from-email-address "$to" \
     --destination "ToAddresses=$to" \

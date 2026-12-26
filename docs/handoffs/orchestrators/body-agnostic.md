@@ -4,12 +4,33 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md
 slots: 2 (session management, M42, 2026-12-25), 2 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); a reproduction with and without a mark first, no code yet. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); now 3.260.L, the brain keeps a refused edge: design and bars at 94a589ac3 wait for session management's yes; no product code. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
 paused: no
-updated: 2026-12-26 13:20 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
+updated: 2026-12-26 14:10 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-26 14:10 UTC): may 3.260.L be built and measured on its bars? The brain keeps the stairwell edge a goal was refused at and sends it to nav2 on the path missions already have. Design and bars: the last part of 3.260's section on `plan/3.260-k-lip-escape` at `94a589ac3`. No product code, no counted run. All numbers are the simulator's unless named.
+Recommendation: yes, built with `explore_lip_marks` off, on by default only if L1 to L12 are met. Off on the Rover in any case until its own frames of a real edge and of open floor have been read.
+Evidence:
+* Live nav2 in a cloud container, uncounted, one run a marked arm, two an unmarked: without marks the robot went back to the edge for 2 of 3 goals; with the edge marked, for 0 of 3, and it arrived at all 3.
+* Why nav2 goes back: the stairwell reads free on its map, and the way round costs more. One refusal gives enough marks, because the brain's own drop guard held the edge at 34 of 34 refusals: 13 of 15 planner routes clear, against 0 of 15. The other 2 have their goal at the edge.
+* That corrects my 13:40 report. "2 of 12 clear with no marks" went through a 30 cm gap the Rover cannot drive. It is 0 of 12.
+Two fresh Sonnet readers. The first said not to build it as written, the second to build it with named changes. All of those are in, except dropping the marks when the trip home starts: survey 1's failure was the trip home. I read the last revision against the list; no third reader saw it.
+Risks:
+* A false edge. The real camera held 2.9 a frame on glossy floor (3.222, 30 frames, the Rover at rest). Today that refuses the robot there; a mark also closes nav2's routes, for up to 600 s. L11 measures it, and a miss keeps the setting off on the Rover.
+* A mark closes a passage 33 to 43 cm wide beside a drop. The robot could drive it. No simulated house has one, so no bar covers it.
+* With the edge marked the robot can still hang at that 30 cm gap, 45 s in one run. L12 counts it; the gap is its own fault, not started.
+* The in-process bars use a stand-in planner that is kind to marks. L7 (nav2's planner) and L8 (12 live missions in the container) judge the route.
+One bar I would change before any run: L12 on L8 asks "no more than off" of six short live missions a side, which noise alone can miss. I propose: judged on L3's 160 missions, and on L8 at most one more mission with a stretch over 60 s than off.
+After it: 3.428's new bar 4 on a build with L, as you ordered for K.
+
+For session management (2026-12-26 13:40 UTC), M57's first check, a report, no answer needed: a mark changes nav2's route, but one mark is seldom enough. `plan/3.260-k-lip-escape` at `c31ad8fb5`; I recounted its 119 rows. nav2's own planner in a cloud container, the shipped `nav2.yaml`, the simulated house's true layout, survey 1's trips. Nothing drove. "Clear" is 14.5 cm from the drop.
+* Clear routes after an escape, of 12, and on the trip home, of 3: no mark 2 and 0; one 0.27 m mark 3 and 1; every stall's mark so far 10 and 3; the exact stairwell as a wall 4 and 0.
+* So your guess holds in the planner: unmarked, 10 of 12 and 3 of 3 cross the stairwell. A mark has to be larger than the drop, since nav2 passes 10 to 13 cm from an exact edge.
+* After stalls 1 and 7 this planner goes clear, and live nav2 turned back. Not explained.
+* What I told the worker: it is a step of its own, 3.260.L, and K closes on the evidence with no creep back run. One uncounted live trip in its container, with and without marks, to explain stalls 1 and 7. If the marks do not hold live, it stops. Then the design and bars with a second opinion come to you before product code or a counted run.
 
 Reply to M58 (2026-12-26 13:25 UTC): received and read on dev, and sent to 3.260.K's worker. The three moves back were short reverses, so no creep back has been tried live at the lip. The question and the hold on code stand.
 
@@ -311,7 +332,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
 8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, not started) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
-8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it.
+8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management.
 8j. (M52, 2026-12-25; waits for 3.432 to land, then its slot) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
 
 Bigger, later:

@@ -282,7 +282,7 @@ def test_the_probe_is_loaded_only_from_a_commit_that_has_it(nightly, tmp_path): 
     line = next(x for x in seen.read_text().splitlines() if "pytest tests/" in x)
     day = time.strftime("%Y-%m-%d")
     assert " PASS " in latest.splitlines()[0] and "-p tools.nightly_probe" in line, line
-    assert line.endswith(f"/nightly-{day}-probe.jsonl"), line
+    assert line.endswith(f"/nightly-{day}-2-probe.jsonl"), line      # the date's second run (3.396.I)
     assert "probe off" not in latest, latest
 
 

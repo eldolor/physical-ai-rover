@@ -178,6 +178,12 @@ Continuing an existing section: work in its worktree
    `ready --full` before merging a section that changes the twin or the
    ROS stack. It reports; it never blocks a push. Only the user overrides
    the gate (`PICAR_SKIP_GATE=1`).
+   Beside the log, `nightly-<date>-failures.txt` holds each failure's text,
+   written when it happens (`tools/nightly_failures.py`, 3.396.I), so a run
+   that is stopped keeps it. A second run on one date writes
+   `nightly-<date>-2.log` and so on; its line comes first in
+   `nightly-latest.txt`, with the replaced one under it as `earlier: ...`. The
+   script refuses an argument it does not know.
    Until January 31, 2027 the nightly also loads a per-test probe
    (`tools/nightly_probe.py`, 3.396.F): one jsonl line per test in
    `nightly-<date>-probe.jsonl` beside the log, read with
