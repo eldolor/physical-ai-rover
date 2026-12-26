@@ -15,6 +15,7 @@ sweep (`evaluations/arrival-3374/results/`).
 
 import json
 import math
+import statistics
 from pathlib import Path
 
 import pytest
@@ -655,8 +656,10 @@ def test_c_a_tick_is_put_in_its_group():
     assert s._off(None, [(1, 1)]) is None
 
 
-def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True):
-    """`judge_c` over a made-up A3 beside B's recorded A2 and A0."""
+def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True, again=None, tall=None, wrong=None):
+    """`judge_c` over a made-up A3 beside B's recorded A2 and A0. `tall`: A3's
+    tall finds; `wrong`: its look-alike round's wrong arrivals; `again`: the
+    rerun's rows that differ from B's, by (arm, kind, look)."""
     sw = _sweep()
     real = sw.rows_of
     made = {}
@@ -670,13 +673,35 @@ def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True):
                      first_gate_near_s=100.0 if on else None,
                      first_near_s=100.0 if on else None,
                      first_arrived_s=100.0 + secs[i] if on else None)
-        made[("A3", kind)] = rows
-    # The rerun (amendment 4) is B's own rows here, unless `rerun` is False.
-    monkeypatch.setattr(sw, "rows_of", lambda arm, kind, look=False, base=sw.RESULTS:
-                        (None if look else made.get((arm, kind))) if arm == "A3"
-                        else None if base == sw.RERUN and not rerun else real(arm, kind, look))
-    names = [("A2", "graze"), ("A2", "low"), ("A3", "graze"), ("A3", "low")]
-    return sw.judge_c({sw.name_of(a, k): sw.stats(sw.rows_of(a, k)) for a, k in names})
+        made[("A3", kind, False)] = rows
+    if tall is not None:
+        made[("A3", "tall", False)] = _found(real("A0", "tall"), tall)
+    if wrong is not None:
+        made[("A3", "graze", True)] = _wrong(real("A2", "graze", True), wrong)
+
+    def rows_of(arm, kind, look=False, base=sw.RESULTS):
+        if arm == "A3":
+            return made.get((arm, kind, look))
+        if base == sw.RERUN:        # B's own rows, but for what `again` names
+            return (again or {}).get((arm, kind, look), real(arm, kind, look)) if rerun else None
+        return real(arm, kind, look)
+    monkeypatch.setattr(sw, "rows_of", rows_of)
+    out = {}
+    for arm, kind, look in (("A2", "graze", False), ("A2", "low", False), ("A3", "graze", False),
+                            ("A3", "low", False), ("A3", "tall", False), ("A3", "graze", True),
+                            ("A0", "tall", False), ("A2", "graze", True)):
+        rows = rows_of(arm, kind, look)
+        if rows is not None:
+            out[sw.name_of(arm, kind, look)] = sw.stats(rows)
+    return sw.judge_c(out)
+
+
+def _found(rows, n):
+    return [{**r, "outcome": "found" if i < n else "exhausted"} for i, r in enumerate(rows)]
+
+
+def _wrong(rows, n):
+    return [{**r, "arrived_wrong": int(i < n)} for i, r in enumerate(rows)]
 
 
 def test_c_the_guards_catch_a_median_that_fell_by_losing_missions(monkeypatch):
@@ -696,6 +721,89 @@ def test_c_the_guards_pass_an_arm_that_is_faster_and_loses_nothing(monkeypatch):
     assert v["C4"] is True and [v[k] for k in ("G1", "G3", "G4")] == [None] * 3
 
 
+def test_c_the_guards_hold_against_the_rerun_too(monkeypatch):
+    """Amendment 4: a guard met on B's rows and not on the rerun is not met."""
+    fast = ([2.0] * 17, [2.0] * 12)
+    real = _sweep().rows_of
+    low = [dict(r) for r in real("A2", "low")]
+    # Found: 18 low in the rerun, so A3's 12 is under it less 5 points.
+    v = _a3_arm(monkeypatch, fast, again={("A2", "low", False): _found(low, 18)})
+    assert v["G1"] is False and v["G3"] is True
+    assert v["rerun"]["A2-low"]["found"] == 18           # printed beside the verdict
+    # Contacts: none in the rerun, one in A3 (B's A2 has 17).
+    clean = [{**r, "target_contacts": 0} for r in low]
+    v = _a3_arm(monkeypatch, fast, contacts=(0, 1), again={("A2", "low", False): clean})
+    assert v["G3"] is False and v["G1"] is True
+
+
+def test_c_g4_needs_two_more_than_the_rerun(monkeypatch):
+    real = _sweep().rows_of
+    low = [dict(r) for r in real("A2", "low")]
+    slow = [r for r in low if r["first_arrived_s"] is not None
+            and r["first_gate_near_s"] is not None
+            and r["first_arrived_s"] - r["first_gate_near_s"] > 15.0]
+    for r in slow[:2]:
+        r["first_arrived_s"] = r["first_gate_near_s"] + 5.0     # 15 -> 17 within 15 s
+    again = {("A2", "low", False): low}
+    for n, met in ((18, False), (19, True)):
+        v = _a3_arm(monkeypatch, ([2.0] * 17, [2.0] * (n - 17)), again=again)
+        assert (v["within_15_s"], v["rerun_within_15_s"], v["G4"]) == (n, 17, met)
+
+
+def test_c_c7_and_g2_on_made_up_arms(monkeypatch):
+    """A3's tall and look-alike arms are not run yet: the bars' two sides."""
+    fast = ([2.0] * 17, [2.0] * 12)
+    for tall, c7 in ((15, False), (16, True), (20, True), (21, False)):
+        assert _a3_arm(monkeypatch, fast, tall=tall)["C7"] is c7, tall
+    for wrong, g2 in ((9, True), (10, False)):
+        assert _a3_arm(monkeypatch, fast, wrong=wrong)["G2"] is g2, wrong
+    real = _sweep().rows_of
+    v = _a3_arm(monkeypatch, fast, tall=16, wrong=9, again={
+        ("A0", "tall", False): _found(real("A0", "tall"), 20),
+        ("A2", "graze", True): _wrong(real("A2", "graze", True), 8)})
+    assert v["C7"] is False and v["G2"] is False
+
+
+def test_c_a_misspelt_flag_runs_nothing(monkeypatch):
+    """`--re-run` once meant: write over B's committed rows."""
+    sw = _sweep()
+    monkeypatch.setattr(sw, "run_arm", lambda *a: pytest.fail("ran"))
+    for argv in (["A2", "--re-run"], ["A9"], ["A2", "--kind"], ["A2", "--kind", "lo"]):
+        with pytest.raises(SystemExit):
+            sw.main(argv)
+    ran = []
+    monkeypatch.setattr(sw, "run_arm", lambda *a: ran.append(a))
+    sw.main(["A2", "--kind", "low", "--look", "--rerun"])
+    assert ran == [("A2", "low", True, sw.RERUN)]
+
+
+def test_c_the_band_skips_a_run_that_never_arrived():
+    s = _seconds()
+    traces = [json.loads(line) for line in (RESULTS / "seconds-A2.jsonl").open()]
+    lost = {**traces[0], "row": {**traces[0]["row"], "first_arrived_s": None}}
+    assert s.band(traces + [lost], 6) == s.band(traces, 6)
+    assert s.split(traces + [lost])["arrived"] == 33
+    assert s.band([lost], 6)["median_s"] is None
+
+
+def test_c_a_turn_held_by_a_low_thing_reads_as_carried_out():
+    """The body's half of A3's stand at val:0 (10.5, 25.5): the lidar does
+    not see what holds the corner, so nothing clamps the turn. It comes back
+    `stalled`, not refused, at 0 deg and 0.0125 s, however often it is asked."""
+    from robot.safety import SafetyController
+    w, r = _room()
+    w.x = 7.5
+    safety = SafetyController(r)
+    first = safety.check_and_execute("RIGHT", angle=20)
+    assert first["stopped_short"] == "stalled" and 10.0 < w.heading_deg - 90.0 < 20.0
+    safety.check_and_execute("RIGHT", angle=20)
+    for _ in range(5):
+        t, heading = w.sim_time, w.heading_deg
+        out = safety.check_and_execute("RIGHT", angle=20)
+        assert out["stopped_short"] == "stalled" and w.heading_deg == heading
+        assert w.sim_time - t == pytest.approx(0.0125, abs=0.0002)
+
+
 def test_c_a3_graze_and_low_as_recorded():
     """The two A3 arms run on 2026-12-26: C4, C2 and C5 on them."""
     out = {n: _arm(n) for n in ("A3-graze", "A3-low", "A0-graze", "A0-low")}
@@ -705,3 +813,19 @@ def test_c_a3_graze_and_low_as_recorded():
     assert [(out[n]["judged_of_near"], out[n]["centred_near"], out[n]["found"],
              out[n]["target_contacts"]) for n in ("A3-graze", "A3-low")] == [
         (20, 21, 20, 8), (14, 14, 14, 0)]
+    # The two missions that stand still (one start, both kinds): the only
+    # capped ones, and in A3's rows.
+    sw = _sweep()
+    a2, a3 = ([r for k in ("graze", "low") for r in _rows(f"{a}-{k}")] for a in ("A2", "A3"))
+    assert [(r["house"], r["x"], r["y"], r["ticks"]) for r in a3 if r["capped"]] == [
+        ("procthor:val:0", 10.5, 25.5, 5000)] * 2
+    assert not any(r["capped"] for r in a2)
+    # Within 0.6 m and never arrived, graze then low.
+    assert [sum(r["first_gate_near_s"] is not None and r["first_arrived_s"] is None
+                for r in rows if r["kind"] == k)
+            for rows in (a2, a3) for k in ("graze", "low")] == [7, 3, 2, 2]
+    # The starts that arrive in both arms, against B's rows.
+    old, new = sw.gate_seconds(a2), sw.gate_seconds(a3)
+    pairs = old.keys() & new.keys()
+    assert (len(pairs), len(old.keys() - pairs), len(new.keys() - pairs)) == (27, 6, 7)
+    assert [round(statistics.median(d[k] for k in pairs), 1) for d in (old, new)] == [15.3, 2.0]

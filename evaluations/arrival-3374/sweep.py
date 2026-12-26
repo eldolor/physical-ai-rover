@@ -554,6 +554,10 @@ def judge_c(out):
             return None
         return holds(out) and holds(again)
     v = dict.fromkeys(("C4", "C2", "C5", "C7", "G1", "G2", "G3", "G4"))
+    # The rerun's own numbers, printed beside the verdict that reads them.
+    v["rerun"] = {name: {k: s[k] for k in ("n", "errors", "found", "target_contacts",
+                                           "wrong_arrival_missions")}
+                  for name, s in again.items()}
     if have(out, "A3-graze", "A3-low"):
         a3 = {k: out[f"A3-{k}"] for k in low_kinds}
         a2 = ("A2-graze", "A2-low")
@@ -593,12 +597,22 @@ def main(argv):
     if argv[:1] == ["judge"]:
         judge()
         return
-    kind = argv[argv.index("--kind") + 1] if "--kind" in argv else "graze"
+    arms, kind, flags, left = [], "graze", set(), list(argv)
+    while left:
+        word = left.pop(0)
+        if word == "--kind":
+            kind = left.pop(0) if left else None
+        elif word in ("--look", "--rerun"):
+            flags.add(word)
+        elif word in ARMS:
+            arms.append(word)
+        else:       # a misspelt --rerun would write over B's committed rows
+            raise SystemExit(f"unknown argument {word!r}")
     if kind not in KINDS:
         raise SystemExit(f"--kind must be one of {KINDS}")
-    look = "--look" in argv
-    for arm in [a for a in argv if a in ARMS]:
-        path = run_arm(arm, kind, look, RERUN if "--rerun" in argv else RESULTS)
+    look = "--look" in flags
+    for arm in arms:
+        path = run_arm(arm, kind, look, RERUN if "--rerun" in flags else RESULTS)
         print(f"{arm} {kind}: {path}", file=sys.stderr, flush=True)
 
 

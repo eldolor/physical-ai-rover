@@ -147,12 +147,18 @@ def group_of(tick):
     return GROUPS[4] if k.startswith(("close-in", "hold")) else GROUPS[5]
 
 
+def _arrived(traces):
+    """The traces that reach an arrival after their first near frame."""
+    return [t for t in traces if t["ticks"]
+            and None not in (t["row"]["first_arrived_s"], t["row"]["first_gate_near_s"])
+            and t["row"]["first_arrived_s"] >= t["row"]["first_gate_near_s"]]
+
+
 def split(traces):
     """C4's seconds over the traces that arrived: the median, how many are
     over 15 s, the seconds by group, and how far the sightings and the
     approach goals' targets lie from the target."""
-    arrived = [t for t in traces if t["ticks"]
-               and t["row"]["first_arrived_s"] >= t["row"]["first_gate_near_s"]]
+    arrived = _arrived(traces)
     totals = [t["row"]["first_arrived_s"] - t["row"]["first_gate_near_s"] for t in arrived]
     ticks = [x for t in arrived for x in t["ticks"]]
     spent = dict.fromkeys(GROUPS, 0.0)
@@ -181,7 +187,7 @@ def band(traces, deg, under_m=0.5):
     Optimistic: the held frame may not count (a graze does not always
     return), and an edge on an off-center frame is not in the record."""
     totals = []
-    for t in traces:
+    for t in _arrived(traces):
         gate, end, run = t["row"]["first_gate_near_s"], t["row"]["first_arrived_s"], 0
         for x in t["ticks"]:
             if x["t"] >= end:
@@ -197,7 +203,7 @@ def band(traces, deg, under_m=0.5):
             elif kind_of(x).startswith(("close-in", "hold")):
                 end = min(end, x["t"] + 0.25)
         totals.append(end - gate)
-    return {"deg": deg, "median_s": round(statistics.median(totals), 1),
+    return {"deg": deg, "median_s": round(statistics.median(totals), 1) if totals else None,
             "over_15_s": sum(v > 15.0 for v in totals), "sum_s": round(sum(totals))}
 
 
