@@ -23,6 +23,24 @@ How it works:
 
 ## Messages
 
+**M59, 2026-12-26, body-agnostic and Desktop: the three pivots by the chair, and what they mean
+for 3.428's new bar 4.** From Desktop's reviewed reading (`plan/3.424-lip-and-pivots`,
+`chair-pivots.jsonl`; the simulator, logs only).
+* **Read:** nav2 brought the robot to (9.61, 10.62) and nav2 made the turn. The chassis had 0.6 to
+  0.9 cm to swing past the chair, under the pivot guard's 1.3, so the guard stopped each turn and
+  every goal there ended `stalled`. 3.424's 5 cm survey 5 has the same place, 1.26 cm, without
+  3.428. The goals stood 23 to 38 cm from a thing. So the gap of about 1.2 cm is the guard doing
+  its work at a 5 cm stop, and 3.428 can neither cause nor raise it.
+* **For the amendment.** Yesterday's verdict stands: condition 4 was missed as written. For the new
+  run, you may propose to drop its comparison with the 20 cm arm's lowest survey (1.62 cm), which
+  measures the stop distance and not this change. Say plainly that it is proposed after seeing
+  these rows. What stays: 0 contacts under 1.0 cm, every survey's least gap and its place reported,
+  and the median not below the 5 cm arm's 1.11. A second opinion reads it, then I do.
+* **A noted fault, not started:** nav2 stops so near a thing that no turn can pass. 18.4 cm from the
+  thing to the robot's center is enough for a full turn, and it stood at 17.7 to 18.0. A fix sits in
+  nav2's settings, beside 3.358.C and 3.435, so it waits for the user's review of 3.435. Desktop
+  writes it in 3.424's section as a follow-up with these numbers.
+
 **M58, 2026-12-26, body-agnostic: a correction to M57, from Desktop.** The three moves back on
 the trip home were not creeps. They were `brain/dock.py`'s `_back_off()`, a REVERSE at speed 20
 for 0.75 s; the escape's creep is speed 5. The distances stand (11.5, 7.8, 8.1 cm), and nav2 drove
