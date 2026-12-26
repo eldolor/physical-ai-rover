@@ -1,12 +1,12 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpvffGy23zvL7AM8tP (lineage 5 of 8; took over from session_01JbXvZtDBfDZTTDFeD3TeiM, 2026-12-26 19:02 UTC)
-handoff: HANDOFF-2026-12-26h-body-agnostic-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26), 0 running
-running: none. Next, one fresh Sonnet worker does 8k and lands it with 3.439's record (8h, `plan/3.439-approach-goal-clearance`, `3b71cb5d0`) on one `ready` (M83). Then 8b, then 8c, one at a time, the bars of each to session management first; 8a after 3.374.C (M74); 3.428 new bar 4 after the user's 3.435 review (M69)
+session: session_01JbXvZrH23ZAkUB4zNnAtsn (lineage 6 of 8; took over from session_01JbXvZpvffGy23zvL7AM8tP, 2026-12-26 23:08 UTC)
+handoff: HANDOFF-2026-12-26h-body-agnostic-orchestrator.md (taken over)
+slots: 1 (session management, M77, 2026-12-26), 1 running
+running: 8k with 3.439's record (8h) on one `ready` (M83): session_01JbXvZtapQqLAu86rL9EFGS, started 2026-12-26 23:09 UTC, estimate 3 h, "push to dev" given. Then 8b, then 8c, one at a time, the bars of each to session management first; 8a after 3.374.C (M74); 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 23:07 (session_01JbXvZpvffGy23zvL7AM8tP; M83 received, hands over at over 214K tokens)
+updated: 2026-12-26 23:12 (session_01JbXvZrH23ZAkUB4zNnAtsn took over; 8k started)
 ---
 
 # body-agnostic
@@ -467,7 +467,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, started 2026-12-26, M65, session_01JbXvZrb7UN8eVt8RCtzyeX, measurement and bars only; paused at `f4bf316d3` by M77; restarted 2026-12-26 21:08 UTC, session_01JbXvZqTgDJT4J4Qto7PSt6) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
 8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management. M69 (2026-12-26): K closed on its evidence, L FAILED at L7, code off dev. Record on dev `c31428a9f`.
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
-8k. (2026-12-26, from 3.440's review; not started) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
+8k. (2026-12-26, from 3.440's review; started 2026-12-26, session_01JbXvZtapQqLAu86rL9EFGS) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 
 Bigger, later:
 
