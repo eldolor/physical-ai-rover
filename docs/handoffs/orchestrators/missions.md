@@ -24,6 +24,16 @@ updated: 2026-12-26 14:30
   module of its own. If it cannot, it stops and says so.
 * 3.374.C stays out of `brain/explore.py` while 3.260.L holds it. If the diagnosis puts the
   fix there, the design is written, and the build waits for L.
+* **3.373.G's order** (session management, 2026-12-26; goes in G's row once 3.373 is released):
+  the walks Lambda first, then the Lab page. The live twin (`dev` `d31a5fb67`) already has E's
+  `lab.js` and `lab.css`; the live Lambda (`a7a503e78`) lacks the judges' routes. No twin sync
+  ships G's page before that. The Lambda deploy needs a second opinion, and session management
+  hears first: the exact commit, that it adds no standing cost, and the rollback. The page never
+  starts a judge by itself, and a real judge call in a test waits for the user's yes on its
+  cost. Tell twin-ux when G touches the Lab's files or `web-twin/`, before 3.399.F.
+* One `ready` serves a batch of finished branches, each with its own commits and reviews; if it
+  fails, none lands until the cause is known. The desktop's nightly guards go first.
+* The Jetson runs `dev` `6f37788e0` since 2026-12-26 14:25 UTC (twin-ux); its ROS image is older.
 * No Bedrock call: 3.373.F's vision replay needs the user's yes on its expected cost first.
 
 ## Notes, 2026-12-24
