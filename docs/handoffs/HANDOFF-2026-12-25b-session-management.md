@@ -4,13 +4,13 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M54.
+to M55.
 
 ## Changed since that handoff
 
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
-  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM, 97% at 5:17 PM. The hanging test is fixed on `dev` (3.434, `e6135de93`), 3.429's `ready` then failed in 3.424's `test_every_sub_step_is_recorded_and_a_copy_is_not` (12 rows, not 11), which Desktop fixed (`93df10f38`, M53; which test leaves a robot running was not looked for, a point for 3.396.F's later step); 3.429 runs one `ready` tonight (M54); 3.431 was told to push and stop until the reset. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM, 97% at 5:17 PM. The hanging test is fixed on `dev` (3.434, `e6135de93`), 3.429's `ready` then failed in 3.424's `test_every_sub_step_is_recorded_and_a_copy_is_not` (12 rows, not 11), which Desktop fixed (`93df10f38`, M53; which test leaves a robot running was not looked for, a point for 3.396.F's later step); 3.429 then passed its `ready` and landed (`0a61899a7`, 7:33 PM), so ros-alignment rests at 0; 3.431 was told to push and stop until the reset. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
   Opus sessions were once measured at about 3% of the week an hour, so the five steps
   below may use it all. Every session was told to push at every stage.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
@@ -61,6 +61,9 @@ to M54.
   passed in the last two nightlies: 3.425's correct line exposed
   3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
   that bed, to land before the nightly (M48).
+* **New from the user, by another session (December 25):** 3.435 (depth, angle and drops into
+  nav2) waits for the user's review, step A, the week of December 28; 3.252 amendment 7 (camera
+  filters), step N after 3.431. M55 draws the line between 3.435 and 3.260.K; no direct message was sent.
 * **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
   floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
   reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
@@ -82,5 +85,5 @@ to M54.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M55. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M56. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
