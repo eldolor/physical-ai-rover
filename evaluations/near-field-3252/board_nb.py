@@ -631,9 +631,11 @@ def check_args(a):
         path = getattr(a, name)
         if path is None:
             continue
-        path = os.path.expanduser(path)          # "--save=~/f.npz" reaches us unexpanded
+        path = output_path(path, ".npz" if name == "save" else None)
         setattr(a, name, path)                   # the path checked is the path written
         repo = checkout_of(path)
+        if repo is None and inside(path, REPO_ROOT):
+            repo = REPO_ROOT                     # this script's own tree, copied without .git
         if repo is not None:
             raise SystemExit(f"--{name} {path}: frames are images of a home; write them outside "
                              f"the checkout ({repo}), e.g. ~/{os.path.basename(path)}")
@@ -647,6 +649,25 @@ def check_args(a):
 
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+
+def output_path(path: str, suffix=None) -> str:
+    """The file a --save or --still will really write: `~` expanded ("--save=~/f"
+    reaches us unexpanded), absolute, and with numpy's `.npz` added where
+    `savez_compressed` adds it. A path naming a folder is refused: it would
+    write a hidden ".npz" inside that folder."""
+    p = os.path.expanduser(path)
+    base = os.path.basename(p)
+    if not p or base in ("", ".", "..") or os.path.isdir(p):
+        raise SystemExit(f"{path!r} names a folder; give a file name")
+    if suffix and not p.endswith(suffix):
+        p += suffix
+    return os.path.abspath(p)
+
+
+def inside(path: str, root: str) -> bool:
+    p, r = os.path.realpath(path), os.path.realpath(root)
+    return os.path.commonpath([p, r]) == r
 
 
 def checkout_of(path: str):
