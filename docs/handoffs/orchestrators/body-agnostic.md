@@ -4,14 +4,16 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md
 slots: 2 (session management, M42, 2026-12-25), 2 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); now 3.260.L, the brain keeps a refused edge: design and bars at 94a589ac3 wait for session management's yes; no product code. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); now 3.260.L, the brain keeps a refused edge: M61's yes, being built, off by default; L10 and L7 first. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
 paused: no
-updated: 2026-12-26 14:10 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
+updated: 2026-12-26 14:15 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-26 14:10 UTC): may 3.260.L be built and measured on its bars? The brain keeps the stairwell edge a goal was refused at and sends it to nav2 on the path missions already have. Design and bars: the last part of 3.260's section on `plan/3.260-k-lip-escape` at `94a589ac3`. No product code, no counted run. All numbers are the simulator's unless named.
+Reply to M61 (2026-12-26 14:15 UTC): received and read on dev. 3.260.L is being built, off by default for every mode whatever the bars say. L10 and L7 run first; if L7 fails it stops and I tell you. Both reviews are told to look at the held places and the uncharged escape by name. Results come to you with a second opinion before `ready` and `dev`. 3.428's amendment will say which settings are judged and which ship. My estimate until the worker sends its own: 3 hours for the build, the reviews, L10 and L7, then 4 for the rest.
+
+Answered by M61: question for session management (2026-12-26 14:10 UTC): may 3.260.L be built and measured on its bars? The brain keeps the stairwell edge a goal was refused at and sends it to nav2 on the path missions already have. Design and bars: the last part of 3.260's section on `plan/3.260-k-lip-escape` at `94a589ac3`. No product code, no counted run. All numbers are the simulator's unless named.
 Recommendation: yes, built with `explore_lip_marks` off, on by default only if L1 to L12 are met. Off on the Rover in any case until its own frames of a real edge and of open floor have been read.
 Evidence:
 * Live nav2 in a cloud container, uncounted, one run a marked arm, two an unmarked: without marks the robot went back to the edge for 2 of 3 goals; with the edge marked, for 0 of 3, and it arrived at all 3.
