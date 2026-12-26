@@ -796,13 +796,27 @@ def test_ds1_the_next_sound_plays_once_the_last_one_ends(tmp_path):
     assert a.play("test_tone")["reason"] == "no_audio"
 
 
-def _healthy(client, monkeypatch):
-    """control.health's own verdict on this server's /health."""
+def _healthy(client, monkeypatch, fresh_s=5.0):
+    """control.health's own verdict on this server's /health, judged whole.
+    3.434.D: taken on a body whose watchdog had polled within one interval,
+    waited for up to `fresh_s`: on a loaded machine the server's watchdog
+    loop wakes late, and the verdict then names only its age (3.434.D's
+    log). The verdict is not narrowed: any other problem still fails, and
+    the problems are printed when it does."""
     import control.health as health
-    monkeypatch.setattr(health, "_get", lambda url, path, secret, timeout:
-                        client.get(path).json())
+    body = client.get("/health").json()
+    deadline = time.monotonic() + fresh_s
+    while time.monotonic() < deadline:
+        age, interval = body.get("seconds_since_watchdog_poll"), body.get("watchdog_poll_interval_s")
+        if age is None or not interval or age <= interval:
+            break
+        time.sleep(0.02)
+        body = client.get("/health").json()
+    monkeypatch.setattr(health, "_get", lambda url, path, secret, timeout: body)
     report = health.check_robot("http://robot")
     assert "lights" in report["description"] and "audio" in report["description"]
+    if report["status"] != health.OK:
+        print(f"_healthy: {report['status']}: {report['problems']}")
     return report["status"] == health.OK
 
 
