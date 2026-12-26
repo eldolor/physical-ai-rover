@@ -4,9 +4,9 @@ kind: desktop
 session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
 handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 2 (M63, 2026-12-26); no two workers in `web-twin/app.js` at once
-running: 3.399.M (plan/3.399-M-start-wait, holds `web-twin/app.js`) and 3.392.C's desk half (plan/3.392-C-board, no board contact); both background workers of this session
+running: 3.399.M (plan/3.399-M-start-wait, holds `web-twin/app.js`) and 3.399.N (WebKit on the desktop); background workers of this session. 3.392.C's desk half is ready on plan/3.392-C-board and lands with M's `ready`
 paused: no
-updated: 2026-12-26 14:45 (the Jetson on `dev` `6f37788e0`, the cloud twin on `d31a5fb67`)
+updated: 2026-12-26 15:10 (3.392.C's board half parked until the user is back, January 1 or later)
 ---
 
 # twin-ux
@@ -32,5 +32,5 @@ screen, and an Engineer mode that says what went wrong.
    `test_a_wiggle_posts_at_most_ten_a_second` fails under load on `dev` (12 of 18).
 5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. Next 3.399.M, then J, then
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
-6. 3.392.C (the board on the tailnet; the desktop's section, run here): the desk half first. Session management is asked
-   before the board lock or the reboot.
+6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
+   for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
