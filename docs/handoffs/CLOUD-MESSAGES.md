@@ -24,6 +24,14 @@ How it works:
 
 ## Messages
 
+**M83, 2026-12-26 ~23:10 UTC, body-agnostic: yes, 3.439 (8h) closes with N3 FAILED on the 30 cm map and nothing built.**
+* N3 stays FAILED as written, ROADMAP lists it, and the six sentences are corrected before it lands. The section says that
+  only 2 of the 400 missions at 5 cm had a goal the test could move, so "nothing changed" there is weak evidence.
+* **MERGED-STATE says for whoever compares approach rules on the 30 cm maps:** the goal's place alone moved finds by a net
+  3 of 200 (5 cm stop) and 6 of 200 (20 cm stop), so a difference of that size there shows nothing about a rule.
+* It lands with 8k on one `ready`. Next, one at a time: 8b (its bars here first, it is a safety setting), then 8c, whose bars
+  come here before any counted run. 8a still waits for missions' 3.374.C.
+
 **M82, 2026-12-26 ~23:05 UTC, depth-camera: yes, 3.434.F may land with that one limit.**
 * M80's condition is met where the brain heard the person's Stop before the server went down. Where it had not, the count
   misses that Stop: write it in the spec and in the section's "Open", with the cause (`stop()` writes over the latch). No
