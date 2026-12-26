@@ -2149,6 +2149,7 @@ def create_app(
         # time (review: a slow start outlasted a timed hold), dropped in a
         # finally (review: a start that raises must not hold it).
         state["nogo_starting"] = state.get("nogo_starting", 0) + 1
+        previous_rec = state["mission_recorder"]
         try:
             state["generation"] += 1
             cancel_reconfirm("a new mission started")
@@ -2178,14 +2179,19 @@ def create_app(
             runner.nogo_sink = functools.partial(_nogo_sink, runner)
             if getattr(runner, "explore_held_keep", "off") == "on":
                 runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
-            if state["mission_recorder"] is not None:
-                state["mission_recorder"].stop()   # finishes once its runner has stopped
+
+            async def refuse_the_built():
+                if stopping.began:
+                    await _discard_quietly(runner)
+                    await put_back(lifted)
+                    await close_opened(opened)
+                    refuse_if_stopping()
+
+            await refuse_the_built()            # before a record is opened for it
+            if previous_rec is not None:
+                previous_rec.stop()             # finishes once its runner has stopped
             state["mission_recorder"] = await _open_mission_record(req, runner)
-            if stopping.began:
-                await _discard_quietly(runner)
-                await put_back(lifted)
-                await close_opened(opened)
-                refuse_if_stopping()
+            await refuse_the_built()
             runner.start()
             stopping.lift_settled()         # its mission runs: the Stop stays lifted
             if state["mission_recorder"] is not None:
@@ -2199,9 +2205,11 @@ def create_app(
                 stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             rec = state.get("mission_recorder")
             if rec is not None and rec.runner is runner:
+                # 3.434.F (Thermos): the mission before it may still be writing
+                # its record, and only the one in `state` is waited for.
+                state["mission_recorder"] = previous_rec if stopping.began else None
                 # 3.373.B: its record says the start failed, never a kill.
                 await asyncio.to_thread(rec.abandon, "the start failed")
-                state["mission_recorder"] = None
             raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)

@@ -10,8 +10,8 @@ rest. The hook (`brain_server._finish_ended_mission`) is the fallback for an app
 stopped with no signal, and waits for what this started.
 
 It only stops and refuses: no motion command is sent from here. Every thread is
-a daemon, so none keeps the brain alive, and none sends a `/stop` once the hooks
-are done (`over`).
+a daemon, so none keeps the brain alive, and none begins a `/stop` once the hooks
+are done (`over`). One begun before may still be on the wire then.
 """
 
 import logging
@@ -132,7 +132,7 @@ class ShutdownStop:
             # second one, and a start has no runner yet.
             self._run(self._stop_once, robot, name="shutdown-stop")
         if alive:
-            self._run(runner.stop, END_REASON, name="shutdown-end")
+            self._run(self._end, runner, name="shutdown-end")
         if in_flight and not paused:
             self._run(self._repeat, robot, door, name="shutdown-repeat")
 
@@ -141,7 +141,7 @@ class ShutdownStop:
         `begin()` had looked. The door was shut, so it has not moved."""
         if runner is not None and runner.is_running():
             self._no_person(runner)
-            self._run(runner.stop, END_REASON, name="shutdown-end")
+            self._run(self._end, runner, name="shutdown-end")
 
     def settle(self, within_s: float) -> bool:
         """Whether the direct stop and the repeats are done, waited for."""
@@ -163,8 +163,13 @@ class ShutdownStop:
         if runner is not None and not getattr(runner, "operator_stopped", False):
             runner.loop_cancelled = True
 
-    @staticmethod
-    def _stop_once(robot) -> None:
+    def _end(self, runner) -> None:
+        if not self.over.is_set():
+            runner.stop(END_REASON)
+
+    def _stop_once(self, robot) -> None:
+        if self.over.is_set():
+            return
         try:
             robot.stop()
         except Exception as e:  # noqa: BLE001 -- the robot server's watchdog is what is left

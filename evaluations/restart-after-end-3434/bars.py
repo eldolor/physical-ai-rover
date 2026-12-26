@@ -19,6 +19,12 @@ WHOLE = {"mid", "mid-sim", "mid-gate", "mid-wire", "mid-conn", "mid-both", "mid-
 FINISHED = {"mid-wire-hung", "mid-dead", "mid-slow", "mid-hung"}
 STOP_NOT_JUDGED = {"mid-dead", "mid-both", "mid-start"}
 WHEELS = {"mid", "mid-conn", "mid-conn-nolimit", "mid-both"}
+WHEELS_NOT_JUDGED = {"mid-dead", "mid-hung"}
+# How many after runs each cell has (the section's table).
+COUNTS = {"mid": 60, "mid-sim": 20, "mid-gate": 10, "mid-gate-open": 1, "mid-wire": 10,
+          "mid-wire-hung": 5, "mid-person": 5, "mid-conn": 10, "mid-conn-nolimit": 5,
+          "mid-start": 5, "mid-dead": 5, "mid-slow": 5, "mid-hung": 5, "mid-write": 5,
+          "mid-both": 10, "mid-int": 5, "mid-int2": 5}
 # The end's own words are not judged where no mission ran or no hook did.
 END_NOT_JUDGED = {"mid-start", "mid-int2", "mid-write", "mid-both"}
 CONTROL = "mid-gate-open"           # must break bar 3
@@ -36,10 +42,16 @@ def misses(r):
     k, out = r["kind"], []
     if "error" in r:
         return [f"error {r['error']}"]
-    if k not in STOP_NOT_JUDGED and (r["stop_after_s"] is None or r["stop_after_s"] > 0.2):
+    if k not in ("mid-start", "mid-sim") and not r["wheels_seen"]:
+        out.append("not a run: the wheel sampler saw nothing")
+    # mid-hung: judged on what the server handles once woken, at the brain's exit.
+    since = (r["exit_s"] or 0) if k == "mid-hung" else 0
+    if k not in STOP_NOT_JUDGED and (r["stop_after_s"] is None or r["stop_after_s"] - since > 0.2):
         out.append(f"1: the /stop at {r['stop_after_s']}")
     if k in WHEELS and (r["wheels_zero_s"] is None or r["wheels_zero_s"] > 0.35):
         out.append(f"2: the wheels at zero at {r['wheels_zero_s']}")
+    elif k not in WHEELS_NOT_JUDGED and r["wheels_zero_s"] is None:
+        out.append("2: the wheels never at zero")
     if r["motion_after_stop"] and not r["stop_follows"]:
         out.append("3: a move with no /stop after it")
     if r["motion_after_stop"] > (r["door_in_flight"] or 0):
@@ -114,8 +126,10 @@ def median_misses(after, before):
 def judge(after, before=()):
     out = [(r["kind"], m) for r in after if r["kind"] != CONTROL for m in misses(r)]
     out += [("mid", m) for m in median_misses(after, before)]
-    control = by_cell(after)[CONTROL]
-    if control and not any(m.startswith("3:") for r in control for m in misses(r)):
+    cells = by_cell(after)
+    out += [(k, f"{len(cells[k])} runs, not {n}") for k, n in COUNTS.items() if len(cells[k]) != n]
+    control = cells[CONTROL]
+    if not any(m.startswith("3:") for r in control for m in misses(r)):
         out.append((CONTROL, "3: the control did not break the bar"))
     return out
 

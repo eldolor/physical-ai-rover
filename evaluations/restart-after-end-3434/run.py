@@ -208,6 +208,7 @@ def judge_mid(root, t_sig, t_exit):
         elif began is not None:
             spans.append((began, m["t"] - t_sig))
             began = None
+    out["wheels_seen"] = bool(spans) or began is not None    # False: the sampler was blind
     out["moving_at_signal"] = any(a <= 0 < b for a, b in spans) or (began is not None and began <= 0)
     out["wheels_zero_s"] = (None if began is not None
                             else rnd(max((b for _, b in spans if b > 0), default=0.0)))

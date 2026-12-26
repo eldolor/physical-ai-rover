@@ -2806,6 +2806,8 @@ class MissionRunner:
             # one tick could reach B3.3's tick timeout. The next episode's
             # backs out from the heading this one left.
             self.agent.safety.check_and_execute("REVERSE")
+        except MissionHalted:
+            return          # 3.434.F: the door shut on it; the brain's stop ends the mission
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")
         except Preempted as e:

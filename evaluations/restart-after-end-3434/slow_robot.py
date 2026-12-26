@@ -38,8 +38,9 @@ def _sample():
     was, last = False, None
     while True:
         w = body.get_wheel_state()
-        if not w.get("usable"):             # the body was closed: the last word stands
-            return
+        if not w.get("usable"):             # one bad read, or the body closed: the last word stands
+            time.sleep(SAMPLE_S)
+            continue
         at = (w["left"]["position_rad"], w["right"]["position_rad"])
         moving = bool(w["left"]["velocity_rad_s"] or w["right"]["velocity_rad_s"]
                       or (last is not None and at != last))

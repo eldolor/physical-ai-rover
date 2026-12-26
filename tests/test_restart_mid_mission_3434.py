@@ -182,6 +182,19 @@ def test_an_idle_brain_sends_no_stop_and_refuses_a_start(record_config):  # noqa
     assert robot.calls.count("stop") == stops
 
 
+def test_a_back_off_refused_at_the_door_fails_no_mission():
+    """The one verb the tick sends outside its own `except MissionHalted`."""
+    robot = DoorRobot(fresh_mock_robot())
+    runner = MissionRunner(robot, "red backpack")
+    runner.start()
+    robot.door.shut()
+    runner._back_off()
+    assert runner.is_running() and "reverse" not in robot.calls
+    runner.loop_cancelled = True
+    runner.stop("the brain is shutting down")
+    assert runner.status()["outcome"] == CANCELLED
+
+
 def test_an_app_started_again_in_process_runs_a_mission_again(record_config):  # noqa: F811
     app, robot = _app(record_config)
     for _ in range(2):
@@ -213,6 +226,21 @@ def test_a_start_in_flight_is_refused_and_the_persons_stop_put_back(record_confi
     assert got["r"].status_code == 503, got["r"].text
     assert robot.relatched == ["person_stop"]
     assert not MOVES & set(robot.calls)
+
+
+def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_config, monkeypatch):  # noqa: F811
+    """Thermos: the mission just ended still writes its record, and the hook
+    waits only for the one the brain's state holds."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        client.post("/mission/start", json={**START, "max_steps": 1})
+        assert app.state.brain_state["runner"].finished.wait(20)
+        before = app.state.brain_state["mission_recorder"]
+        real = MissionRecorder.open
+        monkeypatch.setattr(MissionRecorder, "open",
+                            lambda self: (app.state.stopping.begin("a test"), real(self))[1])
+        assert client.post("/mission/start", json=START).status_code == 503
+        assert app.state.brain_state["mission_recorder"] is before
 
 
 # ---------- the parts, each at one exact line ----------
@@ -327,6 +355,11 @@ def test_no_stop_is_repeated_once_the_hooks_are_done():
         n = len(robot.stops)
         time.sleep(3 * shutdown_stop.REPEAT_S)
     assert len(robot.stops) == n
+    # A thread that only gets to run then sends none either.
+    runner = Runner(robot)
+    s._stop_once(robot)
+    s._end(runner)
+    assert len(robot.stops) == n and runner.reasons == []
 
 
 # ---------- the door ----------
