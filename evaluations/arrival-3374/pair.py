@@ -20,6 +20,7 @@ ones and keeps every finished row. A mission that errored has its row and is
 not run again. `--root` runs another worktree's code with this harness; each
 mission imports it from disk, so give each side a worktree nobody edits.
 DIR/<set>.code names its commit, and rows from two commits never share a file.
+A set gets none of the shell's `SIM_*` variables.
 `control` names every field that differs between two runs of the same code,
 in two folders. Both print the commit each side ran, in argument order.
 `compare --drop SET.FIELD` (repeatable) leaves such a field out of F2 for
@@ -307,7 +308,9 @@ def run(names, base, minutes=None, root=None):
         raise SystemExit(f"another run is writing to {base}") from None
     pid, left = base / "run.pid", False
     pid.write_text(f"{os.getpid()}\n")
-    env = {**os.environ, "PAIR_ROOT": str(Path(root).resolve() if root else ROOT)}
+    # No `SIM_*` of the shell's: it would be another world, and no mark says so.
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("SIM_")},
+           "PAIR_ROOT": str(Path(root).resolve() if root else ROOT)}
     for n in names:
         child = subprocess.Popen([sys.executable, __file__, "run-set", n, str(base.resolve()), str(until)],
                                  env=env, pass_fds=(lock.fileno(),))

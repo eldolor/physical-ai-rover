@@ -1561,3 +1561,21 @@ def test_c_a_row_that_never_ran_is_no_verdict(tmp_path, monkeypatch, bad):
     assert pair.control(rows, rows)["readable"] is False
     out = pair.compare(rows, rows)
     assert (out["whole"], out["F2"], out["F3"]) == (False, None, None)
+
+
+def test_c_the_shells_sim_variables_do_not_reach_a_set(tmp_path, monkeypatch):
+    """One would be another world on one side, with nothing in the mark."""
+    pair, handed = _script("pair"), []
+
+    class Child:
+        def __init__(self, argv, env, **kw):
+            handed.append(env)
+
+        def wait(self):
+            return 0
+    monkeypatch.setenv("SIM_LIDAR_GRAZE", "red backpack")
+    monkeypatch.setattr(pair.subprocess, "Popen", Child)
+    with pytest.raises(SystemExit):
+        pair.run("houses", tmp_path)
+    assert handed and not [k for k in handed[0] if k.startswith("SIM_")]
+    assert handed[0]["PAIR_ROOT"]
