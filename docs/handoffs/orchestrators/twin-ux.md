@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: desktop
-session: local_7a530a6a-7cf5-4b92-8633-52f8f734bb8b (desktop; took over from local_7d8477d2, 2026-12-24)
+session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
 handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 2 (3.399.K is on dev; session management, 2026-12-24); no two workers in `web-twin/app.js` at once; quota limit 100% (the user, 2026-12-24)
-running: none (handing over). 3.399.K and 3.399.L are on `dev` `7924c3439`. Next, for the successor: the Jetson install of dev, then the twin sync, then 3.399.M
+slots: 2 (M63, 2026-12-26); no two workers in `web-twin/app.js` at once
+running: none yet. First the Jetson install of dev, then the twin sync (3.399.K and L), then 3.399.M
 paused: no
-updated: 2026-12-25 Central (K and L landed)
+updated: 2026-12-26 14:30 (takeover)
 ---
 
 # twin-ux
