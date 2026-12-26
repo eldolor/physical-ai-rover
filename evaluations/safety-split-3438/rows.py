@@ -13,14 +13,18 @@ Run from the repo root of the tree being measured. Simulator, in process.
   foot_lidar   the same two at 1 and 4 starts a house on the D500's real timing:
                the aged arc of the pivot rows and `_aged()`
   verbs        tests/verb_sweep.py, straight and turn, its defaults
-  corner       tests/corner_reverse_sweep.py, 40 seeds: line-ups, legs, retrace
+  corner       tests/corner_reverse_sweep.py, 40 seeds straight in, 40 a person's
+               run-in with explore's creep after: line-ups, legs, retrace
   drops        tests/drop_sweep.py: 60 approaches, 60 turns
+  strip        tests/blind_strip_sweep.py with the memory ON (off by default),
+               8 starts of 4 kinds: the corridor and pivot rules' other reader
   hold         the band hold ON (ROBOT_BAND_HOLD=1), phantoms on and off, over
                clutter: every forward clearance, the pose after each verb, and
                the hold's own counters. The other parts never build the hold.
 
 Writes <part>.jsonl and prints its row count and sha256."""
 import hashlib
+import itertools
 import json
 import logging
 import multiprocessing as mp
@@ -37,8 +41,21 @@ HOUSES = ("starter_house", "scaled_house", "home_first_floor")
 
 
 def _job(job):
+    """One job on a clock that only moves when it is read, 5 ms a time. The
+    retrace track's ages are wall-clock seconds and reach the refusal text, so
+    on the real clock two runs of the same code differ ("oldest 0.1s", then
+    "0s"). Set on the `time` module itself: every module reads the same one,
+    and one read more or fewer after the split shows in the rows."""
+    import time
     kind, args = job
-    return globals()["_" + kind](*args)
+    for name in ("ROBOT_BAND_HOLD", "SIM_DEPTH_PHANTOM"):     # `_hold()` sets them in this worker
+        os.environ.pop(name, None)
+    real, ticks = time.monotonic, itertools.count()
+    time.monotonic = lambda: 1000.0 + 0.005 * next(ticks)
+    try:
+        return globals()["_" + kind](*args)
+    finally:
+        time.monotonic = real
 
 
 def _fs(house, lidar):
@@ -56,9 +73,14 @@ def _verb(which):
     return getattr(vs, which)()
 
 
-def _corner(seed):
+def _corner(seed, approach):
     from tests import corner_reverse_sweep as cr
-    return [cr.run(seed)]
+    return [cr.run(seed, approach, creep=approach == "dpad")]
+
+
+def _strip(kind, speed, start):
+    from tests import blind_strip_sweep as bs
+    return [bs.run("MEM", 5.0, kind, speed, *start)]
 
 
 def _drop(which, args):
@@ -110,7 +132,12 @@ def jobs(part):
     if part == "verbs":
         return [("verb", ("straight_sweep",)), ("verb", ("turn_sweep",))]
     if part == "corner":
-        return [("corner", (s,)) for s in range(40)]
+        return [("corner", (s, a)) for a in ("straight", "dpad") for s in range(40)]
+    if part == "strip":
+        from tests import blind_strip_sweep as bs
+        return [("strip", (k, v, s)) for k, v in (("approach", 25), ("pivot", 25),
+                                                  ("approach-wheels", 25), ("pivot-wheels", 25))
+                for s in bs.starts(k, 3438, 8)]
     if part == "drops":
         from tests import drop_sweep as ds
         return ([("drop", ("approach_run", (*a, 0.2, k % 2 == 1, True)))
@@ -125,7 +152,7 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     with mp.get_context("spawn").Pool(int(os.environ.get("ROWS_WORKERS", os.cpu_count() or 1))) as pool:
-        for part in sys.argv[2:] or ["foot", "foot_lidar", "verbs", "corner", "drops", "hold"]:
+        for part in sys.argv[2:] or ["foot", "foot_lidar", "verbs", "corner", "drops", "strip", "hold"]:
             rows = [r for rs in pool.imap(_job, jobs(part), chunksize=1) for r in rs]
             text = "".join(json.dumps(r, sort_keys=True, default=repr) + "\n" for r in rows)
             (out / f"{part}.jsonl").write_text(text)

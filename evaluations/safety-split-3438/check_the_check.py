@@ -25,10 +25,14 @@ def cut(base: str) -> dict:
             ast.unparse(n.targets[0]) if isinstance(n, ast.Assign) else None)
         out[plan.WHERE.get(name, plan.CONTROLLER)].append(text)
     out[plan.CONTROLLER].append("".join(lines[at:]))
-    np = "import math\nimport os\nimport threading\nimport time\nimport numpy as np\n"
-    head = {plan.GEOMETRY: np + "from robot.motion import scan_points_cm\n",
-            plan.HOLD: np + "from robot.motion import scan_points_cm\n"
-                            "from robot.interface import ZONE_RANGE\n",
+    std = "import math\nimport os\nimport threading\nimport time\nimport logging\n" \
+          "from typing import Optional, Tuple\nimport numpy as np\n" \
+          "from robot.motion import scan_points_cm\n"
+    head = {plan.GEOMETRY: std + "from robot.interface import DEPTH_COLS_DEFAULT\n"
+                                 "from robot.body import nominal as _nominal_body\n"
+                                 "logger = logging.getLogger('safety')\n",
+            plan.HOLD: std + "from robot.interface import ZONE_NO_TARGET, ZONE_RANGE, ZONE_UNUSABLE\n"
+                             "logger = logging.getLogger('safety')\n",
             plan.CONTROLLER: "".join(
                 ast.unparse(n) + "\n" for n in ast.parse(base).body
                 if isinstance(n, (ast.Import, ast.ImportFrom)))
@@ -37,12 +41,29 @@ def cut(base: str) -> dict:
     return {m: head[m] + "".join(t) for m, t in out.items()}
 
 
+def resolve(base: str, texts: dict) -> list:
+    """`same_code.resolve()` on the texts, run as modules in memory."""
+    names, mods = [m[:-3].replace("/", ".") for m in sc.MODULES], {}
+    kept = {n: sys.modules.get(n) for n in names}
+    try:
+        for m, n in zip(sc.MODULES, names):
+            mods[m] = sys.modules[n] = sc.load(texts[m], n)
+        return sc.resolve(sc.load(base, "safety_base"), mods, texts)
+    finally:
+        for n, mod in kept.items():
+            sys.modules.pop(n, None) if mod is None else sys.modules.__setitem__(n, mod)
+
+
 PLANTS = {
+    "a missing import": (plan.HOLD, "from robot.motion import scan_points_cm\n", ""),
+    "a wrong clock": (plan.HOLD, "import time\n", "from asyncio import tasks as time\n"),
+    "a wrong library": (plan.GEOMETRY, "import numpy as np\n", "import numpy.ma as np\n"),
+    "a lost re-export": (plan.CONTROLLER, "PIVOT_FILTER_SLACK_CM, ", ""),
     "a constant": (plan.GEOMETRY, "PIVOT_MARGIN_CM = 1.3", "PIVOT_MARGIN_CM = 1.2"),
     "an operator": (plan.GEOMETRY, "if along_cm > half_len and", "if along_cm >= half_len and"),
     "a docstring": (plan.HOLD, "class _BandHold:\n    \"\"\"", "class _BandHold:\n    \"\"\"X"),
     "a name": (plan.CONTROLLER, "_PivotRows(", "_safety_geometry._PivotRows("),
-    "a new import": (plan.HOLD, "BAND_HOLD_ENV =", "from robot.safety import x\nBAND_HOLD_ENV ="),
+    "a new import": (plan.HOLD, "BAND_HOLD_ENV =", "from robot.safety import SafetyViolation\nBAND_HOLD_ENV ="),
     "a second copy": (plan.CONTROLLER, "DROP_MARGIN_CM = 10.0", "DROP_MARGIN_CM = 10.0\nPATH_FRACTION = 0.5"),
 }
 
@@ -52,7 +73,8 @@ def main():
     new = cut(base)
     def compare(texts):
         return [b for b in sc.compare(base, texts) if not b.endswith("(expected)")
-                and not b.startswith("comment")]         # the import block's own noqa notes
+                and not b.startswith("comment")          # the import block's own noqa notes
+                ] + resolve(base, texts)
     clean = compare(new)
     print("the plain cut:", clean or "no difference")
     print({m: s.count("\n") for m, s in new.items()})

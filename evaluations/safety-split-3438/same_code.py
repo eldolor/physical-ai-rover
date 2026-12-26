@@ -20,15 +20,15 @@ base (from git) with the three modules here:
 
 Prints each difference; the exit code is 1 when there is any."""
 import ast
+import builtins
 import collections
 import dis
 import importlib
-import importlib.util
 import io
 import subprocess
 import sys
-import tempfile
 import tokenize
+import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -145,25 +145,64 @@ def compare(base: str, new: dict) -> list:
     return bad
 
 
-def runtime(base: str) -> list:
+def loads(src: str) -> set:
+    """Every global name the module's functions and classes load."""
+    out = set()
+
+    def walk(code):
+        out.update(i.argval for i in dis.get_instructions(code)
+                   if i.opname in ("LOAD_GLOBAL", "LOAD_NAME"))
+        for c in code.co_consts:
+            if hasattr(c, "co_code"):
+                walk(c)
+    for c in compile(src, "x", "exec").co_consts:
+        if hasattr(c, "co_code"):
+            walk(c)
+    return {n for n in out if not n.startswith("__")}
+
+
+def same(a, b) -> bool:
+    """One object, or (a name each module defines for itself) equal numbers
+    and sets, or a function or class of the same name."""
+    return a is b or (type(a) is type(b) and (
+        a.__qualname__ == b.__qualname__ if hasattr(a, "__qualname__") else a == b))
+
+
+def load(text: str, name: str):
+    """A module from its text, not entered in sys.modules."""
+    mod = types.ModuleType(name)
+    exec(compile(text, name, "exec"), mod.__dict__)
+    return mod
+
+
+def resolve(old, mods: dict, new: dict) -> list:
+    """Every global a function loads resolves in its own module, to what it
+    was. A missing import is not a syntax error, and several guards catch
+    Exception and refuse: a NameError there would read as a veto (or, in
+    `_BandHold._sector()`, as no scan)."""
     bad = []
-    with tempfile.TemporaryDirectory() as d:
-        p = Path(d) / "safety_base.py"
-        p.write_text(base)
-        spec = importlib.util.spec_from_file_location("safety_base", p)
-        old = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(old)
-    now = importlib.import_module("robot.safety")
+    for m, mod in mods.items():
+        for name in sorted(loads(new[m])):
+            if not hasattr(mod, name):
+                if not hasattr(builtins, name):
+                    bad.append(f"globals: {m} loads {name}, which it does not have")
+            elif name not in plan.WHERE and name in vars(old) and not same(
+                    getattr(mod, name), getattr(old, name)):
+                bad.append(f"globals: {name} in {m} is not the base's")
+    now = mods[plan.CONTROLLER]
     for name in vars(old):
         if name.startswith("__"):
             continue
         if not hasattr(now, name):
             bad.append(f"names: robot.safety.{name} is gone")
-        elif name in plan.WHERE:
-            mod = importlib.import_module(plan.WHERE[name][:-3].replace("/", "."))
-            if getattr(mod, name) is not getattr(now, name):
-                bad.append(f"names: robot.safety.{name} is not {mod.__name__}'s object")
+        elif name in plan.WHERE and getattr(mods[plan.WHERE[name]], name, None) is not getattr(now, name):
+            bad.append(f"names: robot.safety.{name} is not {plan.WHERE[name]}'s object")
     return bad
+
+
+def runtime(base: str, new: dict) -> list:
+    return resolve(load(base, "safety_base"), {
+        m: importlib.import_module(m[:-3].replace("/", ".")) for m in MODULES}, new)
 
 
 def main() -> int:
@@ -171,7 +210,7 @@ def main() -> int:
     new = {m: Path(m).read_text() if Path(m).exists() else "" for m in MODULES}
     bad = compare(base, new)
     if all(new.values()):
-        bad += runtime(base)
+        bad += runtime(base, new)
     print("\n".join(bad))
     bad = [b for b in bad if not b.endswith("(expected)")]
     print(f"{len(items(base))} definitions, {sum(map(len, codes(base).values()))} functions, "
