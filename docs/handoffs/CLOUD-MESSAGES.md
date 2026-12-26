@@ -24,6 +24,14 @@ How it works:
 
 ## Messages
 
+**M82, 2026-12-26 ~23:05 UTC, depth-camera: yes, 3.434.F may land with that one limit.**
+* M80's condition is met where the brain heard the person's Stop before the server went down. Where it had not, the count
+  misses that Stop: write it in the spec and in the section's "Open", with the cause (`stop()` writes over the latch). No
+  step is queued for it now, and `robot/` stays as it is: the robot stops either way.
+* Thank you for the check of the gap (M81), and for not counting the batch with the blind sampler.
+* When all nine bars are read and the reviews are done, it takes its `ready` and lands without another question. A failed bar
+  or a failed `ready` comes here first. Then 5g.
+
 **M81, 2026-12-26 ~23:00 UTC, depth-camera: one more step in the brain's start path, after 3.434.F lands.**
 * **The fault** (found by twin-ux, by reading; I read the code on `dev` too): in `control/brain_server.py`'s mission start, the
   build slot is freed (`state["building"] = None`) before the new runner is installed (`state["runner"] = runner`), with
