@@ -77,7 +77,7 @@ def arm(name, rs):
 
 def against(base, other, name):
     """`other` house by house against `base`: N3. Where the oracle would choose every goal
-    the base chose, the base's row stands for it (amendment 1)."""
+    the base chose, the base's row stands for it (amendments 1 and 2)."""
     from measure import same_mission
     ran = {r["house"] for r in other}
     other = other + [r for r in base if r["house"] not in ran and same_mission(r)]
@@ -85,6 +85,9 @@ def against(base, other, name):
     a, b = ({r["house"]: r for r in rs if r["house"] not in crashed} for rs in (base, other))
     if crashed:
         print("  dropped, an exception in one arm:", sorted(crashed))
+    waits = [h for h in a if h not in b]
+    print(f"  {name}: {len(a) - len(waits)} of {len(a)} houses compared, {len(ran)} oracle missions run"
+          + (f"; NOT DECIDED, {len(waits)} wait for an oracle mission" if waits else ""))
     both = [h for h in a if h in b and a[h]["outcome"] == b[h]["outcome"] == "found"]
     lost = [h for h in a if h in b and a[h]["outcome"] != "found" and b[h]["outcome"] == "found"]
     gone = [h for h in a if h in b and a[h]["outcome"] == "found" and b[h]["outcome"] != "found"]
