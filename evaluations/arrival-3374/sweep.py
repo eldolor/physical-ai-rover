@@ -28,9 +28,11 @@ A2 with `explore_floor_range` on, so explore's sightings take the camera's
 floor range that arrival already reads.
 
     python evaluations/arrival-3374/sweep.py A0 A2 [--kind graze|low|tall] [--look]
+    python evaluations/arrival-3374/sweep.py A2 --kind graze --rerun
     python evaluations/arrival-3374/sweep.py judge
 
-Rows go to results/<arm>-<kind>.jsonl. On the desktop wrap it in
+Rows go to results/<arm>-<kind>.jsonl, with `--rerun` to results/rerun-c/
+(the committed rows are kept). On the desktop wrap it in
 `python tools/desktop_lock.py shared --why 3.374 -- ...`.
 """
 
@@ -50,6 +52,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 RESULTS = Path(__file__).with_name("results")
+RERUN = RESULTS / "rerun-c"          # 3.374.C, amendment 4: B's baselines on C's code
 CELL_M = 0.30
 LOW_TARGET_M = 0.10
 KINDS = ("graze", "low", "tall")
@@ -411,9 +414,9 @@ def job(args):
     return row
 
 
-def run_arm(arm, kind, look=False):
-    RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"{name_of(arm, kind, look)}.jsonl"
+def run_arm(arm, kind, look=False, base=RESULTS):
+    base.mkdir(exist_ok=True)
+    path = base / f"{name_of(arm, kind, look)}.jsonl"
     todo = tasks(arm, kind, look)
     with Pool(WORKERS, maxtasksperchild=1) as pool, path.open("w") as f:
         for row in pool.imap_unordered(job, todo):
@@ -422,8 +425,8 @@ def run_arm(arm, kind, look=False):
     return path
 
 
-def rows_of(arm, kind, look=False):
-    path = RESULTS / f"{name_of(arm, kind, look)}.jsonl"
+def rows_of(arm, kind, look=False, base=RESULTS):
+    path = base / f"{name_of(arm, kind, look)}.jsonl"
     if not path.exists():
         return None
     return [json.loads(line) for line in path.open() if line.strip()]
@@ -530,37 +533,59 @@ def gate_seconds(rows):
 
 
 def judge_c(out):
-    """3.374.C (amendment 3): C4 on A3, and the guards against what B won.
-    A bar whose rows are missing or carry an error reads None: not met."""
+    """3.374.C (amendments 3 and 4): C4 and C5 on A3, and the guards against
+    what B won. G1, G2, G3 and C7 must hold against B's rows and against the
+    rerun of those arms on C's code. A bar whose rows are missing or carry
+    an error reads None: not met."""
     low_kinds = ("graze", "low")
+    again = {}
+    for arm, kind, look in (("A2", "graze", False), ("A2", "low", False),
+                            ("A2", "graze", True), ("A0", "tall", False)):
+        rows = rows_of(arm, kind, look, RERUN)
+        if rows is not None:
+            again[name_of(arm, kind, look)] = stats(rows)
 
-    def have(*names):
-        return all(n in out and out[n]["n"] == 55 and out[n]["errors"] == 0 for n in names)
-    v = dict.fromkeys(("C4", "C2", "G1", "C7", "G2", "G3", "G4"))
-    a3 = [f"A3-{k}" for k in low_kinds]
-    if have(*a3):
+    def have(where, *names):
+        return all(n in where and where[n]["n"] == 55 and where[n]["errors"] == 0 for n in names)
+
+    def both(names, holds):
+        """`holds(baseline)` on B's rows and on the rerun; None: rows missing."""
+        if not (have(out, *names) and have(again, *names)):
+            return None
+        return holds(out) and holds(again)
+    v = dict.fromkeys(("C4", "C2", "C5", "C7", "G1", "G2", "G3", "G4"))
+    if have(out, "A3-graze", "A3-low"):
+        a3 = {k: out[f"A3-{k}"] for k in low_kinds}
+        a2 = ("A2-graze", "A2-low")
         new = gate_seconds([r for k in low_kinds for r in rows_of("A3", k)])
-        v["C4_median_s"] = round(statistics.median(new.values()), 1) if new else None
-        v["C4_n"], v["over_15_s"] = len(new), sum(s > C4_MAX_S for s in new.values())
+        within = sum(s <= C4_MAX_S for s in new.values())
+        v.update(C4_median_s=round(statistics.median(new.values()), 1) if new else None,
+                 C4_n=len(new), within_15_s=within)
         v["C4"] = bool(new) and statistics.median(new.values()) <= C4_MAX_S
-        v["G4_within_15_s"] = sum(s <= C4_MAX_S for s in new.values())
-        v["G4"] = v["G4_within_15_s"] >= G4_MIN
-        v["C2"] = all((out[n]["judged_rate_of_near"] or 0) >= C2_MIN for n in a3)
-        if have("A2-graze", "A2-low"):
-            old = gate_seconds([r for k in low_kinds for r in rows_of("A2", k)])
-            both = sorted(old.keys() & new.keys())
-            v["paired_n"] = len(both)
-            v["paired_A2_s"] = round(statistics.median(old[k] for k in both), 1) if both else None
-            v["paired_A3_s"] = round(statistics.median(new[k] for k in both), 1) if both else None
-            v["G1"] = all(out[f"A3-{k}"]["found"] >= out[f"A2-{k}"]["found"] - G1_BAND * 55
+        v["C2"] = all((s["judged_rate_of_near"] or 0) >= C2_MIN for s in a3.values())
+        if have(out, "A0-graze", "A0-low"):
+            v["C5"] = all(a3[k]["target_contacts"] <= out[f"A0-{k}"]["target_contacts"]
                           for k in low_kinds)
-            v["G3"] = all(out[f"A3-{k}"]["target_contacts"] <= out[f"A2-{k}"]["target_contacts"]
-                          for k in low_kinds)
-    if have("A3-tall", "A0-tall"):
-        v["C7"] = abs(out["A3-tall"]["found"] - out["A0-tall"]["found"]) <= C7_BAND * 55
-    if have("A3-graze-look", "A2-graze-look"):
-        v["G2"] = (out["A3-graze-look"]["wrong_arrival_missions"]
-                   <= out["A2-graze-look"]["wrong_arrival_missions"])
+        v["G1"] = both(a2, lambda b: all(
+            a3[k]["found"] >= b[f"A2-{k}"]["found"] - G1_BAND * 55 for k in low_kinds))
+        v["G3"] = both(a2, lambda b: all(
+            a3[k]["target_contacts"] <= b[f"A2-{k}"]["target_contacts"] for k in low_kinds))
+        if have(again, *a2):
+            old = gate_seconds([r for k in low_kinds for r in rows_of("A2", k, False, RERUN)])
+            v["rerun_within_15_s"] = sum(s <= C4_MAX_S for s in old.values())
+            v["rerun_median_s"] = round(statistics.median(old.values()), 1) if old else None
+            v["G4"] = within >= max(G4_MIN, v["rerun_within_15_s"] + 2)
+            pairs = sorted(old.keys() & new.keys())
+            v["paired_n"] = len(pairs)
+            if pairs:
+                v["paired_A2_s"] = round(statistics.median(old[k] for k in pairs), 1)
+                v["paired_A3_s"] = round(statistics.median(new[k] for k in pairs), 1)
+    if have(out, "A3-tall"):
+        v["C7"] = both(("A0-tall",), lambda b: abs(
+            out["A3-tall"]["found"] - b["A0-tall"]["found"]) <= C7_BAND * 55)
+    if have(out, "A3-graze-look"):
+        v["G2"] = both(("A2-graze-look",), lambda b: out["A3-graze-look"]["wrong_arrival_missions"]
+                       <= b["A2-graze-look"]["wrong_arrival_missions"])
     return v
 
 
@@ -573,7 +598,8 @@ def main(argv):
         raise SystemExit(f"--kind must be one of {KINDS}")
     look = "--look" in argv
     for arm in [a for a in argv if a in ARMS]:
-        print(f"{arm} {kind}: {run_arm(arm, kind, look)}", file=sys.stderr, flush=True)
+        path = run_arm(arm, kind, look, RERUN if "--rerun" in argv else RESULTS)
+        print(f"{arm} {kind}: {path}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

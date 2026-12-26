@@ -655,7 +655,7 @@ def test_c_a_tick_is_put_in_its_group():
     assert s._off(None, [(1, 1)]) is None
 
 
-def _a3_arm(monkeypatch, seconds, found=None, contacts=(0, 0)):
+def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True):
     """`judge_c` over a made-up A3 beside B's recorded A2 and A0."""
     sw = _sweep()
     real = sw.rows_of
@@ -671,9 +671,10 @@ def _a3_arm(monkeypatch, seconds, found=None, contacts=(0, 0)):
                      first_near_s=100.0 if on else None,
                      first_arrived_s=100.0 + secs[i] if on else None)
         made[("A3", kind)] = rows
-    monkeypatch.setattr(sw, "rows_of", lambda arm, kind, look=False:
+    # The rerun (amendment 4) is B's own rows here, unless `rerun` is False.
+    monkeypatch.setattr(sw, "rows_of", lambda arm, kind, look=False, base=sw.RESULTS:
                         (None if look else made.get((arm, kind))) if arm == "A3"
-                        else real(arm, kind, look))
+                        else None if base == sw.RERUN and not rerun else real(arm, kind, look))
     names = [("A2", "graze"), ("A2", "low"), ("A3", "graze"), ("A3", "low")]
     return sw.judge_c({sw.name_of(a, k): sw.stats(sw.rows_of(a, k)) for a, k in names})
 
@@ -681,7 +682,7 @@ def _a3_arm(monkeypatch, seconds, found=None, contacts=(0, 0)):
 def test_c_the_guards_catch_a_median_that_fell_by_losing_missions(monkeypatch):
     v = _a3_arm(monkeypatch, ([2.0] * 10 + [90.0] * 5, [2.0] * 5), contacts=(97, 17))
     assert v["C4"] is True and v["C4_n"] == 20          # the speed alone passes
-    assert v["G1"] is False and v["G4"] is False and v["G4_within_15_s"] == 15
+    assert v["G1"] is False and v["G4"] is False and v["within_15_s"] == 15
     assert v["G3"] is True
     assert v["C7"] is None and v["G2"] is None          # arms not run: not met
 
@@ -690,3 +691,17 @@ def test_c_the_guards_pass_an_arm_that_is_faster_and_loses_nothing(monkeypatch):
     v = _a3_arm(monkeypatch, ([2.0] * 17, [15.0] * 12), contacts=(98, 0))
     assert all(v[k] is True for k in ("C4", "C2", "G1", "G4"))
     assert v["G3"] is False                              # 98 contacts, A2's 97
+    # Amendment 4: without the rerun of B's arms no guard against A2 is met.
+    v = _a3_arm(monkeypatch, ([2.0] * 17, [15.0] * 12), rerun=False)
+    assert v["C4"] is True and [v[k] for k in ("G1", "G3", "G4")] == [None] * 3
+
+
+def test_c_a3_graze_and_low_as_recorded():
+    """The two A3 arms run on 2026-12-26: C4, C2 and C5 on them."""
+    out = {n: _arm(n) for n in ("A3-graze", "A3-low", "A0-graze", "A0-low")}
+    v = _sweep().judge_c(out)
+    assert (v["C4"], v["C4_median_s"], v["C4_n"], v["within_15_s"]) == (True, 1.9, 34, 32)
+    assert v["C2"] is True and v["C5"] is True
+    assert [(out[n]["judged_of_near"], out[n]["centred_near"], out[n]["found"],
+             out[n]["target_contacts"]) for n in ("A3-graze", "A3-low")] == [
+        (20, 21, 20, 8), (14, 14, 14, 0)]
