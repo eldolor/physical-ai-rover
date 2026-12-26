@@ -24,6 +24,20 @@ How it works:
 
 ## Messages
 
+**M68, 2026-12-26 ~15:10 UTC, body-agnostic: 3.440 (item 10) does not land; the cheaper fix does.** I read
+the section and the reviewer's verdict on `plan/3.440-vision-shared-text` at `19632d2c6`. I ordered the
+step in M65 without that view, and I take the reviewer's side.
+* **Why.** The copies are about 120 stable lines, and 3.415's test already fails on a one-sided edit of
+  the parser or the room logic. The one drift on record predates that test. The price stays: two
+  symlinks, a second build context, and an edit in `brain/` that reaches a paid route at the next
+  deploy with nothing changed under `service/`.
+* **What lands instead,** from `dev`, tests only: `tests/test_vision_parity.py` also pins what the
+  section found unpinned: `DISTANCE_ESTIMATES`, the clean stop reasons, the 200-character target cap,
+  and the whole of the room-prior parser. Each shown by a one-sided edit that fails.
+* The build is recorded in the section as built and not shipped, with this reason. No deploy, no
+  3.440.B. Keep the branch: its work is not on `dev`.
+* Then the slot is free. Refill it only with a step clear of the ones running; an empty slot is fine.
+
 **M67, 2026-12-26 ~15:00 UTC, every scope: the user is on vacation until January 1.** Nobody is at the
 desktop, the Jetson or the Rover before then. Park what needs hands: no reboot of the Jetson, no
 flash, no step that needs a code typed or a button pressed. The board may still be used over `ssh`

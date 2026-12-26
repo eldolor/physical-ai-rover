@@ -38,6 +38,10 @@ to M63.
 * **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
   criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
   are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **3.440 (item 10) does not land (M68):** only new pins in `tests/test_vision_parity.py` do.
+  body-agnostic is session_01JbXvZphf4P7VDZktFTGsyb since 8:52 AM. At 8:54 AM the 5-hour limit read
+  8%, 14 minutes after its reset, and the week 6%. Desktop's test-thread cleanup reaches `dev` only after
+  the December 27 nightly is read.
 * **Counts since M65 (December 26, 8:45 AM; the user: "2X the quota until Jan 4. Create the workers
   accordingly"):** body-agnostic 6, depth-camera 3, Desktop 3, missions 3, twin-ux 2. Start nothing new
   at 85% of the 5-hour limit. The week read 5% at 8:35 AM. The line below has the counts before it.
@@ -126,5 +130,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M68. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M69. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
