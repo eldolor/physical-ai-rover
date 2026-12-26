@@ -20,6 +20,7 @@ from control import scheduler as sch
 from control.remote_robot import RemoteRobot
 from robot import server
 from tests.conftest import ASGI_BASE_URL, asgi_client
+from tests.test_person_stop import quiet_robot_client
 
 MON_9 = datetime(2026, 11, 16, 9, 0)        # a Monday
 DAILY = list(range(7))
@@ -206,9 +207,10 @@ def test_the_clock_file_moves_the_scheduler_only_when_set(tmp_path, monkeypatch)
 @pytest.fixture
 def robot_client(monkeypatch):
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
-    client = asgi_client(server.create_app())
-    yield client
-    client.close()
+    # 3.434.A: closed only once the brain's late threads (the mission
+    # record's last map snapshot) have stopped calling it.
+    with quiet_robot_client(server.create_app()) as client:
+        yield client
 
 
 def test_a_resume_that_may_not_lift_keeps_a_persons_stop(robot_client):
