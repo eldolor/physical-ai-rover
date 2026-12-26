@@ -337,6 +337,22 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 }
 .text-input:focus { border-color: var(--accent-primary); }
 
+/* 3.399.O: a list looks like the field beside it in every engine. WebKit's
+   own appearance is gray, 51 px tall and ignores the border. The arrow is two
+   gradients, so its color is a token and follows the theme; a long label ends
+   in an ellipsis before it. */
+select.select-input, select.text-input {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 34px; text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+    linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px; background-repeat: no-repeat;
+}
+/* Chromium's own look for one that is off; WebKit has none without its appearance. */
+select:is(.select-input, .text-input):disabled { opacity: 0.7; }
+
 .hint { font-family: var(--sans); font-size: var(--fs-body); color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
 
 /* Connection status. Both of these used to be plain .hint text -- dim grey
