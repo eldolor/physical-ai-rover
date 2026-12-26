@@ -19,6 +19,8 @@ floor explore may choose from today, ground truth picks the nearest place the
 chassis can stand and turn at every heading, and today's place where there is none.
 
 SET is `procthor` (usable 0-99 and 200-299) or `named` (--houses).
+An oracle mission is run only where its base arm, whose rows must be in OUT, sent a
+goal without that room; elsewhere the two are the same mission (the section, amendment 1).
 One row a mission, each in a process of its own; rows in OUT are not run again.
 """
 import json
@@ -272,17 +274,23 @@ def unit(args):
     return {"house": house, "arm": arm, "wall_s": round(time.time() - t, 1)} | row
 
 
+def same_mission(base):
+    """Every goal of the base arm has the oracle's room, so the oracle would choose each one too."""
+    return base["outcome"] != "exception" and all(a["straight"] or a["face_cm"] >= ROOM_CM for a in base["approaches"])
+
+
 def main(argv):
     from sim.maps.procthor import usable
     opts = dict(a[2:].split("=") for a in argv if a.startswith("--"))
     out, which, arms = [a for a in argv if not a.startswith("--")]
     u = usable()
     houses = opts["houses"].split(",") if which == "named" else [f"procthor:val:{i}" for i in u[0:100] + u[200:300]]
-    done = set()
+    rows = {}
     if Path(out).exists():
-        done = {(r["house"], r["arm"]) for r in map(json.loads, Path(out).read_text().splitlines())}
+        rows = {(r["house"], r["arm"]): r for r in map(json.loads, Path(out).read_text().splitlines())}
     i, n = (int(x) for x in opts.get("shard", "0/1").split("/"))
-    todo = [(h, a) for h in houses[i::n] for a in arms.split(",") if (h, a) not in done]
+    todo = [(h, a) for h in houses[i::n] for a in arms.split(",") if (h, a) not in rows
+            and not (a.endswith(":oracle") and same_mission(rows[h, a.removesuffix(":oracle")]))]
     with Pool(int(opts.get("jobs", 4)), maxtasksperchild=1) as pool, open(out, "a") as f:
         for r in pool.imap_unordered(unit, todo, chunksize=1):
             f.write(json.dumps(r) + "\n")
