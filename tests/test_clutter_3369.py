@@ -254,6 +254,21 @@ def test_the_generators_judge_fails_a_capped_a_missing_and_a_mixed_run(monkeypat
     assert verdict(rows(1, **cap), rows(2, **cap)) == (True, False)
 
 
+def test_g5_failed_on_todays_explore_and_held_on_the_one_before_3358b():
+    """The counted runs of 2026-12-26 (simulator, 10 missions an arm): G5
+    FAILED under `dev`'s explore; the explore of the gym would have met it."""
+    d = _eval("g5_gym").judge()
+    on, old = d["on"], d["before-3358b"]
+    assert on["G5"] is False
+    assert (on["stats"]["n"], on["stats"]["errors"]) == (10, 0)
+    assert on["stats"]["per_marked_dumbbell_median"] == 1.0
+    assert (on["stats"]["refused"], on["stats"]["blocked"]) == (9, 25)
+    assert old["G5"] is None and old["would_hold"] is True      # recorded beside it, no verdict
+    assert old["stats"]["per_marked_dumbbell_median"] == 2.96
+    assert (old["stats"]["refused"], old["stats"]["blocked"]) == (316, 340)
+    assert (d["off"]["stats"]["refused"], d["off"]["stats"]["blocked"]) == (14, 22)
+
+
 def test_g5_runs_again_what_errored_or_ran_on_other_code(monkeypatch, tmp_path):
     g5 = _eval("g5_gym")
     ran = []
