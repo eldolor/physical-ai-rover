@@ -32,7 +32,7 @@ both engines. I don't count it as a pass.
 I reran the 23 tests that did not pass clean, each alone, in WebKit and in
 Chromium (`results/alone.json`). Chromium passed 22 and gave the 1 expected
 failure. WebKit repeated the 6 failures and the 1 that cannot run. 10 of the
-15 teardown failures in `twin_stuck_3399` and all 4 in `twin_status_3399`
+11 teardown failures in `twin_stuck_3399` and all 4 in `twin_status_3399`
 repeated; 1 passed alone. I also ran the status, stuck, home, one_connect and
 tilt modules twice in order, with the same counts.
 
