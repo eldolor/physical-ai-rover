@@ -20,7 +20,8 @@ chassis can stand and turn at every heading, and today's place where there is no
 
 SET is `procthor` (usable 0-99 and 200-299) or `named` (--houses).
 An oracle mission is run only where its base arm, whose rows must be in OUT, sent a
-goal without that room; elsewhere the two are the same mission (the section, amendment 1).
+goal without that room or ever saw the target; elsewhere the two are the same mission
+(the section, amendments 1 and 2).
 One row a mission, each in a process of its own; rows in OUT are not run again.
 """
 import json
@@ -100,6 +101,7 @@ class Approaches:
 
     def __init__(self, oracle):
         self.rows, self.verbs, self.oracle = [], Counter(), oracle
+        self.recalls = []           # look-again goals: `_band_point` places these too
         self.world = self.nav = self.asked = None
         self.live = []
 
@@ -134,6 +136,9 @@ class Approaches:
         def noted(agent, what, *a, **k):
             if what == "goal_sent" and k.get("kind") == "approach":
                 book.sent(agent, k["goal"])
+            elif what == "goal_sent" and k.get("kind") == "recall":
+                x, y = agent._goal["x_m"], agent._goal["y_m"]
+                book.recalls.append([round(book.world.sim_time, 1), round(x, 3), round(y, 3), *face_cm(book.world, x, y)])
             return event(agent, what, *a, **k)
         ExploreAgent._event = noted
 
@@ -254,7 +259,7 @@ def mission(house, nav, map_cm, stop, oracle):
     return {"outcome": s["outcome"], "capped": ticks >= TICKS, "ticks": ticks, "goals": s["explore"]["goals_sent"],
             "sim_s": round(grid.sim_time, 1), "metres": round(metres[0], 2),
             "target_m": round(min(math.dist((grid.x, grid.y), (a + .5, b + .5)) for a, b in cells) * CELL_M, 2),
-            "asked_cloud": cloud.calls if cloud else None, "approaches": book.rows, "verbs": dict(book.verbs),
+            "asked_cloud": cloud.calls if cloud else None, "approaches": book.rows, "recalls": book.recalls, "verbs": dict(book.verbs),
             "contacts": w.contacts, "in_contact_steps": w.in_contact, "tail": s["log_tail"][-2:],
             "least_gap_cm": {k: v and v["gap_cm"] for k, v in w.least.items()}}
 
@@ -275,8 +280,15 @@ def unit(args):
 
 
 def same_mission(base):
-    """Every goal of the base arm has the oracle's room, so the oracle would choose each one too."""
-    return base["outcome"] != "exception" and all(a["straight"] or a["face_cm"] >= ROOM_CM for a in base["approaches"])
+    """The oracle would choose every goal the base arm did. Its places are the approach goals and
+    the look-again (`recall`) goals, and a base row made before amendment 2 does not hold the second.
+    A look-again needs a sighting, and a sighting leaves an approach, a verb or a cloud question."""
+    if base["outcome"] == "exception":
+        return False
+    if "recalls" not in base:
+        return not (base["approaches"] or base["verbs"] or base["asked_cloud"])
+    return (all(a["straight"] or a["face_cm"] >= ROOM_CM for a in base["approaches"])
+            and all(face >= ROOM_CM for _, _, _, face, _ in base["recalls"]))
 
 
 def main(argv):
@@ -288,6 +300,9 @@ def main(argv):
     rows = {}
     if Path(out).exists():
         rows = {(r["house"], r["arm"]): r for r in map(json.loads, Path(out).read_text().splitlines())}
+    lacks = [(h, a) for h in houses for a in arms.split(",") if a.endswith(":oracle") and (h, a.removesuffix(":oracle")) not in rows]
+    if lacks:
+        sys.exit(f"{len(lacks)} oracle missions have no base row in {out}; run the base arms first: {lacks[:3]}")
     i, n = (int(x) for x in opts.get("shard", "0/1").split("/"))
     todo = [(h, a) for h in houses[i::n] for a in arms.split(",") if (h, a) not in rows
             and not (a.endswith(":oracle") and same_mission(rows[h, a.removesuffix(":oracle")]))]
