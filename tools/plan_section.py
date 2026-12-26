@@ -811,7 +811,7 @@ def sweeps_for(files) -> list:
 # no nightly has run since 2026-11-12. A prefix ends in "/".
 UI_TRIGGERS = (
     "web-twin/", "web-shared/", "service/static/", "config/robot.yaml", "tests/conftest.py",
-    "robot/server.py", "robot/safety.py",
+    "robot/server.py", "robot/safety.py", "robot/safety_geometry.py", "robot/safety_hold.py",
     "control/brain_server.py", "control/mission_runner.py", "control/recording_routes.py",
 )
 # One run each on the desktop, 2026-12-21 (evaluations/push-gate-396/cost1):
@@ -1584,7 +1584,8 @@ def _run_tests(root: str, full: bool, files=()) -> bool:
 # before 2026-10-14 name the old key, so re-run `reviewed` on a branch that
 # had them. Paths below are where CLAUDE.md asks for the Thermos pass too.
 RISKY_PREFIXES = (
-    "robot/safety.py", "robot/server.py", "robot/ros_drive.py", "robot/hardware_robot.py",
+    "robot/safety.py", "robot/safety_geometry.py", "robot/safety_hold.py",
+    "robot/server.py", "robot/ros_drive.py", "robot/hardware_robot.py",
     "robot/lidar_ld19.py", "control/mission_runner.py", "control/brain_server.py",
     "control/walk_store.py", "control/recording_routes.py", "control/walk_replay.py",
     "control/walk_eval.py", "control/remote_", "brain/navigate.py", "brain/vision.py",
