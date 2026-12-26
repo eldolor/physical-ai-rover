@@ -1,0 +1,21 @@
+{
+ "set": "g4",
+ "row": 2,
+ "house": "scaled_house",
+ "start": [
+  12.5,
+  10.5,
+  270
+ ],
+ "running": false,
+ "outcome": "blocked",
+ "end_reason": "boxed in: nothing gained for 121 s (moved 0 cm) while 104 moves were refused; the last was RIGHT: Blocked RIGHT: stopped after 0.0deg -- turn right clamped: a corner would come within 0.5cm < 1.3cm (scan_footprint)",
+ "steps": 437,
+ "metres": 3.405,
+ "wall_s": 131.5,
+ "since_last_gain_s": 125.1,
+ "return": {
+  "state": "skipped",
+  "reason": "no_nav2"
+ }
+}

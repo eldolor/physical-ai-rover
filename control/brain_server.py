@@ -1443,6 +1443,7 @@ def create_app(
             battery_floor_v=config["battery_floor_v"] or None,
             vision_max_calls=config["vision_max_calls"] or None,
             stuck_after=config["stuck_after"],
+            boxed_in_s=config["boxed_in_s"] or None,
             min_distance_cm=config["min_distance_cm"],
             policy=req.policy,
             vision_fn=vision_fn,
