@@ -1,0 +1,777 @@
+{
+ "browser": "webkit",
+ "version": "27.2",
+ "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+ "viewport": {
+  "width": 390,
+  "height": 664
+ },
+ "device_scale_factor": 2,
+ "rows": [
+  {
+   "screen": "home-before",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Ready \u2014 name something and tap Start.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-before",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Ready \u2014 name something and tap Start.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-running",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Searching for the red backpack \u2014 1 room looked at so far.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-running",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Searching for the red backpack \u2014 2 rooms looked at so far.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-found",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Found the red backpack.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 27,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 12,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-found",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Found the red backpack.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 27,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 12,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-stopped",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Stopped \u2014 you pressed Stop.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 10,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "home-stopped",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Stopped \u2014 you pressed Stop.",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 10,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-stuck",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "The robot hasn't moved for 20 s: something in front keeps stopping it. Tap STOP, then drive it clear on the Drive tab.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-stuck",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "The robot hasn't moved for 22 s: something in front keeps stopping it. Tap STOP, then drive it clear on the Drive tab.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-lost-autopilot",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Lost contact with the autopilot 12 s ago. It was searching for the red backpack, and the robot may still be moving. Tap STOP to stop the robot.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-lost-autopilot",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Lost contact with the autopilot 14 s ago. It was searching for the red backpack, and the robot may still be moving. Tap STOP to stop the robot.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-lost-both-stop",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Lost contact with the robot and the autopilot 14 s ago. It was searching for the red backpack and may still be moving. If it is, go to the robot and switch it off.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "card-lost-both-stop",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "Lost contact with the robot and the autopilot 16 s ago. It was searching for the red backpack and may still be moving. If it is, go to the robot and switch it off.",
+    "note": "",
+    "safety": "",
+    "start": "Stop",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 9,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "drive-refused",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "drive",
+    "card": "",
+    "note": "Can't drive: something is too close in front.",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 24,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 11,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "drive-refused",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "drive",
+    "card": "",
+    "note": "Can't drive: something is too close in front.",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 24,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 11,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "settings",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "settings",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 29,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 17,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "settings",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "settings",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 29,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 17,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "record",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "record",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 14,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "record",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "record",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "",
+    "result": "",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 26,
+    "violations": [],
+    "incomplete": []
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 14,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "engineer-result",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "cancelled (stop) \u2014 mission loop cancelled frontier (picker: explore) \u00b7 step 8/4800 \u00b7 mission 20261226t153302.023994z-unicorn \u00b7 0 refused this mission Log Copy debug info",
+    "debug": "",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 28,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 17,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "engineer-result",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "cancelled (stop) \u2014 mission loop cancelled frontier (picker: explore) \u00b7 step 8/4800 \u00b7 mission 20261226t153302.023994z-unicorn \u00b7 0 refused this mission Log Copy debug info",
+    "debug": "",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 28,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 17,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "engineer-debug",
+   "theme": "light",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "cancelled (stop) \u2014 mission loop cancelled frontier (picker: explore) \u00b7 step 7/4800 \u00b7 mission 20261226t153321.067556z-unicorn \u00b7 0 refused this mission Log Copy debug info Couldn't copy it. Select the text below and copy it.",
+    "debug": "{\n  \"twin\": {\n    \"version\": \"unversioned\",\n    \"where\": \"this machine\",\n    \"mode\": \"engineer\",\n    \"user_agent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15\",\n    \"timestamp\": \"2026-12-26T15:33:28.556Z\"\n  },\n  \"robot\": {\n    \"where\": \"this machine\",\n    \"health\": \"ok\",\n    \"version\": \"2026.12.0\",\n    \"revision\": \"ed1362d01\",\n    \"mode\": \"sim\"\n  },\n  \"autopilot\": {\n    \"where\": \"this machine\",\n    \"health\": \"ok\",\n    \"version\": \"2026.12.0\",\n    \"revision\": \"ed1362d01\"\n  },\n  \"timed_out\": [],\n  \"mission\": {\n    \"running\": false,\n    \"job\": \"find\",\n    \"outcome\": \"cancelled\",\n    \"cancelled_by\": \"stop\",\n    \"reason\": \"mission loop cancelled\",\n    \"last_decision\": \"hallway, facing ?, free space clear, sees nothing of note\",\n    \"policy\": \"frontier\",\n    \"picker_policy\": \"explore\",\n    \"step\": 7,\n    \"max_steps\": 4800,\n    \"mission_id\": \"20261226t153321.067556z-unicorn\",\n    \"target\": \"unicorn\",\n    \"refusals\": \"0 refused this mission\"\n  },\n  \"last_refusal\": null,\n  \"log\": [\n    \"mission started: Find the unicorn. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)\",\n    \"map: not on a saved map's frame (none kept, or not anchored on one)\",\n    \"step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 1: LOOK_RIGHT (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 2: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 4: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 5: LOOK_LEFT (ok) -- hallway, facing ?, free space clear, sees nothing of note\",\n    \"step 6: LOOK_RIGHT (ok) -- hallway, facing ?, free space clear, sees nothing of note\",\n    \"inventory: 0 reported, 1 candidates from 7 frames\",\n    \"mission ended (cancelled): mission loop cancelled\"\n  ],\n  \"errors\": []\n}",
+    "background": "rgb(242, 244, 247)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 28,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 18,
+    "small": [],
+    "inline_exempt": []
+   }
+  },
+  {
+   "screen": "engineer-debug",
+   "theme": "dark",
+   "shown": true,
+   "seen": {
+    "tab": "home",
+    "card": "",
+    "note": "",
+    "safety": "",
+    "start": "Start",
+    "result": "cancelled (stop) \u2014 mission loop cancelled frontier (picker: explore) \u00b7 step 7/4800 \u00b7 mission 20261226t153321.067556z-unicorn \u00b7 0 refused this mission Log Copy debug info Couldn't copy it. Select the text below and copy it.",
+    "debug": "{\n  \"twin\": {\n    \"version\": \"unversioned\",\n    \"where\": \"this machine\",\n    \"mode\": \"engineer\",\n    \"user_agent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15\",\n    \"timestamp\": \"2026-12-26T15:33:28.556Z\"\n  },\n  \"robot\": {\n    \"where\": \"this machine\",\n    \"health\": \"ok\",\n    \"version\": \"2026.12.0\",\n    \"revision\": \"ed1362d01\",\n    \"mode\": \"sim\"\n  },\n  \"autopilot\": {\n    \"where\": \"this machine\",\n    \"health\": \"ok\",\n    \"version\": \"2026.12.0\",\n    \"revision\": \"ed1362d01\"\n  },\n  \"timed_out\": [],\n  \"mission\": {\n    \"running\": false,\n    \"job\": \"find\",\n    \"outcome\": \"cancelled\",\n    \"cancelled_by\": \"stop\",\n    \"reason\": \"mission loop cancelled\",\n    \"last_decision\": \"hallway, facing ?, free space clear, sees nothing of note\",\n    \"policy\": \"frontier\",\n    \"picker_policy\": \"explore\",\n    \"step\": 7,\n    \"max_steps\": 4800,\n    \"mission_id\": \"20261226t153321.067556z-unicorn\",\n    \"target\": \"unicorn\",\n    \"refusals\": \"0 refused this mission\"\n  },\n  \"last_refusal\": null,\n  \"log\": [\n    \"mission started: Find the unicorn. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)\",\n    \"map: not on a saved map's frame (none kept, or not anchored on one)\",\n    \"step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 1: LOOK_RIGHT (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 2: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 4: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note\",\n    \"step 5: LOOK_LEFT (ok) -- hallway, facing ?, free space clear, sees nothing of note\",\n    \"step 6: LOOK_RIGHT (ok) -- hallway, facing ?, free space clear, sees nothing of note\",\n    \"inventory: 0 reported, 1 candidates from 7 frames\",\n    \"mission ended (cancelled): mission loop cancelled\"\n  ],\n  \"errors\": []\n}",
+    "background": "rgb(18, 21, 26)"
+   },
+   "page_errors": [],
+   "axe": {
+    "passes": 28,
+    "violations": [],
+    "incomplete": [
+     "color-contrast"
+    ]
+   },
+   "scroll": {
+    "scrollWidth": 390,
+    "clientWidth": 390
+   },
+   "sideways": false,
+   "controls": {
+    "checked": 18,
+    "small": [],
+    "inline_exempt": []
+   }
+  }
+ ],
+ "planted": {
+  "small": true,
+  "axe": true,
+  "sideways": true,
+  "scroll": {
+   "scrollWidth": 914,
+   "clientWidth": 390
+  }
+ }
+}
