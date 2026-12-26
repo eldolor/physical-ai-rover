@@ -1470,3 +1470,94 @@ def test_c_the_verdict_names_each_sides_commit_in_the_order_given(tmp_path, monk
     for base, fix, commits in ((0, 1, ["a" * 40, "b" * 40]), (1, 0, ["b" * 40, "a" * 40])):
         pair.main(["compare", dirs[base], dirs[fix]])
         assert json.loads(capsys.readouterr().out)["commits"] == commits
+
+
+# -- pair.job on the real runner (block 1's first attempt: every mission failed
+# on the harness's own hook, and the rows read as whole) ---------------------
+
+def _job(task, cap=None, before=""):
+    """One `pair.job` as a worker runs it: a fresh process, the real runner."""
+    import os
+    import subprocess
+    import sys
+    code = (
+        "import importlib.util, json, sys\n"
+        f"s = importlib.util.spec_from_file_location('pair3374', {str(RESULTS.parent / 'pair.py')!r})\n"
+        "pair = importlib.util.module_from_spec(s); sys.modules['pair3374'] = pair; s.loader.exec_module(pair)\n"
+        + (f"pair._sweep()._load_3237().TICK_CAP = {cap}\n" if cap else "")
+        + before
+        + f"print('ROW ' + json.dumps(pair.job({task!r})))\n")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SIM_", "PAIR_"))}
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=240,
+                         cwd=RESULTS.parents[2], env={**env, "OMP_NUM_THREADS": "1"})
+    said = [line for line in out.stdout.splitlines() if line.startswith("ROW ")]
+    assert said, out.stderr[-2000:]
+    return json.loads(said[-1][4:])
+
+
+def test_c_a_real_mission_through_pair_job_runs_and_has_a_path():
+    pair, row = _script("pair"), _job(("houses", (353, True)))
+    assert (row["outcome"], row.get("error")) == ("found", None)
+    assert row["path_ticks"] > 10 and row["held_turns"] == 0 and not pair.errored(row)
+
+
+def test_c_a_turn_a_low_thing_holds_is_counted_end_to_end():
+    """A3's stuck graze start, cut off a little past where the pet bowl first
+    holds a turn (tick 222 of stand.py's trace)."""
+    row = _job(("A3-graze", ("A3", "graze", "procthor:val:0", 10.5, 25.5, 180, False)), cap=240)
+    assert row.get("error") is None and row["path_ticks"] > 200
+    assert row["held_turns"] > 0
+
+
+def test_c_a_hook_that_fails_once_is_in_the_rows_error():
+    """A caller that carries on past the step (made here; the runner itself
+    ends a mission on it) leaves the mission ending well."""
+    pair = _script("pair")
+    row = _job(("houses", (353, True)), before=(
+        "real, calls = pair.world_of, []\n"
+        "def once(robot):\n"
+        "    calls.append(1)\n"
+        "    if len(calls) == 3:\n"
+        "        raise RuntimeError('the hook broke')\n"
+        "    return real(robot)\n"
+        "pair.world_of = once\n"
+        "install = pair.Watch.install\n"
+        "def carrying_on(watch):\n"
+        "    install(watch)\n"
+        "    from brain.explore import ExploreAgent\n"
+        "    hooked = ExploreAgent._choose_tick\n"
+        "    def tick(agent, frame, scene):\n"
+        "        try:\n"
+        "            return hooked(agent, frame, scene)\n"
+        "        except RuntimeError:\n"
+        "            return 'WAIT', True, 'carried on'\n"
+        "    ExploreAgent._choose_tick = tick\n"
+        "    return watch\n"
+        "pair.Watch.install = carrying_on\n"))
+    assert row["outcome"] != "failed" and row["path_ticks"] > 10
+    assert "the hook broke" in row["error"] and pair.errored(row)
+
+
+def test_c_the_world_is_found_under_the_gate_and_its_absence_is_loud():
+    from types import SimpleNamespace as N
+    pair, world = _script("pair"), object()
+    assert pair.world_of(N(world=world)) is world
+    assert pair.world_of(N(_robot=N(world=world))) is world
+    for bare in (N(), N(_robot=N()), N(world=None)):
+        with pytest.raises(AttributeError, match="no world"):
+            pair.world_of(bare)
+
+
+@pytest.mark.parametrize("bad", [{"outcome": "failed"}, {"path_ticks": 0}, {"error": "x"},
+                                 {"outcome": "exception"}])
+def test_c_a_row_that_never_ran_is_no_verdict(tmp_path, monkeypatch, bad):
+    """Two sides that fail alike are identical: they must not read as met."""
+    pair, _ = _sides(tmp_path, monkeypatch, {})
+    monkeypatch.setattr(pair, "CONTROL", ("houses",))
+    rows = {"houses": [{"key": f"house {i}", "outcome": "found", "held_turns": 0, "path": "p",
+                        "path_ticks": 5} for i in range(2)]}
+    assert pair.control(rows, rows)["readable"] and pair.compare(rows, rows)["F2"]
+    rows["houses"][1].update(bad)
+    assert pair.control(rows, rows)["readable"] is False
+    out = pair.compare(rows, rows)
+    assert (out["whole"], out["F2"], out["F3"]) == (False, None, None)

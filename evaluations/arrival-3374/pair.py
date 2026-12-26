@@ -81,13 +81,44 @@ def _sweep():
     return sys.modules["sweep3374"]
 
 
+def world_of(robot):
+    """The simulator's world under `robot`. Explore's robot is the mission
+    runner's `_HaltGate`, which has none of its own. Raises with neither."""
+    for body in (robot, getattr(robot, "_robot", None)):
+        world = getattr(body, "world", None)
+        if world is not None:
+            return world
+    raise AttributeError(f"no world on {type(robot).__name__} or under it")
+
+
 class Watch:
     """Counts held turns and hashes the path, on the classes (one job a
     process). Reads the world's own heading: no sensor is read, so no seeded
-    draw moves."""
+    draw moves. What its own code raises is kept in `errors` for the row,
+    whether or not a caller carries on past it."""
 
     def __init__(self):
         self.held, self.ticks, self.done, self.hash = 0, 0, False, hashlib.sha256()
+        self.errors = []
+
+    def own(self, fn):
+        try:
+            return fn()
+        except Exception as e:
+            self.errors.append(f"{type(e).__name__}: {e}")
+            raise
+
+    def count(self, action, out, turned_deg):
+        if (action in ("LEFT", "RIGHT") and isinstance(out, dict)
+                and out.get("stopped_short") == "stalled"
+                and abs((turned_deg + 180.0) % 360.0 - 180.0) < HELD_DEG):
+            self.held += 1
+
+    def tick(self, pose, out, scene):
+        if not self.done:
+            self.ticks += 1
+            self.hash.update(repr((pose, out[0], bool(out[1]))).encode())
+            self.done = (scene.get("_arrival") or {}).get("state") == "arrived"
 
     def install(self):
         from brain.explore import ExploreAgent
@@ -95,23 +126,19 @@ class Watch:
         execute, choose, watch = SafetyController.check_and_execute, ExploreAgent._choose_tick, self
 
         def checked(safety, action, **kw):
-            world = safety.robot.world
-            h0 = world.heading_deg
+            world, h0 = watch.own(lambda: (w := world_of(safety.robot), w.heading_deg))
             out = execute(safety, action, **kw)
-            if (action in ("LEFT", "RIGHT") and isinstance(out, dict)
-                    and out.get("stopped_short") == "stalled"
-                    and abs((world.heading_deg - h0 + 180.0) % 360.0 - 180.0) < HELD_DEG):
-                watch.held += 1
+            watch.own(lambda: watch.count(action, out, world.heading_deg - h0))
             return out
 
         def chosen(agent, frame, scene):
-            world = agent.robot.world
-            pose = (round(world.x, 6), round(world.y, 6), round(math.degrees(world.theta) % 360.0, 4))
+            def pose_now():
+                world = world_of(agent.robot)
+                return (round(world.x, 6), round(world.y, 6),
+                        round(math.degrees(world.theta) % 360.0, 4))
+            pose = watch.own(pose_now)
             out = choose(agent, frame, scene)
-            if not watch.done:
-                watch.ticks += 1
-                watch.hash.update(repr((pose, out[0], bool(out[1]))).encode())
-                watch.done = (scene.get("_arrival") or {}).get("state") == "arrived"
+            watch.own(lambda: watch.tick(pose, out, scene))
             return out
         SafetyController.check_and_execute = checked
         ExploreAgent._choose_tick = chosen
@@ -160,6 +187,9 @@ def job(task):
         sweep = _sweep()
         watch = Watch().install()
         row = {"key": key_of(task), **sweep.run(args)}
+    if watch.errors:
+        said = [row.get("error"), *dict.fromkeys(watch.errors)]
+        row["error"] = "; ".join(s for s in said if s)[:600]
     return {**row, "held_turns": watch.held, "path": watch.hash.hexdigest()[:16],
             "path_ticks": watch.ticks}
 
@@ -309,7 +339,11 @@ def listen():
 
 
 def errored(row):
-    return bool(row.get("error")) or row.get("outcome") == "exception"
+    """A row no verdict may rest on. `failed` is the runner ending a mission on
+    a fault, never a result of the search, and a `path` of no ticks is a
+    mission that never ran."""
+    return (bool(row.get("error")) or row.get("outcome") in ("exception", "failed")
+            or row.get("path_ticks") == 0)
 
 
 def differing(a, b, loose):
