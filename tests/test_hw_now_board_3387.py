@@ -64,8 +64,8 @@ def test_a_failed_post_is_dropped_and_the_next_goes_a_period_later():
     assert len(logs) == 1 and "OSError" in logs[0]
 
 
-def test_rows_keep_landing_while_a_post_hangs_10_s():
-    """The poster's thread holds the hang; offer() never waits on it."""
+def _hung_post():
+    """A poster whose one post is hanging in its own thread."""
     release = threading.Event()
     p = hm.NowPoster(lambda body: release.wait(10), every=0.05)
     p.offer(_row())
@@ -74,13 +74,29 @@ def test_rows_keep_landing_while_a_post_hangs_10_s():
     t.start()
     time.sleep(0.05)
     assert t.is_alive()                           # the post is hanging
+    return p, t, release
+
+
+def test_rows_keep_landing_while_a_post_hangs_10_s():
+    """The poster's thread holds the hang; the post ends once released."""
+    p, t, release = _hung_post()
+    for _ in range(200):
+        p.offer(_row())
+    assert t.is_alive()                           # the offers did not wait it out
+    release.set()
+    t.join(2)
+    assert not t.is_alive()
+
+
+@pytest.mark.timing      # 3.255: a wall-clock bar; in ready's serial pass
+def test_offers_never_wait_on_a_hanging_post():
+    p, t, release = _hung_post()
     started = time.monotonic()
     for _ in range(200):
         p.offer(_row())
     assert time.monotonic() - started < 0.05      # 200 offers, no wait
     release.set()
     t.join(2)
-    assert not t.is_alive()
 
 
 def test_the_payload_from_a_real_row_is_at_most_2_kb_and_holds_only_the_listed_fields():
