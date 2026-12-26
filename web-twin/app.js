@@ -7291,11 +7291,14 @@ import { createReading, readingView } from "./js/reading.js";
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
       out = brainStartOut = brainApi("POST", "/mission/start", body);
       await out;
-      if (asked !== state.brainUrl) {
+      if (turn !== brainTurn) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
         // because the robot may now move with this page watching elsewhere.
-        showToast(t("mission.startedElsewhere"), "warn");
+        // 3.399.P (review): turned back since, its status says what runs.
+        const back = asked === state.brainUrl;
+        showToast(t(back ? "mission.started" : "mission.startedElsewhere"), back ? "ok" : "warn");
+        if (back && state.brainConnected) startBrainPolling();
         return;
       }
       reportToken++;      // 3.70: an older ending's report draws nothing. 3.399.M: a refused start leaves it
@@ -7398,19 +7401,20 @@ import { createReading, readingView } from "./js/reading.js";
     // failed Stop used to stop the page watching it.
     stopBrainPolling();
     brainStartStopBusy = true;       // F1: the liveness ping keeps off
-    const asked = state.brainUrl;    // 3.399.L: its answer is said, and changes nothing of another autopilot's
-    const turn = brainTurn;          // 3.399.P: nor does its end
+    // 3.399.L: its answer is said, and changes nothing once the page has turned
+    // to another autopilot, also when it has turned back (3.399.P, review).
+    const turn = brainTurn;
     try {
       const res = await brainApi("POST", "/mission/stop");
-      if (asked === state.brainUrl) state.brainMissionRunning = false;
-      if (asked === state.brainUrl && res.status) {
+      if (turn === brainTurn) state.brainMissionRunning = false;
+      if (turn === brainTurn && res.status) {
         renderBrainStatus(res.status);
         fetchReportOnce(res.status);   // 3.76: a report later than the Stop's 2 s wait
       }
       showToast(t("mission.stopped"), "ok");
     } catch (e) {
       showToast(t("mission.stopFailed", {why: e.message}), "err");
-      if (asked === state.brainUrl && state.brainConnected) startBrainPolling();
+      if (turn === brainTurn && state.brainConnected) startBrainPolling();
     } finally {
       freeHomeButton(turn);
     }

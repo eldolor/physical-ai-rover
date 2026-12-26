@@ -1373,6 +1373,67 @@ def test_a_start_a_silent_robot_holds_up_takes_no_tap_of_the_next_autopilots(hom
     new.drop()
 
 
+def test_a_late_stop_answer_after_away_and_back_leaves_the_button_true(home, servers):
+    """P's review: the button said Stop, and its tap would have started a search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, running=False)
+    old = Held(page, brain + "/mission/stop", ask=False)
+    page.click(START)                              # Stop
+    old.wait()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    _settings_connect(page, "brain", brain)
+    _connected_to(page, brain)
+    page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+    status = Held(page, brain + "/mission/status", ask=False)     # no later status puts it right
+    status.wait()
+    posts = []
+    page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
+    old._end(lambda route: route.fulfill(json={"stopped": True}))
+    expect(page.locator(START)).to_have_text("Stop")
+    page.click(START, timeout=1000)
+    page.wait_for_timeout(1000)
+    assert brain + "/mission/stop" in posts and brain + "/mission/start" not in posts, posts
+    status.drop()
+
+
+def test_a_start_taken_after_away_and_back_is_said_and_watched(home, servers):
+    """P's review: until the next status the button said Start, and its tap
+    would have stopped the search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    for turn in (url, brain):
+        _settings_connect(page, "brain", turn)
+        _connected_to(page, turn)
+    page.click("#tab-btn-home")
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
+    expect(page.locator(START)).to_have_text("Start")
+    status = Held(page, brain + "/mission/status")
+    posts = []
+    page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
+    old._end(lambda route: route.fulfill(json={"started": True}))
+    expect(page.locator(".toast", has_text="earch started")).to_be_visible(timeout=2000)
+    status.wait(timeout=2)                         # it asks at once
+    expect(page.locator(START)).to_have_text("Start")
+    page.click(START, timeout=1000)
+    page.wait_for_timeout(500)
+    assert brain + "/mission/stop" not in posts, posts
+    status.release()
+    card_says(page, "unicorn", timeout=3000)
+    expect(page.locator(START)).to_have_text("Stop", timeout=3000)
+
+
 def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
     """Review fix 3: the last search's words are not the next one's."""
     robot, brain, ends = servers
