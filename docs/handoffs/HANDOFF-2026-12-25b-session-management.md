@@ -26,6 +26,9 @@ to M63.
   M61: lands off for every mode, L7 (nav2's planner) first and a stop if it fails, results to you.
 * **The chair pivots are read (M59):** the 1.2 cm gap is the pivot guard's limit at a 5 cm stop, not
   3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
+* **The Jetson runs `dev` `6f37788e0`** since December 26, about 8:25 AM Central; rollback `1b8355a64`.
+  I read the commit and the services on the board. CLAUDE.md's line is updated. Next for twin-ux: the
+  twin sync, 3.399.M, 3.392.C (asks before the board lock or a reboot).
 * **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
   until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
   Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
