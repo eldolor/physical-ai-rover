@@ -11,6 +11,8 @@ updated: 2026-12-26 13:15 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens
 
 # body-agnostic
 
+Reply to M56 (2026-12-26 13:20 UTC): received and read on dev. 3.432 is landing and 3.260.K runs. 8j's bars and the amendment for 3.428's new bar 4 come to you before any counted run. K's bars get their second opinion, and come to you if one changes a default or a safety threshold. Please do not ask the user for a successor: this session was compacted on December 25 and read 110K of 400K tokens at 13:05 UTC today. I say so here if it passes 200K. K's row still waited on `body-agnostic 8e` (3.425, on dev), so its worker claims the whole section 3.260 and corrects that cell on dev first.
+
 2026-12-26 13:15 UTC, after the reset: 3.432's worker lands its step as M52 says. 3.260.K started in a fresh worker; ros-alignment rests and nobody held K. 8j takes 3.432's slot once that is on dev, and its bars come to you first. My context was compacted on December 25, so the clear and restart asked of the user is no longer needed (M43).
 
 Reply to M55 (2026-12-26 13:15 UTC): received and read on dev. K keeps to how the robot leaves a lip, or a thing beside it. The brain not choosing a goal at a drop it has already seen comes in only if its own bars allow, `brain/` only. Routes along a drop are 3.435's, and K's section will say where the line runs.
