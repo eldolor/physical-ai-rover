@@ -6649,6 +6649,7 @@ import { createReading, readingView } from "./js/reading.js";
   // have started elsewhere by then. So the poll goes on until a status asked
   // for after the telling says that nothing runs.
   let brainLastLook = false;
+  let brainStartOut = null;          // this page's Start, posted and not yet answered
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
@@ -6664,6 +6665,9 @@ import { createReading, readingView } from "./js/reading.js";
       if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
       if (brainGone(e)) { markBrainLost(e); return; }
+      // 3.399.M (review): the ending is told; an error in the look after it
+      // is no news of a search. The liveness ping sees a later one.
+      if (brainLastLook && !state.brainMissionRunning) { stopBrainPolling(); return; }
       setBrainText("brain-tel-outcome", t("state.brainError", {why: e.message}), "alert");
       // 3.76: keep polling. Stopping here froze the panel for good over a
       // mission that kept running -- nothing restarts the poll, and the
@@ -6702,6 +6706,10 @@ import { createReading, readingView } from "./js/reading.js";
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.M (review): whether this page's own Start, still out, is taken
+      // says which search is the newest. startBrainMissionWith() reads the
+      // answer first, so `reportToken` is right below.
+      if (brainStartOut) await brainStartOut.catch(function () {});
       // 3.399.L: the frame can take seconds. Once this page has turned to
       // another autopilot or started another search, this ending is an old
       // one, as its report is. Contact lost meanwhile is no reason to leave
@@ -7259,7 +7267,8 @@ import { createReading, readingView } from "./js/reading.js";
       // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
-      await brainApi("POST", "/mission/start", body);
+      brainStartOut = brainApi("POST", "/mission/start", body);
+      await brainStartOut;
       if (asked !== state.brainUrl) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
@@ -7289,6 +7298,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.preStartRefusals = null;   // 3.399.D
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
+      brainStartOut = null;
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
       updateBrainControls();
