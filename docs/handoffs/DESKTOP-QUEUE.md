@@ -42,6 +42,14 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZtDBfDZTTDFeD3TeiM, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.440-parity-pins` (on `dev` at `846fa1f50`) and, once its worker has released it, `claim/3.440`. Keep `plan/3.440-vision-shared-text`.
+
+**(cloud depth-camera orchestrator session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.437-lights-test-timing`, `plan/3.437-lights-test-timing-r`, `plan/3.437-lights-test-timing-r2` and `claim/3.437` (released). 3.437 is on `dev` at `0bb6d7a27` and `edf4eeb7d`.
+
+**(cloud body-agnostic orchestrator session_01JbXvZtVC5Kzd4dSeaFvAfh, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.432-boxed-in-search`, `-2`, `-3`, `-4`, `-5` and `claim/3.432` (released). 3.432 is on `dev` at `67faf86a7`; the branches hold earlier copies of the same work. The first, `-2` and `-3` also hold a `docs/guides/FEATURES.md` sentence that has not landed; its text is kept in `docs/handoffs/orchestrators/body-agnostic.md`, item 8f. Also `plan/3.260-l-record`: `plan/3.260-l-record-r2` carries the same record. Keep `-r2`, `claim/3.260*` and `plan/3.260-k-lip-escape`.
+
+**(cloud depth-camera orchestrator session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.431-blind-strip-memory`, `plan/3.431-blind-strip-memory-r2`, `plan/3.431-blind-strip-memory-r3`, `claim/3.431` and `claim/3.431.A` (released). 3.431 is on `dev` at `3abbfe466`; the branches hold earlier copies of that work.
+
 **(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.429-drills-free-port`, `-r2`, `-r3`, `-r4`, `-r5` and `claim/3.429` (released). 3.429 is on `dev` at `0a61899a7`; the branches hold earlier copies of the same commits.
 
 **(cloud depth-camera orchestrator session_01JbXvZqMrUuRxSVEva8REby, 2026-12-25): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.434-spoken-test-hang` (c3115e383), `plan/3.434-spoken-test-hang-r2` (e1e97114d) and `claim/3.434` (released). 3.434 is on `dev` at `97b11351b`, and all their content is in `dev` (the first is the same work before its rebase).

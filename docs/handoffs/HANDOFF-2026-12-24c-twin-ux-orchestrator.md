@@ -4,7 +4,7 @@ From `local_7a530a6a-7cf5-4b92-8633-52f8f734bb8b`, which took over from `local_7
 
 ## Who you answer to, and the approval rule
 
-Session management is `local_ee67dd84-9ec1-450f-af8c-491538e46e14`. The user's rule of 12/24 is at the top of CLAUDE.md on dev (`8494acaf1`): approvals go to session management, whose id heads `docs/handoffs/CLOUD-MESSAGES.md`; only the user approves spending, public posts and Rover motion. Its yes never covers a force push, the bypasses, `release --force`, `allow`, or a step the app blocks. Report a blocked step and do not work around it. I told it I also hold a deletion that cannot be undone for the user's own word. Copy this rule into your handoff.
+Session management is `local_896d9289-8dae-4c64-bbf9-aeefc00549d1` since 12/26. The user's rule of 12/24 is at the top of CLAUDE.md on dev (`8494acaf1`): approvals go to session management, whose id heads `docs/handoffs/CLOUD-MESSAGES.md`; only the user approves spending, public posts and Rover motion. Its yes never covers a force push, the bypasses, `release --force`, `allow`, or a step the app blocks. Report a blocked step and do not work around it. I told it I also hold a deletion that cannot be undone for the user's own word. Copy this rule into your handoff.
 
 Standing orders from (b) still hold: the user's 12/23 approval of all 16 steps, quota to 100% with no deploy or install above 95%, one worker now and two once 3.399.K is on dev, no two workers in `web-twin/app.js` at once.
 

@@ -35,7 +35,7 @@ board held no mission records before C3's two, which stay there.
 
 * **Approvals go to session management, not to the user** (CLAUDE.md, top, has the words
   and the limits). Session management is the session whose id heads `CLOUD-MESSAGES.md` on
-  dev, `local_ee67dd84-9ec1-450f-af8c-491538e46e14` today; check it there. Bring it the
+  dev, `local_896d9289-8dae-4c64-bbf9-aeefc00549d1` since 2026-12-26; check it there. Bring it the
   question with a recommendation, the evidence and the risk. Only the user approves
   spending over a cap, anything public, and Rover motion. Its yes never covers a force
   push, a gate or claim bypass, `release --force`, `allow`, or a step the app blocks.

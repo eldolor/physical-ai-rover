@@ -271,6 +271,16 @@ OUT_OF_BUDGET = "out_of_budget"
 # the same way, which is why this is an outcome rather than a recovery.
 BLOCKED = "blocked"
 DEFAULT_STUCK_AFTER = 5
+# 3.432: the other way to be stuck. `stuck_after` counts refused FORWARDs in a
+# row, and any executed move between them, a STOP too, clears it: a robot
+# boxed in on every side that stops, tries a turn and is refused again reached
+# neither the back-off nor `blocked`, and stood there to its time limit. So:
+# `boxed_in_s` seconds of the mission's clock in which the body's own path
+# length grew under BOXED_IN_GAIN_M, with at least BOXED_IN_REFUSED moves
+# refused in them. Off unless `boxed_in_s` is given (the brain passes
+# `brain.boxed_in_s`), and only for a policy that says `ends_boxed_in`.
+BOXED_IN_GAIN_M = 0.05
+BOXED_IN_REFUSED = 10
 # 3.31. The `explore` policy ran out of places to look: no reachable frontier
 # left, nothing waiting out a cooldown and (3.70 E3) no labelled room left
 # unentered. Not `blocked` -- it is a finding about the house ("looked
@@ -1054,6 +1064,7 @@ class MissionRunner:
         link_max_failed_ticks: int = LINK_MAX_FAILED_TICKS,
         world: Optional[WorldInterface] = None,
         stuck_after: Optional[int] = DEFAULT_STUCK_AFTER,
+        boxed_in_s: Optional[float] = None,
         navigator=None,
         explore_goal_policy: str = "rule",
         tier_search: str = "cloud",
@@ -1262,6 +1273,15 @@ class MissionRunner:
         # See BLOCKED. 0 or None switches it off.
         self.stuck_after = stuck_after or 0
         self._refused_forwards = 0
+        # 3.432: see BOXED_IN_GAIN_M. `_still_mark` is the (clock, paused, call
+        # wait) the last judged step ended at, None after any tick that was no
+        # judged step: a wait's time is then never counted as standing still.
+        self.boxed_in_s = float(boxed_in_s or 0.0)
+        self._still_mark: Optional[tuple] = None
+        self._still_from_m: Optional[float] = None
+        self._still_s = 0.0
+        self._still_refused = 0
+        self._call_wait_s = 0.0
         # 3.31: being stuck is retried before it is believed. A wall stays a
         # wall; a person in a doorway moves on. The clock a wait is measured
         # on comes from the robot when it has one -- a simulated body offers
@@ -1892,7 +1912,7 @@ class MissionRunner:
                 return {"distance_m": float(odo["distance_m"]),
                         "heading_deg": float(odo["heading_deg"])}
         except Exception as e:  # noqa: BLE001 -- no odometry: a start pose is never read late
-            logger.warning("odometry not read for the late dock: %s", e)
+            logger.warning("odometry not read: %s", e)
         return None
 
     def _not_moved(self) -> bool:
@@ -2078,7 +2098,56 @@ class MissionRunner:
         self._finish(FOUND if self.memory.found else ROOM_REACHED, self.memory.summary())
         return False
 
+    def _still_reset(self) -> None:
+        self._still_mark = self._still_from_m = None
+        self._still_s, self._still_refused = 0.0, 0
+
+    def _boxed_in(self, result, mark: Optional[tuple]) -> Optional[str]:
+        """3.432: this step's part in the time the robot gained nothing, and
+        the end's words once that is `boxed_in_s`; None while it is not.
+
+        `mark` is where the last judged step ended, or None when a tick that
+        was a wait on purpose lay between (a cooldown, a person's hold, the
+        charger, a pick's question, a dead command route): that time is not
+        counted. Nor is a WAIT (explore's nav2 goal, or its own cooldowns), a
+        step with a cloud answer owed, one the server refused while it read
+        the battery at rest, or the time a model call took.
+
+        The odometry is read only on a refused step, which is the only one the
+        rule ends on: the path length only grows, so a gain made since is seen
+        there. A body with no odometry (a phone walk, a replay) is not judged:
+        "did not move" cannot be told from "cannot say"."""
+        if not self.boxed_in_s or not self.mission_policy.ends_boxed_in:
+            return None
+        detail = str(result.detail)
+        if (result.action == "WAIT" or (self._tier or {}).get("in_flight")
+                or detail.startswith(BATTERY_CHECK)):
+            return None
+        now, paused, calls = self.clock(), self._paused_s(), self._call_wait_s
+        self._still_mark = (now, paused, calls)
+        if mark is not None:
+            self._still_s += max(0.0, now - mark[0] - (paused - mark[1]) - (calls - mark[2]))
+        if result.executed:
+            return None
+        path = (self._odometry() or {}).get("distance_m")
+        if path is None or not math.isfinite(path):
+            return None             # one lost read is no gain: the next one tells
+        gained = None if self._still_from_m is None else path - self._still_from_m
+        if gained is None or not 0.0 <= gained < BOXED_IN_GAIN_M:
+            # The first refusal, a gain, or a path that shrank (the robot
+            # server restarted): the stretch begins here.
+            self._still_from_m, self._still_s, self._still_refused = path, 0.0, 1
+            return None
+        self._still_refused += 1
+        if self._still_s < self.boxed_in_s or self._still_refused < BOXED_IN_REFUSED:
+            return None
+        return (f"boxed in: nothing gained for {self._still_s:.0f} s (moved "
+                f"{gained * 100:.0f} cm) while {self._still_refused} moves were refused; "
+                f"the last was {result.action}: {detail}")
+
     def _step_tick(self) -> bool:
+        # 3.432: only a judged step puts the mark back.
+        still_mark, self._still_mark = self._still_mark, None
         if self._held is not None:
             # 3.288.B: before the budget, the dock and the cooldown -- a
             # paused mission is not timed (no limit on a hold) and sends the
@@ -2376,6 +2445,11 @@ class MissionRunner:
             self._back_off()
             if not self._running:
                 return False
+        elif not blind:
+            boxed = self._boxed_in(result, still_mark)
+            if boxed is not None:
+                self._finish(BLOCKED, boxed)
+                return False
         if result.action == "WAIT":
             self.idle(0.25)
         if self._out_of_budget():
@@ -2525,6 +2599,7 @@ class MissionRunner:
                 # The refusals that armed the gate were the route's, not the
                 # way ahead's (review): they never count toward `stuck_after`.
                 self._refused_forwards = 0
+                self._still_reset()             # 3.432: nor toward `boxed_in_s`
             self._log_line(f"holding: the motor board's command route has answered nothing "
                            f"for {age:.1f} s -- no step until it does (3.353.F)")
             return True
@@ -2830,6 +2905,8 @@ class MissionRunner:
                 return
             first = self._held is None
             if first:
+                # 3.432: the person may clear the way without driving it 5 cm.
+                self._still_reset()
                 self._reserve_hold = None       # 3.288.E: each hold's Reserve record its own
                 ask = self._ask()
                 # `ask0`: a pick's question open meanwhile counts the same
@@ -3525,7 +3602,7 @@ class MissionRunner:
         if self.mission_policy.paid_call_per_step:
             with self._lock:
                 self._cloud_calls += 1
-        began = time.monotonic()
+        began, called = time.monotonic(), self.clock()
         try:
             with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
                 return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
@@ -3535,6 +3612,7 @@ class MissionRunner:
             raise VisionUnavailable(f"vision call failed: {e}") from e
         finally:
             self._db_call("vision_wall", time.monotonic() - began)   # 3.359
+            self._call_wait_s += max(0.0, self.clock() - called)     # 3.432
 
     def confirm_timeout_s(self) -> float:
         """3.56: the arrival confirmation's own deadline, never longer than
@@ -3585,6 +3663,13 @@ class MissionRunner:
         """3.162: `_guarded_confirm`, remembering the frame a yes was given on.
         3.288.D: after a hold since a confirmation, the confirmed identity is
         reused (`_reused_identity`), never asked again."""
+        called = self.clock()
+        try:
+            return self._judge_identity(frame, local_ok)
+        finally:
+            self._call_wait_s += max(0.0, self.clock() - called)     # 3.432
+
+    def _judge_identity(self, frame: dict, local_ok: bool) -> dict:
         with self._lock:
             rejudge = self._rejudge
         if rejudge is not None:
@@ -4319,6 +4404,7 @@ class MissionRunner:
         else:
             self._charges += 1
         self._charge_from, self._charge_probed_at = now, None
+        self._still_reset()                 # 3.432: the search begins again after it
         self._charging = docking.Charge(self._dock, self.resume_v, now, self.charge_stall_s)
         self._charge = {**self._charge_record(), "state": "charging", "reason": None,
                         "cycles": self._charges}
