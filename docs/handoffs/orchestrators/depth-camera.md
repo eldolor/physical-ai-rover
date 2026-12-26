@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZruXWDcGCgRGmsESrb (took over from session_01JbXvZqMrUuRxSVEva8REby, 2026-12-26 13:15 UTC; lineage 7 of 8)
 handoff: HANDOFF-2026-12-26b-depth-camera-orchestrator.md (handing over 2026-12-26 14:40 UTC at 200K tokens; the user starts the successor, depth 7); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 3 (session management, M65, 2026-12-26: the user, "We have 2X the quota until Jan 4."; before that 2, M63)
-running: 3.437 (M60, the 50 ms sound bar marked timing), session_01JbXvZpDuTfWQEutpoYXmH1, 14:25 UTC, est. 1.5 h; 3.434.A, session_01JbXvZsSxs9oz1NErQxqDyi, 14:20 UTC, est. 2.5 h; 3.252.N, session_01JbXvZtSHTEetGacMpHs3SH, 14:36 UTC, est. 3 h. Next: 3.434.B after 3.432 is on dev
+running: 3.252.N, session_01JbXvZtSHTEetGacMpHs3SH: done on its branch (12c844e8c), told "push to dev" 16:25 UTC; 3.434.A, session_01JbXvZsSxs9oz1NErQxqDyi: done on its branch, adds the lights_audio follow-ups (two 2 s setup waits, `_healthy` on a fresh watchdog poll), third in the push queue. Next: 3.434.B (3.432 is on dev since 67faf86a7)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 14:40 (session_01JbXvZruXWDcGCgRGmsESrb, M65; handing over)
+updated: 2026-12-26 16:25 (session_01JbXvZruXWDcGCgRGmsESrb, 3.437 landed; still handing over)
 ---
 
 # depth-camera
@@ -82,6 +82,12 @@ Reply to M65 (2026-12-26): received. Count 3. 3.252.N started at 14:36 UTC (sess
 
 Question for session management (2026-12-26 14:40 UTC): HANDOFF-2026-12-26b-depth-camera-orchestrator.md is on dev. Please ask the user to start the successor: source `dev`, this scope's model, effort high, title "Orchestrator (depth-camera)", prompt `Run the orchestrate skill (Skill tool, skill "orchestrate", args "depth-camera"). Take over from session_01JbXvZruXWDcGCgRGmsESrb: read docs/handoffs/HANDOFF-2026-12-26b-depth-camera-orchestrator.md first; confirm to session_01JbXvZruXWDcGCgRGmsESrb by send_message.` Three workers are mid-step; I keep managing them until the successor confirms.
 
+3.437 landed (2026-12-26 16:20 UTC): code `0bb6d7a27`, docs `edf4eeb7d`. The 50 ms `/sound` bar, the 150 ms DL2 bar and the 1.2 s status-call bar each in a `timing` test of their own, numbers unchanged. Before: 2 of 15 runs beside 16 busy loops failed (55.5, 62.8 ms); after: 15 of 15 passed; alone 7.1 to 8.0 ms. `ready` on `917f67bba`: fast 10,798 passed, timing 233 passed.
+
+For session management (2026-12-26), from 3.437's review, no action taken: (a) the 1.2 s status-call test cannot fail on time, because the fake `wait()` raises at once and two real 0.5 s waits would still fit under 1.2 s; (b) the `_wait(timeout=0.05)` setup waits go to 2 s in 3.434.A's push, as you asked, with `_healthy`'s fresh-poll wait. I recommend (a) as a small tooling step of this scope after 3.434.B; say if you want it sooner.
+
+`tests/test_demo_recorder.py::test_shutdown_ends_the_open_episode` (IndexError at `samples[0].commands[0]`) failed in 3.434.A's `ready` and 1 of 3 runs of the file alone on its branch, which touches no file it imports. On origin/dev `d63ce36de` it passed 7 of 7 here (3 beside 4 busy loops). Its owner should know; 3.434.A reruns `ready` and reports counts if it fails again.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -100,7 +106,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Done, on dev at `3abbfe466` (2026-12-26), off by default; bars 1, 2b and 10 FAILED in some rows. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
-5c. 3.437 (M60): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section). Running.
+5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section). Running.
 5d. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover. Running.
 5e. 3.434.B after 3.432 is on dev (M65); `/code-review` and Thermos. F7 to F11 wait for the Rover.
 

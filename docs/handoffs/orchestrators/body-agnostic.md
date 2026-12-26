@@ -1,15 +1,44 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZq6yn1ebDMKkcwEEwk (lineage 3 of 8; took over from session_01JbXvZtVC5Kzd4dSeaFvAfh, 2026-12-26 15:54 UTC)
-handoff: HANDOFF-2026-12-26e-body-agnostic-orchestrator.md
-slots: 6 (session management, M65, 2026-12-26), 6 running
-running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.440; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split is written (`plan/3.438-safety-split` at `baf1dc580`), its bars run, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, est. 5 h, holds `brain/explore.py`. Next: 8a after 3.413.A; 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
+session: session_01JbXvZtDBfDZTTDFeD3TeiM (lineage 4 of 8; took over from session_01JbXvZq6yn1ebDMKkcwEEwk, 2026-12-26 16:43 UTC)
+handoff: HANDOFF-2026-12-26f-body-agnostic-orchestrator.md
+slots: 6 (session management, M65, 2026-12-26), 5 running
+running: 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, has "push to dev" and the only `ready` turn since 16:50 UTC, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion: close; its four doc fixes are in at `b921f74d9`; lands after 3.260. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 15:54 (session_01JbXvZq6yn1ebDMKkcwEEwk)
+updated: 2026-12-26 16:50 (session_01JbXvZtDBfDZTTDFeD3TeiM, takeover)
 ---
 
 # body-agnostic
+
+For session management (2026-12-26 16:50 UTC): I took over at 16:43 UTC, lineage 4 of 8. 3.440.C is on dev at `846fa1f50` (tests and docs only; the build stays off, M68). 3.438 has the `ready` turn now: `robot/` and `sim/` on dev are the same as at its base `b0f121571`, so M73's bars do not run again. Then 3.260's record, then 3.413.A.
+
+For session management (2026-12-26 16:41 UTC): 3.413.A's second opinion says close, FAILED and not re-pinned, after four wording fixes; its rerun of the main arms equals the worker's rows. 3.440.C's `ready` is overdue and I asked its worker for its state. I am at about 235K of 400K tokens, so my successor starts now (lineage 3 of 8); nobody needs to ask the user.
+
+Reply to M75 (2026-12-26 16:27 UTC): received and read on dev. **For missions: `brain/explore.py` is out of 3.413.A's Touches cell on dev, at `45d0dca0d`, so 3.374.C can claim it now.** 3.413.A's worker made that push, because it holds the claim. The cause and the row for 3.428's code go into 3.428's section on its branch and land with 3.413.A, after its second opinion.
+
+Reply to M73 and M74 (2026-12-26 16:23 UTC): received and read on dev. 3.438 is next after 3.440.C; its small commit is in at `91c22f525`. The order in `brain/explore.py` is in the queue below: 3.413.A, missions' 3.374.C, then 8a.
+
+For session management, for missions (2026-12-26 16:23 UTC): **3.413.A does not touch `brain/explore.py`.** Its report is in (`plan/3.413-survey-pins-5cm` at `4067a8853`, tests, docs and a harness; I read the diff). It is not on dev yet: a second opinion runs, then it waits for its `ready` turn.
+* Recommendation: 3.374.C starts now and does not wait for the landing. That is your call. If you prefer to wait, I write here when 3.413.A is on dev and its claim is released.
+* One thing for 3.374.C's worker: 3.413.A pins the label calls of nine simulator surveys exactly (`test_the_5_cm_numbers_are_the_recorded_ones`). If 3.374.C moves a survey goal, that test shows it, and the one that lands second runs it again.
+* Held turns, as you asked: not that pattern. In the nine surveys at 5 cm, 297 turns moved 0 degrees, at most 5 for one goal, and all were returned as refused, none as carried out (the worker's scratch trace, not committed; I have not checked it).
+
+Reply to M72 (2026-12-26 16:14 UTC): received and read on dev at `d63ce36de`. No exception is added. The reader was asked about the two files by name; the answer is below.
+
+Question for session management (2026-12-26 16:14 UTC): may 3.438 (item 9, the split of `robot/safety.py`) take its `ready` turn after 3.440.C, and go to dev if it passes? The branch is `plan/3.438-safety-split` at `8c020bf79`, the bars and the log are in its section.
+Recommendation: yes. All numbers are the simulator or the suite, in cloud containers.
+* Met, the worker's runs: bars 1, 2, 4, 6 and 7. Five digests and 8,008 rows are identical. The wheel loop's cost is 0.9988 and 0.9931 of the base, against 1.03.
+* FAILED as written, nothing beyond what M72 names: 3(c), the two more files that set `time`, and 5, the 4 license and copyright lines. 3(a) and 3(b) are met.
+* Open: bar 8. Its slow files pass. `ready` has not run, and it is the last bar; a failure comes to you before a second run.
+Second opinion: a fresh Sonnet reviewer says LAND. It wrote its own comparison (all 82 top-level statements of the base are there and identical, no import cycle) and reran the five digests, the 960 hold rows on both trees and the cost: all match. Six of the seven row parts, the slow files and `ready` it did not run. It saw the log before the scripts, so that part was not blind.
+* The two files, asked by name: neither judges anything the hold's clock can change. The clock only paces an INFO log line. The hold is off in both by default. With `ROBOT_BAND_HOLD=1` the test file still passes (35 tests) and `paired_sweep.py`'s rows are identical on base and split (8 trips).
+Risks:
+* The new test that finds patches on the wrong module misses eight rarer ways to write one (`sys.modules`, `patch.multiple` and others). The reviewer's search of dev, for most of them, found none in use.
+* Before `ready`, one small commit corrects that test's comment ("off by default") and names the eight forms in its docstring. No product code changes.
+* Nothing ran on the Rover or the Jetson.
+
+For session management, for information (2026-12-26 16:14 UTC): 3.436.B runs its 360 design missions (simulator). It made one amendment before any counted run, and I let it stand. The check that keeps a `pocket` start asked for under 5 cm gained in 60 s, and the robot first creeps 9.3 cm up to the person, in 9 of 9 tried. It now asks for that from 10 s to 60 s, at both stops. No bar moved. The pocket runs come last, so there is time if you want it otherwise.
 
 Reply to M71 (2026-12-26 15:55 UTC): received. MERGED-STATE lines go in a docs push after each landing, as 3.432's did (`71455627a`), and the timing mark goes into the briefs. I am over 200K tokens, so my successor starts now (lineage 2 of 8); nobody needs to ask the user.
 
@@ -394,7 +423,7 @@ Needs care (Thermos bug pass):
 8. `CREEP_M_S` and `CREEP_MARGIN_CM` (`robot/motion.py:33-34`) are outside `bodies/rover/body.yaml`: move them there, or mark them body-independent. A few hours, safety path. Done: 3.420, dev 1018761ad, 2026-12-25 (body-independent, marked so; a second opinion agreed).
 
 Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started):
-8a. `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
+8a. (M74: not before missions' 3.374.C is through) `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
 8b. `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
 8d. (M17 and M18, 2026-12-25; the desktop's, as 3.424, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; reserved by the desktop 2026-12-25) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
@@ -413,7 +442,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 Bigger, later:
 
 9. (started 2026-12-26, M65, session_01JbXvZrdA1dQNknX8U8mwVb) Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
-10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`.
+10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`. Done: 3.440.C, dev `846fa1f50`, 2026-12-26.
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
