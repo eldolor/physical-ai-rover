@@ -266,11 +266,12 @@ returns `True` while the mission is still running, so a caller can write
     reached -- outcome `found` or `room_reached`.
 11. **Check for stuck, then the budget.** `stuck_after` (default 5)
     refused `FORWARD`s in a row ends the mission `blocked` (R1b, 2026-09-25:
-    going around is route planning, nav2's job). `boxed_in_s` (120 s; 3.432)
+    going around is route planning, nav2's job). `boxed_in_s` (3.432; 0, so
+    off, by default)
     catches what that count cannot: a robot that stops, tries a turn and is
     refused again never has five in a row. With under 5 cm driven and at least
     10 moves refused in that time the mission ends `blocked`, saying how long
-    and what refused last. Only `frontier` has it on (`ends_boxed_in` in
+    and what refused last. Only `frontier` may have it (`ends_boxed_in` in
     `control/mission_policies.py`), and a wait on purpose is not counted: a
     person's hold, a cooldown, a WAIT on nav2, a cloud answer owed, the
     charger, the server's battery check, a dead command route. The trip home is never judged. Then the budget (3.70
