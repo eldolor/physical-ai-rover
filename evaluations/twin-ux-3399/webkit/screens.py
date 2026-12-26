@@ -107,8 +107,10 @@ def open_page(browser, *, engineer=False, tab="home"):
     ctx.add_init_script("(() => { const s = %s; for (const k in s) localStorage.setItem(k, s[k]); })()"
                         % json.dumps(seed))
     # Copy debug info shows its text for selecting when the clipboard refuses.
-    ctx.add_init_script("navigator.clipboard && (navigator.clipboard.writeText = "
-                        "() => Promise.reject(new Error('refused')));")
+    # The whole object is replaced, as the suite does: the page tries
+    # clipboard.write() before writeText().
+    ctx.add_init_script("Object.defineProperty(navigator, 'clipboard', {configurable: true, "
+                        "value: {writeText: () => Promise.reject(new Error('refused'))}});")
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -157,7 +159,7 @@ def _found(page, procs, tmp):
 
 def _stuck(page, procs, tmp):
     start_search(page)
-    page.wait_for_function("() => /stuck/i.test(document.getElementById('mission-card').innerText)",
+    page.wait_for_function("() => /hasn.t moved for \\d+ s/.test(document.getElementById('mission-card').innerText)",
                            timeout=60000)
 
 
@@ -197,9 +199,9 @@ SCREENS = {
     "home-found": ({}, {}, _found, lambda s: "found" in s["card"].lower()),
     "home-stopped": ({}, {}, _stopped, lambda s: "stop" in s["card"].lower()),
     "card-stuck": ({}, {"brain_app": "tests.insisting_brain:app", "SIM_DEPTH_PHANTOM": "1,20,20"},
-                   _stuck, lambda s: "stuck" in s["card"].lower()),
-    "card-lost-autopilot": ({}, {}, _lost(False), lambda s: "heard" in s["card"].lower()),
-    "card-lost-both-stop": ({}, {}, _lost(True), lambda s: "heard" in s["card"].lower()),
+                   _stuck, lambda s: "moved for" in s["card"]),
+    "card-lost-autopilot": ({}, {}, _lost(False), lambda s: "Lost contact" in s["card"]),
+    "card-lost-both-stop": ({}, {}, _lost(True), lambda s: "Lost contact" in s["card"]),
     "drive-refused": ({"tab": "drive"}, {}, _refused, lambda s: s["tab"] == "drive" and s["note"]),
     "settings": ({"tab": "settings"}, {}, _idle, lambda s: s["tab"] == "settings"),
     "record": ({"tab": "record"}, {}, _idle, lambda s: s["tab"] == "record"),

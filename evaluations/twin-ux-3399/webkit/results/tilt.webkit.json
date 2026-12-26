@@ -1,0 +1,86 @@
+{
+ "engine_asked": "webkit",
+ "launches": [
+  {
+   "browser": "webkit",
+   "version": "27.2",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+   "args_dropped": [
+    "--host-resolver-rules=MAP vision-picar.test 127.0.0.1",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream"
+   ]
+  }
+ ],
+ "tests": {
+  "tests/test_ui_tilt.py::test_a_trip_is_shown_with_clear_and_clear_clears_it[chromium-drive]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.23
+  },
+  "tests/test_ui_tilt.py::test_a_trip_is_shown_with_clear_and_clear_clears_it[chromium-home]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.82
+  },
+  "tests/test_ui_tilt.py::test_backing_away_is_shown_too_and_watching_is_not[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.31
+  },
+  "tests/test_ui_tilt.py::test_record_mode_is_said_alone_and_beside_a_trip[chromium-False]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.07
+  },
+  "tests/test_ui_tilt.py::test_record_mode_is_said_alone_and_beside_a_trip[chromium-True]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.75
+  },
+  "tests/test_ui_tilt.py::test_a_restart_that_drops_record_mode_shows_off[chromium-False]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.9
+  },
+  "tests/test_ui_tilt.py::test_a_restart_that_drops_record_mode_shows_off[chromium-True]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.78
+  },
+  "tests/test_ui_tilt.py::test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing[chromium-False]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.33
+  },
+  "tests/test_ui_tilt.py::test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing[chromium-True]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.31
+  }
+ },
+ "collected": [
+  "tests/test_ui_tilt.py::test_a_trip_is_shown_with_clear_and_clear_clears_it[chromium-drive]",
+  "tests/test_ui_tilt.py::test_a_trip_is_shown_with_clear_and_clear_clears_it[chromium-home]",
+  "tests/test_ui_tilt.py::test_backing_away_is_shown_too_and_watching_is_not[chromium]",
+  "tests/test_ui_tilt.py::test_record_mode_is_said_alone_and_beside_a_trip[chromium-False]",
+  "tests/test_ui_tilt.py::test_record_mode_is_said_alone_and_beside_a_trip[chromium-True]",
+  "tests/test_ui_tilt.py::test_a_restart_that_drops_record_mode_shows_off[chromium-False]",
+  "tests/test_ui_tilt.py::test_a_restart_that_drops_record_mode_shows_off[chromium-True]",
+  "tests/test_ui_tilt.py::test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing[chromium-False]",
+  "tests/test_ui_tilt.py::test_off_is_shown_from_the_first_poll_and_no_tilt_shows_nothing[chromium-True]"
+ ],
+ "counts": {
+  "passed": 9,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 0,
+  "collected": 9
+ },
+ "seconds": 70.4,
+ "exit_status": 0
+}
