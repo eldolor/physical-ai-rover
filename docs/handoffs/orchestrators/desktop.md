@@ -3,10 +3,10 @@ scope: desktop
 kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
-slots: 2 (2026-12-26, M56)
-running: 3.424's lip and pivots (plan/3.424-lip-and-pivots); 3.396's nightly guards, then the late slowdown (plan/3.396-nightly-guards); both background workers of this session
+slots: 3 (2026-12-26, M63)
+running: none; 3.396.J's two test edits wait on plan/3.396-nightly-guards (`643fec20a`) until the nightly of December 27 is read
 paused: no
-updated: 2026-12-26 13:15
+updated: 2026-12-26 17:03
 ---
 
 # desktop
@@ -25,12 +25,14 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.248.D done (`419e3b135`: 0.611 ms quiet, bar kept at 1.0 ms). 3.396.F: two nights read, no verdict, the step waits for a night with a wall-clock failure. 3.428's bar 4 run (simulator on the desktop): 13 of 13 rooms in five of five, 0 contacts, docked 4 of 5, so FAILED on L3 (M49); the table is in 3.424's section, the rows go to `dev` with 3.428's branch (M50). Claim 3.424 is held until they are on that branch.
 
-For body-agnostic, 3.260.K (M51's list, from `run-20261225-122218`, survey 1 of 3.428's bar 4): on `plan/3.424-lip-and-pivots` at `d5d6d41ee`, `evaluations/live-surveys-5cm-3424/lip-stalls-3428.jsonl` and the last part of 3.424's section. Simulator; reviewed against the raw logs. In short:
+For body-agnostic, 3.260.K (M51's list, from `run-20261225-122218`, survey 1 of 3.428's bar 4): on `dev` since `30796287a`, `evaluations/live-surveys-5cm-3424/lip-stalls-3428.jsonl` and the last part of 3.424's section. Simulator; reviewed against the raw logs. In short:
 * The brain's reading astern is logged. At the 9 of 13 stalls whose REVERSE was refused (it needs 19.5 cm) it was 25.6 cm once, else 17.0 to 17.5 (`scan_footprint` 3 times, `drop_unseen_astern` 5 times). Ahead it read 5.0 or 2.5 cm (`drop_edge`). So `_creep_ends()` never asked for a creep back. 8 of the 9 refusals were the brain's own check and never reached the server.
 * CORRECTED 2026-12-26: on the trip home three short reverses ran, 11.5, 7.8 and 8.1 cm. They are `brain/dock.py`'s `_back_off()` at speed 20 for 0.75 s, not creeps (speed 5). Each time nav2 drove 7.8 to 8.3 cm back to the lip. So a speed-20 reverse had room and alone did not free the robot, 3 of 3; no creep back was tried in this run. nav2's planned path is not in any of the run's files, so whether it crossed the stairwell cannot be told.
 * After 12 of 12 escapes nav2 turned the robot back toward the stairwell, whatever the goal. `explore_drops` was on but held nothing: it takes evidence-mode blocks only, and 0 of 2,435 were. nav2 had one keepout there, from 1,594.6 s.
 
-Next, once these two land: (1) two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
+Landed 2026-12-26 at `30796287a` on one `ready` (fast 10,830, UI 906, timing 231, no failures): the privacy text (what the board's backup and the collector copy), 3.387's `timing` mark, 3.335's recorder test, 3.424's lip and pivot records. 3.396.I (the nightly's guards) landed before it, at `4955e14c1`. 3.380.E's IfMatch line waits for the user's first real forget.
+
+Next: (1) after the nightly of December 27: read its log, probe and failures files as 3.396.J lists, then merge dev into `plan/3.396-nightly-guards`, `ready`, dev. E4 (test_tier_tree 2a) under the exclusive lock only if that file does not explain it. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 
