@@ -135,6 +135,15 @@ def test_another_days_verdict_is_not_kept(nightly):  # noqa: F811
     assert len(latest.splitlines()) == 1 and " PASS " in latest, latest
 
 
+def test_a_refused_runs_line_is_kept_once_and_is_no_verdict(nightly):  # noqa: F811
+    run, push, p = nightly
+    p["latest"].parent.mkdir(parents=True)
+    line = f"{time.strftime('%Y-%m-%d')} - SKIPPED  another nightly run holds a lock"
+    p["latest"].write_text(line + "\n")
+    _, latest, _ = run()
+    assert " PASS " in latest.splitlines()[0] and latest.splitlines()[1:] == [line], latest
+
+
 FAILS_THEN_DIES = """
 import os, signal
 def value():
@@ -162,7 +171,7 @@ def _real_pytest(p, body, plugin=True):
 def test_a_killed_run_keeps_its_failures_text(nightly):  # noqa: F811
     run, push, p = nightly
     _real_pytest(p, FAILS_THEN_DIES)
-    r, latest, _ = run(NIGHTLY_EMAIL="me@example.com")
+    r, latest, _ = run(NIGHTLY_EMAIL="me@example.com", PYTEST_XDIST_WORKER="")    # this suite may be a worker
     assert "pytest killed by signal 9" in latest.splitlines()[0], latest
     assert "past its line" not in _night(p, ".log").read_text()      # pytest never said it
     kept = _night(p, "-failures.txt").read_text()
