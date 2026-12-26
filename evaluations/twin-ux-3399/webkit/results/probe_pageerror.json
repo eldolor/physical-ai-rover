@@ -1,0 +1,59 @@
+{
+ "chromium": {
+  "version": "156.0.8078.4",
+  "plain": {
+   "page_saw": {
+    "error": 0,
+    "rejection": 0,
+    "caught": 1,
+    "message": "TypeError: Failed to fetch"
+   },
+   "playwright_pageerrors": [],
+   "console": [
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+   ]
+  },
+  "with a header": {
+   "page_saw": {
+    "error": 0,
+    "rejection": 0,
+    "caught": 1,
+    "message": "TypeError: Failed to fetch"
+   },
+   "playwright_pageerrors": [],
+   "console": [
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+   ]
+  }
+ },
+ "webkit": {
+  "version": "27.2",
+  "plain": {
+   "page_saw": {
+    "error": 0,
+    "rejection": 0,
+    "caught": 1,
+    "message": "TypeError: Load failed"
+   },
+   "playwright_pageerrors": [],
+   "console": [
+    "Failed to load resource: Could not connect to 127.0.0.1: Connection refused"
+   ]
+  },
+  "with a header": {
+   "page_saw": {
+    "error": 0,
+    "rejection": 0,
+    "caught": 1,
+    "message": "TypeError: Load failed"
+   },
+   "playwright_pageerrors": [
+    "/127.0.0.1:55571/health due to access control checks."
+   ],
+   "console": [
+    "Could not connect to 127.0.0.1: Connection refused",
+    "Failed to load resource: Could not connect to 127.0.0.1: Connection refused"
+   ]
+  }
+ }
+}
