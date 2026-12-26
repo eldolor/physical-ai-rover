@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
+# FAULT (3.260.L, 2026-12-26), NOT FIXED: do not reuse the planner cases as they are. A disc more than about 0.5 m
+# from the start may never be drawn on the global costmap (likely cause: the mask is published with no scan and no new
+# map). 8 of L7's 96 marked routes ran through one. evaluations/lip-mark-3260l/disc_check.py finds such routes.
 """service/slam/probe/lip_probe.py -- 3.260.K: nav2's own planner_server asked
 for the way out of a spot at a stairwell's lip, with and without keepout discs.
 
