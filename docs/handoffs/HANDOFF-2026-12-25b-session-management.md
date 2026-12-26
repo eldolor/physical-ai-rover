@@ -21,6 +21,10 @@ to M63.
   The Lab page check is done (the user, December 26).
 * **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
   No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **Ask the user after January 1, not urgent:** may two finished desktop sessions be archived,
+  local_7eecddd6-7dc5-428f-a3c0-a450c3afc051 (stuck check) and local_155dda19-417c-4c7c-baa7-f58b5b43446e
+  (escape time limit)? Desktop reports their work is on `dev`; archiving deletes 177 MB of simulator recordings,
+  copied to `~/picar-traces-3410/worktree-recordings`. The app wants the user's own agreement.
 * **depth-camera** is session_01JbXvZsrSk7nX5cwyvSU9qr since 11:20 AM (the user started it, depth 0, Opus 5.6,
   high), so the rest of this line is past.
 * **depth-camera** (before that session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
