@@ -9,6 +9,7 @@ the keepout mask (the bridge's own `picar_bridge.keepout.mask()`), and starts
 nav2's planner_server on the image's nav2.yaml.
 
     python3 lip_probe.py CASES.json OUT.json
+    python3 lip_probe.py watch OUT.jsonl      # 3.260.L: beside the live stack, read-only
 
 CASES: {"maps": {name: {w, h, res, data}}, "cases": [{id, map, start, goal,
 spots}]}, metres with y up.
@@ -135,5 +136,46 @@ def main(cases_path, out_path):
         server.terminate()
 
 
+def watch(out_path):
+    """3.260.L's diagnosis: every plan nav2 follows, the global costmap 1.5 m
+    round the robot at that instant, the behavior tree's steps and the pose.
+    It publishes nothing. Map frame throughout; `t` is the wall clock."""
+    from nav2_msgs.msg import BehaviorTreeLog
+    from nav_msgs.msg import Path
+    from tf2_ros import Buffer, TransformListener
+    rclpy.init()
+    n, out = Node("lip_watch"), open(out_path, "w", buffering=1)
+    buf, cost = Buffer(), [None]
+    TransformListener(buf, n)
+
+    def put(kind, **kw):
+        out.write(json.dumps({"t": round(time.time(), 2), "kind": kind, **kw}) + "\n")
+
+    def pose():
+        try:
+            t = buf.lookup_transform("map", "base_footprint", rclpy.time.Time()).transform
+        except Exception:  # noqa: BLE001 -- no transform yet
+            return None
+        yaw = 2 * math.atan2(t.rotation.z, t.rotation.w)
+        return [round(t.translation.x, 3), round(t.translation.y, 3), round(yaw, 3)]
+
+    def on_plan(m):
+        at, g = pose(), cost[0]
+        row = {"pose": at, "path": [(round(q.pose.position.x, 3), round(q.pose.position.y, 3)) for q in m.poses]}
+        if g is not None:
+            i = g.info
+            row["costmap"] = {"w": i.width, "h": i.height, "res": i.resolution,
+                              "x0": i.origin.position.x, "y0": i.origin.position.y, "data": list(g.data)}
+        put("plan", **row)
+    n.create_subscription(OccupancyGrid, "/global_costmap/costmap", lambda m: cost.__setitem__(0, m),
+                          QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                                     reliability=ReliabilityPolicy.RELIABLE))
+    n.create_subscription(Path, "/plan", on_plan, 10)
+    n.create_subscription(BehaviorTreeLog, "/behavior_tree_log",
+                          lambda m: put("bt", events=[[e.node_name, e.current_status] for e in m.event_log]), 50)
+    n.create_timer(0.2, lambda: put("pose", at=pose()))
+    rclpy.spin(n)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    watch(sys.argv[2]) if sys.argv[1] == "watch" else main(*sys.argv[1:3])
