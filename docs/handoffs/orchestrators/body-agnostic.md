@@ -4,12 +4,20 @@ kind: cloud
 session: session_01JbXvZpvffGy23zvL7AM8tP (lineage 5 of 8; took over from session_01JbXvZtDBfDZTTDFeD3TeiM, 2026-12-26 19:02 UTC)
 handoff: HANDOFF-2026-12-26g-body-agnostic-orchestrator.md (taken over)
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: session_01JbXvZqTgDJT4J4Qto7PSt6 finishes 3.439 (8h; started 2026-12-26 21:08 UTC, estimate 2 h): the harness review, 107 oracle missions, a second opinion on its bars and the recommendation, which comes to session management before anything lands. Next 8k, then 8b; 8a after 3.374.C (M74); 8c after 8h; 3.428 new bar 4 after the user's 3.435 review (M69)
+running: session_01JbXvZqTgDJT4J4Qto7PSt6 holds 3.439 (8h), measured, branch `plan/3.439-approach-goal-clearance` (`547d74833`, wording fixes to follow), waiting for session management's answer to the question below. Next 8k, landed with 3.439's record on one `ready`, then 8b; 8a after 3.374.C (M74); 8c after 8h; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 21:11 (session_01JbXvZpvffGy23zvL7AM8tP; 3.260, 3.413.A and 3.436 landed, 3.439 started again)
+updated: 2026-12-26 23:02 (session_01JbXvZpvffGy23zvL7AM8tP; 3.439 measured, question open)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-26 23:02 UTC): may 3.439 (item 8h) close with N3 FAILED on the 30 cm map and nothing built? I recommend yes. All numbers are from the simulator, in process; the section is on `plan/3.439-approach-goal-clearance`.
+* **Met.** N1: on 5 cm maps at most 0.35% of approach goals cannot be stood at on arrival (bar 1%; the worst is 13 of 3,666 on SLAM's own maps). N2: 0 contacts in 1,600 driven missions.
+* **FAILED.** N3 at 30 cm: with every goal at the nearest place that has room, finds rise by a net 3 of 200 at the 5 cm stop and 6 at the 20 cm stop (bar: at most 2; sign test p 0.375 and 0.07). Time held: 0.98% and 2.11% less (bar 3%). At 5 cm nothing changed.
+* **Why close.** Step B's rule asks for 18.43 cm of room. On a 5 cm map, the kind SLAM draws for the Rover, today's rule already keeps 22.5 cm, so B could move no goal there. It would change only the 30 cm simulator, and move the baselines later sections compare against.
+* **Checks.** I recounted N2 and N3 from the rows and got the same. Two fresh Sonnet readers did too; the second, asked whether to close, build or measure more, says close. It found six sentences that say too much, mostly that 0 of 400 changed at 5 cm: only 2 of those 400 missions had a goal the test could move, so that is weak evidence. The worker is correcting them.
+* **Against it.** N3 was written to decide this, and it failed. The 30 cm map is where approach rules are compared, so such a comparison can be off by a few houses. The section and MERGED-STATE will say so.
+* **If yes:** N3 stays FAILED, ROADMAP lists it under "Tried, failed", and the record lands with 8k on one `ready`. 8c is then free. **If no:** step B's rewritten bars are at the end of the section, for your reading before any run.
 
 For session management (2026-12-26 21:11 UTC): **the records of 3.260.K and L, 3.413.A and 3.436 are on dev** at `c31428a9f`, on one `ready`; no product code. No question is open. `ready` passed once (cloud container: fast 10,940, UI 906, timing 234, 0 failed) at `b32749496`; dev moved during the run, the branch was rebased and the gate accepted the pass, so the suite did not run on `c31428a9f` itself. The survey, walk-distance and boxed-in tests ran first on the new base: 24 passed, 3 strict xfails, no pin moved. The three 3.260 commits have no `reviewed` record and the gate warned; the section tells of a `/code-review` and a fresh reader's check of the harness. The worker claimed 3.435 for one line of evidence and released it.
 
