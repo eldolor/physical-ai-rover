@@ -843,6 +843,182 @@ def test_a_late_check_of_the_last_autopilot_is_not_said(home, servers):
     assert page.locator(".toast").all_inner_texts() == []
 
 
+# ---------- 3.399.M: a Start that still waits ----------
+
+def _starts(page):
+    """Every address a search's start is posted to, from now on."""
+    sent = []
+    page.on("request", lambda r: r.url.endswith("/mission/start") and sent.append(r.url))
+    return sent
+
+
+class Waits:
+    """A Start held in one of its two waits, by the robot's own answers at the
+    page's network: a person's hold on the robot, or the question which policy
+    to send. Planted at once; nothing waits until `on`. The page gives that
+    question up after 2 s (FIND_PROBE_MS); that limit is lifted here, so a slow
+    desktop cannot send the Start before the address changes."""
+
+    def __init__(self, page, robot, wait):
+        self.page, self.wait, self.on = page, wait, False
+        self.policy = Held(page, robot + "/world/goal", on=False)
+        if wait == "policy":
+            page.evaluate("() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) =>"
+                          " real.call(window, f, ms === 2000 ? 60000 : ms, ...a); }")
+        page.route(robot + "/health", quiet(self._health))
+
+    def _health(self, route):
+        r = route.fetch()
+        body = r.json()
+        if self.on and self.wait == "hold":
+            body["authority_holder"] = "twin-dpad"      # a person holds the robot
+        route.fulfill(response=r, json=body)
+
+    def tap(self):
+        """Start, tapped, and now in the wait."""
+        expect(self.page.locator(START)).to_be_enabled(timeout=15000)
+        self.on, self.policy.on = True, self.wait == "policy"
+        self.page.click(START)
+        if self.wait == "hold":
+            expect(self.page.locator(START)).to_contain_text("Waiting", timeout=5000)
+        else:
+            self.policy.wait()
+
+    def end(self):
+        self.on = False
+        if self.wait == "policy":
+            self.policy.release()                       # the simulator's 501
+
+
+def _start_page(home, servers, wait):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    waits = Waits(page, robot, wait)
+    _connected_to(page, brain)
+    page.fill("#brain-target", "unicorn")
+    return page, brain, waits
+
+
+def _said_canceled(page):
+    toast = page.locator(".toast", has_text="Start canceled")
+    expect(toast).to_be_visible(timeout=5000)
+    assert jargon_hits(toast.inner_text()) == []
+
+
+@pytest.mark.parametrize("wait", ["hold", "policy"])
+def test_a_waiting_start_goes_to_no_other_autopilot(home, servers, wait):
+    """The person tapped Start for the autopilot the page showed then."""
+    page, brain, waits = _start_page(home, servers, wait)
+    url = _another(page, brain)
+    sent = _starts(page)
+    waits.tap()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    waits.end()
+    page.click("#tab-btn-home")
+    _said_canceled(page)
+    page.wait_for_timeout(1500)
+    assert sent == []
+    assert _status(brain)["running"] is False
+    expect(page.locator(START)).to_have_text("Start")
+    expect(page.locator(START)).to_be_enabled()
+
+
+@pytest.mark.parametrize("wait", ["hold", "policy"])
+def test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start(home, servers, wait):
+    """The same address again starts as before. Away and back again is a
+    change, though the address is the tap's own in the end."""
+    page, brain, waits = _start_page(home, servers, wait)
+    url = _another(page, brain)
+    sent = _starts(page)
+    waits.tap()
+    _settings_connect(page, "brain", brain)
+    waits.end()
+    page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Stop", timeout=10000)
+    assert sent == [brain + "/mission/start"]
+    page.click(START)                              # Stop
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    del sent[:]
+    waits.tap()
+    _settings_connect(page, "brain", url)
+    _settings_connect(page, "brain", brain)
+    waits.end()
+    page.click("#tab-btn-home")
+    _said_canceled(page)
+    page.wait_for_timeout(1500)
+    assert sent == []
+    assert _status(brain)["running"] is False
+
+
+def _just_after_a_ping(page, brain):
+    """The idle page asks for the status every 5 s, by one timer for the
+    page's life. `due()`: the seconds to that timer's next turn."""
+    pings = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and pings.append(time.monotonic()))
+    page.wait_for_timeout(1500)                    # the connect's own are over
+    del pings[:]
+    end = time.monotonic() + 8
+    while not pings:
+        assert time.monotonic() < end, "no ping from an idle page"
+        page.wait_for_timeout(50)
+    at = pings[0]
+    return lambda: 5 - (time.monotonic() - at) % 5
+
+
+def test_a_refused_start_leaves_the_ending_it_met_said(home, servers):
+    """An ending waits for the robot's frame, and a Start is refused meanwhile.
+    The ending is still told, and the page stops asking about it."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted",
+             "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    page.route(brain + "/mission/start", lambda route: route.fulfill(
+        status=409, json={"detail": "the robot is busy"}))
+    page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.click(START)
+    expect(page.locator(".toast", has_text="Couldn't start")).to_be_visible(timeout=8000)
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    frame.release()
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=2000)
+    page.wait_for_timeout(1500)
+    del asked[:]
+    page.wait_for_timeout(4000)
+    assert len(asked) <= 1, f"an idle poll goes on: {len(asked)} in 4 s"     # one ping in 5 s
+
+
+def test_a_search_started_elsewhere_while_an_ending_waits_is_watched(home, servers):
+    """The ending told late does not stop the page watching the search that
+    began since. Released just after a ping's turn, so the ping cannot help."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    due = _just_after_a_ping(page, brain)
+    start_search(page, "unicorn")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    while not 4 < due() < 4.7:
+        page.wait_for_timeout(50)
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "teapot", "policy": "frontier"}).raise_for_status()
+    frame.release()                                # at least 0.5 s of it, waiting
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    page.wait_for_timeout(2000)
+    left = due()
+    assert len(asked) >= 2, f"{len(asked)} looks at the new search in 2 s, the ping {left:.1f} s off"
+    card_says(page, "teapot", timeout=1000)
+    expect(page.locator(START)).to_have_text("Stop")
+
+
 def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
     """Review fix 3: the last search's words are not the next one's."""
     robot, brain, ends = servers

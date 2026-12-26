@@ -265,7 +265,7 @@ def test_a_start_waiting_out_a_hold_can_still_be_cancelled_when_the_robot_goes_q
     card_says(page, r"Can.t reach the robot", timeout=9000)
     expect(page.locator(START)).to_be_enabled()
     page.click(START)
-    expect(page.locator(".toast").last).to_contain_text("cancelled", timeout=5000)
+    expect(page.locator(".toast").last).to_contain_text("canceled", timeout=5000)
     assert starts == []
 
 

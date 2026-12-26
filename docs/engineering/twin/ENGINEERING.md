@@ -306,6 +306,17 @@ toast; a brain already connected at the same address and code is left alone.
   the robot's frame before it tells an ending, and tells none if the address
   changed or this page started another search meanwhile (`reportToken`). A search the last autopilot runs
   goes on unwatched by this page.
+- **A Start that still waits (3.399.M).** `letGoOfBrain()` also counts the
+  turn (`brainTurn`). `startBrainMissionWith()` keeps the count at the tap;
+  `waitForPersonHold()` reads it at each poll, and it is read once more after
+  `findPolicy()`, with no await between that check and the POST. A changed
+  count cancels the Start (`mission.startCancelled`), also when the page has
+  turned back since; a reconnect to the same address counts no turn.
+- **After an ending (3.399.M).** `reportToken` moves on only once a Start is
+  taken, so a refused one leaves an ending that still waits for its frame to
+  be told. The panel poll goes on after the telling (`brainLastLook`) until a
+  status asked for since says that nothing runs: a search started elsewhere
+  during the wait stays watched.
 - `connectBrain()` also reads `/mission/status`, because the brain's `/health`
   is open and answers a wrong code; a 401 sets `state.brainRefused` and the
   liveness loop stops asking. The loop retries the last address tried, never

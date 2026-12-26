@@ -719,7 +719,10 @@ words while a new Connect runs). A robot that was off when the page opened
 is connected as soon as it answers the page's battery check (every 15 s while
 silent, at most one try every 5 s). Go check is off whenever Start is, and a
 Start waiting out a person's hold ("Waiting for your last move to finish")
-stays tappable to cancel, whatever else happens meanwhile. The line under Start that said the same
+stays tappable to cancel, whatever else happens meanwhile. If the page is
+connected to another autopilot before the Start is sent, the Start is
+canceled and the page says so ("Start canceled."); it goes to neither
+autopilot (3.399.M). The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
 error words ("Failed to fetch", a header name, a route, an environment
 variable) are put in plain words by `strings.js`'s `plain()` ("no answer
