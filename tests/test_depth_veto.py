@@ -417,7 +417,7 @@ def test_a_wide_grid_without_a_field_of_view_warns_rather_than_guessing(caplog):
     """The silent-fallback class M7 exists to remove. Falling back is the
     right behaviour -- there is nothing else to do -- but doing it quietly
     on a lidar is how the hemisphere bug ships."""
-    import robot.safety as safety_module
+    import robot.safety_geometry as safety_module      # the flag's own module (3.438)
 
     safety_module._warned_missing_fov = False
     with caplog.at_level(logging.WARNING, logger="safety"):
