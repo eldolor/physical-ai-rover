@@ -4649,16 +4649,20 @@ import { createReading, readingView } from "./js/reading.js";
   // not necessarily the robot's. Conflating the two meant every brain call
   // silently sent the *robot's* secret, which 401s the moment the two
   // differ -- as they always do once each is its own ECS service.
-  function brainAuthHeaders(extra) {
+  function brainAuthHeaders(extra, to) {
+    const at = to || brainNow();
     const headers = Object.assign({}, extra);
-    if (state.brainSecret) headers["x-app-secret"] = state.brainSecret;
-    return tunnelHeaders(state.brainUrl, headers);
+    if (at.secret) headers["x-app-secret"] = at.secret;
+    return tunnelHeaders(at.url, headers);
   }
-  async function brainApi(method, path, body, signal) {
-    const res = await fetch(state.brainUrl + path, {
+  // The autopilot of this moment. 3.399.Q: a start's own stop goes to the one
+  // that took the start (`to`), wherever the page has turned since.
+  function brainNow() { return { url: state.brainUrl, secret: state.brainSecret }; }
+  async function brainApi(method, path, body, signal, to) {
+    const res = await fetch((to || brainNow()).url + path, {
       method: method,
       signal: signal,
-      headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}),
+      headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(function () { return {}; });
@@ -6945,6 +6949,42 @@ import { createReading, readingView } from "./js/reading.js";
     updateBrainControls();
   }
 
+  // ---------- 3.399.Q: a start answered late ----------
+  // Home's Start and Drive via brain's both post here. The start belongs to the
+  // autopilot it was posted to. A STOP tapped while it is out reaches only the
+  // robot, and the autopilot's own resume lifts it, so the page stops the
+  // search again once it hears that the start was taken.
+  const LATE_STOP_WAIT_MS = 8000;
+  let startSeq = 0;
+  const lastTaken = {};              // address -> the newest start it took from this page
+  function postStart(body) {
+    const seq = ++startSeq, to = brainNow(), stops = state.personStops;
+    const out = brainStartOut = brainApi("POST", "/mission/start", body);
+    out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function () {});
+    return {
+      out: out, to: to,
+      here: function () { return to.url === state.brainUrl; },
+      stopped: function () { return state.personStops !== stops; },
+      // It took a later start since, and it runs one search at a time: this one is over.
+      over: function () { return lastTaken[to.url] > seq; },
+    };
+  }
+  // Resolves once the stop is answered (true: it was taken), or after
+  // LATE_STOP_WAIT_MS.
+  async function stopLateStart(start) {
+    if (start.over()) return true;
+    const failed = function (why) { showToast(t("mission.lateStopFailed", {why: why}), "err"); };
+    let timer = null;
+    const waited = new Promise(function (resolve) {
+      timer = setTimeout(function () { failed("no answer"); resolve(false); }, LATE_STOP_WAIT_MS);
+    });
+    const sent = brainApi("POST", "/mission/stop", undefined, undefined, start.to).then(
+      function () { showToast(t("mission.stopped"), "ok"); return true; },
+      function (e) { failed(e.message); return false; }
+    ).finally(function () { clearTimeout(timer); });
+    return Promise.race([sent, waited]);
+  }
+
   // 3.201: a find started elsewhere (the API) shows its target in the Home
   // field. Never over a person's words: not while the field has focus or was
   // edited since this page last started a mission, and not for a mission this
@@ -7298,22 +7338,31 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
-    const asked = state.brainUrl;
-    let out = null;
+    let start = null;
     try {
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
       // 3.399.D: this mission's refusals count from here; `after` is the mission
       // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
-      out = brainStartOut = brainApi("POST", "/mission/start", body);
-      await out;
+      start = postStart(body);
+      await start.out;
+      if (start.stopped()) {
+        // 3.399.Q: a STOP since the POST. The search is not shown as running.
+        if (turn === brainTurn) {
+          brainRunIsOurs = false;
+          state.preStartRefusals = null;
+          setButtonBusy(btn, true, "Stopping\u2026");
+        }
+        await stopLateStart(start);
+        return;
+      }
       if (turn !== brainTurn) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
         // because the robot may now move with this page watching elsewhere.
         // 3.399.P (review): turned back since, its status says what runs.
-        const back = asked === state.brainUrl;
+        const back = start.here();
         showToast(t(back ? "mission.started" : "mission.startedElsewhere"), back ? "ok" : "warn");
         if (back && state.brainConnected) {
           startBrainPolling();
@@ -7343,7 +7392,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
-      if (brainStartOut === out) brainStartOut = null;
+      if (start && brainStartOut === start.out) brainStartOut = null;
       freeHomeButton(turn);
     }
   }
@@ -7414,6 +7463,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   async function stopBrainMission() {
     const btn = document.getElementById("btn-brain-mission");
+    state.personStops++;             // 3.399.Q: a start still out is stopped too
     setButtonBusy(btn, true, "Stopping\u2026");
     // 3.76: the poll is paused while the Stop is in flight (one that landed
     // during the brain's report wait toasted the same ending a second time)
@@ -9884,6 +9934,45 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.399.Q: how long Record's Start waits for the autopilot's answer. Twice the
+  // longest model load on record (31.1 s, 3.33), rounded up. The request is not
+  // ended: the autopilot may still take it, and then the page must know.
+  const START_ANSWER_MS = 65000;
+  let guidanceBrain = null;          // the autopilot of this walk's start; its stop goes there
+  // True once `out` is answered as taken, false at the limit; a refusal throws.
+  function answeredInTime(out) {
+    let timer = null;
+    const late = new Promise(function (resolve) {
+      timer = setTimeout(function () { resolve(false); }, START_ANSWER_MS);
+    });
+    return Promise.race([out.then(function () { return true; }), late])
+      .finally(function () { clearTimeout(timer); });
+  }
+  // The limit has passed: Record's Start is given back. The late answer changes
+  // only the line, unless a STOP or Close was tapped: then the search is stopped.
+  let noAnswerLine = null;           // the start the line speaks of
+  function startNotAnswered(start, shut) {
+    const line = document.getElementById("guide-start-error"), said = t("mission.startNoAnswer");
+    if (!shut) {
+      state.guidanceViaBrain = false;
+      stopGuidance();
+    }
+    showGuideStartError(said);
+    noAnswerLine = start;
+    const say = function (words) {
+      if (noAnswerLine !== start || line.textContent !== said) return;
+      line.textContent = words;
+      if (!words) line.style.display = "none";
+    };
+    start.out.then(async function () {
+      if (shut || start.stopped()) { if (await stopLateStart(start)) say(""); }
+      else say(t(start.here() ? "mission.startTakenLate" : "mission.startedElsewhere"));
+    }, function (e) {
+      // Only an autopilot that answered can say that nothing started.
+      if (!brainGone(e)) say(batteryStartWords(e) || t("mission.startFailed", {why: e.message}));
+    });
+  }
+
   async function startGuidanceInner() {
     // 3.399.P: Drive via brain is for the robot and the autopilot of this tap.
     // Another address for either, or a STOP, cancels it at its next step; after
@@ -9977,6 +10066,23 @@ import { createReading, readingView } from "./js/reading.js";
     // a mission, not what the toggle says right now.
     if ((tapVia || driveViaBrainActive()) && viaBrainOff()) return;
     state.guidanceViaBrain = driveViaBrainActive();
+    guidanceBrain = brainNow();
+    let start = null;                // 3.399.Q: the POST, once it is out
+    // Taken, but a STOP or Close came first, or the page has turned to another
+    // autopilot: the walk does not begin. Only a stop goes out, and only to
+    // the autopilot that took the start.
+    const takenForNothing = async function () {
+      const stop = closed() || start.stopped();
+      if (!stop && start.here()) return false;
+      state.streamWalkName = null;   // this start's walk is not the next one's (review)
+      if (!closed()) {
+        state.guidanceViaBrain = false;
+        stopGuidance();
+      }
+      if (stop) await stopLateStart(start);
+      else showToast(t("mission.startedElsewhere"), "warn");
+      return true;
+    };
     if (state.guidanceViaBrain) {
       // Checked before /mission/start, not just left to fail on the first
       // frame push: "drive via brain" needs the *robot server* URL (not
@@ -10027,7 +10133,6 @@ import { createReading, readingView } from "./js/reading.js";
       // watch, and this start's own resume takes the job over if refused.
       const wasWatchingLate = !!state.lateWatchTimerId || state.lateResumePending;
       stopLateWatch();
-      let out = null;              // the POST, once it is out
       try {
         // The model picker applies here too, not just to a one-off
         // /navigate call: the brain binds it into the mission's vision_fn,
@@ -10056,7 +10161,7 @@ import { createReading, readingView } from "./js/reading.js";
         if (state.drivePolicy === "tiered" && state.frameVote && state.frameVote !== "off") {
           streamExtras.frame_vote = state.frameVote;
         }
-        out = brainStartOut = brainApi("POST", "/mission/start", Object.assign({
+        start = postStart(Object.assign({
           target_object: state.guidanceTarget,
           // The walk's own policy, not the Sim tab's. "tiered" runs
           // brain/perceive.py's detector and CLIP over these frames inside
@@ -10070,7 +10175,10 @@ import { createReading, readingView } from "./js/reading.js";
           model_id: state.navigateModelId || null,
           prompt_variant: state.navigatePromptVariant || null,
         }, streamExtras));
-        await out;
+        if (!await answeredInTime(start.out)) {
+          startNotAnswered(start, closed());
+          return;
+        }
         if (turn === brainTurn) {
           // Only once it is taken, as Home's Start (3.399.M): an older ending's
           // report (3.70) and late check draw nothing from here on, and a
@@ -10078,17 +10186,13 @@ import { createReading, readingView } from "./js/reading.js";
           reportToken++;
           stopLateWatch();
         }
-        if (closed()) {
-          state.streamWalkName = null;   // this start's walk is not the next one's (review)
-          // Closed while the brain was starting it: the Close's own
-          // /mission/stop may have landed before the mission existed.
-          brainApi("POST", "/mission/stop").catch(function () { /* best-effort */ });
-          return;
-        }
+        // Closed while the brain was starting it: the Close's own
+        // /mission/stop may have landed before the mission existed.
+        if (await takenForNothing()) return;
       } catch (e) {
         state.streamWalkName = null;
         if (closed()) return;
-        if (out || !viaBrainOff()) {
+        if (start || !viaBrainOff()) {
           showGuideStartError(batteryStartWords(e)
             || "Could not start the brain-driven mission: " + e.message);
           state.guidanceViaBrain = false;
@@ -10112,7 +10216,7 @@ import { createReading, readingView } from "./js/reading.js";
         }
         return;
       } finally {
-        if (out && brainStartOut === out) brainStartOut = null;
+        if (start && brainStartOut === start.out) brainStartOut = null;
       }
     }
 
@@ -10129,6 +10233,7 @@ import { createReading, readingView } from "./js/reading.js";
       try {
         const brainHealth = await brainApi("GET", "/health");
         if (closed()) return;
+        if (start && await takenForNothing()) return;
         if (!brainHealth.recording_allowed) {
           showGuideStartError(
             "This brain service has recording disabled (no storage attached). " +
@@ -10140,6 +10245,7 @@ import { createReading, readingView } from "./js/reading.js";
         }
       } catch (e) {
         if (closed()) return;
+        if (start && await takenForNothing()) return;
         showGuideStartError("Could not reach the brain service to check recording support: " + e.message);
         stopGuidance();
         return;
@@ -10203,7 +10309,7 @@ import { createReading, readingView } from "./js/reading.js";
       // a reason to leave the camera/UI half torn down. /mission/stop
       // always stops the robot too, so the mission ending cleanly matters
       // more than this page's confirmation of it.
-      brainApi("POST", "/mission/stop").catch(function (e) {
+      brainApi("POST", "/mission/stop", undefined, undefined, guidanceBrain).catch(function (e) {
         showToast(t("mission.guideStopFailed", {why: e.message}), "err");
       });
       state.guidanceViaBrain = false;
