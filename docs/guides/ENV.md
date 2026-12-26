@@ -44,6 +44,7 @@ their own variables and are not listed here.
 | `EXPLORE_HAZARDS` | off/depth/camera/both: what feeds explore's hazard list (3.239) | `brain.explore_hazards` | unset | `control/brain_config.py` |
 | `EXPLORE_HELD` | off/on: driven and held, marked (3.230.C) | `brain.explore_held` | unset | `control/brain_config.py` |
 | `EXPLORE_HELD_KEEP` | off/on: a held mark kept with the map as a zone (3.230.D) | `brain.explore_held_keep` | unset | `control/brain_config.py` |
+| `EXPLORE_LIP_MARKS` | off/on: a drop's edge a goal was refused at, marked for explore and nav2 (3.260.L) | `brain.explore_lip_marks` | unset | `control/brain_config.py` |
 | `EXPLORE_SIGHT` | `auto` or `perception`: what explore sees with | `brain.explore_sight` | unset | `control/brain_config.py` |
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |

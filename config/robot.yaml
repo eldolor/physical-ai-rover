@@ -505,6 +505,11 @@ brain:
   # across it while it is fresh. Steers only. EXPLORE_FELT overrides.
   # docs/plans/ros-alignment/3.263-felt-obstacle.md.
   explore_felt: "on"
+  # 3.260.L: a drop's edge a nav2 goal was refused at, marked for 600 s so
+  # explore and nav2 plan around it. Off in every mode: turning it on waits on
+  # the Rover's own frames of a real edge. Steers only. EXPLORE_LIP_MARKS overrides.
+  # docs/plans/ros-alignment/3.260-nav2-cancel-on-drop.md.
+  explore_lip_marks: "off"
   # 3.365: a target under the lidar's plane (running shoes) ranged by the
   # camera's floor contact -- the box's bottom edge cast onto the floor with
   # the hazard_camera_* geometry below -- its sightings pinned to one

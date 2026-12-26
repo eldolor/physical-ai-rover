@@ -608,6 +608,11 @@ class RetryBook:
     # carried: one press is not worth three missions; review). Kept apart from `entries` so a sighted target
     # near one is still approached (`available(approach=True)` ignores them).
     edge_aside: list = field(default_factory=list)
+    # 3.260.L: places whose goal lay inside a lip mark, [(x, y, goal x, goal y)]:
+    # no goal there, an approach included, while a live mark covers the goal
+    # (explore prunes the list). Never charged.
+    lip_aside: list = field(default_factory=list)
+    lip_aside_m: float = 0.0
     # 3.260.H: with `wall_retry_m` set, a place charged to `limit` at a wall
     # press is HELD, not dropped: offered once more, past its cooldown, only
     # while the robot (`here`, set by explore each tick; None when unusable)
@@ -684,6 +689,8 @@ class RetryBook:
         sighted, which a place set aside by an earlier mission never refuses.
         `held_ok` False: a held place (3.260.H) is not offered either -- for a
         goal whose send does not spend the hold (a `leave_zone`, review)."""
+        if any(math.hypot(x - x_m, y - y_m) <= self.lip_aside_m for x, y, _, _ in self.lip_aside):
+            return False
         if not approach and (self.is_set_aside(x_m, y_m) or self.is_edge_aside(x_m, y_m)):
             return False
         e = self._near(x_m, y_m)

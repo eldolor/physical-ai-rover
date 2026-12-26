@@ -1473,6 +1473,7 @@ def create_app(
             stairs_watch=config["stairs_watch"],
             explore_drops=config["explore_drops"],
             explore_felt=config["explore_felt"],     # 3.263: felt obstacles (off: nothing built)
+            explore_lip_marks=config["explore_lip_marks"],       # 3.260.L (off: nothing built)
             explore_floor_range=config["explore_floor_range"],   # 3.365
             arrival_low_target=config["arrival_low_target"],     # 3.374.B
             # 3.365's Thermos finding 4: the camera's geometry only when a
@@ -1575,7 +1576,7 @@ def create_app(
                 "navigate_model_id", "navigate_prompt_variant",
                 "explore_goal_policy", "explore_hazards", "stairs_watch", "explore_drops",
                 "explore_felt", "explore_held", "explore_climb", "explore_held_keep",
-                "explore_floor_range", "arrival_low_target",
+                "explore_floor_range", "explore_lip_marks", "arrival_low_target",
                 # 3.91.C (review): a no remembered, and the disagreement call.
                 "tier_remember_no", "tier_reject_hold_s", "tier_reject_move_m",
                 "tier_reject_turn_deg", "tier_no_box_range",

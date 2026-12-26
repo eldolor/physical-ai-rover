@@ -127,6 +127,14 @@ HELD_INSIDE_CLEAR_M = 0.08
 # pinned equal by a test). A longer-lived hazard (a confirmed stairs strip)
 # is posted at this and kept alive by the resend.
 NAV_MAX_TTL_S = 600.0
+# 3.260.L: a lip the robot was refused at (`brain/lips.py`). Its own half size:
+# 0.08 m and the chassis' half-width make nav2's disc and explore's zone 0.20 m,
+# against the guard's 14.5 cm a side at one mark every 10 cm.
+LIP_SOURCE = "lip"
+LIP_HALF_M = 0.08
+LIP_TTL_S = 600.0
+LIP_CAP = 32               # lips at most; they never push out another source's hazard
+LIP_SAME_M = 0.05          # a lip point this near a live lip is that lip
 SCAN_HINT_M = 2.0          # explore asks for a scan this far: the band reaches 1.5 m
 # 3.252: a band zone nearer the lens than this marks no hazard (the veto,
 # `robot/safety.py` `floor_clearance()`, still reads it from 20 cm). On the
@@ -503,7 +511,7 @@ class HazardList:
     def _half(self, h: list) -> float:
         m = h[7]
         if m["cov"] is None:
-            return self.half_m
+            return m.get("half", self.half_m)
         half = m["ext"] + min(self._sigma(h), UNCERT_CAP_M)
         return half if m["cap"] is None else min(half, m["cap"])
 
@@ -530,17 +538,20 @@ class HazardList:
         h[3] = now
 
     def _new(self, x: float, y: float, now: float, source: str, label: str, ttl: float,
-             cov=None, ext: Optional[float] = None) -> None:
+             cov=None, ext: Optional[float] = None, half: Optional[float] = None) -> None:
         if len(self._items) >= self.cap:
             # The one due to lapse first goes (the oldest, while every hazard
             # has the list's life; 3.244: a confirmed strip outlives socks).
             # Never the one being added (review: it was dropped as it was
             # counted and logged).
-            self._items.sort(key=lambda h: h[3] + h[6])
+            # 3.260.L: a lip goes before any other source's.
+            self._items.sort(key=lambda h: (h[4] != LIP_SOURCE, h[3] + h[6]))
             del self._items[0]
         hid = f"{ID_PREFIX}{self._next}"
         meta = {"cov": cov, "ext": self.half_m if ext is None else float(ext), "cap": None,
                 "n": 1, "base": hid, "k": 0, "pub": (x, y, 0.0)}
+        if half is not None:
+            meta["half"] = half
         item = [hid, x, y, now, source, label, ttl, meta]
         meta["pub"] = (x, y, self._half(item))
         self._items.append(item)
@@ -563,6 +574,8 @@ class HazardList:
                 # Review: a drop, a stairs strip or a band point inside a
                 # camera zone grown by its uncertainty is its own hazard.
                 continue
+            if h[4] == LIP_SOURCE:
+                continue                  # 3.260.L: only `add_lip` refreshes a lip
             half = self._half(h)
             if abs(h[1] - x) <= half and abs(h[2] - y) <= half:
                 self._refresh(h, now, ttl)
@@ -577,6 +590,24 @@ class HazardList:
                 return False
             self._pending = [p for p in self._pending if p not in seen]
         self._new(x, y, now, source, label, ttl)
+        return True
+
+    def add_lip(self, x: float, y: float, now: float) -> bool:
+        """3.260.L: mark a point of a lip; True if it is a new hazard. Within
+        LIP_SAME_M of a live lip it refreshes that one. Never merged with
+        another source's hazard, and never one pushed out for it: with the
+        list full of others it is not marked."""
+        self._expire(now)
+        lips = [h for h in self._items if h[4] == LIP_SOURCE]
+        for h in lips:
+            if math.hypot(h[1] - x, h[2] - y) <= LIP_SAME_M:
+                self._refresh(h, now, LIP_TTL_S)
+                return False
+        if len(lips) >= LIP_CAP or len(self._items) >= self.cap:
+            if not lips:
+                return False
+            self._items.remove(min(lips, key=lambda h: h[3]))
+        self._new(x, y, now, LIP_SOURCE, LIP_SOURCE, LIP_TTL_S, half=LIP_HALF_M)
         return True
 
     def add_sighting(self, s: dict, now: float, source: str = "camera",
@@ -598,6 +629,8 @@ class HazardList:
         best, best_d2 = None, GATE_D2
         for h in self._items:
             m = h[7]
+            if h[4] == LIP_SOURCE:
+                continue                  # 3.260.L
             if m["cov"] is None:
                 half = self._half(h)
                 if abs(h[1] - x) <= half and abs(h[2] - y) <= half:
@@ -698,6 +731,9 @@ class HazardList:
                 self.rev += 1
                 return True
         return False
+
+    def has(self, source: str) -> bool:
+        return any(h[4] == source for h in self._items)
 
     def live_labelled(self, now: float) -> list:
         """(x, y, seconds left, label) for each live hazard (3.230.D)."""

@@ -259,6 +259,10 @@ DEFAULTS = {
     # that explore and nav2 plan around, and the goal is not sent straight
     # across it again while it is fresh. `on` (default) | `off`. Steers only.
     "explore_felt": "on",
+    # 3.260.L: a drop's edge a goal was refused at, marked from the brain's own
+    # floor memory so explore and nav2 plan around it. `off` (default, for
+    # every mode, M61) | `on`. Steers only.
+    "explore_lip_marks": "off",
     # 3.365: a target under the lidar's plane ranged by the camera's floor
     # contact (the box's bottom edge), sightings pinned to one estimate, and
     # arrival judged on that range. `off` (default until 3.365's criteria are
@@ -500,6 +504,8 @@ STAIRS_WATCH = ("off", "on")
 EXPLORE_DROPS = ("off", "on")
 # 3.263: felt obstacles (`explore_felt`).
 EXPLORE_FELT = ("off", "on")
+# 3.260.L: lips the robot was refused at, as hazards (`explore_lip_marks`).
+EXPLORE_LIP_MARKS = ("off", "on")
 # 3.365: the floor-contact range of a low target (`explore_floor_range`).
 EXPLORE_FLOOR_RANGE = ("off", "on")
 # 3.374.B: arrival on a low target (`arrival_low_target`).
@@ -649,6 +655,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_drops"] = os.environ["EXPLORE_DROPS"].strip().lower()
     if os.environ.get("EXPLORE_FELT", "").strip():
         merged["explore_felt"] = os.environ["EXPLORE_FELT"].strip().lower()
+    if os.environ.get("EXPLORE_LIP_MARKS", "").strip():
+        merged["explore_lip_marks"] = os.environ["EXPLORE_LIP_MARKS"].strip().lower()
     if os.environ.get("EXPLORE_FLOOR_RANGE", "").strip():
         merged["explore_floor_range"] = os.environ["EXPLORE_FLOOR_RANGE"].strip().lower()
     if os.environ.get("EXPLORE_HELD", "").strip():
@@ -841,6 +849,13 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_felt"] not in EXPLORE_FELT:
         raise ValueError(f"brain.explore_felt must be one of {EXPLORE_FELT}; "
                          f"got {merged['explore_felt']!r}")
+    if isinstance(merged["explore_lip_marks"], bool):       # 3.260.L
+        merged["explore_lip_marks"] = "on" if merged["explore_lip_marks"] else "off"
+    if isinstance(merged["explore_lip_marks"], str):
+        merged["explore_lip_marks"] = merged["explore_lip_marks"].strip().lower()
+    if merged["explore_lip_marks"] not in EXPLORE_LIP_MARKS:
+        raise ValueError(f"brain.explore_lip_marks must be one of {EXPLORE_LIP_MARKS}; "
+                         f"got {merged['explore_lip_marks']!r}")
     if isinstance(merged["explore_floor_range"], bool):
         merged["explore_floor_range"] = "on" if merged["explore_floor_range"] else "off"
     if isinstance(merged["explore_floor_range"], str):

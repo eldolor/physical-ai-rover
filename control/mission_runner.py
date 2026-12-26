@@ -1084,6 +1084,7 @@ class MissionRunner:
         hazard_eye=None,
         explore_drops: str = "off",
         explore_felt: str = "off",
+        explore_lip_marks: str = "off",
         explore_floor_range: str = "off",
         floor_camera: Optional[dict] = None,
         arrival_low_target: str = "off",
@@ -1586,6 +1587,15 @@ class MissionRunner:
         self.explore_felt = explore_felt if self.explores else "off"
         if self.explore_felt == "on":
             self.agent.felt = SlipWatch()
+        # 3.260.L: a lip the robot was refused at, marked for explore and nav2
+        # (steering only). `off` (here and the brain's default): nothing is
+        # read, marked or sent.
+        if explore_lip_marks not in ("off", "on"):
+            raise ValueError(f"explore_lip_marks must be 'off' or 'on'; got {explore_lip_marks!r}")
+        self.explore_lip_marks = explore_lip_marks if self.explores else "off"
+        if self.explore_lip_marks == "on":
+            self.agent.lips_on = True
+            self.agent.lip_clear_of = self._lip_clear_of
         # 3.365: a target under the lidar's plane ranged by the camera's floor
         # contact, its sightings pinned, its arrival judged on that range.
         # `off` (here and the brain's default) changes nothing.
@@ -3439,6 +3449,8 @@ class MissionRunner:
                              # 3.244: only with the stairs watch on (review).
                              **({"stairs": self.stairs.status()} if self.stairs is not None else {}),
                              # 3.263: only with felt obstacles on.
+                             **({"lips": self.agent.lip_stats()}       # 3.260.L, only when on
+                                if self.explore_lip_marks == "on" else {}),
                              **({"felt": self.agent.felt_stats()}
                                 if (getattr(self.agent, "felt", None) is not None
                                     or getattr(self.agent, "held_on", False)) else {})}
@@ -4158,11 +4170,20 @@ class MissionRunner:
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
 
+    def _lip_clear_of(self) -> list:
+        """3.260.L: the dock and its staging point, which no lip mark's disc covers."""
+        dock = self._dock
+        return [] if dock is None else [(dock["x_m"], dock["y_m"]), docking.staging_point(dock)]
+
     def _new_return_trip(self) -> docking.ReturnTrip:
+        lips = self.explore_lip_marks == "on"
+        if lips:
+            self.agent.lips_go_home()
         return docking.ReturnTrip(
             self._dock, self._navigator, self.agent.safety, self.world.get_pose,
             self.clock, wait_s=self.return_wait_s, idle=self.idle,
-            get_map=self.world.get_map)
+            get_map=self.world.get_map,
+            goal_failed=self.agent.lips_home_failed if lips else None)
 
     @staticmethod
     def _person_holder(e: BaseException) -> Optional[tuple]:

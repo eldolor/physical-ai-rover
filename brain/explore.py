@@ -68,6 +68,7 @@ from brain.goal_policy import features as goal_features
 from brain.goal_policy import goal_context
 from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_matches, room_type
 from brain import felt as felt_mod
+from brain import lips as lips_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
 from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
@@ -707,6 +708,21 @@ class ExploreAgent(MissionAgent):
         self._held_covered: set = set()    # covered on the last tick: dropped on a second (bug pass)
         self._held_drop_retry_at = -math.inf
         self._drop_failed = False
+        # 3.260.L: a lip the robot was refused at (`brain/lips.py`,
+        # `explore_lip_marks`): False is off and nothing below runs.
+        self.lips_on = False
+        self.lip_events = 0                # refusals judged for a mark, and releases (each may post)
+        self.lip_marks = 0                 # new lip hazards
+        self.lip_none = 0                  # refusals with no edge remembered: nothing marked
+        self.lip_aside_n = 0               # goals not sent into a mark
+        self.lip_free_escapes = 0          # no-plan wedges not charged to MAX_ESCAPES
+        self.lip_released = 0              # times every lip was dropped so the robot could go on
+        self._lips_let_go = False          # the search's one release is spent
+        self._home_lips = None             # the trip home: None, "fresh", "refused" or "released"
+        self._nav_from_lips: list = []     # lips the last post was made from inside: (x, y, d, r)
+        # The places a lip's disc must stay clear of (the runner's: the dock
+        # and its staging point), read at each post.
+        self.lip_clear_of: Optional[Callable] = None
         self._hazard_map = None
         self._nav_hazard_rev = None
         self._nav_told_at = -math.inf
@@ -1237,6 +1253,14 @@ class ExploreAgent(MissionAgent):
         return any(math.hypot(g["x_m"] - x, g["y_m"] - y) < OWN_GOAL_TOLERANCE_M for x, y in mine)
 
     def _send(self, x_m: float, y_m: float, kind: str, now: float, **info):
+        if getattr(self, "lips_on", False) and kind != "leave_zone" and self._in_lip(x_m, y_m):
+            # 3.260.L: refused, not moved (the nearest side that reads free is
+            # the stairwell), and never charged: held aside until no mark covers it.
+            self._lip_hold(x_m, y_m, x_m, y_m)
+            self.lip_aside_n += 1
+            self.last_event = f"goal not sent ({kind}): inside a lip mark"
+            self._event("goal_at_lip", kind=kind, goal=[round(x_m, 2), round(y_m, 2)])
+            return "WAIT", False, self.last_event
         if getattr(self, "zones", None) and kind != "leave_zone":   # (a bare agent has none)
             moved = self._out_of_zones(x_m, y_m)
             if moved is None:
@@ -1539,11 +1563,17 @@ class ExploreAgent(MissionAgent):
             with self._zones_lock:           # a person's zones as they are now (bug pass)
                 self._hazard_zones = zones
                 self._compose_zones()
+            if self.retry.lip_aside:         # 3.260.L: held only while a mark covers the goal
+                self.retry.lip_aside = [p for p in self.retry.lip_aside if self._in_lip(p[2], p[3])]
         # Out of a disc posted from inside, or (review) deeper into it than
         # half the server's clearance: the disc it drew no longer fits.
         left = bool(self._nav_from_inside) and pose is not None and pose.get("usable") and any(
             (d := math.hypot(pose["x_m"] - x, pose["y_m"] - y)) > self._held_r_m()
             or d < d0 - hazards_mod.HELD_INSIDE_CLEAR_M / 2.0 for x, y, d0 in self._nav_from_inside)
+        if not left and self._nav_from_lips and pose is not None and pose.get("usable"):
+            left = any((d := math.hypot(pose["x_m"] - x, pose["y_m"] - y)) > r       # 3.260.L
+                       or d < d0 - hazards_mod.HELD_INSIDE_CLEAR_M / 2.0
+                       for x, y, d0, r in self._nav_from_lips)
         if (self._nav_hazard_rev != self.hazards.rev or left
                 or (len(self.hazards) and now - self._nav_told_at >= hazards_mod.NAV_RESEND_S)):
             # Also again every NAV_RESEND_S while any live (review): a hazard
@@ -1684,6 +1714,7 @@ class ExploreAgent(MissionAgent):
             self._nav_hazard_rev = self.hazards.rev
             self._nav_told_at = now
             self._nav_from_inside = []       # nothing posted, nothing posted from inside
+            self._nav_from_lips = []
             return
         self._nav_hazard_rev = self.hazards.rev
         self._nav_told_at = now
@@ -1692,6 +1723,8 @@ class ExploreAgent(MissionAgent):
         held = self._keeping()
         spots = []
         inside = []
+        lips_in = []
+        clear = self._lip_clear_points()
         for x, y, left, label, half in self.hazards.live_sized(now):
             # 3.312: the body's grow; 3.358.B: each zone's own half, never
             # past the disc the robot server takes (a wider one refuses the post).
@@ -1704,8 +1737,17 @@ class ExploreAgent(MissionAgent):
                     d = math.hypot(pose["x_m"] - x, pose["y_m"] - y)
                     if d <= self._held_r_m():
                         inside.append((x, y, d))
+            if label == hazards_mod.LIP_SOURCE:
+                if any(math.hypot(px - x, py - y) <= r_m + lips_mod.CLEAR_TOL_M for px, py in clear):
+                    continue                 # 3.260.L: never over the dock or its staging point
+                spot["core_m"] = hazards_mod.LIP_HALF_M
+                if pose is not None and pose.get("usable"):
+                    d = math.hypot(pose["x_m"] - x, pose["y_m"] - y)
+                    if d <= r_m:
+                        lips_in.append((x, y, d, r_m))
             spots.append(spot)
         self._nav_from_inside = inside
+        self._nav_from_lips = lips_in
         try:
             reply = send(spots, map_id=self._hazard_map) or {}
         except Exception as exc:  # noqa: BLE001 -- steering only: nav2 not told this time
@@ -2068,6 +2110,8 @@ class ExploreAgent(MissionAgent):
             self._goal = prev
             if self.last_event.startswith("goal refused"):
                 self._cancel()
+        if out[0] != "GOAL" and getattr(self, "lips_on", False) and self._in_lip(gx, gy):
+            self._lip_hold(tx, ty, gx, gy)     # 3.260.L: the sighting with its goal
         if out[0] == "GOAL":
             # Only an approach nav2 took counts as made (3.85): one refused
             # `preempted` and recorded anyway kept every later sighting of
@@ -2373,6 +2417,8 @@ class ExploreAgent(MissionAgent):
         if room_goal is not None:
             return room_goal
         if len(rch) < BOXED_CELLS and self.escapes_charged < MAX_ESCAPES:
+            if self._let_go_lips("boxed", now):       # 3.260.L: the marks may be the box
+                return "WAIT", True, self.last_event
             # Nowhere reachable to stop -- from HERE. Boxed in, not done.
             self._decided()             # the escape move is not choice time
             self._queue_escape("boxed", reachable_cells=len(rch))
@@ -2380,6 +2426,8 @@ class ExploreAgent(MissionAgent):
         if self.retry.cooling(now):
             return "WAIT", True, (f"no frontier ready; retrying in "
                                   f"{self.retry.next_ready_in(now):.0f} s")
+        if self._let_go_lips("exhausted", now):       # 3.260.L: before the search ends
+            return "WAIT", True, self.last_event
         if self.retry.set_aside:
             # 3.172 F3 review: tried last, not never. Nothing else is left, and a
             # place set aside may have cleared since (a person in a doorway).
@@ -3553,7 +3601,8 @@ class ExploreAgent(MissionAgent):
         centre = lambda z: ((z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0)
         # Another source's hazard already over the point holds it, its life
         # left alone (review: a refresh would stretch a 300 s sock to 600).
-        other = next((centre(z) for z in zones if z.get("source") != felt_mod.SOURCE
+        other = next((centre(z) for z in zones
+                      if z.get("source") not in (felt_mod.SOURCE, hazards_mod.LIP_SOURCE)
                       and z["x0"] <= x <= z["x1"] and z["y0"] <= y <= z["y1"]), None)
         # The same thing felt again from another side refreshes the felt mark
         # it already has (FELT_MERGE_M): marks spread across a bumper's width
@@ -3585,6 +3634,111 @@ class ExploreAgent(MissionAgent):
             self._save_held(x, y, pose)
         self._publish_hazards(now, pose)
         return (x, y)
+
+    # ---------- 3.260.L: the lip the robot was refused at ----------
+
+    def _in_lip(self, x_m: float, y_m: float) -> bool:
+        """Is this place inside a live lip mark's zone, grown by the half-width?"""
+        return any(z.get("source") == hazards_mod.LIP_SOURCE
+                   and nogo.inside(z, x_m, y_m, self.zone_grow_m) for z in self._hazard_zones)
+
+    def _lip_hold(self, x_m: float, y_m: float, gx: float, gy: float) -> None:
+        self.retry.lip_aside_m = lips_mod.ASIDE_M
+        if (x_m, y_m, gx, gy) not in self.retry.lip_aside:
+            self.retry.lip_aside.append((x_m, y_m, gx, gy))
+
+    def _lips_live(self) -> bool:
+        return self.hazards is not None and self.hazards.has(hazards_mod.LIP_SOURCE)
+
+    def _lip_clear_points(self) -> list:
+        if self.lip_clear_of is None:
+            return []
+        try:
+            return list(self.lip_clear_of() or ())
+        except Exception:  # noqa: BLE001 -- no dock known: nothing to keep clear of
+            return []
+
+    def _mark_lip(self, press_s: float, now: float) -> int:
+        """Mark the remembered edge the robot is refused at as lip hazards and
+        tell explore's zones and nav2 at once, as a felt mark does. The number
+        of new marks; -1 when the brain's floor memory holds no edge ahead, or
+        cannot be read (nothing marked, logged). Steers only."""
+        pose = self._pose()
+        try:
+            points = lips_mod.edge_points(self.safety, pose) if pose.get("usable") else []
+        except Exception as exc:  # noqa: BLE001 -- steering only: no mark
+            logger.warning("lips: the floor memory could not be read (%s); none marked", exc)
+            points = []
+        if not points:
+            self.lip_none += 1
+            self._event("lip_none", pose=pose, press_s=round(press_s, 2))
+            logger.info("lips: refused at a drop's edge with no edge remembered; none marked")
+            return -1
+        if self.hazards is None:
+            self.hazards = hazards_mod.HazardList()
+        if self._hazard_map is None:
+            self._hazard_map = pose.get("map_id")
+        new = sum(self.hazards.add_lip(x, y, now)
+                  for x, y in reversed(points[:hazards_mod.LIP_CAP]))   # the nearest last: kept longest
+        self.lip_marks += new
+        self.lip_events += 1
+        self._event("lip", pose=pose, press_s=round(press_s, 2), new=new, n=len(points),
+                    points=[[round(x, 2), round(y, 2)] for x, y in points[:hazards_mod.LIP_CAP]])
+        self._publish_hazards(now, pose)
+        return new
+
+    def _drop_lips(self, why: str, now: float) -> bool:
+        """Drop every lip mark and post the set; False with none alive."""
+        if not self._lips_live():
+            return False
+        gone = self.hazards.drop_where(lambda x, y, src: src == hazards_mod.LIP_SOURCE)
+        self.retry.lip_aside = []
+        self.lip_released += 1
+        self.lip_events += 1
+        self._event("lips_released", why=why, n=len(gone))
+        self._publish_hazards(now, self._pose())
+        return True
+
+    def _let_go_lips(self, why: str, now: float) -> bool:
+        """Before a search ends, or an escape is charged as boxed in: once a
+        mission the marks go, so none of them ends a search that would go on."""
+        if not self.lips_on or self._lips_let_go or not self._drop_lips(why, now):
+            return False
+        self._lips_let_go = True
+        self.last_event = f"{why} with lip marks up; dropped them, searching on"
+        return True
+
+    def lips_go_home(self) -> None:
+        """The runner: a trip home begins (`agent.step()` does not run in it).
+        The marks stay; the set is posted again, clear of the dock."""
+        if not self.lips_on:
+            return
+        self._home_lips = "fresh"
+        if self._lips_live():
+            self._tell_nav(self.clock(), self._pose())
+
+    def lips_home_failed(self, press_s: float) -> bool:
+        """A goal of the trip home failed, after `press_s` seconds of
+        `drop_edge` refusals (0: none). The trip's first refusal at an edge
+        not yet marked marks it; one with no edge remembered marks nothing and
+        drops nothing. Any other failure, or a second refusal, posts the set
+        without lips, once a trip. True when the marks were dropped."""
+        if not self.lips_on or self._home_lips not in ("fresh", "refused"):
+            return False
+        now = self.clock()
+        if press_s >= lips_mod.PRESS_S and self._home_lips == "fresh":
+            self._home_lips = "refused"
+            if self._mark_lip(press_s, now) != 0:
+                return False
+        self._home_lips = "released"
+        return self._drop_lips("home", now)
+
+    def lip_stats(self) -> Optional[dict]:
+        """3.260.L's counts for the mission's status, or None when off."""
+        if not getattr(self, "lips_on", False):
+            return None
+        return {"marks": self.lip_marks, "none": self.lip_none, "aside": self.lip_aside_n,
+                "released": self.lip_released, "free_escapes": self.lip_free_escapes}
 
     def _held_r_m(self) -> float:
         """3.230.D: a held disc's radius for this body (`hazards.held_keepout_r_m`)."""
@@ -3779,6 +3933,9 @@ class ExploreAgent(MissionAgent):
                         # 3.260.G: where it ended (the lip), so a reader shadows G
                         "edge_end": (list(end) if end is not None else None)}
                        if press else {}))
+        pressed = press is not None and press[0] >= lips_mod.PRESS_S and press[1] <= EDGE_RECENT_S
+        if getattr(self, "lips_on", False) and pressed and state != "succeeded":
+            self._mark_lip(press[0], now)      # 3.260.L: before the next goal is chosen
         if g.get("look_at"):
             # Looked for or not, a patch is visited once: an unseen corner
             # the camera cannot get a line to must not loop the search.
@@ -3891,7 +4048,14 @@ class ExploreAgent(MissionAgent):
                 self.retry.fail(target[0], target[1], now, known=self._known_at, wall=wall)
                 self._note_held(target, wall)
                 self._room_failed(g)
-            self._queue_escape("wedged", charged=state != "stalled",
+            charged = state != "stalled"
+            if (charged and getattr(self, "lips_on", False) and never_left and not pressed
+                    and state in ("aborted", "rejected") and self._lips_live()
+                    and self.lip_free_escapes < lips_mod.FREE_ESCAPES):
+                # 3.260.L: nav2 had no plan round the marks: no wedge.
+                self.lip_free_escapes += 1
+                charged = False
+            self._queue_escape("wedged", charged=charged,
                                goal=[round(g["x_m"], 2), round(g["y_m"], 2)], again=again)
             why = f", {g['veto_why']}" if g.get("veto_why") else ""      # 3.245
             self.last_event = ((f"{g['kind']} goal stalled ({moved} m from its start{why}); backing out"
@@ -4387,7 +4551,9 @@ class ExploreAgent(MissionAgent):
         if (self.hazards is None or action not in ("FORWARD", "REVERSE", "LEFT", "RIGHT")
                 or not self._hazard_zones):
             return None
-        boxes = [z for z in self._hazard_zones if _is_hazard(z)]
+        # (3.260.L: a lip gates none of explore's own moves; the drop guard does.)
+        boxes = [z for z in self._hazard_zones
+                 if _is_hazard(z) and z.get("source") != hazards_mod.LIP_SOURCE]
         pose = self._pose()
         if not boxes or not pose.get("usable"):
             return None

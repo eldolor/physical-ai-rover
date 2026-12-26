@@ -112,6 +112,7 @@ MAX_HOLDS = 20              # polls a move waits for the mission's own cancelled
 # reserve adds for it when the robot is wedged at the decision.
 ESCAPE_BACKS = 3
 ESCAPE_BACK_S = 3.3          # NUDGE_S's ~10 cm at NUDGE_SPEED
+DROP_RECENT_S = 2.0         # 3.260.L: a goal ended at a drop's edge if refused there this lately
 ESCAPE_SHORT_M = 0.05       # 3.410: an escape REVERSE cut by time under half its ~0.10 m
 WEDGED_AHEAD_CM = 20.0
 CANNOT_TURN_CM = 2.0
@@ -517,7 +518,13 @@ class ReturnTrip:
     def __init__(self, dock: dict, navigator, safety, get_pose: Callable[[], dict],
                  clock: Callable[[], float], wait_s: float = RETURN_WAIT_S,
                  max_s: float = RETURN_MAX_S, idle: Optional[Callable[[float], None]] = None,
-                 get_map: Optional[Callable[[], dict]] = None):
+                 get_map: Optional[Callable[[], dict]] = None,
+                 goal_failed: Optional[Callable[[float], bool]] = None):
+        # 3.260.L: `goal_failed(seconds pressed at a drop's edge)`, called when
+        # a goal of the trip fails, before the back-off; True when it dropped
+        # the lip marks (a goal nav2 would not take is then asked for again).
+        self.goal_failed = goal_failed
+        self._drop_run = None           # (seconds, the clock at its last refusal) under this goal
         self.dock, self.nav, self.safety = dock, navigator, safety
         self.get_pose, self.clock = get_pose, clock
         self.wait_s, self.max_s = wait_s, max_s
@@ -666,6 +673,7 @@ class ReturnTrip:
             # 3.172: this goal's own stall clock; a refusal before it says nothing of the turns after.
             self._still, self.refused, self._holds, self._wait_from = None, 0, 0, self.clock()
             self._veto_anchor = None    # 3.260.J: a run is judged against this goal only
+            self._drop_run = None
             self.log.append(f"goal to ({self.target[0]:.2f}, {self.target[1]:.2f}) accepted")
             return None
         if self.fine:
@@ -683,6 +691,10 @@ class ReturnTrip:
                                 f"({reply.get('reason')})")
                 self.fine, self.fine_tries, self.state = False, FINE_TRIES, "final"
                 return None
+            if self.goal_failed is not None and self.goal_failed(0.0):
+                self.log.append("goal not taken; the lip marks dropped, asking again")
+                self._wait_from = self.clock()
+                return None
             return SKIPPED, f"no_nav2: goal not taken in {self.wait_s:.0f} s ({reply.get('reason')})"
         if self.idle is not None:
             self.idle(GOAL_RETRY_S)
@@ -698,6 +710,7 @@ class ReturnTrip:
             # Not under a correcting goal: it closes 5-20 cm beside the dock,
             # where a pivot under clamped forward moves is its work, not a
             # wedge, and J's data has no such goal (review).
+            self._note_drop_run(reply.get("vetoed"))
             vetoed = not self.fine and self._vetoed_stall(pose, reply.get("vetoed"))
             if vetoed or self._stalled(pose):
                 if self.fine:
@@ -710,6 +723,7 @@ class ReturnTrip:
                     self.log.append("correcting goal stalled")
                     self.fine, self.state = False, "final"
                     return None
+                self._tell_failed()
                 return self._unstick(pose)
             if self.idle is not None:
                 self.idle(POLL_S)
@@ -730,6 +744,7 @@ class ReturnTrip:
         # aborted, canceled or gone: back off (the runner's 3.31 move, as
         # nav2's own recovery would) and try again; the staging point twice,
         # then the dock itself twice.
+        self._tell_failed()
         if self.tries >= GOAL_TRIES:
             if self.direct:
                 return FAILED, f"nav2_{st or 'lost'}"
@@ -744,6 +759,28 @@ class ReturnTrip:
             return None
         self._back_off()
         return None
+
+    def _note_drop_run(self, v) -> None:
+        """3.260.L: the live goal's latest run of `drop_edge` refusals, counted
+        from no earlier than its send (a terminal reply carries no `vetoed`)."""
+        if self.goal_failed is None or not isinstance(v, dict) or v.get("source") != "drop_edge":
+            return
+        try:
+            for_s, age_s = float(v["for_s"]), float(v.get("age_s") or 0.0)
+        except (KeyError, TypeError, ValueError):
+            return
+        last = self.clock() - age_s
+        for_s = min(for_s, last - self.goal_sent_at)
+        if math.isfinite(for_s) and for_s > 0:
+            self._drop_run = (for_s, last)
+
+    def _tell_failed(self) -> None:
+        if self.goal_failed is None:
+            return
+        run, self._drop_run = self._drop_run, None
+        fresh = run is not None and self.clock() - run[1] <= DROP_RECENT_S
+        if self.goal_failed(run[0] if fresh else 0.0):
+            self.log.append("the lip marks dropped")
 
     def _unmoved(self, pose: dict) -> bool:
         if ESCAPE_BACKS <= 0 or self._goal_from is None or not pose.get("usable"):
