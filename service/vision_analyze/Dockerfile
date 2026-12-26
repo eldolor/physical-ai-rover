@@ -16,8 +16,7 @@ COPY app.py vision_core.py .
 #     -t vision-picar-vision service/vision_analyze
 COPY --from=config models.json .
 COPY --from=brain rooms.py vision_text.py .
-# A broken link or a module left out stops the build here, not the first
-# request.
+# A module left out stops the build here, not at the first request.
 RUN python -c "import app"
 
 EXPOSE 8080
