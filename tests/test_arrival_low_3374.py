@@ -840,3 +840,270 @@ def test_c_a3_graze_and_low_as_recorded():
     pairs = old.keys() & new.keys()
     assert (len(pairs), len(old.keys() - pairs), len(new.keys() - pairs)) == (27, 6, 7)
     assert [round(statistics.median(d[k] for k in pairs), 1) for d in (old, new)] == [15.3, 2.0]
+
+
+# ---------- 3.374.C: a turn that is held (the stand at val:0), and its fix's tests ----------
+
+WAITS_FIX = "3.374.C: `_verb` reads a held turn as carried out; waits on the fix in brain/explore.py"
+
+
+def _script(name):
+    import importlib.util
+    import sys
+    key = f"{name}3374"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, RESULTS.parent / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[key] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[key]
+
+
+def _facing(off_deg, held=(), refused=()):
+    """Explore 0.4 m from a sighting `off_deg` to the right, close-in's ground.
+    A verb in `held` comes back `stalled` with nothing moved, one in `refused`
+    raises, for as long as `agent.holding` is true; the rest are carried out."""
+    from robot.safety import SafetyViolation
+    from tests.test_explore import _kitchen_door
+    agent, _, _ = _kitchen_door(5)
+    p = agent._pose()
+    h = math.radians(p["heading_deg"] + off_deg)
+    point = (p["x_m"] + 0.4 * math.sin(h), p["y_m"] - 0.4 * math.cos(h))
+    agent.sight_from, agent._approach, agent.holding = "perception", point, True
+    agent._sighting = lambda frame: point
+    real, sent = agent.safety.check_and_execute, []
+
+    def verb(action, **kw):
+        sent.append(action)
+        if agent.holding and action in held:
+            return {"action": action, "stopped_short": "stalled", "reason": "the body did not move"}
+        if agent.holding and action in refused:
+            raise SafetyViolation("refused")
+        return real(action, **kw)
+    agent.safety.check_and_execute = verb
+    return agent, point, sent
+
+
+def _bearing(agent, point):
+    p = agent._pose()
+    want = math.degrees(math.atan2(point[0] - p["x_m"], -(point[1] - p["y_m"])))
+    return (want - p["heading_deg"] + 180.0) % 360.0 - 180.0
+
+
+def _look(agent, point):
+    return agent._choose(agent.robot.get_camera_frame(), {
+        "_perception": {"status": "detected", "bearing_deg": _bearing(agent, point)}})
+
+
+def _tries_before_it_gives_way(agent, point, sent, ticks=12):
+    """Verbs sent before the approach is given up or the robot backs off."""
+    for _ in range(ticks):
+        _look(agent, point)
+        if agent.retry.failures_near(*point) or "REVERSE" in sent or "REVERSE" in agent._pending:
+            return len([v for v in sent if v != "REVERSE"])
+    return None
+
+
+def test_c_a_refused_forward_gives_way_at_the_third():
+    """The measure the held turn is held to."""
+    agent, point, sent = _facing(0.0, refused=("FORWARD",))
+    assert _tries_before_it_gives_way(agent, point, sent) == 3
+    assert sent[:3] == ["FORWARD"] * 3
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
+@pytest.mark.parametrize("off_deg", [4.0, 7.0, 12.0, 20.0, 80.0])
+def test_c_a_held_turn_gives_way_when_a_refused_forward_does(off_deg):
+    """No sooner (a person's foot or a pet may be gone the next second), and
+    no later (today never). Small and large turns alike: the smaller FACE
+    turns a REFUSED turn tries would back off after two."""
+    agent, point, sent = _facing(off_deg, held=("LEFT", "RIGHT"))
+    assert _tries_before_it_gives_way(agent, point, sent) == 3
+    assert set(sent[:3]) == {"RIGHT"}
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
+def test_c_a_held_face_turn_ends():
+    """A FACE past its cap goes back in the queue after every held turn."""
+    agent, point, sent = _facing(120.0, held=("LEFT", "RIGHT"))
+    agent._pending = [("FACE", point, 90, False, True)]
+    for _ in range(12):
+        if not agent._pending:
+            break
+        agent._do_pending()
+    assert "REVERSE" in sent and sent.index("REVERSE") >= 3
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
+@pytest.mark.parametrize("backed", [False, True])
+def test_c_a_small_held_face_turn_gives_way_at_the_third(backed):
+    """The smallest FACE turn has no smaller one to try: before its back-off
+    and again after it, three held turns, not one, end it."""
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    agent._pending = [("FACE", point, 90, backed, True)]
+    for tries in range(1, 7):
+        agent._do_pending()
+        if agent.retry.failures_near(*point) or "REVERSE" in agent._pending or not agent._pending:
+            break
+    assert (tries, sent) == (3, ["RIGHT"] * 3)
+    assert agent.retry.failures_near(*point) == int(backed)
+
+
+@pytest.mark.parametrize("face", [False, True])
+def test_c_a_turn_held_twice_and_let_go_costs_the_approach_nothing(face):
+    """Twice, let go, twice again: never three in a row."""
+    agent, point, sent = _facing(120.0 if face else 20.0, held=("LEFT", "RIGHT"))
+    if face:
+        agent._pending = [("FACE", point, 90, False, True)]
+    step = agent._do_pending if face else lambda: _look(agent, point)
+    for holding in (True, True, False, True, True):
+        agent.holding = holding
+        if face and not agent._pending:
+            break
+        step()
+        if not holding and not face:
+            agent.robot.world.theta -= math.radians(20.0)       # off center again
+    assert agent.retry.failures_near(*point) == 0
+    assert "REVERSE" not in sent and "REVERSE" not in agent._pending
+
+
+def _beside_a_cat():
+    """The real body and safety layer: a cat lies at the chassis' corner,
+    under the lidar's plane, and holds a turn to the right at 15 deg."""
+    from tests.test_explore import _kitchen_door
+    agent, _, grid = _kitchen_door(0)
+    grid.object_heights = {**(grid.object_heights or {}), "cat": 0.08}
+    grid.objects = {**grid.objects, (17, 4): "cat"}
+    h = math.radians(90.0 + 20.0)
+    p = agent._pose()
+    point = (p["x_m"] + 0.4 * math.sin(h), p["y_m"] - 0.4 * math.cos(h))
+    agent.sight_from, agent._approach = "perception", point
+    agent._sighting = lambda frame: point
+    return agent, grid, point
+
+
+def test_c_a_cat_that_holds_a_turn_for_a_moment_costs_the_approach_nothing():
+    """By name, a pet: it holds two turns, walks off, and the third centers
+    the target. `SIM_MOVERS` cannot make this: a cell mover never hops within
+    0.2 m of the turning circle, and the lidar sees a disc mover, so a turn
+    beside one is refused, not held."""
+    agent, grid, point = _beside_a_cat()
+    assert (17, 4) in grid.low_cells
+    _look(agent, point)                                     # turns 15 of 20 deg, then held
+    stood = grid.theta
+    outs = [_look(agent, point) for _ in range(2)]
+    assert abs(math.degrees(grid.theta - stood)) < 0.01, outs       # held, twice
+    grid.objects = {c: n for c, n in grid.objects.items() if n != "cat"}
+    _look(agent, point)
+    assert abs(_bearing(agent, point)) <= 3.0
+    assert agent.retry.failures_near(*point) == 0 and "REVERSE" not in agent._pending
+
+
+def test_c_a_turn_held_partway_is_carried_out():
+    agent, grid, point = _beside_a_cat()
+    out = agent._verb("RIGHT", angle=20)
+    assert out[2]["stopped_short"] == "stalled" and out[1] is True
+    assert 10.0 < grid.heading_deg - 90.0 < 20.0
+
+
+def test_c_the_trace_records_a_held_turn(monkeypatch):
+    """`stand.py`'s recorder on the real body: what it writes for a held
+    turn, that it stops itself, and what it finds holding the body."""
+    import robot.safety as safety
+    from brain.explore import ExploreAgent
+    stand = _script("stand")
+    for owner, name in ((safety, "carry_out_verb"), (ExploreAgent, "_verb"),
+                        (ExploreAgent, "_choose_tick")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))      # put back after
+    monkeypatch.setattr(stand, "REPEATS", 2)
+    agent, grid, point = _beside_a_cat()
+    stopped = []
+    rec = stand.Recorder(lambda: grid, lambda: stopped.append(1)).install()
+    for _ in range(3):
+        _look(agent, point)
+    first, last = rec.ticks[0], rec.ticks[-1]
+    assert first["verbs"][0]["ended"] == "stalled" and not stand.is_held(first)     # 15 deg
+    v = last["verbs"][0]
+    assert (v["asked"], v["ended"], v["stopped_short"]) == ("RIGHT", "stalled", "stalled")
+    assert abs(v["moved_deg"]) < 0.5 and len(last["verbs"]) == 1
+    if v["returned"]:               # today; after the fix the count moves, and this is not the loop
+        assert stand.is_held(last) and last["refused_after"] == 0
+        assert rec.ended == "repeats" and stopped == [1]
+    else:
+        assert last["refused_after"] > 0 and not stand.is_held(last)
+    held_by = stand.holders(grid, "RIGHT", "red backpack")
+    assert [h["what"] for h in held_by] == ["cat"] and held_by[0]["low"]
+
+
+def _tick_row(**kw):
+    verb = {"asked": "RIGHT", "angle": 7, "ended": "stalled", "why": "the body did not move",
+            "stopped_short": "stalled", "moved_deg": 0.0, "returned": True, **kw.pop("verb", {})}
+    return {"x": 1.0, "y": 1.0, "heading": 90.0, "verbs": [verb], "detail": "closing in: {}",
+            "refused_after": 0, **kw}
+
+
+def test_c_the_traces_verdict_can_refute_the_reading():
+    stand = _script("stand")
+    bowl = [{"what": "pet bowl", "cell": [1, 1], "low": True, "target": False}]
+    run = [_tick_row() for _ in range(stand.REPEATS)]
+    assert all(map(stand.is_held, run))
+    assert stand.verdict("repeats", run, bowl, True)[:2] == ("holds", "holds")
+    for held_by in ([], [{**bowl[0], "low": False}], [{**bowl[0], "target": True}],
+                    bowl + [{"what": "wall", "low": False, "target": False}]):
+        assert stand.verdict("repeats", run, held_by, True)[:2] == ("holds", "refuted")
+    for bad in (dict(verb={"moved_deg": 5.0}), dict(verb={"ended": "clamped"}),
+                dict(verb={"returned": False}), dict(refused_after=1), dict(verbs=[]),
+                dict(detail="{'action': 'turn_right'}"), dict(verb={"asked": "FORWARD"})):
+        assert not stand.is_held(_tick_row(**bad)), bad
+    creep = [_tick_row(heading=90.0 + 0.1 * i) for i in range(stand.REPEATS)]
+    assert stand.verdict("repeats", creep, bowl, True)[0] == "refuted"
+    both = [_tick_row(verb={"asked": "LEFT" if i % 2 else "RIGHT"}) for i in range(stand.REPEATS)]
+    assert stand.verdict("repeats", both, bowl, True)[0] == "refuted"
+    assert stand.verdict("ticks", run, [], True)[0] == "refuted"
+    assert stand.verdict(None, run, [], True)[0] == "refuted"
+    assert stand.verdict("wall", run, [], True)[0] == "not shown"
+    assert stand.verdict("repeats", run, bowl, False)[0] == "not shown"
+
+
+def _pair_side(pair, **over):
+    """One side's made-up rows, whole; `over`: key -> fields."""
+    side = {}
+    for name, n in pair.COUNTS.items():
+        side[name] = [{"key": f"{name} {i}", "outcome": "exhausted" if name == "surveys" else "found",
+                       "held_turns": 0, "path": "p", "sim_s": 1.0, "wall_s": 1.0,
+                       **({"per_room": {"den": 1.0}, "coverage": 1.0} if name == "surveys" else {}),
+                       **over.get(f"{name} {i}", {})} for i in range(n)]
+    return side
+
+
+def test_c_the_pair_reads_f2_and_f3():
+    pair = _script("pair")
+    base = _pair_side(pair, **{"A3-low 3": {"held_turns": 9}})
+    same = pair.compare(base, _pair_side(pair, **{"A3-low 0": {"wall_s": 9.0, "sim_s": 1.4}}))
+    assert (same["whole"], same["F2"], same["F3"]) == (True, True, True)
+    # A path that moved: a mission with no held turn fails F2, one with held turns may.
+    for key, f2 in (("A3-low 0", False), ("A3-low 3", True), ("houses 5", False)):
+        assert pair.compare(base, _pair_side(pair, **{key: {"path": "q"}}))["F2"] is f2, key
+    assert pair.compare(base, _pair_side(pair, **{"surveys 0": {"sim_s": 1.4}}))["F2"] is False
+    for key, row in (("A3-low 3", {"outcome": "exhausted"}), ("surveys 2", {"per_room": {"den": 0.9}}),
+                     ("surveys 2", {"coverage": 0.9}), ("surveys 2", {"outcome": "out_of_budget"})):
+        assert pair.compare(base, _pair_side(pair, **{key: row}))["F3"] is False, row
+    short = _pair_side(pair)
+    short["houses"].pop()
+    assert pair.compare(base, short)["F2"] is None and pair.compare(base, short)["F3"] is None
+    bad = _pair_side(pair, **{"houses 1": {"outcome": "exception"}})
+    assert pair.compare(base, bad)["F3"] is None
+
+
+def test_c_the_pair_counts_held_turns_and_hashes_the_path(monkeypatch):
+    from brain.explore import ExploreAgent
+    from robot.safety import SafetyController
+    pair = _script("pair")
+    for owner, name in ((SafetyController, "check_and_execute"), (ExploreAgent, "_choose_tick")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
+    agent, _, point = _beside_a_cat()
+    watch = pair.Watch().install()
+    empty = watch.hash.hexdigest()
+    for _ in range(3):
+        _look(agent, point)
+    assert watch.held == 2 and watch.ticks == 3 and watch.hash.hexdigest() != empty
