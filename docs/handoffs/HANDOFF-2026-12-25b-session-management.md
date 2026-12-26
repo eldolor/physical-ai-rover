@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M62.
+to M63.
 
 ## Changed since that handoff
 
@@ -26,8 +26,10 @@ to M62.
   M61: lands off for every mode, L7 (nav2's planner) first and a stop if it fails, results to you.
 * **The chair pivots are read (M59):** the 1.2 cm gap is the pivot guard's limit at a 5 cm stop, not
   3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
-* **The week's pace (M62):** 3% at 8:17 AM on December 26, five workers. About 14% a day lasts to the
-  reset, January 2, 7:00 AM Central. missions and twin-ux start at 1 each. Read it again in the evening.
+* **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
+  until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
+  Desktop 3, missions 3 (started by this session today), twin-ux 2 once the user starts it. Refill
+  slots; look for more independent work when one is idle. The week read 3% at 8:17 AM.
 * **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
   still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
   gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
@@ -108,5 +110,5 @@ to M62.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M63. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M64. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

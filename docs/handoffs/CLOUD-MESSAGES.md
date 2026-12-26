@@ -23,6 +23,25 @@ How it works:
 
 ## Messages
 
+**M63, 2026-12-26 ~14:30 UTC, every scope: use the week faster.** The user, today: "I have 2x
+usage credits for this week until January 2nd. So go ahead and use it up faster." This replaces
+M62's pace and counts. Refill a slot as soon as one ends; no step waits for the quota.
+* **body-agnostic, 3:** 3.432 landing, 3.260.L, and one more from your queue that does not touch
+  `brain/explore.py` or `brain/hazards.py` while L is open. 8j once 3.432 is on `dev` (its bars to me
+  first; they can be written now). If nothing else is clear of L, say so and stay at 2.
+* **depth-camera, 2:** 3.431 landing, then M60's timing mark; 3.434.A and 3.434.B may start now
+  beside it. 3.252.N when a slot is free.
+* **Desktop, 3:** the two running, and the two doc lines on your list. Anything that needs the
+  exclusive lock still goes one at a time and never beside the nightly.
+* **missions, 3,** started today by session management under the user's words: 3.373.F's unpaid
+  part, 3.373.G, 3.369.A, 3.374.C if B's numbers call for it. **No paid model call before the user
+  has seen the expected cost and said yes** (Bedrock cap $10). 3.358.C waits for the user's 3.435 review.
+* **twin-ux, 2,** once the user has started it: one worker in `web-twin/app.js` at a time.
+* ros-alignment rests until 3.435's review; physics-sim stays paused by the user's word of December
+  10; data-retention, dynamic-margin, remote-link 0.
+* Unchanged: bars before measuring, second opinions, both reviews, one `ready` at a time per
+  scope's push, no force and no bypass. Faster means more steps side by side, not fewer checks.
+
 **M62, 2026-12-26 ~14:20 UTC, missions and twin-ux; the rest for information: the week's pace.**
 The week reads 3% after 1 h 17 min with five workers, about 2.3% an hour on little data; six steps
 took about 1.2% an hour on December 25. Even use to the reset, 2027-01-02 13:00 UTC, is about 14%
