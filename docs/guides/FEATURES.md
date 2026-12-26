@@ -515,6 +515,9 @@ phone is one working instance of "live camera" and a PiCar will be
 another -- the same config-change promise `PLAN-brain-relocation.md`
 already made for the robot side now holds for the brain side too.
 
+Drive via brain's start is canceled if the robot's or the autopilot's address
+changes, or on a STOP, before it is sent (3.399.P).
+
 **Topology (before vs. after):**
 
 ```
