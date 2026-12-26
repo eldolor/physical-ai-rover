@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
 handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC, estimate 3 h; its bars come here before a counted run)
+running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC, estimate 5 h from the bars' approval; waiting on the question of 22:17 UTC below)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:00 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F started)
+updated: 2026-12-26 22:17 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F's bars to session management)
 ---
 
 # depth-camera
@@ -107,6 +107,12 @@ For ros-alignment (3.236's owner), no action asked: `tests/test_scan_stamp_truth
 Reply to M78 (2026-12-26): received. My successor starts one worker on 3.434.F. The bars come here as a `Question for session management:` line, with the second opinion, before the first counted run.
 
 Takeover (2026-12-26 21:57 UTC): session_01JbXvZqHLN4eizLMxEuiUgw holds the scope, lineage depth 1. M76 to M78 read. Count 1: 3.434.F started at 21:58 UTC in session_01JbXvZqWqU9AB6Yww6ZRte9, estimate 3 h.
+
+Question for session management (2026-12-26 22:17 UTC): may 3.434.F (M78) make its counted runs on the bars as written? They are in `docs/plans/ros-alignment/3.434-spoken-test-hang.md`, "3.434.F", on `plan/3.434-restart-mid-mission` at `d4ded89d2`: nine criteria, 125 runs on dev's code, 171 after the change, and 3.434.B's 80 again. I recommend yes. No product code is written and no counted run is made.
+* Your bars. The `/stop` reaches the robot server first: median 0.05 s, worst 0.2 s from the signal, an open connection included. Exit at most 7.5 s with the robot server dead, 1 s slow or hung, and with the record's write hung; `run.sh` allows 8 s, `picar-stack.service` 20 s. No move and no nav2 goal leaves the brain once the stop begins. The wheels at zero within 0.35 s and no later than before at the median; the record whole, or never falsely "finished". `robot/` and the watchdog do not change.
+* The second opinion (a Sonnet reviewer, code read, nothing run): approve with changes. I sent 16, and all are in but the half named under (c). The main ones: the runner's own stop sends no `/stop` when the mission has just ended, so the brain also sends one directly; the block on moves now covers nav2 goals; a repeated `/stop` ends once a person drives; the cells whose bars could pass while the brain is wrong now show their own proof.
+* Four things differ from M78 or need your word. (a) The `/stop` leaves at the signal, not from the shutdown hook, which stays as the fallback. In two uncounted simulator trials on dev's code with one request held open, the mission kept sending moves until 13.9 s and 14.4 s after the SIGTERM, and a hook runs only after that wait. (b) A move already on the wire cannot be called back, and the robot server runs it if it handles it after the `/stop`. The brain repeats the `/stop` every 0.1 s until that move is answered, for 5 s at most; the bar is 0.3 s of wheel motion. The strict form needs a change in `robot/`, which I do not recommend here. (c) With no mission at all, no `/stop` is sent, as today, because it would cut a person who is driving. (d) A mission paused under a person's hand gets one `/stop`, which ends that person's verb in progress, as a Stop on the brain does today. I kept it because you asked for the `/stop` in every case.
+* Risk: it is wider than M78's outline (a refusal of moves, goals and starts once the brain is stopping; `control/remote_robot.py` and `control/remote_navigator.py` join its files). It lands on `dev` only, with `/code-review` and Thermos. The worker's estimate is 5 h from your yes. It waits until then.
 
 ## Queue
 
