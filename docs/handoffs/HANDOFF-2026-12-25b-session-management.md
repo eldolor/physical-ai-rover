@@ -19,7 +19,17 @@ to M63.
   Waiting on the user: 3.435's review. The body-agnostic successor, session_01JbXvZpYfL5ha6YgsZC1jGm,
   holds its scope since 8:32 AM (`7db4fcab5`), three slots running.
   The Lab page check is done (the user, December 26).
-* **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
+* **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
+  No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
+  1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
+* **Ask the user after January 1, not urgent:** may two finished desktop sessions be archived,
+  local_7eecddd6-7dc5-428f-a3c0-a450c3afc051 (stuck check) and local_155dda19-417c-4c7c-baa7-f58b5b43446e
+  (escape time limit)? Desktop reports their work is on `dev`; archiving deletes 177 MB of simulator recordings,
+  copied to `~/picar-traces-3410/worktree-recordings`. The app wants the user's own agreement.
+* **depth-camera** is session_01JbXvZsrSk7nX5cwyvSU9qr since 11:20 AM (the user started it, depth 0, Opus 5.6,
+  high), so the rest of this line is past.
+* **depth-camera** (before that session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
@@ -149,5 +159,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M76. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M78. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

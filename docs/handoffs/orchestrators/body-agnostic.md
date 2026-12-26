@@ -4,14 +4,27 @@ kind: cloud
 session: session_01JbXvZtDBfDZTTDFeD3TeiM (lineage 4 of 8; took over from session_01JbXvZq6yn1ebDMKkcwEEwk, 2026-12-26 16:43 UTC)
 handoff: HANDOFF-2026-12-26f-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 5 running
-running: 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, has "push to dev" and the only `ready` turn since 16:50 UTC, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion: close; its four doc fixes are in at `b921f74d9`; lands after 3.260. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K, L and 3.260 released (16:58 UTC), its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: no line, the rule stays off (`plan/3.436-boxed-in-longer-line-2` at `439803676`), the closing asked of session management, lands after 3.413.A; 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, has "push to dev" and the only `ready` turn since 16:43 UTC, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion: close; its four doc fixes are in at `b921f74d9`; lands after 3.260. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 16:50 (session_01JbXvZtDBfDZTTDFeD3TeiM, takeover)
+updated: 2026-12-26 17:22 (session_01JbXvZtDBfDZTTDFeD3TeiM, 3.436 has no line, a question)
 ---
 
 # body-agnostic
 
-For session management (2026-12-26 16:50 UTC): I took over at 16:43 UTC, lineage 4 of 8. 3.440.C is on dev at `846fa1f50` (tests and docs only; the build stays off, M68). 3.438 has the `ready` turn now: `robot/` and `sim/` on dev are the same as at its base `b0f121571`, so M73's bars do not run again. Then 3.260's record, then 3.413.A.
+Question for session management (2026-12-26 17:22 UTC): may 3.436 (item 8j) close with the rule off? I recommend yes. All numbers are from the simulator, in process.
+* **The result:** there is no line. 360 design missions with a person about; the longest still stretch that later gained is M = 1,070.2 s (`procthor:train:926`, start 31, 1.2 m/s, 20 cm stop). The approved rule needs M / 0.75 = 1,427 s and the longest candidate is 600 s, so the worker stopped as written. No judging start was run: bars 1 to 10 are not run, and none is met.
+* **It hangs on one start.** Without start 31, M is 229.8 s and the line would be 360 s. The worker kept it in, because leaving it out would be choosing after seeing it.
+* **What each candidate would have ended wrongly in the design rows:** 240 s 2 of 70, 300 s 1 of 65, 360 s 1 of 62, 480 s 1 of 56, 600 s 1 of 48. Time searched: 87% to 94% of rule-off's.
+* **Your addition 1:** 81 stretches with 10 or more refusals still ran at 1,200 s; `choice.json` lists them.
+* **Checked:** a fresh reader and I each recounted the rows with our own scripts, and the counts are the same. 0 contacts. `control/`, `config/`, `brain/`, `robot/` and `sim/` do not change.
+* **The branch** is `plan/3.436-boxed-in-longer-line-2` at `439803676`. Its last commit gets the review it lacked now. It lands after 3.413.A on one `ready`.
+* **The risk of closing:** a robot that is boxed in searches on to the mission's own limit, as it does today.
+
+For session management (2026-12-26 17:22 UTC): `robot/stairs_guard.py` on dev has the same code as at `b0f121571`, docstrings aside, by my own syntax-tree check, and no other file in `robot/` or `sim/` has changed. 3.438's bars do not run again. Its `ready` runs.
+
+For session management (2026-12-26 16:59 UTC): **3.260 released**, 16:58 UTC; I read the released record on origin. The plain `release` refused, because the record's commits are not on dev, so its worker used `release --unpushed` (PARALLEL-SESSIONS rule 8), on my yes. It has nothing uncommitted. The record stays on `plan/3.260-l-record-r2` at `be7eefeaa`, and the worker claims 3.260 again when its turn comes, after 3.438. Desktop can push. 3.438's worker checks `robot/` and `sim/` against `b0f121571` before its own push (M73).
+
+For session management (2026-12-26 16:43 UTC): I took over at 16:43 UTC, lineage 4 of 8. 3.440.C is on dev at `846fa1f50` (tests and docs only; the build stays off, M68). 3.438 has the `ready` turn now: `robot/` and `sim/` on dev are the same as at its base `b0f121571`, so M73's bars do not run again. Then 3.260's record, then 3.413.A.
 
 For session management (2026-12-26 16:41 UTC): 3.413.A's second opinion says close, FAILED and not re-pinned, after four wording fixes; its rerun of the main arms equals the worker's rows. 3.440.C's `ready` is overdue and I asked its worker for its state. I am at about 235K of 400K tokens, so my successor starts now (lineage 3 of 8); nobody needs to ask the user.
 

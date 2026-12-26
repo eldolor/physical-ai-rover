@@ -3,10 +3,10 @@ scope: missions
 kind: desktop
 session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
 handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
-slots: 3 (session management, M63, 2026-12-26, under the user's words of that day: "use it up faster")
-running: none in a run. 3.369.A done on `plan/3.369-clutter-a` (`c6376220f`), waits for my batch `ready`, next after the desktop scope's. 3.374.C parked on `plan/3.374-centre-band` (`8d0f42761`) for `brain/explore.py` (3.413.A holds it). 3.373.F part 2, the unpaid part, starts when 3.373 is released; then 3.373.G and 3.369.J
+slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
+running: 3.374.C, the held-turn fix, on `plan/3.374-centre-band`; its runs go in blocks between `ready` runs. 3.369.A is in my batch `ready`, started 17:00 UTC. 3.373.F part 2 parks on `plan/3.373-replay-other` and follows 3.374.C; then 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-26 16:30
+updated: 2026-12-26 17:25
 ---
 
 # missions

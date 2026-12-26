@@ -21,7 +21,8 @@ when the person stepped in": the step, the last action, explore's last
 event, the mission second, and the pose in the house frame -- read after
 the robot's stop, so under a D-pad the person may already have moved it
 (`pose_after_stop`). Positions only, never an image or a map, and the file
-stays on the machine.
+is written on the machine; the board's backup of recordings/ copies it to
+the user's own private bucket (3.380).
 
 **The report.** `python -m control.intervention_report [dir]`: missions,
 autonomous hours (elapsed minus 3.88's pauses), interventions by kind, and

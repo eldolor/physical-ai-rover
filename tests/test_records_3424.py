@@ -78,3 +78,38 @@ def test_a_carried_place_is_traced_to_the_survey_it_failed_in():
     got = m.carried([{"x_m": 1.0, "y_m": 1.0, "age": 1}, {"x_m": 1.0, "y_m": 1.0, "age": 0}], past, rooms)
     assert [(p["room"], p["failed_in"], p["ended"]) for p in got] == [
         ("den", 1, {"lip": [[[5.0, 5.0], 1]]}), ("den", 2, {"no_plan": [[[5.0, 5.0], 1]]})]
+
+
+def test_the_lip_of_3428s_survey_1():
+    """For 3.260.K: what the brain read astern at each `drop_edge` stall."""
+    rows = _lines("lip-stalls-3428.jsonl")
+    stalls = [r for r in rows if r["kind"] == "stall"]
+    assert [r["kind"] for r in rows[13:]] == ["trip home", "drop evidence"] and len(stalls) == 13
+    by = [r["reverse_refused_by"] for r in stalls]
+    assert by == [None] * 3 + ["server", None] + ["brain"] * 8
+    held = [r for r in stalls if r["reverse_refused_by"]]
+    assert [r["brain_astern"][0] for r in held] == [25.6, 17.0, 17.4] + [17.5] * 6
+    assert all(r["brain_ahead"][0] <= 5.0 < r["brain_astern"][0] for r in held)
+    assert all(r["reverse_refused_at"][0] < 19.5 == r["reverse_refused_at"][2] for r in held)
+    assert all(min(r["truth_corner_to_edge_cm"], key=r["truth_corner_to_edge_cm"].get) == "front left"
+               for r in stalls)
+    assert [round(d["cm"], 1) for d in rows[13]["drove"] if d["way"] == "back"] == [11.5, 7.8, 8.1]
+    drops = rows[14]
+    assert drops["explore_drops"] == "on" and drops["drop_blocks_read"] > 0
+    assert drops["of_them_in_evidence_mode"] == drops["drop_hazards_marked"] == 0
+
+
+def test_the_pivots_beside_the_chair():
+    """The least gaps at (9.61, 10.62): nav2's turn, the same corner, the same chair."""
+    rows = _lines("chair-pivots.jsonl")
+    assert len(rows) == 13
+    near = {r["run"]: r["closest"] for r in rows if r["pivots_there"] and r["closest"]["truth_at_least"]["gap_cm"] < 1.3}
+    assert {k: c["truth_at_least"]["gap_cm"] for k, c in near.items()} == {
+        "20261225-054338": 1.26, "20261225-125209": 1.24, "20261225-132149": 1.21, "20261225-142135": 1.23}
+    for c in near.values():
+        assert c["turned_by"].startswith("nav2") and c["goal_ended"][1] == "stalled"
+        assert (c["truth_at_least"]["corner"], c["truth_at_least"]["cell"]) == ("front right", [31, 36])
+        assert 0.6 < c["corner_would_pass_cm"] < 1.0        # under the pivot guard's 1.3 cm
+        assert [s["halted"] for s in c["server_said"]] == [False, True]
+    twenty = [r for r in rows if r["arm"] == "20 cm"]
+    assert [[p["gap_cm"] for p in r["pivots_there"]] for r in twenty] == [[4.48, 4.21], [], []]

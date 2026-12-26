@@ -98,7 +98,9 @@ def _sweep_stale_tmp(directory: Path) -> None:
 # held before D5 -- this mission's own landmarks, none of the chain's fields.
 # The local file keeps everything; the chain reads only that.
 # 3.70 S4: `room_labels`, the survey's label grid, is a home's floor plan:
-# local only until 3.50.D6 (the private S3 copy of maps) is decided.
+# left out of the inventory upload until 3.50.D6 (the private S3 copy of maps)
+# is decided. The board's backup of recordings/ copies the local file, these
+# keys included, to the user's own private bucket (3.380).
 _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_aside",
                     "room_labels")
 # A row's chain fields: carried from an earlier mission, and (3.175.B) the
