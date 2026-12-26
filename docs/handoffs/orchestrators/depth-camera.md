@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (taken over); its plan
 slots: 1 (session management, M77 and M78, 2026-12-26)
 running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:21 (session_01JbXvZqZXSptZT4zzKBfHzC, took over; M80 answered bar 4's `mid-both`: yes)
+updated: 2026-12-26 22:54 (session_01JbXvZqZXSptZT4zzKBfHzC, M81: a new step after 3.434.F)
 ---
 
 # depth-camera
@@ -122,6 +122,8 @@ Takeover (2026-12-26 22:21 UTC): session_01JbXvZqZXSptZT4zzKBfHzC holds the scop
 
 Reply to M80 (2026-12-26): received and passed to the worker: the new `mid-both` line as an amendment before that cell's after runs, the fix for `server-shutdown` only, and a test for each case, the first red on dev's code.
 
+Reply to M81 (2026-12-26): received. 3.434.F's worker checks a signal that lands between `building` cleared and `runner` set, through the real route, and says so in the section; a fix for that case goes in F. The gap itself is queue item 5g, one fresh worker after F lands, and its bars come here first. I tell you when each is on `dev`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -144,6 +146,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F, a brain restarted during a mission: approved (M78), next, one worker. A new row in 3.434's Steps table; M78 lists what its bars must hold. `/code-review` and Thermos.
+5g. M81 (session management, 2026-12-26), after 3.434.F lands: a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
