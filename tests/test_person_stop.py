@@ -15,6 +15,7 @@ In process, against 3.82's fake bridge and fake nav2
 active goal, posting `ros` wheel commands as `picar_sim_hardware` relays them.
 """
 
+import contextlib
 import time
 
 import pytest
@@ -96,17 +97,73 @@ from control.mission_runner import MissionRunner  # noqa: E402
 from control.remote_robot import RemoteRobot  # noqa: E402
 from control.remote_world import RemoteWorld  # noqa: E402
 from tests.conftest import ASGI_BASE_URL, asgi_client  # noqa: E402
+from tests.test_spoken_events_3252 import QUIET_S, _late_brain_threads, _wait  # noqa: E402
 
 BUDGET = 400
+
+
+@contextlib.contextmanager
+def quiet_robot_client(app):
+    """3.434.A: `asgi_client(app)` for a test that drives a brain over it,
+    closed only once the brain has stopped calling it. A mission's late
+    threads (BRAIN_LATE_THREADS: the record's last map snapshot, the end
+    report) call the robot server after the test's own end; on a closed
+    client each such call raises on its thread, often during a later test
+    (3.434.A's log). This client is never entered, so each request runs on a
+    portal of its own and its close cannot hang as 3.434's exit did. The
+    wait is 3.434's all the same: up to QUIET_S for the late threads this
+    test started to end and for no request to be in flight (counted until
+    its body stream closes), then the close, and the test fails if the wait
+    ran out."""
+    before = set(threading.enumerate())
+    client = asgi_client(app)
+    handle = client._transport.handle_request
+    lock = threading.Lock()
+    open_ = [0]
+
+    def counted(request):
+        done = [False]
+
+        def end():
+            with lock:
+                if not done[0]:
+                    done[0] = True
+                    open_[0] -= 1
+        with lock:
+            open_[0] += 1
+        try:
+            response = handle(request)
+        except BaseException:
+            end()
+            raise
+        close = response.stream.close
+
+        def closed():
+            try:
+                close()
+            finally:
+                end()
+        response.stream.close = closed
+        return response
+    client._transport.handle_request = counted
+    try:
+        yield client
+    finally:
+        quiet = _wait(lambda: not _late_brain_threads(before) and open_[0] == 0,
+                      timeout=QUIET_S, step=0.02)
+        late, in_flight = _late_brain_threads(before), open_[0]
+        client.close()
+    if not quiet:
+        pytest.fail(f"still calling the robot server after {QUIET_S} s: threads {late}, "
+                    f"{in_flight} request(s) in flight")
 
 
 @pytest.fixture
 def plain(monkeypatch):
     """The robot server over the plain sim world (no goals)."""
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
-    client = asgi_client(server.create_app())
-    yield client
-    client.close()
+    with quiet_robot_client(server.create_app()) as client:
+        yield client
 
 
 @pytest.mark.parametrize("who", list(PERSONS))
