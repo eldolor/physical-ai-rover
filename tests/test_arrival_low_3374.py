@@ -1337,6 +1337,9 @@ def test_c_the_sides_commits_fit_the_command(tmp_path, capsys, command, base, ot
         return
     pair.main(argv)
     out = json.loads(capsys.readouterr().out)
+    (tmp_path / "b" / "houses.code").write_text(json.dumps({"commit": other, "pair": "edited"}))
+    with pytest.raises(SystemExit, match="two versions of pair.py"):
+        pair.main(argv)
     assert out.get("F2") is None and out.get("readable") is not True      # one row is no set
 
 

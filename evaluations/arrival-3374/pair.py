@@ -362,10 +362,10 @@ def compare(base, fix):
 
 
 def commit_of(base):
-    """The one commit all of a side's rows come from."""
+    """(the one commit all of a side's rows come from, this file's hash then)."""
     marks = [json.loads(path.with_suffix(".code").read_text()) for path in sorted(base.glob("*.jsonl"))]
-    commits = {m.get("commit") for m in marks}
-    if len(commits) != 1 or None in commits:
+    commits = {(m.get("commit"), m.get("pair")) for m in marks}
+    if len(commits) != 1 or None in {c for c, _ in commits}:
         raise SystemExit(f"{base} holds rows of {len(commits)} codes, or mixed ones, or none")
     return commits.pop()
 
@@ -387,7 +387,9 @@ def main(argv):
             return run(argv[1], Path(argv[2]), None if minutes is None else float(minutes), root)
     if len(argv) == 3 and argv[0] in ("compare", "control"):
         read = {"compare": compare, "control": control}[argv[0]]
-        one, two = commit_of(Path(argv[1])), commit_of(Path(argv[2]))
+        (one, by), (two, by_too) = commit_of(Path(argv[1])), commit_of(Path(argv[2]))
+        if by != by_too:
+            raise SystemExit(f"{argv[0]}: two versions of pair.py counted the sides")
         if (one == two) != (argv[0] == "control"):
             raise SystemExit(f"{argv[0]}: the sides ran {one[:9]} and {two[:9]}")
         return print(json.dumps(read(rows(Path(argv[1])), rows(Path(argv[2]))), indent=1))
