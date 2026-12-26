@@ -4,7 +4,7 @@ From session_01JbXvZrkDA1s4pgu8d7TjLd (lineage 6 of 8), about 13:30 UTC on Decem
 
 ## Standing orders
 
-* 2026-12-24, the user (CLAUDE.md top): approvals go to session management, not to the user. Session management messages this scope by bridge from session_01JbXvZqAEytGTGyru6DhNX3 (`CLOUD-MESSAGES.md` names it local_ee67dd84). A cloud session cannot send_message it; write a line starting "Question for session management:" in this scope file on dev, with the recommendation, the evidence and the risk. Only the user approves spending, anything public, and Rover motion. Never a pop-up to the user. Copy this rule into every handoff and successor prompt.
+* 2026-12-24, the user (CLAUDE.md top): approvals go to session management, not to the user. Session management messages this scope by bridge from session_01JbXvZt7Yq57cDgnnxd2xR2 since 2026-12-26 (`CLOUD-MESSAGES.md` names it local_896d9289). A cloud session cannot send_message it; write a line starting "Question for session management:" in this scope file on dev, with the recommendation, the evidence and the risk. Only the user approves spending, anything public, and Rover motion. Never a pop-up to the user. Copy this rule into every handoff and successor prompt.
 * 2026-12-26, M56: ros-alignment count 0, rests. 3.435 waits for the user's review (week of December 28, 3.435.A); nobody claims a step of it on a guess (M55).
 * 2026-12-25, M44: a ready that sits still in exactly 3.252.J's `test_j3_through_both_servers...` may be stopped and run once more; any other failure goes to session management before a second run.
 * 2026-12-25: every brief says "never a force push, your own branch included" (3.433's worker force-pushed its own branch after landing; reported).
