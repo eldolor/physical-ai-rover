@@ -3021,6 +3021,7 @@ import { createReading, readingView } from "./js/reading.js";
   // One attempt counts, the newest: a slow answer (or failure) for an
   // address since replaced changes nothing (3.398, review).
   let connectGen = 0;
+  let robotTurn = 0;      // 3.399.P: counts the turns to another robot, as `brainTurn` does the autopilot's
   async function connect(opts) {
     const silent = !!(opts && opts.silent);
     // 3.398: a reconnect the page makes itself goes where the last Connect
@@ -3045,6 +3046,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++connectGen;
+    if (url !== state.serverUrl) robotTurn++;
     state.serverUrl = url;
     // 3.132 Stage 3 (review): another server's mode is unknown until its
     // /health answers -- the header must not name the last one's.
@@ -4820,8 +4822,9 @@ import { createReading, readingView } from "./js/reading.js";
     if (!a || !a.name || state.brainMissionRunning || findStarting || startBlocked()) return;   // 3.399.B
     // An ordinary find for the answered name: Start's path and body.
     findStarting = true;
+    const turn = brainTurn;      // 3.399.P: a later autopilot's Start is not this one's to end
     try { await startBrainMissionWith(false, a.name, { target_object: a.name }); } finally {
-      findStarting = false;
+      if (turn === brainTurn) findStarting = false;
       renderFindBox();
     }
   }
@@ -6903,7 +6906,26 @@ import { createReading, readingView } from "./js/reading.js";
     stopLateWatch();
     reportToken++;
     brainPollInFlight = null;
+    if (brainStartOut) {             // 3.399.P: a Start still out is the last one's
+      brainRunIsOurs = false;
+      state.preStartRefusals = null;
+    }
     brainStartOut = null;
+    // 3.399.P: a Start or Stop the last one never answers must not hold Home's
+    // button on the next. Its own end leaves the button be (freeHomeButton()).
+    // connectBrain() redraws it.
+    brainStartStopBusy = startWaiting = findStarting = false;
+    const btn = document.getElementById("btn-brain-mission");
+    btn.classList.remove("is-waiting");
+    setButtonBusy(btn, false);
+  }
+  // A Start or Stop is over: its button is free again, unless the page has
+  // turned to another autopilot since, whose button it then is.
+  function freeHomeButton(turn) {
+    if (turn !== brainTurn) return;
+    brainStartStopBusy = false;
+    setButtonBusy(document.getElementById("btn-brain-mission"), false);
+    updateBrainControls();
   }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
@@ -7174,8 +7196,9 @@ import { createReading, readingView } from "./js/reading.js";
     const fields = survey ? null : findFields();
     if (!survey && !fields) { updateBrainControls(); return; }
     findStarting = true;
+    const turn = brainTurn;      // 3.399.P
     try { await startBrainMissionWith(survey, typed, fields); } finally {
-      findStarting = false;
+      if (turn === brainTurn) findStarting = false;
       renderFindBox();
     }
   }
@@ -7222,11 +7245,10 @@ import { createReading, readingView } from "./js/reading.js";
       // starts nothing.
       waited = await waitForPersonHold(btn);
     } finally {
-      brainStartStopBusy = false;
+      if (turn === brainTurn) brainStartStopBusy = false;
     }
     if (waited !== "free") {
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      freeHomeButton(turn);
       const why = waited === "held" ? "mission.stillHeld" : "mission.startCancelled";
       showToast(t(why), "info");
       return;
@@ -7242,9 +7264,7 @@ import { createReading, readingView } from "./js/reading.js";
       // A STOP while the robot was asked: the start is canceled (F2's rule).
       // 3.399.M: so is one whose autopilot this page has turned from since the
       // tap. No await may come between this check and the POST.
-      brainStartStopBusy = false;
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      freeHomeButton(turn);
       showToast(t("mission.startCancelled"), "info");
       return;
     }
@@ -7275,8 +7295,6 @@ import { createReading, readingView } from "./js/reading.js";
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
         // because the robot may now move with this page watching elsewhere.
-        brainRunIsOurs = false;
-        state.preStartRefusals = null;
         showToast(t("mission.startedElsewhere"), "warn");
         return;
       }
@@ -7296,14 +7314,14 @@ import { createReading, readingView } from "./js/reading.js";
       showToast(t(key, {fault: fault}), drill || fellBack ? "info" : "ok");
       startBrainPolling();
     } catch (e) {
-      brainRunIsOurs = false;          // 3.201: nothing of ours is running
-      state.preStartRefusals = null;   // 3.399.D
+      if (turn === brainTurn) {          // 3.399.P: else letGoOfBrain() has, and a later Start may own both
+        brainRunIsOurs = false;          // 3.201: nothing of ours is running
+        state.preStartRefusals = null;   // 3.399.D
+      }
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
       if (brainStartOut === out) brainStartOut = null;
-      brainStartStopBusy = false;
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      freeHomeButton(turn);
     }
   }
 
@@ -7364,8 +7382,10 @@ import { createReading, readingView } from "./js/reading.js";
         if (off()) return "cancelled";
       }
     } finally {
-      startWaiting = false;
-      btn.classList.remove("is-waiting");
+      if (turn === brainTurn) {        // 3.399.P: else letGoOfBrain() has
+        startWaiting = false;
+        btn.classList.remove("is-waiting");
+      }
     }
   }
 
@@ -7379,6 +7399,7 @@ import { createReading, readingView } from "./js/reading.js";
     stopBrainPolling();
     brainStartStopBusy = true;       // F1: the liveness ping keeps off
     const asked = state.brainUrl;    // 3.399.L: its answer is said, and changes nothing of another autopilot's
+    const turn = brainTurn;          // 3.399.P: nor does its end
     try {
       const res = await brainApi("POST", "/mission/stop");
       if (asked === state.brainUrl) state.brainMissionRunning = false;
@@ -7391,9 +7412,7 @@ import { createReading, readingView } from "./js/reading.js";
       showToast(t("mission.stopFailed", {why: e.message}), "err");
       if (asked === state.brainUrl && state.brainConnected) startBrainPolling();
     } finally {
-      brainStartStopBusy = false;
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      freeHomeButton(turn);
     }
   }
 
@@ -7459,6 +7478,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.brainMissionRunning = false;
       state.lastRunStatus = null;
       setSearchEnded(false);           // 3.399.E (review)
+      updateBrainControls();           // 3.399.P: the button is live, so it says what its tap does
     }
     state.brainUrl = url;
     if (!retry) {
@@ -9841,6 +9861,14 @@ import { createReading, readingView } from "./js/reading.js";
   }
 
   async function startGuidanceInner() {
+    // 3.399.P: Drive via brain is for the robot and the autopilot of this tap.
+    // Another address for either, or a STOP, cancels it at its next step; after
+    // the last check there is no await before the POST.
+    const tapVia = driveViaBrainActive();
+    const turn = brainTurn, robot = robotTurn, stops = state.personStops;
+    const turned = function () {
+      return turn !== brainTurn || robot !== robotTurn || stops !== state.personStops;
+    };
     document.getElementById("guide-start-error").style.display = "none";
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showGuideStartError(
@@ -9892,6 +9920,16 @@ import { createReading, readingView } from "./js/reading.js";
     // on into a run with no camera and no one watching.
     const startEpoch = state.guidanceEpoch;
     const closed = function () { return state.guidanceEpoch !== startEpoch; };
+    // Closed, or canceled here: the camera and the screen go back as Stop puts
+    // them. No mission exists yet, so no /mission/stop goes out.
+    const viaBrainOff = function () {
+      if (closed()) return true;
+      if (!turned()) return false;
+      state.guidanceViaBrain = false;
+      stopGuidance();
+      showToast(t("mission.startCancelled"), "info");
+      return true;
+    };
     setRobotZonesVisible(state.guidanceMode === "robot");
     updateGuideRotateHint();
     state.guidanceTarget = document.getElementById("guidance-target").value.trim() || "red backpack";
@@ -9913,6 +9951,7 @@ import { createReading, readingView } from "./js/reading.js";
     // tick -- the toggle or the brain connection could change mid-walk, and
     // stopGuidance() needs to know whether *this* session actually started
     // a mission, not what the toggle says right now.
+    if ((tapVia || driveViaBrainActive()) && viaBrainOff()) return;
     state.guidanceViaBrain = driveViaBrainActive();
     if (state.guidanceViaBrain) {
       // Checked before /mission/start, not just left to fail on the first
@@ -9922,7 +9961,7 @@ import { createReading, readingView } from "./js/reading.js";
       // no clue why. /health now reports which mode is actually running.
       try {
         const robotHealth = await apiGet("/health");
-        if (closed()) return;
+        if (viaBrainOff()) return;
         if (robotHealth.mode !== "teleop") {
           throw new Error(
             "Robot server URL isn't a teleop deployment (it reports mode: '" +
@@ -9931,7 +9970,7 @@ import { createReading, readingView } from "./js/reading.js";
           );
         }
       } catch (e) {
-        if (closed()) return;
+        if (viaBrainOff()) return;
         showGuideStartError("Can't drive via brain: " + e.message);
         state.guidanceViaBrain = false;
         stopGuidance();
@@ -9948,9 +9987,9 @@ import { createReading, readingView } from "./js/reading.js";
       // tick, whenever it fires, sees something pushed moments ago.
       try {
         await pushTeleopFrame(captureGuidanceFrame());
-        if (closed()) return;
+        if (viaBrainOff()) return;
       } catch (e) {
-        if (closed()) return;
+        if (viaBrainOff()) return;
         showGuideStartError("Could not reach the robot server to prime the first frame: " + e.message);
         state.guidanceViaBrain = false;
         stopGuidance();
@@ -9964,12 +10003,12 @@ import { createReading, readingView } from "./js/reading.js";
       // watch, and this start's own resume takes the job over if refused.
       const wasWatchingLate = !!state.lateWatchTimerId || state.lateResumePending;
       stopLateWatch();
+      let out = null;              // the POST, once it is out
       try {
         // The model picker applies here too, not just to a one-off
         // /navigate call: the brain binds it into the mission's vision_fn,
         // so "Drive via brain" runs the model you chose rather than silently
         // falling back to the service default.
-        reportToken++;             // 3.70: an older ending's report draws nothing
         state.guideEndShown = false;
         // 3.90 E: the brain records this walk from the stream, so it needs
         // the name now; beginWalkRecording() below takes it up.
@@ -9979,6 +10018,7 @@ import { createReading, readingView } from "./js/reading.js";
           // forwards recordings to another cannot do (review).
           const h = await brainApi("GET", "/health");
           if (closed()) return;
+          if (turned()) throw new Error("canceled");      // said below
           // An older brain has no such field and would refuse record_walk
           // (or, if it ignored it, record nothing): only a yes is a yes.
           if (h.records_streams !== true) {
@@ -9992,7 +10032,7 @@ import { createReading, readingView } from "./js/reading.js";
         if (state.drivePolicy === "tiered" && state.frameVote && state.frameVote !== "off") {
           streamExtras.frame_vote = state.frameVote;
         }
-        await brainApi("POST", "/mission/start", Object.assign({
+        out = brainStartOut = brainApi("POST", "/mission/start", Object.assign({
           target_object: state.guidanceTarget,
           // The walk's own policy, not the Sim tab's. "tiered" runs
           // brain/perceive.py's detector and CLIP over these frames inside
@@ -10006,6 +10046,14 @@ import { createReading, readingView } from "./js/reading.js";
           model_id: state.navigateModelId || null,
           prompt_variant: state.navigatePromptVariant || null,
         }, streamExtras));
+        await out;
+        if (turn === brainTurn) {
+          // Only once it is taken, as Home's Start (3.399.M): an older ending's
+          // report (3.70) and late check draw nothing from here on, and a
+          // refused start leaves an ending that waits for its frame to be told.
+          reportToken++;
+          stopLateWatch();
+        }
         if (closed()) {
           state.streamWalkName = null;   // this start's walk is not the next one's (review)
           // Closed while the brain was starting it: the Close's own
@@ -10016,14 +10064,16 @@ import { createReading, readingView } from "./js/reading.js";
       } catch (e) {
         state.streamWalkName = null;
         if (closed()) return;
-        showGuideStartError(batteryStartWords(e)
-          || "Could not start the brain-driven mission: " + e.message);
-        state.guidanceViaBrain = false;
-        stopGuidance();
+        if (out || !viaBrainOff()) {
+          showGuideStartError(batteryStartWords(e)
+            || "Could not start the brain-driven mission: " + e.message);
+          state.guidanceViaBrain = false;
+          stopGuidance();
+        }
         // A refused start leaves the last mission's late check running on
         // the brain (3.53, amendment 1), so watch it again from a fresh
         // status rather than leave its verdict unseen.
-        if (wasWatchingLate) {
+        if (wasWatchingLate && turn === brainTurn) {
           // Tied to this moment's watch token: a newer Guide start (which
           // stops the watch, bumping it) makes this answer stale on landing.
           const resumeToken = lateWatchToken;
@@ -10037,6 +10087,8 @@ import { createReading, readingView } from "./js/reading.js";
           });
         }
         return;
+      } finally {
+        if (out && brainStartOut === out) brainStartOut = null;
       }
     }
 
