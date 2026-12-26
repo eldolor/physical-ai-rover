@@ -8,7 +8,7 @@ called: the simulator's `room` answers.
 
     python evaluations/survey-pins-3413/ablate.py OUT.jsonl ARM[,ARM...] [--tree=DIR]
 
-Arms: `shipped` (5 cm) | `leave20` (the goal clearance alone as at 20 cm) |
+Arms: `shipped` (5 cm) | `full20` (20 cm) | `leave20` (the goal clearance alone as at 20 cm) |
 `brake20` (everything but the goal clearance at 20 cm) | `leave20_nosmall`
 (leave20, the small-room goal off) | `shipped_noback` (no back-off after an
 "unknown" room); `walk_` before one drives cell by cell (`WalkingNav`) where
@@ -29,7 +29,7 @@ TREE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--tree=")),
             str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, TREE)
 
-ARMS = {"shipped": (5, None), "leave20": (5, 20), "brake20": (20, 5),
+ARMS = {"shipped": (5, None), "full20": (20, None), "leave20": (5, 20), "brake20": (20, 5),
         "leave20_nosmall": (5, 20), "shipped_noback": (5, None)}
 
 
