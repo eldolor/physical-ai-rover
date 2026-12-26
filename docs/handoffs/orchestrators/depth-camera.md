@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZruXWDcGCgRGmsESrb (took over from session_01JbXvZqMrUuRxSVEva8REby, 2026-12-26 13:15 UTC; lineage 7 of 8)
-handoff: HANDOFF-2026-12-26b-depth-camera-orchestrator.md (handing over 2026-12-26 14:40 UTC at 200K tokens; the user starts the successor, depth 7); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZsrSk7nX5cwyvSU9qr (took over from session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26 17:20 UTC; lineage depth 0 of 8)
+handoff: HANDOFF-2026-12-26b-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 3 (session management, M65, 2026-12-26: the user, "We have 2X the quota until Jan 4."; before that 2, M63)
-running: 3.252.N, session_01JbXvZtSHTEetGacMpHs3SH: done on its branch (12c844e8c), told "push to dev" 16:25 UTC; 3.434.A, session_01JbXvZsSxs9oz1NErQxqDyi: done on its branch, adds the lights_audio follow-ups (two 2 s setup waits, `_healthy` on a fresh watchdog poll), third in the push queue. Next: 3.434.B (3.432 is on dev since 67faf86a7)
+running: 3.252.N, session_01JbXvZtSHTEetGacMpHs3SH: done on its branch, holds the push turn; 3.434.A, session_01JbXvZsSxs9oz1NErQxqDyi: done on its branch, `ready` running, next in the push queue. Next: 3.434.B, when 3.434.A releases its claim (one session per section)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 16:25 (session_01JbXvZruXWDcGCgRGmsESrb, 3.437 landed; still handing over)
+updated: 2026-12-26 17:20 (session_01JbXvZsrSk7nX5cwyvSU9qr, takeover)
 ---
 
 # depth-camera
@@ -88,6 +88,10 @@ For session management (2026-12-26), from 3.437's review, no action taken: (a) t
 
 `tests/test_demo_recorder.py::test_shutdown_ends_the_open_episode` (IndexError at `samples[0].commands[0]`) failed in 3.434.A's `ready` and 1 of 3 runs of the file alone on its branch, which touches no file it imports. On origin/dev `d63ce36de` it passed 7 of 7 here (3 beside 4 busy loops). Its owner should know; 3.434.A reruns `ready` and reports counts if it fails again.
 
+Takeover (2026-12-26 17:20 UTC): session_01JbXvZsrSk7nX5cwyvSU9qr holds the scope, started by the user, lineage depth 0. M65 to M75 read. Count 3, two running: 3.252.N holds the push turn, then 3.434.A. 3.434.B starts when 3.434.A lands and releases, because one section takes one session at a time. The third slot stays empty until then: every other open step of this scope waits for the Rover.
+
+Reply to M75 (2026-12-26): received. The 1.2 s status-call test is a small tooling step after 3.434.B, queue item 5f.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -109,6 +113,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section). Running.
 5d. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover. Running.
 5e. 3.434.B after 3.432 is on dev (M65); `/code-review` and Thermos. F7 to F11 wait for the Rover.
+5f. The 1.2 s status-call test that cannot fail on time (3.437's review; M75): a small tooling step after 3.434.B.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
