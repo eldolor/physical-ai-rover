@@ -777,6 +777,17 @@ def test_c_a_misspelt_flag_runs_nothing(monkeypatch):
     assert ran == [("A2", "low", True, sw.RERUN)]
 
 
+def test_c_an_arm_never_writes_over_recorded_rows(monkeypatch, tmp_path):
+    """A plain `A2 --kind graze` (the `--rerun` forgotten) stops at once."""
+    sw = _sweep()
+    monkeypatch.setattr(sw, "Pool", lambda *a, **k: pytest.fail("ran"))
+    path = tmp_path / "A2-graze.jsonl"
+    path.write_text("kept")
+    with pytest.raises(SystemExit):
+        sw.run_arm("A2", "graze", base=tmp_path)
+    assert path.read_text() == "kept"
+
+
 def test_c_the_band_skips_a_run_that_never_arrived():
     s = _seconds()
     traces = [json.loads(line) for line in (RESULTS / "seconds-A2.jsonl").open()]
@@ -786,7 +797,7 @@ def test_c_the_band_skips_a_run_that_never_arrived():
     assert s.band([lost], 6)["median_s"] is None
 
 
-def test_c_a_turn_held_by_a_low_thing_reads_as_carried_out():
+def test_c_a_turn_held_by_a_low_thing_ends_stalled_and_is_not_refused():
     """The body's half of A3's stand at val:0 (10.5, 25.5): the lidar does
     not see what holds the corner, so nothing clamps the turn. It comes back
     `stalled`, not refused, at 0 deg and 0.0125 s, however often it is asked."""
@@ -809,7 +820,7 @@ def test_c_a3_graze_and_low_as_recorded():
     out = {n: _arm(n) for n in ("A3-graze", "A3-low", "A0-graze", "A0-low")}
     v = _sweep().judge_c(out)
     assert (v["C4"], v["C4_median_s"], v["C4_n"], v["within_15_s"]) == (True, 1.9, 34, 32)
-    assert v["C2"] is True and v["C5"] is True
+    assert v["C2"] is True and v["C5"] is True and v["F1"] is False
     assert [(out[n]["judged_of_near"], out[n]["centred_near"], out[n]["found"],
              out[n]["target_contacts"]) for n in ("A3-graze", "A3-low")] == [
         (20, 21, 20, 8), (14, 14, 14, 0)]

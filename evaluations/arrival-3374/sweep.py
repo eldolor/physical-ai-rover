@@ -417,6 +417,8 @@ def job(args):
 def run_arm(arm, kind, look=False, base=RESULTS):
     base.mkdir(exist_ok=True)
     path = base / f"{name_of(arm, kind, look)}.jsonl"
+    if path.exists():       # recorded rows are never written over: move them first
+        raise SystemExit(f"{path} exists; move it (or delete a stopped arm's part) first")
     todo = tasks(arm, kind, look)
     with Pool(WORKERS, maxtasksperchild=1) as pool, path.open("w") as f:
         for row in pool.imap_unordered(job, todo):
@@ -553,7 +555,7 @@ def judge_c(out):
         if not (have(out, *names) and have(again, *names)):
             return None
         return holds(out) and holds(again)
-    v = dict.fromkeys(("C4", "C2", "C5", "C7", "G1", "G2", "G3", "G4"))
+    v = dict.fromkeys(("C4", "C2", "C5", "C7", "G1", "G2", "G3", "G4", "F1"))
     # The rerun's own numbers, printed beside the verdict that reads them.
     v["rerun"] = {name: {k: s[k] for k in ("n", "errors", "found", "target_contacts",
                                            "wrong_arrival_missions")}
@@ -565,6 +567,8 @@ def judge_c(out):
         within = sum(s <= C4_MAX_S for s in new.values())
         v.update(C4_median_s=round(statistics.median(new.values()), 1) if new else None,
                  C4_n=len(new), within_15_s=within)
+        # The start that stands still: no graze or low mission at the tick cap.
+        v["F1"] = all(s["capped"] == 0 for s in a3.values())
         v["C4"] = bool(new) and statistics.median(new.values()) <= C4_MAX_S
         v["C2"] = all((s["judged_rate_of_near"] or 0) >= C2_MIN for s in a3.values())
         if have(out, "A0-graze", "A0-low"):
