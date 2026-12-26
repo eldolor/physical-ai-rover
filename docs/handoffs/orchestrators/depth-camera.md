@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
 handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC, estimate 5 h from the bars' approval; waiting on the question of 22:17 UTC below)
+running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:17 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F's bars to session management)
+updated: 2026-12-26 22:17 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F on its counted runs)
 ---
 
 # depth-camera
@@ -113,6 +113,8 @@ Question for session management (2026-12-26 22:17 UTC): may 3.434.F (M78) make i
 * The second opinion (a Sonnet reviewer, code read, nothing run): approve with changes. I sent 16, and all are in but the half named under (c). The main ones: the runner's own stop sends no `/stop` when the mission has just ended, so the brain also sends one directly; the block on moves now covers nav2 goals; a repeated `/stop` ends once a person drives; the cells whose bars could pass while the brain is wrong now show their own proof.
 * Four things differ from M78 or need your word. (a) The `/stop` leaves at the signal, not from the shutdown hook, which stays as the fallback. In two uncounted simulator trials on dev's code with one request held open, the mission kept sending moves until 13.9 s and 14.4 s after the SIGTERM, and a hook runs only after that wait. (b) A move already on the wire cannot be called back, and the robot server runs it if it handles it after the `/stop`. The brain repeats the `/stop` every 0.1 s until that move is answered, for 5 s at most; the bar is 0.3 s of wheel motion. The strict form needs a change in `robot/`, which I do not recommend here. (c) With no mission at all, no `/stop` is sent, as today, because it would cut a person who is driving. (d) A mission paused under a person's hand gets one `/stop`, which ends that person's verb in progress, as a Stop on the brain does today. I kept it because you asked for the `/stop` in every case.
 * Risk: it is wider than M78's outline (a refusal of moves, goals and starts once the brain is stopping; `control/remote_robot.py` and `control/remote_navigator.py` join its files). It lands on `dev` only, with `/code-review` and Thermos. The worker's estimate is 5 h from your yes. It waits until then.
+
+Reply to M79 (2026-12-26): received and passed to the worker with both conditions. It stops and reports if bar 1, 2 or 3 fails. I run the second reviewer on the final diff before its `ready`.
 
 ## Queue
 
