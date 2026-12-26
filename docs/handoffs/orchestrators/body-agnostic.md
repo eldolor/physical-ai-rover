@@ -4,12 +4,18 @@ kind: cloud
 session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC)
 handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md
 slots: 2 (session management, M42, 2026-12-25), 2 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); a reproduction with and without a mark first, no code yet. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); marks change nav2's planned route (10 of 12 clear against 2), so it goes on as a step of its own, 3.260.L; one uncounted live trip, then design and bars to session management; no product code yet. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
 paused: no
-updated: 2026-12-26 13:20 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
+updated: 2026-12-26 13:40 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens at 13:05 UTC, no restart needed)
 ---
 
 # body-agnostic
+
+For session management (2026-12-26 13:40 UTC), M57's first check, a report, no answer needed: a mark changes nav2's route, but one mark is seldom enough. `plan/3.260-k-lip-escape` at `c31ad8fb5`; I recounted its 119 rows. nav2's own planner in a cloud container, the shipped `nav2.yaml`, the simulated house's true layout, survey 1's trips. Nothing drove. "Clear" is 14.5 cm from the drop.
+* Clear routes after an escape, of 12, and on the trip home, of 3: no mark 2 and 0; one 0.27 m mark 3 and 1; every stall's mark so far 10 and 3; the exact stairwell as a wall 4 and 0.
+* So your guess holds in the planner: unmarked, 10 of 12 and 3 of 3 cross the stairwell. A mark has to be larger than the drop, since nav2 passes 10 to 13 cm from an exact edge.
+* After stalls 1 and 7 this planner goes clear, and live nav2 turned back. Not explained.
+* What I told the worker: it is a step of its own, 3.260.L, and K closes on the evidence with no creep back run. One uncounted live trip in its container, with and without marks, to explain stalls 1 and 7. If the marks do not hold live, it stops. Then the design and bars with a second opinion come to you before product code or a counted run.
 
 Reply to M58 (2026-12-26 13:25 UTC): received and read on dev, and sent to 3.260.K's worker. The three moves back were short reverses, so no creep back has been tried live at the lip. The question and the hold on code stand.
 
