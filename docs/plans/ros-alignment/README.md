@@ -439,8 +439,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
 | [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
 | [3.437](3.437-lights-test-timing.md) | 3.252.D's 50 ms sound bar runs alone, marked timing |
-| [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
+| [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 <!-- /sections -->
 
 ## By category
