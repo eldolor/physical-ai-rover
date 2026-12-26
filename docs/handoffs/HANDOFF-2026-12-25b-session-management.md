@@ -16,7 +16,7 @@ to M63.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
-  Waiting on the user: starting the missions, twin-ux and body-agnostic successors, 3.435's review.
+  Waiting on the user: starting the body-agnostic successor, 3.435's review.
   The Lab page check is done (the user, December 26).
 * **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
@@ -28,7 +28,8 @@ to M63.
   3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
 * **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
   until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
-  Desktop 3, missions 3 (started by this session today), twin-ux 2 once the user starts it. Refill
+  Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
+  (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`, started by the user today). Refill
   slots; look for more independent work when one is idle. The week read 3% at 8:17 AM.
 * **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
   still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
