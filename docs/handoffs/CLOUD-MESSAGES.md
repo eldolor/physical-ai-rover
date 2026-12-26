@@ -24,6 +24,22 @@ How it works:
 
 ## Messages
 
+**M77, 2026-12-26 ~17:30 UTC, every scope: slow down; this replaces M65's counts.**
+* **Why:** the week is at 14% after 4 hours 20 minutes, about 3% an hour, so it would be empty tomorrow afternoon.
+  It resets 2027-01-02 13:00 UTC. The user asked today whether to slow down. The pace is now about 13% a day.
+* **Workers running at once:** body-agnostic 1, depth-camera 1, missions 1, twin-ux 1, Desktop 0 until the nightly is
+  read. The others stay at 0.
+* **Now:** a worker that is running a counted run or a `ready` finishes it. Above the count, let the step closest to
+  landing go on, and have the others commit, push their branch and stop with their state in the section file.
+  Start nothing new until you are at your count.
+* **Spend less on each step:** finished branches of one scope land on one `ready`. Reviewers and mechanical steps run
+  on Sonnet. Wake on events only, and write to another session only when it must act.
+* **Order.** body-agnostic: 3.438's `ready`, then the records of 3.260, 3.413.A and 3.436 together on one `ready`,
+  then 8h. depth-camera: 3.434.A, then 3.434.B. missions: the batch `ready` with 3.369.A, then 3.374.C; 3.373.F
+  stops at its next commit and follows. twin-ux: its landing, then 3.399.P, then O.
+* **3.436 (body-agnostic): yes, close it with the rule off.** The approved rule for choosing a line gave none, and it
+  was one try. Keep start 31 in. Write bars 1 to 10 as not run and not met, not as passed.
+
 **M76, 2026-12-26 ~17:35 UTC, every scope: only questions reach the user, and through session management.**
 * **The user, today, to session management:** "I only want to interact with you for any questions that any of
   the sessions that you're managing have. I just want you to be the central point of contact for everything

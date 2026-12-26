@@ -21,6 +21,8 @@ to M63.
   The Lab page check is done (the user, December 26).
 * **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
   No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
+  1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
 * **Ask the user after January 1, not urgent:** may two finished desktop sessions be archived,
   local_7eecddd6-7dc5-428f-a3c0-a450c3afc051 (stuck check) and local_155dda19-417c-4c7c-baa7-f58b5b43446e
   (escape time limit)? Desktop reports their work is on `dev`; archiving deletes 177 MB of simulator recordings,
@@ -157,5 +159,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M77. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M78. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
