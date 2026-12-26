@@ -1292,10 +1292,13 @@ dies there: no thread outlives it, daemon or not. So the brain's shutdown
 (`_finish_ended_mission()`) waits for what an ended mission still writes, all
 to one deadline, `END_SHUTDOWN_WAIT_S` (7 s) from its start: the end itself
 (`finished`: its `/stop`, the saw, the debrief handed over), the saw's write,
-the debrief (`debrief_done`), the writer's queue, the mission record
+the debrief (`debrief_done`), 3.99's intervention
+line (`intervention_done`), the writer's queue, the mission record
 (`MissionRecorder.finish_by()`, which gives up a map read `RECORD_WRITE_S`,
 1 s, before the deadline) and the no-go keeper's thread (at most 2 s of it).
-`service/tunnel/run.sh`'s cleanup waits 8 s before systemd kills what is left.
+What it gives up on is named in one warning. `service/tunnel/run.sh`'s cleanup
+waits 8 s before systemd kills what is left; a request in flight holds uvicorn's
+shutdown before this one begins, and counts against those 8 s too.
 The report (`mission-report`) is stored only inside the debrief, which waits
 2 s for it, so nothing else waits for it here.
 

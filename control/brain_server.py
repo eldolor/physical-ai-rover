@@ -152,10 +152,12 @@ PREVIOUS_CLOSE_WAIT_S = 10.0
 # 3.434.B: every wait of the shutdown runs to one deadline, this long after it
 # starts: an ended mission's stop, record, saw, debrief (3.359) and the no-go
 # keeper. Under the 8 s service/tunnel/run.sh gives the brain before systemd
-# kills it.
+# kills it, unless a request in flight holds uvicorn's shutdown first.
 END_SHUTDOWN_WAIT_S = 7.0
 # Of that, kept for the record's last writes once its map is given up.
 RECORD_WRITE_S = 1.0
+# ...and how long the record waits for an end just begun to note its last rows.
+END_SETTLE_S = 0.2
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
 # logged again.
@@ -1781,26 +1783,33 @@ def create_app(
         ended = runner is not None and not runner.is_running()
         if rec is not None and not (ended and rec.runner is runner):
             rec = None
+        finished = getattr(runner, "finished", None) if ended else None
+        if finished is not None:
+            finished.wait(END_SETTLE_S)     # its last rows, noted as it ends (Thermos)
         if rec is not None:
             # The loop's own `rec.stop()` needs the event loop, held here.
-            rec.finish_by(END_SHUTDOWN_WAIT_S - RECORD_WRITE_S)
-        finished = getattr(runner, "finished", None)
-        if ended and finished is not None:
+            rec.finish_by(left() - RECORD_WRITE_S)
+        lost = []
+        if finished is not None and not finished.wait(left()):
             # `is_running()` turns first: the end's own stop, and the saw and
             # the debrief it hands over, come after.
-            finished.wait(left())
+            lost.append("the end itself (its saw and debrief with it)")
         if "hand" in saw:
             saw["hand"].join(left())
         # 3.359: the debrief is built after the report (it waits on the map
         # read) and queued after it; the writer's thread is a daemon.
-        done = getattr(runner, "debrief_done", None)
-        if done is not None and finished is not None and finished.is_set():
-            done.wait(left())
-        if "writer" in saw:
-            saw["writer"].flush(left())
+        if finished is not None and finished.is_set():
+            for name, what in (("debrief_done", "the debrief"),
+                               ("intervention_done", "the intervention line")):    # 3.99
+                done = getattr(runner, name, None)
+                if done is not None and not done.wait(left()):
+                    lost.append(what)
+        if "writer" in saw and not saw["writer"].flush(left()):
+            lost.append("a saw report or debrief not written")
         if rec is not None and not rec.finished.wait(left()):
-            logger.warning("mission record %s not finished before the shutdown: "
-                           "its meta.json still says unfinished", rec.walk)
+            lost.append(f"the record {rec.walk} (its meta.json still says unfinished)")
+        if lost:
+            logger.warning("the shutdown gave up on: %s", "; ".join(lost))
 
     # See module docstring. "" (the default) reproduces every route exactly
     # as before this existed.

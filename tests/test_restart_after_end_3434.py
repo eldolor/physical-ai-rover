@@ -111,11 +111,23 @@ def test_a_running_mission_is_not_waited_for(record_config, monkeypatch):  # noq
         assert r.status_code == 200, r.text
         runner = app.state.brain_state["runner"]
         waits = []
-        for name in ("finished", "debrief_done"):
+        for name in ("finished", "debrief_done", "intervention_done"):
             monkeypatch.setattr(getattr(runner, name), "wait",
                                 lambda t=None, n=name: waits.append(n))
         assert runner.is_running()
     assert asked == [] and waits == []
+
+
+def test_the_intervention_line_is_waited_for_and_a_loss_is_logged(record_config, monkeypatch,  # noqa: F811
+                                                                  caplog):
+    """Thermos: 3.99's line is written on a thread the process does not wait
+    for either; one still missing at the deadline is named in the log."""
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 1.5)
+    app, _world = _app(record_config, 0)
+    with TestClient(app) as client:
+        _ended(client)
+        app.state.brain_state["runner"].intervention_done = threading.Event()
+    assert "gave up on: the intervention line" in caplog.text
 
 
 @pytest.mark.timing
