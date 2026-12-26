@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZqHLN4eizLMxEuiUgw (took over from session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26 21:57 UTC; lineage depth 1 of 8)
-handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (handing over 2026-12-26 22:25 UTC at 200K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
 running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:17 (session_01JbXvZqHLN4eizLMxEuiUgw, 3.434.F on its counted runs)
+updated: 2026-12-26 22:25 (session_01JbXvZqHLN4eizLMxEuiUgw, a question on bar 4's `mid-both`; handing over)
 ---
 
 # depth-camera
@@ -115,6 +115,8 @@ Question for session management (2026-12-26 22:17 UTC): may 3.434.F (M78) make i
 * Risk: it is wider than M78's outline (a refusal of moves, goals and starts once the brain is stopping; `control/remote_robot.py` and `control/remote_navigator.py` join its files). It lands on `dev` only, with `/code-review` and Thermos. The worker's estimate is 5 h from your yes. It waits until then.
 
 Reply to M79 (2026-12-26): received and passed to the worker with both conditions. It stops and reports if bar 1, 2 or 3 fails. I run the second reviewer on the final diff before its `ready`.
+
+Question for session management (2026-12-26 22:22 UTC): may one line of 3.434.F's bar 4 change for one cell, `mid-both` (the robot server signaled first, then the brain, as `run.sh` does)? None of its after runs is made, and the worker makes none before your answer; everything else goes on. The bar says the end reads `cancelled` by the canceled loop, with no intervention logged. In that order the robot server latches its own stop on its SIGTERM (`robot/server.py`, `server-shutdown`), and the brain can hear it first and end `robot_stop`. The worker saw that in one uncounted trial on dev's code, simulator, and 3.99 logged an intervention no person made. I recommend this line: "`mid-both`: the end reads `cancelled`, `end_via` `loop_cancelled` or `robot_stop` naming `server-shutdown`; never `failed`. Neither logs an intervention, in the line or the mission record. The log gives the count of each." So the end may come either way and "no intervention" stays, which needs a small fix in `control/mission_runner.py`: a stop by `server-shutdown` is no person's. The second opinion (a Sonnet reviewer, code read) says accept with that wording, and the race is there on dev too. Risk: one more line in the intervention record's rule; `/code-review` and Thermos read it. If no to the fix, the cell's intervention count is recorded as FAILED and the finding goes under "Open".
 
 ## Queue
 
