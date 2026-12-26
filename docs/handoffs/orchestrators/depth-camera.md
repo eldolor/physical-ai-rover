@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZsrSk7nX5cwyvSU9qr (took over from session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26 17:20 UTC; lineage depth 0 of 8)
 handoff: HANDOFF-2026-12-26b-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 3 (session management, M65, 2026-12-26: the user, "We have 2X the quota until Jan 4."; before that 2, M63)
-running: 3.252.N, session_01JbXvZtSHTEetGacMpHs3SH: done on its branch, holds the push turn; 3.434.A, session_01JbXvZsSxs9oz1NErQxqDyi: done on its branch, `ready` running, next in the push queue. Next: 3.434.B, when 3.434.A releases its claim (one session per section)
+slots: 1 (session management, M77, 2026-12-26: the week's quota went too fast; before that 3, M65)
+running: 3.434.B, then 3.434.E on the same branch and `ready`, session_01JbXvZqRnMrUgybwQJptkCo (started 2026-12-26 18:05 UTC, estimate 3 h)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 17:20 (session_01JbXvZsrSk7nX5cwyvSU9qr, takeover)
+updated: 2026-12-26 18:10 (session_01JbXvZsrSk7nX5cwyvSU9qr, 3.252.N and 3.434.A landed, 3.434.B started)
 ---
 
 # depth-camera
@@ -92,6 +92,12 @@ Takeover (2026-12-26 17:20 UTC): session_01JbXvZsrSk7nX5cwyvSU9qr holds the scop
 
 Reply to M75 (2026-12-26): received. The 1.2 s status-call test is a small tooling step after 3.434.B, queue item 5f.
 
+3.252.N landed (2026-12-26 17:21 UTC): on dev at `c99f418d8`. Its five bars met on synthetic frames, no device. `ready` on `2a98caaa7`: fast tier 10,878 passed, timing 233 passed. `*.npz` is ignored by git, and `--save`/`--still` refuse a path inside a checkout. Claim released.
+
+3.434.A landed (2026-12-26 18:03 UTC): on dev at `6cf82b45a`, with 3.434.C and D (the setup waits and `_healthy` in `tests/test_lights_audio_3252.py`). Tests only. `ready` on `a18bf8ccc`: fast tier 10,843 passed, UI 906 passed, timing 233 passed. Late calls into the robot server's client: 6 to 9 a run before, 0 after. For session management: all 8 unhealthy verdicts logged under load named only the watchdog's age (1.01 to 1.27 s against a 0.1 s interval), so there is no other finding. `test_demo_recorder.py`'s failure came with four busy loops that worker had left running by mistake; it passed in the clean `ready`. It also failed 1 of 3 alone earlier, and I have not confirmed whether the loops were running then.
+
+M76 and M77 (2026-12-26): followed. Nothing goes to the user from here; reports and questions are in this file. Count 1. 3.434.B started at 18:05 UTC. The 1.2 s status-call test (M75) goes to the same worker as 3.434.E, after B on the same branch, so both land on one `ready`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -110,10 +116,10 @@ Cloud sessions, now (no Rover until late January 2027):
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Done, on dev at `3abbfe466` (2026-12-26), off by default; bars 1, 2b and 10 FAILED in some rows. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
-5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section). Running.
-5d. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover. Running.
-5e. 3.434.B after 3.432 is on dev (M65); `/code-review` and Thermos. F7 to F11 wait for the Rover.
-5f. The 1.2 s status-call test that cannot fail on time (3.437's review; M75): a small tooling step after 3.434.B.
+5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section).
+5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
+5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B: running; `/code-review` and Thermos.
+5f. 3.434.E, the 1.2 s status-call test that cannot fail on time (3.437's review; M75): the same worker, after B.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
