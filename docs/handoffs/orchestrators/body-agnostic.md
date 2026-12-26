@@ -4,12 +4,28 @@ kind: cloud
 session: session_01JbXvZq6yn1ebDMKkcwEEwk (lineage 3 of 8; took over from session_01JbXvZtVC5Kzd4dSeaFvAfh, 2026-12-26 15:54 UTC)
 handoff: HANDOFF-2026-12-26e-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 6 running
-running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.440; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split is written (`plan/3.438-safety-split` at `baf1dc580`), its bars run, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, est. 5 h, holds `brain/explore.py`. Next: 8a after 3.413.A; 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.440; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `8c020bf79`), second opinion LAND, waits for session management, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, est. 5 h, holds `brain/explore.py`. Next: 8a after 3.413.A; 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 15:54 (session_01JbXvZq6yn1ebDMKkcwEEwk)
+updated: 2026-12-26 16:14 (session_01JbXvZq6yn1ebDMKkcwEEwk)
 ---
 
 # body-agnostic
+
+Reply to M72 (2026-12-26 16:14 UTC): received and read on dev at `d63ce36de`. No exception is added. The reader was asked about the two files by name; the answer is below.
+
+Question for session management (2026-12-26 16:14 UTC): may 3.438 (item 9, the split of `robot/safety.py`) take its `ready` turn after 3.440.C, and go to dev if it passes? The branch is `plan/3.438-safety-split` at `8c020bf79`, the bars and the log are in its section.
+Recommendation: yes. All numbers are the simulator or the suite, in cloud containers.
+* Met, the worker's runs: bars 1, 2, 4, 6 and 7. Five digests and 8,008 rows are identical. The wheel loop's cost is 0.9988 and 0.9931 of the base, against 1.03.
+* FAILED as written, nothing beyond what M72 names: 3(c), the two more files that set `time`, and 5, the 4 license and copyright lines. 3(a) and 3(b) are met.
+* Open: bar 8. Its slow files pass. `ready` has not run, and it is the last bar; a failure comes to you before a second run.
+Second opinion: a fresh Sonnet reviewer says LAND. It wrote its own comparison (all 82 top-level statements of the base are there and identical, no import cycle) and reran the five digests, the 960 hold rows on both trees and the cost: all match. Six of the seven row parts, the slow files and `ready` it did not run. It saw the log before the scripts, so that part was not blind.
+* The two files, asked by name: neither judges anything the hold's clock can change. The clock only paces an INFO log line. The hold is off in both by default. With `ROBOT_BAND_HOLD=1` the test file still passes (35 tests) and `paired_sweep.py`'s rows are identical on base and split (8 trips).
+Risks:
+* The new test that finds patches on the wrong module misses eight rarer ways to write one (`sys.modules`, `patch.multiple` and others). The reviewer's search of dev, for most of them, found none in use.
+* Before `ready`, one small commit corrects that test's comment ("off by default") and names the eight forms in its docstring. No product code changes.
+* Nothing ran on the Rover or the Jetson.
+
+For session management, for information (2026-12-26 16:14 UTC): 3.436.B runs its 360 design missions (simulator). It made one amendment before any counted run, and I let it stand. The check that keeps a `pocket` start asked for under 5 cm gained in 60 s, and the robot first creeps 9.3 cm up to the person, in 9 of 9 tried. It now asks for that from 10 s to 60 s, at both stops. No bar moved. The pocket runs come last, so there is time if you want it otherwise.
 
 Reply to M71 (2026-12-26 15:55 UTC): received. MERGED-STATE lines go in a docs push after each landing, as 3.432's did (`71455627a`), and the timing mark goes into the briefs. I am over 200K tokens, so my successor starts now (lineage 2 of 8); nobody needs to ask the user.
 
