@@ -724,6 +724,7 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
 
 Verbatim from CLAUDE.md 3b.
 
+* Before any mission is started on the Rover (session management, 2026-12-26): 3.399.R and depth-camera's row for the two-starts gap in `control/brain_server.py` are both on the robot. Without them a Start tapped before a STOP can still drive after it (simulator, 2026-12-26).
 * Next Rover session (the user present): 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off. 3.248.C (trust the lidar astern) dropped 12-22, the user; not merged.
 * 3.376.F: measure the plan view of the rear corners (the outer rear wheels') with calipers, from the middle of the axles, against the CAD's 16.59 cm. Measure the turn slip on each floor. No motion for the first; it decides whether the rear-corner fix is needed (gone in the simulator at 0.75 cm smaller).
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.

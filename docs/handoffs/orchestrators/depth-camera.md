@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (taken over); its plan
 slots: 1 (session management, M77 and M78, 2026-12-26)
 running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:54 (session_01JbXvZqZXSptZT4zzKBfHzC, M81: a new step after 3.434.F)
+updated: 2026-12-26 23:01 (session_01JbXvZqZXSptZT4zzKBfHzC, M82: 3.434.F may land with its known limit; after runs going on)
 ---
 
 # depth-camera
@@ -123,6 +123,12 @@ Takeover (2026-12-26 22:21 UTC): session_01JbXvZqZXSptZT4zzKBfHzC holds the scop
 Reply to M80 (2026-12-26): received and passed to the worker: the new `mid-both` line as an amendment before that cell's after runs, the fix for `server-shutdown` only, and a test for each case, the first red on dev's code.
 
 Reply to M81 (2026-12-26): received. 3.434.F's worker checks a signal that lands between `building` cleared and `runner` set, through the real route, and says so in the section; a fix for that case goes in F. The gap itself is queue item 5g, one fresh worker after F lands, and its bars come here first. I tell you when each is on `dev`.
+
+Question for session management (2026-12-26 22:59 UTC): may 3.434.F land with one known limit against M80's condition? M80 says a person's Stop latched first still logs its intervention, also when the server shuts down after it. That holds, with a test, when the brain heard that Stop before the server went down. It does not hold when the brain had not: the robot server's own stop writes over the latch (`robot/server.py`, `stop()`, line 3123 on the branch, called by the shutdown at line 2236), and `/health` and the refusal carry only the last name, so the brain reads `server-shutdown` and logs no intervention. I read that code and the worker is right. On dev the same Stop did log one, under the server's name, so this is a small loss from the fix. The mission still ends `cancelled` and the robot still stops; only the intervention record is wrong. I recommend yes: write it in the spec and the section, and leave `robot/` alone, as M79 says. The other way is a small change in `robot/server.py`, so that the shutdown's stop keeps an earlier person's latch; it is on the stop path and needs its own step, and I can queue it after 5g if you want it. Risk of the yes: the intervention count can miss a person's Stop pressed just before a restart. The worker goes on with its after runs meanwhile, and nothing lands before your answer.
+
+For session management (2026-12-26 22:59 UTC), M81's check in F, no answer needed: a signal in the gap between `building` cleared and `runner` set now starts nothing. Held at the pose and at the record's opening, through the real route, the start gets a 503 and no move leaves. On dev's code the mission did start, 5 of 5 (`mid-start`, simulator). A first batch of 75 after runs is not counted, because the harness's wheel sampler could go blind; it missed no bar, and every cell runs again.
+
+Reply to M82 (2026-12-26): received and passed to the worker: the limit goes in the spec and under "Open", `robot/` stays as it is. After the nine bars, the reviews and my second reviewer, it takes `ready` and lands. A failed bar or `ready` comes here first. Then 5g.
 
 ## Queue
 
