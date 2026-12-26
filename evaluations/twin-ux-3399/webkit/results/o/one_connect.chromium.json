@@ -1,0 +1,322 @@
+{
+ "engine_asked": "chromium",
+ "launches": [
+  {
+   "browser": "chromium",
+   "version": "156.0.8078.4",
+   "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.8078.4 Safari/537.36",
+   "args_dropped": null
+  }
+ ],
+ "tests": {
+  "tests/test_ui_one_connect.py::test_one_tap_connects_the_robot_and_the_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.81
+  },
+  "tests/test_ui_one_connect.py::test_a_wrong_code_is_said_on_both_lines[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.04
+  },
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_is_down_leaves_the_robot_connected[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.53
+  },
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_never_answers_does_not_hold_the_tap[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 5.75
+  },
+  "tests/test_ui_one_connect.py::test_a_custom_autopilot_is_used_and_kept[chromium-saved]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.62
+  },
+  "tests/test_ui_one_connect.py::test_a_custom_autopilot_is_used_and_kept[chromium-setup link]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.66
+  },
+  "tests/test_ui_one_connect.py::test_a_custom_code_at_the_guessed_address_is_kept[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.36
+  },
+  "tests/test_ui_one_connect.py::test_the_robots_code_is_never_sent_to_an_autopilot_elsewhere[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.03
+  },
+  "tests/test_ui_one_connect.py::test_a_new_robot_address_does_not_take_the_old_ones_code[chromium-typed]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.79
+  },
+  "tests/test_ui_one_connect.py::test_a_new_robot_address_does_not_take_the_old_ones_code[chromium-setup link]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 2.7
+  },
+  "tests/test_ui_one_connect.py::test_a_code_typed_before_its_address_is_kept[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.28
+  },
+  "tests/test_ui_one_connect.py::test_the_notice_never_moves_connect_from_under_the_tap[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.18
+  },
+  "tests/test_ui_one_connect.py::test_an_address_with_no_http_is_the_robots_not_this_pages[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.22
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.example.com:8000-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.27
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.example.com-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.37
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-8.8.8.8:8000-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.23
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-172.32.0.1:8000-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.28
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-10.0.0.1.example.com:8000-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.19
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-134744072:8000-https]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.38
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-127.0.0.1:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.2
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-[::1]:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.21
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-localhost:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.2
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-10.1.2.3:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.31
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-192.168.1.20:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.27
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-172.31.0.9-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.29
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.local:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.22
+  },
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot:8000-http]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.29
+  },
+  "tests/test_ui_one_connect.py::test_a_reload_reconnects_both[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.51
+  },
+  "tests/test_ui_one_connect.py::test_the_first_run_card_is_one_tap_and_closes_by_itself[chromium-True]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.5
+  },
+  "tests/test_ui_one_connect.py::test_the_first_run_card_is_one_tap_and_closes_by_itself[chromium-False]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.23
+  },
+  "tests/test_ui_one_connect.py::test_the_first_run_card_says_a_wrong_code_and_stays[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.51
+  },
+  "tests/test_ui_one_connect.py::test_repeated_tries_do_not_stack_toasts[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.85
+  },
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-None-Not reachable]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.38
+  },
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-body1-Not reachable]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.26
+  },
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-body2-Ready]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.26
+  },
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-robot]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.44
+  },
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-brain]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.38
+  },
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-walks]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.38
+  },
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-vision]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.5
+  },
+  "tests/test_ui_one_connect.py::test_a_page_the_robot_serves_asks_for_no_vision_address[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.24
+  },
+  "tests/test_ui_one_connect.py::test_the_robots_code_never_goes_to_the_vision_service[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.35
+  },
+  "tests/test_ui_one_connect.py::test_every_code_is_masked_until_show_is_tapped[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.37
+  },
+  "tests/test_ui_one_connect.py::test_a_page_with_no_port_finds_its_autopilot_under_brain[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.44
+  },
+  "tests/test_ui_one_connect.py::test_a_slow_answer_for_an_old_address_never_wins[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.95
+  },
+  "tests/test_ui_one_connect.py::test_an_old_failure_does_not_undo_a_newer_connect[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 3.92
+  },
+  "tests/test_ui_one_connect.py::test_an_overtaken_connect_does_not_close_the_card_for_a_newer_one[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.69
+  },
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_answers_late_corrects_the_toast[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 6.85
+  },
+  "tests/test_ui_one_connect.py::test_a_vision_service_that_never_answers_is_said[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.54
+  },
+  "tests/test_ui_one_connect.py::test_the_vision_health_the_page_looks_for_is_what_the_service_sends": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 0.43
+  }
+ },
+ "collected": [
+  "tests/test_ui_one_connect.py::test_one_tap_connects_the_robot_and_the_autopilot[chromium]",
+  "tests/test_ui_one_connect.py::test_a_wrong_code_is_said_on_both_lines[chromium]",
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_is_down_leaves_the_robot_connected[chromium]",
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_never_answers_does_not_hold_the_tap[chromium]",
+  "tests/test_ui_one_connect.py::test_a_custom_autopilot_is_used_and_kept[chromium-saved]",
+  "tests/test_ui_one_connect.py::test_a_custom_autopilot_is_used_and_kept[chromium-setup link]",
+  "tests/test_ui_one_connect.py::test_a_custom_code_at_the_guessed_address_is_kept[chromium]",
+  "tests/test_ui_one_connect.py::test_the_robots_code_is_never_sent_to_an_autopilot_elsewhere[chromium]",
+  "tests/test_ui_one_connect.py::test_a_new_robot_address_does_not_take_the_old_ones_code[chromium-typed]",
+  "tests/test_ui_one_connect.py::test_a_new_robot_address_does_not_take_the_old_ones_code[chromium-setup link]",
+  "tests/test_ui_one_connect.py::test_a_code_typed_before_its_address_is_kept[chromium]",
+  "tests/test_ui_one_connect.py::test_the_notice_never_moves_connect_from_under_the_tap[chromium]",
+  "tests/test_ui_one_connect.py::test_an_address_with_no_http_is_the_robots_not_this_pages[chromium]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.example.com:8000-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.example.com-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-8.8.8.8:8000-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-172.32.0.1:8000-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-10.0.0.1.example.com:8000-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-134744072:8000-https]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-127.0.0.1:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-[::1]:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-localhost:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-10.1.2.3:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-192.168.1.20:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-172.31.0.9-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot.local:8000-http]",
+  "tests/test_ui_one_connect.py::test_only_a_nearby_address_is_http[chromium-robot:8000-http]",
+  "tests/test_ui_one_connect.py::test_a_reload_reconnects_both[chromium]",
+  "tests/test_ui_one_connect.py::test_the_first_run_card_is_one_tap_and_closes_by_itself[chromium-True]",
+  "tests/test_ui_one_connect.py::test_the_first_run_card_is_one_tap_and_closes_by_itself[chromium-False]",
+  "tests/test_ui_one_connect.py::test_the_first_run_card_says_a_wrong_code_and_stays[chromium]",
+  "tests/test_ui_one_connect.py::test_repeated_tries_do_not_stack_toasts[chromium]",
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-None-Not reachable]",
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-body1-Not reachable]",
+  "tests/test_ui_one_connect.py::test_records_vision_line_is_ready_only_when_the_vision_service_answered[chromium-body2-Ready]",
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-robot]",
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-brain]",
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-walks]",
+  "tests/test_ui_one_connect.py::test_only_the_vision_services_own_health_reads_as_connected[chromium-vision]",
+  "tests/test_ui_one_connect.py::test_a_page_the_robot_serves_asks_for_no_vision_address[chromium]",
+  "tests/test_ui_one_connect.py::test_the_robots_code_never_goes_to_the_vision_service[chromium]",
+  "tests/test_ui_one_connect.py::test_every_code_is_masked_until_show_is_tapped[chromium]",
+  "tests/test_ui_one_connect.py::test_a_page_with_no_port_finds_its_autopilot_under_brain[chromium]",
+  "tests/test_ui_one_connect.py::test_a_slow_answer_for_an_old_address_never_wins[chromium]",
+  "tests/test_ui_one_connect.py::test_an_old_failure_does_not_undo_a_newer_connect[chromium]",
+  "tests/test_ui_one_connect.py::test_an_overtaken_connect_does_not_close_the_card_for_a_newer_one[chromium]",
+  "tests/test_ui_one_connect.py::test_an_autopilot_that_answers_late_corrects_the_toast[chromium]",
+  "tests/test_ui_one_connect.py::test_a_vision_service_that_never_answers_is_said[chromium]",
+  "tests/test_ui_one_connect.py::test_the_vision_health_the_page_looks_for_is_what_the_service_sends"
+ ],
+ "counts": {
+  "passed": 49,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 0,
+  "collected": 49
+ },
+ "seconds": 68.3,
+ "exit_status": 0
+}

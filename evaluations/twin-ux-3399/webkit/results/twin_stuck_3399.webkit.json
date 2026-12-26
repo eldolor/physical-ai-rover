@@ -1,0 +1,318 @@
+{
+ "engine_asked": "webkit",
+ "launches": [
+  {
+   "browser": "webkit",
+   "version": "27.2",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+   "args_dropped": [
+    "--host-resolver-rules=MAP vision-picar.test 127.0.0.1",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream"
+   ]
+  }
+ ],
+ "tests": {
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_whose_moves_are_refused_is_said_stuck_within_25_s[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 32.01
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_that_stops_moving_is_said_stuck_and_clears_when_it_moves[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 27.4
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_no_stuck_report_while_it_waits_charges_asks_or_drives_home[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 60.6
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_autopilot_is_lost_mid_search[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.35
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_robot_is_lost_mid_search[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.85
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_stop_that_reaches_neither_says_what_to_do[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.21
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-brain]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.06
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-robot]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 14.31
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-both]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.81
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_failed_mission_stop_says_what_to_do[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.39
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_real_safety_refusal_is_said_in_words_and_clears_when_it_moves[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 11.82
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_refusal_clears_when_another_driver_moves_the_robot[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.32,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:37655/schedules due to access control checks.', '/127.0.0.1:37655/mission/status due to access control checks.', '/127.0.0.1:37655/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:37655/schedules due to access control checks.', '/127.0.0.1:37655/mission/status due to access control checks.', '/127.0.0.1:37655/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:37655/schedules due to access control checks.', '/127.0.0.1:37655/mission/status due to access control checks.', '/127.0.0.1:37655/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:50505/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-preempted-brain is driving -- twin-dpad is lower priority and was refused-another phone is driving]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 7.22,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:55419/schedules due to access control checks.', '/127.0.0.1:55419/mission/status due to access control ch...48669/world/map due to access control checks.', '/127.0.0.1:55419/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:55419/schedules due to access control checks.', '/127.0.0.1:55419/mission/status due to access control ch...48669/world/map due to access control checks.', '/127.0.0.1:55419/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:55419/schedules due to access control checks.', '/127.0.0.1:55419/mission/status due to access control ch...48669/world/map due to access control checks.', '/127.0.0.1:55419/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:48669/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-no_feedback-no wheel feedback for 0.6 s-wheels aren't reporting]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 7.75,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:43567/schedules due to access control checks.', '/127.0.0.1:43567/mission/status due to access control checks.', '/127.0.0.1:43567/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:43567/schedules due to access control checks.', '/127.0.0.1:43567/mission/status due to access control checks.', '/127.0.0.1:43567/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:43567/schedules due to access control checks.', '/127.0.0.1:43567/mission/status due to access control checks.', '/127.0.0.1:43567/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:45405/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint)-a corner is too close to turn]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 8.31,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:38787/schedules due to access control checks.', '/127.0.0.1:38787/mission/status due to access control checks.', '/127.0.0.1:38787/mission/request/parse due to access control checks.']",
+    "E           assert not ['/127.0.0.1:38787/schedules due to access control checks.', '/127.0.0.1:38787/mission/status due to access control checks.', '/127.0.0.1:38787/mission/request/parse due to access control checks.']",
+    "E            +  where ['/127.0.0.1:38787/schedules due to access control checks.', '/127.0.0.1:38787/mission/status due to access control checks.', '/127.0.0.1:38787/mission/request/parse due to access control checks.'] = <Page url='http://127.0.0.1:58097/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-Blocked LEFT: something only a later server says-something is too close]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 7.71,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:40113/world/error due to access control checks.', '/127.0.0.1:60633/mission/request/parse due to access control checks.', '/127.0.0.1:40113/world/map due to access control checks.']",
+    "E           assert not ['/127.0.0.1:40113/world/error due to access control checks.', '/127.0.0.1:60633/mission/request/parse due to access control checks.', '/127.0.0.1:40113/world/map due to access control checks.']",
+    "E            +  where ['/127.0.0.1:40113/world/error due to access control checks.', '/127.0.0.1:60633/mission/request/parse due to access control checks.', '/127.0.0.1:40113/world/map due to access control checks.'] = <Page url='http://127.0.0.1:40113/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_engineer_safety_line_never_says_ok_unless_it_is[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 16.23,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:56999/battery due to access control checks.', '/127.0.0.1:56999/frame due to access control checks.', '/127.0.0.1:56999/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:56999/battery due to access control checks.', '/127.0.0.1:56999/frame due to access control checks.', '/127.0.0.1:56999/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:56999/battery due to access control checks.', '/127.0.0.1:56999/frame due to access control checks.', '/127.0.0.1:56999/battery due to access control checks.'] = <Page url='http://127.0.0.1:38903/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_drive_says_when_the_robot_stops_answering_and_stop_stays[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 12.0
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 10.36,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:53853/battery due to access control checks.', '/127.0.0.1:53853/frame due to access control checks.', '/127.0.0.1:53853/battery due to access control checks.']",
+    "E           assert not ['/127.0.0.1:53853/battery due to access control checks.', '/127.0.0.1:53853/frame due to access control checks.', '/127.0.0.1:53853/battery due to access control checks.']",
+    "E            +  where ['/127.0.0.1:53853/battery due to access control checks.', '/127.0.0.1:53853/frame due to access control checks.', '/127.0.0.1:53853/battery due to access control checks.'] = <Page url='http://127.0.0.1:38581/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_drive_promises_no_self_stop_while_the_autopilot_drives[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 13.55
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_drive_names_no_lapse_it_never_read[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 12.76
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_this_page_switched_off_is_not_said_lost[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 23.57
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_another_autopilot_is_not_said_lost_mid_search[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 16.4,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:43233/health due to access control checks.', '/127.0.0.1:43233/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:43233/health due to access control checks.', '/127.0.0.1:43233/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:43233/health due to access control checks.', '/127.0.0.1:43233/health due to access control checks.'] = <Page url='http://127.0.0.1:32907/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_status_of_the_last_autopilot_starts_no_search[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 14.89,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:35213/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:35213/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:35213/health due to access control checks.'] = <Page url='http://127.0.0.1:37839/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_another_autopilots_search_shows_while_the_last_never_answers[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.35
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_lost_last_autopilot_is_not_said_of_the_next[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 11.82
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_start_answer_starts_no_search_on_the_next_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 14.39,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:48447/health due to access control checks.']",
+    "E           assert not ['/127.0.0.1:48447/health due to access control checks.']",
+    "E            +  where ['/127.0.0.1:48447/health due to access control checks.'] = <Page url='http://127.0.0.1:44249/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_stop_answer_ends_no_search_of_the_next_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.81
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_failed_stop_polls_no_other_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 9.34
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_frame_ends_no_search_of_the_next_autopilot[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.21
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_frame_ends_no_newer_search[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 11.59
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_an_ending_is_told_though_contact_is_lost_before_the_frame[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.15
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_report_of_the_last_autopilot_is_not_drawn[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.31
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_check_of_the_last_autopilot_is_not_said[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 10.16
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_new_search_lost_at_once_names_its_own_target[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 8.25
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_camera_refusal_clears_on_the_cameras_next_turn[chromium]": {
+   "body": "passed",
+   "teardown": "failed",
+   "seconds": 9.1,
+   "why": [
+    "E           AssertionError: ['/127.0.0.1:49329/schedules due to access control checks.', '/127.0.0.1:49329/mission/status due to access control checks.']",
+    "E           assert not ['/127.0.0.1:49329/schedules due to access control checks.', '/127.0.0.1:49329/mission/status due to access control checks.']",
+    "E            +  where ['/127.0.0.1:49329/schedules due to access control checks.', '/127.0.0.1:49329/mission/status due to access control checks.'] = <Page url='http://127.0.0.1:56363/'>.errors"
+   ]
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_reconnect_starts_the_veto_count_afresh[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 28.01
+  },
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_that_backs_off_between_refusals_is_said_stuck[chromium]": {
+   "body": "xfailed",
+   "teardown": "passed",
+   "seconds": 40.75,
+   "why": [
+    "E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded."
+   ]
+  }
+ },
+ "collected": [
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_whose_moves_are_refused_is_said_stuck_within_25_s[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_that_stops_moving_is_said_stuck_and_clears_when_it_moves[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_no_stuck_report_while_it_waits_charges_asks_or_drives_home[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_autopilot_is_lost_mid_search[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_robot_is_lost_mid_search[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_stop_that_reaches_neither_says_what_to_do[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-brain]",
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-robot]",
+  "tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-both]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_failed_mission_stop_says_what_to_do[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_real_safety_refusal_is_said_in_words_and_clears_when_it_moves[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_refusal_clears_when_another_driver_moves_the_robot[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-preempted-brain is driving -- twin-dpad is lower priority and was refused-another phone is driving]",
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-no_feedback-no wheel feedback for 0.6 s-wheels aren't reporting]",
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-turn left clamped: a corner would come within 1.1cm < 1.3cm (scan_footprint)-a corner is too close to turn]",
+  "tests/test_ui_twin_stuck_3399.py::test_other_refusals_are_said_in_words[chromium-safety_distance-Blocked LEFT: something only a later server says-something is too close]",
+  "tests/test_ui_twin_stuck_3399.py::test_engineer_safety_line_never_says_ok_unless_it_is[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_drive_says_when_the_robot_stops_answering_and_stop_stays[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_drive_promises_no_self_stop_while_the_autopilot_drives[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_drive_names_no_lapse_it_never_read[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_this_page_switched_off_is_not_said_lost[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_another_autopilot_is_not_said_lost_mid_search[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_status_of_the_last_autopilot_starts_no_search[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_another_autopilots_search_shows_while_the_last_never_answers[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_lost_last_autopilot_is_not_said_of_the_next[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_start_answer_starts_no_search_on_the_next_autopilot[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_stop_answer_ends_no_search_of_the_next_autopilot[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_failed_stop_polls_no_other_autopilot[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_frame_ends_no_search_of_the_next_autopilot[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_frame_ends_no_newer_search[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_an_ending_is_told_though_contact_is_lost_before_the_frame[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_report_of_the_last_autopilot_is_not_drawn[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_late_check_of_the_last_autopilot_is_not_said[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_new_search_lost_at_once_names_its_own_target[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_camera_refusal_clears_on_the_cameras_next_turn[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_reconnect_starts_the_veto_count_afresh[chromium]",
+  "tests/test_ui_twin_stuck_3399.py::test_a_robot_that_backs_off_between_refusals_is_said_stuck[chromium]"
+ ],
+ "counts": {
+  "passed": 37,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 1,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 11,
+  "collected": 38
+ },
+ "seconds": 566.3,
+ "exit_status": 1
+}

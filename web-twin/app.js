@@ -4241,15 +4241,32 @@ import { createReading, readingView } from "./js/reading.js";
     }
   };
 
-  document.getElementById("btn-shutdown").onclick = function () {
+  // 3.399.O: the scroll below can put Yes or Cancel where Shut down was, so a
+  // double tap's second tap would answer a question nobody has read. A tap that soon,
+  // on the same spot, is that second tap; a key (detail 0) never is.
+  var shutdownOpened = null;
+  function shutdownSecondTap(e) {
+    const o = shutdownOpened;
+    return !!(o && e.detail && e.timeStamp - o.at < 600
+      && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 40);
+  }
+  document.getElementById("btn-shutdown").onclick = function (e) {
+    shutdownOpened = { at: e.timeStamp, x: e.clientX, y: e.clientY };
     document.getElementById("shutdown-confirm-text").textContent = shutdownConfirmWords();
     document.getElementById("shutdown-error").textContent = "";
-    document.getElementById("shutdown-confirm").hidden = false;
+    const box = document.getElementById("shutdown-confirm");
+    box.hidden = false;
+    // 3.399.O: below the button it can open under the bars, so Yes is not
+    // seen and a tap there hits a tab. "nearest" leaves a question already
+    // in view where it is; twin.css's scroll margin is the bars' room.
+    box.scrollIntoView({ block: "nearest" });
   };
-  document.getElementById("btn-shutdown-cancel").onclick = function () {
+  document.getElementById("btn-shutdown-cancel").onclick = function (e) {
+    if (shutdownSecondTap(e)) return;
     document.getElementById("shutdown-confirm").hidden = true;
   };
-  document.getElementById("btn-shutdown-yes").onclick = function () {
+  document.getElementById("btn-shutdown-yes").onclick = function (e) {
+    if (shutdownSecondTap(e)) return;
     document.getElementById("shutdown-confirm").hidden = true;
     shutdownSend();
   };
@@ -6645,6 +6662,11 @@ import { createReading, readingView } from "./js/reading.js";
 
   // `brainPollInFlight`: the one poll out, or null (3.399.L: letGoOfBrain()).
   let brainPollGen = 0, brainPollInFlight = null, brainStartStopBusy = false;
+  // 3.399.M: an ending is told once the robot's frame is in, and a search may
+  // have started elsewhere by then. So the poll goes on until a status asked
+  // for after the telling says that nothing runs.
+  let brainLastLook = false;
+  let brainStartOut = null;          // this page's Start, posted and not yet answered
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
@@ -6652,7 +6674,7 @@ import { createReading, readingView } from "./js/reading.js";
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
     const mine = brainPollInFlight = {};
-    const gen = brainPollGen;
+    const gen = brainPollGen, last = brainLastLook;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
@@ -6660,6 +6682,9 @@ import { createReading, readingView } from "./js/reading.js";
       if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
       if (brainGone(e)) { markBrainLost(e); return; }
+      // 3.399.M (review): the ending is told; an error in the look after it
+      // is no news of a search. The liveness ping sees a later one.
+      if (brainLastLook && !state.brainMissionRunning) { stopBrainPolling(); return; }
       setBrainText("brain-tel-outcome", t("state.brainError", {why: e.message}), "alert");
       // 3.76: keep polling. Stopping here froze the panel for good over a
       // mission that kept running -- nothing restarts the poll, and the
@@ -6674,6 +6699,8 @@ import { createReading, readingView } from "./js/reading.js";
     if (brainPollInFlight === mine) brainPollInFlight = null;
     if (gen !== brainPollGen) return;
     state.brainPollErrored = false;
+    if (status.running) brainLastLook = false;
+    else if (last) stopBrainPolling();
 
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
@@ -6696,6 +6723,10 @@ import { createReading, readingView } from "./js/reading.js";
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.M (review): whether this page's own Start, still out, is taken
+      // says which search is the newest. startBrainMissionWith() reads the
+      // answer first, so `reportToken` is right below.
+      if (brainStartOut) await brainStartOut.catch(function () {});
       // 3.399.L: the frame can take seconds. Once this page has turned to
       // another autopilot or started another search, this ending is an old
       // one, as its report is. Contact lost meanwhile is no reason to leave
@@ -6732,7 +6763,7 @@ import { createReading, readingView } from "./js/reading.js";
         showToast(t(key, vars),
           ok ? "ok" : BRAIN_OUTCOME_CLASS[outcome] === "warn" ? "warn" : "err");
       }
-      stopBrainPolling();
+      brainLastLook = true;
       watchLateConfirmation(status);
       fetchReportOnce(status);
     } else if (!status.running && !state.lateWatchTimerId) {
@@ -6873,17 +6904,23 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.brainPollTimerId) clearInterval(state.brainPollTimerId);
     state.brainPollTimerId = null;
     brainPollGen++;                  // 3.76: a poll in flight is now stale
+    brainLastLook = false;
     state.brainPollErrored = false;
     setBrainAsk(null);               // 3.88 A: an unwatched choice is not drawn
   }
   // 3.399.L: the page turns to another autopilot, and an answer the last one
   // still owes (its status, an ended search's report, the late check) must
   // draw nothing. A poll it never answers must not hold up the next one's.
+  // `brainTurn` counts the turns: a Start still waiting is not the next one's
+  // to take, even when the page has turned back since (3.399.M).
+  let brainTurn = 0;
   function letGoOfBrain() {
+    brainTurn++;
     stopBrainPolling();
     stopLateWatch();
     reportToken++;
     brainPollInFlight = null;
+    brainStartOut = null;
   }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
@@ -7190,6 +7227,7 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.132: drills are Engineer mode's; a person's Start is never one (review).
     const fault = survey || !engineerMode() ? "none" : document.getElementById("brain-fault").value;
     const btn = document.getElementById("btn-brain-mission");
+    const turn = brainTurn;      // 3.399.M: the autopilot this tap was for
     brainStartStopBusy = true;
     let waited;
     try {
@@ -7217,8 +7255,10 @@ import { createReading, readingView } from "./js/reading.js";
     brainStartStopBusy = true;
     const stops = state.personStops;
     const policy = survey ? "explore" : await findPolicy();
-    if (state.personStops !== stops) {
-      // A STOP while the robot was asked: the start is cancelled (F2's rule).
+    if (state.personStops !== stops || turn !== brainTurn) {
+      // A STOP while the robot was asked: the start is canceled (F2's rule).
+      // 3.399.M: so is one whose autopilot this page has turned from since the
+      // tap. No await may come between this check and the POST.
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
       updateBrainControls();
@@ -7239,14 +7279,15 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
     const asked = state.brainUrl;
+    let out = null;
     try {
-      reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
       // 3.399.D: this mission's refusals count from here; `after` is the mission
       // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
-      await brainApi("POST", "/mission/start", body);
+      out = brainStartOut = brainApi("POST", "/mission/start", body);
+      await out;
       if (asked !== state.brainUrl) {
         // 3.399.L: the page has turned to another autopilot since. This search
         // is the last one's, as one already running at the change is; said,
@@ -7256,6 +7297,7 @@ import { createReading, readingView } from "./js/reading.js";
         showToast(t("mission.startedElsewhere"), "warn");
         return;
       }
+      reportToken++;      // 3.70: an older ending's report draws nothing. 3.399.M: a refused start leaves it
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
@@ -7275,6 +7317,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.preStartRefusals = null;   // 3.399.D
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
+      if (brainStartOut === out) brainStartOut = null;
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
       updateBrainControls();
@@ -7315,17 +7358,18 @@ import { createReading, readingView } from "./js/reading.js";
   // `var`: renderFindBox() reads startWaiting and may run before this line.
   var startWaiting = false, startWaitCancelled = false;
   // "free" once no person holds the robot (at once if none does),
-  // "cancelled" on a STOP or a second tap, "held" if the claim outlasts the
-  // wait.
+  // "cancelled" on a STOP, a second tap or another autopilot's address
+  // (3.399.M), "held" if the claim outlasts the wait.
   async function waitForPersonHold(btn) {
-    const stops = state.personStops, until = performance.now() + HOLD_WAIT_MAX_MS;
+    const stops = state.personStops, turn = brainTurn, until = performance.now() + HOLD_WAIT_MAX_MS;
+    const off = function () { return state.personStops !== stops || startWaitCancelled || turn !== brainTurn; };
     startWaiting = true;
     startWaitCancelled = false;
     let said = false;
     try {
       for (;;) {
         const held = dpadLapseLeftMs() > 0 || (await personHolder()) !== null;
-        if (state.personStops !== stops || startWaitCancelled) return "cancelled";
+        if (off()) return "cancelled";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
         if (!said) {
@@ -7334,7 +7378,7 @@ import { createReading, readingView } from "./js/reading.js";
           said = true;
         }
         await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
-        if (state.personStops !== stops || startWaitCancelled) return "cancelled";
+        if (off()) return "cancelled";
       }
     } finally {
       startWaiting = false;
