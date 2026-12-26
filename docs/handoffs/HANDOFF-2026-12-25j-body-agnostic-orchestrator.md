@@ -1,5 +1,7 @@
 # Handoff 2026-12-25j: the body-agnostic orchestrator
 
+**Update, 2026-12-26 13:15 UTC:** no restart is needed any more (the session was compacted, 110K tokens). 3.432 is landing, 3.260.K runs in session_01JbXvZsii9h3Rbxa3HEsB8z. The scope file's header is current; where this file differs, that one governs.
+
 *From session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; 236K tokens, 18:35 UTC). The user clears that session and starts it again, so you have the same id: no predecessor to confirm to or archive, and the workers need no new address. No record is owed. Do not approve the confirm_repository_trust card.*
 
 ## Standing orders

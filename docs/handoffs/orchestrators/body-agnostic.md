@@ -1,15 +1,27 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC; the user cleared it and started it again under the same id, 2026-12-25 16:30 UTC)
-handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md (waits for the user to clear this session and start it again, M43)
-slots: 2 (session management, M42, 2026-12-25), 1 running; no new step before the reset (M49)
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: measured, bars 2, 3 and 5 FAILED by one mission each, 524c240ae on plan/3.432-boxed-in-search; stopped until the reset; then it lands with the rule off for every policy (M52). 3.428: bar 4 FAILED, not shipped on this run (M49); recorded on plan/3.428-goal-clearance-build-2 at 07c5e7aaf, branch kept, claim released, worker archived. After the reset, in M49's order: 3.260.K, 3.428's three pivots by one chair, a new bar 4 for 3.428, 8h, 3.413.A, then 8a, 8b, 8c
-paused: no for 3.432 up to 97% of the week and for 3.428's records; every other step until the quota reset, 2026-12-26 13:00 UTC (M30, M49)
-updated: 2026-12-25 22:10 (session_01JbXvZsxnEiyAmYxJJGnDg5; about 355K of 400K tokens, waits for the restart)
+session: session_01JbXvZsxnEiyAmYxJJGnDg5 (lineage 7 of 8; holds the scope since 2026-12-25 11:15 UTC)
+handoff: HANDOFF-2026-12-25j-body-agnostic-orchestrator.md
+slots: 2 (session management, M42, 2026-12-25), 2 running
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: the escape at a lip, bars and a second opinion before code. Next: 8j when 3.432 has landed, then the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
+paused: no
+updated: 2026-12-26 13:15 (session_01JbXvZsxnEiyAmYxJJGnDg5; 110K of 400K tokens after a compaction, so no restart is needed)
 ---
 
 # body-agnostic
+
+2026-12-26 13:15 UTC, after the reset: 3.432's worker lands its step as M52 says. 3.260.K started in a fresh worker; ros-alignment rests and nobody held K. 8j takes 3.432's slot once that is on dev, and its bars come to you first. My context was compacted on December 25, so the clear and restart asked of the user is no longer needed (M43).
+
+Reply to M55 (2026-12-26 13:15 UTC): received and read on dev. K keeps to how the robot leaves a lip, or a thing beside it. The brain not choosing a goal at a drop it has already seen comes in only if its own bars allow, `brain/` only. Routes along a drop are 3.435's, and K's section will say where the line runs.
+
+For Desktop, by M51, from `run-20261225-122218` (survey 1 of 3.428's bar 4), for 3.260.K. Please put it on a branch or in 3.424's section, as text or JSON lines, no map:
+* Every `veto_stall` with source `drop_edge`: time, pose, the goal and its source, and which wheel or bumper corner was nearest the edge if the log has it.
+* At each one: the clearances ahead and astern with their sources, the brain's reading and the robot server's, side by side. 3.424's record has no brain reading astern, and that is the number I need most.
+* Each escape after it: the moves queued, sent, refused and run, the reason for each refusal, and whether nav2 turned the robot back.
+* What the drop evidence held then: whether `explore_drops` was on, and the drop hazards known within 1 m of the pose and of the goal (1.21, 11.66).
+* From 1,580 s to the end: the same for the trip home, with the 3 shifts and why each failed.
+K's worker does not wait for it.
 
 Reply to M52 (2026-12-25 22:10 UTC): received and read on dev. 3.432 lands after the reset with `boxed_in_s` off for every policy: a rebase, one `ready`, dev. Bars 2, 3 and 5 stay FAILED. The longer line is item 8j, a step of its own on fresh starts, its bars to you first. Nothing of mine runs until the reset.
 
@@ -291,8 +303,8 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
    * Run `test_disc_movers` and `test_inventory_precision_3167` again after it.
 8g. (M23, 2026-12-25; docs only. Written: 3.428, dev 771363c31, amendment 1 for M25 and M26; the build waits for session management to read 3.424's two arms) A goal clearance of its own, apart from the stop distance: what sets the number (half-diagonal, map cell and rounding, a turn in place, map error), what it does to 3.173's small-room goal and to each caller of `leave_clearance_m()`, and the bars, one of them 0 goals in contact on 30 cm cells (3.427's safety half). No code and no new measuring until session management has read 3.424's two arms.
 8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, not started) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
-8i. (M49, 2026-12-25; first after the reset, before 8h) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it.
-8j. (M52, 2026-12-25; after the reset, a second slot beside 3.260.K, not started) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
+8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it.
+8j. (M52, 2026-12-25; waits for 3.432 to land, then its slot) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
 
 Bigger, later:
 
