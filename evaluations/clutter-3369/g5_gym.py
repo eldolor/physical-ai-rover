@@ -16,12 +16,11 @@ camera hazards, tilt -15 deg, perception's sightings, `found` only from a
 confirmed arrival), given this world. Arm `off` runs the same layout with
 every knob off, beside it, for comparison only.
 
-`results/g5-before-3358b.jsonl` is arm `on` again under the explore of
-2026-12-10, before 3.358.B's object list landed: this script run in a
-worktree of `e76f81490` (3.369.A's first build, whose brain has no 3.358.B),
-its rows copied here (the hook below falls back to `add` there). G5's
-verdict is arm `on`'s, `dev`'s
-explore as it is now (amendment 2).
+`results/g5-before-3358b.jsonl` is arm `on` run on an older tree: this
+script on the whole of `e76f81490` (3.369.A's first build: explore before
+3.358.B's object list, and that day's simulator and safety layer too), its
+rows copied here (the hook below falls back to `add` there). G5's verdict is
+arm `on`'s, `dev`'s explore as it is now (amendment 2).
 
 Counted here, beside the sweep's own row:
   * each new camera hazard (`HazardList._new`, which both `add` and

@@ -254,9 +254,9 @@ def test_the_generators_judge_fails_a_capped_a_missing_and_a_mixed_run(monkeypat
     assert verdict(rows(1, **cap), rows(2, **cap)) == (True, False)
 
 
-def test_g5_failed_on_todays_explore_and_held_on_the_one_before_3358b():
+def test_g5_failed_on_todays_explore_and_would_hold_on_the_older_tree():
     """The counted runs of 2026-12-26 (simulator, 10 missions an arm): G5
-    FAILED under `dev`'s explore; the explore of the gym would have met it."""
+    FAILED under `dev`'s explore; the whole tree of `e76f81490` would have met it."""
     d = _eval("g5_gym").judge()
     on, old = d["on"], d["before-3358b"]
     assert on["G5"] is False
