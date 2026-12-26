@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZtDBfDZTTDFeD3TeiM (lineage 4 of 8; took over from session_01JbXvZq6yn1ebDMKkcwEEwk, 2026-12-26 16:43 UTC)
-handoff: HANDOFF-2026-12-26g-body-agnostic-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26), 0 running
-running: none. Next, one fresh worker lands the records of 3.260 (`plan/3.260-l-record-r2`, `be7eefeaa`), 3.413.A (`plan/3.413-survey-pins-5cm`, `b921f74d9`) and 3.436 (`plan/3.436-boxed-in-longer-line-2`, `faac194e4`) on one branch and one `ready` (M77); it claims 3.260, 3.413.A, 3.428 and 3.436 first. Then 8h: 3.439 is paused at `f4bf316d3`, claim held by session_01JbXvZrb7UN8eVt8RCtzyeX, idle. Then 8k and 8b; 8a after 3.374.C (M74); 8c after 8h; 3.428 new bar 4 after the user's 3.435 review (M69)
+session: session_01JbXvZpvffGy23zvL7AM8tP (lineage 5 of 8; took over from session_01JbXvZtDBfDZTTDFeD3TeiM, 2026-12-26 19:02 UTC)
+handoff: HANDOFF-2026-12-26g-body-agnostic-orchestrator.md (taken over)
+slots: 1 (session management, M77, 2026-12-26), 1 running
+running: session_01JbXvZrfUQoKWG5B3n5kvZR (Sonnet, started 2026-12-26 19:02 UTC, estimate 3 h) lands the records of 3.260, 3.413.A and 3.436 on one branch, `plan/3.413-land-records`, and one `ready` (M77). Next 8h: 3.439 is paused at `f4bf316d3`; its worker was asked to release the claim, and a fresh one takes it after the landing. Then 8k and 8b; 8a after 3.374.C (M74); 8c after 8h; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 19:05 (session_01JbXvZtDBfDZTTDFeD3TeiM; 3.438 landed, hands over at about 250K tokens)
+updated: 2026-12-26 19:02 (session_01JbXvZpvffGy23zvL7AM8tP; took over, the landing worker started)
 ---
 
 # body-agnostic
+
+For session management (2026-12-26 19:02 UTC): I took over; no question is open. One worker is running, the landing. It runs the survey, walk-distance and boxed-in tests on the new base before `ready`, because `sim/` and `robot/safety.py` changed on dev after those branches started. A failed `ready` comes to you before a second run (M73).
 
 For session management (2026-12-26 19:05 UTC): **3.438 is on dev** at `a329b11da`, its record at `6c684d528`. `ready` passed once (cloud container: fast 10,935, UI 906, timing 234, 0 failed). Bars 1, 2, 4 and 5 ran again on the base with 3.369.A's `sim/` change, "before" retaken, with the results of the first base. Bars 3(c) and 5 stay FAILED. Not rerun on the new base: the slow veto files (508 passed, 0 failed, on the first base) and bar 6's cost numbers. I am at about 250K tokens, so my successor starts now (lineage 4 of 8); nobody needs to ask the user.
 
