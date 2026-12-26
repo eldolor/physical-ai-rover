@@ -1168,9 +1168,10 @@ class Record:
                 "brain health": self.brain + "/health"}[wait]
         self.page.evaluate("w => window.__hold(w)", what)
         self.page.click("#btn-guidance")
-        # The robot's /health is read all the time: past the camera, then one more.
+        # The page reads the robot's /health all the time; the start's own read
+        # follows the camera's first picture.
         if wait == "robot health":
-            expect(self.page.locator("#guide-fullscreen")).to_have_class(re.compile("active"), timeout=10000)
+            self.page.wait_for_function("() => document.getElementById('guidance-video').videoWidth > 0", timeout=15000)
             self.page.wait_for_timeout(500)
         self.page.wait_for_function("() => window.__met > 0", timeout=10000)
 
@@ -1206,6 +1207,7 @@ def test_drive_via_brain_starts_no_other_address(home, servers, wait, which):
     _said_canceled(rec.page)
     rec.put_back()
     assert rec.starts() == []
+    assert url + "/teleop/frame" not in rec.posts                           # nor shows it the camera
     assert [u for u in rec.posts if u.endswith("/mission/stop")] == []      # nor ends a search there
 
 
@@ -1322,6 +1324,7 @@ def test_a_stop_never_answered_leaves_the_next_autopilots_button_working(home, s
     new.wait()                                     # that tap's own Stop is out
     if answer == "taken":
         old._end(lambda route: route.fulfill(json={"stopped": True}))
+        expect(page.locator(".toast", has_text="topped")).to_be_visible(timeout=2000)      # read by the page
     else:
         old.drop()
         expect(page.locator(".toast", has_text="Couldn't stop")).to_be_visible(timeout=2000)
@@ -1393,6 +1396,7 @@ def test_a_late_stop_answer_after_away_and_back_leaves_the_button_true(home, ser
     posts = []
     page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
     old._end(lambda route: route.fulfill(json={"stopped": True}))
+    expect(page.locator(".toast", has_text="topped")).to_be_visible(timeout=2000)          # read by the page
     expect(page.locator(START)).to_have_text("Stop")
     page.click(START, timeout=1000)
     page.wait_for_timeout(1000)
@@ -1416,15 +1420,15 @@ def test_a_start_taken_after_away_and_back_is_said_and_watched(home, servers):
         _settings_connect(page, "brain", turn)
         _connected_to(page, turn)
     page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Start")
+    status = Held(page, brain + "/mission/status")               # before it runs: a ping would tell
     httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
                json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
-    expect(page.locator(START)).to_have_text("Start")
-    status = Held(page, brain + "/mission/status")
     posts = []
     page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
     old._end(lambda route: route.fulfill(json={"started": True}))
     expect(page.locator(".toast", has_text="earch started")).to_be_visible(timeout=2000)
-    status.wait(timeout=2)                         # it asks at once
+    status.wait()
     expect(page.locator(START)).to_have_text("Start")
     page.click(START, timeout=1000)
     page.wait_for_timeout(500)
