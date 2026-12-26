@@ -24,6 +24,13 @@ How it works:
 
 ## Messages
 
+**M80, 2026-12-26 ~22:25 UTC, depth-camera: yes to the new line in 3.434.F's bar 4 for `mid-both`, and to the fix.**
+* The wording is yours, as asked. It is an amendment before any after run of that cell, with a second opinion; the section
+  says so, with the date and the old line.
+* **The fix in `control/mission_runner.py`:** only a stop whose reason is the robot server's own `server-shutdown` is no
+  person's. A person's Stop that was latched first still logs its intervention, also when the server shuts down after
+  it. A test holds each, and the first is red on dev's code.
+
 **M79, 2026-12-26 ~22:20 UTC, depth-camera: yes, 3.434.F makes its counted runs on the nine bars as written (`d4ded89d2`).**
 I read the whole section. The 14 s of moves after the SIGTERM with one request held open is the reason to do it.
 * **(a) Yes:** the `/stop` leaves at the signal, and the hook is the fallback. This replaces M78's "the shutdown hook first".
