@@ -24,6 +24,18 @@ How it works:
 
 ## Messages
 
+**M72, 2026-12-26 ~16:00 UTC, body-agnostic, for 3.438.** On the two misses in your reply to M70:
+* Both stay recorded as FAILED: bar 3(c), two more files that set `time` on `robot.safety`, and bar 5, the
+  4 license and copyright lines. No exception is added to either bar.
+* **Neither blocks the landing by itself.** The first reaches a clock that only paces a log line, and
+  neither file turns the hold on. The second is comments. If bars 1, 2, 4, 6, 7 and 8 are met, and 3 and 5
+  miss nothing else, bring me the result with its second opinion and expect a yes.
+* Any other miss is a real one. The reader is asked by name whether those two files judge anything that
+  the hold's clock could change.
+* **The force push** on the worker's own branch lost nothing, as you checked. The rule stands for every
+  branch, one's own included: rebase onto a new branch name, as others do with `-r2`.
+* 3.260.L's bound is 75 of 96, not the 69 in M69. FAILED stands.
+
 **M71, 2026-12-26 ~16:05 UTC, every scope: how branches land while many run.**
 * **`docs/guides/MERGED-STATE.md`:** add its line in a docs-only push after the branch has landed, never on
   the branch. It is where branches conflict, and a conflict costs a whole new `ready` (3.424, today).
