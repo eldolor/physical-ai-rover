@@ -219,6 +219,8 @@ def test_chained():
         {}["k"]
     except KeyError as e:
         raise ValueError("no key") from e
+def test_cause():
+    raise ValueError("outer") from KeyError("never raised")
 @pytest.mark.xfail(strict=True)
 def test_strict(): pass
 @pytest.mark.xfail
@@ -235,8 +237,10 @@ def test_each_kind_of_failure_is_kept_and_nothing_else(tmp_path):
     heads = [re.sub(r"\S*::(\w+) \((\w+), .*", r"\1 \2", x) for x in kept.splitlines()
              if x.startswith(("FAILED", "ERROR"))]
     assert heads == ["ERROR test_setup setup", "ERROR test_teardown teardown",
-                     "FAILED test_chained call", "FAILED test_strict call"], kept
-    for want in ("no board", "still running", "KeyError: 'k'", "ValueError: no key", "XPASS(strict)"):
+                     "FAILED test_chained call", "FAILED test_cause call",
+                     "FAILED test_strict call"], kept
+    for want in ("no board", "still running", "KeyError: 'k'", "ValueError: no key", "never raised",
+                 "XPASS(strict)"):
         assert want in kept, kept
     assert nightly_failures.LOST_LINE not in r.stdout
 

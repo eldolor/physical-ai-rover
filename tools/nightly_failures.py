@@ -25,18 +25,23 @@ MAX_CHARS = 20_000                 # of one failure's text, its end kept
 
 
 def short(longrepr) -> str:
-    """The failing line, pytest's `E` lines and the place, for each frame;
-    pytest's whole text where the report has another shape."""
+    """The failing line, pytest's `E` lines and the place, for each frame of
+    each exception in the chain; pytest's whole text where a trace has no `E`
+    line (a cause that was never raised) or the report has another shape."""
     chain = getattr(longrepr, "chain", None)
     traces = [c[0] for c in chain] if chain else [getattr(longrepr, "reprtraceback", None)]
     out = []
     for trace in traces:
+        lines = []
         for entry in getattr(trace, "reprentries", None) or []:
-            out += [x for x in getattr(entry, "lines", []) if x.startswith((">", "E"))]
+            lines += [x for x in getattr(entry, "lines", []) if x.startswith((">", "E"))]
             loc = getattr(entry, "reprfileloc", None)
             if loc is not None:
-                out.append(f"{loc.path}:{loc.lineno}: {loc.message}")
-    return "\n".join(out) if any(x.startswith("E") for x in out) else str(longrepr)
+                lines.append(f"{loc.path}:{loc.lineno}: {loc.message}")
+        if not any(x.startswith("E") for x in lines):
+            lines = [str(longrepr if trace is None else trace)]
+        out += lines
+    return "\n".join(out)
 
 
 class Failures:
