@@ -48,7 +48,7 @@ def resolve(base: str, texts: dict) -> list:
     try:
         for m, n in zip(sc.MODULES, names):
             mods[m] = sys.modules[n] = sc.load(texts[m], n)
-        return sc.resolve(sc.load(base, "safety_base"), mods, texts)
+        return sc.resolve(sc.load(base, "safety_base"), mods, texts, base)
     finally:
         for n, mod in kept.items():
             sys.modules.pop(n, None) if mod is None else sys.modules.__setitem__(n, mod)
@@ -59,6 +59,19 @@ PLANTS = {
     "a wrong clock": (plan.HOLD, "import time\n", "from asyncio import tasks as time\n"),
     "a wrong library": (plan.GEOMETRY, "import numpy as np\n", "import numpy.ma as np\n"),
     "a lost re-export": (plan.CONTROLLER, "PIVOT_FILTER_SLACK_CM, ", ""),
+    "a constant bound over by an import": (
+        plan.HOLD, "BAND_HOLD_SLACK_CM = 10.0",
+        "from robot.interface import VERB_MAX_S as BAND_HOLD_CM\nBAND_HOLD_SLACK_CM = 10.0"),
+    "a wrong name at the top level": (
+        plan.CONTROLLER, "from robot.interface import DEPTH_COLS_DEFAULT, REQUEST_DEADLINE, RobotInterface, VERB_MAX_REASON, VERB_MAX_S,",
+        "from robot.interface import VERB_PERIOD_S as VERB_MAX_S, DEPTH_COLS_DEFAULT, REQUEST_DEADLINE, RobotInterface, VERB_MAX_REASON,"),
+    "a relative import": (plan.HOLD, "import time\n", "import time\nfrom . import safety_geometry\n"),
+    "a relative import of a name": (
+        plan.HOLD, "import time\n", "import time\nfrom .safety_geometry import PIVOT_NEAR_CM\n"),
+    "a re-export nothing loads, bound wrong": (
+        plan.CONTROLLER, "scan_points_cm, verb_speed_m_s", "verb_speed_m_s as scan_points_cm, verb_speed_m_s"),
+    "a lost comment": (plan.HOLD, "# per column per frame", ""),
+    "a new comment": (plan.GEOMETRY, "PATH_FRACTION = 0.5", "PATH_FRACTION = 0.5  # half"),
     "a constant": (plan.GEOMETRY, "PIVOT_MARGIN_CM = 1.3", "PIVOT_MARGIN_CM = 1.2"),
     "an operator": (plan.GEOMETRY, "if along_cm > half_len and", "if along_cm >= half_len and"),
     "a docstring": (plan.HOLD, "class _BandHold:\n    \"\"\"", "class _BandHold:\n    \"\"\"X"),
@@ -72,9 +85,7 @@ def main():
     base = subprocess.check_output(["git", "show", f"{sys.argv[1]}:robot/safety.py"], text=True)
     new = cut(base)
     def compare(texts):
-        return [b for b in sc.compare(base, texts) if not b.endswith("(expected)")
-                and not b.startswith("comment")          # the import block's own noqa notes
-                ] + resolve(base, texts)
+        return [b for b in sc.compare(base, texts) + resolve(base, texts) if sc.counts(b)]
     clean = compare(new)
     print("the plain cut:", clean or "no difference")
     print({m: s.count("\n") for m, s in new.items()})
