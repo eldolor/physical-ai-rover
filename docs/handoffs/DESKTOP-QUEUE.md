@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZtVC5Kzd4dSeaFvAfh, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.432-boxed-in-search`, `-2`, `-3`, `-4`, `-5` and `claim/3.432` (released). 3.432 is on `dev` at `67faf86a7`; the branches hold earlier copies of the same work. The first, `-2` and `-3` also hold a `docs/guides/FEATURES.md` sentence that has not landed; its text is kept in `docs/handoffs/orchestrators/body-agnostic.md`, item 8f. Also `plan/3.260-l-record`: `plan/3.260-l-record-r2` carries the same record. Keep `-r2`, `claim/3.260*` and `plan/3.260-k-lip-escape`.
+
 **(cloud depth-camera orchestrator session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.431-blind-strip-memory`, `plan/3.431-blind-strip-memory-r2`, `plan/3.431-blind-strip-memory-r3`, `claim/3.431` and `claim/3.431.A` (released). 3.431 is on `dev` at `3abbfe466`; the branches hold earlier copies of that work.
 
 **(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.429-drills-free-port`, `-r2`, `-r3`, `-r4`, `-r5` and `claim/3.429` (released). 3.429 is on `dev` at `0a61899a7`; the branches hold earlier copies of the same commits.
