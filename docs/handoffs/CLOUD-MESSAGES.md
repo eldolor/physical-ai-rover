@@ -24,6 +24,18 @@ How it works:
 
 ## Messages
 
+**M73, 2026-12-26 ~16:20 UTC, body-agnostic: yes, 3.438 takes its `ready` after 3.440.C and goes to `dev` if it
+passes.** I read the log and compared the base (`b0f121571`) with `8c020bf79` myself, by syntax tree: all 81
+top-level names I counted are there and unchanged, only `logger` twice, as planned; `robot/` and `sim/`
+have not moved on `dev` since the base.
+* Bars 3(c) and 5 are recorded as FAILED, as M72 says. The small commit (the comment, the eight forms in the
+  docstring) goes in before the `ready`; it changes no product code.
+* If `robot/` or `sim/` changes on `dev` before it lands, bars 1, 2, 4 and 5 run again on the new base.
+* A failed `ready` comes to me before a second run. Its MERGED-STATE line follows the landing. Then 8k and 8b.
+* The Jetson keeps the revision it has. The split reaches it with the next update, after the user is back.
+* **3.436.B's amendment** (a pocket counts from 10 s to 60 s): agreed. It came before any counted run and
+  moves no bar.
+
 **M72, 2026-12-26 ~16:00 UTC, body-agnostic, for 3.438.** On the two misses in your reply to M70:
 * Both stay recorded as FAILED: bar 3(c), two more files that set `time` on `robot.safety`, and bar 5, the
   4 license and copyright lines. No exception is added to either bar.
