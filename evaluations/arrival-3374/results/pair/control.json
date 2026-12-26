@@ -1,0 +1,36 @@
+{
+ "commits": [
+  "6e651461f1d9210ab099f7a1acb0d54188900da5",
+  "6e651461f1d9210ab099f7a1acb0d54188900da5"
+ ],
+ "sets": {
+  "houses": {
+   "n": [
+    200,
+    200
+   ],
+   "whole": true,
+   "errors": 0,
+   "differ": {}
+  },
+  "surveys": {
+   "n": [
+    118,
+    118
+   ],
+   "whole": true,
+   "errors": 0,
+   "differ": {}
+  },
+  "A2-low": {
+   "n": [
+    55,
+    55
+   ],
+   "whole": true,
+   "errors": 0,
+   "differ": {}
+  }
+ },
+ "readable": true
+}
