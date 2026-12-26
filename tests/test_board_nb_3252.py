@@ -1012,3 +1012,24 @@ def test_save_without_the_scripts_pipeline_says_no_mono_was_saved(tmp_path, caps
     run(["--open-floor", "--frames", "2", "--save", str(tmp_path / "p.npz")],
         source=FakeSource(open_floor(2)))
     assert "no right mono frames saved" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag,name", [("--save", "f.npz"), ("--still", "f.png")])
+def test_frames_are_refused_inside_the_checkout(flag, name, tmp_path):
+    """Review: a saved frame is an image of a home; inside the repo a `git add`
+    could commit it (`.gitignore` takes `*.npz`, but not every `.png`)."""
+    with pytest.raises(SystemExit, match="outside the checkout"):
+        nb.check_args(_args("--open-floor", flag, name))             # relative: the repo root
+    with pytest.raises(SystemExit, match="outside the checkout"):
+        nb.check_args(_args("--open-floor", flag, os.path.join(nb.REPO_ROOT, "evaluations", name)))
+    link = tmp_path / "into-repo"
+    link.symlink_to(nb.REPO_ROOT)
+    with pytest.raises(SystemExit, match="outside the checkout"):
+        nb.check_args(_args("--open-floor", flag, str(link / name)))
+    nb.check_args(_args("--open-floor", flag, str(tmp_path / name)))
+
+
+def test_repo_root_is_the_checkout():
+    assert os.path.isfile(os.path.join(nb.REPO_ROOT, "CLAUDE.md"))
+    assert not nb.inside_repo(os.path.dirname(nb.REPO_ROOT) + "/other/f.npz")
+    assert nb.inside_repo(nb.REPO_ROOT)

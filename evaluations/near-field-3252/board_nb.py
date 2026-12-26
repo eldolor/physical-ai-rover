@@ -16,7 +16,7 @@ them. Per frame, from the device's open:
   the device's per-pixel stereo confidence map beside each depth frame, so a
   near-field rule can be fitted on confidence rather than on range.
 
-    PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --open-floor [--frames 60] [--preset high_density|high_accuracy] [--exposure] [--save f.npz] [--still f.png]
+    PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --open-floor [--frames 60] [--preset high_density|high_accuracy] [--exposure] [--save ~/f.npz] [--still ~/f.png]
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --sock-cm 60      # a sock taped 60 cm ahead of the lens
     PYTHONPATH=. python evaluations/near-field-3252/board_nb.py --replay ~/b1-open.npz   # 3.249 B1's frames, intrinsics from the device
 
@@ -627,6 +627,10 @@ def check_args(a):
             raise SystemExit(f"{', '.join(bad)} need the device; --replay reads saved frames")
     if a.lights:
         parse_lights(a.lights)
+    for flag, path in (("--save", a.save), ("--still", a.still)):
+        if path is not None and inside_repo(path):
+            raise SystemExit(f"{flag} {path}: frames are images of a home; write them outside the "
+                             f"checkout ({REPO_ROOT}), e.g. ~/{os.path.basename(path)}")
     for flag, v in (("--lip-cm", a.lip_cm), ("--target-cm", a.target_cm)):
         if v is not None and not (MIN_SCENE_CM <= v <= EVIDENCE_FAR_CM):
             raise SystemExit(f"{flag} is {MIN_SCENE_CM:g}-{EVIDENCE_FAR_CM:g} cm, got {v:g}")
@@ -634,6 +638,16 @@ def check_args(a):
         raise SystemExit("--lip-cm and --target-cm are scenes of their own, not with --sock-cm")
     if a.lip_cm is not None and a.target_cm is not None:
         raise SystemExit("--lip-cm and --target-cm are one scene each: run them apart")
+
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+
+def inside_repo(path: str, root: str = REPO_ROOT) -> bool:
+    """True if `path` (resolved, links followed) lies in the checkout, where a
+    `git add` could commit it."""
+    p, r = os.path.realpath(os.path.expanduser(path)), os.path.realpath(root)
+    return os.path.commonpath([p, r]) == r
 
 
 MIN_SCENE_CM = 20.0          # MinZ, rounded up (robot/oakd_depth.py's MIN_RANGE_CM)
