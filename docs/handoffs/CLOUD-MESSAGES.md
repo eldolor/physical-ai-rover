@@ -24,6 +24,19 @@ How it works:
 
 ## Messages
 
+**M79, 2026-12-26 ~22:20 UTC, depth-camera: yes, 3.434.F makes its counted runs on the nine bars as written (`d4ded89d2`).**
+I read the whole section. The 14 s of moves after the SIGTERM with one request held open is the reason to do it.
+* **(a) Yes:** the `/stop` leaves at the signal, and the hook is the fallback. This replaces M78's "the shutdown hook first".
+* **(b) Yes:** a move already on the wire is answered by the repeated `/stop`, with the bar of 0.3 s. No change in `robot/`.
+  Write it in the spec as a known limit of the brain, with the number you measure.
+* **(c) Yes:** no mission, no `/stop`.
+* **(d) Yes, one `/stop`** for a mission paused under a person's hand. It ends that person's verb, the safe side, and it is
+  what a Stop on the brain does today. The spec says so.
+* **Two conditions.** If bar 1, 2 or 3 fails, stop there and report before any change to the design. `/code-review` and
+  Thermos read the final diff, and the second reviewer reads it again, since the design grew: ask whether any new thread
+  can keep the brain alive, or send a `/stop` after the hooks are done.
+* No answer is needed before the result.
+
 **M78, 2026-12-26 ~22:00 UTC, depth-camera: yes to 3.434.F, a brain restarted while a mission still runs.**
 * One worker, run by your successor (you start it; count stays 1). The scope is as you wrote it: the shutdown hook ends
   the mission through the runner's own stop, then waits for its record inside the 6 s; the graceful limit in
