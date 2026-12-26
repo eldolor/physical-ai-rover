@@ -1237,7 +1237,7 @@ def test_c_the_pairs_sets_are_whole_and_the_scatter_lays_low_things(monkeypatch)
 def small_pair(monkeypatch):
     """`pair.py` with six made-up missions in place of a set, and no code check."""
     pair = _script("pair")
-    monkeypatch.setattr(pair, "code", lambda: ("c1", "same"))
+    monkeypatch.setattr(pair, "code", lambda: {"commit": "c1"})
     monkeypatch.setattr(pair, "tasks", lambda name: [("houses", (i, False)) for i in range(6)])
     monkeypatch.setattr(pair, "job", _made_up_mission)
     return pair
@@ -1250,7 +1250,7 @@ def _made_up_mission(task):
 def test_c_a_stopped_set_goes_on_from_its_rows(small_pair, tmp_path):
     pair, path = small_pair, tmp_path / "houses.jsonl"
     path.write_text('{"key": "house 0", "outcome": "mine"}\n{"key": "house 1"')      # killed mid-line
-    (tmp_path / "houses.code").write_text('{"commit": "c0", "code": "same"}\n')
+    (tmp_path / "houses.code").write_text('{"commit": "c1"}\n')
     assert pair.run_set("houses", tmp_path) is True
     rows = pair.rows(tmp_path)["houses"]
     assert sorted(r["key"] for r in rows) == [f"house {i}" for i in range(6)]
@@ -1266,7 +1266,7 @@ def test_c_a_set_starts_nothing_after_its_time_and_says_what_is_left(small_pair,
 
 def test_c_rows_of_two_codes_never_share_a_file(small_pair, monkeypatch, tmp_path):
     assert small_pair.run_set("houses", tmp_path)
-    monkeypatch.setattr(small_pair, "code", lambda: ("c2", "other"))
+    monkeypatch.setattr(small_pair, "code", lambda: {"commit": "c2"})
     with pytest.raises(SystemExit):
         small_pair.run_set("houses", tmp_path)
     (tmp_path / "surveys.jsonl").write_text('{"key": "x"}\n')          # rows of unknown code
@@ -1282,8 +1282,64 @@ def test_c_the_control_names_each_field_that_moved():
     out = pair.control(base, again)
     assert out["readable"] is True and out["sets"]["houses"]["differ"] == {"scan": ["houses 3"]}
     assert out["sets"]["A2-low"]["differ"] == {}
-    again["surveys"][0]["path"] = "q"
-    assert pair.control(base, again)["readable"] is False
+    for spoil in (lambda a: a["surveys"][0].update(path="q"), lambda a: a["houses"][0].update(error="E"),
+                  lambda a: a.pop("A2-low"), lambda a: a["A2-low"].pop()):
+        side = {n: [dict(r) for r in rows] for n, rows in again.items()}
+        spoil(side)
+        assert pair.control(base, side)["readable"] is False
+
+
+def test_c_one_run_writes_to_a_folder_at_a_time(small_pair, tmp_path):
+    import fcntl
+    with (tmp_path / "run.lock").open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        with pytest.raises(SystemExit):
+            small_pair.run_set("houses", tmp_path)
+
+
+def test_c_code_that_changed_under_a_run_is_said(small_pair, monkeypatch, tmp_path):
+    commits = iter(["c1", "c2"])
+    monkeypatch.setattr(small_pair, "code", lambda: {"commit": next(commits)})
+    with pytest.raises(SystemExit, match="mix two codes"):
+        small_pair.run_set("houses", tmp_path)
+
+
+def test_c_sigterm_keeps_the_finished_rows_and_leaves_no_worker(tmp_path):
+    """The real processes, with one made-up mission that ends and one that does not."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+    (tmp_path / "go.py").write_text(f"""
+import importlib.util, os, sys, time
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("pair3374", {str(RESULTS.parent / "pair.py")!r})
+pair = importlib.util.module_from_spec(spec)
+sys.modules["pair3374"] = pair
+spec.loader.exec_module(pair)
+def job(task):
+    if task[1][0]:
+        (Path({str(tmp_path)!r}) / f"worker{{task[1][0]}}").write_text(str(os.getpid()))
+        time.sleep(60)
+    return {{"key": f"house {{task[1][0]}}", "outcome": "found", "held_turns": 0}}
+pair.job, pair.code = job, lambda: {{"commit": "c1"}}
+pair.tasks = lambda name: [("houses", (i, False)) for i in range(3)]
+if __name__ == "__main__":
+    pair.main(["run-set", "houses", {str(tmp_path)!r}, "inf"])
+""")
+    child = subprocess.Popen([sys.executable, str(tmp_path / "go.py")], stderr=subprocess.DEVNULL)
+    rows, workers = tmp_path / "houses.jsonl", [tmp_path / f"worker{i}" for i in (1, 2)]
+    for _ in range(600):
+        if rows.exists() and rows.read_text() and all(w.exists() and w.read_text() for w in workers):
+            break
+        time.sleep(0.05)
+    child.send_signal(signal.SIGTERM)
+    child.wait(timeout=20)
+    assert [json.loads(line)["key"] for line in rows.open()] == ["house 0"]
+    for w in workers:
+        with pytest.raises(ProcessLookupError):
+            os.kill(int(w.read_text()), 0)
 
 
 def test_c_a_missions_key_is_known_before_it_runs(monkeypatch):

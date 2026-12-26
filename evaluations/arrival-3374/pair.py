@@ -14,11 +14,13 @@ explore did, to the first arrived frame).
     python evaluations/arrival-3374/pair.py control BASE_DIR AGAIN_DIR
 
 `run` writes DIR/<set>.jsonl and goes on from the rows already there. It
-starts no mission after M minutes and lets the running ones end; SIGTERM drops
-the running ones and keeps every finished row. `--root` runs another
-worktree's code (the base side's) with this harness; DIR/<set>.code names the
-code, and rows from two codes never share a file. `control` names every field
-that differs between two runs of the same code.
+starts no mission after M minutes and lets the running ones end, and exits 3
+while missions are left. SIGTERM to the pid in DIR/run.pid drops the running
+ones and keeps every finished row. A mission that errored has its row and is
+not run again. `--root` runs another worktree's code with this harness; each
+mission imports it from disk, so give each side a worktree nobody edits.
+DIR/<set>.code names its commit, and rows from two commits never share a file.
+`control` names every field that differs between two runs of the same code.
 
 SET: arms (five of `sweep.py`'s arms, 275 missions), one of them by name
 (A3-graze ...), one of the arms C7 and G2 need (A3-tall, A3-graze-look,
@@ -28,6 +30,7 @@ houses and the ProcTHOR surveys have low things on the floor (3.237.A's
 scatter): in a house with none, nothing can hold a turn unseen. Records only.
 """
 
+import fcntl
 import hashlib
 import json
 import math
@@ -47,9 +50,8 @@ ARMS = {"A0-tall": ("A0", "tall"), "A2-graze": ("A2", "graze"), "A2-low": ("A2",
         "A3-graze": ("A3", "graze"), "A3-low": ("A3", "low")}
 MORE_ARMS = {"A3-tall": ("A3", "tall"), "A3-graze-look": ("A3", "graze", True),
              "A2-graze-look": ("A2", "graze", True)}
-# What a row depends on: a set's rows all come from one state of these.
-CODE = ("brain", "robot", "sim", "control", "world", "config", "tests/procthor_sweep.py",
-        "tests/survey_sweep.py", "evaluations/arrival-3374/sweep.py", "evaluations/explore3-3237/sweep.py")
+CONTROL = ("houses", "surveys", "A2-low")       # the sets F2's control runs again
+LOST_S = 1800                           # no row for this long: a worker died without one
 HOUSES = ((0, 100, False), (200, 300, True))    # of `usable()`; True: low things scattered
 ROOM_GOOD = 0.95                        # 3.70 S2's bar for a room labeled
 COUNTS = {**dict.fromkeys(ARMS, 55), "houses": 200, "surveys": 118}
@@ -167,14 +169,15 @@ def tasks(name):
 
 
 def code():
-    """(the commit, a hash of CODE there). Refuses edits that are not committed."""
+    """What a set's rows all come from: the commit under ROOT, with nothing
+    in it edited, and this file."""
     def git(*args):
         return subprocess.run(["git", "-C", str(ROOT), *args], check=True,
                               capture_output=True, text=True).stdout.strip()
-    if git("status", "--porcelain", "--", *CODE):
-        raise SystemExit(f"{ROOT} has uncommitted changes in the code the rows depend on")
-    blobs = git("rev-parse", *(f"HEAD:{p}" for p in CODE))
-    return git("rev-parse", "HEAD"), hashlib.sha256(blobs.encode()).hexdigest()[:16]
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit(f"{ROOT} has uncommitted changes")
+    return {"commit": git("rev-parse", "HEAD"),
+            "pair": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]}
 
 
 def kept(path):
@@ -182,8 +185,17 @@ def kept(path):
     lines = path.read_text().splitlines(keepends=True) if path.exists() else []
     if lines and not lines[-1].endswith("\n"):
         lines.pop()
-        path.write_text("".join(lines))
+        whole = path.with_suffix(".tmp")
+        whole.write_text("".join(lines))
+        whole.replace(path)
     return [json.loads(line) for line in lines]
+
+
+def next_row(rows_in):
+    try:
+        return rows_in.next(timeout=LOST_S)
+    except StopIteration:
+        return None
 
 
 def run_set(name, base, until=math.inf):
@@ -191,12 +203,17 @@ def run_set(name, base, until=math.inf):
     no other set's. True when every mission has its row."""
     base.mkdir(parents=True, exist_ok=True)
     path, mark = base / f"{name}.jsonl", base / f"{name}.code"
-    commit, now = code()
+    now = code()
+    lock = (base / "run.lock").open("w")            # held until this process ends
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit(f"another run is writing to {base}") from None
     if path.exists():
-        if not mark.exists() or json.loads(mark.read_text())["code"] != now:
+        if not mark.exists() or json.loads(mark.read_text()) != now:
             raise SystemExit(f"{path} holds rows of other code; move it first")
     else:
-        mark.write_text(json.dumps({"commit": commit, "code": now}) + "\n")
+        mark.write_text(json.dumps(now) + "\n")
     done = {r["key"] for r in kept(path)}
     todo = [t for t in tasks(name) if key_of(t) not in done]
     workers = _sweep().WORKERS
@@ -215,7 +232,8 @@ def run_set(name, base, until=math.inf):
     if todo and time.time() < until:
         with Pool(workers, signal.signal, (signal.SIGTERM, signal.SIG_DFL), 1) as pool, path.open("a") as f:
             try:
-                for row in pool.imap_unordered(job, handed_out()):
+                rows_in = pool.imap_unordered(job, handed_out())
+                while (row := next_row(rows_in)) is not None:
                     room.release()
                     f.write(json.dumps(row) + "\n")
                     f.flush()
@@ -224,6 +242,8 @@ def run_set(name, base, until=math.inf):
                           row.get("error") or "", file=sys.stderr, flush=True)
             finally:
                 stop.set()              # else the pool waits for the hand-out
+        if code() != now:
+            raise SystemExit(f"{ROOT} changed while {path} was written: its last {ran} rows mix two codes")
     left = len(todo) - ran
     print(f"{name}: {len(done) + ran} rows, {left} left", file=sys.stderr, flush=True)
     return left == 0
@@ -234,6 +254,9 @@ def run(names, base, minutes=None, root=None):
     if any(n not in COUNTS and n not in MORE_ARMS for n in names):
         raise SystemExit(f"SET must be arms or of {', '.join([*COUNTS, *MORE_ARMS])}")
     until = math.inf if minutes is None else time.time() + minutes * 60
+    base.mkdir(parents=True, exist_ok=True)
+    pid, left = base / "run.pid", False
+    pid.write_text(f"{os.getpid()}\n")
     env = {**os.environ, "PAIR_ROOT": str(Path(root).resolve() if root else ROOT)}
     for n in names:
         child = subprocess.Popen([sys.executable, __file__, "run-set", n, str(base.resolve()), str(until)], env=env)
@@ -242,9 +265,30 @@ def run(names, base, minutes=None, root=None):
         except BaseException:           # stopped: the set's own process ends its workers
             child.terminate()
             child.wait()
+            pid.unlink()
             raise
-        if code_ not in (0, 3):         # 3: missions left
+        if code_ not in (0, 3):
+            pid.unlink()
             raise SystemExit(code_)
+        left |= code_ == 3
+    pid.unlink()
+    raise SystemExit(3 if left else 0)
+
+
+def stopped(*_):
+    """The first SIGTERM or Ctrl-C; a second must not cut the clean-up short."""
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, signal.SIG_IGN)
+    raise KeyboardInterrupt
+
+
+def listen():
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, stopped)
+
+
+def errored(row):
+    return bool(row.get("error")) or row.get("outcome") == "exception"
 
 
 def differing(a, b, loose):
@@ -252,18 +296,20 @@ def differing(a, b, loose):
 
 
 def control(base, again):
-    """Two runs of the same code: per set, how many rows differ in a field."""
+    """Two runs of the same code: per set, which rows differ in a field.
+    `readable`: all of CONTROL ran whole on both sides, nothing errored, and
+    no `path` or `outcome` moved."""
     out = {}
-    for name in again:
+    for name in CONTROL:
         a, b = ({r["key"]: r for r in side.get(name) or []} for side in (base, again))
         fields = {}
         for k in sorted(a.keys() & b.keys()):
             for f in differing(a[k], b[k], LOOSE_ARM if name in ARMS else LOOSE):
                 fields.setdefault(f, []).append(k)
         out[name] = {"n": [len(a), len(b)], "whole": len(a) == len(b) == COUNTS[name] and a.keys() == b.keys(),
-                     "differ": fields}
-    return {"sets": out, "readable": bool(out) and all(s["whole"] and not {"path", "outcome"} & s["differ"].keys()
-                                                       for s in out.values())}
+                     "errors": sum(errored(r) for r in (*a.values(), *b.values())), "differ": fields}
+    return {"sets": out, "readable": all(s["whole"] and not s["errors"] and not {"path", "outcome"} & s["differ"].keys()
+                                         for s in out.values())}
 
 
 def compare(base, fix):
@@ -274,7 +320,7 @@ def compare(base, fix):
     for name, n in COUNTS.items():
         a, b = ({r["key"]: r for r in side.get(name) or []} for side in (base, fix))
         whole &= len(a) == len(b) == n and a.keys() == b.keys() and not any(
-            r.get("error") or r.get("outcome") == "exception" for r in (*a.values(), *b.values()))
+            errored(r) for r in (*a.values(), *b.values()))
         both = sorted(a.keys() & b.keys())
         loose = LOOSE_ARM if name in ARMS else LOOSE
         for k in both:
@@ -309,16 +355,20 @@ def rows(base):
 
 def main(argv):
     if len(argv) == 4 and argv[0] == "run-set":
-        signal.signal(signal.SIGTERM, signal.default_int_handler)
+        listen()
         raise SystemExit(0 if run_set(argv[1], Path(argv[2]), float(argv[3])) else 3)
     if len(argv) >= 3 and argv[0] == "run" and len(argv) % 2 == 1:
         left = dict(zip(argv[3::2], argv[4::2]))
         minutes, root = left.pop("--minutes", None), left.pop("--root", None)
         if not left:
-            signal.signal(signal.SIGTERM, signal.default_int_handler)
+            listen()
             return run(argv[1], Path(argv[2]), None if minutes is None else float(minutes), root)
     if len(argv) == 3 and argv[0] in ("compare", "control"):
         read = {"compare": compare, "control": control}[argv[0]]
+        if argv[0] == "control" and any(
+                (Path(argv[1]) / f"{n}.code").read_text() != (Path(argv[2]) / f"{n}.code").read_text()
+                for n in CONTROL):
+            raise SystemExit("the two sides ran different code: that is no control")
         return print(json.dumps(read(rows(Path(argv[1])), rows(Path(argv[2]))), indent=1))
     raise SystemExit(__doc__)
 
