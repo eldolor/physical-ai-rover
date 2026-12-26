@@ -27,9 +27,8 @@ says this process never talks to the vision service:
     its model resolution. Calling Bedrock straight from here would answer a
     different question -- what a copy of the prompt says -- and would quietly
     stop tracking the real route the moment either changed.
-  * The prompt already exists twice on purpose (brain/vision.py and
-    service/vision_analyze/vision_core.py, see CLAUDE.md section 6). A third
-    copy inside control/ would be a mistake, not a trade-off.
+  * The prompt lives in service/vision_analyze/vision_core.py. A copy inside
+    control/ would be a mistake, not a trade-off.
 
 The cost is that replay needs the vision service up. That is inherent --
 there is nothing to replay against otherwise -- and it fails to just this

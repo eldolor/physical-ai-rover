@@ -16,7 +16,7 @@ from PIL import Image
 
 import app as app_module
 import vision_core
-from rooms_core import identify_room
+from rooms import identify_room
 
 IMAGE_B64 = base64.b64encode(b"not-a-real-jpeg-but-bytes-are-bytes").decode()
 

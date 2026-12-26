@@ -71,17 +71,16 @@ import threading
 from typing import Optional
 
 import httpx
+
+# The service's own caps and allow-list, from the one file both read (3.440):
+# a target over MAX_TARGET_CHARS is refused at mission start, and a distance
+# off the list reads as "unknown".
+from brain.vision_text import DISTANCE_ESTIMATES, MAX_TARGET_CHARS
 from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger("navigate")
 
 DEFAULT_TIMEOUT_S = 60.0
-# Mirrors service/vision_analyze/app.py's MAX_TARGET_CHARS: the service
-# answers a longer target 400, which reaches a mission as a plain
-# RuntimeError on every call. control/brain_server.py refuses it at mission
-# start instead, early and visibly (3.76 round 2, S11).
-MAX_TARGET_CHARS = 200
-
 # /navigate's action vocabulary is already the robot's -- FORWARD, LEFT,
 # RIGHT, REVERSE, STOP -- so no translation table is needed. Anything else
 # is treated as STOP, matching the service's own defaulting.
@@ -196,13 +195,6 @@ def _post(url: str, body: dict, headers: dict, timeout_s: float,
     finally:
         if client is None:
             http.close()
-
-
-# Mirrors service/vision_analyze/vision_core.py's allow-list. Duplicated
-# for the same reason the prompt is (CLAUDE.md section 6): this module must
-# not import from the service, and a value the service stops sending should
-# read as "unknown" here rather than pass through unchecked.
-DISTANCE_ESTIMATES = ("within_one_step", "a_few_steps", "far", "unknown")
 
 
 def to_scene(result: dict, target_object: str) -> dict:

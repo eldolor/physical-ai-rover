@@ -190,7 +190,8 @@ from vision_core import (
     NAVIGATE_PROMPT_VARIANTS,
     DEFAULT_PROMPT_VARIANT,
 )
-from rooms_core import identify_room
+from rooms import identify_room        # brain/rooms.py, copied in by the builds (3.440)
+from vision_text import MAX_TARGET_CHARS
 
 logger = logging.getLogger("vision_analyze")
 # Y18 (3.309): INFO on this logger, whatever the host's root level (Lambda's
@@ -199,9 +200,9 @@ logger.setLevel(logging.INFO)
 
 # Y18 (3.309, finding O1): the brain's mission ID, sent as `x-mission-id` on
 # every call, logged on this service's line for that call. A hand-kept mirror
-# of `robot/identity.py`'s MISSION_HEADER / clean_mission_id (this directory
-# is its own build context and imports nothing from the repo; CLAUDE.md
-# section 6): letters, digits and `-._:` (anything else `_`), no `_` at
+# of `robot/identity.py`'s MISSION_HEADER / clean_mission_id (robot/ is
+# not shipped with this service; only brain/rooms.py and brain/vision_text.py
+# are, 3.440): letters, digits and `-._:` (anything else `_`), no `_` at
 # either end, at most 160 characters.
 MISSION_HEADER = "x-mission-id"
 NO_MISSION = "-"
@@ -264,11 +265,10 @@ class MissionLogMiddleware:
 MAX_REQUEST_IMAGE_BYTES = 4_500_000
 
 # 3.76 H2-8: caller text goes into the prompt (the target ~6 times), so it is
-# bounded. A target is a few words (brain/navigate.py's MAX_TARGET_CHARS
-# mirrors this, so the brain refuses at mission start instead). The brain
+# bounded. A target is a few words (MAX_TARGET_CHARS, vision_text.py's: the
+# brain reads the same one and refuses at mission start instead). The brain
 # sends searched rooms SORTED, so which 20 survive is arbitrary -- a house
 # has fewer; a long room name (model text fed back) is cut, not dropped.
-MAX_TARGET_CHARS = 200
 MAX_SEARCHED_ROOMS = 20
 MAX_ROOM_CHARS = 64
 

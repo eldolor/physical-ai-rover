@@ -95,8 +95,8 @@ either way, because no move depends on this service being up.
 - **Parsing.** Turns free text into a fixed schema. It fails towards "do
   not act on this". One field, the room guess, is only partly covered
   (see Decisions).
-- **Room guesser.** A deterministic object-to-room matcher, a copy of the
-  brain's.
+- **Room guesser.** A deterministic object-to-room matcher, the brain's own
+  (one file for both).
 - **The brain-side scene describer** (`brain/vision.py`). It calls the
   model provider's own API directly. Only one manual script uses it,
   plus unit tests with the API mocked. No mission, simulator run or
@@ -106,8 +106,9 @@ either way, because no move depends on this service being up.
 requests. It knows nothing about missions, mission memory, the robot, or
 the map. What it remembers of a search arrives in the request, as the
 rooms already searched, and it hands back a room guess. It never moves
-anything. Its package imports nothing from the rest of the repository, so
-the deploy artefact is self-contained. The policy that turns its answer
+anything. Its package holds everything it imports: the build copies in the
+model list and the two files shared with the brain, so the deploy artefact
+is self-contained. The policy that turns its answer
 into a move belongs to the policy domain. Replay belongs to the
 recordings domain.
 
@@ -301,20 +302,23 @@ service's own region.
 add latency to every call in order to serve one model. The pin is meant
 to be removed the day the model is enabled locally.
 
-### The prompt and room logic are copied into the service, on purpose
+### The text and room logic shared with the brain are one copy, shipped by the build
 
-**Decision.** The service carries its own copies of the scene prompt, the
-room-prior prompt (3.190) and the room matcher, so its deploy package has no imports from the
-repository.
+**Decision.** The scene prompt, the room-prior prompt, the reply reading and
+the room matcher live once, in the brain. The build copies those files into
+the service's package, flat, the way it copies the model list. The shared
+files depend on nothing but the language's own library. The model clients
+stay apart: each side calls its own provider.
 
-**Rejected.** A shared package. It would drag the whole repository into a
-small serverless artefact, and the first deploy that hand-listed
-dependencies already died at import.
+**Rejected.** Two copies mirrored by hand, which is how it stood until
+December 26, 2026 (3.440). A test held them equal, but every change was made
+twice. Also a shared package: it would drag the whole repository into a small
+serverless artefact, and the first deploy that hand-listed dependencies
+already died at import.
 
-**Trade-off.** Two copies can drift, and the scene prompt already has (see
-Open questions). Changes are mirrored by hand; the room-prior prompt is
-pinned identical to `brain/room_prior.py`'s `PROMPT` by
-`tests/test_room_prior.py`.
+**Trade-off.** The service directory no longer builds by itself. An edit in
+the brain's shared files reaches a paid route at the next deploy, so a test
+pins those prompts. The scene prompt keeps two wordings (see Open questions).
 
 ### Serverless behind a gateway with an explicit invoke role, under one CDN
 
@@ -398,7 +402,8 @@ small delay to a call that already takes seconds.
   about the robot's next patch of floor rather than "anything ahead". It
   has not had a fair test on a valid corpus. On the car, the range sensor
   makes this moot for safety.
-- **The scene prompt has drifted between the two copies.** The service
-  frames it as a photo taken by the owner and asks for specific object
-  names. The brain-side copy frames it as the robot's view. Whether to
-  re-unify them is open. Only a manual script uses the brain copy.
+- **The scene prompt has two wordings.** The service frames it as a photo
+  taken by the owner and asks for specific object names. The brain's frames
+  it as the robot's view. The rest is one text. Whether to make them one is
+  open: it changes what a paid route sends. Only a manual script uses the
+  brain's.

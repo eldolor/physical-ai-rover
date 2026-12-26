@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.190.C: the question, reply check and cache of a find's cloud room prior
 (`brain/room_prior.py`), moved from 3.116.C's harness unchanged; the vision
-service's copy of the question kept identical; the start's bounded call."""
+service asking the same question; the start's bounded call."""
 import json
 import os
 import subprocess
@@ -45,14 +45,13 @@ def _vision_core():
 ])
 def test_a_reply_is_a_prior_only_in_the_shape_asked(text, ok):
     assert (rp.parse(text) is not None) is ok
-    # The vision service's copy reads it the same way (CLAUDE.md section 6).
+    # The vision service reads it the same way (one parser since 3.440).
     assert _vision_core().parse_room_prior(text) == rp.parse(text)
 
 
 def test_the_service_asks_the_same_question_on_rooms_model():
     vc = _vision_core()
     assert vc.ROOM_PRIOR_PROMPT == rp.PROMPT
-    assert vc.ROOM_PRIOR_TYPES == rp.TYPES
     assert vc.ROOM_PRIOR_MAX_TOKENS == rp.MAX_TOKENS
     # The cache is read under /room's model: the code default, the template's
     # parameter and the brain's id are one string -- since Y17 (3.284), one

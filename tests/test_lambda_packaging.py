@@ -52,7 +52,7 @@ IN_RUNTIME = {"boto3", "botocore"}
 # ships config/__init__.py and config/schema.py (tests/test_admin_refusal_3417.py
 # imports the zip's layout).
 LOCAL = {"control", "robot", "brain", "sim", "world", "tests", "service",
-         "app", "vision_core", "rooms_core", "config"}
+         "app", "vision_core", "rooms", "vision_text", "config"}
 
 
 def third_party_imports(paths):

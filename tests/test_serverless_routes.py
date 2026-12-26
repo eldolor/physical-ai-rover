@@ -37,9 +37,7 @@ import pytest
 from tests.conftest import REPO_ROOT
 
 # service/vision_analyze is deliberately FLAT -- app.py imports `vision_core`
-# as a top-level module, matching its Dockerfile's "COPY app.py vision_core.py
-# rooms_core.py ." into one WORKDIR (CLAUDE.md section 6: the duplication and
-# the self-contained build context are on purpose). Its own suite does the
+# as a top-level module, matching its Dockerfile's one WORKDIR. Its own suite does the
 # same sys.path insert for the same reason.
 #
 # tests/test_alb_routes.py never needed this because vision-analyze was the

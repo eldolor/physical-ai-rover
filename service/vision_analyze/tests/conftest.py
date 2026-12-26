@@ -1,18 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """
-Makes app.py/vision_core.py/rooms_core.py importable as the flat modules
-they are (`from vision_core import ...`, matching the Dockerfile's
-COPY app.py vision_core.py rooms_core.py . into one flat /app WORKDIR --
-see app.py's own docstring). Run from anywhere with:
+Makes app.py, vision_core.py, rooms.py and vision_text.py importable as the
+flat modules they are (`from vision_core import ...`, matching the
+Dockerfile's one flat /app WORKDIR -- see app.py's own docstring). The last
+two are symlinks to brain/ (3.440). Run from anywhere with:
 
     pytest service/vision_analyze/tests/ -q
 
-Deliberately not under tests/ at the repo root: this service was built
-with dependency-light copies of vision_core.py/rooms_core.py specifically
-so its Docker build context stays self-contained (CLAUDE.md section 6),
-and its tests follow the same boundary rather than reaching into the
-top-level tests/ package.
+Deliberately not under tests/ at the repo root: the service
+ships as a flat directory of its own, and two `tests` packages would
+collide (CLAUDE.md section 6).
 """
 
 import sys

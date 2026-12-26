@@ -8,7 +8,7 @@ uploads them to the deploy bucket.
 | File | Purpose |
 |---|---|
 | `build.sh` | Builds `vision` and `walks` zips and uploads each to `s3://<bucket>/lambda/<name>-<UTC stamp>.zip`; prints the `aws cloudformation deploy` command to run. Wheels are fetched `--platform manylinux2014_aarch64 --only-binary=:all:` so a Mac build cannot ship the wrong architecture. Work directory: `.build/lambda/` |
-| `vision_handler.py` | Entry point (`vision_handler.handler`, a Mangum wrapper) for `service/vision_analyze/app.py`. Imports `app` flat, so `build.sh` puts `app.py`, `vision_core.py` and `rooms_core.py` at the zip root |
+| `vision_handler.py` | Entry point (`vision_handler.handler`, a Mangum wrapper) for `service/vision_analyze/app.py`. Imports `app` flat, so `build.sh` puts `app.py`, `vision_core.py`, `rooms.py` and `vision_text.py` at the zip root |
 | `walks_handler.py` | Entry point (`walks_handler.handler`) for `control/admin_server.py`: the recorded-walk read, score and replay routes plus the write routes. Refuses to start with `RECORDING_BACKEND=s3` and no `RECORDING_BUCKET`, and (`create_app`, 3.417) without `APP_SHARED_SECRET` |
 | `requirements-vision.txt` | What Lambda adds to `service/vision_analyze/requirements.txt` (`mangum`); `boto3` comes from the runtime image |
 | `requirements-walks.txt` | The curated third-party list for `control/`; `tests/test_lambda_packaging.py` checks it against the real imports |
@@ -28,8 +28,9 @@ sessions can deploy the twin only, `CLAUDE.md` section 3b).
 
 ## What ships
 
-`build.sh` copies **named files**: the vision zip gets the three
-`service/vision_analyze/` modules and `vision_handler.py`; the walks zip
+`build.sh` copies **named files**: the vision zip gets
+`service/vision_analyze/`'s `app.py` and `vision_core.py`, `brain/rooms.py`,
+`brain/vision_text.py` (3.440), `config/models.json` and `vision_handler.py`; the walks zip
 gets `control/*.py`, the Lab console's page and scripts, `web-shared/ui.css`,
 `config/robot.yaml`, `config/models.json`, `config/__init__.py` and `config/schema.py`
 (the CORS origins' parser, 3.417) and `walks_handler.py`. Nothing here is copied by

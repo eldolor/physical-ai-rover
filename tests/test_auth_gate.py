@@ -249,7 +249,7 @@ def test_s4_bedrock_is_granted_on_the_two_arn_patterns_only():
         assert sorted(_resource_strings(st)) == sorted([PROFILE_ARN, MODEL_ARN]), (name, st)
 
 
-def test_s4_the_arns_cover_every_region_the_code_calls():
+def test_s4_the_arns_cover_every_region_the_code_calls(monkeypatch):
     """The region field is a wildcard: a cross-region profile routes to
     foundation models in other regions (a global one to an ARN with an
     EMPTY region, which `*` matches), and vision_core pins Fable's client
@@ -258,6 +258,8 @@ def test_s4_the_arns_cover_every_region_the_code_calls():
     spec = importlib.util.spec_from_file_location(
         "_vc_for_y19", REPO_ROOT / "service" / "vision_analyze" / "vision_core.py")
     vc = importlib.util.module_from_spec(spec)
+    # Its flat import of vision_text.py (3.440) resolves in its own directory.
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "service" / "vision_analyze"))
     spec.loader.exec_module(vc)
     assert vc._DEFAULT_MODEL_REGIONS, "the pinned-region list moved; re-check the IAM scope"
     for _, st in _bedrock_statements():

@@ -298,7 +298,7 @@ def test_no_server_module_prints():
     found = []
     paths = [p for d in ("robot", "control", "brain", "world", "sim") for p in (ROOT / d).glob("*.py")]
     paths += list((ROOT / "service/local_vlm").glob("*.py"))
-    paths += [ROOT / "service/vision_analyze" / n for n in ("app.py", "vision_core.py", "rooms_core.py")]
+    paths += [ROOT / "service/vision_analyze" / n for n in ("app.py", "vision_core.py", "rooms.py", "vision_text.py")]
     for p in paths:
         rel = p.relative_to(ROOT).as_posix()
         for node in ast.walk(ast.parse(p.read_text())):

@@ -10,16 +10,16 @@ local and container runs.
 |---|---|
 | `app.py` | The FastAPI app: routes `GET /health`, `POST /analyze`, `/describe`, `/navigate`, `/room`, `/room-prior`, `/guidance`, `GET /navigate/models` |
 | `vision_core.py` | Prompts, the Bedrock calls and the model and region tables |
-| `rooms_core.py` | Room recognition |
-| `Dockerfile` | `python:3.12-slim`; build context is this directory, plus the repo's `config/` as the named context `config`; copies `app.py`, `vision_core.py`, `rooms_core.py` and `models.json` flat into `/app`; serves on :8080 |
+| `rooms.py`, `vision_text.py` | Symlinks to `brain/rooms.py` (room recognition) and `brain/vision_text.py` (the prompts and reply parsers shared with the brain) |
+| `Dockerfile` | `python:3.12-slim`; build context is this directory, plus the repo's `config/` and `brain/` as the named contexts `config` and `brain`; copies `app.py`, `vision_core.py`, `rooms.py`, `vision_text.py` and `models.json` flat into `/app`; serves on :8080 |
 | `requirements.txt` | The service's own list; `service/lambda/build.sh` installs it too |
 | `tests/` | The service's own suite |
 
-**`vision_core.py` and `rooms_core.py` are deliberate copies** (of the
-logic in `brain/vision.py` and `brain/rooms.py`, which calls Anthropic
-directly where this calls Bedrock), so this directory stays a
-self-contained build context. Mirror a prompt or room-logic change by hand
-(`CLAUDE.md` section 6).
+**What this service shares with the brain has one copy, in `brain/`** (section
+3.440). `service/lambda/build.sh` and the Dockerfile copy the two files in
+beside `vision_core.py`; a missing one fails the build. Edit them in `brain/`.
+They import the standard library only. The clients are not shared: the brain
+calls Anthropic directly, this calls Bedrock.
 
 **The model ids, region pins and `/navigate` choices are `config/models.json`**
 (Y17, section 3.284), the one file the brain, the admin and this service
@@ -33,7 +33,8 @@ import without it. The env vars (`BEDROCK_*_MODEL_ID`,
 ```bash
 pytest service/vision_analyze/tests/ -q        # its own suite, not `tests/`
 cd service/vision_analyze && uvicorn app:app --port 8080   # flat imports: run from here
-docker build --build-context config=config -t vision-picar-vision service/vision_analyze
+docker build --build-context config=config --build-context brain=brain \
+  -t vision-picar-vision service/vision_analyze
 ```
 
 ## Environment (read from the code)

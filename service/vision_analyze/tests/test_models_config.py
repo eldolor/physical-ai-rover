@@ -73,7 +73,8 @@ def _flat_copy(tmp_path, with_models):
     """The vision zip's layout (service/lambda/build.sh): flat, no repo above."""
     flat = tmp_path / "lambda" / "vision"
     flat.mkdir(parents=True)
-    shutil.copy(SERVICE_DIR / "vision_core.py", flat)
+    for name in ("vision_core.py", "vision_text.py"):    # copy() follows the link (3.440)
+        shutil.copy(SERVICE_DIR / name, flat)
     if with_models:
         shutil.copy(REPO_MODELS, flat)
     return flat

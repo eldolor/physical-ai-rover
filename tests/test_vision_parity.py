@@ -1,134 +1,226 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""The vision service's copies of brain/'s prompt, reply parser and room logic
-(section 3.415).
+"""The text and logic that brain/ and the cloud vision service share are one
+copy (section 3.440; until then two, mirrored by hand and held equal by 3.415).
 
-service/vision_analyze/ is a self-contained build context, so it keeps its own
-copies and they are mirrored by hand (CLAUDE.md section 6). This is the guard
-on that hand step: change one side alone and a test here fails.
+`brain/rooms.py` and `brain/vision_text.py` are the copy. The service imports
+them flat: through symlinks in the repo, and as files that
+service/lambda/build.sh and the service's Dockerfile copy in. A test here fails
+when one side takes back a copy of its own or changes a shared value, when a
+build stops shipping a file, and when a shared prompt changes at all: an edit
+there changes what a paid route sends at its next deploy.
 
-The sources are read with `ast`, never imported. Docstrings and comments are
-free to differ; the code and the prompt text are not. The transport (Anthropic
-API there, Bedrock Converse here) differs on purpose and is not compared.
-The room-prior copy has its own pins in tests/test_room_prior.py.
+The sources are read with `ast`, never imported into this process.
 """
 
 import ast
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
 
 import pytest
 
 from tests.conftest import REPO_ROOT
 
 SERVICE = "service/vision_analyze"
-VISION = ("brain/vision.py", f"{SERVICE}/vision_core.py")
-ROOMS = ("brain/rooms.py", f"{SERVICE}/rooms_core.py")
+SHARED = ("rooms", "vision_text")
 
-# brain/vision.py: every top-level name is in exactly one of these three.
-MIRRORED = {"_EMPTY_SCHEMA", "_FENCE", "_loads_object", "_parse_scene_json"}
-# In both, and not equal: the prompt's difference is pinned below; the client
-# and the logger are transport.
-DIFFERENT = {"SCENE_PROMPT", "_get_client", "logger"}
-# Compared by value, so no other top-level statement may touch them.
-COMPARED = MIRRORED | {"SCENE_PROMPT", "ROOM_FEATURES", "identify_room"}
-BRAIN_ONLY = {"MODEL", "_client", "_MEDIA_TYPES", "_image_to_base64",
-              "describe_image", "describe_frame", "describe_base64"}
+# Who takes what: {file: {(module, shared name): the name it is read under}}.
+TAKES = {
+    "brain/vision.py": {
+        ("vision_text", "SCENE_PROMPT_ROBOT"): "SCENE_PROMPT",
+        ("vision_text", "_EMPTY_SCHEMA"): "_EMPTY_SCHEMA",
+        ("vision_text", "_parse_scene_json"): "_parse_scene_json"},
+    "brain/room_prior.py": {
+        ("vision_text", "ROOM_PRIOR_PROMPT"): "PROMPT",
+        ("vision_text", "ROOM_PRIOR_TYPES"): "TYPES",
+        ("vision_text", "ROOM_PRIOR_MAX_TOKENS"): "MAX_TOKENS",
+        ("vision_text", "parse_room_prior"): "parse",
+        ("vision_text", "CLEAN_STOPS"): "CLEAN_STOPS",
+        ("vision_text", "MAX_TARGET_CHARS"): "MAX_TARGET_CHARS"},
+    "brain/navigate.py": {
+        ("vision_text", "DISTANCE_ESTIMATES"): "DISTANCE_ESTIMATES",
+        ("vision_text", "MAX_TARGET_CHARS"): "MAX_TARGET_CHARS"},
+    f"{SERVICE}/vision_core.py": {
+        ("vision_text", "SCENE_PROMPT_PHOTO"): "SCENE_PROMPT",
+        ("vision_text", "_loads_object"): "_loads_object",
+        ("vision_text", "_parse_scene_json"): "_parse_scene_json",
+        ("vision_text", "ROOM_PRIOR_PROMPT"): "ROOM_PRIOR_PROMPT",
+        ("vision_text", "ROOM_PRIOR_MAX_TOKENS"): "ROOM_PRIOR_MAX_TOKENS",
+        ("vision_text", "parse_room_prior"): "parse_room_prior",
+        ("vision_text", "DISTANCE_ESTIMATES"): "DISTANCE_ESTIMATES",
+        ("vision_text", "CLEAN_STOPS"): "_CLEAN_STOPS"},
+    f"{SERVICE}/app.py": {
+        ("rooms", "identify_room"): "identify_room",
+        ("vision_text", "MAX_TARGET_CHARS"): "MAX_TARGET_CHARS"},
+}
 
-ROOM_NAMES = {"ROOM_FEATURES", "identify_room"}
+PROMPT_SHA256 = {
+    "SCENE_PROMPT_ROBOT": "7e499eef3073e9ca3a1b8fc9ffcd08a95a09b898770a39163aa296d2364e9966",
+    "SCENE_PROMPT_PHOTO": "22df27227912467b5a747f5a83f421a80e0cdd31a442bc9e36fda7cb08dffd3e",
+    "ROOM_PRIOR_PROMPT": "df515a68765ac89b975b1b50480dfa96529195278fcc71cb18a8bd14cc90129e",
+}
+VALUES = {
+    "DISTANCE_ESTIMATES": ("within_one_step", "a_few_steps", "far", "unknown"),
+    "MAX_TARGET_CHARS": 200,
+    "CLEAN_STOPS": (None, "end_turn", "stop_sequence"),
+    "ROOM_PRIOR_TYPES": ("kitchen", "living room", "bedroom", "bathroom"),
+    "ROOM_PRIOR_MAX_TOKENS": 512,
+    "_EMPTY_SCHEMA": {"obstacles_ahead": [], "free_space": "unknown", "doorway_visible": False,
+                      "important_objects": [], "safest_direction": "STOP"},
+}
 
-# The service's SCENE_PROMPT is the brain's with these edits, as both stood in
-# the initial import (d33c6e23d). Text outside them must stay identical.
-PROMPT_EDITS = [
-    ("You are viewing the world through a small indoor robot.\n"
-     "Look at the image and describe:",
-     "You are viewing a photo of a room, taken by the owner of a small indoor robot "
-     "to help it understand the space.\nDescribe:"),
-    ("4. important objects\n",
-     '4. important objects (name each one specifically, e.g. "red backpack" '
-     'not just "bag")\n'),
-]
+
+def _tree(path):
+    return ast.parse((REPO_ROOT / path).read_text())
 
 
-def _top_level(path):
-    """{name: node} of a module's top-level functions, classes and assignments,
-    docstrings dropped. A compared name bound twice, or touched by any other
-    top-level statement (an append, a key assignment), fails: the change would
-    otherwise hide from the comparison."""
-    names = {}
-    for node in ast.parse((REPO_ROOT / path).read_text()).body:
+def _defined(module) -> set:
+    """Every top-level name a shared file defines, `logger` aside."""
+    names = set()
+    for node in _tree(f"brain/{module}.py").body:
+        if isinstance(node, ast.FunctionDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+    return names - {"logger"}
+
+
+def _base(node):
+    while isinstance(node, (ast.Subscript, ast.Attribute)):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else None
+
+
+@pytest.mark.parametrize("path", sorted(TAKES))
+def test_each_side_takes_the_shared_names_and_keeps_none(path):
+    prefix = "brain." if path.startswith("brain/") else ""
+    tree = _tree(path)
+    taken = {(node.module.removeprefix(prefix), a.name): a.asname or a.name
+             for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+             and node.module in {prefix + m for m in SHARED} for a in node.names}
+    assert taken == TAKES[path], f"{path}: what it takes from the shared files changed; say so in TAKES"
+
+    guarded = set(taken.values()) | _defined("rooms") | _defined("vision_text")
+    for node in ast.walk(tree):
+        bound = set()
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if ast.get_docstring(node) is not None:
-                node.body = node.body[1:]
-            found = [(node.name, node)]
-        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            found = [(t.id, node.value) for t in targets if isinstance(t, ast.Name)]
-        else:
-            found = []
-        if not found:
-            touched = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} & COMPARED
-            assert not touched, f"{path} changes {sorted(touched)} after defining it"
-        for name, value in found:
-            assert name not in names, f"{path} binds {name} twice"
-            names[name] = value
-    return names
+            bound = {node.name}
+        elif isinstance(node, ast.arg):
+            bound = {node.arg}
+        elif isinstance(node, (ast.Name, ast.Subscript, ast.Attribute)) and not isinstance(node.ctx, ast.Load):
+            bound = {_base(node)}
+        elif isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "module", None) not in {
+                prefix + m for m in SHARED}:
+            bound = {a.asname or a.name for a in node.names}
+        assert not bound & guarded, (
+            f"{path}:{node.lineno} binds or changes {sorted(bound & guarded)}: the one copy is in "
+            "brain/rooms.py and brain/vision_text.py (3.440). Edit it there")
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ImportFrom)):
+            continue
+        touched = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} & guarded
+        assert not touched, f"{path}:{node.lineno} touches {sorted(touched)} after importing it"
 
 
-def _same(name, paths):
-    brain, service = (_top_level(p)[name] for p in paths)
-    assert ast.dump(brain) == ast.dump(service), (
-        f"{name} differs between {paths[0]} and {paths[1]}. The service keeps a "
-        "copy (CLAUDE.md section 6): mirror the change by hand")
+@pytest.mark.parametrize("module", SHARED)
+def test_the_service_directory_links_to_the_one_copy(module):
+    link = REPO_ROOT / SERVICE / f"{module}.py"
+    assert link.is_symlink() and os.readlink(link) == f"../../brain/{module}.py", (
+        f"{link} must be a symlink to brain/{module}.py, never a copy")
 
 
-@pytest.mark.parametrize("name", sorted(MIRRORED))
-def test_the_reply_parser_is_mirrored(name):
-    _same(name, VISION)
+@pytest.mark.parametrize("module", SHARED)
+def test_a_shared_file_imports_only_the_standard_library(module):
+    """In the zip and the image there is no brain/ to import from."""
+    found = set()
+    for node in ast.walk(_tree(f"brain/{module}.py")):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            found.add("." * node.level + (node.module or "").split(".")[0])
+    assert found <= set(sys.stdlib_module_names), sorted(found - set(sys.stdlib_module_names))
 
 
-@pytest.mark.parametrize("name", sorted(ROOM_NAMES))
-def test_the_room_logic_is_mirrored(name):
-    _same(name, ROOMS)
+def _shared_values():
+    """vision_text's values, read in a clean process."""
+    code = ("import json, vision_text as v; print(json.dumps({n: repr(getattr(v, n)) for n in "
+            f"{sorted([*PROMPT_SHA256, *VALUES])!r}}}))")
+    r = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT / SERVICE,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return {n: ast.literal_eval(v) for n, v in json.loads(r.stdout).items()}
 
 
-def test_the_scene_prompt_differs_only_as_listed():
-    brain, service = (ast.literal_eval(_top_level(p)["SCENE_PROMPT"]) for p in VISION)
-    for theirs, ours in PROMPT_EDITS:
-        assert brain.count(theirs) == 1 and service.count(ours) == 1, (
-            f"SCENE_PROMPT: a line listed as different has changed: {theirs!r}. "
-            "Mirror the change, or update PROMPT_EDITS if the difference is meant")
-        brain = brain.replace(theirs, ours)
-    assert brain == service, (
-        f"SCENE_PROMPT differs between {VISION[0]} and {VISION[1]} outside "
-        "PROMPT_EDITS: mirror the change by hand (CLAUDE.md section 6)")
+def test_a_shared_prompt_or_value_changes_only_on_purpose():
+    """An edit here reaches a paid route at the next deploy. If it is meant,
+    confirm it with a real call (CLAUDE.md section 6) and update the pin."""
+    got = _shared_values()
+    for name, want in PROMPT_SHA256.items():
+        assert hashlib.sha256(got[name].encode()).hexdigest() == want, f"{name} changed"
+    for name, want in VALUES.items():
+        assert got[name] == want, f"{name} changed"
 
 
 @pytest.mark.parametrize("path, sender", [
-    (VISION[0], "describe_base64"), (VISION[1], "describe_image_bytes")])
-def test_the_compared_prompt_and_parser_are_the_ones_used(path, sender):
+    ("brain/vision.py", "describe_base64"), (f"{SERVICE}/vision_core.py", "describe_image_bytes")])
+def test_the_shared_prompt_and_parser_are_the_ones_used(path, sender):
     """A prompt written inline in the call, or added to there, would leave
-    SCENE_PROMPT in step with its mirror and not what is sent."""
-    nodes = list(ast.walk(_top_level(path)[sender]))
+    SCENE_PROMPT shared and not what is sent."""
+    nodes = [n for f in _tree(path).body if getattr(f, "name", None) == sender for n in ast.walk(f)]
     texts = [ast.unparse(v) for n in nodes if isinstance(n, ast.Dict)
              for k, v in zip(n.keys, n.values)
              if isinstance(k, ast.Constant) and k.value == "text"]
     assert texts == ["SCENE_PROMPT"], f"{path}: {sender} sends {texts}"
     assert not [n for n in nodes if isinstance(n, ast.keyword) and n.arg == "system"], (
-        f"{path}: {sender} sends a system prompt the other side is not compared on")
+        f"{path}: {sender} sends a system prompt")
     calls = {n.func.id for n in nodes
              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
     assert "_parse_scene_json" in calls, f"{path}: {sender} parses with something else"
 
 
-def test_every_name_in_brain_vision_is_classified():
-    brain, service = (set(_top_level(p)) for p in VISION)
-    assert brain == MIRRORED | DIFFERENT | BRAIN_ONLY, (
-        "brain/vision.py gained or lost a top-level name. Say in this file "
-        "whether the vision service mirrors it")
-    assert brain & service == MIRRORED | DIFFERENT, (
-        "the set of names both sides define changed: classify it here")
+# ---------- what each build ships stands alone ----------
+
+def _zip_files():
+    """build.sh's copy lines for the vision zip."""
+    text = (REPO_ROOT / "service/lambda/build.sh").read_text()
+    return re.findall(r'^cp "\$ROOT/([^"]+)"\s+"\$BUILD/vision/"$', text, re.M)
 
 
-@pytest.mark.parametrize("path", ROOMS)
-def test_both_room_modules_hold_only_the_mirrored_names(path):
-    assert set(_top_level(path)) == ROOM_NAMES, (
-        f"{path} gained or lost a top-level name: mirror it, and list it here")
+def _image_files():
+    """The Dockerfile's COPY lines; a named context is the repo directory of
+    its name, as its build command passes it."""
+    out = []
+    for args in re.findall(r"^COPY (.+) \.$", (REPO_ROOT / SERVICE / "Dockerfile").read_text(), re.M):
+        source, names = SERVICE, args.split()
+        if names[0].startswith("--from="):
+            source = names.pop(0).removeprefix("--from=")
+        out += [f"{source}/{n}" for n in names]
+    return out
+
+
+@pytest.mark.parametrize("files", [_zip_files, _image_files])
+def test_what_a_build_ships_starts_without_the_repo(files, tmp_path):
+    shipped = files()
+    assert {"brain/rooms.py", "brain/vision_text.py"} <= set(shipped), (
+        f"the shared files come from brain/ itself, not the links: {shipped}")
+    flat = tmp_path / "a" / "b" / "flat"                       # deep: no config/ two above it
+    flat.mkdir(parents=True)
+    for name in shipped:
+        shutil.copy(REPO_ROOT / name, flat)
+    code = ("import sys, app, vision_core, rooms, vision_text\n"
+            "from fastapi.testclient import TestClient\n"
+            "assert TestClient(app.app).get('/health').status_code == 200\n"
+            "print([m.__file__ for m in (app, vision_core, rooms, vision_text)])")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    env.setdefault("AWS_DEFAULT_REGION", "us-east-2")
+    r = subprocess.run([sys.executable, "-c", code], cwd=flat, env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    loaded = ast.literal_eval(r.stdout.strip().splitlines()[-1])
+    assert all(os.path.dirname(p) == os.path.realpath(flat) or os.path.dirname(p) == str(flat)
+               for p in loaded), loaded

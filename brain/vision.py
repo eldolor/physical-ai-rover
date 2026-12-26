@@ -28,37 +28,17 @@ which is what a real robot has and works on any backend with a range sensor.
 """
 
 import base64
-import json
-import logging
-import re
 from pathlib import Path
 from typing import Optional
 
 import anthropic
 
 from brain.model_config import MODELS
-
-logger = logging.getLogger("vision")
+from brain.vision_text import SCENE_PROMPT_ROBOT as SCENE_PROMPT
+from brain.vision_text import _EMPTY_SCHEMA, _parse_scene_json
 
 # config/models.json (Y17): the Anthropic API model this module asks.
 MODEL = MODELS["anthropic_api"]["vision"]
-
-SCENE_PROMPT = """You are viewing the world through a small indoor robot.
-Look at the image and describe:
-1. obstacles directly ahead
-2. approximate free space
-3. visible doorways
-4. important objects
-5. safest direction of travel
-
-Respond with ONLY a JSON object, no other text, matching this schema:
-{
-  "obstacles_ahead": [list of strings],
-  "free_space": "none" | "some" | "clear",
-  "doorway_visible": true | false,
-  "important_objects": [list of strings],
-  "safest_direction": "FORWARD" | "LEFT" | "RIGHT" | "STOP"
-}"""
 
 _client: Optional["anthropic.Anthropic"] = None
 
@@ -68,15 +48,6 @@ _MEDIA_TYPES = {
     ".png": "image/png",
     ".webp": "image/webp",
 }
-
-_EMPTY_SCHEMA = {
-    "obstacles_ahead": [],
-    "free_space": "unknown",
-    "doorway_visible": False,
-    "important_objects": [],
-    "safest_direction": "STOP",
-}
-
 
 def _get_client() -> "anthropic.Anthropic":
     global _client
@@ -148,44 +119,3 @@ def describe_base64(data: str, media_type: str = "image/jpeg") -> dict:
 
     text = "".join(block.text for block in response.content if block.type == "text")
     return _parse_scene_json(text)
-
-
-_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
-
-
-def _loads_object(text: str) -> dict:
-    """Mirrored from service/vision_analyze/vision_core.py (3.76 round 2,
-    S5): the whole text, else the first fenced block, else the first object
-    from the first "{"; a JSON value that is not an object is ValueError
-    (it was a TypeError in the schema merge)."""
-    candidates = [text]
-    fenced = _FENCE.search(text)
-    if fenced:
-        candidates.append(fenced.group(1))
-    for candidate in candidates:
-        try:
-            parsed = json.loads(candidate)
-        except ValueError:
-            continue
-        if isinstance(parsed, dict):
-            return parsed
-    start = text.find("{")
-    if start >= 0:
-        try:
-            parsed, _ = json.JSONDecoder().raw_decode(text, start)
-        except ValueError:
-            parsed = None
-        if isinstance(parsed, dict):
-            return parsed
-    raise ValueError("no JSON object in the reply")
-
-
-def _parse_scene_json(text: str) -> dict:
-    text = text.strip()
-    try:
-        parsed = _loads_object(text)
-        # Fill in any keys the model omitted rather than trusting it blindly.
-        return {**_EMPTY_SCHEMA, **parsed}
-    except ValueError:
-        logger.warning(f"Failed to parse VLM response as JSON: {text!r}")
-        return {**_EMPTY_SCHEMA, "_raw": text}

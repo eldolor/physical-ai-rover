@@ -11,10 +11,10 @@ in a private subnet with no internet egress, reaching Bedrock over a
 VPC interface endpoint. Auth is via the ECS task role's IAM permissions
 (bedrock:InvokeModel / bedrock:Converse), not an API key.
 
-If you change the prompt or output schema in brain/vision.py, mirror the
-change here -- these are meant to stay in sync but are packaged
-separately for deployment simplicity (same pattern lambda/vision_analyze
-used before it was decommissioned).
+The scene prompt, its schema and parser, and the room prior's question are
+brain/vision_text.py, one file for both sides (3.440): the builds copy it in
+beside this module. Edit them there. The rest of the text here (/navigate,
+/guidance, /describe, /room) is the service's alone.
 
 Model note: Claude Sonnet 5 (the model brain/vision.py and the old
 Lambda deployment used via the direct Anthropic API) is not yet enabled
@@ -73,6 +73,20 @@ from botocore.exceptions import ClientError
 from botocore.config import Config
 import pillow_heif
 from PIL import Image
+
+# brain/vision_text.py: the text and reply reading shared with the brain
+# (3.440). Beside this file in the Lambda zip and the image (the builds copy
+# it in) and, as a symlink, in the repo.
+from vision_text import (
+    CLEAN_STOPS as _CLEAN_STOPS,
+    DISTANCE_ESTIMATES,
+    ROOM_PRIOR_MAX_TOKENS,
+    ROOM_PRIOR_PROMPT,
+    SCENE_PROMPT_PHOTO as SCENE_PROMPT,
+    _loads_object,
+    _parse_scene_json,
+    parse_room_prior,
+)
 
 pillow_heif.register_heif_opener()
 
@@ -147,7 +161,6 @@ ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or _ROUT
 # 2026-12-15 (/navigate, /guidance).
 EFFORT = "low"
 EFFORT_MODELS = frozenset(MODELS["bedrock"]["effort_models"])
-_CLEAN_STOPS = (None, "end_turn", "stop_sequence")
 
 
 def _effort_fields(model_id: str) -> dict:
@@ -254,31 +267,6 @@ NAVIGATE_MODEL_CHOICES = _load_navigate_model_choices()
 # 3.76 H2-6: the default is always offered. An env list that leaves it out
 # made /navigate/models advertise a default its own picker did not contain.
 NAVIGATE_MODEL_CHOICES.setdefault(NAVIGATE_MODEL_ID, NAVIGATE_MODEL_ID)
-
-SCENE_PROMPT = """You are viewing a photo of a room, taken by the owner of a small indoor robot to help it understand the space.
-Describe:
-1. obstacles directly ahead
-2. approximate free space
-3. visible doorways
-4. important objects (name each one specifically, e.g. "red backpack" not just "bag")
-5. safest direction of travel
-
-Respond with ONLY a JSON object, no other text, matching this schema:
-{
-  "obstacles_ahead": [list of strings],
-  "free_space": "none" | "some" | "clear",
-  "doorway_visible": true | false,
-  "important_objects": [list of strings],
-  "safest_direction": "FORWARD" | "LEFT" | "RIGHT" | "STOP"
-}"""
-
-_EMPTY_SCHEMA = {
-    "obstacles_ahead": [],
-    "free_space": "unknown",
-    "doorway_visible": False,
-    "important_objects": [],
-    "safest_direction": "STOP",
-}
 
 # A model that can only be invoked from a region other than the one this
 # service runs in. Measured, not assumed: on 2026-09-21 Claude Fable 5.1
@@ -572,44 +560,6 @@ def describe_image_bytes(image_bytes: bytes, media_type: str = "image/jpeg") -> 
     result = _parse_scene_json(text)
     _mark_unclean(result, response, "analyze", text)
     return result
-
-
-# A fenced block anywhere in the reply: ```json ... ``` (or bare ```).
-_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
-
-
-def _loads_object(text: str) -> dict:
-    """The model's JSON object, or ValueError (json.JSONDecodeError is one).
-
-    3.76 H2-1/H2-2 and round 2 (S7). Valid JSON that is not an object (a
-    list, null, a number) used to escape as a TypeError from
-    {**SCHEMA, **parsed}: app.py answered 502 and the brain read the model's
-    own bad answer as the cloud being unreachable. And `strip("`")` only
-    trimmed the ends, so prose after the JSON lost a real answer. Tried in
-    order: the whole text, the first fenced block, then the first object
-    decoded from the first "{" (prose before or after it is ignored; a ```
-    inside a JSON string cannot cut it short).
-    """
-    candidates = [text]
-    fenced = _FENCE.search(text)
-    if fenced:
-        candidates.append(fenced.group(1))
-    for candidate in candidates:
-        try:
-            parsed = json.loads(candidate)
-        except ValueError:
-            continue
-        if isinstance(parsed, dict):
-            return parsed
-    start = text.find("{")
-    if start >= 0:
-        try:
-            parsed, _ = json.JSONDecoder().raw_decode(text, start)
-        except ValueError:
-            parsed = None
-        if isinstance(parsed, dict):
-            return parsed
-    raise ValueError("no JSON object in the reply")
 
 
 NAVIGATE_PROMPT_TEMPLATE = """You are the camera of a small indoor robot searching for a {target_object}.
@@ -1087,9 +1037,6 @@ _NAVIGATE_EMPTY_SCHEMA = {
     "path_ahead": "unclear",
 }
 
-# Ordinal, deliberately. See NAVIGATE_PROMPT_WITH_DISTANCE for why there is
-# no centimetre figure here and why there should not be one.
-DISTANCE_ESTIMATES = ("within_one_step", "a_few_steps", "far", "unknown")
 # /navigate's `target_direction` vocabulary, as the prompt states it.
 TARGET_DIRECTIONS = ("left", "center", "right", "not_visible")
 
@@ -1422,16 +1369,6 @@ def _parse_describe_json(text: str) -> dict:
         return {**_DESCRIBE_EMPTY_SCHEMA, "_raw": text}
 
 
-def _parse_scene_json(text: str) -> dict:
-    text = text.strip()
-    try:
-        parsed = _loads_object(text)
-        return {**_EMPTY_SCHEMA, **parsed}
-    except ValueError:
-        logger.warning(f"Failed to parse VLM response as JSON: {text!r}")
-        return {**_EMPTY_SCHEMA, "_raw": text}
-
-
 # ---------------------------------------------------------------- /room
 
 # 3.70 S2's car half: a survey asks for a room's name about every 2 m and
@@ -1509,45 +1446,10 @@ def describe_image_bytes_room(image_bytes: bytes, media_type: str = "image/jpeg"
     return result
 
 
-# 3.190.C: a find's room prior, text only, on /room's model. The prompt is
-# brain/room_prior.py's (3.116.C's, as measured), copied by hand: this build
-# context is self-contained (CLAUDE.md section 6); tests/test_room_prior.py
-# pins the two identical. The reply is returned raw with its stop reason:
-# the brain checks and caches it (`brain/room_prior.parse`); `prior` here is
-# this service's own reading of the same rule, for a caller's log.
-ROOM_PRIOR_TYPES = ("kitchen", "living room", "bedroom", "bathroom")
-ROOM_PRIOR_MAX_TOKENS = 512
-ROOM_PRIOR_PROMPT = """A small robot searches a home for an object. It needs a prior over room types.
-
-Object: {target}
-
-For each of these room types -- kitchen, living room, bedroom, bathroom -- estimate the share of such rooms in typical homes that contain at least one {target} somewhere a person could see it (on the floor, furniture or a counter). Each value is a probability between 0 and 1, judged for that room type on its own: the four values need not add up to 1.
-
-Reply with one JSON object and nothing else, with exactly these keys: "kitchen", "living room", "bedroom", "bathroom"."""
-
-
-def parse_room_prior(text: str):
-    """The reply's four rates, or None if it is not exactly the shape asked
-    (brain/room_prior.py's `parse`, copied)."""
-    t = (text or "").strip()
-    if t.startswith("```"):
-        t = t.strip("`")
-        t = t[t.find("{"):] if "{" in t else t
-    try:
-        obj = json.loads(t[t.find("{"): t.rfind("}") + 1])
-    except ValueError:
-        return None
-    if not isinstance(obj, dict) or set(obj) != set(ROOM_PRIOR_TYPES):
-        return None
-    out = {}
-    for k in ROOM_PRIOR_TYPES:
-        v = obj[k]
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= v <= 1.0:
-            return None
-        out[k] = float(v)
-    return out
-
-
+# 3.190.C: a find's room prior, text only, on /room's model. The question and
+# its reply check are vision_text.py's, the brain's own (3.440). The reply is
+# returned raw with its stop reason: the brain checks and caches it; `prior`
+# here is this service's own reading of the same rule, for a caller's log.
 def describe_room_prior(target_object: str) -> dict:
     """One text-only question: per room type, the share of such rooms that
     hold the target (3.116.C's question). No image, so no ImageRejected:

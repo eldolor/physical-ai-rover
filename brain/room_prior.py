@@ -12,9 +12,8 @@ such object -- a rate per type, not a distribution. A reply is one JSON object
 with exactly the four types, each a number in [0, 1]; anything else is no
 prior, never a guess.
 
-The call goes through the vision service's `POST /room-prior` (its own copy
-of the prompt, `service/vision_analyze/vision_core.py`; CLAUDE.md section 6),
-on /room's model. The cache is a JSON file keyed by model id then target,
+The call goes through the vision service's `POST /room-prior` (the same
+`brain/vision_text.py`, which its build copies in; 3.440), on /room's model. The cache is a JSON file keyed by model id then target,
 holding the raw reply (`{"reply", "stop", "usage", "prior"}`), the shape of
 3.116.C's `llm_prior.json`, so that file can seed it. A reply the model gave
 is cached whether or not it parsed (3.116.C's rule: a bad reply is no prior
@@ -41,12 +40,14 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from brain.model_config import MODELS
+from brain.vision_text import CLEAN_STOPS, MAX_TARGET_CHARS
+from brain.vision_text import ROOM_PRIOR_MAX_TOKENS as MAX_TOKENS
+from brain.vision_text import ROOM_PRIOR_PROMPT as PROMPT
+from brain.vision_text import ROOM_PRIOR_TYPES as TYPES
+from brain.vision_text import parse_room_prior as parse
 from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
 logger = logging.getLogger(__name__)
-
-TYPES = ("kitchen", "living room", "bedroom", "bathroom")
-MAX_TOKENS = 512
 
 # /room's model, the one 3.116.C and 3.190.A measured. The vision service
 # decides which model answers (vision_core.ROOM_MODEL_ID); this is the id the
@@ -56,41 +57,7 @@ MAX_TOKENS = 512
 # config/models.json's bedrock.routes.room (Y17).
 MODEL_ID = MODELS["bedrock"]["routes"]["room"]
 
-# The target as sent: a few words (the service refuses over 200 characters,
-# app.py's MAX_TARGET_CHARS).
-MAX_TARGET_CHARS = 200
-
 DEFAULT_CACHE = Path(__file__).resolve().parents[1] / "recordings" / "room-prior.json"
-
-PROMPT = """A small robot searches a home for an object. It needs a prior over room types.
-
-Object: {target}
-
-For each of these room types -- kitchen, living room, bedroom, bathroom -- estimate the share of such rooms in typical homes that contain at least one {target} somewhere a person could see it (on the floor, furniture or a counter). Each value is a probability between 0 and 1, judged for that room type on its own: the four values need not add up to 1.
-
-Reply with one JSON object and nothing else, with exactly these keys: "kitchen", "living room", "bedroom", "bathroom"."""
-
-
-def parse(text: str):
-    """The reply's four rates, or None if it is not exactly the shape asked."""
-    t = (text or "").strip()
-    if t.startswith("```"):
-        t = t.strip("`")
-        t = t[t.find("{"):] if "{" in t else t
-    try:
-        obj = json.loads(t[t.find("{"): t.rfind("}") + 1])
-    except ValueError:
-        return None
-    if not isinstance(obj, dict) or set(obj) != set(TYPES):
-        return None
-    out = {}
-    for k in TYPES:
-        v = obj[k]
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= v <= 1.0:
-            return None
-        out[k] = float(v)
-    return out
-
 
 def valid_rates(rates) -> bool:
     """Whether `rates` is a prior `parse()` could have given (the runner's
@@ -211,7 +178,6 @@ def status(source: str, why: Optional[str] = None, rates: Optional[dict] = None,
             "model_id": model_id}
 
 
-CLEAN_STOPS = (None, "end_turn", "stop_sequence")
 SERVED = "_served_model"          # the cache's record of the model last answering
 
 # One call at a time per target (review): a start that finds a call for its

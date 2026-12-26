@@ -32,11 +32,11 @@ not, which is why the walk download redirects rather than returning bytes.
 
 from mangum import Mangum
 
-# Flat import, not `service.vision_analyze.app`: this service keeps
-# dependency-light copies of vision_core.py/rooms_core.py and imports them as
+# Flat import, not `service.vision_analyze.app`: this service's
+# modules (and the two it shares with brain/, 3.440) import each other as
 # top-level modules, exactly as its Dockerfile's one-WORKDIR layout does.
-# build.sh therefore unpacks app.py/vision_core.py/rooms_core.py at the zip
-# ROOT. Packaging them under a package directory makes `from vision_core
+# build.sh therefore unpacks app.py, vision_core.py, rooms.py and
+# vision_text.py at the zip ROOT. Packaging them under a package directory makes `from vision_core
 # import ...` fail at cold start with a ModuleNotFoundError.
 from app import app
 

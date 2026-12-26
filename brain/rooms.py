@@ -22,6 +22,9 @@ so identify_room() here is a standalone, independently testable
 function rather than something navigation control flow depends on --
 see brain/agent.py for how room-level goals are actually driven (off
 the grid-world's ground truth, same as everything else in sim so far).
+
+The cloud vision service ships this file as its room guesser (3.440:
+service/lambda/build.sh and its Dockerfile copy it in), so it imports nothing.
 """
 
 # Deliberately generic landmark sets (typical objects for each room
@@ -43,8 +46,8 @@ def identify_room(visible_objects: list) -> str:
     (e.g. visible "white kitchen cabinets" matches feature "white
     cabinets", and visible "cabinets" alone also matches).
     """
-    # Mirrored from service/vision_analyze/rooms_core.py (3.76 round 2, S5):
-    # only non-empty strings count. "" is a substring of every feature, so it
+    # 3.76 H2-5: the vision service passes the MODEL's output here, unvalidated.
+    # Only non-empty strings count: a non-string item was an AttributeError. "" is a substring of every feature, so it
     # scored every room; a bare string was iterated letter by letter.
     if not isinstance(visible_objects, list):
         return "unknown"

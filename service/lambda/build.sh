@@ -70,7 +70,10 @@ deps "$BUILD/vision" "$ROOT/service/lambda/requirements-vision.lock"
 # nested first; tests/test_serverless_routes.py is what caught it.)
 cp "$ROOT/service/vision_analyze/app.py"           "$BUILD/vision/"
 cp "$ROOT/service/vision_analyze/vision_core.py"   "$BUILD/vision/"
-cp "$ROOT/service/vision_analyze/rooms_core.py"    "$BUILD/vision/"
+# What the service shares with the brain (3.440), from brain/ itself: the
+# service directory holds only symlinks to these. A missing one stops here.
+cp "$ROOT/brain/rooms.py"                          "$BUILD/vision/"
+cp "$ROOT/brain/vision_text.py"                    "$BUILD/vision/"
 # The model ids, region pins and choices (Y17, 3.284), flat beside
 # vision_core.py, which looks there first and refuses to start without it.
 cp "$ROOT/config/models.json"                      "$BUILD/vision/"

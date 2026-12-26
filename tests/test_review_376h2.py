@@ -62,8 +62,8 @@ def test_bedrock_timeouts_fit_inside_the_vision_lambda_timeout():
 
 
 def test_brain_rooms_mirror_ignores_empty_and_non_string_items():
-    """S5: brain/rooms.py is the canonical copy of rooms_core and had the
-    defects fixed there: "" matched every room, a non-string crashed."""
+    """S5: brain/rooms.py had the defects fixed in the service's
+    copy (one file since 3.440): "" matched every room, a non-string crashed."""
     from brain.rooms import identify_room
 
     assert identify_room([""]) == "unknown"

@@ -20,13 +20,15 @@ in the same commit as the code.
 | `service/vision_analyze/app.py` | FastAPI app. `create_app()` builds the routes. `_decode_image()` does the shared auth, JSON parse, base64 decode and size check. `_check_secret()` compares `x-app-secret` in constant time (`hmac.compare_digest`, 3.76 H2-9) through `_secret_matches()`, this service's copy of the repo's matcher (a non-ASCII secret in a browser's latin-1 form or a client's UTF-8); unset or empty is inert, a blank (whitespace-only) secret or one with no UTF-8 bytes admits no one, and `create_app()` refuses the latter at start (`_refuse_unusable_secret()`, 3.267 open work 7). `_target_object()` bounds the target and refuses a blank one (3.76 H2-8, round 2). Every route's model call goes through `_vision_call()` (round 3 P5): an `ImageRejected` from `vision_core` maps to its own 400/413; every other failure, Bedrock's `ValidationException` included, is 502 (round 3 P1). The request gate is `MAX_REQUEST_IMAGE_BYTES` (the Lambda payload); Bedrock's `MAX_IMAGE_BYTES` is checked by `vision_core` after conversion (round 3 P3). |
 | `config/models.json` | Y17 (3.284): every cloud model id, the region pins, `EFFORT_MODELS`, the `/navigate` choices (in picker order) and the billed prices, and nowhere else in code. Keys: `anthropic_api.vision` (`brain/vision.py`); `bedrock.routes.{default,navigate,guidance,room,judge,board_summary}` (`vision_core.py`'s `MODEL_ID`, `NAVIGATE_MODEL_ID`, `GUIDANCE_MODEL_ID`, `ROOM_MODEL_ID`, and `brain/room_prior.py`; `admin_server.JUDGE_MODEL_ID`, `admin_server.BOARD_SUMMARY_MODEL_ID` (3.367.I)); `bedrock.navigate_choices`, `.regions`, `.effort_models` (`vision_core.py`; `room_effort_models` until 3.382); `bedrock.prices_per_mtok` (`control/admin_prices.py`); `inventory_judge` (`tools/inventory_label.py`). Readers: `brain/model_config.py` (brain and tools), `control/admin_prices.py` (its own read: the walks Lambda has no `brain/`), `vision_core._load_models()` (beside itself first -- the zip and the image are flat -- then the repo's `config/` when the module sits deep enough to have one; it logs the path it read). Each raises at import on a missing or unparseable file, naming the path; there is no default in code. The env vars below (`BEDROCK_*_MODEL_ID`) still override these ids. |
 | `service/vision_analyze/vision_core.py` | Prompts, the model allow-list (from `models.json`), prompt variants, region pins, one `bedrock-runtime` client per region (`_get_client(model_id)`), the five `describe_image_bytes*()` calls (scene, person, navigate, guidance, room), `describe_room_prior()` and their `_parse_*_json()` parsers. |
-| `service/vision_analyze/rooms_core.py` | `identify_room()` and `ROOM_FEATURES`, a hand-kept copy of `brain/rooms.py`. Since 3.76 H2-5 both copies drop non-string and empty items and refuse a non-list (here the list is the model's unvalidated output; mirrored into `brain/rooms.py` in round 2). |
+| `brain/vision_text.py` | 3.440: the text and reply reading both sides share, one copy: the scene prompt's two wordings from one body (`SCENE_PROMPT_ROBOT` for `brain/vision.py`, `SCENE_PROMPT_PHOTO` for `/analyze`), `_EMPTY_SCHEMA`, `_loads_object()`, `_parse_scene_json()`, `DISTANCE_ESTIMATES`, `MAX_TARGET_CHARS`, `CLEAN_STOPS`, and the room prior's prompt, types, cap and parser. Standard library only. Logs as `vision`. The service imports it flat, as `vision_text`. |
+| `brain/rooms.py` | `identify_room()` and `ROOM_FEATURES`: the service's room guesser too (flat, as `rooms`; until 3.440 a hand-kept copy, `rooms_core.py`). Drops non-string and empty items and refuses a non-list (3.76 H2-5: here the list is the model's unvalidated output). Imports nothing. |
+| `service/vision_analyze/rooms.py`, `vision_text.py` | Symlinks to the two files above, for the suite and a local `uvicorn`. The builds copy the files from `brain/`, never the links. |
 | `service/vision_analyze/requirements.txt` | `fastapi`, `uvicorn[standard]`, `boto3`, `pillow-heif`, `pillow` |
-| `service/vision_analyze/Dockerfile` | `python:3.12-slim`, flat `/app`, `uvicorn app:app` on port 8080. `models.json` comes from the named build context `config` (`docker build --build-context config=config ...`, from the repo root). Used for local container runs. There is no ECS deployment since 2026-09-05. |
+| `service/vision_analyze/Dockerfile` | `python:3.12-slim`, flat `/app`, `uvicorn app:app` on port 8080. `models.json` comes from the named build context `config`, and `rooms.py` and `vision_text.py` from `brain` (3.440): `docker build --build-context config=config --build-context brain=brain ...`, from the repo root. Used for local container runs. There is no ECS deployment since 2026-09-05. |
 | `service/vision_analyze/tests/` | The service's own suite (`test_app.py`, `test_review_376h2.py`; `conftest.py` puts the service dir on `sys.path` so the flat imports resolve) |
 | `service/lambda/vision_handler.py` | `handler = Mangum(app, lifespan="off")`, with `from app import app` as a FLAT import |
 | `service/lambda/requirements-vision.txt` | Only what Lambda adds: `mangum`. Its comment says `boto3` comes from the runtime, but `build.sh` also installs `service/vision_analyze/requirements.txt`, which lists `boto3`, so the vision zip DOES bundle `boto3` (and `botocore`). See Known gaps. |
-| `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `rooms_core.py`, `vision_handler.py` and `config/models.json` to the zip ROOT (and `models.json` into the walks zip's `config/`, Y17), uploads to the deploy bucket, and prints the deploy command |
+| `service/lambda/build.sh` | Builds both Lambda zips for `manylinux2014_aarch64` / CPython 3.12 with `--only-binary=:all:`, copies `app.py`, `vision_core.py`, `vision_handler.py`, `config/models.json`, and from `brain/` `rooms.py` and `vision_text.py` (3.440), to the zip ROOT (and `models.json` into the walks zip's `config/`, Y17), uploads to the deploy bucket, and prints the deploy command |
 | `cloudformation/serverless.yaml` | `VisionFunction`, `VisionRole` (`bedrock:InvokeModel` on `arn:<partition>:bedrock:*:<account>:inference-profile/*` and `arn:<partition>:bedrock:*::foundation-model/*`: any region, because profiles route across regions, a `global.` profile's foundation-model ARN has an empty region, and `MODEL_REGIONS` pins Fable to us-east-1; Y19 S4, 3.267, `tests/test_auth_gate.py`; in the template, not deployed: the user's decision, 3.267), `ApiInvokeRole`, the HTTP API with `CredentialsArn` integrations, the routes, and the CloudFront behaviours |
 | `brain/vision.py` | Manual only: no mission, sim run or hardware path calls it. `describe_image()`, `describe_frame()` and `describe_base64()` call the Anthropic Messages API with `MODEL` (`models.json`'s `anthropic_api.vision`, `claude-sonnet-5`), `max_tokens=500` and `ANTHROPIC_API_KEY`. Only `tests/manual_describe_image.py` and the mocked `tests/test_vision.py` / `tests/test_coverage_gaps.py` use it, `tests/test_review_376h2.py` imports its parser (`_parse_scene_json`), and `tests/test_models_parity.py` reads its `MODEL`. |
 
@@ -320,37 +322,17 @@ pins today's value: update it there too), then redeploy. Confirm it from a live 
 `POST /navigate` with no `model_id` echoes it in `model_id`. The old id in
 either place means the env var (the template parameter) still wins.
 
-**Mirror a prompt or room change.** Any change to `brain/vision.py`'s
-schema or to `brain/rooms.py` is copied into `vision_core.py` /
-`rooms_core.py` by hand. `tests/test_vision_parity.py` (3.415) fails when one side
-changes alone: the scene prompt (outside its listed differences), the reply parser and
-the room logic. To read the differences yourself, from the repo root:
+**Change a shared prompt, parser or room rule (3.440).** Edit `brain/vision_text.py` or
+`brain/rooms.py`; there is no second copy. The edit reaches `/analyze` or `/room-prior` at the
+next deploy, with nothing changed under `service/`, so treat it as a change to a paid route:
 
-```bash
-diff <(sed -n '/^ROOM_FEATURES/,/^}/p' brain/rooms.py) \
-     <(sed -n '/^ROOM_FEATURES/,/^}/p' service/vision_analyze/rooms_core.py) && echo ROOM_FEATURES match
-diff <(sed -n '/^def identify_room/,$p' brain/rooms.py) \
-     <(sed -n '/^def identify_room/,$p' service/vision_analyze/rooms_core.py)
-diff <(sed -n '/^SCENE_PROMPT = /,/"""$/p' brain/vision.py) \
-     <(sed -n '/^SCENE_PROMPT = /,/"""$/p' service/vision_analyze/vision_core.py)
-```
+1. `pytest tests/test_vision_parity.py` fails on a changed prompt, type, cap or allow-list. If the
+   change is meant, update the pin there.
+2. `python -I evaluations/vision-shared-3440/capture.py <tree> <out.json>` on `dev`'s tree and on
+   yours, then compare: only the requests you meant to change may differ. It calls no model.
+3. Confirm a prompt change with a real call, then redeploy (operations procedure above).
 
-Expected as of 2026-11-22: the first prints `ROOM_FEATURES match`; the
-second differs by `identify_room()`'s docstring (six `<` lines,
-present in `brain/rooms.py` and absent from the copy) and by the two
-3.76 comments above the (identical) input filter (four lines each, worded differently); the third differs
-in exactly two hunks, the opening framing (lines 1-2) and the
-object-naming question (line 6), which is the known drift in Known gaps,
-and NOT in the JSON schema lines. Any other difference is an unmirrored
-change.
-
-The room prior (3.190) is mirrored the same way but checked by a test, not
-a `diff`: a change to `brain/room_prior.py`'s `PROMPT`, `TYPES`,
-`MAX_TOKENS` or `parse()` is copied into `vision_core.py`'s
-`ROOM_PRIOR_PROMPT`, `ROOM_PRIOR_TYPES`, `ROOM_PRIOR_MAX_TOKENS` and
-`parse_room_prior()`, then `pytest tests/test_room_prior.py` must pass
-(`test_the_service_asks_the_same_question_on_rooms_model` pins the three
-constants equal; the parse cases run through both copies).
+Both files import the standard library only: neither the zip nor the image has a `brain/`.
 
 **Failure signatures.**
 
@@ -376,7 +358,7 @@ constants equal; the parse cases run through both copies).
 | `tests/test_cfn_templates.py` | cfn-lint over the templates. Skips without cfn-lint. |
 | `tests/test_models_parity.py` (13) | Y17 (3.284): no model-id literal outside `config/models.json` and the excluded trees (`git grep --untracked`; tests, docs, evaluations, `cloudformation/`); `serverless.yaml`'s `NavigateModelId`/`RoomModelId` defaults equal `models.json`; every other model parameter in a live template fails it (the deleted `admin.yaml`/`service.yaml` are frozen records, exempt); the brain, admin and inventory values byte for byte as before Y17; `build.sh` ships the file to both zips and the Dockerfile copies it; a missing or broken file raises naming the path |
 | `service/vision_analyze/tests/test_models_config.py` (8) | Y17: `vision_core`'s defaults byte for byte as before (choices in order, region pins, effort ids); a flat copy (the zip's layout, no repo above) loads the same values; the copy beside the module wins, and the real candidate list puts it first; the image's `/app/vision_core.py` (two parents) gets no repo fallback instead of an `IndexError` at import (review); no stray copy beside the module in the repo; no file anywhere fails the import naming where it looked |
-| `tests/test_vision_parity.py` (12) | 3.415: the service's copies of `brain/`: the reply parser and the room logic are the same code, the scene prompt differs only as listed, each sender sends `SCENE_PROMPT` and parses with `_parse_scene_json`, and every top-level name of the brain's two files is classified |
+| `tests/test_vision_parity.py` (15) | 3.440 (3.415 before it): each side takes the shared names by import and defines, changes or shadows none; the links point at `brain/`; the shared files import only the standard library; the three shared prompts (sha256) and the shared values are pinned; each sender sends `SCENE_PROMPT`, no `system`, and parses with `_parse_scene_json`; what `build.sh` and the Dockerfile copy starts in an empty directory. |
 | `tests/test_vision.py` (9) | `brain/vision.py`'s parsing and frame entry points, with the API mocked |
 
 **Not automated:** the real Bedrock call. After any change to
@@ -430,10 +412,10 @@ template parameter agree; a live reply echoes the expected `model_id` and
 - **Error `detail` carries the botocore message** (it can name the
   function's role ARN). Kept: only a secret holder sees it, and the brain
   words its errors by what came back (3.64 D7r).
-- **The two scene prompts differ.** `brain/vision.py`'s `SCENE_PROMPT`
-  frames the view as the robot's. `vision_core.py`'s frames it as a photo
-  taken by the owner and asks for specific object names. The schema is
-  the same.
+- **The two scene prompts differ, on purpose.** `SCENE_PROMPT_ROBOT` frames
+  the view as the robot's. `SCENE_PROMPT_PHOTO` frames it as a photo taken by
+  the owner and asks for specific object names. The rest is one text
+  (`brain/vision_text.py`, 3.440).
 - **The arrival coercion is tested.**
   `test_target_visible_and_obstacle_ahead_are_real_booleans` feeds
   `_parse_navigate_json()` a string `"true"`, and
