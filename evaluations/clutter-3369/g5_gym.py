@@ -19,7 +19,8 @@ every knob off, beside it, for comparison only.
 `results/g5-before-3358b.jsonl` is arm `on` again under the explore of
 2026-12-10, before 3.358.B's object list landed: this script run in a
 worktree of `e76f81490` (3.369.A's first build, whose brain has no 3.358.B),
-its rows copied here. Beside it too: G5's verdict is arm `on`'s, `dev`'s
+its rows copied here (the hook below falls back to `add` there). G5's
+verdict is arm `on`'s, `dev`'s
 explore as it is now (amendment 2).
 
 Counted here, beside the sweep's own row:
@@ -33,9 +34,11 @@ Counted here, beside the sweep's own row:
     python evaluations/clutter-3369/g5_gym.py judge
 
 A row is written and printed as each mission ends, so a stopped run resumes:
-a start with a row is not run again (delete the file to run an arm afresh).
+a start with a row under the same code (`stamp()`) and no error is not run
+again. An arm whose rows come from more than one code is not judged.
 """
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -87,13 +90,28 @@ def _hooks():
         return event(self, name, pose, **fields)
     explore.ExploreAgent._event = counted_event
     explore.ExploreAgent._g5_hooked = True
-    new = hazards.HazardList._new
+    # 3.358.B's list makes every hazard in `_new`; the list before it, in `add`.
+    name = "_new" if hasattr(hazards.HazardList, "_new") else "add"
+    make = getattr(hazards.HazardList, name)
 
-    def counted_new(self, x, y, now, source, *a, **kw):
-        if source == "camera":
+    def counted(self, x, y, now, source, *a, **kw):
+        out = make(self, x, y, now, source, *a, **kw)
+        if source == "camera" and (name == "_new" or out):
             _COUNT["hazards"].append((x, y))
-        return new(self, x, y, now, source, *a, **kw)
-    hazards.HazardList._new = counted_new
+        return out
+    setattr(hazards.HazardList, name, counted)
+
+
+def stamp() -> str:
+    """The code a mission runs, as a hash: every Python file of the brain,
+    the body, the world, the simulator and the runner, and the sweeps."""
+    h = hashlib.sha256()
+    files = [p for d in ("brain", "control", "robot", "sim", "world") for p in (ROOT / d).rglob("*.py")]
+    files += [Path(__file__), ROOT / "evaluations/hazard-course-3358/sweep.py",
+              ROOT / "evaluations/explore3-3237/sweep.py", ROOT / "config/robot.yaml"]
+    for p in sorted(files):
+        h.update(str(p.resolve().relative_to(ROOT)).encode() + p.read_bytes())
+    return h.hexdigest()[:16]
 
 
 def world_for_arm(arm):
@@ -147,7 +165,8 @@ def run_arm(arm):
     s58 = _load_3358()
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"g5-{arm}.jsonl"
-    rows = {r["k"]: r for r in rows_of(arm)}
+    now = stamp()
+    rows = {r["k"]: r for r in rows_of(arm) if r.get("stamp") == now and not r.get("error")}
     tasks = [(arm, k, x, y, h) for k, x, y, h in s58.starts() if k not in rows]
     print(f"{arm}: {len(rows)} rows kept, {len(tasks)} to run", file=sys.stderr, flush=True)
 
@@ -156,7 +175,7 @@ def run_arm(arm):
     if tasks:
         with Pool(WORKERS, maxtasksperchild=1) as pool:
             for row in pool.imap_unordered(job, tasks):
-                rows[row["k"]] = row
+                rows[row["k"]] = dict(row, stamp=now)
                 write()
     return path
 
@@ -178,6 +197,8 @@ def per_dumbbell(row) -> tuple:
 
 def stats(rows) -> tuple:
     ok = [r for r in rows if not r.get("error")]
+    # The median mission's ratio is over the dumbbells that got a hazard; a
+    # mission with none reads 0.
     ratios = [per_dumbbell(r) for r in ok]
     refused = sum(r.get("hazard_moves_refused") or 0 for r in ok)
     blocked = sum(r.get("blocked_verbs") or 0 for r in ok)
@@ -197,6 +218,7 @@ def stats(rows) -> tuple:
     }
     verdict = (not out["errors"] and bool(ratios)
                and out["per_marked_dumbbell_median"] > G5_PER_DUMBBELL
+               and len({r.get("stamp") for r in rows}) == 1
                and out["own_share"] is not None and out["own_share"] >= G5_OWN_SHARE)
     return out, verdict
 

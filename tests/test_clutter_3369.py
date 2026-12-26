@@ -203,6 +203,34 @@ def test_a_stopped_generator_run_resumes(monkeypatch, tmp_path):
     assert st["same_twice"] == 3
 
 
+def test_g5_runs_again_what_errored_or_ran_on_other_code(monkeypatch, tmp_path):
+    g5 = _eval("g5_gym")
+    ran = []
+
+    class Pool:                                          # in this process
+        def __init__(self, *a, **kw): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def imap_unordered(self, fn, tasks): return map(fn, tasks)
+
+    def job(args):
+        ran.append(args[1])
+        return {"arm": args[0], "k": args[1], "error": "boom" if args[1] == 4 and len(ran) < 10 else None}
+    monkeypatch.setattr(g5, "RESULTS", tmp_path)
+    monkeypatch.setattr(g5, "Pool", Pool)
+    monkeypatch.setattr(g5, "job", job)
+    monkeypatch.setattr(g5, "stamp", lambda: "one")
+    path = g5.run_arm("on")
+    assert sorted(ran) == list(range(10))
+    g5.run_arm("on")
+    assert ran[10:] == [4]                               # only the start that errored
+    rows = g5.rows_of("on")
+    path.write_text("".join(json.dumps(dict(r, stamp="other" if r["k"] == 7 else r["stamp"])) + "\n"
+                            for r in rows))
+    g5.run_arm("on")
+    assert ran[11:] == [7]
+
+
 def test_every_tier_has_its_dials():
     assert TIERS["T1"].gap[0] == pytest.approx(CHASSIS_W + 0.40)
     assert TIERS["T2"].gap == (0.50, 0.70)
