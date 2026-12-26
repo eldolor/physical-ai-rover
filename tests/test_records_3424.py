@@ -97,3 +97,19 @@ def test_the_lip_of_3428s_survey_1():
     drops = rows[14]
     assert drops["explore_drops"] == "on" and drops["drop_blocks_read"] > 0
     assert drops["of_them_in_evidence_mode"] == drops["drop_hazards_marked"] == 0
+
+
+def test_the_pivots_beside_the_chair():
+    """The least gaps at (9.61, 10.62): nav2's turn, the same corner, the same chair."""
+    rows = _lines("chair-pivots.jsonl")
+    assert len(rows) == 13
+    near = {r["run"]: r["closest"] for r in rows if r["pivots_there"] and r["closest"]["truth_at_least"]["gap_cm"] < 1.3}
+    assert {k: c["truth_at_least"]["gap_cm"] for k, c in near.items()} == {
+        "20261225-054338": 1.26, "20261225-125209": 1.24, "20261225-132149": 1.21, "20261225-142135": 1.23}
+    for c in near.values():
+        assert c["turned_by"].startswith("nav2") and c["goal_ended"][1] == "stalled"
+        assert (c["truth_at_least"]["corner"], c["truth_at_least"]["cell"]) == ("front right", [31, 36])
+        assert 0.6 < c["corner_would_pass_cm"] < 1.0        # under the pivot guard's 1.3 cm
+        assert [s["halted"] for s in c["server_said"]] == [False, True]
+    twenty = [r for r in rows if r["arm"] == "20 cm"]
+    assert [[p["gap_cm"] for p in r["pivots_there"]] for r in twenty] == [[4.48, 4.21], [], []]
