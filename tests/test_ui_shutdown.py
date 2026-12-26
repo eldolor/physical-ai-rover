@@ -581,8 +581,11 @@ def test_a_question_already_in_view_leaves_the_page_where_it_is(browser, twin_se
     page.context.close()
 
 
+@pytest.mark.parametrize("across,answer", [(0.75, "btn-shutdown-yes"), (0.25, "btn-shutdown-cancel")],
+                         ids=["yes", "cancel"])
 @pytest.mark.parametrize("height", [844, 664])
-def test_a_double_tap_on_shut_down_does_not_answer_yes(browser, twin_server, height):  # noqa: F811
+def test_a_double_tap_on_shut_down_does_not_answer_the_question(browser, twin_server, height,  # noqa: F811
+                                                                across, answer):
     """3.399.O review: the scroll puts Yes where Shut down was, so the second
     tap of a double tap would power the robot off with the question unread."""
     page, errors, posts = _settled_settings(browser, twin_server, height, False)
@@ -590,16 +593,17 @@ def test_a_double_tap_on_shut_down_does_not_answer_yes(browser, twin_server, hei
         document.getElementById('btn-shutdown').getBoundingClientRect().bottom - top + 4)""",
                   page.evaluate(_BARS_TOP))
     button = page.locator("#btn-shutdown").bounding_box()
-    x, y = button["x"] + button["width"] * 0.75, button["y"] + button["height"] / 2
+    x, y = button["x"] + button["width"] * across, button["y"] + button["height"] / 2
     _route_battery(page, reply("stopping"))
     page.mouse.dblclick(x, y)
     page.wait_for_timeout(500)
     at_finger = page.evaluate("([x, y]) => (document.elementFromPoint(x, y) || {}).id", [x, y])
     assert posts == [], posts
-    assert at_finger == "btn-shutdown-yes", at_finger     # the case is the real one
     sync_api.expect(page.locator("#shutdown-confirm")).to_be_visible()
+    assert at_finger == answer, at_finger          # the case is the real one
     page.wait_for_timeout(300)
     page.mouse.click(x, y)                      # read, then answered: it counts
     page.wait_for_timeout(500)
-    assert len(posts) == 1 and not errors, (posts, errors)
+    sync_api.expect(page.locator("#shutdown-confirm")).to_be_hidden()
+    assert len(posts) == (answer == "btn-shutdown-yes") and not errors, (posts, errors)
     page.context.close()
