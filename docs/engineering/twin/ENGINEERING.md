@@ -314,9 +314,11 @@ toast; a brain already connected at the same address and code is left alone.
   turned back since; a reconnect to the same address counts no turn.
 - **After an ending (3.399.M).** `reportToken` moves on only once a Start is
   taken, so a refused one leaves an ending that still waits for its frame to
-  be told. The panel poll goes on after the telling (`brainLastLook`) until a
+  be told; an ending whose frame lands while a Start is out waits for that
+  answer (`brainStartOut`). The panel poll goes on after the telling (`brainLastLook`) until a
   status asked for since says that nothing runs: a search started elsewhere
-  during the wait stays watched.
+  during the wait stays watched. An error in that last look ends the poll and
+  is not said.
 - `connectBrain()` also reads `/mission/status`, because the brain's `/health`
   is open and answers a wrong code; a 401 sets `state.brainRefused` and the
   liveness loop stops asking. The loop retries the last address tried, never
