@@ -1289,19 +1289,55 @@ def test_c_the_control_names_each_field_that_moved():
         assert pair.control(base, side)["readable"] is False
 
 
-def test_c_one_run_writes_to_a_folder_at_a_time(small_pair, tmp_path):
+def test_c_one_run_writes_to_a_folder_at_a_time(small_pair, monkeypatch, tmp_path):
+    """And the refused one leaves the live run's pid, which stops it."""
     import fcntl
+    monkeypatch.setattr(small_pair.subprocess, "Popen", lambda *a, **k: pytest.fail("ran"))
+    (tmp_path / "run.pid").write_text("7")
     with (tmp_path / "run.lock").open("w") as held:
         fcntl.flock(held, fcntl.LOCK_EX)
-        with pytest.raises(SystemExit):
-            small_pair.run_set("houses", tmp_path)
+        with pytest.raises(SystemExit, match="another run"):
+            small_pair.run("houses", tmp_path)
+    assert (tmp_path / "run.pid").read_text() == "7"
 
 
-def test_c_code_that_changed_under_a_run_is_said(small_pair, monkeypatch, tmp_path):
-    commits = iter(["c1", "c2"])
-    monkeypatch.setattr(small_pair, "code", lambda: {"commit": next(commits)})
+@pytest.mark.parametrize("edited", [False, True])
+def test_c_code_that_changed_under_a_run_spoils_its_rows(small_pair, monkeypatch, tmp_path, edited):
+    """Another commit, or an edit; put back or not, the next run is refused."""
+    asked = []
+
+    def code():
+        asked.append(1)
+        if len(asked) == 2 and edited:
+            raise SystemExit("uncommitted changes")
+        return {"commit": "c2" if len(asked) == 2 else "c1"}
+    monkeypatch.setattr(small_pair, "code", code)
     with pytest.raises(SystemExit, match="mix two codes"):
         small_pair.run_set("houses", tmp_path)
+    with pytest.raises(SystemExit, match="other code"):
+        small_pair.run_set("houses", tmp_path)
+    with pytest.raises(SystemExit, match="mixed"):
+        small_pair.commit_of(tmp_path)
+
+
+@pytest.mark.parametrize("command, base, other, runs", [
+    ("compare", "c1", "c2", True), ("compare", "c1", "c1", False),
+    ("control", "c1", "c1", True), ("control", "c1", "c2", False)])
+def test_c_the_sides_commits_fit_the_command(tmp_path, capsys, command, base, other, runs):
+    """Base rows in the fix's folder would compare the same and prove nothing."""
+    pair = _script("pair")
+    for side, commit in (("a", base), ("b", other)):
+        (tmp_path / side).mkdir()
+        (tmp_path / side / "houses.jsonl").write_text(json.dumps({"key": "k", "held_turns": 0}) + "\n")
+        (tmp_path / side / "houses.code").write_text(json.dumps({"commit": commit}) + "\n")
+    argv = [command, str(tmp_path / "a"), str(tmp_path / "b")]
+    if not runs:
+        with pytest.raises(SystemExit, match="the sides ran"):
+            pair.main(argv)
+        return
+    pair.main(argv)
+    out = json.loads(capsys.readouterr().out)
+    assert out.get("F2") is None and out.get("readable") is not True      # one row is no set
 
 
 def test_c_sigterm_keeps_the_finished_rows_and_leaves_no_worker(tmp_path):

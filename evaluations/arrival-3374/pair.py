@@ -191,6 +191,18 @@ def kept(path):
     return [json.loads(line) for line in lines]
 
 
+def still_the_same(now, path, mark):
+    """Code edited while its rows were written, put back since or not: the
+    mark is spoiled, so no later run goes on from them."""
+    try:
+        if code() == now:
+            return
+    except SystemExit:
+        pass
+    mark.write_text(json.dumps({"mixed": now}) + "\n")
+    raise SystemExit(f"{ROOT} changed while {path} was written: its rows mix two codes; move it")
+
+
 def next_row(rows_in):
     try:
         return rows_in.next(timeout=LOST_S)
@@ -204,11 +216,6 @@ def run_set(name, base, until=math.inf):
     base.mkdir(parents=True, exist_ok=True)
     path, mark = base / f"{name}.jsonl", base / f"{name}.code"
     now = code()
-    lock = (base / "run.lock").open("w")            # held until this process ends
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        raise SystemExit(f"another run is writing to {base}") from None
     if path.exists():
         if not mark.exists() or json.loads(mark.read_text()) != now:
             raise SystemExit(f"{path} holds rows of other code; move it first")
@@ -242,8 +249,7 @@ def run_set(name, base, until=math.inf):
                           row.get("error") or "", file=sys.stderr, flush=True)
             finally:
                 stop.set()              # else the pool waits for the hand-out
-        if code() != now:
-            raise SystemExit(f"{ROOT} changed while {path} was written: its last {ran} rows mix two codes")
+                still_the_same(now, path, mark)
     left = len(todo) - ran
     print(f"{name}: {len(done) + ran} rows, {left} left", file=sys.stderr, flush=True)
     return left == 0
@@ -255,11 +261,18 @@ def run(names, base, minutes=None, root=None):
         raise SystemExit(f"SET must be arms or of {', '.join([*COUNTS, *MORE_ARMS])}")
     until = math.inf if minutes is None else time.time() + minutes * 60
     base.mkdir(parents=True, exist_ok=True)
+    # Held by this process and by the set's own, which may outlive it.
+    lock = (base / "run.lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit(f"another run is writing to {base}") from None
     pid, left = base / "run.pid", False
     pid.write_text(f"{os.getpid()}\n")
     env = {**os.environ, "PAIR_ROOT": str(Path(root).resolve() if root else ROOT)}
     for n in names:
-        child = subprocess.Popen([sys.executable, __file__, "run-set", n, str(base.resolve()), str(until)], env=env)
+        child = subprocess.Popen([sys.executable, __file__, "run-set", n, str(base.resolve()), str(until)],
+                                 env=env, pass_fds=(lock.fileno(),))
         try:
             code_ = child.wait()
         except BaseException:           # stopped: the set's own process ends its workers
@@ -348,6 +361,15 @@ def compare(base, fix):
             "surveys_not_exhausted": ends_lost, "capped_after": capped}
 
 
+def commit_of(base):
+    """The one commit all of a side's rows come from."""
+    marks = [json.loads(path.with_suffix(".code").read_text()) for path in sorted(base.glob("*.jsonl"))]
+    commits = {m.get("commit") for m in marks}
+    if len(commits) != 1 or None in commits:
+        raise SystemExit(f"{base} holds rows of {len(commits)} codes, or mixed ones, or none")
+    return commits.pop()
+
+
 def rows(base):
     return {n: [json.loads(line) for line in (base / f"{n}.jsonl").open()]
             for n in COUNTS if (base / f"{n}.jsonl").exists()}
@@ -365,10 +387,9 @@ def main(argv):
             return run(argv[1], Path(argv[2]), None if minutes is None else float(minutes), root)
     if len(argv) == 3 and argv[0] in ("compare", "control"):
         read = {"compare": compare, "control": control}[argv[0]]
-        if argv[0] == "control" and any(
-                (Path(argv[1]) / f"{n}.code").read_text() != (Path(argv[2]) / f"{n}.code").read_text()
-                for n in CONTROL):
-            raise SystemExit("the two sides ran different code: that is no control")
+        one, two = commit_of(Path(argv[1])), commit_of(Path(argv[2]))
+        if (one == two) != (argv[0] == "control"):
+            raise SystemExit(f"{argv[0]}: the sides ran {one[:9]} and {two[:9]}")
         return print(json.dumps(read(rows(Path(argv[1])), rows(Path(argv[2]))), indent=1))
     raise SystemExit(__doc__)
 
