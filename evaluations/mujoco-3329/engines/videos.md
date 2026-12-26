@@ -1,6 +1,6 @@
 # K8's videos (3.329.A1)
 
-Rendered at commit `9189158724ff`; stored private in `s3://vision-picar-recordings-303351622021-us-east-2/` (amendment 3), never committed. Watch them in the Lab console's Evaluations tab (3.330), folder `mujoco-3329/videos/<engine>`.
+Rendered at commit `9189158724ff`; stored private in `s3://vision-picar-recordings-<account-id>-us-east-2/` (amendment 3), never committed. Watch them in the Lab console's Evaluations tab (3.330), folder `mujoco-3329/videos/<engine>`.
 
 | engine | file | key | bytes | sha256 |
 |---|---|---|---|---|

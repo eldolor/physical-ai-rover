@@ -35,7 +35,7 @@ As of 2026-12-10.
 | Safe motion in a real home | Never hit a person, pet, wall or step, on any path the robot can move by | Built in the simulator; checks on the Rover under way | 3.140, 3.236, 3.247, 3.248, 3.252, 3.358 |
 | Finding what you ask for | Name an object; the robot searches until it can confirm it | Partly built; the rest waits on the Rover | 3.91, 3.176, 3.308, 3.353, 3.370 |
 | Knowing the house over time | A map and room names that stay right across days | Planned; measured on the Rover | 3.50, 3.160, 3.360 |
-| Learning from people | Record how a person drives, then learn from it | Recorder in development | 3.335, 3.112 |
+| Learning from people | Record how a person drives, then learn from it | Recorder built in the simulator; the rest in development | 3.335, 3.112 |
 | Running on its own | Docks, recharges and runs missions without a person | Waits on the Rover | 3.156, 3.158, 3.163 |
 | Honest records | Every mission and every safety stop kept, so a result can be checked | In development | 3.174, 3.357, 3.359, 3.361, 3.363 |
 | A simulator that matches the robot | A physics simulator calibrated against the real chassis | Engine comparison stopped; calibration waits on the Rover | 3.329, 3.332 |
@@ -49,16 +49,12 @@ None of this needs the Rover.
 
 | Area | Work | Sections |
 |---|---|---|
-| Simulators | Recording what a person drives | 3.335.B |
 | Simulators | The doormat edge on the simulated navigation stack | 3.230.D-live |
 | Simulators | A course of low hazards: the search passes 50-70 cm gaps | 3.358.A, then B to E |
 | Simulators | The physics-engine comparison, round 1 (paused since 2026-12-06) | 3.332.R1, 3.337, 3.338.E, 3.340, 3.343 to 3.347 |
 | Safety and motion | A durable log of every safety stop | 3.361.A to C |
-| Safety and motion | Back up when the lidar sees clear floor behind (its simulator half) | 3.248.C |
-| Safety and motion | The dock return gives up a goal the safety check refuses | 3.260.J |
 | Search and perception | Combining answers over time | 3.91.C |
 | Search and perception | Asking the search question every Nth step | 3.308.C |
-| Search and perception | Localisation over long sessions: the scorer | 3.360.A |
 | Search and perception | The Rover's missions kept as replayable walks | 3.357.A, 3.363.A |
 | Search and perception | The search's spin guard, explore as the default search, the turn ratio | 3.353.C, 3.353.E, 3.353.I |
 | Search and perception | The mission backlog from the Rover's first runs, in its order | 3.370 |
@@ -121,6 +117,7 @@ Built or designed; the next step is a measurement on the real robot.
 | Search and perception | A planning model measured on real calls | a decision on its spending | 3.307.C |
 | Search and perception | A crop around the candidate | the frame-size results | 3.308.D |
 | Phone app | The redesign's last stage | the go-ahead to deploy | 3.132.5 |
+| Safety and motion | Rear corners that touch walls in turns, where the lidar mast blocks the view: real in the simulator | the Rover's own outline, measured | 3.376.F |
 
 ## Tried, failed, being reworked
 
@@ -128,20 +125,32 @@ Built or designed; the next step is a measurement on the real robot.
 |---|---|---|---|
 | Safety and motion | The tilt guard on rugs, carpet and tile | Stopped at 10 of 10 crossings; the bar was not met | 3.315.C, 3.353.D |
 | Safety and motion | Getting out of corners on the real body | Not met on the Rover | 3.248.B, 3.253.B, 3.256.B |
+| Safety and motion | Back up when the lidar sees clear floor behind | Failed in the simulator (4 of 8 criteria); dropped 2026-12-22, not merged | 3.248.C, 3.376.B |
 | Safety and motion | Drop zones from the depth camera | Failed on real frames; switched off | 3.249.B |
+| Safety and motion | The trip home from tight nooks, after the one time budget per request | Failed in the simulator (2 of 5 nooks docked); the budget itself met its bars and landed | 3.410.A |
+| Safety and motion | A standing forward command ending within 2 cm of the stop line at 5 cm | Failed in the simulator: stops 9.32-9.74 cm short (bar 8.5); the safety half met. Waits on body-agnostic item 8c, the simulated depth measured from the half cell | 3.422 |
+| Safety and motion | A survey's rooms and wall gaps at the 5 cm stop | Failed in the simulator, in process: 12 rooms against 13 on one of 3 starts, and a chassis gap of 0.0 cm at a goal on 3 of 3. Pantry and laundry were entered on all 3. Then failed live in the simulator: 10, 11, 9, 6 and 10 of 13 rooms, laundry and pantry 3 of 5 each, with 0 contacts and 5 of 5 docked. 3.428 is the change that answers it | 3.423, 3.424 |
+| Safety and motion | Dock return, G4 row 12, against the old code | Failed as written in the simulator: 1.005 m against 1.035 m. The reaction time of 3.216.C explains it; the test runs against a second reference chosen after that run | 3.423 |
+| Safety and motion | The escape checks on the default verb's line (19.5 cm) at the 5 cm stop | Failed in the simulator, in process: 169 of 292 poses freed against 162, +2.4 points (bar +5, p < 0.05; p = 0.065). Not shipped; the rest of the section landed | 3.425 |
+| Safety and motion | Explore missions at the 5 cm stop | Failed in the simulator, in process, 7 of 13 cases: the network finds 194 of 200 houses (bar 196), the rooms sweep 96 and 97 of 100 (100), ProcTHOR 94 of 100 (99), the inventory 43 objects (44), a low-step survey 18.9 m^2 (23.85), the local arrival 0 of 20; the floor band shortens nothing in 16 ticks. Seven cases also put the chassis against a wall or object at a goal; no turn or drive did. Waits on 3.428; the floor band runs again after body-agnostic item 8f | 3.427 |
+| Search and perception | The inventory's precision on the pinned 4 missions, since 3.425 | Failed in the simulator, in process: 0.933 against 0.95, one bed placed at a door jamb. The 20-mission sweep holds the bar, 0.972. Waits on the Rover's scans (3.204.C), which decide the edge gate | 3.204.D |
+| Safety and motion | A goal clearance of its own, live at the 5 cm stop | Not shipped. In the simulator on the live ROS stack, five surveys: 13 of 13 rooms in each, against 10, 11, 9, 6 and 10 without it, and 0 contacts. Failed: docked 4 of 5 (bar 5 of 5), and a median least gap of 1.24 cm against 1.62. In process, two bars failed by one approach goal. Tried again after 3.260.K | 3.428 |
 | Search and perception | Exploring on lidar alone, and on three sensors | Failed in the simulator; nothing shipped | 3.228.C, 3.237.D |
+| Search and perception | The localisation scorer against the truth, with tape noise | Failed on the heading bar in the desktop simulator (7 of 14 checks); the dry run met its bar | 3.360.A |
 | Search and perception | Room labels | 46 of 90 right against a 95% bar | 3.70 |
 | Search and perception | The on-board model on full-size frames | Failed its three criteria | 3.308.B, 3.308.C, 3.308.E |
 | Search and perception | Finds on the Jetson | 10 of 19, against 39 of 40 in the simulator | 3.143, 3.342 |
 | Search and perception | A room guess from the cloud | Failed; nothing ships | 3.190 |
 | Search and perception | The house tour's garage exit | 0 of 3 | 3.57, 3.67, 3.68 |
+| Missions | What recording a mission costs each step | Failed on the desktop simulator (18.0% against 10%, 3 finds an arm); 12 more rounds bound the last change's share at 5.4%; met on the Jetson with perception running (+3.7%, twelve runs, 95% interval -4.7 to 12.6%) | 3.373.I, 3.373.J, 3.373.K |
+| Missions | Replaying a recorded mission under its own policy | Failed: 73.5% of steps against 95% (desktop simulator, 20 finds). Tiered 99.97%; explore 0%, its inputs are not recorded | 3.373.F, 3.373.L |
 
 ## Deferred
 
 | Area | Work | Comes back when | Sections |
 |---|---|---|---|
 | Simulators | World models | enough logged Rover drives, and the physics simulator calibrated | "Two simulators, two jobs" |
-| Search and perception | A vision re-run on the lit renderer | not scheduled | CLAUDE.md section 5 |
+| Search and perception | A vision re-run on the lit renderer | not scheduled | "Stages before hardware day", stage 1 |
 | Search and perception | More training for the room ranker | the Rover's own data exists | 3.119 |
 | Search and perception | Explaining the detector's mistakes | mistakes on the Rover's frames | 3.74 |
 | Hardware | Further memory trims | the mission memory check shows a shortfall | 3.81.D |
@@ -158,6 +167,28 @@ Built or designed; the next step is a measurement on the real robot.
 Closed plans, kept as dated history: AR guidance, AWS cost redesign, brain
 relocation, guarded verbs, mapping (superseded in part), microduck
 transplants, onboard perception, sim hardening, teleop robot.
+
+## Stages before hardware day (moved from CLAUDE.md section 5, 2026-12-21)
+
+Each stage was independently useful; stopping after any of them left the
+project coherent. Their full narrative is in
+`docs/archive/CLAUDE-2026-10-06.md`.
+
+| Stage | State |
+|---|---|
+| 0. Validate on real photos (the go/no-go gate) | Rig walks exist (floor height, target on the floor, adjudicated `labels.json`). The 39-walk standing-height corpus was deleted 2026-09-07 as invalid. Next to record: two out-of-vocabulary searches plus one control under `policy: "tiered"`. |
+| 1. The vision path in Python | Built (S1, S2, S2b). Outstanding: a vision mission re-run against the lit renderer, with cost and wall-clock recorded. |
+| 2. The brain on the wire | Done (B0-B3). |
+| 3. The simulator honest about safety | Done (S4 time in the loop, S5 sensor noise). |
+| 4. The twin as an observer | Done (B4). Still owed against the car: B5. |
+| 5. Harden | S7 (chaos and soak) not started. A memory-trend soak on the Jetson is open. |
+| Hardware day | `HARDWARE-READINESS.md`'s arrival checklist, then `ROBOT_MODE=hardware ROBOT_SERIAL=/dev/picar-board` and the same measurements in the real house. |
+
+**Not on the critical path:**
+* The rule-based agent: keep it as the free, deterministic way to test
+  safety and memory, but do not extend it.
+* `control/manual_control.py`: skipped, because the twin's D-pad covers it.
+* S6's Ackermann half is retired by the differential-drive chassis.
 
 ## Keeping this page current
 

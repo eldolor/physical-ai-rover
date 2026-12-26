@@ -290,6 +290,7 @@ PRINT_ALLOWED = {
     "control/target_probe.py", "control/drills.py", "control/label_assist.py",
     "control/stairs_eval.py", "control/health.py", "control/perception_eval.py",
     "control/identity_eval.py", "control/intervention_report.py",
+    "control/mission_replay.py",
 }
 
 

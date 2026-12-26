@@ -1,0 +1,26 @@
+{
+ "name": "minicpm-v4.q4km.board",
+ "set": "D",
+ "form": "box",
+ "imported_from": "evaluations/tiered-380/M/board/minicpm-A.json",
+ "source_sha256": "c368bd30cd0cd94a0bfdba425b97e21f3ab2199240c592221c28da49c02ff555",
+ "source_config": {
+  "detector": "llama.cpp:ggml-model-Q4_K_M.gguf",
+  "mmproj": "mmproj-model-f16.gguf",
+  "llama_cpp": "",
+  "device": "jetson-orin-nano-super-15w",
+  "runtime": "llama-server CUDA",
+  "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+  "max_tokens": 64,
+  "top_logprobs": 20,
+  "metric": "confidence",
+  "cache_ram_mib": 0,
+  "stop_at_decision": true,
+  "extra_body": {}
+ },
+ "device": "jetson-orin-nano-super-15w",
+ "runtime": "llama-server CUDA",
+ "detector": "llama.cpp:ggml-model-Q4_K_M.gguf",
+ "source_noparse": 0,
+ "source_undecided": null
+}

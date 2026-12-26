@@ -1,0 +1,16 @@
+#!/bin/bash
+# Triage of the first nightly's two failures (3.396.B night of 2026-12-22). Runs in a clean worktree at origin/dev.
+set -u
+WT=$1; OUT=$2; PY=.venv/bin/python
+export PYTHONPATH=<folder of triagelog.py> TMPDIR=/var/tmp/b
+cd "$WT"; git log --oneline -1 > "$OUT/sha.txt"
+T1='tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]'
+T2='tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window'
+for t in T1 T2; do for i in $(seq 1 10); do
+  TRIAGE_LOG=$OUT/alone-$t.jsonl $PY -m pytest "${!t}" -q -p no:cacheprovider -p triagelog > "$OUT/alone-$t-$i.txt" 2>&1; echo "$t $i rc=$?" >> "$OUT/rc.txt"
+  uptime >> "$OUT/load.txt"
+done; done
+for f in tests/test_ros_driver_board.py tests/test_stall_start_3353h.py; do b=$(basename $f .py)
+  TRIAGE_LOG=$OUT/module-$b.jsonl $PY -m pytest $f -q -p no:cacheprovider -p triagelog > "$OUT/module-$b.txt" 2>&1; echo "module $b rc=$?" >> "$OUT/rc.txt"; uptime >> "$OUT/load.txt"
+done
+echo DONE >> "$OUT/rc.txt"

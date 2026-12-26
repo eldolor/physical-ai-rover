@@ -108,6 +108,8 @@ def _open(browser, twin_server, brain, *, parse="real", engineer=True, policy="e
             and any(p in r.url for p in ("/action", "/stop", "/wheels", "/world/goal")) else None)
     calls["robot"] = robot
     page.click("#btn-settings")
+    if not page.locator("#cfg-brain-url").is_visible():
+        page.click("#connection-advanced > summary")      # 3.398
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
     page.click("#btn-brain-connect")
     page.wait_for_timeout(600)
@@ -303,6 +305,9 @@ def test_an_empty_box_keeps_start_off(browser, twin_server, brain):
 def test_a_survey_shows_no_reading_and_reads_nothing(browser, twin_server, brain):
     """C10: a survey has no sentence; its start is `dev`'s."""
     page, errors, calls = _open(browser, twin_server, brain)
+    # 3.399.B: a robot that can survey (the plain simulator's world answers 501).
+    page.route("**/world/goal", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=json.dumps({"goal": None})))
     page.select_option("#brain-job", "survey")
     n = len(calls["parse"])
     sync_api.expect(page.locator(LINE)).to_be_hidden()

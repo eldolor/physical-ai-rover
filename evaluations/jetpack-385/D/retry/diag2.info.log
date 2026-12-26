@@ -1,0 +1,62 @@
+[10:28:14.103] [INFO] [trtUtils.cpp:120:loadEdgellmPluginLib] TensorRT Edge-LLM plugin: /home/picar/bench-385D/ell121/build/libNvInfer_edgellm_plugin.so
+[10:28:14.205] [INFO] [llmRuntimeUtils.cpp:901:loadEmbeddingTable] Loading embedding artifact into device memory
+[10:28:14.454] [INFO] [llmRuntimeUtils.cpp:980:loadEmbeddingTable] Loaded FP8 embedding: [151936, 2048], scales: [1, 1]
+[10:28:14.455] [INFO] [llmEngineConfig.cpp:1642:parseEngineConfig] reading /home/picar/bench-385D/VE/engines/llm/config.json
+[10:28:14.455] [INFO] [llmRuntimeUtils.cpp:633:collectRopeConfig] Collected rope config: RopeConfig:  type: MRope  rotaryScale: 1  rotaryTheta: 1e+06  partialRotaryFactor: 1  maxPositionEmbeddings: 128000
+[10:28:14.455] [INFO] [llmEngineConfig.cpp:1893:parseEngineConfig] LLMEngineConfig{ hiddenSize=2048 vocabSize=151936 outputVocabSize=17920 numDecoderLayers=36 numAttentionLayers=36 numKVHeads=2 headDim=128 rotaryDim=128 maxBatch=1 maxInputLen=1024 maxKVCapacity=1024 kvPoolPages=8 numSwaPages=0 swaKVCacheMode=full gemmaPleEnabled=false gemmaPleLayerCount=0 gemmaPleHiddenSize=0 padTokenId=-1 isSpecDecodeBase=false specDecodeType=0 loraRank=0 eosTokenIds=[151645,151643] layers=[0:kv(2x128,cap=0),1:kv(2x128,cap=0),2:kv(2x128,cap=0),3:kv(2x128,cap=0),4:kv(2x128,cap=0),5:kv(2x128,cap=0),6:kv(2x128,cap=0),7:kv(2x128,cap=0),8:kv(2x128,cap=0),9:kv(2x128,cap=0),10:kv(2x128,cap=0),11:kv(2x128,cap=0),12:kv(2x128,cap=0),13:kv(2x128,cap=0),14:kv(2x128,cap=0),15:kv(2x128,cap=0),16:kv(2x128,cap=0),17:kv(2x128,cap=0),18:kv(2x128,cap=0),19:kv(2x128,cap=0),20:kv(2x128,cap=0),21:kv(2x128,cap=0),22:kv(2x128,cap=0),23:kv(2x128,cap=0),24:kv(2x128,cap=0),25:kv(2x128,cap=0),26:kv(2x128,cap=0),27:kv(2x128,cap=0),28:kv(2x128,cap=0),29:kv(2x128,cap=0),30:kv(2x128,cap=0),31:kv(2x128,cap=0),32:kv(2x128,cap=0),33:kv(2x128,cap=0),34:kv(2x128,cap=0),35:kv(2x128,cap=0)] }
+[10:28:14.455] [INFO] [trtEngineExecutor.cpp:336:TrtEngineExecutor] loading engine file: /home/picar/bench-385D/VE/engines/llm/llm.engine
+[10:28:17.117] [INFO] [TensorRT] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +0, now: CPU 0, GPU 1434 (MiB)
+[10:28:17.117] [INFO] [trtEngineExecutor.cpp:359:TrtEngineExecutor] engine loaded successfully (85 I/O tensors)
+[10:28:17.117] [INFO] [modelArtifacts.cpp:212:loadFromEngineDir] Base EngineExecutor successfully loaded from /home/picar/bench-385D/VE/engines/llm/llm.engine.
+[10:28:17.117] [INFO] [modelArtifacts.cpp:45:loadVocabMap] Loading vocabulary mapping table for base model reduced vocab size: 17920 -> 151936
+[10:28:17.118] [INFO] [modelArtifacts.cpp:60:loadVocabMap] Base model vocabulary mapping table successfully loaded.
+[10:28:17.118] [INFO] [modelArtifacts.cpp:68:loadTokenizer] Start loading tokenizer from model directory: /home/picar/bench-385D/VE/engines/llm
+[10:28:17.721] [INFO] [tokenizer.cpp:584:loadVocabulary] Loaded 151643 vocabulary tokens
+[10:28:17.895] [INFO] [tokenizer.cpp:115:loadFromHF] Loaded 22 special tokens
+[10:28:17.971] [INFO] [tokenizer.cpp:143:loadFromHF] Successfully loaded tokenizer from /home/picar/bench-385D/VE/engines/llm (vocab_size=151665)
+[10:28:18.020] [INFO] [modelArtifacts.cpp:71:loadTokenizer] Tokenizer successfully loaded from model directory: /home/picar/bench-385D/VE/engines/llm
+[10:28:18.020] [INFO] [modelArtifacts.cpp:78:loadTokenizer] Loaded 2 EOS token IDs from config
+[10:28:18.020] [INFO] [runtimeCoordinator.cpp:75:RuntimeCoordinator] RuntimeCoordinator running single-device inline (no worker thread).
+[10:28:18.021] [INFO] [chatTemplate.cpp:671:load] Loaded provider Jinja chat template through Pantor Inja from /home/picar/bench-385D/VE/engines/llm/chat_template.jinja
+[10:28:18.022] [INFO] [llmRankRuntime.cpp:328:initializeCommon] Runtime batch size set to: 1 (from engine bundle)
+[10:28:18.034] [INFO] [kvCacheManager.cpp:161:KVCacheManager] KVCacheManager(dtype=kHALF, layers=36, uniform=true) KV cache pool allocation: 37748736 bytes (36.00 MiB)
+[10:28:18.228] [INFO] [llmRankRuntime.cpp:528:initializeCommon] Runtime tensors successfully allocated.
+[10:28:18.230] [INFO] [guidedDecoder.cpp:840:initialize] GuidedDecoder initialized: maxBatchSize=1 maxRowsPerSlot=1 outputVocabSize=17920 bitmaskSize=560 reducedVocab=yes bitmaskBuffers=0.00 MB
+[10:28:19.455] [INFO] [TensorRT] [MS] Running engine with multi stream info
+[10:28:19.456] [INFO] [TensorRT] [MS] Number of aux streams is 1
+[10:28:19.456] [INFO] [TensorRT] [MS] Number of total worker streams is 2
+[10:28:19.456] [INFO] [TensorRT] [MS] The main stream provided by execute/enqueue calls is the first worker stream
+[10:28:20.165] [INFO] [TensorRT] [MemUsageChange] TensorRT-managed allocation in IExecutionContext creation: CPU +0, GPU +0, now: CPU 0, GPU 2716 (MiB)
+[10:28:20.166] [INFO] [trtUtils.cpp:531:setNonBlockingAuxStreams] configured 1 non-blocking auxiliary stream(s) for execution context
+[10:28:20.169] [INFO] [llmRankRuntime.cpp:582:operator()] Vision runner successfully initialized
+[10:28:20.204] [INFO] [llmRankRuntime.cpp:729:initializeCommon] Setup shared execution context memory: 80744448 bytes (base requires: 80744448, strategy requires: 0, vision requires: 76546048, audio requires: 0, action requires: 0)
+[10:28:20.204] [INFO] [runtimeCoordinator.cpp:320:operator()] [parallel rank 0/1] Runtime initialized.
+[10:28:20.206] [INFO] [TensorRT] Switching optimization profile from: 0 to 1. Please ensure there are no enqueued operations pending in this context prior to switching profiles
+[10:28:21.339] [INFO] [trtEngineExecutor.cpp:615:captureGraph] captured graph (hash=0xc94a710f80b93395)
+[10:28:21.339] [INFO] [decoderRegistry.cpp:141:captureCudaGraphs] Successfully captured decoding CUDA graphs for active decoding strategies.
+READY
+[10:28:21.411] [INFO] [TensorRT] Switching optimization profile from: 1 to 0. Please ensure there are no enqueued operations pending in this context prior to switching profiles
+T 58 20 58:-0.433100 1294:-1.964350 80799:-3.120600 12995:-3.933100 66277:-3.948725 3862:-4.026850 73594:-4.058100 19536:-4.620600 4064:-4.745600 8420:-4.933100 77204:-5.245600 15505:-5.620600 1183:-5.839350 785:-5.870600 16613:-5.901850 96021:-6.183100 9640:-6.261225 37272:-6.308100 3447:-6.370600 7609:-6.495600
+[10:28:22.153] [INFO] [TensorRT] Switching optimization profile from: 0 to 1. Please ensure there are no enqueued operations pending in this context prior to switching profiles
+T 20 20 20:-0.898449 12995:-1.257824 21:-2.023449 7609:-3.398449 22655:-3.710949 15:-3.867199 1294:-4.085949 4913:-4.179699 10071:-4.445324 16:-4.679699 19:-4.742199 9640:-5.492199 17:-5.585949 1183:-5.601574 18:-5.710949 508:-5.960949 6257:-6.242199 515:-6.289074 4064:-6.351574 22:-6.429699
+T 24 20 24:-0.149210 11:-3.196085 23:-3.211710 22:-3.617960 21:-4.649210 20:-4.852335 19:-5.446085 18:-5.602335 16:-6.258585 17:-6.477335 15:-6.696085 58:-9.446085 60:-9.758585 1125:-9.914835 13:-10.352335 1457:-10.774210 198:-10.821085 17259:-11.196085 12995:-11.196085 15370:-11.211710
+T 21 20 21:-1.434165 22:-1.606040 20:-1.668540 23:-2.043540 19:-2.465415 24:-2.777915 18:-3.090415 17:-3.777915 16:-4.215415 15:-4.715415 11:-5.668540 13:-9.371666 60:-11.051353 198:-11.449791 1125:-11.621666 921:-12.262291 25:-12.449791 12:-12.457603 936:-12.613853 58:-12.613853
+T 11 20 11:-0.000851 16:-8.375851 15:-9.407101 24:-9.500851 18:-9.594601 23:-9.703976 19:-9.844601 17:-9.875851 22:-10.282101 20:-10.532101 1457:-10.578976 21:-10.703976 13:-10.985226 921:-11.172726 4999:-11.594601 60:-11.625851 345:-11.735226 25:-11.875851 1125:-12.188351 2533:-12.282101
+T 220 20 220:-0.420427 16:-1.201677 24:-4.248551 23:-5.029801 15:-5.342301 22:-5.389176 20:-5.873551 21:-5.873551 17:-6.217301 19:-6.404801 18:-6.420426 481:-7.904801 379:-8.529801 508:-9.045426 330:-9.279801 2279:-10.529801 1154:-10.732926 845:-10.811051 856:-10.998551 1185:-11.170426
+T 16 20 16:-0.010688 17:-5.776313 15:-5.963813 18:-6.916938 24:-6.932563 19:-7.198188 23:-7.401313 20:-7.448188 21:-7.495063 22:-7.620063 11:-14.565375 220:-15.221625 936:-15.643500 508:-15.791938 60:-15.995063 1125:-16.026314 58:-16.291939 15738:-16.323189 921:-16.401314 20492:-16.534126
+T 18 20 18:-0.077858 17:-2.937233 16:-5.077858 11:-5.140358 19:-5.421608 15:-6.390358 20:-6.671608 21:-6.952858 22:-7.515358 23:-7.702858 24:-7.812233 13:-10.741920 26:-12.452858 25:-12.491920 12:-12.538795 14:-13.030983 1335:-13.296608 220:-13.405983 1154:-13.476295 58:-13.515358
+T 18 20 18:-1.125839 17:-1.360214 19:-1.844589 16:-1.938339 20:-3.000839 15:-3.016464 21:-4.563339 22:-5.485214 23:-6.094589 24:-6.625839 11:-9.344589 13:-13.594589 12:-14.500839 220:-14.618027 198:-14.711777 25:-14.860214 151643:-15.110214 26:-15.243027 58:-15.250839 271:-15.407089
+T 11 20 11:-0.000029 1125:-12.250030 1457:-12.468780 60:-12.828155 14288:-13.250030 345:-13.937530 1154:-14.000030 220:-14.000030 16:-14.203155 23:-14.296905 19:-14.359405 25:-14.375030 17:-14.390655 20:-14.390655 21:-14.406280 27719:-14.437530 13:-14.437530 921:-14.468780 91:-14.515655 22:-14.578155
+T 220 20 220:-0.002049 508:-6.220799 10055:-10.908299 856:-12.486424 2278:-12.689549 35640:-13.236424 7609:-13.252049 10071:-13.439549 2279:-13.470799 3056:-13.502049 481:-13.783299 4318:-14.017674 256:-14.111424 314:-14.127049 3704:-14.158299 17699:-14.408299 16303:-14.470799 821:-14.564549 1154:-14.611424 1045:-15.111424
+T 21 20 21:-0.000015 16:-11.750015 22:-12.218765 20:-13.562515 15:-14.812515 23:-15.140640 24:-15.343765 19:-15.718765 17:-16.093765 18:-16.296890 508:-17.304703 5534:-18.703140 58:-18.820328 4743:-19.343765 220:-19.382828 7609:-19.515640 30743:-19.960953 941:-20.000015 218:-20.132828 17699:-20.320328
+T 17 20 17:-0.015943 18:-4.265943 16:-6.422193 19:-8.922193 15:-11.562818 20:-11.805005 21:-14.703443 22:-15.523755 23:-15.594068 24:-16.023756 220:-16.195631 198:-16.359694 151643:-16.476881 13:-16.633131 11:-17.219069 760:-17.523756 12:-17.914381 481:-18.000319 320:-18.129225 43:-18.262037
+T 20 20 20:-1.255395 19:-1.630395 21:-1.708520 18:-2.099145 22:-2.333520 23:-3.083520 17:-3.286645 24:-3.833520 16:-4.474145 15:-6.067895 11:-12.786645 220:-14.833520 198:-15.161645 151643:-15.231957 13:-15.231957 12:-15.286645 271:-15.747582 32:-16.192896 43:-16.450708 26:-16.567896
+T 11 20 11:-0.000016 60:-12.156266 1125:-12.890641 2533:-13.171891 921:-13.250016 17:-14.984391 24:-15.281266 16:-15.406266 18:-15.437516 23:-15.531266 58:-15.750016 1154:-15.781266 21:-15.812516 936:-15.906266 4999:-15.906266 22:-15.906266 13:-15.937516 1457:-15.953141 20:-15.968766 345:-16.000015
+T 220 20 220:-0.000268 2279:-9.640893 379:-9.703393 481:-10.906518 9788:-11.015893 937:-11.469018 809:-11.765893 54311:-11.906518 256:-12.250268 35640:-12.359643 508:-12.515893 151645:-12.703393 856:-12.750268 17:-12.781518 845:-12.922143 10055:-13.344018 10444:-13.390893 2503:-13.484643 7402:-13.500268 1882:-13.547143
+T 17 20 17:-0.009362 16:-4.728112 18:-8.665612 21:-9.774987 22:-9.837487 19:-9.884362 24:-9.993737 23:-10.056237 20:-10.079675 15:-11.665612 220:-14.649987 85:-16.626551 1112:-16.876551 151643:-17.954676 2503:-18.067957 1882:-18.067957 921:-18.075769 7919:-18.200769 508:-18.368738 60:-18.450769
+T 15 20 15:-0.003774 16:-5.691275 17:-8.628775 18:-8.800650 20:-10.816275 19:-10.878775 21:-11.636587 23:-11.972525 22:-12.550650 24:-12.667837 11:-14.730337 220:-15.738150 13:-16.425650 25:-16.574087 34:-16.730337 46:-17.339712 151643:-17.441275 12:-17.738150 1112:-17.886587 32:-17.894400
+T 18 20 18:-0.968242 19:-1.343242 17:-1.718242 20:-2.218242 16:-3.530742 21:-3.749492 22:-4.796367 23:-5.436992 15:-5.671367 24:-6.124492 11:-13.999493 60:-14.499493 13:-14.507305 220:-14.569805 198:-15.515118 58:-15.702618 151643:-15.749493 12:-15.788555 1112:-16.116680 8:-16.116680
+T 60 20 60:-0.519715 5053:-1.019715 13989:-4.504090 1125:-4.519715 14288:-5.050965 508:-5.394715 20492:-5.785340 11:-6.113465 42450:-6.300965 4318:-7.519715 921:-7.613465 40596:-7.738465 58:-8.300965 13:-8.347840 27719:-8.363465 78168:-8.379090 10055:-8.691590 936:-8.800965 61753:-8.800965 1457:-8.910340
+T 151645 20 151645:-0.000720 508:-9.094470 284:-9.906970 3056:-9.938220 220:-10.094470 4687:-10.485095 2279:-10.688220 659:-11.313220 320:-11.313220 4718:-11.328845 671:-11.344470 715:-11.563220 438:-11.594470 151657:-11.750720 4383:-11.797595 374:-11.797595 151644:-11.813220 2303:-11.844470 476:-11.844470 48518:-11.875720
+E 1 1566.500 1
+[10:28:29.375] [INFO] [trtEngineExecutor.cpp:460:~TrtEngineExecutor] llm.engine: 20 graph replays, 1 graphs cached

@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+rootdir: /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 26 items
+
+tests/test_ui_lab.py::test_opening_the_console_spends_nothing[chromium] PASSED [  3%]
+tests/test_ui_lab.py::test_score_them_asks_with_the_cost_and_cancel_sends_nothing[chromium] PASSED [  7%]
+tests/test_ui_lab.py::test_score_and_rescore_ask_first[chromium-red-backpack-qwen3-vl-235b-a22b-20260830-104120-Evaluate] PASSED [ 11%]
+tests/test_ui_lab.py::test_score_and_rescore_ask_first[chromium-red-backpack-opus-4-5-20260830-104705-Re-score] PASSED [ 15%]
+tests/test_ui_lab.py::test_a_replay_pick_asks_first[chromium] PASSED     [ 19%]
+tests/test_ui_lab.py::test_an_estimate_that_fails_still_asks[chromium] PASSED [ 23%]
+tests/test_ui_lab.py::test_a_newer_question_replaces_an_older_one_and_stays[chromium] PASSED [ 26%]
+tests/test_ui_lab.py::test_a_second_click_while_the_estimate_loads_asks_once[chromium] PASSED [ 30%]
+tests/test_ui_lab.py::test_a_free_score_says_why[chromium] PASSED        [ 34%]
+tests/test_ui_lab.py::test_a_secret_saved_by_the_metrics_console_connects_both_tabs[chromium] PASSED [ 38%]
+tests/test_ui_lab.py::test_a_pasted_secret_line_is_cleaned[chromium] PASSED [ 42%]
+tests/test_ui_lab.py::test_each_old_address_opens_its_own_tab[chromium] PASSED [ 46%]
+tests/test_ui_lab.py::test_typing_in_the_search_keeps_an_open_walk_open[chromium] PASSED [ 50%]
+tests/test_ui_lab.py::test_a_walks_name_is_a_button_the_keyboard_reaches[chromium] PASSED [ 53%]
+tests/test_ui_lab.py::test_metrics_with_no_secret_asks_to_connect_and_shows_no_error[chromium] PASSED [ 57%]
+tests/test_ui_lab.py::test_every_walk_control_has_a_name[chromium] PASSED [ 61%]
+tests/test_ui_lab.py::test_the_slideshow_keeps_focus_and_gives_it_back[chromium] PASSED [ 65%]
+tests/test_ui_lab.py::test_the_walks_filter_by_label_and_by_score[chromium] PASSED [ 69%]
+tests/test_ui_lab.py::test_the_runs_are_cards_on_a_phone[chromium] PASSED [ 73%]
+tests/test_ui_lab.py::test_a_walks_details_stay_readable_under_the_pointer[chromium-dark] PASSED [ 76%]
+tests/test_ui_lab.py::test_a_walks_details_stay_readable_under_the_pointer[chromium-light] PASSED [ 80%]
+tests/test_ui_lab.py::test_the_evaluations_tab_lists_by_folder_and_fetches_nothing_before_it_opens[chromium] PASSED [ 84%]
+tests/test_ui_lab.py::test_folders_with_something_to_watch_come_before_newer_raw_data[chromium] PASSED [ 88%]
+tests/test_ui_lab.py::test_a_video_plays_in_place_from_a_fresh_link[chromium] PASSED [ 92%]
+tests/test_ui_lab.py::test_an_html_replay_opens_in_a_new_tab[chromium] PASSED [ 96%]
+tests/test_ui_lab.py::test_the_evaluations_tab_fits_a_phone[chromium] PASSED [100%]
+
+============================= 26 passed in 25.55s ==============================

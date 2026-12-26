@@ -15,7 +15,6 @@ run it when you want to watch it happen rather than assert it.
 Run with: python -m tests.demo_brain_over_http
 """
 
-import socket
 import subprocess
 import sys
 import time
@@ -28,6 +27,9 @@ from brain.agent import ObjectSearchAgent
 from brain.memory import MissionMemory
 from control.brain_server import create_app
 from control.mission_runner import MissionRunner
+# Not :8000: this demo is most useful while a robot server and brain are
+# already running, and colliding with them is a confusing failure.
+from tests.ports import free_port  # 3.426: kept until its server binds
 from control.remote_robot import RemoteRobot
 from sim.maps.starter_house import build_starter_world
 from sim.mock_robot import MockRobot
@@ -39,14 +41,6 @@ BUDGET = 150
 
 def fresh_robot():
     return MockRobot(build_starter_world())
-
-
-def free_port():
-    """Not :8000 -- this demo is most useful while a robot server and brain
-    are already running, and colliding with them is a confusing failure."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def start_robot_server(port=None):

@@ -234,7 +234,8 @@ def do_age(jobs):
         r["b3_failing"] = old in fail
     _save("age", runs, {"what": "A: B-3's aged setup, 3 periods, its 4 failing runs + 200 sampled",
                         "sample_seed": SAMPLE_SEED, "wall_s": round(time.time() - t, 1),
-                        "failing": _summary(runs[:len(fail)]), "sample": _summary(runs[len(fail):])})
+                        "failing": _summary(runs[:len(fail)]) if fail else None,      # 3.409 (a)
+                        "sample": _summary(runs[len(fail):])})
 
 
 def do_instant3(jobs, starts=40):
@@ -255,6 +256,15 @@ def do_curve(jobs, which=("instant", "aged")):
             print(kind, lag, "done", flush=True)
 
 
+def use_results(results) -> None:
+    """3.409: read B-3's lag sweep from, and write B-4's records under, the
+    folder `results` (the kp 20 records live in results-kp20)."""
+    global OUT, B3_RUNS
+    results = Path(results)
+    OUT = results / "b4-lag"
+    B3_RUNS = results / "b4-runs-lag@40.json.gz"
+
+
 def load_runs(name):
     with gzip.open(OUT / f"runs-{name}.json.gz", "rt") as f:
         return json.load(f)
@@ -268,6 +278,16 @@ def judge() -> dict:
     if "age" in rec:
         runs = load_runs("age")
         fail = [r for r in runs if r["b3_failing"]]
+    if "age" in rec and not fail:
+        # 3.409 amendment (a): a lag sweep with no run under 18 cm leaves A1
+        # nothing to judge; the age is still read on the sample (S1).
+        allages = [a for r in runs for a in r["ages_moving_s"]]
+        out["A_reproduced"] = None
+        out["A1"] = {"judged": False, "reason": "no failing runs in the lag sweep",
+                     "all_min_s": min(allages), "all_max_s": max(allages)}
+        out["S1"] = {"admits": max(allages) <= SENSOR_STALE_S + 1e-9,
+                     "sensor_stale_s": SENSOR_STALE_S, "max_total_age_s": max(allages)}
+    elif "age" in rec:
         repro = max(abs((math.inf if r["T_after_move"] is None else r["T_after_move"])
                         - r["b3_T_after_move"]) for r in fail)
         ages = [a for r in fail for a in r["ages_full_s"]]          # amendment: history full
@@ -297,7 +317,12 @@ def main():
     ap.add_argument("what", choices=("age", "instant3", "curve", "judge"))
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--kind", nargs="+", default=["instant", "aged"])
+    ap.add_argument("--results", default=str(HERE / "results"),
+                    help="B-3's lag sweep and B-4's records (3.409: results-kp20)")
     a = ap.parse_args()
+    use_results(a.results)
+    if a.what != "judge":
+        b4.refuse_frozen(a.results, b4.pid_stamp())
     if a.what == "judge":
         print(json.dumps(judge(), indent=1))
         return

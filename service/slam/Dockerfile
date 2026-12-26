@@ -1,82 +1,68 @@
 # The ROS 2 container -- the ONLY place ROS exists in this project
-# (tests/test_ros_containment.py). Humble, because JetPack 6 is Ubuntu 22.04
-# and the car will run the same distribution this is tested against.
+# (tests/test_ros_containment.py). Jazzy since 3.385.F (the user, 2026-12-20):
+# Ubuntu 24.04, as JetPack 7.2 is. The way back is Dockerfile.humble, which
+# builds the same src/.
 #
-#   docker build -t vision-picar-ros service/slam
+#   docker build -t vision-picar-ros:<tag> service/slam
 #
-# Everything runs in ONE container so DDS stays container-internal
-# (PLAN-ros-alignment.md section 4): no multicast across Docker's network.
-# It reaches robot/server.py over HTTP at ROBOT_URL, and publishes the
-# bridge's HTTP port back out.
-# BASE_IMAGE defaults to the stock image, so desktop and Jetson builds are
-# unchanged. service/slam/build-cloud.sh overrides it with a local image that
-# trusts a TLS-intercepting HTTPS-only proxy (a cloud session; 3.189).
-ARG BASE_IMAGE=ros:humble-ros-base@sha256:a18afd4a42ad603579d03b9012385dfeaf2e848423f0a6c41699766e7849c86c
+# One container, so DDS stays container-internal (PLAN-ros-alignment.md
+# section 4). It reaches robot/server.py over HTTP at ROBOT_URL, and
+# publishes the bridge's HTTP port back out.
+#
+# No source builds here, unlike the Humble image (3.385.G record, checked
+# before this file was written):
+#   * tf2's ABBA deadlock between Buffer::waitForTransform and
+#     testTransformableRequests (ros2/geometry2 #982; Jazzy's backport #989,
+#     c281fc00a73d) is in Jazzy's 0.36.23, which apt ships. The build fails
+#     below if apt ever installs an older tf2.
+#   * slam_toolbox's `restamp_tf` (#797) is in Jazzy's 2.8.5, which apt
+#     ships. The build fails below if the installed library lacks it.
+# BASE_IMAGE is the stock image's multi-arch index, pinned by digest
+# (created 2026-12-16); build-cloud.sh-style overrides still work.
+ARG BASE_IMAGE=ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
 FROM ${BASE_IMAGE}
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3-numpy \
-        ros-humble-xacro \
-        ros-humble-robot-state-publisher \
-        ros-humble-joint-state-publisher \
-        ros-humble-ros2-control \
-        ros-humble-ros2-controllers \
-        ros-humble-twist-mux \
-        ros-humble-slam-toolbox \
-        ros-humble-rmw-cyclonedds-cpp \
-        ros-humble-navigation2 \
-        ros-humble-nav2-collision-monitor \
-        ros-humble-nav2-regulated-pure-pursuit-controller \
-        ros-humble-tf2-ros \
-        ros-humble-tf2-tools \
-        ros-humble-foxglove-bridge \
+        ros-jazzy-xacro \
+        ros-jazzy-robot-state-publisher \
+        ros-jazzy-joint-state-publisher \
+        ros-jazzy-ros2-control \
+        ros-jazzy-ros2-controllers \
+        ros-jazzy-twist-mux \
+        ros-jazzy-slam-toolbox \
+        ros-jazzy-rmw-cyclonedds-cpp \
+        ros-jazzy-navigation2 \
+        ros-jazzy-nav2-collision-monitor \
+        ros-jazzy-nav2-regulated-pure-pursuit-controller \
+        ros-jazzy-tf2-ros \
+        ros-jazzy-tf2-tools \
+        ros-jazzy-foxglove-bridge \
         liburdfdom-tools \
         libcurl4-openssl-dev \
         nlohmann-json3-dev \
         python3-requests \
     && rm -rf /var/lib/apt/lists/*
 
-# tf2 + tf2_ros 0.25.24 from source, pinned: the release that fixes an ABBA
-# deadlock between Buffer::waitForTransform and testTransformableRequests
-# (ros2/geometry2 #982, backported #990). Apt still ships 0.25.23, and the
-# deadlock is what froze nav2's costmaps in R6 and again in the home tour:
-# gdb showed a costmap's scan callback holding the Buffer lock waiting for
-# BufferCore's, and the TF listener holding BufferCore's waiting for the
-# Buffer's. A Humble patch release keeps the ABI, so nav2's prebuilt
-# packages load the fixed library from this underlay.
-ARG GEOMETRY2_SHA=404b7224d623d614f18fa9738dbf1716403d857e
-# slam_toolbox from source, pinned. The apt release (2.6.10) predates the
-# branch's `restamp_tf` although both say 2.6.10, and without it a robot AT
-# REST publishes an ever-older map -> odom: nav2's controller refuses it, the
-# robot never moves, and no scan is processed again (R6, 3.15). Built in its
-# own underlay so the project's packages stay a separate, fast layer.
-ARG SLAM_TOOLBOX_SHA=1729c0fe5832c796030bf183d0013f7eed594ae7
-RUN apt-get update && apt-get install -y --no-install-recommends git \
-        libceres-dev liblapack-dev libblas-dev libsuitesparse-dev libtbb-dev \
-        ros-humble-interactive-markers ros-humble-pluginlib ros-humble-rviz-common \
-        ros-humble-rviz-default-plugins ros-humble-rviz2 qtbase5-dev \
-        ros-humble-message-filters ros-humble-nav2-map-server \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /underlay/src && cd /underlay/src \
-    && git clone https://github.com/SteveMacenski/slam_toolbox.git \
-    && cd slam_toolbox && git checkout ${SLAM_TOOLBOX_SHA} && cd .. \
-    && git clone https://github.com/ros2/geometry2.git \
-    && cd geometry2 && git checkout ${GEOMETRY2_SHA} && cd .. \
-    && cd /underlay && . /opt/ros/humble/setup.sh \
-    && colcon build --packages-select tf2 tf2_ros slam_toolbox --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-    && rm -rf /underlay/build /underlay/log
+# The two Humble defects, checked in the image itself: Humble's slam_toolbox
+# carried a version number without the code once (R6), so a version alone is
+# not trusted.
+RUN set -e; \
+    v=$(dpkg-query -W -f='${Version}' ros-jazzy-tf2 | cut -d- -f1); \
+    echo "tf2 $v"; \
+    dpkg --compare-versions "$v" ge 0.36.23 || { echo "tf2 $v predates the deadlock fix (0.36.23)"; exit 1; }; \
+    echo "slam_toolbox $(dpkg-query -W -f='${Version}' ros-jazzy-slam-toolbox)"; \
+    grep -l restamp_tf /opt/ros/jazzy/lib/lib*toolbox*.so \
+        || { echo "slam_toolbox has no restamp_tf"; exit 1; }
 
 WORKDIR /ws
 COPY src /ws/src
-RUN . /opt/ros/humble/setup.sh && . /underlay/install/setup.sh && colcon build --symlink-install \
+RUN . /opt/ros/jazzy/setup.sh && colcon build --symlink-install \
         --cmake-args -DCMAKE_BUILD_TYPE=Release
 
-# Cyclone DDS, not Humble's default Fast DDS -- the middleware Nav2's own
-# documentation recommends for Humble. R6's first runs lost map -> odom
-# delivery from slam_toolbox to nav2's controller 20 s after start, while
-# odom -> base_footprint on the same /tf topic kept arriving and `ros2 topic
-# echo` saw both: the controller then planned from a pose minutes old and
-# declared every goal reached in 0.08 s.
+# Cyclone DDS, not Fast DDS (R6: Fast DDS stopped delivering map -> odom to
+# nav2's controller 20 s after start on Humble). Nothing measured says Jazzy's
+# Fast DDS is free of it, so the image keeps the middleware G was proved on.
 ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
 COPY entrypoint.sh /entrypoint.sh

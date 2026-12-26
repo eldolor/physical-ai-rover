@@ -118,7 +118,31 @@ def headers_for(fault: dict) -> dict:
     out = {RETRYABLE_HEADER: "true" if fault["retryable"] else "false"}
     if fault["bridge_status"] is not None:
         out[STATUS_HEADER] = str(fault["bridge_status"])
+    if fault.get("ros_silent_s") is not None:
+        out[ROS_SILENT_HEADER] = f"{fault['ros_silent_s']:g}"
     return out
+
+
+# 3.385.E G3: the robot server's own word that ROS is DOWN: seconds its
+# actuator plugin has been silent, set only once past ROS_SILENCE_S under
+# `drive: ros` (3.24 G3's pulse; the bridge's half of `ros_up` is left out,
+# because one failed send marks it), and only beside a goal call that failed
+# as an OUTAGE (never a hold, `nav2_stuck` or a setup fault). Explore ends its
+# mission `failed` on two failed goal calls of one unbroken outage of at
+# least 1.0 s (brain/explore.py ROS_DOWN_END_S, ROS_DOWN_CALLS); anything
+# less is a blip and is waited on (3.76). A header on a goal read or cancel
+# (explore's cancels swallow it), the `ros_silent_s` field on a refused goal.
+ROS_SILENT_HEADER = "x-ros-silent-s"
+
+
+def ros_silent_from_headers(headers) -> Optional[float]:
+    """The robot server's ROS-down seconds from its headers, or None when it
+    sent none (ROS alive, `drive: direct`, an older server) or a mangled one."""
+    raw = (headers or {}).get(ROS_SILENT_HEADER)
+    try:
+        return float(raw) if raw else None
+    except ValueError:
+        return None
 
 
 def fault_from_headers(headers) -> Optional[dict]:

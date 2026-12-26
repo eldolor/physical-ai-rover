@@ -1,0 +1,70 @@
+board lock held: plan/3.383-local-vlm-candidates pid 485703 (anshu-Legion-T5-28IMB05): 3.383.C: bonsai2-2b.board on S1, since 2026-12-16T05:05:03-06:00, until 2026-12-16T09:05:04-06:00, token cabb11bf2e57d551
+a-white-phone-charger-ca-20260921-203250/frame-0010.jpg vis=True p=0.977 parsed=True 2904ms
+a-white-phone-charger-ca-20260921-203250/frame-0015.jpg vis=True p=0.996 parsed=True 2911ms
+a-white-phone-charger-ca-20260921-203250/frame-0016.jpg vis=True p=0.998 parsed=True 2856ms
+a-white-phone-charger-ca-20260921-203250/frame-0025.jpg vis=True p=0.999 parsed=True 2898ms
+a-white-phone-charger-ca-20260921-203250/frame-0049.jpg vis=True p=0.999 parsed=True 2903ms
+a-white-phone-charger-ca-20260921-203355/frame-0006.jpg vis=True p=0.999 parsed=True 2895ms
+a-white-phone-charger-ca-20260921-203355/frame-0009.jpg vis=True p=0.999 parsed=True 2902ms
+a-white-phone-charger-ca-20260921-203355/frame-0019.jpg vis=True p=1.000 parsed=True 2906ms
+a-white-phone-charger-ca-20260921-203355/frame-0033.jpg vis=True p=0.999 parsed=True 2912ms
+a-white-phone-charger-ca-20260921-203355/frame-0039.jpg vis=True p=0.999 parsed=True 2881ms
+a-white-phone-charger-ca-20260921-203355/frame-0053.jpg vis=True p=0.999 parsed=True 2912ms
+a-white-phone-charger-ca-20260921-203355/frame-0054.jpg vis=True p=1.000 parsed=True 2902ms
+blue-bottle-20260907-142454/frame-0025.jpg vis=True p=1.000 parsed=True 2255ms
+blue-bottle-20260907-142454/frame-0027.jpg vis=True p=1.000 parsed=True 2258ms
+blue-bottle-20260907-185007/frame-0204.jpg vis=True p=0.997 parsed=True 2312ms
+blue-bottle-20260907-185007/frame-0208.jpg vis=True p=0.999 parsed=True 2364ms
+blue-bottle-20260907-185007/frame-0209.jpg vis=True p=1.000 parsed=True 2303ms
+blue-shoes-20260907-152528/frame-0004.jpg vis=True p=0.999 parsed=True 2415ms
+blue-shoes-20260907-152528/frame-0010.jpg vis=True p=0.999 parsed=True 2530ms
+blue-shoes-20260908-210511/frame-0018.jpg vis=True p=0.852 parsed=True 2950ms
+blue-shoes-20260908-210511/frame-0028.jpg vis=True p=0.990 parsed=True 2854ms
+blue-shoes-20260908-210511/frame-0029.jpg vis=True p=0.989 parsed=True 2886ms
+blue-shoes-20260908-210511/frame-0039.jpg vis=True p=1.000 parsed=True 2875ms
+blue-shoes-20260908-210511/frame-0041.jpg vis=True p=1.000 parsed=True 3197ms
+grey-backpack-20260921-203748/frame-0000.jpg vis=True p=0.999 parsed=True 2863ms
+grey-backpack-20260921-203748/frame-0001.jpg vis=True p=0.999 parsed=True 2851ms
+grey-backpack-20260921-203748/frame-0007.jpg vis=True p=0.999 parsed=True 2843ms
+grey-backpack-20260921-203748/frame-0029.jpg vis=True p=0.999 parsed=True 2837ms
+grey-backpack-20260921-203748/frame-0039.jpg vis=True p=0.999 parsed=True 2707ms
+grey-backpack-20260921-203748/frame-0044.jpg vis=True p=0.999 parsed=True 2766ms
+grey-backpack-20260921-203748/frame-0045.jpg vis=True p=0.997 parsed=True 2785ms
+grey-backpack-20260921-203748/frame-0063.jpg vis=True p=0.994 parsed=True 2787ms
+grey-backpack-opus-4-5-20260921-210743/frame-0010.jpg vis=True p=1.000 parsed=True 2895ms
+red-backpack-20260907-144856/frame-0020.jpg vis=True p=0.997 parsed=True 2262ms
+red-backpack-20260907-144856/frame-0027.jpg vis=True p=0.999 parsed=True 2287ms
+red-backpack-20260907-144856/frame-0029.jpg vis=True p=0.933 parsed=True 2298ms
+red-backpack-20260907-144856/frame-0033.jpg vis=True p=0.999 parsed=True 2296ms
+woven-laundry-basket-20260908-215252/frame-0005.jpg vis=True p=0.926 parsed=True 2871ms
+woven-laundry-basket-20260908-215252/frame-0015.jpg vis=True p=0.997 parsed=True 2836ms
+woven-laundry-basket-20260908-215351/frame-0006.jpg vis=True p=0.999 parsed=True 2850ms
+woven-laundry-basket-20260908-215351/frame-0009.jpg vis=True p=0.998 parsed=True 2890ms
+woven-laundry-basket-20260908-215351/frame-0013.jpg vis=True p=0.999 parsed=True 2829ms
+woven-laundry-basket-20260908-215351/frame-0075.jpg vis=True p=0.999 parsed=True 2903ms
+woven-laundry-basket-20260908-215351/frame-0081.jpg vis=True p=1.000 parsed=True 2841ms
+woven-laundry-basket-20260908-215351/frame-0083.jpg vis=True p=1.000 parsed=True 2839ms
+woven-laundry-basket-20260912-231358/frame-0016.jpg vis=True p=1.000 parsed=True 2860ms
+woven-laundry-basket-20260912-231358/frame-0051.jpg vis=True p=0.999 parsed=True 2809ms
+woven-laundry-basket-20260912-231358/frame-0053.jpg vis=True p=0.998 parsed=True 2832ms
+woven-laundry-basket-20260912-231358/frame-0140.jpg vis=True p=0.993 parsed=True 2887ms
+woven-laundry-basket-20260912-231358/frame-0145.jpg vis=True p=1.000 parsed=True 2894ms
+woven-laundry-basket-20260913-115414/frame-0222.jpg vis=True p=0.999 parsed=True 2884ms
+woven-laundry-basket-20260913-115414/frame-0225.jpg vis=True p=1.000 parsed=True 2897ms
+woven-laundry-basket-20260913-115703/frame-0016.jpg vis=True p=0.998 parsed=True 2843ms
+woven-laundry-basket-20260913-115703/frame-0020.jpg vis=True p=1.000 parsed=True 2836ms
+woven-laundry-basket-20260913-115703/frame-0133.jpg vis=True p=1.000 parsed=True 2859ms
+woven-laundry-basket-20260913-115703/frame-0148.jpg vis=True p=1.000 parsed=True 2884ms
+woven-laundry-basket-20260913-115703/frame-0159.jpg vis=True p=1.000 parsed=True 2843ms
+woven-laundry-basket-20260913-115703/frame-0173.jpg vis=True p=1.000 parsed=True 2891ms
+woven-laundry-basket-20260913-115703/frame-0184.jpg vis=True p=1.000 parsed=True 2865ms
+woven-laundry-basket-20260913-115703/frame-0190.jpg vis=True p=0.999 parsed=True 2842ms
+{"frames": 60, "p50_ms": 2855.0, "max_ms": 3197.3}
+== board log:
+== MemAvailable before: 5994 MB
+== MemAvailable with the model loaded: 4927 MB
+READY bonsai2-2b.board
+== MemAvailable lowest while serving: 4562 MB
+vlm_restore 05:08:44: active (was active)
+== torn down 05:08:44; stack active (was active), ngrok active (was active), vlm active
+board lock released

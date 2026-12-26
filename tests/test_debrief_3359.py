@@ -17,6 +17,7 @@ import pytest
 from brain.perceive import FrameReportedPipeline, Perception
 from brain.tiered import TieredVision
 from brain import what_i_saw as saw
+from control import admin_prices
 from control import debrief as db
 from control.mission_runner import (
     BLOCKED, CANCELLED, FAILED, FOUND, OUT_OF_BUDGET, MissionRunner)
@@ -168,7 +169,9 @@ def test_d5_cost_is_measured_where_the_reply_carried_tokens():
     assert c["label"] == "estimate" and not c["model_assumed"]
     # Opus 4.5 at this account's rates (config/models.json): 5.5 / 27.5 per Mtok.
     measured = (2000 * 5.5 + 100 * 27.5) / 1e6
-    est = 2 * (1700 * 5.5 + 100 * 27.5) / 1e6
+    # The defaults, not literals: 3.382 raised the output one to 130 (Opus 5.5's
+    # median with its thinking).
+    est = 2 * (admin_prices.DEFAULT_TOKENS_IN * 5.5 + admin_prices.DEFAULT_TOKENS_OUT * 27.5) / 1e6
     assert c["usd"] == pytest.approx(measured + est, abs=1e-4)
 
 
@@ -443,6 +446,7 @@ def test_d6_the_time_buckets_add_up_to_the_elapsed_time(sweep):
         assert abs(t["buckets_sum_s"] - t["elapsed_s"]) <= 0.05 * t["elapsed_s"] + 0.1, (start, t)
 
 
+@pytest.mark.timing      # 3.421: a micro-benchmark (3.255 class B); in ready's serial pass
 def test_d7_the_recorder_costs_the_tick_nothing_it_can_feel(sweep):
     samples = [runner.status()["debrief"]["recorder_ms"] for _, runner, _, _ in sweep]
     p50 = statistics.median(s["p50"] for s in samples)

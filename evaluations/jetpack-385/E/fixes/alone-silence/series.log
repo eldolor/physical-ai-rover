@@ -1,0 +1,4 @@
+== series 2026-12-18T13:54:26-06:00 rev ef7f1720e image vision-picar-ros:plan-3.385 house scaled_house firmware fork runs 1: tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second
+run 1 13:54:35 6 s rc=0: ============================== 1 passed in 5.33s ===============================
+== series end 2026-12-18T13:54:35-06:00
+== torn down 13:54:38 CST; listeners left on our ports: []

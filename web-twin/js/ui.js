@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
 // web-twin/js/ui.js -- moved verbatim from web-twin/app.js (3.132 Stage 2B),
 // dedented by the IIFE's two spaces, with `export` added. The rule a move
 // follows is in app.js's banner.
@@ -38,6 +40,11 @@ const TOAST_ICON = { ok: "target", err: "warning", warn: "warning", info: "clock
 export function showToast(message, kind) {
   const stack = document.getElementById("toast-stack");
   if (!stack) return;
+  // The same words said again replace the last ones (3.398): trying Connect
+  // twice stacked two copies.
+  Array.from(stack.children).forEach(function (old) {
+    if (old.textContent === String(message)) old.remove();
+  });
   const el = document.createElement("div");
   el.className = "toast " + (kind || "info");
   el.innerHTML = '<span class="toast-icon">' + (ICON[TOAST_ICON[kind || "info"]] || "") + "</span>" +
@@ -47,6 +54,7 @@ export function showToast(message, kind) {
     el.classList.add("leaving");
     setTimeout(function () { el.remove(); }, 220);
   }, kind === "err" || kind === "warn" ? 5200 : 3200);
+  return el;
 }
 
 // Buttons keep their label but gain a spinner and stop accepting input

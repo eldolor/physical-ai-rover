@@ -1,0 +1,19 @@
+{
+ "name": "lfm3-vl-2b.q4km.board",
+ "c3": {
+  "n": 60,
+  "right": 54,
+  "answered": 58,
+  "box_right": 54,
+  "box_answered": 58,
+  "met": true
+ },
+ "ve": {
+  "n": 60,
+  "right": 51,
+  "answered": 55,
+  "box_right": 42,
+  "box_answered": 46,
+  "met": true
+ }
+}

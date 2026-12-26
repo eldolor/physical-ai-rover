@@ -1,0 +1,4 @@
+......s..........................                                        [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_footprint_safety.py:85: 3.370: measured at a 20 cm stop distance; re-measure at 5 cm (the user, 2026-12-10)
+32 passed, 1 skipped in 735.72s (0:12:15)

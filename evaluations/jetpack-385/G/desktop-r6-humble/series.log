@@ -1,0 +1,4 @@
+== series 2026-12-19T07:19:30-06:00 rev d1db0f8df image vision-picar-ros:plan-3.385-humble house scaled_house firmware fork runs 1: /home/anshu/vision-picar/.venv/bin/python -m tests.demo_nav_goals
+run 1 07:24:53 319 s rc=0: robot/safety.py refusals by reason {}
+== series end 2026-12-19T07:24:53-06:00
+== torn down 07:24:56 CST; listeners left on our ports: []

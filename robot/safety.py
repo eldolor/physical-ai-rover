@@ -32,6 +32,7 @@ against a threshold rather than anything cleverer.
 import contextlib
 import logging
 import math
+import os
 import threading
 import time
 from typing import Optional, Tuple
@@ -40,6 +41,7 @@ import numpy as np
 
 from robot.interface import (
     DEPTH_COLS_DEFAULT,
+    REQUEST_DEADLINE,
     RobotInterface,
     VERB_MAX_REASON,
     VERB_MAX_S,
@@ -47,6 +49,7 @@ from robot.interface import (
     VERB_STALL_S,
     WheelFeedbackLost,
     carry_out_verb,
+    cut_by_time,
     scan_expected_of,
     verb_stop_baseline,
     ZONE_NO_TARGET,
@@ -65,6 +68,7 @@ from robot.motion import (  # noqa: E402,F401
 )
 
 from robot.body import description_of, nominal as _nominal_body  # noqa: E402
+from robot import blind_strip as _blind_strip  # noqa: E402
 
 logger = logging.getLogger("safety")
 
@@ -159,6 +163,7 @@ SAFETY_SCAN_RANGE_M = 0.6
 # ever earns the small margin -- nav2's twists never do.
 # CREEP_M_S and CREEP_MARGIN_CM: robot/motion.py (Y8 moved them so the brain
 # reads them without this module), re-exported above: one object each.
+# Body-independent, like the margins here (3.420; robot/motion.py says why).
 # Reaction time in the stopping distance -- the longer of two blind times:
 #   * the live veto's (`LIVE_REACT_S`): one control period (0.05 s) plus the actuator path
 #     (R4's bridge -> controller -> wheels chain, 40-150 ms; 0.10);
@@ -230,6 +235,11 @@ LINE_UP_POLL_S = 0.02
 # at VERB_MAX_S does, so explore follows it with another piece.
 LEGS_MAX_S = VERB_MAX_S
 LEG_OVERHEAD_S = 2.0
+# 3.410: that time is the whole request's (`interface.REQUEST_DEADLINE`), the
+# first leg's turns and waits included, and a turn's end leaves the back-out to
+# the next request when under LEG_OVERHEAD_S is left. A verb that starts this
+# much into it was not given a whole verb's time.
+LATE_START_S = 1.0
 # 3.141: a return farther than this from the chassis NOW is never looked
 # ahead for (`_PivotRows`, as `pivot_blocked()`'s loop skipped it before).
 PIVOT_NEAR_CM = PIVOT_MARGIN_CM + 20.0
@@ -721,6 +731,384 @@ def self_box(value, geom: Optional[Geometry] = None) -> Optional[Tuple[float, fl
     return box
 
 
+
+# ---------------- 3.252.H: the band hold ----------------
+#
+# The Rover's near-field phantoms ride with the body: a range in the floor
+# band's bottom rows that stays put while the body drives. A real thing ahead
+# closes by the distance the body drives. `_BandHold` passes, for one frame,
+# a band zone nearer than BAND_HOLD_NEAR_CM only when both of these hold over
+# the last BAND_HOLD_CM of forward travel, the travel confirmed by the lidar:
+#
+# * its column's near readings stayed within BAND_HOLD_TOL_CM (the
+#   phantoms' spread; 3.5 cm in the simulator); and
+# * projected back along the travel (BAND_HOLD_EVIDENCE_CM or more ago), the
+#   point it names was seen empty in at least BAND_HOLD_ABSENT_MIN frames and
+#   seen occupied in none. The band's columns are 0.76 deg wide, so a real
+#   thing off the centre line sweeps across columns as the body closes and is
+#   fresh in each; the first check alone would pass it. A world-fixed thing
+#   was seen where it now projects; a phantom was not.
+#
+# Travel counts only when the lidar's straight-ahead returns, predicted
+# through the odometry (turns included), agree within BAND_HOLD_LIDAR_TOL_CM.
+# A disagreement (wheels turning, body still: slip or a stall the encoders
+# count), a reverse, or unreadable wheels void everything held. Off unless
+# ROBOT_BAND_HOLD=1 (or `band_hold=True`). PLAN-ros-alignment 3.252.H.
+BAND_HOLD_ENV = "ROBOT_BAND_HOLD"
+BAND_HOLD_NEAR_CM = 35.0           # brain/hazards.py BAND_NEAR_CM: the near field
+BAND_HOLD_TOL_CM = 3.5             # the simulator's phantom spread (20-23.5 cm)
+BAND_HOLD_CM = 8.0                 # confirmed travel a column must hold over (>= 2 x tol)
+BAND_HOLD_SLACK_CM = 10.0          # frames kept past BAND_HOLD_CM (a column read in them holds)
+BAND_HOLD_EVIDENCE_CM = 7.0        # back-projection only from frames this far back
+BAND_HOLD_EVIDENCE_TOL_CM = 1.5    # a reading this near the projected range: occupied
+BAND_HOLD_ABSENT_MIN = 3           # frames that must have seen the point empty
+BAND_HOLD_LIDAR_TOL_CM = 2.0       # the lidar's closing against the wheels'
+BAND_HOLD_LIDAR_HALF_DEG = 3.0     # "straight ahead" for the lidar
+BAND_HOLD_LIDAR_MIN_RETURNS = 3
+BAND_HOLD_PENDING_CM = 2.0         # wheel travel past the last lidar confirmation
+BAND_HOLD_TURN_DEG = 20.0          # heading spread over the frames kept
+BAND_HOLD_BACK_CM = 0.5            # a reverse farther than this voids
+BAND_HOLD_SCAN_RANGE_M = 8.0       # the confirmation scan's reach (the D500 reads to 12 m)
+BAND_HOLD_MERGE_CM = 0.25          # frames nearer than this (and 1 deg) merge
+BAND_HOLD_MERGE_DEG = 1.0
+BAND_HOLD_MAX_FRAMES = 256
+BAND_HOLD_MAX_READINGS = 6         # per column per frame
+BAND_HOLD_LOG_S = 10.0             # the INFO summary's period
+BAND_HOLD_STALE_CM = 6.0           # the same band this far of travel: a stale grid, void
+
+
+def band_hold_setting(value=None) -> bool:
+    """`band_hold=` as given, else ROBOT_BAND_HOLD ("1" on; unset or "0"
+    off). Anything else raises: a typo must not read as off."""
+    if value is not None:
+        return bool(value)
+    raw = os.environ.get(BAND_HOLD_ENV, "").strip()
+    if raw in ("", "0"):
+        return False
+    if raw == "1":
+        return True
+    raise ValueError(f"{BAND_HOLD_ENV}={raw!r}: expected 1 or 0")
+
+
+class _HoldFrame:
+    __slots__ = ("w", "X", "Y", "h", "ranges", "absent", "pts", "fwd", "band", "ok", "n")
+
+    def __init__(self, w, X, Y, h, band, pts, fwd):
+        self.w, self.X, self.Y, self.h = w, X, Y, h     # cm, cm, cm, deg (unwrapped, CW+)
+        self.band = band                 # (cols, fov, pan, origin, min_cm, max_cm)
+        self.ranges = {}                 # column -> ranges read there (cm)
+        self.absent = set()              # columns that read nothing in range
+        self.pts = pts                   # the lidar's forward sector, body cm (x, y right)
+        self.fwd = fwd                   # median x straight ahead, or None
+        self.ok = None                   # confirmed against which base frame (its `n`)
+        self.n = 0                       # its serial, set by the hold
+
+
+class _BandHold:
+    """3.252.H's state, one per controller, every read and write under one
+    lock (the wheel loop, a verb's thread and `/depth` all vet). It only ever
+    PASSES a zone: anything it cannot judge is vetted as before."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._frames = []
+        self._w_max = None
+        self._serial = 0
+        self.passed = 0                  # zones passed, over the controller's life
+        self.voids = {}                  # reason -> count
+        self.last_passed = frozenset()   # the columns passed on the latest vet
+        self._logged = (time.monotonic(), 0, {})     # (when, passed, voids) at the last summary
+        self._image = None               # (the band's contents, wheel travel when first read)
+        self._recent = {}                # column -> wheel travel when it was last passed
+
+    # -- state --
+    def _void(self, why: str) -> None:
+        if self._frames:
+            self.voids[why] = self.voids.get(why, 0) + 1
+            logger.debug("band hold voided: %s", why)
+        self._frames = []
+        self._w_max = None
+
+    @staticmethod
+    def _pose(robot) -> Optional[Tuple[float, float]]:
+        """(signed mean wheel travel cm, odometry heading deg) or None."""
+        try:
+            w = robot.get_wheel_state() or {}
+            o = robot.get_odometry() or {}
+            if not (w.get("usable") and w.get("left") and w.get("right")
+                    and o.get("usable") and o.get("heading_deg") is not None):
+                return None
+            travel = ((float(w["left"]["position_rad"]) + float(w["right"]["position_rad"]))
+                      / 2.0 * float(w["wheel_radius_m"]) * 100.0)
+            heading = float(o["heading_deg"])
+        except Exception:  # noqa: BLE001 -- unread is unknown motion
+            return None
+        if not (math.isfinite(travel) and math.isfinite(heading)):
+            return None
+        return travel, heading
+
+    @staticmethod
+    def _sector(robot, lidar_x_cm: float):
+        """The lidar's returns within BAND_HOLD_TURN_DEG + a margin of
+        straight ahead, body cm (x ahead, y RIGHT), and their median x within
+        BAND_HOLD_LIDAR_HALF_DEG; (None, None) when there is no scan."""
+        get_scan = getattr(robot, "get_scan", None)
+        if get_scan is None:
+            return None, None
+        try:
+            scan = get_scan(max_range_m=BAND_HOLD_SCAN_RANGE_M)
+            if not scan or not scan.get("usable", True):
+                return None, None
+            pts = np.array(list(scan_points_cm(scan, lidar_x_cm / 100.0)),
+                           dtype=float).reshape(-1, 2)
+        except Exception:  # noqa: BLE001 -- no confirmation, never an exception
+            return None, None
+        if not len(pts):
+            return None, None
+        xs, ys = pts[:, 0], -pts[:, 1]          # y LEFT -> y right
+        bear = np.degrees(np.arctan2(ys, xs - lidar_x_cm))
+        keep = (np.abs(bear) <= BAND_HOLD_TURN_DEG + BAND_HOLD_LIDAR_HALF_DEG + 5.0) & (
+            xs > lidar_x_cm) & np.isfinite(xs) & np.isfinite(ys)
+        sx, sy = xs[keep], ys[keep]
+        return (sx, sy), _BandHold._fwd(sx, sy, lidar_x_cm)
+
+    @staticmethod
+    def _fwd(xs, ys, lidar_x_cm: float) -> Optional[float]:
+        if xs is None or not len(xs):
+            return None
+        near = np.abs(np.degrees(np.arctan2(ys, xs - lidar_x_cm))) <= BAND_HOLD_LIDAR_HALF_DEG
+        if int(near.sum()) < BAND_HOLD_LIDAR_MIN_RETURNS:
+            return None
+        return float(np.median(xs[near]))
+
+    @staticmethod
+    def _to(frame, X, Y):
+        """World (dead-reckoned) cm -> `frame`'s body cm (x ahead, y right)."""
+        h = math.radians(frame.h)
+        dx, dy = X - frame.X, Y - frame.Y
+        return dx * math.cos(h) + dy * math.sin(h), -dx * math.sin(h) + dy * math.cos(h)
+
+    @staticmethod
+    def _world(frame, x, y):
+        h = math.radians(frame.h)
+        return (frame.X + x * math.cos(h) - y * math.sin(h),
+                frame.Y + x * math.sin(h) + y * math.cos(h))
+
+    def _agrees(self, base, f, lidar_x_cm) -> Optional[bool]:
+        """Does `f`'s straight-ahead return sit where `base`'s returns,
+        carried through the odometry, say it should? None: cannot tell."""
+        if f.fwd is None or base.pts is None:
+            return None
+        bx, by = base.pts
+        h0, h1 = math.radians(base.h), math.radians(f.h)
+        WX = base.X + bx * math.cos(h0) - by * math.sin(h0)
+        WY = base.Y + bx * math.sin(h0) + by * math.cos(h0)
+        dx, dy = WX - f.X, WY - f.Y
+        px = dx * math.cos(h1) + dy * math.sin(h1)
+        py = -dx * math.sin(h1) + dy * math.cos(h1)
+        pred = self._fwd(px, py, lidar_x_cm)
+        if pred is None:
+            return None
+        return abs(pred - f.fwd) <= BAND_HOLD_LIDAR_TOL_CM
+
+    # -- one vet --
+    def judge(self, robot, band: tuple, zones: list, cands: list, lidar_x_cm: float) -> frozenset:
+        """Record this frame and answer the candidates' columns it passes.
+        `band`: (cols, fov, pan, origin, min_cm, max_cm); `zones`: the band's
+        zones; `cands`: [(column, distance_cm, bearing_deg incl. pan)] --
+        the zones nearer than BAND_HOLD_NEAR_CM inside the corridor."""
+        with self._lock:
+            out = self._judge(robot, band, zones, cands, lidar_x_cm)
+            self.last_passed = out
+            self.passed += len(out)
+            self._summary()
+            return out
+
+    def went_blind(self, robot, zones: list) -> frozenset:
+        """The columns passed within the last BAND_HOLD_CM of travel (by the
+        wheels, either way) that, or a neighbour of which, now read
+        unusable: a passed thing that came inside the band's minimum range.
+        They bind at the band's blind edge (Thermos: a thing that arrived
+        at the phantoms' ranges is passed until it goes blind). Unread
+        wheels: every recent column."""
+        with self._lock:
+            if not self._recent:
+                return frozenset()
+            pose = self._pose(robot)
+            if pose is not None:
+                self._recent = {c: w0 for c, w0 in self._recent.items()
+                                if abs(pose[0] - w0) <= BAND_HOLD_CM}
+            out = set()
+            for c in self._recent:
+                if not 0 <= c < len(zones):
+                    continue                 # a band with fewer columns now
+                for n in (c - 1, c, c + 1):
+                    z = zones[n] if 0 <= n < len(zones) else None
+                    if isinstance(z, dict) and z.get("status") == ZONE_UNUSABLE:
+                        out.add(c)
+            return frozenset(out)
+
+    def _summary(self) -> None:
+        """At most every BAND_HOLD_LOG_S, and only when something changed:
+        the zones passed and the voids since the last line (INFO)."""
+        now = time.monotonic()
+        when, passed, voids = self._logged
+        if now - when < BAND_HOLD_LOG_S:
+            return
+        new_voids = {k: v - voids.get(k, 0) for k, v in self.voids.items() if v != voids.get(k, 0)}
+        if self.passed != passed or new_voids:
+            logger.info("band hold: %d zones passed, voids %s in the last %.0f s",
+                        self.passed - passed, new_voids or "{}", now - when)
+        self._logged = (now, self.passed, dict(self.voids))
+
+    def _judge(self, robot, band, zones, cands, lidar_x_cm) -> frozenset:
+        if not cands and not self._frames:
+            return frozenset()
+        pose = self._pose(robot)
+        if pose is None:
+            self._void("wheels_unread")
+            return frozenset()
+        w, heading = pose
+        if self._w_max is not None and w < self._w_max - BAND_HOLD_BACK_CM:
+            self._void("reverse")
+        # The same band again (code review): a grid that has not updated
+        # names the pose it was taken at, never this one, so it is never
+        # recorded again. Its answer stands for BAND_HOLD_STALE_CM of travel
+        # (a camera slower than the vets), then everything held is void.
+        # Nor after a void: the image keeps its pose until the band changes.
+        image = tuple((z.get("status"), z.get("distance_cm")) if isinstance(z, dict) else None
+                      for z in zones)
+        if self._image is not None and self._image[0] == image:
+            moved = abs(w - self._image[1])
+            if moved > BAND_HOLD_STALE_CM and self._frames:
+                self._void("stale_grid")
+                return frozenset()
+            if moved >= BAND_HOLD_MERGE_CM:
+                if not self._frames:
+                    return frozenset()
+                return self.last_passed & frozenset(c[0] for c in cands)
+        else:
+            self._image = (image, w)
+        last = self._frames[-1] if self._frames else None
+        if last is not None:
+            dh = (heading - last.h + 180.0) % 360.0 - 180.0
+            h = last.h + dh
+            dw = w - last.w
+            mid = math.radians(last.h + dh / 2.0)
+            X, Y = last.X + dw * math.cos(mid), last.Y + dw * math.sin(mid)
+        else:
+            h, X, Y = heading, 0.0, 0.0
+        self._w_max = w if self._w_max is None else max(self._w_max, w)
+        if (last is not None and abs(w - last.w) < BAND_HOLD_MERGE_CM
+                and abs(h - last.h) < BAND_HOLD_MERGE_DEG and last.band == band):
+            frame = last                 # the same place: one frame, more readings
+        else:
+            pts, fwd = self._sector(robot, lidar_x_cm)
+            frame = _HoldFrame(w, X, Y, h, band, pts, fwd)
+            self._serial += 1
+            frame.n = self._serial
+            self._frames.append(frame)
+        for i, z in enumerate(zones):
+            if not isinstance(z, dict):
+                continue
+            st = z.get("status")
+            if st == ZONE_NO_TARGET:
+                frame.absent.add(i)
+            elif st == ZONE_RANGE and z.get("distance_cm") is not None:
+                try:
+                    d = float(z["distance_cm"])
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if math.isfinite(d):
+                    got = frame.ranges.setdefault(i, [])
+                    got.append(d)
+                    if len(got) > BAND_HOLD_MAX_READINGS:
+                        del got[0]           # the latest kept (Thermos: a thing that came later)
+        # Keep the window (and the frame just before it), at most MAX frames.
+        floor_w = w - BAND_HOLD_CM - BAND_HOLD_SLACK_CM
+        keep = [f for f in self._frames if f.w >= floor_w]
+        if len(keep) > BAND_HOLD_MAX_FRAMES:
+            keep = keep[-BAND_HOLD_MAX_FRAMES:]
+        self._frames = keep
+        if not cands:
+            return frozenset()
+        # Travel confirmed by the lidar, against the window's first frame.
+        base = next((f for f in keep if f.pts is not None), None)
+        if base is None:
+            return frozenset()
+        confirmed = None
+        for f in keep:
+            if f is base:
+                continue
+            if f.ok != base.n:
+                agree = self._agrees(base, f, lidar_x_cm)
+                if agree is False:
+                    self._void("slip")
+                    return frozenset()
+                if agree is None:
+                    continue
+                f.ok = base.n
+            confirmed = f.w if confirmed is None else max(confirmed, f.w)
+        if confirmed is None or w - confirmed > BAND_HOLD_PENDING_CM:
+            return frozenset()
+        if base.w > confirmed - BAND_HOLD_CM:
+            return frozenset()
+        hs = [f.h for f in keep]
+        if max(hs) - min(hs) > BAND_HOLD_TURN_DEG:
+            return frozenset()
+        here = keep[-1]
+        out = set()
+        for col, d, bdeg in cands:
+            if self._passes(keep, here, col, d, bdeg, band, confirmed):
+                out.add(col)
+                self._recent[col] = w
+        return frozenset(out)
+
+    def _passes(self, keep, here, col, d, bdeg, band, confirmed) -> bool:
+        # 1. the column held its range over the confirmed travel
+        early = late = False
+        lo = hi = d
+        for f in keep:
+            near = [r for r in f.ranges.get(col, ()) if r < BAND_HOLD_NEAR_CM]
+            if not near:
+                continue
+            if f.w <= confirmed - BAND_HOLD_CM:
+                early = True
+            late = True
+            lo, hi = min(lo, *near), max(hi, *near)
+            if hi - lo > BAND_HOLD_TOL_CM:
+                return False
+        if not (early and late):
+            return False
+        # 2. projected back, the point was seen empty and never occupied
+        origin = band[3]
+        b = math.radians(bdeg)
+        WX, WY = self._world(here, origin + d * math.cos(b), d * math.sin(b))
+        absent = 0
+        for f in keep:
+            if here.w - f.w < BAND_HOLD_EVIDENCE_CM:
+                continue
+            cols, fov, pan, f_origin, min_cm, max_cm = f.band
+            x, y = self._to(f, WX, WY)
+            dk = math.hypot(x - f_origin, y)
+            bk = math.degrees(math.atan2(y, x - f_origin)) - pan
+            c = int(math.floor((bk + fov / 2.0) / fov * cols))
+            if not (0 <= c < cols) or not (min_cm <= dk <= max_cm):
+                continue                 # it could not have been seen there
+            past = {}
+            for n in (c - 1, c, c + 1):
+                got = f.ranges.get(n, ())
+                if any(abs(r - dk) <= BAND_HOLD_EVIDENCE_TOL_CM for r in got):
+                    return False         # seen there: world-fixed
+                past[n] = n in f.absent or any(r > dk + BAND_HOLD_EVIDENCE_TOL_CM for r in got)
+            # Seen past by the column itself; or, where only a nearer reading
+            # hid it there, by both neighbours. An unusable or unread column
+            # is no evidence (Thermos).
+            hidden = bool(f.ranges.get(c)) and not past[c]
+            absent += past[c] or (hidden and past[c - 1] and past[c + 1])
+        return absent >= BAND_HOLD_ABSENT_MIN
+
+
 def _rear_unseen_shortfall(source: str) -> bool:
     """3.248: a reverse short of room because of what the lidar cannot see
     astern -- no track (`astern_occluded`), the track's own end (`retrace`)
@@ -742,8 +1130,30 @@ class SafetyController:
 
     def __init__(self, robot: RobotInterface, min_distance_cm: float = 20.0,
                  sensor_to_bumper_cm: float = SENSOR_TO_BUMPER_CM, self_box_cm=None,
-                 body=None):
+                 body=None, band_hold: Optional[bool] = None, blind_strip_memory=None):
         self.robot = robot
+        # 3.252.H: the floor band passes a near thing that keeps its range
+        # while the body drives (`_BandHold`). None reads ROBOT_BAND_HOLD
+        # (off unless "1"); a bad value raises here, at start.
+        # A controller whose body vets every move again on the robot server
+        # (`RemoteRobot`, the brain's) keeps no hold: it defers those zones
+        # to the server's, which has the last word (rule 4), and reads
+        # nothing more over HTTP (code review).
+        hold_on = band_hold_setting(band_hold)
+        self._band_defer = hold_on and _body_vets_moves(robot)
+        self._band_hold = _BandHold() if hold_on and not self._band_defer else None
+        # 3.431: the floor band's sightings kept past its blind edge
+        # (`robot/blind_strip.py`). A `BlindStripMemory` is used as given
+        # (the robot server hands its two controllers one); True makes one;
+        # None reads ROBOT_BLIND_STRIP_MEMORY (off unless "1"; a bad value
+        # raises here, at start). A controller whose body vets every move
+        # again on the server keeps none, as the band hold (rule 4).
+        if isinstance(blind_strip_memory, _blind_strip.BlindStripMemory):
+            mem = blind_strip_memory
+        else:
+            mem = (_blind_strip.BlindStripMemory()
+                   if _blind_strip.setting(blind_strip_memory) else None)
+        self.blind_strip = None if mem is None or _body_vets_moves(robot) else mem
         # Y8 (3.278): the body this controller judges by -- its robot's
         # `describe()` (in the brain, `RemoteRobot`'s `GET /body`), read on
         # first use and kept (`body` / `geometry` below); `body=` names one.
@@ -1269,8 +1679,15 @@ class SafetyController:
                 return None, "floor_band_unusable"
         except (TypeError, ValueError, OverflowError):
             return None, "floor_band_unusable"
+        self._blind_strip_observe(band, zones, fov, pan, origin)
         best, seen = None, False
-        for zone, centre in zip(zones, _zone_bearings_deg(len(zones), fov)):
+        # 3.252.H: with the hold on, a zone nearer than BAND_HOLD_NEAR_CM in
+        # the corridor waits for the hold's answer; every other zone binds
+        # as before.
+        hold = getattr(self, "_band_hold", None)
+        defer = getattr(self, "_band_defer", False)
+        cands = []
+        for col, (zone, centre) in enumerate(zip(zones, _zone_bearings_deg(len(zones), fov))):
             if not isinstance(zone, dict):
                 continue
             status = zone.get("status")
@@ -1291,8 +1708,54 @@ class SafetyController:
                 continue
             seen = True
             room = _corridor_room(origin + d * math.cos(b), abs(d * math.sin(b)), self.geometry)
-            if room is not None:
+            if room is not None and (defer or hold is not None) and d < BAND_HOLD_NEAR_CM:
+                cands.append((col, d, math.degrees(b), room))
+            elif room is not None:
                 best = room if best is None else min(best, room)
+        if hold is not None or defer:
+            # 3.252.H: a passed zone (or, in a controller that defers, every
+            # such zone) binds at the band's blind edge along its bearing plus
+            # the creep margin, never at nothing: a real thing taken for a
+            # phantom is next seen there, going unusable, and the robot must
+            # stop inside that (Thermos). A recently passed column that went
+            # unusable binds at the edge itself.
+            centres = _zone_bearings_deg(len(zones), fov)
+            try:
+                min_cm = float(band["min_range_cm"])     # missing: no edge known (bug pass)
+                max_cm = float(band.get("max_range_cm") or math.inf)
+                if not (math.isfinite(min_cm) and min_cm >= 0.0):
+                    raise ValueError(min_cm)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                min_cm, max_cm = None, None
+
+            def edge(bdeg: float) -> Optional[float]:
+                if min_cm is None:
+                    return None              # no edge known: a zone binds at its own reading
+                r = math.radians(bdeg)
+                return _corridor_room(origin + min_cm * math.cos(r), abs(min_cm * math.sin(r)),
+                                      self.geometry)
+            passed, blind = frozenset(cands and [c[0] for c in cands]) if defer else frozenset(), frozenset()
+            if hold is not None and min_cm is not None:     # no edge known: nothing passes
+                try:
+                    passed = hold.judge(self.robot, (len(zones), fov, pan, origin, min_cm, max_cm),
+                                        zones, [c[:3] for c in cands],
+                                        self.geometry.lidar_x_m * 100.0)
+                    blind = hold.went_blind(self.robot, zones)
+                except Exception:  # noqa: BLE001 -- the hold only passes: failing, it passes nothing
+                    logger.exception("band hold failed")
+                    passed = frozenset()
+            for col, _d, bdeg, room in cands:
+                if col in passed:
+                    e = edge(bdeg)
+                    room = room if e is None else max(room, e + CREEP_MARGIN_CM)
+                best = room if best is None else min(best, room)
+            for col in blind:
+                if not 0 <= col < len(centres):
+                    continue
+                e = edge(centres[col] + pan)
+                if e is not None:
+                    seen = True
+                    best = e if best is None else min(best, e)
         if not seen:
             return None, "floor_band_unusable"      # blind, which is not clear (K1)
         if best is None:
@@ -1331,9 +1794,11 @@ class SafetyController:
             return 0.0, "path_not_observed"
         # The stairs reading is not aged: its position is already carried to
         # now by the wheels (review: aging it again stopped it early).
+        # 3.431: the remembered points are carried to now by the wheels, as
+        # the stairs reading is: not aged.
         return self._nearer(self._aged(self._nearer(cone, corridor, self.floor_clearance(grid),
                                                     self.drop_clearance(+1, grid)), +1),
-                            self.stairs_clearance(+1))
+                            self.stairs_clearance(+1), self.blind_strip_clearance(+1))
 
     def reverse_clearance(self) -> Tuple[Optional[float], str]:
         """What a reverse is vetted against: the rear cone and the swept
@@ -1367,14 +1832,14 @@ class SafetyController:
             # has no sensor age, so the room is not aged; the corridor is.
             corridor = self._aged(self.footprint_clearance(-1, scan, mask_self_box=True), -1)
             near, source = self._nearer((room, "retrace"), corridor, self.drop_clearance(-1),
-                                        self.stairs_clearance(-1))
+                                        self.stairs_clearance(-1), self.blind_strip_clearance(-1))
             # Tagged whichever is nearer: the move is a retrace into the
             # unseen rear either way, and the speed cap keys on the tag.
             return near, source if source == "retrace" else f"{source} (retrace)"
         return self._nearer(self._aged(self._nearer(self.rear_clearance(scan),
                                                     self.footprint_clearance(-1, scan),
                                                     self.drop_clearance(-1)), -1),
-                            self.stairs_clearance(-1))
+                            self.stairs_clearance(-1), self.blind_strip_clearance(-1))
 
     def _retrace_sample(self) -> None:
         """3.224: one sample of the body's track (signed wheel travel and
@@ -1494,6 +1959,7 @@ class SafetyController:
             return None
         from robot.interface import verb_stop_baseline
         clock, sleep = self.settle_clock, self.settle_sleep
+        longest = min(LINE_UP_SETTLE_MAX_S, self._request_spare_s())     # 3.410
         stops0 = verb_stop_baseline(self.robot)     # the request's: an earlier stop ends it too
         t0 = clock()
         ever_heading = False
@@ -1520,10 +1986,10 @@ class SafetyController:
             still = now - still_since
             if age is not None and still >= LINE_UP_STILL_S and age < still:
                 return now - t0
-            if now - t0 >= LINE_UP_SETTLE_MAX_S:
-                logger.info("line-up: no reading cast after the turn within %g s "
+            if now - t0 >= longest:
+                logger.info("line-up: no reading cast after the turn within %.2g s "
                             "(age %s s, still %.2f s, heading %s); the REVERSE is judged on "
-                            "what there is", LINE_UP_SETTLE_MAX_S,
+                            "what there is", max(0.0, longest),
                             None if age is None else round(age, 3), still,
                             "never usable" if not ever_heading else
                             ("unusable at the end" if h is None else "usable"))
@@ -1581,7 +2047,8 @@ class SafetyController:
             # refusal stops the robot, and the room already won is lost).
             omega = math.radians(angle) / PIVOT_LOOKAHEAD_S * (-1.0 if turn > 0 else 1.0)
             if (self.tilt_refusal(verb) or self.pivot_scale(omega)[0] < 1.0
-                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)):
+                    or self.drop_pivot_blocked(omega) or self.stairs_pivot_blocked(omega)
+                    or self.blind_strip_pivot_blocked(omega)):
                 return None, None
         # The baseline the turn itself is ended against (the server's, read
         # when the request began), so a stop that landed before it counts.
@@ -1609,6 +2076,10 @@ class SafetyController:
                    "reason": "stop() was called during the REVERSE's line-up turn",
                    "line_up_turned_deg": turned}
             return f"line-up {verb} {angle} deg cut short", out
+        if cut_by_time(result):             # 3.410: the caller ends the request here
+            logger.info("REVERSE line-up cut by time: %s %s of %d deg", verb,
+                        result.get("turned_deg", "part"), angle)
+            return f"turned {verb} part of {angle} deg", None
         logger.info("REVERSE lined up: %s %d deg onto the floor it covered", verb, angle)
         return f"lined up {verb} {angle} deg", None
 
@@ -1661,6 +2132,175 @@ class SafetyController:
         except Exception:  # noqa: BLE001 -- see the docstring
             logger.exception("stairs guard failed")
             return 0.0, "stairs guard failed"
+
+    # ---------------- 3.431: the blind strip's memory ----------------
+
+    def _blind_strip_observe(self, band: dict, zones: list, fov: float, pan: float,
+                             origin: float) -> None:
+        """Hand the memory this band image (`floor_clearance()`'s parsed
+        fields). Failing, it records nothing and what it holds still binds."""
+        mem = self.blind_strip
+        if mem is None:
+            return
+        try:
+            try:
+                min_cm = float(band["min_range_cm"])
+                max_cm = float(band.get("max_range_cm") or math.inf)
+                if not (math.isfinite(min_cm) and min_cm >= 0.0):
+                    raise ValueError(min_cm)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                min_cm = max_cm = None           # no edge known: nothing forgotten by sight
+            # Review: a real camera's lowest ray meets the floor past its
+            # minimum range; nearer than that it reads clear what it cannot
+            # see, so nothing is forgotten by sight there. An edge it cannot
+            # read forgets nothing by sight.
+            if min_cm is not None and band.get("floor_from_cm") is not None:
+                try:
+                    floor_from = float(band["floor_from_cm"])
+                except (TypeError, ValueError, OverflowError):
+                    floor_from = math.nan
+                if math.isfinite(floor_from):
+                    min_cm = max(min_cm, floor_from)
+                else:
+                    min_cm = max_cm = None
+            # The frame's own age and number when the band carries them, read
+            # with its zones (review: a second read can name the next frame);
+            # else the body's sensor_age_s(), the oldest sensor's.
+            age, frame = band.get("age_s"), band.get("frame")
+            if age is None:
+                age_of = getattr(self.robot, "sensor_age_s", None)
+                age = age_of() if callable(age_of) else None
+            try:
+                age = float(age) if age is not None else None
+                age = age if age is not None and math.isfinite(age) else None
+            except (TypeError, ValueError, OverflowError):
+                age = None
+            if isinstance(frame, bool) or not isinstance(frame, int):
+                frame = None
+            pose, moving = self._blind_strip_pose()
+            mem.observe(pose, zones, _zone_bearings_deg(len(zones), fov),
+                        fov, pan, origin, min_cm, max_cm, age_s=age, frame=frame, moving=moving)
+        except Exception:  # noqa: BLE001 -- it only adds: failing, it adds nothing new
+            logger.exception("blind strip memory: observe failed")
+
+    def _blind_strip_look(self) -> None:
+        """D1: a turn or a reverse reads no band of its own; hand the memory
+        the grid now, so what it sees there is recorded or seen clear. The
+        parse is `floor_clearance()`'s; a band it cannot read adds nothing."""
+        if self.blind_strip is None:
+            return
+        try:
+            get_grid = getattr(self.robot, "get_depth_grid", None)
+            band = ((get_grid() if get_grid is not None else None) or {}).get("floor")
+            if not isinstance(band, dict) or not band.get("zones"):
+                return
+            fov = float(band["fov_deg"])
+            pan = float(band.get("pan_deg") or 0.0)
+            origin = float(band.get("origin_x_cm") or 0.0)
+            zones, cols = band["zones"], band.get("cols")
+            if not (fov > 0 and math.isfinite(fov) and math.isfinite(pan)
+                    and math.isfinite(origin) and isinstance(zones, list)):
+                return
+            if cols is not None and int(cols) != len(zones):
+                return
+        except Exception:  # noqa: BLE001 -- unread: nothing new, what is held still binds
+            return
+        self._blind_strip_observe(band, zones, fov, pan, origin)
+
+    def _blind_strip_pose(self):
+        """`_BandHold._pose()`, and whether the wheels read when it is unread
+        (the body could then be moving; without wheel feedback 3.34 allows
+        no motion)."""
+        # One wheel read for both answers (Thermos: two reads let a stale
+        # board's first fresh frame land between them and call a re-zero a
+        # move). The pose is `_BandHold._pose()`'s, read the same way.
+        try:
+            w = self.robot.get_wheel_state() or {}
+        except Exception:  # noqa: BLE001 -- unread wheels: no motion
+            return None, False
+        if not (w.get("usable") and w.get("left") and w.get("right")):
+            return None, False
+        try:
+            o = self.robot.get_odometry() or {}
+            if not (o.get("usable") and o.get("heading_deg") is not None):
+                return None, True
+            travel = ((float(w["left"]["position_rad"]) + float(w["right"]["position_rad"]))
+                      / 2.0 * float(w["wheel_radius_m"]) * 100.0)
+            heading = float(o["heading_deg"])
+        except Exception:  # noqa: BLE001 -- the wheels read: unknown motion
+            return None, True
+        if not (math.isfinite(travel) and math.isfinite(heading)):
+            return None, True
+        return (travel, heading), False
+
+    def _blind_strip_points(self):
+        """The memory's bound points now, body cm (x ahead, y left), or None
+        with no memory; raises only through `_blind_strip_failed`."""
+        mem = self.blind_strip
+        if mem is None:
+            return None
+        pose, moving = self._blind_strip_pose()
+        return mem.points(pose, moving)
+
+    def blind_strip_clearance(self, direction: int) -> Tuple[Optional[float], str]:
+        """3.431: room before the corridor (`_corridor_rooms()`, the rule the
+        scan and the band are judged by) reaches a remembered point, `direction`
+        +1 ahead, -1 astern. `(None, "blind_strip_no_target")` with nothing in
+        the corridor or no memory. A memory that cannot answer refuses
+        (`(0.0, "blind_strip_failed")`): what it held may be there."""
+        if self.blind_strip is None:
+            return None, "blind_strip_no_target"
+        if direction < 0:
+            self._blind_strip_look()
+        try:
+            xs, ys = self._blind_strip_points()
+            if not len(xs):
+                return None, "blind_strip_no_target"
+            best = float(_corridor_rooms(direction * xs, np.abs(ys), self.geometry).min())
+        except Exception:  # noqa: BLE001 -- a veto never fails open
+            logger.exception("blind strip memory failed")
+            return 0.0, "blind_strip_failed"
+        if best == math.inf:
+            return None, "blind_strip_no_target"
+        return round(best, 1), "blind_strip_memory"
+
+    def blind_strip_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
+        """3.431: a turn at `omega_rad_s` (CCW positive) that brings a corner
+        within `PIVOT_MARGIN_CM` of a remembered point and closes on it, as
+        `pivot_blocked()` judges a scan return, anywhere over the look-ahead
+        (`pivot_blocked()`'s). Turning away is never refused."""
+        if self.blind_strip is None or omega_rad_s == 0:
+            return None
+        d = omega_rad_s * PIVOT_LOOKAHEAD_S
+        if not exact and abs(d) < math.radians(PIVOT_MIN_LOOKAHEAD_DEG):
+            d = math.copysign(math.radians(PIVOT_MIN_LOOKAHEAD_DEG), d)
+        side = "left" if omega_rad_s > 0 else "right"
+        self._blind_strip_look()
+        try:
+            xs, ys = self._blind_strip_points()
+            if not len(xs):
+                return None
+            hl, hw = self.geometry.half_len_cm, self.geometry.half_wid_cm
+            dist = lambda x, y: np.hypot(np.maximum(np.abs(x) - hl, 0.0),  # noqa: E731
+                                         np.maximum(np.abs(y) - hw, 0.0))
+            now = dist(xs, ys)
+            # Swept in steps of a degree at most, so a corner that passes a
+            # point in a long turn (a line-up's dry run asks the whole
+            # angle) is caught where it passes, not only where it ends.
+            n = max(1, int(math.ceil(abs(d) / math.radians(1.0))))
+            after = now
+            for i in range(1, n + 1):
+                c, s = math.cos(-d * i / n), math.sin(-d * i / n)   # the world turns the other way
+                after = np.minimum(after, dist(c * xs - s * ys, s * xs + c * ys))
+            hit = (now <= PIVOT_NEAR_CM) & (after < PIVOT_MARGIN_CM) & (after < now - 1e-6)
+            if not hit.any():
+                return None
+            worst = float(after[hit].min())
+        except Exception:  # noqa: BLE001 -- a veto never fails open
+            logger.exception("blind strip memory failed")
+            return f"turn {side} clamped: blind_strip_failed"
+        return (f"turn {side} clamped: a corner would come within {worst:.1f}cm "
+                f"< {PIVOT_MARGIN_CM}cm (blind_strip_memory)")
 
     def stairs_pivot_blocked(self, omega_rad_s: float, exact: bool = False) -> Optional[str]:
         """A turn at `omega_rad_s` (CCW positive) that would bring a corner
@@ -1841,6 +2481,11 @@ class SafetyController:
             omega = 0.0
             pivot = f"pivot clamped ({drop})"
             reason = pivot if reason is None else f"{reason}; {pivot}"
+        mem = self.blind_strip_pivot_blocked(omega) if omega else None   # 3.431
+        if mem:
+            omega = 0.0
+            pivot = f"pivot clamped ({mem})"
+            reason = pivot if reason is None else f"{reason}; {pivot}"
         stairs = self.stairs_pivot_blocked(omega) if omega else None     # 3.243
         if stairs:
             omega = 0.0
@@ -1957,6 +2602,26 @@ class SafetyController:
         # 3.250: the robot server's speed cap for THIS verb's driver (None for
         # a person's); never passed on to the body.
         cap_m_s = kwargs.pop("cap_m_s", None)
+        # 3.410: when the request arrived, for an autonomous driver's: every
+        # part of it shares VERB_MAX_S from then. None for a person's: no
+        # budget. Legs are the brain's alone, so they always have one.
+        arrived_at = kwargs.pop("arrived_at", None)
+        if arrived_at is None and legs > 1:
+            arrived_at = self.legs_clock()
+        token = REQUEST_DEADLINE.set(None if arrived_at is None else arrived_at + LEGS_MAX_S)
+        try:
+            return self._check_and_execute_asked(action, line_up, legs, cap_m_s, **kwargs)
+        finally:
+            REQUEST_DEADLINE.reset(token)
+
+    def _request_spare_s(self) -> float:
+        """3.410: what is left of this request's time; inf without a budget."""
+        ends = REQUEST_DEADLINE.get()
+        return math.inf if ends is None else ends - self.legs_clock()
+
+    def _check_and_execute_asked(self, action: str, line_up: bool, legs: int,
+                                 cap_m_s: Optional[float], **kwargs) -> dict:
+        """`check_and_execute()` inside the request's budget."""
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
         if not straight:
             return self._check_and_execute(action, None, **kwargs)
@@ -2034,6 +2699,7 @@ class SafetyController:
         and the caller must hear it. A stop, a superseding verb, unmeasured
         wheels, or a leg that did not end at its lane's end (room above the
         bar plus `LEG_GAIN_CM`, or a seen obstacle / drop / stairs) ends them.
+        3.410: the first leg's turns, waits and back-out share that time too.
         The result is the last leg's, with `legs` (how many ran) and
         `backed_m` (the wheels' travel back over all of them). All legs share
         `LEGS_MAX_S` from the request's start: a later leg starts only with
@@ -2043,7 +2709,7 @@ class SafetyController:
         from robot.interface import verb_stop_baseline
         from robot.retrace import LEG_GAIN_CM
         stops0 = verb_stop_baseline(self.robot)
-        t0 = self.legs_clock()
+        ends = REQUEST_DEADLINE.get()       # 3.410: the request's, set by check_and_execute()
         asked = self._asked_reverse_m(action, kwargs)
         v_m_s = verb_speed_m_s(kwargs.get("speed", 50), self.geometry.step_m)
         s0 = self._wheel_travel_m()
@@ -2061,7 +2727,7 @@ class SafetyController:
             left_m = asked - (s0 - s)
             if left_m * 100.0 < LEG_GAIN_CM:
                 break                       # (almost) all it asked for: done
-            spare_s = LEGS_MAX_S - LEG_OVERHEAD_S - (self.legs_clock() - t0)
+            spare_s = self._request_spare_s() - LEG_OVERHEAD_S
             if spare_s * v_m_s * 100.0 < LEG_GAIN_CM:
                 timed_out = True            # no time for a leg worth its turn
                 break
@@ -2073,10 +2739,13 @@ class SafetyController:
             try:
                 nxt = self._check_and_execute_leg(
                     action, need, line_up=True, gains=(LEG_GAIN_CM,), leg_trigger_cm=LEG_GAIN_CM,
-                    leg_target_m=left_m, leg_deadline=t0 + LEGS_MAX_S, **kwargs)
+                    leg_target_m=left_m, leg_deadline=ends, **kwargs)
             except SafetyViolation as e:
                 logger.info("REVERSE leg %d refused; the escape keeps the %.1f cm backed out (%s)",
                             ran + 1, (s0 - s) * 100.0, e)
+                break
+            if cut_by_time(nxt) and nxt.get("moved_m") == 0.0:
+                timed_out = True            # its line-up took the time: the last leg's answer stands
                 break
             ran += 1
             result = nxt
@@ -2147,6 +2816,8 @@ class SafetyController:
                     if attempt == 0 and (distance is None or distance >= need + leg_trigger_cm
                                          or not _rear_unseen_shortfall(source)):
                         break           # the fresh scan gave it room: no turn
+                    if self._request_spare_s() < LEG_OVERHEAD_S:
+                        return self._out_of_time(action, "before a line-up turn")
                     done, cut = self._line_up_for_reverse(
                         need, corrective=attempt > 0 and distance is not None and distance >= need,
                         gains=gains)
@@ -2166,6 +2837,9 @@ class SafetyController:
                         msg = f"Blocked {action}: {'; '.join(notes)}"
                         logger.warning(msg)
                         raise SafetyViolation(msg)
+                    if self._request_spare_s() < LEG_OVERHEAD_S:
+                        # 3.410: the next request goes on from this heading.
+                        return self._out_of_time(action, "; ".join(notes))
                     distance, source = self.reverse_clearance()
                     if (distance is None or distance >= need + LINE_UP_GAIN_CM
                             or not _rear_unseen_shortfall(source)):
@@ -2207,10 +2881,23 @@ class SafetyController:
             if asked:
                 kwargs = dict(kwargs, duration=float(kwargs.get("duration", 0.5))
                               * min(1.0, leg_target_m / asked))
+        # 3.410: a verb that began with part of its request's time gone and was
+        # cut by the rest had no fair chance to move: executed, never a refusal.
+        # A REVERSE's only: explore reads a turn's answer as a turn made.
+        late = action in REVERSE_ACTIONS and self._request_spare_s() < LEGS_MAX_S - LATE_START_S
         result = self._dispatch(action, **kwargs)
-        if action in _VERBS and getattr(self.robot, "drives_by_velocity", False):
+        if (action in _VERBS and getattr(self.robot, "drives_by_velocity", False)
+                and not (late and cut_by_time(result))):
             self._refuse_if_nothing_achieved(action, result)
         return result
+
+    @staticmethod
+    def _out_of_time(action: str, at: str) -> dict:
+        """3.410: a REVERSE its request's time ran out on before a back-out:
+        an executed move of nothing, nothing moving, never a refusal."""
+        logger.info("%s out of time before its back-out (%s)", action, at)
+        return {"action": "reverse", "moved_m": 0.0, "stopped_short": "timeout",
+                "reason": VERB_MAX_REASON}
 
     def _refuse_if_nothing_achieved(self, action: str, result: dict) -> None:
         """The ROS path's half of 3.22's decision 1 (3.24, G2): a verb the
@@ -2301,6 +2988,9 @@ class SafetyController:
             stairs = self.stairs_pivot_blocked(omega * scale, exact=True) if scale > 0 else None
             if stairs:
                 return 0.0, f"pivot refused ({stairs})"
+            mem = self.blind_strip_pivot_blocked(omega * scale, exact=True) if scale > 0 else None
+            if mem:
+                return 0.0, f"pivot refused ({mem})"
             return amount * scale, why
 
         # 3.29: a backend whose estimate at rest is good enough asks for a
@@ -2343,6 +3033,8 @@ class SafetyController:
                  else SETTLE_TURN_RAD_S * track / 2.0 / r)
         ended, reason = outcome["ended"], outcome["reason"]
         for _ in range(SETTLE_PASSES):
+            if self._request_spare_s() < SETTLE_WAIT_S:
+                break                       # 3.410: the request's time is up; as it stands
             time.sleep(SETTLE_WAIT_S)
             if getattr(self.robot, "stop_count", 0) != stops0:
                 ended, reason = "stopped", "stop() was called while settling"

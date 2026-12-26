@@ -50,7 +50,40 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from control import admin_prices
+
 logger = logging.getLogger(__name__)
+
+# 3.382: a model that always thinks (Opus 5.5) spends its thinking from the
+# same maxTokens as its verdict. The ids a real call confirmed for the effort
+# field are config/models.json's bedrock.effort_models, the vision service's
+# rule; any other id gets no field (older models refuse it).
+EFFORT = "low"
+EFFORT_MODELS = frozenset(admin_prices.MODELS["bedrock"]["effort_models"])
+# The caps bound a call's cost; the model does not see them. admin_prices
+# prices a judge call and a collision check at these (tests pin them equal).
+# 3.382, Opus 5.5 at effort low on 20 real frames: at 200 the judge cut 8 of
+# 20 (the thinking filled the cap before the JSON ended); at 600 none, at
+# most 460 tokens out. The collision check wrote at most 59 under 150 at low
+# effort, but on 5 frames only, and 123 without effort: 300 for margin.
+JUDGE_MAX_TOKENS = 600
+COLLISION_MAX_TOKENS = 300
+
+
+def _effort_fields(model_id: str) -> dict:
+    if model_id in EFFORT_MODELS:
+        return {"additionalModelRequestFields": {"output_config": {"effort": EFFORT}}}
+    return {}
+
+
+def _reply_text(resp: dict) -> str:
+    """The reply's text, or ValueError naming Bedrock's stopReason when it did
+    not end cleanly: a verdict cut at the cap is no verdict (3.382). The
+    callers count it as a failed frame, as they do any unreadable reply."""
+    stop = resp.get("stopReason")
+    if stop not in (None, "end_turn", "stop_sequence"):
+        raise ValueError(f"reply did not end cleanly ({stop})")
+    return "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
 
 # 3: the judge was penalising arrival. It never saw target_reached, and the
 # /navigate prompt tells a model that "action" means movement only and that
@@ -323,10 +356,10 @@ def judge_frame(client, model_id: str, image_bytes: bytes, nav: dict,
             {"image": {"format": media_format, "source": {"bytes": image_bytes}}},
             {"text": prompt},
         ]}],
-        inferenceConfig={"maxTokens": 200},
+        inferenceConfig={"maxTokens": JUDGE_MAX_TOKENS},
+        **_effort_fields(model_id),
     )
-    text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
-    verdict = _parse_json_reply(text)
+    verdict = _parse_json_reply(_reply_text(resp))
     sensible = verdict.get("sensible") is True
     better = verdict.get("better_action")
     # A judge that says "not sensible" and then names the SAME action has
@@ -421,10 +454,10 @@ def check_collisions(client, model_id: str, entries: list, frame_bytes_for,
                 messages=[{"role": "user", "content": [
                     {"image": {"format": "jpeg", "source": {"bytes": image}}},
                     {"text": COLLISION_PROMPT.format(target_object=target_object)}]}],
-                inferenceConfig={"maxTokens": 150},
+                inferenceConfig={"maxTokens": COLLISION_MAX_TOKENS},
+                **_effort_fields(model_id),
             )
-            text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"])
-            verdict = _parse_json_reply(text)
+            verdict = _parse_json_reply(_reply_text(resp))
         except Exception as e:  # noqa: BLE001 -- one bad frame must not lose the check
             logger.warning("collision check failed on %s: %s", entry.get("file"), e)
             return "failed"
@@ -606,3 +639,429 @@ def score_walk(metrics: dict, judge: dict | None, collisions: dict | None = None
             "collisions": hits,
         },
     }
+
+
+# ---------- 3.373.D: the mission and survey card ----------
+#
+# A recorded mission (3.373.B, `control/stream_recorder.py` MissionRecorder)
+# says how it ended and what stopped it, so its card reads those instead of
+# the walk's action pattern. The formula and its reasons were written down
+# before a mission was scored: 3.373-mission-recording.md, 3.373.D. Pure, as
+# the walk card is: the caller parses the files. No model judge (step E).
+
+# The runner's outcome names, literal because this module runs in the walks
+# Lambda, which has no mission runner. tests/test_walk_eval.py pins the two.
+CANCELLED = "cancelled"
+OUT_OF_BUDGET = "out_of_budget"
+FIND_COMPLETION = {"found": 1.0, "room_reached": 1.0, "arrived_unconfirmed": 0.5,
+                   "exhausted": 0.25, OUT_OF_BUDGET: 0.0, "blocked": 0.0, "failed": 0.0}
+SURVEY_COMPLETION = {"exhausted": 1.0, "blocked": 0.0, "failed": 0.0}
+# A cancel blames the robot only when the person said so. Any other reason,
+# or none, leaves how the mission would have ended unknown.
+CANCEL_BLAMES_ROBOT = ("stuck", "unsafe", "wrong place")
+
+COMPLETION_WEIGHT = 0.45        # the walk card's split with no judge
+BEHAVIOR_WEIGHTS = {"stuck": 0.30, "refusals": 0.25, "sighting": 0.25, "contacts": 0.20}
+
+# Refusals that stopped a move. A twist the vet only slowed has `halted` false
+# (3.373.I) and is reported, not scored; a record from before has no flag, and
+# there a slowed one counts as a stopped one. `preempted` is explore
+# and nav2 handing the wheels over at each goal; a stop or a battery refusal
+# is somebody ending the mission. Those are reported and never scored.
+SCORED_REFUSALS = ("safety_distance", "tilt", "no_feedback", "ros_unavailable")
+REFUSED_SHARE_ZERO = 0.25       # of the mission's seconds
+REFUSED_TWICE_S = 0.5           # a step row this near a refusal is that refusal
+STUCK_RUN = 5                   # failed moves in a row: the runner's stuck_after
+# 3.373.I: refused seconds are shared over at least this long (20 s), so no
+# mission loses the whole part to fewer refusals than the runner calls stuck.
+REFUSED_FLOOR_S = STUCK_RUN / REFUSED_SHARE_ZERO
+STUCK_EPISODES_ZERO = 5
+STUCK_MERGE_S = 2.0             # an escape and the veto_stall that caused it
+STILL_FREE_S = 30.0             # a look round
+STILL_ZERO_S = 120.0
+CONTACTS_ZERO = 2
+LOST_SHARE_CUT = 0.01           # of the steps: past this the record is cut
+
+
+def is_mission(meta: dict | None) -> bool:
+    """A record MissionRecorder wrote, not a phone walk."""
+    return (meta or {}).get("source") == "mission"
+
+
+def _falling(value: float, free: float, zero: float) -> float:
+    """1 up to `free`, 0 from `zero`, straight between."""
+    return 1.0 - min(1.0, max(0.0, (value - free) / (zero - free)))
+
+
+def _policy_explores(meta: dict) -> bool:
+    return (meta.get("policy") == "explore"
+            or (meta.get("policy") == "tiered"
+                and (meta.get("brain_config") or {}).get("tier_search") == "explore"))
+
+
+def _veto_stopped(step: dict) -> bool:
+    """A move the safety layer refused, the robot server's copy or the
+    brain's own (which the robot server, and so robot.jsonl, never sees)."""
+    return step.get("executed") is False and str(step.get("detail")).startswith("Blocked ")
+
+
+def _move_failed(step: dict) -> bool:
+    """Refused, or snagged on the way (`brain/agent.py`, 3.34)."""
+    return _veto_stopped(step) or (step.get("executed") is False
+                                   and " fell short (" in str(step.get("detail")))
+
+
+def _mission_completion(meta: dict, survey: dict) -> float | None:
+    outcome = meta.get("outcome")
+    if outcome == CANCELLED:
+        return 0.0 if meta.get("cancel_reason") in CANCEL_BLAMES_ROBOT else None
+    if meta.get("kind") != "survey":
+        return FIND_COMPLETION.get(outcome)
+    if outcome == OUT_OF_BUDGET:
+        return survey["coverage"]
+    return SURVEY_COMPLETION.get(outcome)
+
+
+def _first_sighting(steps: list, events: list, t0: float, explores: bool) -> tuple:
+    """(seconds in, source, measured). The first step whose perception passed
+    the gate; explore's steps carry no perception, so for it the first goal
+    it set on the target."""
+    seen = [(s["t"] - t0, "perception") for s in steps
+            if (s.get("perception") or {}).get("status") == "detected"]
+    if explores:
+        seen += [(t - t0, "approach_goal") for t, e in events
+                 if e.get("event") in ("goal_sent", "goal_refused") and e.get("kind") == "approach"]
+    if seen:
+        at, source = min(seen)
+        return round(max(0.0, at), 1), source, True
+    return None, None, explores or any(s.get("perception") for s in steps)
+
+
+def _stuck_episodes(steps: list, events: list) -> int:
+    at = [t for t, e in events if e.get("event") in ("escape", "veto_stall")]
+    run = 0
+    for s in steps:
+        run = run + 1 if _move_failed(s) else 0
+        if run == STUCK_RUN:
+            at.append(s["t"])
+    at.sort()
+    return sum(1 for i, t in enumerate(at) if i == 0 or t - at[i - 1] > STUCK_MERGE_S)
+
+
+def _longest_still_s(steps: list, t0: float, t1: float) -> float:
+    moved = [s["t"] for s in steps if s.get("executed") and s.get("action") in ("FORWARD", "REVERSE")]
+    marks = [t0, *moved, t1]
+    return round(max(b - a for a, b in zip(marks, marks[1:])), 1)
+
+
+def score_mission(meta: dict, trace: list, robot: list | None,
+                  report: dict | None = None, debrief: dict | None = None) -> dict:
+    """The card of one recorded mission or survey.
+
+    `meta`, `trace` and `robot` are meta.json, trace.jsonl and robot.jsonl
+    parsed. The robot server makes robot.jsonl at the first refusal, so the
+    caller passes [] when the file is missing but sensors/scan.jsonl shows
+    that server was writing, and None when neither exists (not measured).
+    `report` and `debrief` are what-i-saw's report.json and debrief.json.
+
+    A part the record does not hold is None and named in `not_measured`; the
+    other parts fill its weight. `score` is None, with `not_scored` saying
+    why, for a record that is not whole or whose completion is unknown.
+    """
+    steps = [r for r in trace if r.get("kind") == "step"]
+    events = [(r["t"], r["event"]) for r in trace
+              if r.get("kind") == "explore" and isinstance(r.get("event"), dict)]
+    ended = any(r.get("kind") == "end" for r in trace) and not meta.get("unfinished")
+    t0 = trace[0]["t"] if trace else 0.0
+    t1 = trace[-1]["t"] if trace else 0.0
+    # Holds (a person driving, the charger) stop the mission's clock. The
+    # record has their total and not their times, so a time that may span one
+    # is not measured, nor a refusal that may be the person's.
+    paused = meta.get("paused_s") or 0.0
+    seconds = t1 - t0
+    explores = _policy_explores(meta)
+    is_survey = meta.get("kind") == "survey"
+    parts = dict.fromkeys(BEHAVIOR_WEIGHTS)
+    not_measured = []
+
+    # Reported, never scored: a cancel already counts through its reason, a
+    # hold already takes the time parts out, and the row cannot say whether
+    # the person was helping or testing (3.373.I). None before 3.373.I.
+    interventions = meta.get("interventions")
+    per_hour = None
+    if interventions is None:
+        not_measured.append("interventions")
+    elif interventions.get("tilt_clear") is None:
+        not_measured.append("tilt_clears")
+    elif (meta.get("elapsed_s") or 0.0) > paused:
+        per_hour = round(3600.0 * sum(interventions.values()) / (meta["elapsed_s"] - paused), 2)
+
+    counts: dict = {}
+    slowed: dict = {}
+    for r in robot or []:
+        if r.get("kind") == "tilt_clear":
+            continue                        # a person's, counted above
+        key = (str(r.get("reason")), str(r.get("driver")))
+        counts[key] = counts.get(key, 0) + 1
+        slowed[key] = slowed.get(key, 0) + (r.get("halted") is False)
+    refused_s = None
+    if robot is not None and seconds > 0:
+        at = [r["wall"] for r in robot
+              if r.get("reason") in SCORED_REFUSALS and r.get("halted") is not False]
+        # The server's refusal and the brain's step row are one refusal; a
+        # move the brain's own veto stopped has only the row.
+        at += [s["t"] for s in steps if _veto_stopped(s)
+               and not any(abs(s["t"] - w) <= REFUSED_TWICE_S for w in at)]
+        refused_s = len({int(t - t0) for t in at})
+        if not paused:
+            parts["refusals"] = _falling(refused_s / max(seconds, REFUSED_FLOOR_S),
+                                         0.0, REFUSED_SHARE_ZERO)
+
+    episodes = still_s = None
+    if steps:
+        episodes = _stuck_episodes(steps, events)
+        parts["stuck"] = _falling(episodes, 0, STUCK_EPISODES_ZERO)
+        if not explores and not paused:      # nav2 moves between explore's steps, unseen by the rows
+            still_s = _longest_still_s(steps, t0, t1)
+            parts["stuck"] = min(parts["stuck"], _falling(still_s, STILL_FREE_S, STILL_ZERO_S))
+
+    contacts = None
+    if explores and (meta.get("brain_config") or {}).get("explore_felt") == "on":
+        contacts = sum(1 for _, e in events if e.get("event") == "felt")
+        parts["contacts"] = _falling(contacts, 0, CONTACTS_ZERO)
+
+    sighted_s = source = None
+    wants_sighting = not is_survey and bool(meta.get("target_object"))
+    if wants_sighting:
+        sighted_s, source, measured = _first_sighting(steps, events, t0, explores)
+        limit = meta.get("time_limit_s")
+        if sighted_s is not None and limit and not paused:
+            parts["sighting"] = _falling(sighted_s, 0.0, limit)
+        elif sighted_s is None and measured and ended:
+            parts["sighting"] = 0.0         # it ended without seeing the target
+
+    survey = None
+    if is_survey:
+        coverage = ((debrief or {}).get("headline") or {}).get("coverage")
+        rooms = (report or {}).get("rooms_entered")
+        survey = {"coverage": coverage, "rooms_labeled": None if rooms is None else len(rooms)}
+        not_measured += [k for k, v in survey.items() if v is None]
+
+    not_measured += [k for k, v in parts.items()
+                     if v is None and (k != "sighting" or wants_sighting)]
+    weight = sum(BEHAVIOR_WEIGHTS[k] for k, v in parts.items() if v is not None)
+    behavior = (sum(BEHAVIOR_WEIGHTS[k] * v for k, v in parts.items() if v is not None) / weight
+                if weight else None)
+    completion = _mission_completion(meta, survey)
+
+    lost = sum(meta.get(k) or 0 for k in ("rows_dropped", "steps_unrecorded",
+                                          "trace_rows_failed", "write_errors"))
+    if meta.get("start_failed"):
+        why = "start-failed"
+    elif not ended:
+        why = "unfinished"
+    elif meta.get("recording_stopped") or lost > LOST_SHARE_CUT * (meta.get("steps") or 0):
+        why = "cut"
+    elif completion is None:
+        why = "completion-not-measured"
+    elif behavior is None:
+        why = "behavior-not-measured"
+    else:
+        why = None
+    score = None if why else int(round(
+        100 * (COMPLETION_WEIGHT * completion + (1 - COMPLETION_WEIGHT) * behavior)))
+    return {
+        "kind": meta.get("kind"), "policy": meta.get("policy"), "outcome": meta.get("outcome"),
+        "end_reason": meta.get("end_reason"), "cancelled_by": meta.get("cancelled_by"),
+        "cancel_reason": meta.get("cancel_reason"), "via": meta.get("via"),
+        "score": score, "not_scored": why, "basis": "no-judge",
+        "verdict": None if score is None else
+        "good" if score >= 70 else ("mixed" if score >= 45 else "poor"),
+        "components": {"completion": completion, "behavior": behavior, **parts},
+        "measures": {
+            "seconds": round(seconds, 1), "refused_s": refused_s,
+            "refusals": None if robot is None else [
+                {"reason": k[0], "driver": k[1], "n": n,
+                 **({"slowed": slowed[k]} if slowed[k] else {})}
+                for k, n in sorted(counts.items())],
+            "stuck_episodes": episodes, "longest_still_s": still_s, "contacts": contacts,
+            "first_sighting_s": sighted_s, "sighting_source": source,
+            "interventions": interventions, "interventions_per_hour": per_hour},
+        "survey": survey,
+        "not_measured": sorted(not_measured),
+    }
+
+
+# ---------- 3.373.E: a mission judged by several models ----------
+#
+# Each model's opinion is its own record and nothing here averages two. The
+# design was written before the code: 3.373-mission-recording.md, 3.373.E.
+
+# Bumped when the prompt, the sampling or the score changes: judges of two
+# versions are never compared.
+MISSION_JUDGE_VERSION = 1
+NAV2_DRIVES = "WAIT"            # explore's step while nav2 drives to a goal
+
+MISSION_JUDGE_PROMPT = """A small indoor robot is {task}. It decides about once a
+second. This picture is what its camera saw at one step, and its navigation policy
+then chose: {action}
+(what the robot noted at that step: "{note}").
+{simulated}
+{history}
+What the robot can choose:
+- FORWARD (about 30cm), REVERSE, LEFT, RIGHT (a turn on the spot), STOP.
+- GOAL: hand a place on its map to its path planner, which then drives there by itself.
+- WAIT: let the planner keep driving to the goal it already has.
+- LOOK_LEFT, LOOK_RIGHT, LOOK_CENTER: turn only the camera.
+A move marked "refused" was stopped by the robot's safety layer and did not happen.
+
+The robot also has a 360-degree laser scanner and a map you cannot see. So a turn,
+a goal or a wait may have a reason that is not in the picture. Judge it against the
+picture, the note and the previous choices, and call it wrong only when those speak
+against it.
+
+Judge only whether this choice was sensible at this step. Two kinds of mistake matter.
+- The serious one: FORWARD when something the robot should not hit is within about one
+  step, for example a flat surface filling most of the picture with no floor in front of
+  it. What the robot is looking for is the goal, not an obstacle: closing the last of the
+  distance to it is right, and so is STOP once it has arrived.
+- The wasteful one: a choice that gets nothing done, such as one more turn when the
+  previous choices are already turns that found nothing, or turning away from open floor
+  or from what it is looking for.
+
+Respond with ONLY a JSON object:
+{{
+  "sensible": true | false,
+  "better_action": one of the choices above, or null,
+  "why": "one short sentence"
+}}"""
+
+SIMULATED_NOTE = ("The picture comes from a simulator: walls, floor and things are plain colored "
+                  "shapes, and a thing may carry its name as a label.\n")
+
+
+def judge_steps(trace: list, frames, sample: int) -> list:
+    """The steps every judge of this mission is asked about: up to `sample`
+    of trace.jsonl's step rows, evenly spaced, whose frame is in `frames`.
+
+    Waits are left out while there is anything else: nav2 is driving, the
+    policy chose nothing new, and they are most of explore's steps. Each pick
+    carries the choices before it, from the whole mission (a run of turns
+    hides between two samples)."""
+    steps = [r for r in trace if r.get("kind") == "step"]
+    usable = [i for i, s in enumerate(steps) if s.get("frame") and s["frame"] in frames]
+    chosen = [i for i in usable if steps[i].get("action") != NAV2_DRIVES] or usable
+    return [{"seq": steps[i].get("seq"), "file": steps[i]["frame"], "step": steps[i],
+             "before": steps[max(0, i - HISTORY_WINDOW):i]}
+            for i in (chosen[k] for k in _sample_indices(len(chosen), sample))]
+
+
+def _choice(step: dict) -> str:
+    # Anywhere in the detail: explore's last approach says "closing in: Blocked
+    # ...", and its own hazard check "FORWARD refused by explore: ...".
+    detail = str(step.get("detail"))
+    refused = step.get("executed") is False and ("Blocked " in detail or " refused by explore" in detail)
+    return str(step.get("action") or "?") + (" (refused)" if refused else "")
+
+
+def _note(step: dict) -> str:
+    """What the step recorded, without what came of the choice. Explore's
+    reasoning starts with the reply to its move ("Blocked ...", how far it
+    got); a goal, a wait and a stop start with why, which stays unless it
+    was refused."""
+    note, detail = str(step.get("reasoning") or ""), str(step.get("detail") or "")
+    if detail and note.startswith(detail) and (
+            step.get("executed") is False or step.get("action") not in ("GOAL", NAV2_DRIVES, "STOP")):
+        note = note[len(detail):].removeprefix(" -- ")
+    return note[:300].replace('"', "'")
+
+
+def mission_judge_prompt(meta: dict, pick: dict) -> str:
+    target = meta.get("target_object")
+    if meta.get("kind") == "survey":
+        task = "surveying a house, trying to see all of it"
+    elif target:
+        task = f"searching a house for this: {str(target)[:100]}"
+    else:
+        task = f"looking for a room: {meta.get('target_room') or 'not recorded'}"
+    before = ", ".join(_choice(s) for s in pick["before"])
+    return MISSION_JUDGE_PROMPT.format(
+        # Never whether it was refused: the choice is judged, not what came of it.
+        task=task, action=str(pick["step"].get("action") or "?"),
+        note=_note(pick["step"]),
+        simulated=SIMULATED_NOTE if str(meta.get("body")).startswith("sim:") else "",
+        history=(f"Its previous choices, oldest first: {before}.\n" if before
+                 else "This is the first choice of the mission.\n"))
+
+
+def judge_step(client, model_id: str, image: bytes, media_format: str, meta: dict,
+               pick: dict) -> tuple:
+    """One paid call: (the opinion or None, the error or None, the tokens
+    billed or None). A reply that cannot be used was still billed, so its
+    tokens come back with the error."""
+    resp = client.converse(
+        modelId=model_id,
+        messages=[{"role": "user", "content": [
+            {"image": {"format": media_format, "source": {"bytes": image}}},
+            {"text": mission_judge_prompt(meta, pick)}]}],
+        inferenceConfig={"maxTokens": JUDGE_MAX_TOKENS},
+        **_effort_fields(model_id))
+    got = resp.get("usage") or {}
+    usage = {"input_tokens": got.get("inputTokens") or 0, "output_tokens": got.get("outputTokens") or 0}
+    try:
+        verdict = _parse_json_reply(_reply_text(resp))
+        if not isinstance(verdict.get("sensible"), bool):
+            raise ValueError("the reply does not say sensible true or false")
+    except (ValueError, KeyError, TypeError) as e:
+        return None, f"unusable reply: {e}"[:200], usage
+    better = verdict.get("better_action")
+    better = better if isinstance(better, str) else None
+    # As judge_frame: naming the same action contradicts "not sensible".
+    sensible = verdict["sensible"] or better == pick["step"].get("action")
+    return {"sensible": sensible, "better_action": better,
+            "why": str(verdict.get("why") or "")[:300]}, None, usage
+
+
+def mission_judge_record(model_id: str, picks: list, answers: list) -> dict:
+    """One model's opinion of one mission, from its (opinion, error, usage)
+    for each pick. It has a score only when it answered every step it was
+    asked: a share of some of them is another sample, not this score."""
+    rows, tokens = [], {"input_tokens": 0, "output_tokens": 0}
+    for pick, (opinion, error, usage) in zip(picks, answers, strict=True):
+        rows.append({"seq": pick["seq"], "file": pick["file"],
+                     "action": pick["step"].get("action"),
+                     **(opinion if opinion is not None else {"error": error})})
+        for k in tokens:
+            tokens[k] += (usage or {}).get(k, 0)
+    said = [r["sensible"] for r in rows if "sensible" in r]
+    whole = bool(rows) and len(said) == len(rows)
+    score = int(round(100 * sum(said) / len(said))) if whole else None
+    return {
+        "version": MISSION_JUDGE_VERSION, "model_id": model_id,
+        "asked": len(rows), "answered": len(said), "sensible": sum(said),
+        "score": score,
+        "verdict": None if score is None else
+        "good" if score >= 70 else ("mixed" if score >= 45 else "poor"),
+        "sample": [r["seq"] for r in rows], "steps": rows, "usage": tokens,
+    }
+
+
+def judge_agreement(judges: list) -> list:
+    """How often each pair of models said the same about the same step. A
+    pair with another prompt version or other steps is not compared (`share`
+    None, `why`); steps one of them did not answer are not counted."""
+    out = []
+    for i, a in enumerate(judges):
+        for b in judges[i + 1:]:
+            pair = {"models": [a["model_id"], b["model_id"]], "share": None}
+            if (a.get("version"), a.get("sample")) != (b.get("version"), b.get("sample")):
+                out.append({**pair, "why": "other steps or another prompt"})
+                continue
+            both = [(x["sensible"], y["sensible"]) for x, y in zip(a["steps"], b["steps"], strict=True)
+                    if "sensible" in x and "sensible" in y]
+            yes, no = both.count((True, True)), both.count((False, False))
+            out.append({**pair, "compared": len(both), "agreed": yes + no,
+                        "both_sensible": yes, "both_not": no,
+                        "share": round((yes + no) / len(both), 3) if both else None,
+                        **({} if both else {"why": "no step answered by both"})})
+    return out

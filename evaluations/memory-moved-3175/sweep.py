@@ -16,6 +16,13 @@ with, as the car reloads its saved map; `seed` and `cold` start from nothing.
     python tools/desktop_lock.py shared --why "3.175.A sweep" -- \\
         python evaluations/memory-moved-3175/sweep.py run ROWS.jsonl WORKDIR [WORKERS]
     python evaluations/memory-moved-3175/sweep.py score ROWS.jsonl
+
+3.175.J: each trial has a time between missions (`gap_s()`), and each mission
+a wall clock (`MissionRunner.report_wall_clock`) that starts where the last
+one ended plus the gap. `run ... --fade` turns the inventory's fade on with
+the simulator's placeholders (`SIM_PLACEHOLDER_HALF_LIFE_S`), which only
+`plan/3.175-j-fade`'s inventory has (the fade was not shipped);
+`score-j ROWS.jsonl CONTROL.jsonl` scores J1-J5 against the control.
 """
 
 import json
@@ -40,6 +47,10 @@ SAME_ROOM_MIN = 5          # cells: a move within the room is at least 1.5 m
 RECALL_NEAR_M = 1.0        # A3: a recall this close to the old place is to it
 TICK_CAP = 20000
 MISSIONS = ("seed", "fresh", "stale", "after", "cold")
+# 3.175.J: the time between missions, one per trial (`gap_s`), and the wall
+# clock a chain starts at (any fixed epoch time: only differences count).
+GAPS_S = (3600.0, 86400.0, 604800.0)       # 1 hour, 1 day, 1 week
+T0 = 1_800_000_000.0
 
 
 def targets(grid, house):
@@ -110,11 +121,34 @@ def trials_hash():
     return hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]
 
 
-def mission(trial, where, store_dir, name, cells=None):
+def gap_s(trial_id):
+    """3.175.J: the trial's time between missions, in seconds: one of
+    `GAPS_S` by the trial id's crc32, before `fresh`, `stale` and `after`."""
+    return GAPS_S[zlib.crc32(trial_id.encode()) % len(GAPS_S)]
+
+
+def gaps_hash():
+    """3.175.J: the gap of every trial, as 16 hex digits, so a test pins it."""
+    import hashlib
+    rows = [[t["id"], gap_s(t["id"])] for t in trials()]
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]
+
+
+def _faded(row, saved_t, now):
+    """3.175.J: a saved row's belief at `now`, by the inventory's own
+    `belief_from` (a tree without it: unchanged)."""
+    import brain.inventory as inventory
+    fn = getattr(inventory, "belief_from", None)
+    b = float(row["belief"])
+    return b if fn is None else fn(b, str(row["label"]).strip().lower(), saved_t, now)
+
+
+def mission(trial, where, store_dir, name, cells=None, start_t=T0):
     """One find from the house's dock with the target at `where` (a cell, or
     None: gone), on the chain in `store_dir`, starting from the map `cells`
-    (3.175.B amendment B0: the previous mission's; None, unknown). Returns
-    (the row, the map the mission ended with)."""
+    (3.175.B amendment B0: the previous mission's; None, unknown), its wall
+    clock starting at `start_t` (3.175.J). Returns (the row, the map the
+    mission ended with)."""
     import logging
     logging.disable(logging.WARNING)
     from brain.inventory import REPORT_BELIEF
@@ -156,6 +190,28 @@ def mission(trial, where, store_dir, name, cells=None):
                            mission_time_limit_s=LIMIT_S, clock=lambda: grid.sim_time,
                            idle=robot.pass_time, return_to_dock=False)
     runner.inventory_prior = store.latest_for
+    # 3.175.J: the wall clock the report is stamped with and faded to.
+    runner.report_wall_clock = lambda: start_t + grid.sim_time
+    old = ((p0[0] + 0.5) * CELL, (p0[1] + 0.5) * CELL)
+    # 3.175.J (J1): the prior report's best row for the target at P0, saved
+    # and faded to this mission's start, and what the inventory carried.
+    prior = store.latest_for(FRAME) or {}
+    p0_rows = [d for key in ("reported", "candidates") for d in prior.get(key) or []
+               if runner.memory.names_target(d["label"])
+               and math.dist((d["x_m"], d["y_m"]), old) <= RECALL_NEAR_M]
+    best = max(p0_rows, key=lambda d: _faded(d, prior.get("t"), start_t), default=None)
+    p0_saved = None if best is None else float(best["belief"])
+    p0_expected = None if best is None else _faded(best, prior.get("t"), start_t)
+    seeded = {}
+    inv, seed = runner.inventory, runner.inventory.seed
+
+    def seed_and_read(*a, **k):
+        n = seed(*a, **k)
+        seeded["p0"] = max((lm.belief for lm in inv.landmarks
+                            if lm.carried and runner.memory.names_target(lm.label)
+                            and math.dist((lm.x, lm.y), old) <= RECALL_NEAR_M), default=None)
+        return n
+    inv.seed = seed_and_read
     runner.inventory_sink = lambda report: store.save(f"{name}-{trial['id']}".replace(":", "_").replace(" ", "_"), report)
     runner.start()
     agent, events = runner.agent, []
@@ -180,10 +236,22 @@ def mission(trial, where, store_dir, name, cells=None):
     # enough to be faced where the robot stood (`here`).
     acted = [e["place"] for e in goals if e.get("kind") == "recall" and "place" in e]
     acted += [e["at"] for e in events if e["event"] == "recall" and e.get("here")]
+    first_queued = next((e.get("places") or [] for e in events if e["event"] == "recall_set"), [])
     target_m = None
     if where is not None:
         target_m = math.dist((grid.x, grid.y), (where[0] + 0.5, where[1] + 0.5)) * CELL
-    old = ((p0[0] + 0.5) * CELL, (p0[1] + 0.5) * CELL)
+    try:                                   # 3.175.I's measures, on a tree that has them (JI)
+        from brain.inventory import RECALL_SKIP, not_reached_cost
+    except ImportError:
+        RECALL_SKIP = not_reached_cost = None
+    i_rows = [d for key in ("reported", "candidates")
+              for d in (runner.inventory_report() or {}).get(key) or []]
+    i_fields = {} if not_reached_cost is None else {
+        "not_reached": sum(lm._not_reached for lm in runner.inventory.landmarks),
+        "p0_recallable": any(d["belief"] >= REPORT_BELIEF and runner.memory.names_target(d["label"])
+                             and math.dist((d["x_m"], d["y_m"]), old) <= RECALL_NEAR_M
+                             and not_reached_cost(d.get("history")) < RECALL_SKIP
+                             for d in i_rows)}
     return {"carried_map": cells is not None, "trial": trial["id"], "house": trial["house"], "target": trial["target"],
             "move": trial["move"], "mission": name, "outcome": s["outcome"],
             "end_reason": (s.get("end_reason") or "")[:160], "search_s": round(grid.sim_time, 1),
@@ -202,11 +270,26 @@ def mission(trial, where, store_dir, name, cells=None):
             # in rows-f.jsonl only, its rule not shipped).
             "p0_reported": any(lm.belief >= REPORT_BELIEF and runner.memory.names_target(lm.label)
                                and math.dist((lm.x, lm.y), old) <= RECALL_NEAR_M
-                               for lm in runner.inventory.landmarks)}, list(world._cells)
+                               for lm in runner.inventory.landmarks),
+            # 3.175.J: the time before this mission, its wall-clock start, the
+            # fade's switch, the P0 row saved, faded (expected) and carried,
+            # and the first recall list (J1).
+            "gap_s": None, "start_t": round(start_t, 3),
+            "fade": bool(getattr(__import__("brain.inventory").inventory, "FADE_HALF_LIFE_S", None)),
+            "p0_saved": p0_saved,
+            "p0_expected": None if p0_expected is None else round(p0_expected, 6),
+            "p0_seeded": None if seeded.get("p0") is None else round(seeded["p0"], 6),
+            "first_queued": first_queued, **i_fields}, list(world._cells)
 
 
 def run_trial(args):
-    trial, work = args
+    trial, work, fade = (list(args) + [False])[:3]
+    import brain.inventory as inventory
+    if fade:                               # 3.175.J: the placeholders, this worker only
+        if not hasattr(inventory, "SIM_PLACEHOLDER_HALF_LIFE_S"):
+            raise SystemExit("--fade needs plan/3.175-j-fade's brain/inventory.py (not shipped)")
+        inventory.FADE_HALF_LIFE_S = dict(inventory.SIM_PLACEHOLDER_HALF_LIFE_S)
+    gap = gap_s(trial["id"])
     d = Path(work) / trial["id"].replace(":", "_").replace(" ", "_")
     chain, cold = d / "chain", d / "cold"
     for p in (chain, cold):
@@ -214,16 +297,19 @@ def run_trial(args):
         for f in p.glob("*.json"):
             f.unlink()                    # a re-run trial starts from an empty store
     p0, p1 = trial["p0"], trial["p1"]
-    rows, cells = [], None
+    rows, cells, t = [], None, T0
     for name, where in (("seed", p0), ("fresh", p0), ("stale", p1), ("after", p1)):
-        row, cells = mission(trial, where, chain, name, cells)    # B0: the map carried
+        if name != "seed":
+            t += rows[-1]["search_s"] + gap                    # 3.175.J: time between missions
+        row, cells = mission(trial, where, chain, name, cells, start_t=t)    # B0: the map carried
+        row["gap_s"] = None if name == "seed" else gap
         rows.append(row)
     if trial["move"] != "gone":
         rows.append(mission(trial, p1, cold, "cold")[0])
     return rows
 
 
-def run(out, work, workers):
+def run(out, work, workers, fade=False):
     import multiprocessing as mp
     done = set()
     if Path(out).exists():
@@ -234,7 +320,7 @@ def run(out, work, workers):
                 have.setdefault(r["trial"], set()).add(r["mission"])
         done = {t for t, ms in have.items()
                 if {"seed", "fresh", "stale", "after"} <= ms and ("cold" in ms or ":gone:" in t)}
-    todo = [(t, work) for t in trials() if t["id"] not in done]
+    todo = [(t, work, fade) for t in trials() if t["id"] not in done]
     print(f"{len(todo)} trials to run", flush=True)
     with mp.Pool(workers) as pool, open(out, "a") as f:
         for rows in pool.imap_unordered(run_trial, todo):
@@ -289,10 +375,82 @@ def score(path):
     return out
 
 
+def _full(path):
+    by = {}
+    for r in (json.loads(line) for line in open(path)):
+        by.setdefault(r["trial"], {})[r["mission"]] = r
+    return {k: v for k, v in by.items()
+            if {"seed", "fresh", "stale", "after"} <= set(v) and ("cold" in v or ":gone:" in k)}
+
+
+def j1(path):
+    """3.175.J's J1 over one arm's rows: every chained mission with a P0 row
+    carried what the fade says (within 0.001; both under the carry bar
+    counts), and none whose faded belief is under `REPORT_BELIEF` queued a
+    recall within `RECALL_NEAR_M` of P0 at seeding (amendment J1a: the list
+    explore is handed once, at the seed)."""
+    from brain.inventory import CARRY_MIN_BELIEF, REPORT_BELIEF
+    p0_of = {t["id"]: t["p0"] for t in trials()}
+    rows, bad, later = 0, [], []
+    for v in _full(path).values():
+        for m in ("fresh", "stale", "after"):
+            r = v[m]
+            if r["p0_expected"] is None:
+                continue
+            rows += 1
+            e, got = r["p0_expected"], r["p0_seeded"]
+            same = (got is None and e < CARRY_MIN_BELIEF) or (got is not None and abs(got - e) <= 0.001)
+            p0 = p0_of[r["trial"]]
+            here = ((p0[0] + 0.5) * CELL, (p0[1] + 0.5) * CELL)
+            queued = any(math.dist(q, here) <= RECALL_NEAR_M for q in r["first_queued"])
+            if not same or (e < REPORT_BELIEF and queued):
+                bad.append((r["trial"], m, e, got, queued))
+            if e < REPORT_BELIEF and r["recalled_old"]:
+                later.append((r["trial"], m))
+    # Amendment J1a: a later recall near P0 is a look-again at this mission's
+    # own sighting (3.192.B), not memory; counted as context only.
+    return {"rows": rows, "bad": bad, "met": rows > 0 and not bad, "context_later_recall": later}
+
+
+def score_j(path, control):
+    """3.175.J: J1-J5 for an arm's rows against the control's (C)."""
+    for p, want in ((path, None), (control, False)):
+        # Bug pass: a resumed run under the other switch would mix arms.
+        fades = {json.loads(line).get("fade") for line in open(p)}
+        assert len(fades) == 1 and (want is None or fades == {want}), (p, fades)
+    s, c = score(path), score(control)
+    out = {"J1": j1(path)}
+    out["J2"] = {"A3": s["A3"]["recalled_old_again"], "control": c["A3"]["recalled_old_again"],
+                 "met": s["A3"]["recalled_old_again"] <= 5}
+    out["J3"] = {"fresh_found": s["A5"]["fresh_found"], "control": c["A5"]["fresh_found"],
+                 "fresh_median_s": s["A5"]["fresh_median_s"], "control_median_s": c["A5"]["fresh_median_s"],
+                 "met": s["A5"]["fresh_found"] >= c["A5"]["fresh_found"] - 2
+                 and s["A5"]["fresh_median_s"] <= c["A5"]["fresh_median_s"] + 60}
+    out["J4"] = {"stale_found": s["A1"]["stale_found"], "control_stale": c["A1"]["stale_found"],
+                 "after_found": s["A4"]["after_found"], "control_after": c["A4"]["after_found"],
+                 "p90_s": s["A2"]["p90_s"], "control_p90_s": c["A2"]["p90_s"],
+                 "met": s["A1"]["stale_found"] >= c["A1"]["stale_found"]
+                 and s["A4"]["after_found"] >= c["A4"]["after_found"]
+                 and s["A2"]["p90_s"] <= c["A2"]["p90_s"]}
+    out["J5"] = {"A6": s["A6"]["found_when_gone"], "wrong_found": s["A7"]["wrong_found"],
+                 "contacts": s["A7"]["contacts"], "met": s["A6"]["met"] and s["A7"]["met"]}
+    full = _full(path)
+    seeded = [v for v in full.values() if v["seed"]["outcome"] == "found"]
+    if seeded and "not_reached" in seeded[0]["fresh"]:      # JI: I3 against C
+        risk = [v for v in seeded if v["fresh"]["not_reached"] and not v["fresh"]["p0_recallable"]]
+        out["I3"] = {"risk": len(risk), "of": len(seeded), "met": len(risk) <= 5}
+    print(json.dumps(out, indent=1))
+    return out
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "run":
-        run(a[1], a[2], int(a[3]) if len(a) > 3 else 4)
+        fade = "--fade" in a
+        a = [x for x in a if x != "--fade"]
+        run(a[1], a[2], int(a[3]) if len(a) > 3 else 4, fade=fade)
+    elif a and a[0] == "score-j":
+        score_j(a[1], a[2])
     elif a and a[0] == "score":
         score(a[1])
     elif a and a[0] == "trials":

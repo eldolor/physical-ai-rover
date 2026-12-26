@@ -290,11 +290,12 @@ against the frame shown here (3.158).
   found. The stored frame carries the fingerprint of the one the identity
   check was sent (accepted at 24 of 24 in 3.162.C, 12 **found** and 12
   **arrived_unconfirmed**).
-- **Local only.** Frames and thumbnails leave the robot only to the
-  person's own phone, through the brain's authenticated route. They never
-  go to a bucket, a log or the repository. This keeps 3.46's decision (the
-  uploaded inventory carries labels and positions, no image) and the
-  privacy rule in [policy](../policy/ARCHITECTURE.md).
+- **Kept by the robot, copied only to the user's own private bucket.**
+  Frames and thumbnails go to the person's own phone, through the brain's
+  authenticated route, and into the robot's backup (3.380, the user,
+  2026-12-13). They go nowhere else, never to a log or the repository. The
+  brain itself uploads none, which keeps 3.46's decision (the uploaded
+  inventory carries labels and positions, no image) and the privacy rule in [policy](../policy/ARCHITECTURE.md).
 - **Bounded, and whole or absent.** A mission's pictures are capped (at most
   1 MB), the store keeps the newest 50 missions (at most 50 MB) and deletes
   the oldest first, and a person can delete one from the phone, every file

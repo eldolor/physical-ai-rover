@@ -1,0 +1,158 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/picar/bench-385EG/repo/.venv/bin/python
+rootdir: /home/picar/bench-385EG/repo
+configfile: pytest.ini
+plugins: cov-7.1.0, xdist-3.8.0, huggingface_hub-2.8.0, anyio-4.16.0, playwright-0.10.0
+collecting ... collected 1 item
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium] FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ test_the_editors_states_meet_3132s_bars[chromium] _______________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff81d276b0>
+twin_server = 'http://127.0.0.1:33725'
+brain = <function brain.<locals>.make at 0xffff81e0b600>
+tmp_path = PosixPath('/tmp/pytest-of-picar/pytest-192/test_the_editors_states_meet_30')
+
+    def test_the_editors_states_meet_3132s_bars(browser, twin_server, brain, tmp_path):
+        m = _house()
+        store = rn.RoomNames(os.environ["ROOM_NAMES_DIR"])
+        attic = {"id": "attic", "by": "person", "name": "Attic", "runs": [[900, 900, 905]]}
+        store._save(FRAME, {"version": 1, "frame_id": FRAME, "rooms": [attic], "history": []})
+        page, errors, _ = _open(browser, twin_server, brain(m, seeds=_centre(brain, m)), m)
+        page.click("#btn-rooms")
+        sync_api.expect(page.locator("#rooms-unplaced li")).to_contain_text("Attic", timeout=5000)
+        results = {"naming": _bars(page)}
+        _shot(page, "unplaced")
+        page.locator("#rooms-list li").nth(0).get_by_role("button", name="Join").first.click()
+        results["join"] = _bars(page)
+        page.get_by_role("button", name="Cancel").click()
+        page.locator("#rooms-list li").nth(0).get_by_role("button", name="Split").click()
+        results["split"] = _bars(page)
+        bad = {k: v for k, v in results.items() if not _clean(v)}
+>       assert not bad, bad
+E       AssertionError: {'join': {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]}}
+E       assert not {'join': {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]}}
+
+tests/test_ui_room_names.py:272: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797726817.222 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+1797726818.208 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+----------------------------- Captured stderr call -----------------------------
+1797726818.613 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+1797726818.809 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+1797726818.816 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+1797726821.132 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797726821.235 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797726821.271 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797726821.297 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797726821.348 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reports "HTTP/1.1 200 OK"
+1797726821.468 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797726821.654 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797726821.940 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+1797726824.107 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797726824.556 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=c0128cea1 executable=/home/picar/bench-385EG/repo/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reports "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+--------------------------- Captured stderr teardown ---------------------------
+1797726825.389 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797726825.556 INFO server mission=- shutdown: the wheels commanded to stop
+1797726825.635 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+---------------------------- Captured log teardown -----------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+=============================== warnings summary ===============================
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:1668: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_ui_room_names.py: 18 warnings
+  /home/picar/bench-385EG/repo/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:1673: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:2303: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:2311: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:2813: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium]
+  /home/picar/bench-385EG/repo/control/brain_server.py:2817: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_ui_room_names.py::test_the_editors_states_meet_3132s_bars[chromium] - AssertionError: {'join': {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]}}
+assert not {'join': {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]}}
+======================= 1 failed, 36 warnings in 12.18s ========================

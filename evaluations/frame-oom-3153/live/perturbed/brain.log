@@ -1,4 +1,4 @@
-1794064953.748 WARNING identity vision-picar brain server starting -- git=eeb42287 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1794064953.748 WARNING identity vision-picar brain server starting -- git=eeb42287 executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1794064954.960 WARNING tiered async cloud call failed: ConnectError: [Errno 111] Connection refused
 1794064964.581 WARNING tiered async cloud call failed: ConnectError: [Errno 111] Connection refused
 1794064970.426 WARNING tiered async cloud call failed: ConnectError: [Errno 111] Connection refused

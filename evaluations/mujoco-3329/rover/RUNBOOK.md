@@ -283,8 +283,13 @@ python -m tools.rover.test_day board <the same keys>     # ends "OK: the Rover i
   exactly as above. The twin and `/health` say "recording". The driver
   aborts a run at its third would-be trip (3.331.C10; until C's driver
   exists, record mode is used only in by-hand runs with the user holding
-  STOP). A server restart, reboot or putback ends record mode: the next
-  `board` must ask for it again. **Why the drop guard must be armed**
+  STOP). A server restart, reboot or putback ends record mode, and the
+  twin's header line then reads "Edge test off" (3.390; it shows on,
+  paused or off on every tab, and a toast says when it ended). To record
+  again after a restart, without a putback: `python -m tools.rover.test_day
+  restart --tilt-record` (3.390) restarts picar-stack with the day's keys
+  and a fresh token, refused as `board --tilt-record` is; `restart` alone
+  comes up not recording. **Why the drop guard must be armed**
   (3.331.G's sim rows, an idealized depth model): on 14 drop edges and
   stairs, with the drop guard off, no tilt guard lets 14 fall, dev's tilt
   guard 9, record mode 14 (a 2.0 cm dip at a real drop comes after the
@@ -352,7 +357,7 @@ watchdog is 1.0 s). Wheel rates are v / 0.040 m (the wheel radius).
 |---|---|---|---|---|
 | **stop** | D1, D8 | `POST /wheels` both wheels at v | `/odometry` 1.00 m past the start (0.60 m on a short rug, recorded), then `POST /stop` (3.236.B step 3; `/action STOP` is the same call). Logged at the stop's send: the measured wheel speeds (the stop distance belongs to that speed, not the setpoint). Rest: both measured wheel speeds under 0.005 m/s for three frames | 1.2 x 1.0 / v + 1 s |
 | **drift** | D3 | `/wheels` both at 0.2 m/s (5.0 rad/s) | 2.00 m by odometry, then `/stop` | 13 s |
-| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | the wheel odometry's heading reaches the angle (the fork's 0.1 mm odometers), then `/stop`. **Only if the flash failed** (stock, amendment 1): by time, the rate held for angle x 0.172 / (2 v); the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees) | 1.2 x angle time + 1 s |
+| **pivot** | D2 | `/wheels` at -w and +w (left turn), w = 2.5 or 5.0 rad/s (0.1 or 0.2 m/s at the tyre) | the wheel odometry's heading reaches the angle (the fork's 0.1 mm odometers), then `/stop`; the angle less the coast `pivot_coast_s` allows for (3.401: the fake's figure on the fakes only; the board's unset until 3.401.B, so none on the Rover). **Only if the flash failed** (stock, amendment 1): by time, the rate held for angle x 0.172 / (2 v); the wheel angle is the board's `L`/`R` speeds integrated over the frames, checked against the end odometers (within one count, 6.7 degrees) | 1.2 x angle time + 1 s |
 | **edge** | D4, C5, D8 | `/wheels` both at v (negative for C5's reverse) from the 0.30 m mark | 0.60 m of wheel travel, the hold abort, a server stop (tilt, veto) or the cap, then `/stop` | 1.2 x 0.60 / v + 1 s |
 | **press** | E0, D6, D8 | `POST /action FORWARD`, `speed` 50 (0.30 m/s, the D-pad's), 33 (0.20) or 17 (0.10), `duration` for 0.30 m of travel (the D-pad's press; checked on the fakes in 3.331.C); E0's creep: `speed` 5 (0.03 m/s, explore's CREEP, 3.230.A) for 3 s | the verb's end, or a server stop | the verb's own |
 

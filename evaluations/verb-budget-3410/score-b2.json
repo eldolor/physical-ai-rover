@@ -1,0 +1,183 @@
+{
+ "total": {
+  "stacks": 7,
+  "valid": 5,
+  "docked": 5,
+  "requests": 105,
+  "with_line_up": 1,
+  "longest_s": 7.2,
+  "post_action_timeouts": 0
+ },
+ "nooks": [
+  {
+   "nook": 0,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.021 m, 0.5 deg from the dock",
+   "escapes": 1,
+   "trip_s": 78.0,
+   "metres": 5.19,
+   "end_err_m": 0.019,
+   "requests": 17,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 7.17,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    1.31,
+    1.94,
+    2.19
+   ],
+   "run_dir": "run-20261223-192247"
+  },
+  {
+   "nook": 2,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.002 m, 0.4 deg from the dock",
+   "escapes": 1,
+   "trip_s": 43.9,
+   "metres": 1.28,
+   "end_err_m": 0.004,
+   "requests": 12,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 7.16,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    2.13,
+    2.41,
+    2.4
+   ],
+   "run_dir": "run-20261223-193032"
+  },
+  {
+   "nook": 7,
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "metres": null,
+   "end_err_m": 4.504,
+   "requests": 6,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 5.03,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    2.27,
+    2.5,
+    2.45
+   ],
+   "run_dir": "run-20261223-193738"
+  },
+  {
+   "nook": 7,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.023 m, 0.0 deg from the dock",
+   "escapes": 1,
+   "trip_s": 77.9,
+   "metres": 5.28,
+   "end_err_m": 0.021,
+   "requests": 22,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 7.2,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    3.06,
+    2.78,
+    2.58
+   ],
+   "run_dir": "run-20261223-194414"
+  },
+  {
+   "nook": 8,
+   "valid": false,
+   "invalid_why": "the drive-in did not reach the mouth",
+   "return": null,
+   "reason": null,
+   "escapes": null,
+   "trip_s": null,
+   "metres": null,
+   "end_err_m": 4.217,
+   "requests": 7,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 6.2,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    2.0,
+    2.67,
+    2.64
+   ],
+   "run_dir": "run-20261223-190853"
+  },
+  {
+   "nook": 8,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.022 m, 0.2 deg from the dock",
+   "escapes": 1,
+   "trip_s": 73.2,
+   "metres": 4.92,
+   "end_err_m": 0.024,
+   "requests": 25,
+   "with_line_up": 1,
+   "line_up_s": [
+    5.07
+   ],
+   "longest_s": 7.18,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    2.41,
+    2.31,
+    2.32
+   ],
+   "run_dir": "run-20261223-191519"
+  },
+  {
+   "nook": 9,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.024 m, 0.5 deg from the dock",
+   "escapes": 1,
+   "trip_s": 77.0,
+   "metres": 5.37,
+   "end_err_m": 0.021,
+   "requests": 16,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": 7.19,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    3.43,
+    3.02,
+    2.71
+   ],
+   "run_dir": "run-20261223-195155"
+  }
+ ]
+}

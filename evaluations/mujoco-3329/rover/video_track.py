@@ -467,10 +467,45 @@ def _speed(track: Track, half_s=0.15):
     return t, np.hypot(xs - xp, ys - yp) / (2 * half_s)
 
 
+def _slope(t, y, half_s):
+    """The least-squares slope of y over the samples within +-`half_s` of each
+    t (one-sided at a clip's ends). A two-point difference across the window
+    reads per-frame noise as motion."""
+    w = np.zeros_like(t)
+    lo = np.searchsorted(t, t - half_s, side="left")
+    hi = np.searchsorted(t, t + half_s, side="right")
+    for i in range(len(t)):
+        a, b = lo[i], hi[i]
+        if b - a < 2:
+            # No neighbor inside the window (a sparse track): the secant
+            # through the nearest neighbors, never 0, which would read as rest.
+            a, b = max(i - 1, 0), min(i + 2, len(t))
+            if b - a < 2:
+                continue
+        tt, yy = t[a:b], y[a:b]
+        dt = tt - tt.mean()
+        den = float(dt @ dt)
+        if den > 0:
+            w[i] = float(dt @ (yy - yy.mean())) / den
+    return w
+
+
 def _yaw_rate(track: Track, half_s=0.15):
+    """Yaw rate (deg/s): the slope of the unwrapped heading over +-`half_s`."""
     ok = track.found
-    t, y = track.t[ok], track.yaw[ok]
-    return t, np.degrees(np.interp(t + half_s, t, y) - np.interp(t - half_s, t, y)) / (2 * half_s)
+    t = track.t[ok]
+    return t, np.degrees(_slope(t, np.unwrap(track.yaw[ok]), half_s))
+
+
+def _rest_speed(track: Track, half_s=0.15):
+    """Speed (m/s) for the rest test: the slopes of x and y over +-`half_s`.
+    `_speed`'s two-point difference, and the old two-point yaw rate, broke a
+    0.35 s rest in 24 of 200 seeds at V5's heading noise (sigma 0.5 degree)
+    and 5 of 200 on position noise alone (2.5 mm): the board's end-to-end
+    failure (3.385.E fix11). `_speed` stays as it was for the stop numbers."""
+    ok = track.found
+    t, xy = track.t[ok], track.xy[ok]
+    return t, np.hypot(_slope(t, xy[:, 0], half_s), _slope(t, xy[:, 1], half_s))
 
 
 def rest_stretches(track: Track, v_rest=0.04, w_rest_deg=5.0, min_s=0.15):
@@ -479,7 +514,7 @@ def rest_stretches(track: Track, v_rest=0.04, w_rest_deg=5.0, min_s=0.15):
     the run. The speed window (+-0.15 s) eats 0.15 s of rest at each end of it,
     so a 0.5 s rest leaves 0.2 s: the run-book rests at least 0.5 s. A pivot moves nothing, so the yaw rate counts too. Returns
     ((a0, a1), (b0, b1)) in video time."""
-    t, v = _speed(track)
+    t, v = _rest_speed(track)
     _, w = _yaw_rate(track)
     still = (v < v_rest) & (np.abs(w) < w_rest_deg)
     runs, i = [], 0

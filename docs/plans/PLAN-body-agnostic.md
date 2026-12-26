@@ -328,6 +328,8 @@ working days for one session.
 
 **Done 2026-12-02 as section 3.278:** (a) FAILED by exactly the two names kept for the frozen `tests/pivot_reference.py` (the user's decision), every other hit gone; (b), (c) (sweep, cone and mission digests identical) and (d) met. `robot/tilt_guard.py` `HALF_TRACK_M` and `hardware_robot.py` `MOVE_M` done; `HALF_BASE_M`, `hazards.KEEPOUT_R_M` and the sim's tilt limits are recorded for later (`ros-alignment/3.278-y8-description-consumers.md`).
 
+**Follow-up 3.420 (2026-12-24): `CREEP_M_S` and `CREEP_MARGIN_CM` are body-independent** and stay in `robot/motion.py`, not body.yaml. Every clearance is turned into a distance from the body's leading edge before a bar is compared (the scan through `Geometry`, the depth grid through `safety.sensor_to_bumper_cm`), so the creep margin is the gap kept past that edge at any size. It took its 3 cm from `CORRIDOR_SIDE_MARGIN_CM`, which this phase kept in the safety layer as "a margin, not geometry" (decision 6); it sits with that one, `PIVOT_MARGIN_CM`, `DROP_MARGIN_CM`, `T_REACT_S` and `DECEL_M_S2`. What could set them per body (a range sensor's accuracy, braking) is not in the description; a second body that differs there moves the whole family together (`ros-alignment/3.420-creep-into-body.md`).
+
 * **Change:**
   * These read the description: `brain/explore.py`, `arrival.py`, `hazards.py`, `dock.py` and
     `felt.py` (over `GET /body` via `RemoteRobot`); `world/nogo.py`; `robot/stairs_guard.py` and
@@ -360,7 +362,8 @@ working days for one session.
   * **b.** A test body whose `body.yaml` understates its footprint by 3 cm **fails**: the suite
     catches a wrong description.
   * **c.** It runs in the fast tier, or the timing tier if over its budget (3.255).
-* **Enforcing test:** `tests/test_body_geometry_conformance.py`.
+* **Enforcing test:** `tests/test_body_geometry_conformance.py` (since 3.414, each body's sweep is in
+  `tests/test_body_geometry_<body>.py`).
 * **Size:** 2 days.
 
 **Done 2026-12-02 as section 3.294:** (a) met (the Rover passes, closest approach 19.7 cm = footprint_sweep's own), (b) met in both readings (1.5 cm a face is caught by the pivots alone: straight runs still stop at 18.16 cm), (c) per test met and the file's 150 s serial bar FAILED (176 s; kept in the fast tier, xdist spreads it), plus (d) a correct 320 x 270 mm body passes, (e) the sim collides a test body at its size, (f) the Rover's sweep digests identical. Test bodies under `tests/fixtures/bodies/`, no registry (`ros-alignment/3.294-y9-geometry-conformance.md`).
@@ -496,6 +499,8 @@ working days for one session.
   * **b.** The vision service logs it.
 * **Enforcing test:** `tests/test_trace_header.py`.
 * **Size:** 2 days.
+
+**Done 2026-12-02 as section 3.309:** a and b met in the simulator (every line of both servers and all 15 cloud calls carried the ID; the vision service logs it, shipping with its next Lambda deploy). Follow-up 3.375 carried the ID to the ROS bridge; its live check on the real ROS stack is open (`ros-alignment/3.309-y18-mission-trace.md`, `3.375-y18-ros-mission-id.md`).
 
 #### Y19: Security hardening
 

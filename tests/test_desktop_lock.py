@@ -371,6 +371,7 @@ def slots(box, monkeypatch):
     monkeypatch.delenv(dl.SLOT_ENV, raising=False)
     monkeypatch.setenv("PICAR_SUITE_SLOTS", "2")
     monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "0")
+    monkeypatch.setenv("PICAR_SUITE_SWAP_SHARE", "0")   # 3.391: the host's swap stays out
     (box / "slot.py").write_text(SLOT_HOLDER)
     return box
 
@@ -393,6 +394,27 @@ def _until(cond, timeout=20.0):
             return True
         time.sleep(0.02)
     return False
+
+
+def test_one_suite_at_a_time_by_default(slots, monkeypatch):
+    """3.326, amended 2026-12-17: with no override, a second suite waits for
+    the first."""
+    monkeypatch.delenv("PICAR_SUITE_SLOTS")
+    a = _slot_proc(slots, "a")
+    b = None
+    try:
+        assert _until(lambda: _log(slots) == ["a start"])
+        (slots / "go-b").touch()
+        b = _slot_proc(slots, "b")
+        assert not _until(lambda: len(_log(slots)) > 1, timeout=3.0)
+        (slots / "go-a").touch()
+        assert _until(lambda: _log(slots) == ["a start", "a end", "b start", "b end"])
+        assert dl.SLOT_WAIT_LINE in b.communicate(timeout=20)[1]
+    finally:
+        for p in (a, b):
+            if p is not None:
+                p.kill()
+                p.communicate()
 
 
 def test_a_third_suite_waits_for_one_of_two_slots(slots):
@@ -547,3 +569,387 @@ def test_the_memory_floor_scales_down_on_a_smaller_host(monkeypatch):
     assert dl.mem_floor_mb() == dl.SUITE_MIN_FREE_MB
     monkeypatch.setenv("PICAR_SUITE_MIN_FREE_MB", "0")
     assert dl.mem_floor_mb() == 0
+
+
+def _meminfo(**mb):
+    return lambda key: mb.get(key)
+
+
+def test_swap_in_use_takes_from_the_room(slots, monkeypatch):
+    """3.391 criterion 1: the room is MemAvailable less half the swap
+    headroom missing (free swap short of 4 GB, or of all the swap there is).
+    2026-12-19 21:00 (sar): 6410 MB available, 3757 of 4096 MB swap used;
+    the 3.326 gate let a fast tier start, the 3.391 gate holds it."""
+    monkeypatch.delenv("PICAR_SUITE_SWAP_SHARE")
+    monkeypatch.delenv("PICAR_SUITE_MIN_FREE_MB")
+    dec19 = _meminfo(MemTotal=15214, MemAvailable=6410, SwapTotal=4096, SwapFree=339)
+    monkeypatch.setattr(dl, "_meminfo_mb", dec19)
+    assert dl.mem_floor_mb() == 6085 and dl.mem_room_mb() == 4531   # 6410 - 3757 / 2
+    monkeypatch.setenv("PICAR_SUITE_MEM_WAIT_S", "0")
+    with pytest.raises(dl.Busy, match="swap"):
+        with dl.suite_slot("dec19", poll_s=0.01):
+            pytest.fail("started into a full swap")
+    # The same MemAvailable with swap nearly empty starts at once.
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemTotal=15214, MemAvailable=6410,
+                                                    SwapTotal=4096, SwapFree=4000))
+    with dl.suite_slot("swap free", poll_s=0.01) as got:
+        assert got == str(os.getpid())
+    # Share 0 is the 3.326 gate; no swap (a container) or no SwapFree line counts none.
+    monkeypatch.setattr(dl, "_meminfo_mb", dec19)
+    monkeypatch.setenv("PICAR_SUITE_SWAP_SHARE", "0")
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.delenv("PICAR_SUITE_SWAP_SHARE")
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410, SwapTotal=0, SwapFree=0))
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410))
+    assert dl.mem_room_mb() == 6410
+    # 16 GB of swap (2026-12-20): 4 GB of it in use costs nothing; only free
+    # swap short of 4 GB counts. A reserve of 0 counts no swap.
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410, SwapTotal=16384,
+                                                    SwapFree=12000))
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6410, SwapTotal=16384,
+                                                    SwapFree=339))
+    assert dl.mem_room_mb() == 4531
+    monkeypatch.setenv("PICAR_SUITE_SWAP_RESERVE_MB", "0")
+    assert dl.mem_room_mb() == 6410
+    monkeypatch.delenv("PICAR_SUITE_SWAP_RESERVE_MB")
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo())
+    assert dl.mem_room_mb() is None
+
+
+def test_the_suite_scope_carries_the_memory_cap(monkeypatch):
+    """3.391 criterion 2: the fast tier's scope gets MemoryMax 8G,
+    MemorySwapMax 1G, OOMPolicy=stop and oomd's watch at 20% pressure, as -p
+    properties before `--`; 0 turns a limit off, and with no memory limit
+    there is no OOMPolicy either."""
+    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX", "PICAR_OWN_SCOPE",
+                "PICAR_SUITE_OOMD_LIMIT"):
+        monkeypatch.delenv(env, raising=False)
+    oomd = ["ManagedOOMMemoryPressure=kill", "ManagedOOMMemoryPressureLimit=20%"]
+    assert dl.suite_limits() == ["MemoryMax=8G", "MemorySwapMax=1G", *oomd, "OOMPolicy=stop"]
+    monkeypatch.setattr(dl, "_SCOPE", [True])
+    monkeypatch.setattr(dl, "_PROPS_OK", {tuple(dl.suite_limits()): True})
+    cmd = dl.own_scope(["pytest", "-q"], dl.suite_limits(), "picar-suite-1")
+    tail = cmd[cmd.index("--"):]
+    head = cmd[:cmd.index("--")]
+    assert tail == ["--", "pytest", "-q"]
+    assert head[-12:] == ["-p", "MemoryMax=8G", "-p", "MemorySwapMax=1G",
+                          "-p", oomd[0], "-p", oomd[1], "-p", "OOMPolicy=stop",
+                          "--unit", "picar-suite-1"]
+    monkeypatch.setenv("PICAR_SUITE_MEMORY_MAX", "6G")
+    monkeypatch.setenv("PICAR_SUITE_MEMORY_SWAP_MAX", "0")
+    assert dl.suite_limits() == ["MemoryMax=6G", *oomd, "OOMPolicy=stop"]
+    monkeypatch.setenv("PICAR_SUITE_MEMORY_MAX", "0")
+    assert dl.suite_limits() == [*oomd, "OOMPolicy=stop"]
+    for off in ("0%", "0", "0.0%", "00%", "100%", "inf"):
+        monkeypatch.setenv("PICAR_SUITE_OOMD_LIMIT", off)
+        assert dl.suite_limits() == [], off
+    for v in ("35%", "35", "35.0%"):
+        monkeypatch.setenv("PICAR_SUITE_OOMD_LIMIT", v)
+        assert dl.suite_limits() == [oomd[0], "ManagedOOMMemoryPressureLimit=35%",
+                                     "OOMPolicy=stop"], v
+    monkeypatch.setenv("PICAR_SUITE_OOMD_LIMIT", "lots")                # not a number
+    assert dl.suite_limits() == [*oomd, "OOMPolicy=stop"]
+    monkeypatch.setattr(dl, "_SCOPE", [False])        # no systemd: the command alone
+    assert dl.own_scope(["pytest"], ["MemoryMax=1G"], "u") == ["pytest"]
+
+
+def test_a_systemd_that_refuses_the_cap_still_gives_a_scope(monkeypatch, capsys):
+    """3.391 (review): the properties are probed once with `true`; refused
+    (an older systemd, a typo in PICAR_SUITE_MEMORY_MAX), the command still
+    runs in a scope of its own, without them, and says so."""
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [True])
+    monkeypatch.setattr(dl, "_PROPS_OK", {})
+    probes = []
+
+    def run(cmd, **kw):
+        probes.append(cmd)
+        return type("R", (), {"returncode": 1 if any("ManagedOOM" in a or "8GB" in a
+                                                     for a in cmd) else 0})()
+    monkeypatch.setattr(dl.subprocess, "run", run)
+    for _ in range(2):
+        cmd = dl.own_scope(["pytest"], ["MemoryMax=8GB"], "u1")
+        assert cmd[0] == "systemd-run" and "-p" not in cmd and cmd[-2:] == ["--", "pytest"]
+    assert len(probes) == 1 and "MemoryMax=8GB" in probes[0] and probes[0][-1] == "true"
+    assert capsys.readouterr().err.count("refused MemoryMax=8GB") == 1
+    # A systemd without oomd's properties keeps the memory cap.
+    full = ["MemoryMax=8G", "ManagedOOMMemoryPressure=kill", "OOMPolicy=stop"]
+    for _ in range(2):
+        cmd = dl.own_scope(["pytest"], full, "u2")
+        assert "MemoryMax=8G" in cmd and "OOMPolicy=stop" in cmd
+        assert not any("ManagedOOM" in a for a in cmd)
+    assert capsys.readouterr().err.count("refused oomd's properties") == 1
+
+
+def test_the_swap_share_is_held_to_zero_to_one(monkeypatch):
+    """3.391 (review): a share outside 0..1, not a number, or not finite
+    cannot crash the gate or turn swap into room."""
+    monkeypatch.setattr(dl, "_meminfo_mb", _meminfo(MemAvailable=6000, SwapTotal=4000,
+                                                    SwapFree=2000))
+    for v, room in (("inf", 5000), ("nan", 5000), ("x", 5000), ("-1", 6000), ("3", 4000),
+                    ("1", 4000), ("0.25", 5500)):
+        monkeypatch.setenv("PICAR_SUITE_SWAP_SHARE", v)
+        assert dl.mem_room_mb() == room, v
+
+
+# 3.391: a test that ends a unit in an OOM kill puts GNOME's "memory is
+# nearly full" alert on the user's screen (2026-12-20: 19 alerts in 21
+# minutes from these two). By hand only, with the desktop lock free.
+LIVE_OOM = pytest.mark.skipif(os.environ.get("PICAR_OOM_LIVE_TEST") != "1",
+                              reason="a real OOM kill: opt-in, by hand (PICAR_OOM_LIVE_TEST=1)")
+
+
+@LIVE_OOM
+def test_a_capped_scope_is_killed_at_its_cap_and_the_journal_says_so(monkeypatch):
+    """3.391 criterion 3: a real scope with a 64 MB cap and no swap, whose
+    command asks for 256 MB, is killed by the kernel inside its own cgroup,
+    and `scope_oom_kill` reads that from the journal. A scope that ends
+    on its own is not reported as killed."""
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [])
+    unit = f"picar-captest-{os.getpid()}-{time.time_ns()}"
+    props = ["MemoryMax=64M", "MemorySwapMax=0", "OOMPolicy=stop"]
+    cmd = dl.own_scope([sys.executable, "-c", "b = bytearray(256 * 2**20)"], props, unit)
+    if cmd[0] != "systemd-run":
+        pytest.skip("no systemd user scope here")
+    uid = os.getuid()
+    base = f"/sys/fs/cgroup/user.slice/user-{uid}.slice/user@{uid}.service"
+    for d in (base, base + "/app.slice"):      # where `systemd-run --user --scope` puts it
+        ctl = d + "/cgroup.subtree_control"
+        if not os.path.exists(ctl) or "memory" not in open(ctl).read().split():
+            pytest.skip("this host's user manager does not hand scopes a memory controller")
+    assert "-p" in cmd, "this systemd refused the cap"
+    rc = subprocess.run(cmd, capture_output=True, timeout=60).returncode
+    who, peak = dl.scope_oom_kill(unit, wait_s=10)
+    assert rc != 0 and who == "kernel", (rc, who, peak)     # a short scope may log no peak
+    fine = unit + "-ok"
+    assert subprocess.run(dl.own_scope(["true"], props, fine), timeout=60).returncode == 0
+    assert dl.scope_oom_kill(fine, wait_s=1) == ("", "")
+
+
+@LIVE_OOM
+@pytest.mark.timing      # oomd's polling decides it: serially, the desktop otherwise quiet
+def test_oomd_takes_a_suite_scope_past_its_own_pressure_limit(monkeypatch):
+    """3.391 criterion 3b: systemd-oomd watches the suite's scope on its own
+    limit and kills that scope, not a sibling. A real scope throttled at a
+    40 MB MemoryHigh with no swap stalls on memory at once; with a 1%
+    limit held for 1 s, oomd kills it, and `scope_oom_kill` names oomd.
+    The process ends itself after 5 s if oomd never acts (well inside the
+    session's own 20 s window). Opt-in and by hand only: each kill puts
+    GNOME's "memory is nearly full" alert on the screen, and the pressure
+    must not land beside a timed run. Run it once, with the desktop lock
+    free, and record the result in 3.391's file."""
+    import shutil
+    if not shutil.which("oomctl") or subprocess.run(
+            ["systemctl", "is-active", "--quiet", "systemd-oomd"]).returncode:
+        pytest.skip("no systemd-oomd here")
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    monkeypatch.setattr(dl, "_SCOPE", [])
+    monkeypatch.setattr(dl, "_PROPS_OK", {})
+    unit = f"picar-oomdtest-{os.getpid()}-{time.time_ns()}"
+    props = ["MemoryHigh=40M", "MemorySwapMax=0", "ManagedOOMMemoryPressure=kill",
+             "ManagedOOMMemoryPressureLimit=1%", "ManagedOOMMemoryPressureDurationSec=1s"]
+    churn = ("import time\nb, t = [], time.time()\nwhile time.time() - t < 5:\n"
+             "    b = (b + [bytearray(8 * 2**20)])[-12:]\n"
+             "    for x in b:\n        x[::4096] = bytes(len(x[::4096]))\n")
+    cmd = dl.own_scope([sys.executable, "-c", churn], props, unit)
+    if cmd[0] != "systemd-run" or "-p" not in cmd:
+        pytest.skip("no systemd user scope that takes oomd's properties here")
+    rc = subprocess.run(cmd, capture_output=True, timeout=60).returncode
+    who, _ = dl.scope_oom_kill(unit, wait_s=10)
+    assert rc != 0 and who == "systemd-oomd", (rc, who)
+
+
+# ---------- 3.403: the priority queue ----------
+
+def queued(box, n):
+    """`n` live tickets in the queue."""
+    import lock_queue
+    return len(lock_queue.waiters(str(box / "git" / dl.QUEUE))) == n
+
+
+def test_3403_waiters_are_served_high_normal_low(box):
+    """Criterion 1: queued low, normal, high behind a holder, served high,
+    normal, low; same level, first come first served."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    procs = []
+    for i, (name, level) in enumerate([("L", "low"), ("N1", "normal"), ("H", "high"),
+                                       ("N2", "normal")], 1):
+        procs.append(start(box, "exclusive", name, extra=("--priority", level)))
+        until(lambda i=i: queued(box, i))
+    release(box, "g0")
+    finish(e0, *procs)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "H", "N1", "N2", "L"], starts
+
+
+def test_3403_a_low_waiter_moves_up_as_it_waits(box, monkeypatch):
+    """Criterion 2: after one aging step a low waiter ranks as normal and
+    goes before a normal waiter that came after it."""
+    monkeypatch.setenv("PICAR_LOCK_AGE_S", "1.0")
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    lo = start(box, "exclusive", "L", extra=("--priority", "low"))
+    until(lambda: queued(box, 1))
+    time.sleep(1.3)
+    n = start(box, "exclusive", "N", extra=("--priority", "normal"))
+    until(lambda: queued(box, 2))
+    release(box, "g0")
+    finish(e0, lo, n)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "L", "N"], starts
+
+
+def test_3403_a_higher_shared_job_passes_a_queued_exclusive_and_a_lower_one_does_not(box):
+    """Criterion 3: no shared job passes a queued exclusive one of the same
+    or lower priority; a higher one goes first."""
+    s1 = start(box, "shared", "S1", "g1")
+    until(lambda: "S1 start" in log(box))
+    e = start(box, "exclusive", "E", extra=("--priority", "normal"))
+    until(lambda: queued(box, 1))
+    lo = start(box, "shared", "SL", extra=("--priority", "low"))
+    hi = start(box, "shared", "SH", extra=("--priority", "high"))
+    until(lambda: "SH start" in log(box))
+    time.sleep(0.5)
+    assert "SL start" not in log(box), "a low shared job passed a queued normal exclusive"
+    release(box, "g1")
+    finish(s1, e, lo, hi)
+    L = log(box)
+    assert L.index("SH start") < L.index("E start") < L.index("E end") < L.index("SL start")
+
+
+def test_3403_a_killed_waiter_leaves_the_queue(box):
+    """Criterion 3: a waiter killed with SIGKILL blocks no one."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    k = start(box, "exclusive", "K", extra=("--priority", "high"))
+    until(lambda: queued(box, 1))
+    n = start(box, "exclusive", "N", extra=("--priority", "low"))
+    until(lambda: queued(box, 2))
+    k.kill()
+    k.wait(timeout=10)
+    until(lambda: queued(box, 1))
+    release(box, "g0")
+    finish(e0, n)
+    assert "K start" not in log(box) and "N start" in log(box)
+
+
+def test_3403_no_wait_is_busy_behind_a_queue_and_leaves_no_ticket(box):
+    """Criterion 3: `--no-wait` exits 75 while jobs wait, and never queues."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    r = subprocess.run([sys.executable, TOOL, "shared", "--no-wait", "--priority", "high",
+                        "--", "true"], env=env(), capture_output=True, timeout=20)
+    assert r.returncode == dl.BUSY
+    assert queued(box, 0)
+    release(box, "g0")
+    finish(e0)
+
+
+def test_3403_status_lists_the_queue_in_serving_order(box):
+    """Criterion 5."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    lo = start(box, "shared", "slow-sweep", extra=("--priority", "low"))
+    until(lambda: queued(box, 1))
+    hi = start(box, "exclusive", "live-run", extra=("--priority", "high"))
+    until(lambda: queued(box, 2))
+    out = subprocess.run([sys.executable, TOOL, "status"], env=env(), capture_output=True,
+                         text=True, timeout=20).stdout
+    assert out.index("1. high: exclusive") < out.index("live-run") < out.index("2. low: shared")
+    assert out.index("2. low: shared") < out.index("slow-sweep")
+    assert "waiting" in out
+    release(box, "g0")
+    finish(e0, lo, hi)
+
+
+def test_3403_a_bad_priority_is_refused(box):
+    r = subprocess.run([sys.executable, TOOL, "shared", "--priority", "urgent", "--", "true"],
+                       env=env(), capture_output=True, text=True, timeout=20)
+    assert r.returncode != 0 and "priority" in r.stderr
+
+
+def test_3403_the_order_never_flips_as_tickets_age():
+    """Bug pass: a low ticket and a later normal one keep one order at
+    every moment (the rank is a virtual arrival, not a level that ages)."""
+    import lock_queue
+    lo = lock_queue.rank("low", 0, 60.0)
+    no = lock_queue.rank("normal", 30 * 10**9, 60.0)
+    hi = lock_queue.rank("high", 125 * 10**9, 60.0)
+    assert no < lo < hi
+    assert lock_queue.rank("normal", 0, 60.0) < lock_queue.rank("normal", 1, 60.0)
+    assert [lock_queue.effective("low", 0, s, 60.0) for s in (0, 59, 60, 120, 999)] == [2, 2, 1, 0, 0]
+
+
+def test_3403_a_hold_passes_its_level_to_the_command(box):
+    """Bug pass: a board lock taken under a high desktop hold waits at high."""
+    r = subprocess.run([sys.executable, TOOL, "exclusive", "--priority", "high", "--",
+                        sys.executable, "-c",
+                        "import os; print(os.environ['PICAR_LOCK_PRIORITY'])"],
+                       env=env(), capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and r.stdout.strip() == "high", r.stderr
+
+
+@pytest.mark.parametrize("mode", ["shared", "exclusive"])
+def test_3403_a_job_with_no_priority_is_refused_with_the_guide(box, monkeypatch, mode):
+    """The user, 2026-12-22: no default; an agent names the level, and the
+    refusal says how to pick one."""
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    r = subprocess.run([sys.executable, TOOL, mode, "--", "true"], env=env(),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2, r.stderr
+    assert "no priority given" in r.stderr and "low = long background" in r.stderr
+    q = box / "git" / dl.QUEUE
+    assert not q.exists() or not os.listdir(q), "a refused job left a ticket"
+
+
+def test_3403_a_code_callers_own_level_and_the_override(box, monkeypatch):
+    """`ready`, the push gate, the nightly and live runs name their own level
+    in code (`default=`); PICAR_LOCK_PRIORITY overrides it; with neither,
+    `acquire` refuses."""
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    with pytest.raises(dl.lock_queue.NoPriority):
+        dl.acquire("shared", "no level")
+    h = dl.acquire("shared", "the nightly's own", default="low")
+    assert h.level == "low"
+    h.release()
+    monkeypatch.setenv("PICAR_LOCK_PRIORITY", "high")
+    h = dl.acquire("shared", "overridden", default="low")
+    assert h.level == "high"
+    h.release()
+    h = dl.acquire("shared", "the caller's word", priority="normal", default="low")
+    assert h.level == "normal"
+    h.release()
+
+
+def test_3403_a_high_job_squeezes_in_ahead_of_normal_exclusive_jobs(box):
+    """The user, 2026-12-22: two exclusive jobs at normal wait; a high one
+    asked for after them goes first."""
+    e0 = start(box, "exclusive", "E0", "g0")
+    until(lambda: "E0 start" in log(box))
+    a = start(box, "exclusive", "A")
+    until(lambda: queued(box, 1))
+    b = start(box, "exclusive", "B")
+    until(lambda: queued(box, 2))
+    h = start(box, "exclusive", "H", extra=("--priority", "high"))
+    until(lambda: queued(box, 3))
+    release(box, "g0")
+    finish(e0, a, b, h)
+    starts = [x.split()[0] for x in log(box) if x.endswith(" start")]
+    assert starts == ["E0", "H", "A", "B"], starts
+
+
+def test_3403_a_bad_priority_in_the_environment(box, monkeypatch, capsys):
+    """Bug pass: a stray PICAR_LOCK_PRIORITY never stops the nightly or
+    `ready` (code callers fall back on their own level, with a warning);
+    an agent's command with nothing sound to fall back on is refused."""
+    monkeypatch.setenv("PICAR_LOCK_PRIORITY", "urgent")
+    r = subprocess.run([sys.executable, TOOL, "shared", "--", "true"], env=env(),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 2 and "not 'urgent'" in r.stderr, r.stderr
+    h = dl.acquire("shared", "the nightly", default="low", out=sys.stderr)
+    assert h.level == "low" and "is not a level" in capsys.readouterr().err
+    h.release()

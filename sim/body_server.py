@@ -96,7 +96,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def health():
         return {"ok": True, "identity": ident, "board_path": board.path,
                 "sim_map": getattr(grid, "map_name", None), "state_shm": shm_name,
-                "board_frames_out": board.frames_out, "state_publishes": stats["publishes"]}
+                "board_frames_out": board.frames_out, "state_publishes": stats["publishes"],
+                # 3.252.D: the fake board's lamps (IO4, IO5) and every T:132 it handled.
+                "board_lights": list(board.lights),
+                "board_light_commands": len(board.light_commands)}
 
     @app.post("/look/{side}", dependencies=gate)
     def look(side: str):

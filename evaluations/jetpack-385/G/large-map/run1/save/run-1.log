@@ -1,0 +1,17 @@
+{"t_s": 4.0, "phase": "save", "slam": "ready", "mode": "mapping"}
+{"t_s": 4.4, "running": true, "budget": 0.0}
+{"t_s": 64.6, "running": true, "budget": 60.2}
+{"t_s": 124.8, "running": true, "budget": 120.4}
+{"t_s": 185.0, "running": true, "budget": 180.6}
+{"t_s": 245.2, "running": true, "budget": 240.8}
+{"t_s": 305.4, "running": true, "budget": 301.0}
+{"t_s": 365.6, "running": true, "budget": 361.3}
+{"t_s": 425.9, "running": true, "budget": 421.5}
+{"t_s": 486.2, "running": true, "budget": 481.8}
+{"t_s": 546.4, "running": true, "budget": 542.0}
+{"t_s": 606.6, "running": true, "budget": 602.2}
+{"t_s": 666.8, "running": true, "budget": 662.4}
+{"t_s": 727.0, "running": true, "budget": 722.6}
+{"t_s": 787.2, "running": true, "budget": 782.8}
+{"t_s": 843.4, "outcome": "out_of_budget", "end_reason": "return reserve -- time: 240 s left, the trip home 241 s (22.7 m)"}
+{"t_s": 843.5, "phase": "save", "map": {"map_id": "map-81b37dda", "saving": false, "store": true, "saved": 1, "failed": 0, "skipped": 0, "last_version": 1, "last_at": 1797818379.6336126, "last_error": null}, "nav": {"applied": 13689, "reversals": 92, "metres": 88.30818989634642, "monitor_stops": 25, "monitor_slows": 1641, "since": 1797817536.0661278}}

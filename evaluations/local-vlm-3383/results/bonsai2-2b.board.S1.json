@@ -1,0 +1,19 @@
+{
+ "name": "bonsai2-2b.board",
+ "c3": {
+  "n": 60,
+  "right": 55,
+  "answered": 60,
+  "box_right": 48,
+  "box_answered": 60,
+  "met": true
+ },
+ "ve": {
+  "n": 60,
+  "right": 51,
+  "answered": 55,
+  "box_right": 42,
+  "box_answered": 46,
+  "met": true
+ }
+}

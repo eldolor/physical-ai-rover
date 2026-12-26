@@ -334,3 +334,290 @@ def test_no_token_is_minted_without_a_secret(app_client):
                          params={"key": "evaluations/sim/board.mp4"}).json()["url"]
     assert url.endswith("&t=")
     assert app_client.get(url).status_code == 200
+
+
+# ---------- 3.395: an overall deadline across pages ----------
+
+
+class StallingS3(FakeS3Dated):
+    """Pages normally; from page `stall_from` (1-based) each call blocks."""
+
+    def __init__(self, stall_from, stall_s=5.0):
+        super().__init__()
+        self.stall_from, self.stall_s, self.n = stall_from, stall_s, 0
+
+    def list_objects_v2(self, **kw):
+        self.n += 1
+        if self.n >= self.stall_from:
+            import time as _t
+            _t.sleep(self.stall_s)
+        return FakeS3.list_objects_v2(self, **kw)
+
+
+def _stall_fake(stall_from):
+    fake = StallingS3(stall_from)
+    for i in range(7):
+        fake.objects[f"evaluations/a/f{i}.png"] = b"x"
+    return fake
+
+
+def test_a_stalled_second_page_returns_the_first_within_the_deadline():
+    import time
+    fake = _stall_fake(2)
+    t0 = time.monotonic()
+    listing = es.S3EvaluationShelf("b", client=fake, deadline_s=0.3).list()
+    took = time.monotonic() - t0
+    assert took < 0.3 + 0.5
+    assert listing["deadline_hit"] is True and listing["truncated"] is True
+    assert len(listing["objects"]) == 2               # FakeS3 pages at 2
+
+
+def test_a_stalled_first_page_is_an_error_within_the_deadline():
+    import time
+    fake = _stall_fake(1)
+    t0 = time.monotonic()
+    with pytest.raises(es.EvaluationShelfError, match="timed out"):
+        es.S3EvaluationShelf("b", client=fake, deadline_s=0.3).list()
+    assert time.monotonic() - t0 < 0.3 + 0.5
+
+
+def test_the_worker_asks_for_no_page_after_the_deadline():
+    import time
+    fake = StallingS3(2, stall_s=0.6)
+    for i in range(9):
+        fake.objects[f"evaluations/a/f{i}.png"] = b"x"
+    es.S3EvaluationShelf("b", client=fake, deadline_s=0.2).list()
+    time.sleep(1.0)                                   # the stalled call ends
+    assert fake.n == 2
+
+
+def test_the_normal_path_is_unchanged_under_the_deadline(s3):
+    listing = es.S3EvaluationShelf("test-bucket", client=s3, deadline_s=5).list()
+    assert listing["deadline_hit"] is False and listing["truncated"] is False
+    assert listing["skipped"] == 1 and len(listing["objects"]) >= 3
+
+
+def test_a_late_worker_error_is_the_real_error_not_a_timeout(monkeypatch):
+    """Review 3.395: an error landing just after the wait was reported as a timeout."""
+    class Late(FakeS3Dated):
+        def list_objects_v2(self, **kw):
+            time.sleep(0.25)
+            raise RuntimeError("AccessDenied")
+    shelf = es.S3EvaluationShelf("b", client=Late(), deadline_s=0.2)
+    import threading
+    orig = threading.Event.wait
+
+    def wait(self, timeout=None):
+        r = orig(self, timeout)
+        if not r:
+            time.sleep(0.15)      # the worker ends between the wait and the lock
+        return r
+    monkeypatch.setattr(threading.Event, "wait", wait)
+    with pytest.raises(es.EvaluationShelfError, match="RuntimeError"):
+        shelf.list()
+
+
+# ---------- 3.407: one listing in flight, and s3v4 ----------
+
+
+class GatedS3(FakeS3Dated):
+    """Every page call waits on `gate`; `pages_asked` counts them."""
+
+    def __init__(self, fail=False):
+        super().__init__()
+        import threading
+        self.gate, self.pages_asked, self.fail = threading.Event(), 0, fail
+        for i in range(3):
+            self.objects[f"evaluations/a/f{i}.png"] = b"x"
+
+    def list_objects_v2(self, **kw):
+        self.pages_asked += 1
+        self.gate.wait(10)
+        if self.fail:
+            raise RuntimeError("AccessDenied")
+        return FakeS3.list_objects_v2(self, **kw)
+
+
+def _workers():
+    import threading
+    return [t for t in threading.enumerate() if t.name == "evaluation-shelf-list"]
+
+
+def _call_together(shelf, n):
+    """`n` threads calling list(); returns them and their (result, error) rows."""
+    import threading
+    out = []
+
+    def call():
+        try:
+            out.append((shelf.list(), None))
+        except es.EvaluationShelfError as e:
+            out.append((None, e))
+
+    threads = [threading.Thread(target=call) for _ in range(n)]
+    for t in threads:
+        t.start()
+    return threads, out
+
+
+@pytest.fixture
+def no_leftover_workers():
+    for t in _workers():                     # the stall tests above end by themselves
+        t.join(10)
+
+
+@pytest.mark.timing
+def test_ten_concurrent_calls_share_one_worker(no_leftover_workers):
+    fake = GatedS3()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=5)
+    threads, out = _call_together(shelf, 10)
+    time.sleep(0.3)
+    assert fake.pages_asked == 1 and len(_workers()) == 1
+    fake.gate.set()
+    for t in threads:
+        t.join(10)
+    assert len(out) == 10 and all(e is None and r == out[0][0] for r, e in out)
+    assert len(out[0][0]["objects"]) == 3 and out[0][0]["deadline_hit"] is False
+    assert fake.pages_asked == 2                    # two pages, read once
+
+
+@pytest.mark.timing
+def test_ten_calls_on_a_stalled_page_share_the_deadline_answer(no_leftover_workers):
+    fake = GatedS3()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=0.4)
+    t0 = time.monotonic()
+    threads, out = _call_together(shelf, 10)
+    for t in threads:
+        t.join(10)
+    assert time.monotonic() - t0 < 0.4 + 0.5
+    assert len(out) == 10 and all("timed out" in str(e) for _, e in out)
+    # A refresh while that worker is still blocked starts no second one.
+    t1 = time.monotonic()
+    with pytest.raises(es.EvaluationShelfError, match="timed out"):
+        shelf.list()
+    assert time.monotonic() - t1 < 0.4 + 0.5
+    assert fake.pages_asked == 1 and len(_workers()) == 1
+    fake.gate.set()
+
+
+@pytest.mark.timing
+def test_a_call_after_an_expired_listing_waits_for_it_then_lists_afresh(no_leftover_workers):
+    import threading
+    fake = GatedS3()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=0.3)
+    with pytest.raises(es.EvaluationShelfError):
+        shelf.list()
+    threading.Timer(0.1, fake.gate.set).start()
+    listing = shelf.list()                    # not the old timeout
+    assert len(listing["objects"]) == 3 and listing["deadline_hit"] is False
+
+
+def test_nothing_is_kept_after_a_listing_ends():
+    fake = GatedS3()
+    fake.gate.set()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=5)
+    assert len(shelf.list()["objects"]) == 3
+    fake.objects["evaluations/a/new.png"] = b"x"
+    assert len(shelf.list()["objects"]) == 4
+
+
+@pytest.mark.timing
+def test_a_listing_error_reaches_every_waiter_and_the_next_call_lists_again(
+        no_leftover_workers):
+    fake = GatedS3(fail=True)
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=5)
+    threads, out = _call_together(shelf, 10)
+    time.sleep(0.3)
+    fake.gate.set()
+    for t in threads:
+        t.join(10)
+    assert fake.pages_asked == 1
+    assert len(out) == 10 and all("RuntimeError" in str(e) for _, e in out)
+    fake.fail = False
+    assert len(shelf.list()["objects"]) == 3
+
+
+def test_the_links_are_signed_with_s3v4(monkeypatch):
+    for k, v in (("AWS_ACCESS_KEY_ID", "AKIDEXAMPLE"), ("AWS_SECRET_ACCESS_KEY", "x"),
+                 ("AWS_DEFAULT_REGION", "us-east-1")):
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+    shelf = es.S3EvaluationShelf("bk")
+    config = shelf.client.meta.config
+    assert config.signature_version == "s3v4"
+    assert (config.connect_timeout, config.read_timeout) == (3, 10)
+    assert "X-Amz-Algorithm=AWS4-HMAC-SHA256" in shelf.url("evaluations/a/b.png")
+
+
+class PacedS3(FakeS3Dated):
+    """The first page call waits on `gate`; each later one takes 0.2 s."""
+
+    def __init__(self):
+        super().__init__()
+        import threading
+        self.gate, self.pages_asked = threading.Event(), 0
+        for i in range(3):
+            self.objects[f"evaluations/a/f{i}.png"] = b"x"
+
+    def list_objects_v2(self, **kw):
+        self.pages_asked += 1
+        if self.pages_asked == 1:
+            self.gate.wait(10)
+        else:
+            time.sleep(0.2)
+        return FakeS3.list_objects_v2(self, **kw)
+
+
+@pytest.mark.timing
+def test_a_late_refresh_with_little_time_left_does_not_cut_short_the_next(
+        no_leftover_workers):
+    """Review 3.407: the new listing inherited its starter's leftover time."""
+    import threading
+    fake = PacedS3()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=1.0)
+    with pytest.raises(es.EvaluationShelfError):
+        shelf.list()                          # t=1.0
+    time.sleep(0.2)
+    early, out = _call_together(shelf, 1)     # t=1.2, waits for the old worker
+    time.sleep(0.8)
+    fake.gate.set()                           # t=2.0: `early` has 0.2 s left
+    time.sleep(0.1)
+    listing = shelf.list()                    # joins the listing `early` started
+    early[0].join(10)
+    assert len(listing["objects"]) == 3 and listing["deadline_hit"] is False
+    assert out[0][1] is not None              # its own time ran out first
+
+
+@pytest.mark.timing
+def test_a_listing_every_caller_left_stops_at_its_deadline(no_leftover_workers):
+    """Review 3.407: a starter short of time left nobody to stop the worker."""
+    import threading
+
+    class Endless(FakeS3Dated):
+        def __init__(self):
+            super().__init__()
+            self.gate, self.pages_asked = threading.Event(), 0
+            for i in range(80):                # 40 pages
+                self.objects[f"evaluations/a/f{i:02d}.png"] = b"x"
+
+        def list_objects_v2(self, **kw):
+            self.pages_asked += 1
+            if self.pages_asked == 1:
+                self.gate.wait(10)
+            else:
+                time.sleep(0.1)
+            return FakeS3.list_objects_v2(self, **kw)
+
+    fake = Endless()
+    shelf = es.S3EvaluationShelf("b", client=fake, deadline_s=1.0)
+    with pytest.raises(es.EvaluationShelfError):
+        shelf.list()                          # t=1.0
+    early, _ = _call_together(shelf, 1)       # waits for the old worker
+    time.sleep(0.8)
+    fake.gate.set()                           # t=1.8: `early` has 0.2 s left
+    early[0].join(10)                         # and no one else calls
+    for t in _workers():
+        t.join(3)                             # the new listing ends by t=2.9
+    assert not _workers()
+    assert 1 < fake.pages_asked <= 1 + 11     # a new listing ran its own 1 s, not 40 pages
+

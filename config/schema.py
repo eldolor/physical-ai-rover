@@ -24,8 +24,9 @@ import it (the simulator's programs through robot.factory); brain/ does not.
 control/ reaches it at ONE place, lazily: `control.brain_config.
 load_allowed_origins()` calls `allowed_origins()` below (3.267 item 3), so
 `server.allowed_origins` has one parser for both servers. Lazy on both sides,
-so neither package imports the other at import time, and the walks Lambda
-(which never builds CORS from the yaml) does not ship this file.
+so neither package imports the other at import time. The walks service
+reaches it through the same function (3.417), so the walks Lambda ships
+this file and `__init__.py` (`service/lambda/build.sh`).
 
 The `brain:` block is delegated to `control.brain_config.load_brain_config()`
 (which keeps its own validation) only with `load(..., brain=True)`. The robot
@@ -109,6 +110,7 @@ class SafetyConfig:
     min_distance_cm: float = 20.0
     watchdog_timeout_s: float = 1.0
     sensor_to_bumper_cm: float = 0.0
+    blind_strip_memory: bool = False      # 3.431; ROBOT_BLIND_STRIP_MEMORY overrides
     # (3.218's lidar_self_box_cm moved to the unit's calibration file, Y7)
 
 
@@ -131,7 +133,7 @@ class ServerConfig:
 
 _TYPED_KINDS = {
     SafetyConfig: {"min_distance_cm": NUMBER, "watchdog_timeout_s": NUMBER,
-                   "sensor_to_bumper_cm": NUMBER},
+                   "sensor_to_bumper_cm": NUMBER, "blind_strip_memory": BOOL},
     DriveConfig: {"mode": TEXT, "bridge_url": URL},
     WorldConfig: {"mode": TEXT, "bridge_url": URL | NULL},
     ServerConfig: {"allowed_origins": ORIGINS},
@@ -163,6 +165,9 @@ _PLAIN_BLOCKS = {
     "battery": {"low_v": NUMBER, "reserve_v": NUMBER, "poweroff_v": NUMBER,
                 "reserve_max_s": NUMBER, "reserve_speed": NUMBER,     # int() by the ladder
                 "shutdown_steps": LIST | NULL, "poweroff_cmd": TEXT | NULL},
+    # 3.335.B: robot/demo_recorder.py, which keeps the defaults and the bounds.
+    "demo": {"record": BOOL, "dir": TEXT, "rate_hz": NUMBER, "pause_s": NUMBER,
+             "lead_in_s": NUMBER, "min_free_mb": NUMBER},
 }
 _TYPED_BLOCKS = {"safety": SafetyConfig, "drive": DriveConfig, "world": WorldConfig,
                  "server": ServerConfig}

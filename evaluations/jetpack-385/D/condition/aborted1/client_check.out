@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/picar/bench-385D2/condition/vlm_client.py", line 69, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/picar/bench-385D2/condition/vlm_client.py", line 35, in main
+    for w in load_corpus(rec, only=WALKS) for p, _, _ in w.frames]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/picar/bench-385E/repo3/control/perception_eval.py", line 225, in load_corpus
+    raise CorpusError(
+control.perception_eval.CorpusError: no labelled walk named blue-bottle-20260907-142454 under recordings

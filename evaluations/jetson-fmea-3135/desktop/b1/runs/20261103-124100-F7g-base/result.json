@@ -4,7 +4,7 @@
  "reading": "as F7, the robot on an explore mission's nav2 goal",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-03T12:47:12-0600",
  "error": "StackError: the robot never drove forward on a goal in 240 s",
  "measures": {

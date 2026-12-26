@@ -64,12 +64,12 @@ sync_api = pytest.importorskip(
 PHONE = {"width": 390, "height": 844}
 
 MODELS_REPLY = {
-    "default": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+    "default": "us.anthropic.claude-opus-5-5",
     "default_prompt": "default",
     "prompts": ["default", "next-step-obstacle"],
     "models": [
-        {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (best judgement)"},
-        {"id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "label": "Claude Sonnet 4.5 (cautious)"},
+        {"id": "us.anthropic.claude-opus-5-5", "label": "Claude Opus 5.5 (default)"},
+        {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (previous default)"},
         {"id": "qwen.qwen3-vl-235b-a22b", "label": "Qwen3-VL (non-Anthropic)"},
         {"id": "amazon.nova-lite-v1:0", "label": "Nova Lite (cheap baseline)"},
     ],
@@ -170,6 +170,13 @@ class _LegacyTabBrowser:
 
     def new_context(self, *args, legacy_tab="record", first_run=False, **kwargs):
         ctx = self._browser.new_context(*args, **kwargs)
+        # 3.398: the robot's Connect tries the autopilot too, guessed at the
+        # robot's host on :8001. A brain some other session runs there must
+        # not answer a test. A page's own route is asked before this one.
+        def refuse(route):
+            with contextlib.suppress(sync_api.Error):       # the page may be closing
+                route.abort()
+        ctx.route(re.compile(r"^http://[^/]+:8001/"), refuse)
         if legacy_tab:
             ctx.add_init_script(
                 "(() => { try { if (!localStorage.getItem('vp_active_tab'))"
@@ -227,6 +234,10 @@ def open_twin(browser, twin_server, *, saved_vision_url=True, mode="robot", mode
     if fast:
         page.wait_for_function("() => !!document.body.dataset.tab")
         page.wait_for_timeout(1000)
+    # 3.398: the autopilot's and the vision service's own fields are under
+    # Advanced, closed in operator view. Many tests here fill them, so it is
+    # opened; tests/test_ui_one_connect.py is what a person meets.
+    page.evaluate("() => { document.getElementById('connection-advanced').open = true; }")
     return page, errors
 
 
@@ -268,7 +279,7 @@ def test_the_model_picker_populates_on_a_normal_page_load(browser, twin_server):
     sync_api.expect(select).to_be_visible()
     # 1 page-owned "Service default" + the service's 4
     sync_api.expect(select.locator("option")).to_have_count(len(MODELS_REPLY["models"]) + 1)
-    assert "Claude Opus 4.5" in select.locator("option").nth(1).inner_text()
+    assert "Claude Opus 5.5" in select.locator("option").nth(1).inner_text()
     page.close()
 
 
@@ -465,7 +476,7 @@ def test_service_default_says_what_it_resolves_to(browser, twin_server):
 
     model_placeholder = page.locator("#cfg-navigate-model option").first.inner_text()
     assert "Service default" in model_placeholder
-    assert "opus-4-5" in model_placeholder, model_placeholder
+    assert "opus-5-5" in model_placeholder, model_placeholder
 
     prompt_placeholder = page.locator("#cfg-navigate-prompt option").first.inner_text()
     assert "Service default" in prompt_placeholder
@@ -499,6 +510,7 @@ def _open_at_alias_host(browser, twin_server, vision_url):
     page.goto(page_url, wait_until="networkidle")
     page.wait_for_timeout(800)
     page.click("#btn-settings")
+    page.click("#connection-advanced > summary")      # 3.398
     page.wait_for_timeout(300)
     return page, errors, f"vision-picar.test:{port}"
 
@@ -529,7 +541,7 @@ def test_the_notice_names_both_hosts_when_they_differ(browser, twin_server):
 
 def test_no_notice_for_the_defaults_this_page_derived_itself(browser, twin_server):
     """3.64 B2: with nothing saved, the brain field defaults to this page's
-    host on :8001 (and vision to its host with no port) -- derived FROM
+    host on :8001 (vision to nothing on a robot's page, 3.398) -- derived FROM
     this deployment -- yet the host-with-port comparison flagged them as
     another deployment on every page not served from localhost."""
     port = twin_server.rsplit(":", 1)[1]
@@ -538,6 +550,7 @@ def test_no_notice_for_the_defaults_this_page_derived_itself(browser, twin_serve
     page.goto(f"http://vision-picar.test:{port}/", wait_until="networkidle")
     page.wait_for_timeout(800)
     page.click("#btn-settings")
+    page.click("#connection-advanced > summary")      # 3.398
     page.wait_for_timeout(300)
     assert page.input_value("#cfg-brain-url") == "http://vision-picar.test:8001"
     assert page.locator("#cfg-brain-url-mismatch").is_hidden()
@@ -940,7 +953,7 @@ def test_choosing_the_vision_policy_says_what_it_would_ask_and_what_it_costs(bro
     # and the hint has to name those rather than going quiet. They arrive
     # with GET /navigate/models, so the readout has to be redrawn when it
     # lands; expect() polls, which is what makes that assertable.
-    sync_api.expect(hint).to_contain_text("Claude Opus 4.5")
+    sync_api.expect(hint).to_contain_text("Claude Opus 5.5")
     sync_api.expect(hint).to_contain_text("service default")
     sync_api.expect(hint).to_contain_text(MODELS_REPLY["default_prompt"])
     page.close()
@@ -1447,8 +1460,15 @@ def test_a_safety_veto_still_flashes_vetoed(browser, twin_server):
     page.wait_for_function("() => window.__vetoed", timeout=2000)   # fails: no flash
     line = page.locator("#log .entry", has_text="SAFETY VETO")
     assert "alert" in (line.get_attribute("class") or "").split(), "a safety veto lost the veto colour"
-    # Round 5: and the flash ends by itself (the timer), back to OK.
-    sync_api.expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=1500)
+    # 3.399.C (criterion 5): no green OK while the last move was refused. The
+    # line stays VETOED past the old flash, and is OK once a move is carried out.
+    page.wait_for_timeout(1500)
+    sync_api.expect(page.locator("#tel-safety")).to_contain_text("VETOED")
+    page.unroute("**/action")
+    page.route("**/action", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=_json({"executed": True})))
+    page.click("#btn-forward")
+    sync_api.expect(page.locator("#tel-safety")).to_contain_text("OK", timeout=3000)
     assert not errors, errors
     page.close()
 
@@ -3385,7 +3405,7 @@ def test_the_arrival_row_is_readable_on_a_phone(browser, twin_server):
 def test_the_cloud_endpoint_has_a_connection_check(browser, twin_server):
     """The brain has had one since B4. The half that actually blocks a walk
     did not."""
-    page, errors = open_twin(browser, twin_server, mode="guide")
+    page, errors = open_twin(browser, twin_server, mode="guide", tab="home")      # 3.398: Record checks as it opens
     page.click("#btn-settings")
     assert page.locator("#btn-vision-connect").count() == 1
     sync_api.expect(page.locator("#vision-connection-status")).to_contain_text(
@@ -3403,7 +3423,7 @@ def test_a_healthy_but_cross_origin_vision_service_is_reported_as_the_fault(
     page, errors = open_twin(browser, twin_server, mode="guide")
     # Healthy, and deliberately NOT the origin serving the page.
     page.route("https://vision.example.com/health", lambda route: route.fulfill(
-        status=200, content_type="application/json", body=_json({"status": "ok"})))
+        status=200, content_type="application/json", body=_json({"status": "ok", "env_label": ""})))
     page.click("#btn-settings")
     page.fill("#cfg-url", "https://vision.example.com")
     page.click("#btn-vision-connect")
@@ -3423,7 +3443,7 @@ def test_a_same_origin_vision_service_reads_as_connected(browser, twin_server):
     no preflight, so no CORS to get wrong."""
     page, errors = open_twin(browser, twin_server, mode="guide")
     page.route("**/health", lambda route: route.fulfill(
-        status=200, content_type="application/json", body=_json({"status": "ok"})))
+        status=200, content_type="application/json", body=_json({"status": "ok", "env_label": ""})))
     page.click("#btn-settings")
     page.fill("#cfg-url", twin_server)
     page.click("#btn-vision-connect")
@@ -4662,6 +4682,7 @@ def test_a_start_refused_at_low_battery_is_said_plainly(browser, twin_server, de
     page.route("**/brain-stub/mission/start", lambda route: route.fulfill(
         status=409, content_type="application/json", body=_json({"detail": detail})))
     page.click("#btn-settings")
+    page.click("#connection-advanced > summary")      # 3.398
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
     page.click("#btn-brain-connect")
     page.wait_for_timeout(600)

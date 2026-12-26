@@ -1,0 +1,4 @@
+== series 2026-12-20T19:45:23-06:00 rev b673f8f52 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house complex_house firmware fork runs 1: /home/picar/bench-385LM/large_map_live.py save
+run 1 19:59:40 844 s rc=0: {"t_s": 843.5, "phase": "save", "map": {"map_id": "map-81b37dda", "saving": false, "store": true, "saved": 1, "failed": 0, "skipped": 0, "last_version": 1, "last_at": 1797818379.6336126, "last_error": null}, "nav": {"applied": 13689, "reversals": 92, "metres": 88.30818989634642, "monitor_stops": 25, "monitor_slows": 1641, "since": 1797817536.0661278}}
+== series end 2026-12-20T19:59:40-06:00
+== torn down 19:59:46; desktop active; stack active ngrok active vlm inactive

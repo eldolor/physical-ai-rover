@@ -1,4 +1,4 @@
-board lock held: plan/3.141-wheel-loop-fix pid 945919 (anshu-Legion-T5-28IMB05): 3.141.A vet bench (one minute), since 2026-11-03T12:09:55-06:00, until 2026-11-03T16:09:55-06:00
+board lock held: plan/3.141-wheel-loop-fix pid 945919 (desktop): 3.141.A vet bench (one minute), since 2026-11-03T12:09:55-06:00, until 2026-11-03T16:09:55-06:00
 straight, open           p50   0.64 ms  p90   0.66  max   1.41  -> None
 straight, wall 25 cm     p50   0.66 ms  p90   0.66  max   0.69  -> forward clamped: 24.1cm <= 25cm (scan_footprint, aged 80 ms)
 turn, open               p50   2.47 ms  p90   2.47  max   2.61  -> None

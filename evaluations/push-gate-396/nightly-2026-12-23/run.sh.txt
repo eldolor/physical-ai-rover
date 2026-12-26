@@ -1,0 +1,11 @@
+#!/bin/bash
+set -u
+WT=$1; OUT=$2; PY=.venv/bin/python
+export PYTHONPATH=<folder of triagelog376.py>
+cd "$WT"; git log --oneline -1 > "$OUT/sha.txt"
+T='tests/test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line'
+for i in $(seq 1 10); do
+  TRIAGE_LOG=$OUT/alone.jsonl $PY -m pytest "$T" -q -p no:cacheprovider -p triagelog376 > "$OUT/alone-$i.txt" 2>&1; echo "alone $i rc=$?" >> "$OUT/rc.txt"; uptime >> "$OUT/load.txt"
+done
+TRIAGE_LOG=$OUT/module.jsonl $PY -m pytest tests/test_review_376n1.py -q -p no:cacheprovider -p triagelog376 > "$OUT/module.txt" 2>&1; echo "module rc=$?" >> "$OUT/rc.txt"; uptime >> "$OUT/load.txt"
+echo DONE >> "$OUT/rc.txt"

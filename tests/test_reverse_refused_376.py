@@ -174,3 +174,32 @@ def test_one_run_of_the_sweep_still_reproduces_it(monkeypatch):
     assert row["twists"] > 0, "BackUp episodes opened but no reverse twist was ever sent"
     assert row["twists_astern"] / row["twists"] >= 0.80
     assert sum(e["moved_cm"] < 2.0 for e in row["episodes"]) / len(row["episodes"]) >= 0.80
+
+
+def _arm_376b(name):
+    return json.loads((EVAL / f"{name}-376b.json").read_text())["verdict"]
+
+
+def test_step_b_recorded_arms():
+    # 3.376.B (the section's "Step B results"): simulator, 2026-12-20, 40
+    # explore finds per arm on complex_house with the mast cast. Criteria 1,
+    # 2, 3 (any step) and 5 FAILED; 3 (backing up) and 4 met. The seen-floor
+    # code is not merged (the user, 2026-12-21); the numbers as recorded.
+    today, c, b2 = _arm_376b("today"), _arm_376b("C"), _arm_376b("B2")
+    for v in (today, c, b2):
+        assert v["runs"] == 40 and v["capped"] == 0 and v["track_drops"] == {}
+    assert (today["b1_free_ge_30cm_episodes"], today["b1_under_2cm"]) == (344, 322)
+    assert (c["b1_free_ge_30cm_episodes"], c["b1_under_2cm"]) == (325, 167)
+    assert not c["b1_met"]
+    assert (today["b2_reverse_verbs"], today["b2_refused_astern"]) == (589, 344)
+    assert (c["b2_reverse_verbs"], c["b2_refused_astern"]) == (554, 388)
+    assert not c["b2_met"]
+    assert c["b3_rev_steps"] == 6949 and c["b3_rev_min_gap_cm"] >= 1.0
+    assert c["b3_rev_contact_steps"] == {"plane": 0, "low": 0}
+    assert c["b3_contact_steps"] == {"plane": 4807, "low": 0}
+    assert today["b3_contact_steps"] == {"plane": 3666, "low": 0}
+    assert (c["b4_seen_cells_checked"], c["b4_seen_cells_bad"]) == (147786, 0)
+    assert (c["c6_found"], c["c6_stalled_goals"]) == (4, 255)
+    assert (today["c6_found"], today["c6_stalled_goals"]) == (4, 248)
+    assert (b2["b1_free_ge_30cm_episodes"], b2["b1_under_2cm"], b2["c6_found"]) == (707, 621, 8)
+    assert (today["b3reach_refused_episodes"], today["b3reach_line_up_available"]) == (457, 124)

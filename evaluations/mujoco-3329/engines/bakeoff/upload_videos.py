@@ -15,6 +15,7 @@ other bucket).
 
 from __future__ import annotations
 
+import os
 import argparse
 import hashlib
 import subprocess
@@ -22,7 +23,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BUCKET = "vision-picar-recordings-303351622021-us-east-2"
+BUCKET = os.environ.get("PICAR_RECORDINGS_BUCKET", "<set PICAR_RECORDINGS_BUCKET>")
 PREFIX = "evaluations/mujoco-3329/videos"
 REGION = "us-east-2"
 TYPES = {".mp4": "video/mp4", ".html": "text/html"}

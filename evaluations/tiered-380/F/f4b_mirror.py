@@ -33,7 +33,7 @@ from brain.perceive import DETECTED, pipeline_for  # noqa: E402
 from control.perception_eval import frame_dict  # noqa: E402
 
 HERE = Path(__file__).parent
-RECORDINGS = Path("/Users/anshugaind/vision-picar/recordings")
+RECORDINGS = Path(str(Path.home()) + "/vision-picar/recordings")
 MAX_FRAMES, PER_WALK, MIN_BEARING = 40, 6, 5.0
 EPS = 1e-4
 

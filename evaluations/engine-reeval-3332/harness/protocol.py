@@ -602,14 +602,19 @@ def implied_zeta_for(sim, point) -> float | None:
         return None
     f = results_root() / eng / f"pivot-{var}.json"
     try:
-        stamp = (str(f), f.stat().st_mtime_ns)
+        raw = f.read_bytes()
     except OSError:
         return None
+    # Keyed by the content, never the file's stamp (3.385.E fix11): two writes
+    # inside one coarse kernel timestamp tick share an st_mtime_ns (the board's
+    # 6.8 kernel), and the second was never read. The record is small and read
+    # once per Recorder.
+    stamp = (str(f), hashlib.sha256(raw).hexdigest())
     if _ZETA.get((eng, var), (None,))[0] != stamp:   # re-read a new or rewritten record
         table: dict = {}
         try:
-            doc = json.loads(f.read_text())
-        except (OSError, ValueError):
+            doc = json.loads(raw.decode())
+        except (UnicodeDecodeError, ValueError):
             doc = {}
         pts = {p["id"]: p["point"] for p in doc.get("points", [])}
         for r in doc.get("runs", []):

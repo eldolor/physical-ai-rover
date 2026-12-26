@@ -1,5 +1,5 @@
 {
- "bucket": "vision-picar-recordings-303351622021-us-east-2",
+ "bucket": "vision-picar-recordings-<account-id>-us-east-2",
  "prefix": "recordings",
  "read_from": "S3 (list + labels.json only; no frame bytes read)",
  "walks": 21,

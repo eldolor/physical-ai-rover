@@ -54,9 +54,10 @@ section 6 are questions "for the user to decide" and so have no row: 10
 | Reversed to the Jetson: "the Jetson is now the defensible buy" (P19: OWLv2 as a crop source reads 83% against the tier's 50%; the price gap is $59-86) | 2026-09-17 | not stated | stands, closed by the row for 2026-09-19 | same file, "REVERSED 2026-09-17 by P19" |
 | The Hailo-10H is "DROPPED 2026-09-17 on verified pricing" | 2026-09-17 | not stated | stands | same file, "The Hailo-10H -- DROPPED 2026-09-17" |
 | "HARDWARE DECISION -- CLOSED 2026-09-19: the board is a JETSON, and the Hailo path is not being pursued." In `CLAUDE.md`: a Jetson Orin Nano Super; "The Hailo / Pi path is closed; do not reopen it or spend on Hailo runs." | 2026-09-19 | the user | stands | `CLAUDE.md` section 3c; the archive file above, "HARDWARE DECISION" |
-| The Jetson runs JetPack 6.2.1 on the NVMe at 15 W, "kept 2026-10-05" | 2026-10-05 | not stated | stands | `CLAUDE.md` section 3a, the Jetson row |
+| The Jetson runs JetPack 6.2.1 on the NVMe at 15 W, "kept 2026-10-05" | 2026-10-05 | not stated | superseded 2026-12-20 (next row) | the section 3a Jetson row of `docs/archive/CLAUDE-2026-12-08.md` |
+| The Jetson runs JetPack 7.2.1 with ROS 2 Jazzy, 15 W: "7.2.1 with Jazzy"; criterion 8, the local VLM's memory, stays FAILED and accepted | 2026-12-20 | the user | stands | `docs/plans/ros-alignment/3.385-jetpack-72.md`, the 3.385.F record |
 | The host never sends the motor board's `T:0` (M2.8, "settled against the firmware source 2026-10-18") | 2026-10-18 | not stated | stands | `CLAUDE.md` section 3c |
-| Leaving Humble before its end of life: "the user agreed to plan it, not to start it"; not during hardware bring-up; target Q1 2027 | 2026-10-06 | the user | open | `docs/plans/PLAN-ros-alignment.md` section 6, question 12 |
+| Leaving Humble before its end of life: "the user agreed to plan it, not to start it"; not during hardware bring-up; target Q1 2027 | 2026-10-06; decided 2026-12-20: JetPack 7.2.1 with Jazzy | the user | decided | `docs/plans/PLAN-ros-alignment.md` section 6, question 12; 3.385.F |
 
 ### ROS scope
 

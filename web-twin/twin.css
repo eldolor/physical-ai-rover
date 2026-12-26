@@ -96,21 +96,37 @@ body:has(#guide-fullscreen.active) .battery-banner[data-level="poweroff"] {
 .battery-banner[data-level="poweroff"] .battery-detail { color: inherit; }
 .battery-detail:empty { display: none; }
 
-header { margin-bottom: 12px; }
-header .eyebrow {
-  font-family: var(--mono); font-size: var(--fs-small); letter-spacing: 0.08em;
-  color: var(--accent-primary); text-transform: uppercase;
+/* 3.399.E: one line on every tab, at most 64 px: the name, the robot's
+   mode once known, and its one status. */
+header { margin-bottom: 12px; display: flex; flex-wrap: nowrap; align-items: center;
+  gap: var(--space-2); min-height: var(--target); }
+header h1 { font-size: var(--fs-title); margin: 0; font-weight: 650; white-space: nowrap;
+  line-height: var(--lh-tight); }
+header .header-mode {
+  font-family: var(--mono); font-size: var(--fs-small); letter-spacing: 0.06em;
+  color: var(--accent-primary); text-transform: uppercase; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
-header h1 { font-size: var(--fs-title); margin: 2px 0 4px; font-weight: 650; }
-header .mission-summary {
-  font-family: var(--sans); font-size: var(--fs-body); color: var(--text-dim);
-  line-height: 1.4;
+header .header-mode[hidden] { display: none; }
+header .conn-dot { margin-left: auto; }
+/* 3.390: the tilt guard's record state, under the header on every tab while
+   connected. Off is quiet, and Engineer mode's alone (3.399.E, decision 4);
+   on and suspended carry the warn edge. */
+.tilt-record-line {
+  font-family: var(--sans); font-size: var(--fs-small); color: var(--text-dim);
+  line-height: 1.4; margin: -6px 0 10px;
 }
-/* The robot's bookkeeping ("hallway, living room searched.") belongs with
-   the robot's tabs. Hidden by default so the attribute being absent at
-   first paint is the correct state. The eyebrow names the robot's real
-   mode (3.132 Stage 3), so every tab shows it. */
-body:not([data-tab="home"]):not([data-tab="drive"]) header .mission-summary { display: none; }
+.tilt-record-line[hidden] { display: none; }
+body:not(.debug-readouts) .tilt-record-line[data-record="off"] { display: none; }
+.tilt-record-line[data-record="on"],
+.tilt-record-line[data-record="suspended"] {
+  color: var(--text); border-left: 3px solid var(--accent-warn); padding-left: var(--space-2);
+}
+/* 3.399.E: Record's own line for the vision service. */
+.record-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.record-head .section-label { margin-bottom: 0; }
+/* 3.399.E: no standing paragraph over an ended search's result (renderBrainStatus). */
+#home-mission-panel.search-ended .mission-lede { display: none; }
 
 canvas { border-radius: 6px; display: block; max-width: 100%; }
 
@@ -142,6 +158,45 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 .dpad button svg { width: 20px; height: 20px; }
 .dpad .spacer { background: transparent; pointer-events: none; }
 
+/* 3.335.C: the joystick. Up is forward, left turns left; the knob follows
+   the finger inside the rim and springs back on release. Like the D-pad's
+   buttons, a drag must not scroll, select or open a callout or a menu. */
+.drive-mode-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.drive-mode-row button { flex: 1; }
+/* 3.398.B: the view above, the controls under it; in landscape the controls
+   have a column of their own. */
+.drive-stage { display: flex; flex-direction: column; gap: 8px; }
+.drive-stage.fills { margin-bottom: 68px; }
+/* What the STOP bar and the tab bar cover, for scrolling to a control. */
+html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
+.drive-view { min-width: 0; }
+.drive-view .fpv-wrap { margin-top: 0; }
+.drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
+.fpv-box { position: relative; }
+.drive-view.folded { margin-bottom: -8px; }
+.drive-view.folded .fpv-wrap, .drive-view.folded .depth-strip { display: none; }
+.map-inset { position: absolute; right: 6px; bottom: 6px; width: min(96px, 33%); aspect-ratio: 4 / 3;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }
+.map-inset[hidden] { display: none; }
+.dpad-reason { margin: 0 0 6px; }
+.dpad-reason[hidden] { display: none; }
+.joystick-wrap { display: grid; grid-template-columns: 1fr 200px; grid-template-rows: 1fr auto auto 1fr;
+  gap: 0 12px; margin-bottom: 8px; }
+.joystick-wrap[hidden] { display: none; }
+.joystick-wrap .joystick { grid-column: 2; grid-row: 1 / -1; }
+.joystick-wrap #btn-joystick-stop { grid-column: 1; grid-row: 2; }
+.joystick-wrap #joystick-reason { grid-column: 1; grid-row: 3; margin-top: 8px; }
+.joystick { position: relative; width: 200px; height: 200px; border-radius: 50%;
+  background: var(--surface-raised); border: 2px solid var(--border-strong);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.joystick.disabled { opacity: 0.45; }
+.joystick-knob { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px;
+  margin: -36px 0 0 -36px; border-radius: 50%; background: var(--surface-hover);
+  border: 2px solid var(--border-strong); pointer-events: none; }
+.joystick.holding .joystick-knob { background: var(--accent-primary); border-color: var(--accent-primary); }
+#btn-joystick-stop { width: 100%; min-height: 88px; padding: 12px 0; font-size: var(--fs-md); }
+body.drive-joystick .dpad, body.drive-joystick .turn-step-row { display: none; }
+
 #log, #brain-log {
   font-family: var(--mono); font-size: var(--fs-small); color: var(--text-dim);
   max-height: 130px; overflow-y: auto; line-height: 1.6;
@@ -154,7 +209,20 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 #log .entry.warn { color: var(--accent-warn); }
 #log .entry.found, #brain-log .entry.found { color: var(--accent-safe); }
 
-.settings-input { margin-top: 6px; }
+/* 3.398: an access code, masked, and its Show button. */
+.code-row { display: flex; gap: 8px; margin-top: 6px; }
+.code-row .text-input { flex: 1; min-width: 0; }
+.code-row .code-show { flex: 0 0 72px; }
+#tab-settings .field-label {
+  display: block; margin: 12px 0 6px;
+  font-family: var(--sans); font-size: var(--fs-body); color: var(--text);
+}
+.connect-row { margin: 14px 0 4px; }
+.conn-status-name {
+  display: block; font-family: var(--sans); font-size: var(--fs-body); color: var(--text-dim); line-height: 1.3;
+}
+#connection-advanced { margin-top: 10px; }
+.advanced-part { margin-top: 22px; }
 
 /* The one-line answer to "what is this tab for," in the reading voice of
    a product rather than a README. Every tab used to open with 60-100
@@ -198,6 +266,8 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 button.is-busy { pointer-events: none; opacity: 0.8; }
+/* 3.399.B: a Start waiting out a person's hold says so, and a tap cancels it. */
+button.is-busy.is-waiting { pointer-events: auto; }
 
 .skeleton {
   border-radius: 8px;
@@ -261,6 +331,15 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
   pointer-events: none; white-space: nowrap;
 }
 .pan-badge[hidden] { display: none; }
+/* 3.399.C: contact lost, or the last refused move. Over the foot of the view, clear of the map inset. */
+.drive-note {
+  position: absolute; left: 6px; right: calc(min(96px, 33%) + 12px); bottom: 6px;
+  padding: 6px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.35; font-weight: 600;
+  background: var(--surface-raised); color: var(--text); border: 2px solid var(--accent-alert);
+  pointer-events: none;
+}
+.drive-note[data-kind="calm"] { border-color: var(--border-strong); }
+.drive-note[hidden] { display: none; }
 #fpv-canvas { border-radius: 8px; display: block; }
 /* Phase M2. Sized to the canvas above it rather than to the card, so the
    zones line up with the columns of the view they measure -- a strip that
@@ -338,6 +417,8 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
   border-radius: var(--radius-lg); background: var(--surface-raised); display: flex; flex-direction: column;
   gap: var(--space-2); }
 .debrief[hidden], .debrief-more[hidden] { display: none; }
+/* 3.399.E: closed until its button is tapped; the tiles and lines with it. */
+.debrief:not([data-open]) :is(.debrief-tiles, .debrief-lines) { display: none; }
 /* 3.366.D: the Board health card (Engineer mode). */
 .board-health { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg); background: var(--surface-raised); }
@@ -383,6 +464,9 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
   vertical-align: -1px; }
 .debrief-curve { color: var(--accent-primary); display: block; }
 .debrief-notes { margin: 0; padding-left: var(--space-4); font-size: var(--fs-small); color: var(--text-dim); }
+/* 3.399.E: Engineer mode's agreement counts are one unbroken run; it wraps,
+   not the page sideways (401 px at 390 before). */
+.debrief-notes li { overflow-wrap: anywhere; }
 
 /* 3.162: what the last mission saw. */
 .saw { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -390,6 +474,11 @@ button.is-busy { pointer-events: none; opacity: 0.8; }
 .saw-found { padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--surface); overflow: hidden; min-height: var(--target); }
 .saw-found img { display: block; width: 100%; height: auto; }
+/* 3.399.E: bounded (120 px), so the next search stays on the first screen with Board
+   health showing in Engineer mode at 390x664; the
+   viewer shows it whole. */
+.saw-found { align-self: flex-start; max-width: 100%; }
+.saw-found img { width: auto; max-width: 100%; max-height: 120px; }
 .saw-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .saw-actions button { min-height: var(--target); flex: 1 1 140px; }
 .saw-items { list-style: none; margin: 0; padding: 0; }
@@ -826,8 +915,12 @@ body.debug-readouts #guide-pan-readout { display: inline; }
     top: min(max(18%, calc(260px + env(safe-area-inset-top))), calc(50% - 100px));
   }
 }
-.robot-action-verb { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1.1; }
-.robot-action-target { font-size: 12px; color: var(--text-dim); }
+/* 3.399.B: the light ink of the camera view in both themes. `color` is
+   inherited as the body's computed value, so without its own the verb was the
+   light theme's near-black on dark glass (1.1:1 over a dark scene). */
+.robot-action-badge { background: var(--media-glass-text); }
+.robot-action-verb { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1.1; color: var(--media-ink-solid); }
+.robot-action-target { font-size: 12px; color: var(--media-ink-soft); }
 .robot-action-badge[data-action="FORWARD"] .robot-action-verb { color: var(--accent-safe); }
 .robot-action-badge[data-action="STOP"] .robot-action-verb { color: var(--accent-alert); }
 .robot-action-badge[data-action="REACHED"] .robot-action-verb { color: var(--accent-primary); }
@@ -852,7 +945,8 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 
 .guide-caption {
   display: flex; align-items: center; gap: 6px;
-  font-family: var(--sans); font-size: var(--fs-body); font-weight: 600; color: var(--text);
+  font-family: var(--sans); font-size: var(--fs-body); font-weight: 600; color: var(--media-ink-solid);
+  background: var(--media-glass-text);   /* 3.399.B: over a white scene too */
   padding: 6px 14px; border-radius: 999px;
   max-width: 90%;
 }
@@ -1014,14 +1108,6 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 .guide-found-badge.visible { opacity: 1; }
 
 /* ---------- tabs ---------- */
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
-header .header-text { min-width: 0; }
-/* Settings left the tab bar, where it held a fifth of the width for
-   something now opened roughly once (URLs persist and the twin
-   reconnects on its own). The gear toggles it and returns to whichever
-   tab you came from, so it behaves like a detour rather than a
-   destination. */
-.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .conn-dot {
   display: inline-flex; align-items: center; gap: 5px;
@@ -1033,7 +1119,6 @@ header .header-text { min-width: 0; }
 .conn-dot.actionable { cursor: pointer; }
 .conn-dot.actionable:hover { background: var(--surface-raised); }
 .conn-dot:not(.actionable) { pointer-events: none; }
-.conn-dot.hidden { display: none; }
 .conn-dot.needs-setup { color: var(--accent-alert); }
 .conn-dot.needs-setup .dot { background: var(--accent-alert); }
 /* 3.232: connected once, not answering now */
@@ -1142,6 +1227,41 @@ header .header-text { min-width: 0; }
   .tab-btn { padding: 10px 4px 8px; }
 }
 
+/* ---------- 3.398.B: the Drive tab on one screen ---------- */
+/* The header is one row on every tab (3.399.E). */
+/* No opening slide: the view is measured as the tab opens, and a transform
+   would carry the pinned column below. */
+#tab-drive.active { animation: none; }
+/* Short of height (sizeFpvCanvas() sets these): one line of header, then none,
+   with the banners' padding. A banner never loses a word. */
+body.drive-tight[data-tab="drive"] .wrap { padding-top: 8px; }
+body.drive-tight[data-tab="drive"] header { margin-bottom: 6px; align-items: center; }
+body.drive-tight[data-tab="drive"] header h1 { display: none; }
+body.drive-tighter[data-tab="drive"] :is(header, .tilt-record-line) { display: none; }
+body.drive-tighter[data-tab="drive"] .wrap { padding-top: 2px; }
+body.drive-tighter[data-tab="drive"] .env-banner { margin-bottom: 2px; padding-top: 4px; padding-bottom: 4px; }
+body.drive-tighter[data-tab="drive"] :is(.battery-banner, .tilt-alert) { margin-bottom: 2px;
+  padding-top: 6px; padding-bottom: 6px; }
+body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-top: 6px; }
+/* A phone on its side: the controls in a column at the right, pinned just
+   above the STOP bar's row, so no banner and no scrolling moves them; the
+   page is the column beside them. */
+@media (max-height: 480px) and (min-width: 560px) and (orientation: landscape) {
+  body[data-tab="drive"] .wrap { max-width: 800px; padding-top: 8px;
+    padding-right: calc(344px + env(safe-area-inset-right)); }
+  body[data-tab="drive"] .env-banner { margin-right: 0; }
+  body[data-tab="drive"] header { margin-bottom: 6px; }
+  body[data-tab="drive"] header h1 { display: none; }
+  /* The stage first: Engineer mode's switch goes under it. */
+  #tab-drive > .panel:first-child { padding-top: 8px; display: flex; flex-direction: column; }
+  .drive-stage { order: -1; }
+  .drive-stage.fills { margin-bottom: 80px; }          /* the row, and the 8 px the controls have under them upright */
+  .drive-controls { position: fixed; z-index: 9; width: 312px;
+    right: calc(max(0px, (100% - 800px) / 2) + 20px + env(safe-area-inset-right));
+    bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }   /* the tab bar and the STOP bar's row (3.408.B) */
+  .drive-controls > * { margin-bottom: 0; }
+}
+
 /* ---------- 3.132 Stage 2A: Engineer mode ---------- */
 /* Settings' "Engineer mode" (the body's debug-readouts class) shows how the
    robot works inside, in today's engineering words; off, a person at home
@@ -1155,7 +1275,9 @@ body.debug-readouts .op-only { display: none !important; }
    no readout takes the alarm colour from it (3.86). */
 .stop-bar {
   position: fixed; left: 0; right: 0;
-  bottom: calc(62px + env(safe-area-inset-bottom));
+  /* 3.408.B: the tab bar's measured height, safe-area padding included
+     (app.js sets --tab-bar-h); the fallback is the 62 px it used to be. */
+  bottom: var(--tab-bar-h, calc(62px + env(safe-area-inset-bottom)));
   padding: 8px calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
   z-index: 11;
 }
@@ -1186,6 +1308,10 @@ body.stop-bar-on .toast-stack { bottom: calc(160px + env(safe-area-inset-bottom)
 .mission-card[data-state="running"] { border-color: var(--accent-primary); }
 .mission-card[data-state="found"] { border-color: var(--accent-safe); }
 .mission-card[data-state="warn"] { border-color: var(--accent-warn); }
+/* 3.399.B: Start is off, and why; its one fix below the words. */
+.mission-card[data-state="blocked"] { border-color: var(--accent-alert); }
+.mission-card-fix { display: block; width: 100%; margin-top: 10px; min-height: var(--target); }
+.mission-card-fix[hidden] { display: none; }
 #brain-report-row[hidden] { display: none; }
 /* 3.156.E (D6): the trip home, one line under the card. */
 .mission-return {
@@ -1248,3 +1374,36 @@ body.first-run-on #tab-home > .panel:not(#first-run) { display: none; }
 .reading-body img { width: 96px; height: auto; border-radius: 6px; flex: none; }
 .reading-body .hint { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .reading.stale { opacity: 0.65; }
+/* 3.399.D: Engineer mode's result line, the first thing in the panel. The
+   reason is held to two lines so the line fits the first screen; the whole
+   reason is the Why row's, and the log's. */
+.eng-result {
+  margin: 8px 0 10px; padding: 10px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-raised); color: var(--text);
+}
+.eng-result[hidden] { display: none; }
+.eng-result[data-kind="safe"] { border-left-color: var(--accent-safe); }
+.eng-result[data-kind="warn"] { border-left-color: var(--accent-warn); }
+.eng-result[data-kind="alert"] { border-left-color: var(--accent-alert); }
+.eng-result[data-kind="running"] { border-left-color: var(--accent-primary); }
+.eng-result-head {
+  font-size: var(--fs-md); line-height: var(--lh-tight); font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.eng-result-meta {
+  margin-top: 4px; font-family: var(--mono); font-size: var(--fs-small);
+  line-height: var(--lh-tight); color: var(--text-dim); overflow-wrap: anywhere;
+}
+.eng-result-actions { display: flex; gap: var(--space-2); margin-top: 8px; }
+.eng-result-actions button { flex: 1; min-height: var(--target); }
+/* 3.399.D: a copy the clipboard refused, shown to select by hand. */
+.debug-text {
+  display: block; width: 100%; box-sizing: border-box; height: 160px; margin-top: 8px;
+  font-family: var(--mono); font-size: var(--fs-small); color: var(--text);
+  background: var(--field-bg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.debug-text[hidden] { display: none; }
+.eng-result .hint:empty { display: none; }

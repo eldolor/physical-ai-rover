@@ -1,29 +1,144 @@
 ---
 scope: missions
 kind: desktop
-session: relaxed-solomon-7d2456 (the missions orchestrator, from 2026-12-12)
-handoff: none; its plan is `ros-alignment/3.370-mission-backlog.md`
-slots: 2 (the user, 2026-12-12)
-running: 3.374.A (background agent), 3.373.A (local_17aa8b37)
+session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
+handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
+slots: 3 (session management, M63, 2026-12-26, under the user's words of that day: "use it up faster")
+running: 3.369.A and 3.374.C (one desktop session each). 3.373.F part 2, the unpaid part, waits for the desktop scope to release its claim on 3.373 (two doc lines, claimed 2026-12-26 14:21 UTC); then 3.373.G
 paused: no
-updated: 2026-12-12 07:50
+updated: 2026-12-26 14:30
 ---
 
 # missions
 
-## Queue
+## Notes, 2026-12-26
 
-Two workers (the user, 2026-12-12). Order from
-`ros-alignment/3.370-mission-backlog.md`. No Rover until the replacement
-(late January 2027): simulator and desk work only. Step 0 landed on `dev`
-2026-12-12 (`f07395b9e`: 3.365 off by default, the 3.368, 3.369 and 3.370
-plans; 3.335 and 3.361 freed by the user).
+* Two workers started, one a section; the third slot is 3.373.F's, once 3.373 is released. **3.373.G waits for F**, for two reasons: the claim
+  tool allows one live session a section, and G's C8 replays a mission under another
+  policy, which is what F builds. It is the first refill.
+* **3.374.C is called for by B's numbers** (simulator, 2026-12-20): C4 failed, a median 17.6 s
+  against 15 s, and once centered arrival takes 1.0 s (graze) and 2.5 s (low). The time goes
+  into centering, and B's record gives that to C.
+* 3.373.F's Touches need narrowing on `dev` before its claim: `control/mission_replay.py` is in 3.260.L's live claim and
+  `sim/` covers 3.369.A's `sim/grid_world.py`. F puts its replay under other policies in a
+  module of its own. If it cannot, it stops and says so.
+* 3.374.C stays out of `brain/explore.py` while 3.260.L holds it. If the diagnosis puts the
+  fix there, the design is written, and the build waits for L.
+* No Bedrock call: 3.373.F's vision replay needs the user's yes on its expected cost first.
 
-1. 3.374.A, the simulator repro of arrival on a lidar-height target (C1);
-   then 3.374.B, which carries 3.365's five open Thermos findings.
-2. 3.373.A, the record design (needs the user's agreement), with item 43.
-3. Item 7, reversing refused (order 1c), then items 41 and 42.
-4. Items 35-38 (1b) after 3.374.A; then items 9, 29, 3.358.A, 3.369.A.
-5. Beside, when a slot allows: the 56 tests at 5 cm
-   (`tests/remeasure_5cm.py`); the stale 20 cm defaults (3.370's Thermos
-   tidy-ups); `test_day.py putback` when the board is next on.
+## Notes, 2026-12-24
+
+* 3.373.F, C4 again, on dev `c05b86a15` (desktop simulator): C4 FAILED, because survey
+  24's record was cut by an outside kill and the committed rule fails C4 on a cut record.
+  Not rerun: decided by the orchestrator, under the user's approval (2026-12-03), before
+  any score. Tiered (11,772 of 11,772 steps) and explore (3,652 of 3,652) each pass their
+  own 95% line, so part 2 may replay both. A second opinion reran 8 records and agreed.
+* 3.376.G on dev `8137335d5`: a test that hung a push gate for 2 h (desktop). Test only.
+* The board's brain, `1b8355a64`, contains 3.373.L, so 3.373.M now measures a cost the
+  board already carries.
+* 3.373.M on dev `ed10324d7` (the Jetson board, simulated body): every criterion met. Mean
+  tick p90 with the policy's reads recorded: tiered -0.1%, explore -3.3%, bar +10%, 0 late
+  wheel ticks. It gives no reason to hold back the board's brain.
+* 3.373.C takes the board only for C3's check, after twin-ux's install of `dev` (the user's
+  decision of 2026-12-24, relayed by session management). Nobody changes the installed
+  brain during that check.
+* 3.373.C on dev `d0982ab3e`: the desktop half of C3 is met on its second run
+  (the first failed on two harness faults, recorded). The Jetson half is met on its first.
+* 3.373.E on `work/3.373-e` (`641e45899`): C6 met on 5 simulator records, at most $0.88 of
+  Bedrock by the reported tokens. Both judges called all 24 explore steps sensible, the
+  failed search included, so they do not rate explore missions. On dev `f8f4835cf`.
+
+## Notes, 2026-12-23
+
+* 3.373.L on dev `ab53e08ca` (desktop simulator): every input held on 3,683 of 3,683
+  live steps, on the second run (the first failed on 2 of 3,598, a replay fault). The
+  desktop tick bar FAILED: p90 +3.58%, 95% interval -3.83% to 10.99% against 10%.
+  Closed with it failed by the orchestrator, under the user's approval (2026-12-03),
+  after a second opinion that agreed. 3.373.M measures the Jetson, explore included,
+  and the board's brain is not updated past L before M is done.
+* The plan the user approved whole, by pop-up, 2026-12-23, one worker at a time, in
+  this order: (1) 3.373.F's C4 again; (2) 3.373.M; (3) 3.373.C, S3 storage under $1 a
+  month; (4) 3.373.F's replay under other policies, only those that pass C4, the vision
+  replay up to $10 of Bedrock calls on sampled steps; (5) 3.373.E, up to $5 of Bedrock
+  calls; (6) 3.373.G, its deploy included; (7) 3.374.C, D; (8) 3.369.A, B; (9) 3.358.B
+  closed out, then C, D, E; (10) 3.369.C; (11) 3.353.E.
+  Still asked each time: spending over a cap, a force push, the board's brain, deleting
+  `plan/3.376-reverse-refused`. 3.369.D is the user's decision. The caps are estimates,
+  not measured costs: name the cost before each paid run, and stop at the cap.
+
+## Notes, 2026-12-22
+
+* The nightly on `b682af1d5` failed 2 tests, both just over a bar:
+  `test_ros_driver_board.py::test_5_...[90]` (mean 2.133, bar 2.0) and
+  `test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window`
+  (0.833 s, bar 0.8 s). Both passed run alone on `e50308013` (desktop). If the
+  next nightly fails the second again, open a triage step (3.353 is this scope's).
+* 3.376.C on dev `5bacebcf5`: most refusals are floor seen over 10 s earlier.
+  3.248.C and 3.376.D dropped (the user, by pop-up, 2026-12-22; the second
+  opinion said the same). The code stays on `plan/3.376-reverse-refused`.
+* 3.376.E on dev `1a88ebe31`: stopped at part 1, its outline test FIRED (simulator:
+  15 of 50 starts of contact survive an outline 1 cm smaller, the line was 25; 0
+  contacts with no mast). A second opinion said the counts are sound and the test
+  shows sensitivity to the outline, not that the contacts are the harness's. Decided
+  by the orchestrator, under the user's approval (2026-12-03): 3.376.F asks again
+  with the CAD's outline, the recorded mast bins, the Rover's recorded turn rate and
+  fresh starts. The user, 2026-12-22: "start 3.376.F once 3.376.E is on dev".
+* 3.376.F done: real in the simulator (9 of 40 runs with the recorded slip, line 2),
+  no guard rule passes, no fix proposed. A second opinion recounted it and agreed.
+  Decided by the orchestrator, under the user's approval (2026-12-03): no fix step
+  until the car's rear corners are measured (`HARDWARE-READINESS.md`, "Rover queue").
+* The app refuses a new session on a turn the user's message did not begin, so steps
+  run as background agents of this session. If this session dies, so do they.
+* 3.373.H done: the race had failed 3 of 5 `ready` runs on the desktop. It went in
+  first, with 3.376.F on top, under one `ready`.
+* 3.373.D done: C5 met (simulator, 25 records). C1's records are kept outside the repo,
+  in `~/.local/state/vision-picar/mission-records/3.373-c1` on the desktop. 3.373.I opened by the
+  orchestrator, under the user's approval (2026-12-03), for what D found missing.
+* 3.373.I done on dev `2b71ebb5b`: its desktop tick bar failed (18.0% against 10%) and
+  stays failed; 12 paired rounds bound its own cost at 5.4%. Closed on a second opinion,
+  by the orchestrator, under the user's approval (2026-12-03), with 3.373.J opened for the
+  Jetson number.
+* 3.373.J done on dev `ad9fb10f1`: every bar met on the Jetson, but the harness's perception
+  load never ran, there or in C2. 3.373.K done on dev
+  `df681b57d`: with perception running, tick p90 +3.7% (bar 10%), so 3.373.E may go to the board.
+* 3.373.F: C4 FAILED (73.5% against 95%, simulator); tiered 99.97%, explore 0% for want of
+  recorded inputs. On dev `560d8be8c`; the step stays open behind 3.373.L.
+* The nightly on `05077aa68` (2026-12-23) failed 1: `test_review_376n1.py::test_a_guarded_verb_on_the_wall_clock_stops_at_an_aged_line`
+  (0.57 cm past the line, bar 0.5; passed 3 of 3 alone). Open a triage step if it fails again.
+* Next 3.373.L, then 3.373.F again, 3.373.E, 3.373.G; 3.373.C (3.401.A has landed: check the
+  claim on `tools/rover/`).
+* The user, 2026-12-22: "You have my approval to proceed with your
+  recommendations. Ask for my permission if it is about spending money".
+
+## State on 2026-12-13 (idle)
+
+The user chose "finish two, then stop" (2026-12-13, 20% of the weekly
+quota used, five other orchestrators share it). No worker runs. Landed:
+3.373.A, 3.374.A, 3.376.A, 3.358.A, and 3.358.B (`e1116937d`, opt-in under
+`explore_hazards`, step open: A2, E1, B2 met; A1, E2, E3, E4, E5 failed;
+second opinion: land as is). 3.369.A parked on its branch
+`plan/3.369-clutter-a` (`e76f81490`): G1-G5 not measured, the generator
+ran about 4 h with no output and was stopped on the user's word; its file
+says what to change before the next run, and two review findings are open
+(the simulator spec, a dropped command reported as blocked).
+
+Open question for the user: open a step so `--tilt-record` is re-applied
+after every robot-server restart and the twin shows whether record mode is
+on. The 12-10/12-11 log shows record mode active only 01:24Z-01:46Z on
+12-10; all 18 trips were plain trips under 2 cm.
+
+## Queue (when the user restarts this scope)
+
+1. 3.374.B (carries 3.365's five Thermos findings); then 3.373.B (both
+   touch `config/robot.yaml` and `brain_config.py`: one after the other).
+2. Done 2026-12-19: 3.390 (dev `97b90006d`, twin deployed and parity checked). Was: tilt record, one small step (the user, 2026-12-14): one command that
+   restarts the robot server and re-applies `--tilt-record` only when
+   asked (the one-shot token stays), and the twin shows the tilt guard's
+   state: record on, suspended with its reason, or off. Not automatic
+   across restarts. Item 41 (the false trips themselves) stays with 3.315.
+3. Closed 2026-12-22: 3.376.B failed, 3.248.C dropped. 3.376.E, 3.376.F and 3.373.H done 2026-12-22.
+   3.373.D and 3.373.I done 2026-12-22. 3.373.J and 3.373.K done 2026-12-23. Next 3.373.L, then 3.373.F.
+4. 3.358.C (the nav stand-in closes a 60 cm gap once sigma passes 3 cm);
+   3.369.A's rerun with per-layout output and a capped budget.
+5. Items 41, 42, 35-38, 9, 29; the 56 tests at 5 cm went to body-agnostic (from December 26; relayed by the session management session, 2026-12-24); the stale 20 cm
+   defaults; `test_day.py putback` when the board is next on.

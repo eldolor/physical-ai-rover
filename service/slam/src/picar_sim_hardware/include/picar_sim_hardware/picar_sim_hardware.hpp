@@ -15,6 +15,19 @@
 #include <curl/curl.h>
 
 #include "hardware_interface/system_interface.hpp"
+// 3.385.G: Humble's ros2_control (2.x) has no version.h; Jazzy's 4.50 has,
+// and its params-based on_init is the one not deprecated.
+#if __has_include("hardware_interface/version.h")
+#include "hardware_interface/version.h"
+#endif
+#if defined(HARDWARE_INTERFACE_VERSION_GTE)
+#if HARDWARE_INTERFACE_VERSION_GTE(4, 50, 0)
+#define PICAR_HW_PARAMS_INIT 1
+#endif
+#endif
+#ifndef PICAR_HW_PARAMS_INIT
+#define PICAR_HW_PARAMS_INIT 0
+#endif
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
@@ -26,7 +39,12 @@ class PicarSimHardware : public hardware_interface::SystemInterface
 public:
   RCLCPP_SHARED_PTR_DEFINITIONS(PicarSimHardware)
 
+#if PICAR_HW_PARAMS_INIT
+  hardware_interface::CallbackReturn on_init(
+    const hardware_interface::HardwareComponentInterfaceParams & params) override;
+#else
   hardware_interface::CallbackReturn on_init(const hardware_interface::HardwareInfo & info) override;
+#endif
   hardware_interface::CallbackReturn on_activate(const rclcpp_lifecycle::State &) override;
   hardware_interface::CallbackReturn on_deactivate(const rclcpp_lifecycle::State &) override;
   std::vector<hardware_interface::StateInterface> export_state_interfaces() override;
@@ -36,6 +54,7 @@ public:
   ~PicarSimHardware() override;
 
 private:
+  hardware_interface::CallbackReturn init_from_info();
   bool request(const std::string & method, const std::string & path,
                const std::string & body, std::string & out);
   bool post_wheels(double left, double right);

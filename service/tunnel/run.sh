@@ -51,8 +51,8 @@ owner_only "$SECRETS"
 set -a; source "$SECRETS"; set +a
 # The DEPLOYED services have their own secrets, in their own file --
 # reviewing walks and metrics is a different privilege from driving the
-# robot. Sourced when present so METRICS_SECRET below can be the walks
-# one rather than the local one, which would 401.
+# robot. Sourced when present for VISION_SECRET; METRICS_SECRET below is
+# the rover token only (3.380.E).
 SERVERLESS_SECRETS="$HOME/.vision-picar-serverless-secrets"
 # shellcheck disable=SC1090
 [ -f "$SERVERLESS_SECRETS" ] && { owner_only "$SERVERLESS_SECRETS"; set -a; source "$SERVERLESS_SECRETS"; set +a; }
@@ -81,7 +81,30 @@ export VISION_SHARED_SECRET="${VISION_SECRET:-}"
 # different privilege from asking the model a question. The shipper can
 # never fail a mission; see control/metrics_client.py.
 export METRICS_URL="${METRICS_URL:-$VISION_URL}"
-export METRICS_SECRET="${WALKS_SECRET:-}"
+# 3.380.G: a board's credential is its rover token, never the walks secret
+# (criterion 14). Read, not sourced, so ROVER_TOKEN is exported to no one.
+# Since 3.380.E the walks secret no longer posts a row: with no token file
+# (a laptop, or a board not yet enrolled) shipping is off, and said so.
+ROVER_TOKEN_FILE="$HOME/.vision-picar-rover-token"
+ROVER_TOKEN=
+if [ -f "$ROVER_TOKEN_FILE" ]; then
+  owner_only "$ROVER_TOKEN_FILE"
+  # The last ROVER_TOKEN= line; surrounding whitespace and one pair of outer
+  # quotes dropped, as tools/jetson/hw_metrics.py read_secret does.
+  ROVER_TOKEN="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}ROVER_TOKEN=//p' "$ROVER_TOKEN_FILE" \
+    | tail -1 | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/^"\(.*\)"$/\1/; s/^'"'"'\(.*\)'"'"'$/\1/')"
+  # A file that is there but holds no token is a mistake to see, not a reason
+  # to fall back to the walks secret and lose every row with a 401 (review).
+  if ! printf '%s' "$ROVER_TOKEN" | grep -qE '^rvr_[A-Za-z0-9_-]{43}$'; then
+    echo "$ROVER_TOKEN_FILE holds no ROVER_TOKEN=rvr_... line of the right shape -- re-copy it from tools/fleet/fleet.py enrol --out" >&2
+    exit 1
+  fi
+fi
+if [ -z "$ROVER_TOKEN" ]; then
+  echo "no $ROVER_TOKEN_FILE: METRICS_URL cleared, mission metrics rows are not posted (enrol with tools/fleet/fleet.py)" >&2
+  METRICS_URL=
+fi
+export METRICS_SECRET="$ROVER_TOKEN"
 # 3.46: each mission's object inventory (labels and map positions, never an
 # image) is uploaded to the private recordings bucket, read from the
 # recordings stack's export. 3.55: `INVENTORY_BUCKET=` (set but empty)

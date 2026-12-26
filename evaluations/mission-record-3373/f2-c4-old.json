@@ -1,0 +1,736 @@
+{
+ "bar": 0.95,
+ "strict": false,
+ "refused": [],
+ "total": {
+  "missions": 20,
+  "steps": 15424,
+  "reproduced": 11770,
+  "share": 0.7631,
+  "not_held": 3652,
+  "not_held_by_input": {
+   "detections + nav2 goal state + pose": 2926,
+   "detections + nav2 goal state": 381,
+   "detections": 286,
+   "detections + nav2 goal state + nav2 reply": 16,
+   "detections + nav2 reply": 13,
+   "clearance + detections": 10,
+   "clearance + detections + pose": 10,
+   "detections + pose": 9,
+   "clearance + detections + nav2 goal state": 1
+  },
+  "held_but_different": 2,
+  "equal_with_stand_ins": 15284,
+  "equal_with_stand_ins_share": 0.9909,
+  "different_by_choice": {
+   "goal frontier -> goal frontier (another place or size)": 47,
+   "verb REVERSE -> wait goal": 18,
+   "verb LEFT -> goal frontier": 13,
+   "wait goal -> verb REVERSE": 10,
+   "wait goal -> goal frontier": 10,
+   "verb REVERSE -> goal frontier": 9,
+   "wait goal -> verb LEFT": 8,
+   "goal approach -> goal frontier": 5,
+   "goal approach -> wait goal": 4,
+   "verb RIGHT -> goal frontier": 4,
+   "verb FORWARD -> goal frontier": 3,
+   "wait goal -> verb RIGHT": 3,
+   "verb STOP -> verb FORWARD": 2,
+   "goal frontier -> wait goal": 2,
+   "wait other -> goal frontier": 1,
+   "goal frontier -> verb REVERSE": 1
+  },
+  "best_constant": {
+   "choice": "verb RIGHT 45",
+   "steps": 7211,
+   "share": 0.4675
+  },
+  "other_steps": {
+   "steps": 8213,
+   "reproduced": 4559,
+   "equal_with_stand_ins": 8073
+  },
+  "by_recorded_choice": {
+   "verb RIGHT": {
+    "steps": 7221,
+    "reproduced": 7214,
+    "equal_with_stand_ins": 7217
+   },
+   "verb LEFT": {
+    "steps": 4231,
+    "reproduced": 4212,
+    "equal_with_stand_ins": 4218
+   },
+   "wait goal": {
+    "steps": 3248,
+    "reproduced": 0,
+    "equal_with_stand_ins": 3217
+   },
+   "verb FORWARD": {
+    "steps": 345,
+    "reproduced": 342,
+    "equal_with_stand_ins": 342
+   },
+   "goal frontier": {
+    "steps": 184,
+    "reproduced": 0,
+    "equal_with_stand_ins": 134
+   },
+   "verb LOOK_LEFT": {
+    "steps": 47,
+    "reproduced": 0,
+    "equal_with_stand_ins": 47
+   },
+   "verb LOOK_RIGHT": {
+    "steps": 47,
+    "reproduced": 0,
+    "equal_with_stand_ins": 47
+   },
+   "verb LOOK_CENTER": {
+    "steps": 47,
+    "reproduced": 0,
+    "equal_with_stand_ins": 47
+   },
+   "verb REVERSE": {
+    "steps": 40,
+    "reproduced": 0,
+    "equal_with_stand_ins": 13
+   },
+   "goal approach": {
+    "steps": 9,
+    "reproduced": 0,
+    "equal_with_stand_ins": 0
+   },
+   "verb STOP": {
+    "steps": 4,
+    "reproduced": 2,
+    "equal_with_stand_ins": 2
+   },
+   "wait other": {
+    "steps": 1,
+    "reproduced": 0,
+    "equal_with_stand_ins": 0
+   }
+  }
+ },
+ "by_policy": {
+  "explore": {
+   "missions": 10,
+   "steps": 3652,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 3652,
+   "not_held_by_input": {
+    "detections + nav2 goal state + pose": 2926,
+    "detections + nav2 goal state": 381,
+    "detections": 286,
+    "detections + nav2 goal state + nav2 reply": 16,
+    "detections + nav2 reply": 13,
+    "clearance + detections": 10,
+    "clearance + detections + pose": 10,
+    "detections + pose": 9,
+    "clearance + detections + nav2 goal state": 1
+   },
+   "held_but_different": 0,
+   "equal_with_stand_ins": 3514,
+   "equal_with_stand_ins_share": 0.9622,
+   "different_by_choice": {
+    "goal frontier -> goal frontier (another place or size)": 47,
+    "verb REVERSE -> wait goal": 18,
+    "verb LEFT -> goal frontier": 13,
+    "wait goal -> verb REVERSE": 10,
+    "wait goal -> goal frontier": 10,
+    "verb REVERSE -> goal frontier": 9,
+    "wait goal -> verb LEFT": 8,
+    "goal approach -> goal frontier": 5,
+    "goal approach -> wait goal": 4,
+    "verb RIGHT -> goal frontier": 4,
+    "verb FORWARD -> goal frontier": 3,
+    "wait goal -> verb RIGHT": 3,
+    "goal frontier -> wait goal": 2,
+    "wait other -> goal frontier": 1,
+    "goal frontier -> verb REVERSE": 1
+   },
+   "best_constant": {
+    "choice": "wait goal",
+    "steps": 3248,
+    "share": 0.8894
+   },
+   "other_steps": {
+    "steps": 404,
+    "reproduced": 0,
+    "equal_with_stand_ins": 297
+   },
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 3248,
+     "reproduced": 0,
+     "equal_with_stand_ins": 3217
+    },
+    "goal frontier": {
+     "steps": 184,
+     "reproduced": 0,
+     "equal_with_stand_ins": 134
+    },
+    "verb LOOK_LEFT": {
+     "steps": 47,
+     "reproduced": 0,
+     "equal_with_stand_ins": 47
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 47,
+     "reproduced": 0,
+     "equal_with_stand_ins": 47
+    },
+    "verb LOOK_CENTER": {
+     "steps": 47,
+     "reproduced": 0,
+     "equal_with_stand_ins": 47
+    },
+    "verb REVERSE": {
+     "steps": 40,
+     "reproduced": 0,
+     "equal_with_stand_ins": 13
+    },
+    "verb LEFT": {
+     "steps": 19,
+     "reproduced": 0,
+     "equal_with_stand_ins": 6
+    },
+    "goal approach": {
+     "steps": 9,
+     "reproduced": 0,
+     "equal_with_stand_ins": 0
+    },
+    "verb RIGHT": {
+     "steps": 7,
+     "reproduced": 0,
+     "equal_with_stand_ins": 3
+    },
+    "verb FORWARD": {
+     "steps": 3,
+     "reproduced": 0,
+     "equal_with_stand_ins": 0
+    },
+    "wait other": {
+     "steps": 1,
+     "reproduced": 0,
+     "equal_with_stand_ins": 0
+    }
+   }
+  },
+  "tiered": {
+   "missions": 10,
+   "steps": 11772,
+   "reproduced": 11770,
+   "share": 0.9998,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 2,
+   "equal_with_stand_ins": 11770,
+   "equal_with_stand_ins_share": 0.9998,
+   "different_by_choice": {
+    "verb STOP -> verb FORWARD": 2
+   },
+   "best_constant": {
+    "choice": "verb RIGHT 45",
+    "steps": 7211,
+    "share": 0.6126
+   },
+   "other_steps": {
+    "steps": 4561,
+    "reproduced": 4559,
+    "equal_with_stand_ins": 4559
+   },
+   "by_recorded_choice": {
+    "verb RIGHT": {
+     "steps": 7214,
+     "reproduced": 7214,
+     "equal_with_stand_ins": 7214
+    },
+    "verb LEFT": {
+     "steps": 4212,
+     "reproduced": 4212,
+     "equal_with_stand_ins": 4212
+    },
+    "verb FORWARD": {
+     "steps": 342,
+     "reproduced": 342,
+     "equal_with_stand_ins": 342
+    },
+    "verb STOP": {
+     "steps": 4,
+     "reproduced": 2,
+     "equal_with_stand_ins": 2
+    }
+   }
+  }
+ },
+ "surveys": {
+  "missions": 4,
+  "steps": 3086,
+  "reproduced": 131,
+  "share": 0.0424,
+  "not_held": 2910,
+  "not_held_by_input": {
+   "nav2 goal state + pose": 2511,
+   "nav2 goal state": 314,
+   "nav2 reply": 59,
+   "nav2 goal state + nav2 reply": 16,
+   "clearance": 4,
+   "clearance + pose": 3,
+   "pose": 3
+  },
+  "held_but_different": 45,
+  "equal_with_stand_ins": 2931,
+  "equal_with_stand_ins_share": 0.9498,
+  "different_by_choice": {
+   "goal frontier -> goal frontier (another place or size)": 48,
+   "wait other -> goal frontier": 47,
+   "verb REVERSE -> wait goal": 19,
+   "verb LEFT -> goal frontier": 12,
+   "verb REVERSE -> goal frontier": 7,
+   "verb FORWARD -> goal frontier": 5,
+   "verb RIGHT -> goal frontier": 3,
+   "wait goal -> verb REVERSE": 3,
+   "wait goal -> goal frontier": 3,
+   "wait goal -> verb LEFT": 2,
+   "verb LEFT -> goal view": 1,
+   "wait other -> verb REVERSE": 1,
+   "wait other -> verb LEFT": 1,
+   "stop -> goal frontier": 1,
+   "verb FORWARD -> verb REVERSE": 1,
+   "wait goal -> verb RIGHT": 1
+  },
+  "best_constant": {
+   "choice": "wait goal",
+   "steps": 2772,
+   "share": 0.8983
+  },
+  "other_steps": {
+   "steps": 314,
+   "reproduced": 131,
+   "equal_with_stand_ins": 168
+  },
+  "by_recorded_choice": {
+   "wait goal": {
+    "steps": 2772,
+    "reproduced": 0,
+    "equal_with_stand_ins": 2763
+   },
+   "goal frontier": {
+    "steps": 130,
+    "reproduced": 77,
+    "equal_with_stand_ins": 82
+   },
+   "wait other": {
+    "steps": 49,
+    "reproduced": 0,
+    "equal_with_stand_ins": 0
+   },
+   "verb REVERSE": {
+    "steps": 28,
+    "reproduced": 0,
+    "equal_with_stand_ins": 2
+   },
+   "verb LOOK_LEFT": {
+    "steps": 27,
+    "reproduced": 0,
+    "equal_with_stand_ins": 27
+   },
+   "verb LOOK_RIGHT": {
+    "steps": 27,
+    "reproduced": 27,
+    "equal_with_stand_ins": 27
+   },
+   "verb LOOK_CENTER": {
+    "steps": 27,
+    "reproduced": 27,
+    "equal_with_stand_ins": 27
+   },
+   "verb LEFT": {
+    "steps": 15,
+    "reproduced": 0,
+    "equal_with_stand_ins": 2
+   },
+   "verb FORWARD": {
+    "steps": 6,
+    "reproduced": 0,
+    "equal_with_stand_ins": 0
+   },
+   "verb RIGHT": {
+    "steps": 4,
+    "reproduced": 0,
+    "equal_with_stand_ins": 1
+   },
+   "stop": {
+    "steps": 1,
+    "reproduced": 0,
+    "equal_with_stand_ins": 0
+   }
+  }
+ },
+ "by_mission": [
+  {
+   "mission": 0,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 84,
+   "reproduced": 83,
+   "share": 0.9881,
+   "not_held": 0,
+   "held_but_different": 1,
+   "equal_with_stand_ins": 83,
+   "equal_with_stand_ins_share": 0.9881
+  },
+  {
+   "mission": 1,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 2036,
+   "reproduced": 2036,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 2036,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 2,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 100,
+   "reproduced": 99,
+   "share": 0.99,
+   "not_held": 0,
+   "held_but_different": 1,
+   "equal_with_stand_ins": 99,
+   "equal_with_stand_ins_share": 0.99
+  },
+  {
+   "mission": 3,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 11,
+   "reproduced": 11,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 11,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 4,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 2055,
+   "reproduced": 2055,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 2055,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 5,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1834,
+   "reproduced": 1834,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1834,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 6,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1875,
+   "reproduced": 1875,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1875,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 7,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1887,
+   "reproduced": 1887,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1887,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 8,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 1877,
+   "reproduced": 1877,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 1877,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 9,
+   "policy": "tiered",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 13,
+   "reproduced": 13,
+   "share": 1.0,
+   "not_held": 0,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 13,
+   "equal_with_stand_ins_share": 1.0
+  },
+  {
+   "mission": 10,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 63,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 63,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 62,
+   "equal_with_stand_ins_share": 0.9841
+  },
+  {
+   "mission": 11,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 398,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 398,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 388,
+   "equal_with_stand_ins_share": 0.9749
+  },
+  {
+   "mission": 12,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 65,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 65,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 64,
+   "equal_with_stand_ins_share": 0.9846
+  },
+  {
+   "mission": 13,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 24,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 24,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 21,
+   "equal_with_stand_ins_share": 0.875
+  },
+  {
+   "mission": 14,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 62,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 62,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 61,
+   "equal_with_stand_ins_share": 0.9839
+  },
+  {
+   "mission": 15,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 750,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 750,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 715,
+   "equal_with_stand_ins_share": 0.9533
+  },
+  {
+   "mission": 16,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 753,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 753,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 714,
+   "equal_with_stand_ins_share": 0.9482
+  },
+  {
+   "mission": 17,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 805,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 805,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 780,
+   "equal_with_stand_ins_share": 0.9689
+  },
+  {
+   "mission": 18,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 711,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 711,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 691,
+   "equal_with_stand_ins_share": 0.9719
+  },
+  {
+   "mission": 19,
+   "policy": "explore",
+   "kind": "find",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 21,
+   "reproduced": 0,
+   "share": 0.0,
+   "not_held": 21,
+   "held_but_different": 0,
+   "equal_with_stand_ins": 18,
+   "equal_with_stand_ins_share": 0.8571
+  },
+  {
+   "mission": 20,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 848,
+   "reproduced": 31,
+   "share": 0.0366,
+   "not_held": 811,
+   "held_but_different": 6,
+   "equal_with_stand_ins": 825,
+   "equal_with_stand_ins_share": 0.9729
+  },
+  {
+   "mission": 21,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 801,
+   "reproduced": 36,
+   "share": 0.0449,
+   "not_held": 752,
+   "held_but_different": 13,
+   "equal_with_stand_ins": 733,
+   "equal_with_stand_ins_share": 0.9151
+  },
+  {
+   "mission": 22,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:scaled_house",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 791,
+   "reproduced": 19,
+   "share": 0.024,
+   "not_held": 759,
+   "held_but_different": 13,
+   "equal_with_stand_ins": 762,
+   "equal_with_stand_ins_share": 0.9633
+  },
+  {
+   "mission": 23,
+   "policy": "explore",
+   "kind": "survey",
+   "body": "sim:home_first_floor",
+   "revision": "f4c79c37c",
+   "answers_unmatched": 0,
+   "steps": 646,
+   "reproduced": 45,
+   "share": 0.0697,
+   "not_held": 588,
+   "held_but_different": 13,
+   "equal_with_stand_ins": 611,
+   "equal_with_stand_ins_share": 0.9458
+  }
+ ],
+ "finds_share_at_bar": false
+}

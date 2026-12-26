@@ -105,7 +105,7 @@ separate files on purpose:
 | Judgement | Who made it | Trust |
 |---|---|---|
 | The per-frame log | the model or the mission, live | Evidence ABOUT the model, never the truth |
-| The scorecard | the scorer | Advisory. Its thresholds were calibrated on six walks. |
+| The scorecard | the scorer | Advisory. Its thresholds were calibrated on six walks; a mission's card on 25 simulator missions. |
 | The operator's label | a person, as a workflow state | A curation choice, not a measurement |
 | Adjudicated visibility labels | a person, frame by frame | The only ground truth for perception scoring |
 
@@ -269,9 +269,64 @@ itself when it loaded; that was a paid judge run for opening a page.
 **Rejected.** Blocking capture on a save. A dropped connection would stop
 a walk that cannot be repeated cheaply.
 
-### Proposed: a mission or survey is a walk with more in it (3.373.A, awaiting the user)
+### A mission's card reads how it ended, not its action pattern
 
-**Decision (draft).** Every mission and survey, Rover and simulator, is
+**Decision.** A recorded mission or survey has its own card beside the
+walk's, which is unchanged. Completion comes from the mission's outcome.
+Behavior comes from what stopped it: stuck episodes, refused moves, contacts
+and the time to its first sighting. What a record does not hold is shown as
+not measured, never as zero and never as good. A record cut short, or a
+mission a person ended for no stated fault, gets no score.
+
+**Why.** The walk card reads the pattern of moves, because a walk log has
+nothing else. A mission under nav2 waits on most of its steps, so that
+pattern reads as a stall. The mission's own record says how it ended.
+
+**Rejected.** One formula for both: it would have changed every stored
+walk's score. Scoring a missing sensor as a clean one: a policy that cannot
+feel a contact would beat one that can.
+
+**Trade-off.** Completion comes from the outcome, so a found mission
+outranks a failed one almost by construction. The behavior half is shown
+beside the score so it can be read alone.
+
+### A mission's judges are kept apart, and never averaged
+
+**Decision.** A person can ask one or more cloud models to judge a mission.
+All of them see the same sampled steps. Each model's score is stored in its
+own file and shown in its own row, beside the score that uses no model. The
+card shows how often two models agree. A model that missed a step has no
+score. The cost is named, and confirmed, before any call.
+
+**Why.** A judge's score is an opinion. Two models that differ say that the
+mission is hard to judge, and one mean would hide it.
+
+**Rejected.** Mixing a judge into the no-model score, as the walk card does:
+that score would then change with the model picked. Scoring a model over the
+steps it did answer: that is another sample.
+
+**Trade-off.** There is no single number for a mission that was judged. Two
+models that approve everything agree fully and say little, so the counts are
+shown with the share.
+
+### A person stepping in is recorded, and never scored
+
+**Decision.** A mission's record holds each time a person stepped in: a
+D-pad takeover, a Stop, a cancel and a cleared tilt guard. The card shows
+the counts and the rate, and the score does not move. The reason a person
+gives with a cancel is kept, and a reason that blames the robot counts
+through the mission's completion.
+
+**Why.** A person who takes the wheel may be helping or testing, and the
+record cannot say which. The mission runner already knows its holds and its
+end, so the record takes them from there rather than counting again.
+
+**Rejected.** A penalty for each one: a cancel would pay twice. A reason in
+the Stop's body: a bad body is refused, and a Stop is never refused.
+
+### A mission or survey is a walk with more in it (3.373.A, agreed with the user 2026-12-12)
+
+**Decision.** Every mission and survey, Rover and simulator, is
 recorded as a walk named by its mission id, under its own `missions/`
 prefix in the private bucket. The walk's files keep their meaning, so the
 scorer, the replayer and the store read a mission unchanged. Beside them
@@ -287,10 +342,17 @@ read "mission loop cancelled", and the decisions lived only in the
 process log on the board's disk. Five separate record proposals (3.368,
 3.361, 3.363, 3.357, 3.335) were heading for five layouts.
 
+**A step keeps what the policy read** (3.373.L). A record is played back
+to ask what a policy would have chosen, so each step row holds the readings
+the choice was made on, as the policy got them. The recorder listens to the
+calls the policy makes and sends none of its own: a second read would be a
+different reading, and more load on a moving robot. A reading that was not
+asked for and one that was asked for and never came are kept apart.
+
 **Rejected.** A new format apart from walks: it would need its own
 scorer, replayer and console before the first mission could be scored.
 
-The file list, sizes and the questions put to the user are in
+The file list, sizes and the questions the user answered are in
 `docs/plans/ros-alignment/3.373-mission-recording.md`, section 3.373.A.
 
 ## Contracts

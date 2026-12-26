@@ -24,7 +24,7 @@
       <h1>Lab</h1>
       <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
     </div>
-    <p class="lab-sub">Recorded walks, their scores and replays, every mission's metrics, and evaluation media.</p>
+    <p class="lab-sub">Recorded walks, their scores and replays, every mission's metrics, evaluation media, the board's health and each rover's backups.</p>
   </header>
 
   <section class="panel" aria-labelledby="conn-title">
@@ -52,6 +52,8 @@
        aria-selected="false" tabindex="-1">Evaluations</a>
     <a class="tab" role="tab" id="tab-board" href="#board" aria-controls="panel-board"
        aria-selected="false" tabindex="-1">Board health</a>
+    <a class="tab" role="tab" id="tab-backups" href="#backups" aria-controls="panel-backups"
+       aria-selected="false" tabindex="-1">Backups</a>
   </nav>
 
   <!-- ---------------- Walks ---------------- -->
@@ -226,6 +228,21 @@
       <div id="bh-error" class="err" role="alert" hidden></div>
     </section>
 
+    <!-- 3.387.C: the board's newest row, posted every 30 s -->
+    <section class="panel" id="bh-now-panel">
+      <div class="row toolbar">
+        <h2 class="section-label">Now</h2>
+        <button type="button" id="bh-now-btn">Now</button>
+        <span class="foot" id="bh-now-age" aria-live="polite"></span>
+      </div>
+      <p class="hint">The board's newest reading: <code>picar-metrics</code>
+        posts one every 30 seconds, so it is at most about 30 seconds old.
+        Marked values break the same rules as Checks below.</p>
+      <div id="bh-now-error" class="err" role="alert" hidden></div>
+      <div class="kpis" id="bh-now"></div>
+      <div id="bh-now-more"></div>
+    </section>
+
     <div class="kpis" id="bh-kpis"></div>
 
     <section class="panel">
@@ -267,6 +284,109 @@
       <p class="note" id="bh-foot"></p>
     </section>
   </div>
+  <!-- ---------------- Backups (3.380.L) ---------------- -->
+  <div class="tab-panel" role="tabpanel" id="panel-backups" aria-labelledby="tab-backups" hidden>
+    <section class="panel" aria-labelledby="bk-conn-title">
+      <h2 class="section-label" id="bk-conn-title">Admin secret</h2>
+      <p class="hint">Each rover backs up its files to S3 and can be restored from any kept day.
+        This tab needs the owner's admin secret (<code>FLEET_ADMIN_SECRET</code>), not the walks
+        secret above. It stays in this page only: a reload forgets it.</p>
+      <label class="field-label" for="bk-admin">Admin secret</label>
+      <div class="row">
+        <input class="text-input" type="password" id="bk-admin" autocomplete="off"
+               autocapitalize="off" autocorrect="off" spellcheck="false"
+               aria-describedby="bk-status">
+        <button type="button" class="ghost" id="bk-reveal" aria-pressed="false">Show</button>
+        <button type="button" class="primary" id="bk-connect">Use</button>
+      </div>
+      <p class="status" id="bk-status" role="status">Not connected.</p>
+    </section>
+    <section class="panel" aria-labelledby="bk-fleet-title">
+      <div class="row toolbar">
+        <h2 class="section-label" id="bk-fleet-title">Rovers</h2>
+        <span class="stats" id="bk-fleet-stats"></span>
+        <button type="button" id="bk-refresh" disabled>Refresh</button>
+      </div>
+      <p class="hint">Every rover ever enrolled. A revoked rover's backups are kept until they
+        age out. Pick a rover to see its days.</p>
+      <div id="bk-error" class="err" role="alert" hidden></div>
+      <div id="bk-warn" class="err bk-warn-box" hidden></div>
+      <div id="bk-fleet"><p class="empty">Enter the admin secret to list the rovers.</p></div>
+      <form class="bk-enrol" id="bk-enrol-form">
+        <label class="field-label" for="bk-enrol-rover">Enrol a rover</label>
+        <div class="row">
+          <input class="text-input" id="bk-enrol-rover" placeholder="rover id, e.g. jetson"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" disabled>
+          <button type="submit" id="bk-enrol" disabled>Enrol</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel" id="bk-rover-panel" hidden aria-labelledby="bk-rover-title">
+      <div class="row toolbar">
+        <h2 class="section-label" id="bk-rover-title"></h2>
+        <button type="button" class="danger" id="bk-revoke">Revoke…</button>
+      </div>
+      <p class="hint">Kept days, oldest first: one a day for 30 days, and the earliest day of
+        each month for 12. Pick a day to see its files and its restore command.</p>
+      <div id="bk-days"></div>
+      <h3 class="bk-sub">Uploads and storage</h3>
+      <p class="hint">What reached S3 each UTC day, and what the rover's backups hold there now. The
+        retention pass measures it every 6 hours; a blob no kept day names is freed after 7 days
+        and its bytes stay 90 more as an old version.</p>
+      <div id="bk-usage"></div>
+    </section>
+    <section class="panel" id="bk-day-panel" hidden aria-labelledby="bk-day-title">
+      <h2 class="section-label" id="bk-day-title"></h2>
+      <h3 class="bk-sub">By root</h3>
+      <p class="stats" id="bk-roots-stats"></p>
+      <div id="bk-roots"></div>
+      <h3 class="bk-sub">Restore this day</h3>
+      <p class="hint">A restore runs on the board, never from here. Stop the services first and run
+        it from the service worktree, as <code>tools/jetson/README.md</code> section 6 says.</p>
+      <div class="bk-opts">
+        <label class="bk-check"><input type="checkbox" id="bk-opt-archived">
+          <span>Also fetch the files the board freed (<code>--archived</code>)</span></label>
+        <label class="bk-check"><input type="checkbox" id="bk-opt-other">
+          <span>Onto another rover's board (<code>--admin --rover</code>)</span></label>
+        <label class="filter">
+          <span class="field-label">Check into an empty directory instead (<code>--to</code>)</span>
+          <input class="text-input" id="bk-opt-to" placeholder="/tmp/restore-check"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="256">
+        </label>
+      </div>
+      <div class="bk-cmd-row">
+        <pre class="bk-cmd" id="bk-cmd"></pre>
+        <button type="button" id="bk-copy">Copy</button>
+      </div>
+      <h3 class="bk-sub">Files</h3>
+      <div class="bk-filters">
+        <label class="filter">
+          <span class="field-label">Path starts with</span>
+          <input class="text-input" type="search" id="bk-prefix" placeholder="recordings/"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512">
+        </label>
+        <label class="bk-check"><input type="checkbox" id="bk-archived-only"> <span>Archived only</span></label>
+      </div>
+      <p class="hint">Archived means kept in S3 and not on the board: freed there 30 days after
+        it was stored, or skipped at a restore by its root's rules (<code>only=</code>,
+        <code>nosecrets</code>). It stays in every snapshot until it is forgotten below.</p>
+      <p class="stats" id="bk-files-stats"></p>
+      <div id="bk-files"></div>
+      <button type="button" id="bk-more" hidden>More</button>
+      <h3 class="bk-sub">Forget</h3>
+      <p class="hint">Erases a file, or a directory with everything under it, from every snapshot of
+        this rover, and frees what no other snapshot uses. It cannot be undone. A dry run comes first.</p>
+      <form id="bk-forget-form">
+        <label class="field-label" for="bk-forget-path">Path to forget</label>
+        <div class="row">
+          <input class="text-input" id="bk-forget-path" placeholder="recordings/walk-name/"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512">
+          <button type="submit" class="danger" id="bk-forget">Forget…</button>
+        </div>
+      </form>
+      <p class="status" id="bk-forget-status" role="status"></p>
+    </section>
+  </div>
 </main>
 
 <!-- The slideshow: a modal dialog over the walk's frames. lab.js keeps the
@@ -298,10 +418,35 @@
   </div>
 </dialog>
 
+<!-- 3.380.L: a confirmation that needs the exact words typed (revoke,
+     re-enrol, forget), and the one showing of a new rover token. -->
+<dialog class="confirm" id="bk-typed" aria-labelledby="bk-typed-title" aria-describedby="bk-typed-body">
+  <h2 id="bk-typed-title"></h2>
+  <div id="bk-typed-body"></div>
+  <label class="field-label" for="bk-typed-input" id="bk-typed-label"></label>
+  <input class="text-input" id="bk-typed-input" autocomplete="off" autocapitalize="off"
+         autocorrect="off" spellcheck="false">
+  <div class="row confirm-actions">
+    <button type="button" class="ghost" id="bk-typed-cancel">Cancel</button>
+    <button type="button" class="danger" id="bk-typed-ok" disabled>Confirm</button>
+  </div>
+</dialog>
+<dialog class="confirm" id="bk-token" aria-labelledby="bk-token-title">
+  <h2 id="bk-token-title">The new rover token</h2>
+  <p>Shown once: the service keeps only its hash. Put it on the board as
+    <code>~/.vision-picar-rover-token</code>, mode 600, as <code>tools/jetson/README.md</code>
+    section 6 says. Done forgets it here.</p>
+  <pre class="bk-cmd" id="bk-token-value"></pre>
+  <div class="row confirm-actions">
+    <button type="button" id="bk-token-copy">Copy</button>
+    <button type="button" class="primary" id="bk-token-done">Done</button>
+  </div>
+</dialog>
 <script src="lab.js"></script>
 <script src="admin.js"></script>
 <script src="metrics.js"></script>
 <script src="evaluations.js"></script>
 <script src="board_health_lab.js"></script>
+<script src="backups_lab.js"></script>
 </body>
 </html>

@@ -41,6 +41,9 @@ import time
 from typing import Callable
 
 from control.mission_runner import MissionRunner
+# 3.429: a drill's port is kept from other programs until its server binds
+# it (3.426's method); binding 0 and closing left a gap anyone could take.
+from control.ports import free_port as _free_port
 from robot.motion import SafetyViolation
 
 logger = logging.getLogger("drills")
@@ -249,13 +252,6 @@ def _program(module_app: str, port: int, env: dict, launcher: str = "uvicorn"):
         env=env, start_new_session=True)
 
 
-def _free_port() -> int:
-    import socket
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def _wait_healthy(http, proc, url: str, timeout_s: float = SIGTERM_START_TIMEOUT_S) -> dict:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
@@ -376,14 +372,18 @@ def sigterm_drill(runs: int = 20, log_path: str = None, sim_map: str = "starter_
     base = {k: v for k, v in os.environ.items()
             if k not in ("APP_SHARED_SECRET", "ROBOT_DRIVE", "ROBOT_SERIAL")}
     base.update({"SIM_MAP": sim_map, "SIM_BODY_SHM": shm})
-    body_port, sensor_port = _free_port(), _free_port()
-    body_url, sensor_url = f"http://127.0.0.1:{body_port}", f"http://127.0.0.1:{sensor_port}"
+    body_port = _free_port()
+    body_url = f"http://127.0.0.1:{body_port}"
     body = _program("sim.body_server:app", body_port, base)
     sensors = None
     results = []
     with httpx.Client() as http:
         try:
             _wait_healthy(http, body, body_url)
+            # 3.429: picked only now, because a reservation lasts 60 s
+            # (TIME_WAIT) and the body may take up to 60 s to be healthy.
+            sensor_port = _free_port()
+            sensor_url = f"http://127.0.0.1:{sensor_port}"
             sensors = _program("sim.sensor_server:app", sensor_port, base)
             _wait_healthy(http, sensors, sensor_url)
             # PICAR_INSECURE (3.267, Y19): `mode: hardware` refuses to start

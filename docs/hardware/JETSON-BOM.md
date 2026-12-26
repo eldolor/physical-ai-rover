@@ -124,8 +124,8 @@ close themselves after 10 days pending.
 - **A working torch on JetPack 6.** JetPack 6.2.1 runs torch 2.8.0 on
   `cuda` from the Jetson AI Lab index, which needs `numpy<2` (pinned in
   `tools/jetson/setup.sh`). The pipeline agrees with the laptop on 63/63
-  pinned frames. Staying on JetPack 6 keeps the Humble container. JetPack 7
-  would mean Jazzy or Lyrical and re-proving the ROS stack.
+  pinned frames. *(2026-12-20: the board moved to JetPack 7.2.1 with Jazzy,
+  the ROS stack re-proved: 3.385.)*
 - **Latency on the board.** The shipped pipeline at 15 W runs at a median
   60.6 ms and p90 109.9 ms a frame, against a 250 ms budget. 25 W bought
   nothing, because it caps the CPU lower. CPU image handling is about 19 ms,

@@ -1,0 +1,211 @@
+{
+ "candidates": [
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 0,
+   "hits": 1,
+   "id": 1,
+   "label": "bed",
+   "last_step": 3,
+   "misses": 0,
+   "points": 4,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1
+   },
+   "x_m": 3.541,
+   "y_m": 6.328
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 7,
+   "hits": 1,
+   "id": 5,
+   "label": "bed",
+   "last_step": 8,
+   "misses": 0,
+   "points": 2,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1
+   },
+   "x_m": 2.447,
+   "y_m": 11.35
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 14,
+   "hits": 1,
+   "id": 8,
+   "label": "bed",
+   "last_step": 18,
+   "misses": 0,
+   "points": 5,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 1
+   },
+   "x_m": 0.921,
+   "y_m": 10.476
+  },
+  {
+   "belief": 0.701,
+   "carried": false,
+   "disputed": false,
+   "first_step": 5,
+   "hits": 1,
+   "id": 4,
+   "label": "dresser",
+   "last_step": 5,
+   "misses": 0,
+   "points": 1,
+   "reported": false,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 1
+   },
+   "x_m": 5.096,
+   "y_m": 10.032
+  }
+ ],
+ "carried_from": null,
+ "carry_seq": 0,
+ "counts": {
+  "carried": 0,
+  "frames": 29,
+  "landmarks": 8,
+  "no_pose": 0,
+  "observations": 38,
+  "reported": 4,
+  "unplaced": 0
+ },
+ "frame_id": "map-31ccc89f",
+ "map_id": "slam-d500219f",
+ "mission": "Find the box.",
+ "mission_id": "20261213T130411.278946Z-box",
+ "outcome": "found",
+ "params": {
+  "l_hit": 0.85,
+  "l_miss": -0.4,
+  "merge_m": 0.5,
+  "new_view_deg": 30.0,
+  "new_view_m": 0.5,
+  "report_belief": 0.8
+ },
+ "reported": [
+  {
+   "belief": 0.968,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 4,
+   "id": 7,
+   "label": "box",
+   "last_step": 28,
+   "misses": 0,
+   "points": 17,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "box": 4
+   },
+   "x_m": 0.887,
+   "y_m": 9.451
+  },
+  {
+   "belief": 0.928,
+   "carried": false,
+   "disputed": false,
+   "first_step": 4,
+   "hits": 3,
+   "id": 2,
+   "label": "dresser",
+   "last_step": 10,
+   "misses": 0,
+   "points": 5,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dresser": 3
+   },
+   "x_m": 4.794,
+   "y_m": 9.388
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 11,
+   "hits": 2,
+   "id": 6,
+   "label": "bed",
+   "last_step": 13,
+   "misses": 0,
+   "points": 2,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "bed": 2
+   },
+   "x_m": 1.622,
+   "y_m": 10.46
+  },
+  {
+   "belief": 0.846,
+   "carried": false,
+   "disputed": false,
+   "first_step": 5,
+   "hits": 2,
+   "id": 3,
+   "label": "dining table",
+   "last_step": 6,
+   "misses": 0,
+   "points": 2,
+   "reported": true,
+   "room": "bedroom 2",
+   "seen_seq": 0,
+   "votes": {
+    "dining table": 2
+   },
+   "x_m": 5.33,
+   "y_m": 11.298
+  }
+ ],
+ "set_aside": [],
+ "watch": {
+  "gate": 0.9,
+  "held": 0,
+  "items": [
+   "keys",
+   "wallet",
+   "phone",
+   "glasses",
+   "remote"
+  ],
+  "pinned": 0,
+  "pins": {
+   "glasses": [],
+   "keys": [],
+   "phone": [],
+   "remote": [],
+   "wallet": []
+  },
+  "rule": "label"
+ }
+}

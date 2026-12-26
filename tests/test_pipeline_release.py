@@ -18,6 +18,8 @@ import pytest
 @pytest.fixture(autouse=True)
 def _no_abandoned_frames(monkeypatch):
     monkeypatch.setattr(perceive, "_abandoned", set())
+    # and no frame left in perception by an earlier test's thread
+    monkeypatch.setattr(perceive, "_perceiving", set())
 
 
 class Pipe:
@@ -130,7 +132,11 @@ def test_pipeline_for_waits_for_a_frame_still_in_perception(monkeypatch):
     b.start()
     assert not built.wait(0.3), "built beside a pipeline still perceiving"
     det.go.set()
-    assert built.wait(5)
+    # The order is the subject, not the speed: the build's full gc.collect()
+    # over a 5 h serial run's heap, beside 92 live threads, outran 5 s on the
+    # board (3.385.E fix11). Bounded under PERCEIVE_WAIT_S, so a build that
+    # only came after the wait gave up still fails.
+    assert built.wait(perceive.PERCEIVE_WAIT_S - 5)
     t.join(5)
     b.join(5)
 

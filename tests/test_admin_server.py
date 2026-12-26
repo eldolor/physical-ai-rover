@@ -150,6 +150,36 @@ def test_a_stale_schema_is_marked_and_not_summed(client):
     assert c.get("/recording/summary").json()["rows"] == []
 
 
+def test_a_score_by_another_judge_is_marked_and_not_summed(client):
+    """3.382: the judge moved from Opus 4.5 to Opus 5.5. A sensible_rate
+    from the old judge is not comparable with the new one's, so a score
+    that names another judge is stale, like an older scorer's -- and, like
+    one, never re-scored on its own (that would be a paid run). A score
+    with no judge (metrics only) is untouched."""
+    c, root = client
+    current = admin_server.walk_eval.SCHEMA_VERSION
+    old = {"schema": current, "score": 80, "verdict": "good", "flags": [], "metrics": {},
+           "basis": "judge+metrics",
+           "judge": {"model_id": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+                     "judged": 8, "attempted": 8, "sensible_rate": 0.75, "frames": []}}
+    walk_dir = make_walk(root, "walk-oldjudge", ["FORWARD"] * 4, model="m-a")
+    (walk_dir / "eval.json").write_text(json.dumps(old))
+    plain = make_walk(root, "walk-nojudge", ["FORWARD"] * 4, model="m-b")
+    (plain / "eval.json").write_text(json.dumps(
+        {**old, "judge": None, "basis": "metrics-only", "score": 60}))
+    rows = {w["walk"]: w for w in c.get("/recording/walks").json()["walks"]}
+    assert rows["walk-oldjudge"]["eval"]["stale"] is True
+    assert rows["walk-oldjudge"]["eval"]["stale_reason"] == "older judge"
+    assert rows["walk-oldjudge"]["eval"]["score"] == 80
+    assert rows["walk-nojudge"]["eval"]["stale"] is False
+    assert [r["model_id"] for r in c.get("/recording/summary").json()["rows"]] == ["m-b"]
+    # Today's judge is current.
+    (walk_dir / "eval.json").write_text(json.dumps(
+        {**old, "judge": {**old["judge"], "model_id": admin_server.JUDGE_MODEL_ID}}))
+    rows = {w["walk"]: w for w in c.get("/recording/walks").json()["walks"]}
+    assert rows["walk-oldjudge"]["eval"]["stale"] is False
+
+
 # ---------- the model a walk was recorded with ----------
 
 
@@ -203,7 +233,7 @@ class FakeBedrock:
     def __init__(self):
         self.calls = 0
 
-    def converse(self, modelId, messages, inferenceConfig):
+    def converse(self, modelId, messages, inferenceConfig, **_effort):
         self.calls += 1
         return {"output": {"message": {"content": [
             {"text": '{"sensible": false, "better_action": "FORWARD", "why": "open floor"}'}]}}}
@@ -336,8 +366,8 @@ def test_with_the_judge_off_a_score_is_free_and_a_replay_is_its_frames(client, m
     assert (replay["navigate_calls"], replay["judge_calls"]) == (3, 0)
     assert replay["upper_bound"] is False
     # No usage recorded: the stated default per call, at the table's price.
-    assert replay["tokens_per_call"] == {"input": 1700, "output": 100, "recorded": False}
-    assert replay["usd"] == pytest.approx(3 * (1700 * 5.5 + 100 * 27.5) / 1e6)
+    assert replay["tokens_per_call"] == {"input": 1700, "output": 130, "recorded": False}
+    assert replay["usd"] == pytest.approx(3 * (1700 * 5.5 + 130 * 27.5) / 1e6)
 
 
 def test_with_the_judge_on_the_calls_follow_the_servers_own_rules(client, monkeypatch):
@@ -370,9 +400,19 @@ def _set_usage(walk_dir, usage_for):
 def test_an_estimate_uses_the_walks_own_recorded_usage(client):
     c, root = client
     walk_dir = make_walk(root, "walk-est3", ["FORWARD", "LEFT", "RIGHT"])
-    _set_usage(walk_dir, lambda i: {"input_tokens": 2000 + 100 * i, "output_tokens": 80 + i})
+    _set_usage(walk_dir, lambda i: {"input_tokens": 2000 + 100 * i, "output_tokens": 180 + i})
     est = _estimate(c, "walk-est3", "replay", OPUS_45)
-    assert est["tokens_per_call"] == {"input": 2100, "output": 81, "recorded": True}
+    assert est["tokens_per_call"] == {"input": 2100, "output": 181, "recorded": True}
+
+
+def test_a_short_recorded_reply_is_priced_at_the_default_at_least(client):
+    """3.382: a walk recorded under Opus 4.5 (~89 out) replayed under Opus 5.5,
+    which bills its thinking (126 median), would be priced at two thirds."""
+    c, root = client
+    walk_dir = make_walk(root, "walk-est3b", ["FORWARD", "LEFT", "RIGHT"])
+    _set_usage(walk_dir, lambda i: {"input_tokens": 2000, "output_tokens": 89})
+    est = _estimate(c, "walk-est3b", "replay", "us.anthropic.claude-opus-5-5")
+    assert est["tokens_per_call"]["output"] == 130
 
 
 def test_a_text_only_usage_count_is_not_believed(client):
@@ -389,7 +429,8 @@ def test_a_text_only_usage_count_is_not_believed(client):
 def test_a_score_counts_only_checks_the_judge_can_make(client, monkeypatch):
     """Review of Stage 4: check_collisions asks nothing for a FORWARD with no
     image, so the estimate must not count one; judge calls are priced at
-    walk_eval's reply caps (200 out a judged frame, 150 a check)."""
+    walk_eval's reply caps (600 out a judged frame since 3.382, 150 a check),
+    at the judge model's price."""
     monkeypatch.setattr(admin_server, "JUDGE_ENABLED", True)
     monkeypatch.setattr(admin_server, "JUDGE_SAMPLE_FRAMES", 8)
     c, root = client
@@ -399,8 +440,10 @@ def test_a_score_counts_only_checks_the_judge_can_make(client, monkeypatch):
     (walk_dir / "walk.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
     est = _estimate(c, "walk-est7", "score")
     assert est["judge_calls"] == 2 + 1        # two judged frames, one check
-    per_judge = (1700 * 5.5 + 200 * 27.5) / 1e6
-    per_check = (1700 * 5.5 + 150 * 27.5) / 1e6
+    from control import admin_prices, walk_eval
+    p_in, p_out = admin_prices.price_of(admin_server.JUDGE_MODEL_ID)
+    per_judge = (1700 * p_in + walk_eval.JUDGE_MAX_TOKENS * p_out) / 1e6
+    per_check = (1700 * p_in + walk_eval.COLLISION_MAX_TOKENS * p_out) / 1e6
     assert est["usd"] == pytest.approx(2 * per_judge + per_check)
 
 
@@ -878,7 +921,7 @@ def test_a_replay_is_checked_for_collisions_like_a_recording(vision, monkeypatch
     make_walk(root, "walk-x", ["FORWARD"] * 4)
 
     class Hitter:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             return {"output": {"message": {"content": [
                 {"text": '{"would_collide": true, "why": "wall fills the frame"}'}]}}}
 
@@ -1511,7 +1554,7 @@ def test_a_log_entry_naming_a_non_frame_file_yields_no_bytes(client, monkeypatch
     judged = []
 
     class Recorder:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             judged.append(1)
             return {"output": {"message": {"content": [
                 {"text": '{"sensible": true, "better_action": null, "why": "ok"}'}]}}}

@@ -110,6 +110,25 @@ REBOOT_JUMP_M = 0.03
 # Two feedback intervals: a frame later than this is lost, not late, and the
 # last speed is no longer a fair guess.
 EXTRAPOLATE_MAX_S = 0.10
+# 3.397: what the travel is carried forward on. The board's `L`/`R` are the
+# firmware's `speedGetA`, the edges of ONE loop (~10 ms), so at 0.20 m/s they
+# read 0.150, 0.187 or 0.225 (one edge a loop is 0.038 m/s): carried 50 ms,
+# up to 2 mm a wheel. On the fork's tenth-millimetre odometers the travel
+# over the last frame interval gives the speed to about 0.004 m/s. That figure is
+# the interval's average, so it is used only while the speed holds: the same
+# sign as the board's over this interval and the one before, within
+# CARRY_AGREE_M_S of it (a steady 0.202 m/s wheel read as low as 0.150 on
+# the fakes, 0.052 off; so a carried speed is never further from the
+# board's than its own noise), within CARRY_STEADY_M_S of the interval
+# before (a ramp gentler than that is carried at most ~1 mm off over
+# EXTRAPOLATE_MAX_S), and over CARRY_MIN_DT_S to EXTRAPOLATE_MAX_S (two
+# 0.1 mm buckets over a short interval are no speed; a long one, frames
+# lost, is an average that no longer says what the wheel does now). Otherwise the speed is changing, a
+# stop and a start included, and the board's newer figure is kept, as
+# before 3.397.
+CARRY_AGREE_M_S = 0.06
+CARRY_STEADY_M_S = 0.02
+CARRY_MIN_DT_S = 0.03
 # The fastest a board crystal is taken to drift against the host (3.76 B7):
 # ESP32 crystals are specified at tens of ppm; 200 ppm leaves room.
 CLOCK_DRIFT_MAX = 200e-6
@@ -309,6 +328,14 @@ class HardwareRobot(RobotInterface):
         self.gimbal_fault: Optional[str] = None
         self.gimbal_commands = 0
         self._module_sent_at = 0.0
+        # 3.252.D: the front lights (T:132; IO4 base, IO5 head) as last
+        # asked, and whether `_send` took it: written to the serial line, or
+        # QUEUED on the web route (not proof the board obeyed). The firmware switches both
+        # off at boot, so `_set_up()` sends them again after a reboot.
+        self._lights_lock = threading.Lock()
+        self._lights = (0, 0)
+        self._lights_ok: Optional[bool] = None      # None: never sent
+        self.lights_sets = 0
         try:
             self._fd = open_serial(port, baud)
         except BaseException:
@@ -331,6 +358,8 @@ class HardwareRobot(RobotInterface):
         self._board_m = [0.0, 0.0]
         self._origin_m = [0.0, 0.0]
         self._speed = [0.0, 0.0]        # m/s, the board's last report
+        self._carry = [0.0, 0.0]        # m/s, what `_travel_now_m()` carries on (3.397)
+        self._moved = [None, None]      # m/s, the fork's odometers over the last interval
         # 3.70 E4: the battery, as the board's last frame put it -- the
         # firmware's `v` is `(int)(loadVoltage_V * 100)`, so centivolts.
         self._battery_v: Optional[float] = None
@@ -378,6 +407,52 @@ class HardwareRobot(RobotInterface):
         elif self.camera_tilt_deg is not None:
             self._tilt_sent = False      # a reboot forgot it: frames carry no tilt until resent
             self._point_open_loop()
+        with self._lights_lock:
+            if self._lights != (0, 0) or not self._lights_sent():
+                # 3.252.D: after a reboot, the boot switched them off and the
+                # host still wants them. At start, off (Thermos): a server
+                # that crashed with them lit must not report them off; and
+                # an off the line refused, or the web route dropped, is
+                # tried again (review, Thermos).
+                self._lights_ok = self._send(self._lights_cmd(*self._lights))
+
+    # ---------- the front lights (3.252.D) ----------
+
+    @staticmethod
+    def _lights_cmd(base: int, head: int) -> dict:
+        return {"T": 132, "IO4": int(base), "IO5": int(head)}
+
+    def set_lights(self, base: int, head: int) -> dict:
+        """`T:132` through `_send`: the serial line, or 3.217's web route,
+        where a stop submitted after it still goes first (board_http.py).
+        The range is the caller's to check (the route refuses, 422)."""
+        base, head = int(base), int(head)
+        with self._lights_lock:
+            ok = self._send(self._lights_cmd(base, head))
+            self._lights, self._lights_ok = (base, head), ok
+            self.lights_sets += 1
+        out = {"ok": bool(ok), "base": base, "head": head}
+        if not ok:
+            out["reason"] = "not_sent"
+        return out
+
+    def _lights_sent(self) -> Optional[bool]:
+        """Under `_lights_lock`. False when the web route dropped the newest
+        light, this set's (Thermos; review): the lamps may not show it. An
+        older light dropped behind it does not count."""
+        if (self._lights_ok and self._http is not None
+                and self._http.newest_light == "dropped"):
+            return False
+        return self._lights_ok
+
+    def lights_status(self) -> dict:
+        with self._lights_lock:
+            return {"base": self._lights[0], "head": self._lights[1],
+                    "sent": self._lights_sent(), "sets": self.lights_sets,
+                    "route": "serial" if self._http is None else "http",
+                    # 3.252.D (review): lights the web route gave up on
+                    # unanswered; the lamps may not show `base`/`head`.
+                    "dropped": 0 if self._http is None else self._http.lights_dropped}
 
     def _point_open_loop(self) -> bool:
         """3.239: one goal, no T:4 (the board obeys T:133 in any module type:
@@ -545,8 +620,11 @@ class HardwareRobot(RobotInterface):
         anchored = all(isinstance(o, int) for o in odo)
         rebooted = False
         resend_module = False
+        carry = list(speed)
+        moved = [None, None]
         with self._lock:
             before = self._travel_m()
+            board_before = list(self._board_m)
             if self._last_frame_at is None:
                 if anchored:
                     self._board_m = [_bucket_centre(o, unit) for o in odo]
@@ -576,6 +654,19 @@ class HardwareRobot(RobotInterface):
                         rebooted = self._absorb_reboot(odo, unit)
                 if anchored:
                     self._anchor(odo, unit)
+                if (fork is not None and anchored and not clock_reset and not rebooted
+                        and CARRY_MIN_DT_S <= dt <= EXTRAPOLATE_MAX_S):
+                    # 3.397: the speed the fine odometers moved at over this
+                    # interval, carried while the speed holds.
+                    for i in range(2):
+                        m = (self._board_m[i] - board_before[i]) / dt
+                        moved[i] = m
+                        prev = self._moved[i]
+                        if (prev is not None and m * speed[i] > 0 and prev * speed[i] > 0
+                                and abs(m - speed[i]) <= CARRY_AGREE_M_S
+                                and abs(m - prev) <= CARRY_STEADY_M_S):
+                            carry[i] = m
+            self._moved = moved
             after = self._travel_m()
             self._heading_hist.append((now, (after[1] - after[0]) / self._track_m))
             # Path is the BODY's travel -- the wheels' average -- so a pivot
@@ -583,6 +674,7 @@ class HardwareRobot(RobotInterface):
             # get_odometry()'s contract say.
             self._path_m += abs((after[0] + after[1]) / 2.0 - (before[0] + before[1]) / 2.0)
             self._speed = speed
+            self._carry = carry
             v = frame.get("v")
             # A pack's reading or none (3.76 K1): a board on USB (about 5 V),
             # a failed INA219 read (0) or a bool is no 3S pack, and read as
@@ -671,13 +763,14 @@ class HardwareRobot(RobotInterface):
     def _travel_now_m(self):
         """The travel as of NOW rather than as of the last frame: up to one
         feedback interval (50 ms) old, which a verb closed on the encoders
-        overshoots by. Carried forward on the board's last measured speeds,
-        never further than `EXTRAPOLATE_MAX_S`."""
+        overshoots by. Carried forward on the last frame's speeds (the fork's
+        odometers' over the interval while the speed holds, `CARRY_AGREE_M_S`
+        and `CARRY_STEADY_M_S`), never further than `EXTRAPOLATE_MAX_S`."""
         travel = self._travel_m()
         if self._last_frame_at is None:
             return travel
         age = min(self._frame_age_s(), EXTRAPOLATE_MAX_S)
-        return [travel[i] + self._speed[i] * age for i in range(2)]
+        return [travel[i] + self._carry[i] * age for i in range(2)]
 
     def _anchor(self, odo, unit: float = CM):
         """Clamp each wheel's estimate into the unit its odometer allows:

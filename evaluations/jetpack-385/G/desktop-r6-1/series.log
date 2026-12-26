@@ -1,0 +1,4 @@
+== series 2026-12-19T06:39:47-06:00 rev 0ac38b769 image vision-picar-ros:plan-3.385-jazzy house scaled_house firmware fork runs 1: /home/anshu/vision-picar/.venv/bin/python -m tests.demo_nav_goals
+run 1 06:44:54 303 s rc=0: robot/safety.py refusals by reason {}
+== series end 2026-12-19T06:44:54-06:00
+== torn down 06:44:58 CST; listeners left on our ports: []

@@ -16,6 +16,7 @@ import pytest
 
 from brain.agent import ObjectSearchAgent
 from brain.memory import MissionMemory
+from config.schema import load
 from control.remote_robot import RemoteRobot, RobotTransportError
 from control.remote_world import RemoteWorld
 from robot.safety import SafetyController, SafetyViolation
@@ -86,8 +87,9 @@ def test_return_shapes_match_the_in_process_backend(robot_over_asgi):
     # The server carries a verb out through its safety layer, which since
     # 3.22 re-vets it every period and stops it at the line -- so the like-
     # for-like comparand is the local backend through a SafetyController
-    # too, not a bare verb that nothing guards.
-    local_safety = SafetyController(local, 20.0)
+    # too, not a bare verb that nothing guards -- at the stop distance the
+    # server read from config/robot.yaml (3.423), or the replies differ.
+    local_safety = SafetyController(local, load().safety.min_distance_cm)
     assert robot_over_asgi.turn_right(90) == local_safety.check_and_execute("RIGHT", angle=90)
     assert robot_over_asgi.drive_forward(50, 0.5) == local_safety.check_and_execute(
         "FORWARD", speed=50, duration=0.5)

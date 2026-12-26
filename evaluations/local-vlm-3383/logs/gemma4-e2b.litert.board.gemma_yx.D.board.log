@@ -1,0 +1,12 @@
+vlm_hold 15:04:55: was active; now inactive
+== 3.383 gemma4-e2b.litert.board 15:05:06 NV Power Mode: 15W
+== llama-server /home/picar/bench-378/llama.cpp/build/bin/llama-server (7f51953d7)
+== model 181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c  /home/picar/litert-346/models/gemma-4-E2B-it.litertlm
+== mmproj 
+sha256sum: none: No such file or directory
+== MemAvailable before: 6007 MB
+READY gemma4-e2b.litert.board (job)
+== job exit 0 15:27:05
+== MemAvailable lowest during the job: 4381 MB
+vlm_restore 15:27:11: active (was active)
+== torn down 15:27:11; stack active (was active), ngrok active (was active), vlm active

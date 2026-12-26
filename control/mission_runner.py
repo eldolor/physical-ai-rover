@@ -49,6 +49,7 @@ import logging
 import math
 import re
 import collections
+import contextlib
 import contextvars
 import threading
 from concurrent.futures import CancelledError
@@ -58,7 +59,7 @@ from typing import Callable, Optional, Sequence, Tuple
 from brain.agent import _held_no_route, _takes_local_ok
 from brain.arrival import ARRIVAL_RADIUS_M, SOURCE_LOCAL
 from brain.explore import OWN_GOAL_TOLERANCE_M  # one tolerance for both (3.76)
-from brain.explore import Nav2Stuck
+from brain.explore import Nav2Stuck, RosDown
 from brain.explore_sight import NO_IDENTITY_TIER
 from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
@@ -93,6 +94,7 @@ from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
 from control.remote_robot import RobotUnreachable
 from control.remote_world import WorldUnreachable
+from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
                              DRIVER_MANUAL, PERSON_STOP,
                              AutonomyLapsed, BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
@@ -114,6 +116,8 @@ ARRIVAL_SCAN_RANGE_M = ARRIVAL_RADIUS_M + 0.5
 SEED_EVERY_S = 2.0
 # 3.70 M1: reads made only to name the map stop after this much mission time.
 NOTE_GIVE_UP_S = 120.0
+# 3.373.B C2: the ticks whose times the status summarises.
+TICK_TIMES_KEPT = 5000
 
 # Deliberately NOT 30.0, which is exactly one grid cell.
 #
@@ -281,11 +285,29 @@ EXHAUSTED = "exhausted"
 # cloud that answers "no" is a refusal and never ends here.
 ARRIVED_UNCONFIRMED = "arrived_unconfirmed"
 
+# 3.252.J (amendment 5): the four spoken events, as `POST /sound`'s `say`
+# names them; the robot server picks the words (robot/audio.py `LINES`).
+SAY_START, SAY_FOUND, SAY_STUCK, SAY_LOW_BATTERY = "start", "found", "stuck", "low_battery"
+# Before the first motion the mission waits at most this long for the start
+# line to end, and only when it played (not on `no_audio` or `busy`).
+SAY_START_WAIT_S = 4.0
+# Held back from B3.3's hung-tick deadline: the wait is at most half of it
+# less this (the say request's 2 s and one poll's 0.5 s deadlines), so a drill's
+# short deadline (3 s) gets no wait at all.
+SAY_CALL_MARGIN_S = 2.5
+SAY_POLL_S = 0.05
+# An end line that meets `busy` (the start line, a test tone) is asked again
+# every SAY_RETRY_EVERY_S for at most SAY_END_RETRY_S, on its own thread.
+SAY_END_RETRY_S = 5.0
+SAY_RETRY_EVERY_S = 0.25
+
 # 3.70: the four end states, in the order the phone lists them. Every other
 # terminal outcome is a fault (`failed`, `blocked`, `arrived_unconfirmed`) or
 # a goal reached (`room_reached`), shown in its own style; `end_state` is None
 # for those. `arrived_unconfirmed` is never Found.
 END_STATES = (FOUND, EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
+# 3.373.I: why a person canceled, as `POST /mission/stop?reason=` takes it.
+CANCEL_REASONS = ("wrong place", "stuck", "unsafe", "test over", "other")
 # The end states that carry a "where it looked" report (E3-E5).
 REPORTED = (EXHAUSTED, OUT_OF_BUDGET, CANCELLED)
 # 3.359: how long the debrief waits on the report's map read before it is
@@ -541,9 +563,11 @@ class _GatedNavigator:
     def __init__(self, navigator, is_running: Callable[[], bool],
                  goals_allowed: Optional[Callable[[], bool]] = None,
                  clears_keepout: bool = True,
-                 link_check: Optional[Callable[[str], None]] = None):
+                 link_check: Optional[Callable[[str], None]] = None,
+                 before_motion: Optional[Callable[[str], None]] = None):
         self._nav, self._is_running = navigator, is_running
         self._link_check = link_check           # 3.208, as _HaltGate's
+        self._before_motion = before_motion     # 3.252.J, as _HaltGate's
         self._goals_allowed = goals_allowed
         self._clears_keepout = clears_keepout
         self._own: Optional[Tuple[float, float]] = None
@@ -573,6 +597,9 @@ class _GatedNavigator:
     def set_goal(self, x_m: float, y_m: float) -> dict:
         if self._link_check is not None and self._is_running():
             self._link_check("set_goal")        # 3.208: raises LinkLost
+        if (self._before_motion is not None and self._is_running()
+                and (self._goals_allowed is None or self._goals_allowed())):
+            self._before_motion("set_goal")     # 3.252.J: the start line, once
         with self._lock:
             if not self._is_running() or self._ending:
                 return {"accepted": False, "reason": "mission_ended"}
@@ -773,13 +800,21 @@ class _HaltGate(RobotInterface):
         "look_left", "look_right", "look_center", "set_wheel_velocity",
     )
 
+    # 3.252.J: the moves that turn the wheels. The pan-tilt's looks move the
+    # camera only, and come before the start line is needed.
+    WHEELS = ("drive_forward", "reverse", "turn_left", "turn_right", "set_wheel_velocity")
+
     def __init__(self, robot: RobotInterface, is_running: Callable[[], bool],
                  on_frame: Optional[Callable[[dict], None]] = None,
-                 link_check: Optional[Callable[[str], None]] = None):
+                 link_check: Optional[Callable[[str], None]] = None,
+                 before_motion: Optional[Callable[[str], None]] = None):
         self._robot = robot
         self._is_running = is_running
         # 3.208: raises LinkLost when this tick lost a robot request.
         self._link_check = link_check
+        # 3.252.J: called before a wheel move (the runner's start line, which
+        # speaks once and may wait); the mission is checked again after it.
+        self._before_motion = before_motion
         # 3.46: called with every frame the agent takes, before the agent
         # sees it -- so the inventory reads the pose and scan of the moment
         # the frame was captured, not after the step's move.
@@ -790,6 +825,10 @@ class _HaltGate(RobotInterface):
             raise MissionHalted(f"mission is over -- refusing {name}")
         if self._link_check is not None:
             self._link_check(name)
+        if self._before_motion is not None and name in self.WHEELS:
+            self._before_motion(name)
+            if not self._is_running():          # ended during the start line
+                raise MissionHalted(f"mission is over -- refusing {name}")
 
     def drive_forward(self, speed: int = 50, duration: float = 0.5) -> dict:
         self._guard("drive_forward")
@@ -1047,8 +1086,10 @@ class MissionRunner:
         explore_felt: str = "off",
         explore_floor_range: str = "off",
         floor_camera: Optional[dict] = None,
+        arrival_low_target: str = "off",
         explore_held: str = "off",
         explore_climb: str = "off",
+        explore_held_keep: str = "off",
         stairs_watch: str = "off",
         stairs_settings: Optional[dict] = None,
         stairs_vlm_fn=None,
@@ -1115,6 +1156,13 @@ class MissionRunner:
                                      f"[0, 1]; got {room_prior.get('rates')!r} on a {job}")
 
         self.robot = robot
+        # 3.252.J: the spoken lines' record (description only), and the lock
+        # that makes the start line once per mission.
+        self.speech: dict = {"start": None, "end": None}
+        self._say_lock = threading.Lock()
+        self._start_said = False
+        self._say_thread: Optional[threading.Thread] = None
+        self._say_generation: Optional[int] = None
         self.room_hint = room_hint
         self.room_prior = room_prior
         # 3.307.B2: the deliberation tier (brain/planner.py). `off` (the
@@ -1418,7 +1466,8 @@ class MissionRunner:
                                  "-- nav2's goals (control/remote_navigator.py), "
                                  "PLAN-ros-alignment.md 3.31")
             self._navigator = _GatedNavigator(navigator, self.is_running,
-                                              link_check=self._check_link)
+                                              link_check=self._check_link,
+                                              before_motion=self._start_line)
             extra = {"navigator": self._navigator, "clock": self.clock,
                      # 3.65 phase 2: "rule" (None) or the learned goal choice.
                      "goal_policy": goal_policy_for(explore_goal_policy)}
@@ -1475,12 +1524,14 @@ class MissionRunner:
                 # The trip home is under way (built in _finish, dropped on a
                 # resume): no string of status's to keep in step (review).
                 goals_allowed=lambda: self._return_trip is not None,
-                clears_keepout=False, link_check=self._check_link)
+                clears_keepout=False, link_check=self._check_link,
+                before_motion=self._start_line)
         if planner != "off" and not self.explores:
             self._planner_why = "the policy does not search by explore"
         self._gated = _HaltGate(robot, self.is_running,
                                 on_frame=self._observe if self.inventory else None,
-                                link_check=self._check_link)
+                                link_check=self._check_link,
+                                before_motion=self._start_line)
         self.agent = agent_class(
             self._gated,
             self.memory,
@@ -1548,6 +1599,22 @@ class MissionRunner:
             self.agent.floor_camera = camera
             if getattr(self.agent, "arrival", None) is not None:
                 self.agent.arrival.floor_camera = camera
+        # 3.374.B: arrival on a target at or under the lidar's height (B2-B5):
+        # arrival reads the camera's floor range (not explore's pinning,
+        # which stays `explore_floor_range`'s), close-in holds and steps small.
+        if arrival_low_target not in ("off", "on"):
+            raise ValueError(f"arrival_low_target must be 'off' or 'on'; got {arrival_low_target!r}")
+        arrival = getattr(self.agent, "arrival", None)
+        self.arrival_low_target = (arrival_low_target if self.explores and arrival is not None
+                                   else "off")
+        if self.arrival_low_target == "on":
+            camera = dict(floor_camera) if floor_camera else floor_camera_of(BRAIN_DEFAULTS)
+            logger.info("arrival_low_target on: camera geometry %s (%s)", camera,
+                        "given" if floor_camera else "the brain's defaults")
+            arrival.floor_camera = arrival.floor_camera or camera
+            arrival.low_target = True
+            arrival.mission_fn = lambda: self.mission_id or getattr(self, "report_id", None)
+            self.agent.low_target = True
         # 3.230.C: driven and held (traction-stuck) read from the robot
         # server's `held`, and own straight moves the wheels did not carry
         # out, marked as felt obstacles. `off` (here and the brain's default)
@@ -1563,6 +1630,14 @@ class MissionRunner:
         self.explore_climb = explore_climb if self.explore_held == "on" else "off"
         if self.explore_climb == "on":
             self.agent.climb_on = True
+        # 3.230.D: a held mark kept with the map (needs explore_held). The
+        # brain server gives the agent its `held_sink`; without one nothing
+        # is saved.
+        if explore_held_keep not in ("off", "on"):
+            raise ValueError(f"explore_held_keep must be 'off' or 'on'; got {explore_held_keep!r}")
+        self.explore_held_keep = explore_held_keep if self.explore_held == "on" else "off"
+        if self.explore_held_keep == "on":
+            self.agent.held_keep = True
         self.stairs = None
         if self.stairs_watch == "on":
             self.stairs = StairsWatch(**(stairs_settings or {}), vlm_fn=stairs_vlm_fn)
@@ -1589,6 +1664,14 @@ class MissionRunner:
         # (`nav2_stuck`); None for every other ending.
         self._end_code: Optional[str] = None
         self._cancelled_by: Optional[str] = None
+        # 3.373.I: how a cancel reached the brain (`brain.intervention_log`'s
+        # VIA_*), and the reason a person gave with it: `cancel_reason` is
+        # the brain server's to set before its Stop, `_cancel_reason` the end's.
+        self._end_via: Optional[str] = None
+        self.cancel_reason: Optional[str] = None
+        self._cancel_reason: Optional[str] = None
+        # 3.373.I: each time a person stepped in, for the record's counts.
+        self.interventions: list = []
         self._report: Optional[dict] = None
         self._last_tick_at = None
         self._ticks = 0
@@ -1703,6 +1786,27 @@ class MissionRunner:
         self._last_decided = None          # (boot_id, seq) of the newest decision
         # 3.91 A: cloud answers taken at the end that no decision carried.
         self.unfiled_cloud_answers: list = []
+        # 3.373.B: the mission's recorder (control/stream_recorder.py's
+        # MissionRecorder), set by the brain before start; None records nothing.
+        self.record_sink = None
+        # 3.373.L: what the policy read this tick, for its step row. Put
+        # around the agent's reads at the first tick with a recorder.
+        self._reads: Optional[TickReads] = None
+        self._reads_failed = False
+        # Explore events already recorded, by identity; the list keeps them
+        # alive, so an id is never reused while it is here (review: the
+        # agent trims its own list, which lost the last-recorded marker).
+        self._record_events: list = []
+        # 3.373.I: the odometry this tick's vision call read (None: none), and
+        # the pose dict last recorded (a stalled camera hands the same frame
+        # back with the old one still on it).
+        self._tick_odometry: Optional[dict] = None
+        self._record_pose: Optional[dict] = None
+        self._tick_times: collections.deque = collections.deque(maxlen=TICK_TIMES_KEPT)
+        # 3.373.H: when the tick in flight began (None between ticks) and when
+        # the mission ended, both monotonic and under `_lock`.
+        self._tick_open: Optional[float] = None
+        self._ended_mono: Optional[float] = None
         self._log: list = []
         self._camera_centred = False
 
@@ -1875,6 +1979,10 @@ class MissionRunner:
             self._running = True
             self._outcome = RUNNING
             self._started_at = time.monotonic()
+            # 3.252.J (review): a newer start stops an older end line's retries.
+            with MissionRunner._say_gen_lock:
+                MissionRunner._say_gen += 1
+                self._say_generation = MissionRunner._say_gen
             self._started_clock = self.clock()
             self._db_begin()
             # 3.208: the link's silence is counted from here at the latest.
@@ -1911,9 +2019,12 @@ class MissionRunner:
         3.156: an end that sends the robot home leaves it running (the
         return is the mission's last phase), so the answer is read after
         the step, not taken from the path that decided the end."""
-        if not self._running:
-            return False
-        self._tick_began = time.monotonic()
+        with self._lock:
+            # 3.373.H: begun under the lock the end takes, so no tick begins
+            # after the end and a tick in flight at the end is counted there.
+            if not self._running:
+                return False
+            self._tick_began = self._tick_open = began = time.monotonic()
         # 3.359: what this tick is, read before it runs, for the time buckets.
         phase = (debrief_mod.CHARGING if self._charging is not None
                  else debrief_mod.RETURNING if self._pending_end is not None
@@ -1924,6 +2035,14 @@ class MissionRunner:
             return self._tick_body()
         finally:
             self._db_spend(phase)
+            # 3.373.B C2: each tick's own time, recording on or off: every
+            # tick (a hold's or a charge's too), from its own start, so a
+            # tick abandoned as hung that returns late times itself (review).
+            took = time.monotonic() - began
+            with self._lock:
+                self._tick_times.append(took)
+                if self._tick_open == began:        # its own mark only (review)
+                    self._tick_open = None
 
     def _tick_body(self) -> bool:
         if self._charging is not None:
@@ -1940,6 +2059,8 @@ class MissionRunner:
         try:
             self._step_tick()
         finally:
+            if self._reads is not None:
+                self._reads.take()          # 3.373.L: a tick with no row leaves none open
             self._link_tally = None
             if token is not None:
                 self._link.end_tick(token)
@@ -2019,6 +2140,8 @@ class MissionRunner:
                 # a decided move: sent twice it is the same as once.
                 self._gated.look_center()
                 self._camera_centred = True
+            self._tick_odometry = None      # 3.373.I: this tick's own, or none
+            self._begin_reads()
             result = self.agent.step()
         except MissionHalted:
             # stop()/abort() landed while this tick was in flight. The
@@ -2044,9 +2167,11 @@ class MissionRunner:
             # server refuses nobody's stop.
             self._finish_preempted(e)
             return False
-        except Nav2Stuck as e:
+        except (Nav2Stuck, RosDown) as e:
             # 3.105.B: nav2 never came up (or never came back); the bridge
-            # said so after NAV2_STUCK_S. Not a link failure, not a blip.
+            # said so after NAV2_STUCK_S. 3.385.E G3: or ROS is down by the
+            # robot server's own pulse (3.24 G3), as a refused `/action`
+            # ends it. Not a link failure, not a blip.
             self._finish(FAILED, f"{e.code}: {e}", code=e.code)
             return False
         except Exception as e:  # noqa: BLE001
@@ -2129,6 +2254,7 @@ class MissionRunner:
             # The decision first, then the seq that says it exists (review:
             # a recorder reading between the two filed it as unperceived).
             self._note_decision(result)
+            self._record_step(result)
             self._file_reading(result)
             self._db_note_step(result)
             self._last_frame_seq = (
@@ -2292,18 +2418,20 @@ class MissionRunner:
         if self.battery_floor_v and self._battery_spent():
             if self._battery_level in (BATTERY_LEVEL_RESERVE, BATTERY_LEVEL_POWEROFF):
                 self._finish(OUT_OF_BUDGET, f"battery at {self._battery_level} "
-                             f"({self._battery_v:.2f} V), as the robot server reads it")
+                             f"({self._battery_v:.2f} V), as the robot server reads it",
+                             battery=True)
                 return True
             self._want_charge()
             self._finish(OUT_OF_BUDGET, f"battery at {self._battery_v:.2f} V, under the "
                          f"{self.battery_floor_v:g} V floor "
-                         f"{BATTERY_LOW_READINGS} readings in a row")
+                         f"{BATTERY_LOW_READINGS} readings in a row", battery=True)
             return True
         why = self._return_reserve(elapsed, paused)
         if why:
             if why.startswith("battery"):
                 self._want_charge()
-            self._finish(OUT_OF_BUDGET, f"return reserve -- {why}")
+            self._finish(OUT_OF_BUDGET, f"return reserve -- {why}",
+                         battery=why.startswith("battery"))
             return True
         return False
 
@@ -2454,7 +2582,7 @@ class MissionRunner:
         asked = (ask.paused_s() - held["ask0"]) if ask is not None else 0.0
         return max(0.0, span - max(0.0, asked))
 
-    def _close_hold_locked(self) -> float:
+    def _close_hold_locked(self, resumed: bool = False) -> float:
         """3.288.B, under the lock: the open hold ends (the brain has the
         robot back, or the mission ended in it). Its seconds go to `_held_s`,
         and a pick's question open through it is deferred by them (review):
@@ -2472,7 +2600,22 @@ class MissionRunner:
         self._held = None
         self._reserve_hold = None
         self._last_hold_s = span
+        self._note_intervention({"kind": "dpad", "by": held["by"], "at": round(held["at"], 3),
+                                 "held_s": round(span, 2), "refusals": held["refusals"],
+                                 "resumed": resumed})
         return span
+
+    def _note_intervention(self, event: dict) -> None:
+        """3.373.I: a person stepped in: kept for the record's counts, and a
+        row in its trace now, so a kill later does not lose it. Under the
+        lock and before the stop: no I/O (the recorder's queue never
+        blocks), and it never raises."""
+        self.interventions.append(event)
+        if self.record_sink is not None:
+            try:
+                self.record_sink.note("intervention", event=event)
+            except Exception:  # noqa: BLE001 -- a record must not end a mission
+                logger.debug("intervention not recorded", exc_info=True)
 
     def pick_goal(self, choice, candidate_id) -> tuple:
         """3.88 A: a person's pick among the open choice's candidates, from
@@ -2589,6 +2732,9 @@ class MissionRunner:
             f"{self._stuck_episodes} of {self.retry_limit})")
         self._refused_forwards = 0
         try:
+            # 3.410: one that only lined up is not asked for again here: two in
+            # one tick could reach B3.3's tick timeout. The next episode's
+            # backs out from the heading this one left.
             self.agent.safety.check_and_execute("REVERSE")
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")
@@ -2654,7 +2800,8 @@ class MissionRunner:
         if isinstance(error, BatteryReserve):
             # 3.137: the robot server's battery ladder refused autonomy
             # (Reserve, or a power-off under way): the battery is the budget.
-            self._finish(OUT_OF_BUDGET, f"battery: the robot server refused autonomy ({detail})")
+            self._finish(OUT_OF_BUDGET, f"battery: the robot server refused autonomy ({detail})",
+                         battery=True)
             return
         if isinstance(error, AutonomyLapsed):
             # 3.145: no person -- this brain went silent (frozen) with a goal
@@ -2688,6 +2835,7 @@ class MissionRunner:
                 # `ask0`: a pick's question open meanwhile counts the same
                 # seconds (`_person_held_s` leaves them to it until the close).
                 self._held = {"by": by, "since": self.clock(), "detail": detail,
+                              "at": time.time(), "refusals": 0,      # 3.373.I
                               "ask0": ask.paused_s() if ask is not None else 0.0,
                               "charging": self._charging is not None}
                 self._holds += 1
@@ -2699,6 +2847,7 @@ class MissionRunner:
                 self._held_probe_at = self.clock() + HOLD_PROBE_S
             else:
                 self._held["detail"] = detail
+            self._held["refusals"] += 1
             self._last_reasoning = f"paused: {HOLD_REASON}"
         if first:
             self._log_line(f"paused: {by or 'a person'} is driving -- the mission resumes "
@@ -2866,7 +3015,7 @@ class MissionRunner:
             if not self._running or self._held is None:
                 return False
             by = self._held["by"]
-            held = self._close_hold_locked()
+            held = self._close_hold_locked(resumed=True)
             self._camera_centred = True
         self._log_line(f"resumed: {by or 'the person'} let go after {held:.1f} s -- "
                        "deciding again from here")
@@ -2911,6 +3060,85 @@ class MissionRunner:
             record("cloud", answers)
         return answers
 
+    # Scene keys a step row leaves out: the frame's own pixels, and what the
+    # row carries under its own name.
+    _RECORD_SCENE_SKIP = frozenset({"image_base64", "_perception", "_tier", "_arrival"})
+
+    def _begin_reads(self) -> None:
+        """3.373.L: this tick's reads are kept from here, with a recorder.
+        Never raises: a record must not end a mission."""
+        if self.record_sink is None or self._reads_failed:
+            return
+        try:
+            if self._reads is None:
+                self.use_reads(TickReads())
+            self._reads.begin()
+        except Exception as e:  # noqa: BLE001
+            self._reads, self._reads_failed = None, True
+            logger.warning("the policy's reads are not recorded: %s", e)
+
+    def use_reads(self, reads) -> None:
+        """3.373.L: `reads` keeps (or, in a replay, answers) what the agent
+        reads. Once a mission."""
+        self._reads = reads.install(self.agent, self._gated,
+                                    self._navigator if self.explores else None)
+
+    def _record_step(self, result) -> None:
+        """3.373.B: this decided step, with the frame it used, to the
+        mission's recorder. Built from what the tick already holds: no
+        robot call. Never raises.
+
+        3.373.I: `odometry` is the body's, read before the decision; `pose`
+        the world's, read by the agent after the action. None when this tick
+        read none, or a reading that said unusable."""
+        sink = getattr(self, "record_sink", None)
+        if sink is None:
+            return
+        try:
+            frame = result.frame if isinstance(result.frame, dict) else None
+            scene = result.scene if isinstance(result.scene, dict) else {}
+            perception = scene.get("_perception")
+            detail = result.detail
+            if not isinstance(detail, (dict, list, int, float, bool, type(None))):
+                detail = str(detail)[:2000]
+            odo = getattr(self, "_tick_odometry", None) or {}
+            pose = (frame or {}).get("pose")
+            if pose is getattr(self, "_record_pose", None):
+                pose = None             # the last tick's, on a frame seen again
+            else:
+                self._record_pose = pose
+            row = {"kind": "step", "tick": self._ticks, "step": result.step,
+                   "policy": self.policy, "action": result.action,
+                   "executed": result.executed, "detail": detail,
+                   "reasoning": self._last_reasoning,
+                   "target_visible": ((perception or {}).get("status") == "detected"
+                                      if perception else None),
+                   "perception": perception, "tier": scene.get("_tier"),
+                   "arrival": scene.get("_arrival"),
+                   "scene": {k: v for k, v in scene.items()
+                             if k not in self._RECORD_SCENE_SKIP},
+                   "captured_at": (frame or {}).get("captured_at"),
+                   "pan_deg": (frame or {}).get("pan_deg"),
+                   "tilt_deg": (frame or {}).get("tilt_deg"),
+                   "frame_meta": (frame or {}).get("metadata"),
+                   "odometry": ({"distance_m": odo.get("distance_m"),
+                                 "heading_deg": odo.get("heading_deg"),
+                                 "read": "before_decision"} if odo.get("usable") else None),
+                   "pose": {**pose, "read": "after_action"} if pose else None}
+            if getattr(self, "_reads", None) is not None:
+                # 3.373.L: what the policy itself read, before its choice and after.
+                row["inputs"], row["inputs_after"] = self._reads.take()
+            sink.note_step(frame, row)
+            events = getattr(self.agent, "events", None) if self.explores else None
+            if events:
+                seen = {id(ev) for ev in getattr(self, "_record_events", ())}
+                for ev in events:
+                    if id(ev) not in seen:
+                        sink.note("explore", event=ev)
+                self._record_events = list(events)
+        except Exception:  # noqa: BLE001 -- a record must not end a mission
+            logger.debug("step not recorded", exc_info=True)
+
     def _file_reading(self, result) -> None:
         """3.275: keep what this step's frame read, for `GET /mission/reading`.
         Never raises: a readout must not end a mission."""
@@ -2947,7 +3175,12 @@ class MissionRunner:
             # grows for a record nobody files (review round 3). Once a
             # numbered frame was decided, they wait for the next (round 4).
             if self._last_decided is None:
-                self._take_cloud_answers()
+                answers = self._take_cloud_answers()
+                # 3.373.B: the mission's record files them as `cloud` rows.
+                sink = getattr(self, "record_sink", None)
+                if sink is not None:
+                    for answer in answers or ():
+                        sink.note("cloud", answer=answer)
             return
         boot = meta.get("boot_id")
         perception = self._perception or {}
@@ -2969,6 +3202,12 @@ class MissionRunner:
             earlier = self._decisions.get((boot, seq))
         answers = (earlier.get("cloud_answers") if earlier is not None
                    else self._take_cloud_answers())
+        sink = getattr(self, "record_sink", None)
+        if sink is not None and earlier is None:
+            # 3.373.B: the mission's record files them too (review: a numbered
+            # frame's answers reached only the walk recorder's rows).
+            for answer in answers or ():
+                sink.note("cloud", answer=answer)
         with self._decisions_lock:
             if answers:
                 decision["cloud_answers"] = answers
@@ -2991,6 +3230,22 @@ class MissionRunner:
         with self._decisions_lock:
             last = self._last_decided
         return last is not None and last[0] == boot_id and last[1] >= seq
+
+    def _tick_time_summary(self) -> Optional[dict]:
+        """The last TICK_TIMES_KEPT ticks' times: n, p50, p90, max, in s.
+        3.373.H: a tick still in flight when the mission ended counts as its
+        time up to the end, until it returns with its full time, so an ended
+        mission's n is final and never short of `ticks`."""
+        with self._lock:
+            kept = self._tick_times.copy()
+            if self._ended_mono is not None and self._tick_open is not None:
+                kept.append(self._ended_mono - self._tick_open)
+        times = sorted(kept)
+        if not times:
+            return None
+        def q(f):
+            return round(times[min(len(times) - 1, int(f * len(times)))], 4)
+        return {"n": len(times), "p50": q(0.5), "p90": q(0.9), "max": round(times[-1], 4)}
 
     @property
     def last_frame_seq(self) -> Optional[int]:
@@ -3040,6 +3295,8 @@ class MissionRunner:
                 "end_reason": self._end_reason,
                 "end_code": self._end_code,                 # 3.105.B
                 "cancelled_by": self._cancelled_by,
+                "end_via": self._end_via,                   # 3.373.I
+                "cancel_reason": self._cancel_reason,
                 # Where it looked (E3-E5): set once the robot has stopped, so
                 # None for a moment after `running` turns False.
                 "report": dict(self._report) if self._report else None,
@@ -3139,6 +3396,8 @@ class MissionRunner:
                     if self._last_tick_at is not None else None
                 ),
                 "tick_rate_hz": self._tick_rate_hz(),
+                # 3.373.B C2: how long a tick takes (description only).
+                "tick_time_s": self._tick_time_summary(),
                 "sighting": self._sighting_dict(),
                 # 3.31. The retry rule's state, and the explore policy's
                 # goal counts -- absent (None) for a policy with no goals.
@@ -3188,6 +3447,8 @@ class MissionRunner:
                 # 3.46: counts only; the list is GET /mission/inventory.
                 "inventory": (self.inventory.counts()
                               if self.inventory is not None else None),
+                # 3.252.J: what the start and end lines got (no words).
+                "speech": {k: (dict(v) if v else None) for k, v in self.speech.items()},
                 "log_tail": self._log[-LOG_TAIL_LINES:],
             }
 
@@ -3237,8 +3498,8 @@ class MissionRunner:
         # only near returns matter, so the robot casts no farther.
         set_scan_reader = getattr(self.vision_fn, "set_scan_reader", None)
         if set_scan_reader is not None:
-            set_scan_reader(functools.partial(self.robot.get_scan,
-                                              max_range_m=ARRIVAL_SCAN_RANGE_M),
+            read_scan = functools.partial(self.robot.get_scan, max_range_m=ARRIVAL_SCAN_RANGE_M)
+            set_scan_reader(read_scan if self._reads is None else self._reads.tier_reader(read_scan),
                             getattr(self.robot, "describe", None))
 
         # Phase C's seam. Odometry rides IN THE FRAME, the way pan/tilt
@@ -3257,6 +3518,7 @@ class MissionRunner:
         # paced itself on frame count for a while.
         try:
             frame = {**frame, "odometry": self.robot.get_odometry()}
+            self._tick_odometry = frame["odometry"]          # 3.373.I: the step row's
             self._db_call("odometry", frame["odometry"])     # 3.359: distance driven
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
@@ -3265,7 +3527,8 @@ class MissionRunner:
                 self._cloud_calls += 1
         began = time.monotonic()
         try:
-            return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
+            with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
+                return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
         except TimeoutError as e:
             raise VisionUnavailable(f"vision timed out after {self.vision_timeout_s}s") from e
         except Exception as e:  # noqa: BLE001
@@ -4258,12 +4521,119 @@ class MissionRunner:
         self._end(outcome, note, **kw)
         return False
 
+    # ---------- 3.252.J: spoken lines (amendment 5) ----------
+
+    # The brain process's mission starts, counted (review): an end line still
+    # asking again on `busy` gives up once a newer mission has started, so
+    # it never speaks over, or into, the next mission.
+    _say_gen = 0
+    _say_gen_lock = threading.Lock()
+
+    def _start_wait_s(self) -> float:
+        """How long the start line may hold the first move: SAY_START_WAIT_S,
+        less what B3.3's hung-tick deadline cannot spare."""
+        deadline = getattr(self, "tick_timeout_s", None)
+        if not deadline:
+            return SAY_START_WAIT_S
+        return max(0.0, min(SAY_START_WAIT_S, float(deadline) / 2.0 - SAY_CALL_MARGIN_S))
+
+    def _start_line(self, move: str) -> None:
+        """Before the mission's first wheel move (or nav2 goal): ask the
+        robot server to speak the start line, once per mission, and wait for
+        it to end -- at most `_start_wait_s()`, and not at all unless it
+        played (`no_audio`, `busy` or no answer: on at once). A Stop during
+        the wait ends it within a poll; the gate then refuses the move.
+        Never raises: speech never ends a mission."""
+        with self._say_lock:
+            if self._start_said:
+                return
+            self._start_said = True
+            began = time.monotonic()
+            deadline = getattr(self, "tick_timeout_s", None)
+            if deadline and float(deadline) / 2.0 < SAY_CALL_MARGIN_S:
+                # A deadline this short (a drill's 3 s) cannot spare even the
+                # say's own 2 s request: not asked (review).
+                self.speech["start"] = {"event": SAY_START, "before": move, "ok": False,
+                                        "reason": "tick_deadline", "waited_s": 0.0}
+                return
+            try:
+                reply = self.robot.say(SAY_START) or {}
+            except Exception as e:  # noqa: BLE001 -- speech never ends a mission
+                reply = {"ok": False, "reason": f"error: {type(e).__name__}"}
+            rec = {"event": SAY_START, "before": move, "ok": bool(reply.get("ok")),
+                   "reason": reply.get("reason"), "waited_s": 0.0}
+            sound_id = reply.get("id")
+            if reply.get("ok") and sound_id is not None:
+                deadline = began + self._start_wait_s()
+                while self.is_running() and time.monotonic() < deadline:
+                    try:
+                        if not self.robot.sound_playing(sound_id):
+                            break
+                    except Exception:  # noqa: BLE001 -- unreadable: stop waiting
+                        break
+                    time.sleep(SAY_POLL_S)
+                rec["waited_s"] = round(time.monotonic() - began, 3)
+            self.speech["start"] = rec
+            if rec["ok"]:
+                self._log_line(f"said the start line before {move} "
+                               f"(waited {rec['waited_s']:.1f} s)")
+
+    @staticmethod
+    def _end_event(outcome: str, battery: bool) -> Optional[str]:
+        """The spoken event for an end, or None: `found` (never
+        `arrived_unconfirmed`), `blocked`, and `out_of_budget` on the
+        battery; every other end is silent (J1)."""
+        if outcome == FOUND:
+            return SAY_FOUND
+        if outcome == BLOCKED:
+            return SAY_STUCK
+        if outcome == OUT_OF_BUDGET and battery:
+            return SAY_LOW_BATTERY
+        return None
+
+    def _say_end(self, outcome: str, battery: bool) -> None:
+        """The end's line, on a daemon thread of its own (an HTTP call, and
+        `_end` may run on the brain's event loop). Never raises."""
+        try:
+            event = self._end_event(outcome, battery)
+            if event is None:
+                return
+            target = self.memory.target_object if event == SAY_FOUND else None
+            self._say_thread = threading.Thread(
+                target=self._say_end_job, args=(event, target), daemon=True,
+                name="mission-say")
+            self._say_thread.start()
+        except Exception as e:  # noqa: BLE001 -- speech never ends a mission badly
+            logger.warning("the end's line was not asked: %s", e)
+
+    def _say_end_job(self, event: str, target: Optional[str]) -> None:
+        """Ask once; on `busy` again every SAY_RETRY_EVERY_S for at most
+        SAY_END_RETRY_S (the start line may still be playing), unless a
+        newer mission has started (`superseded`). Any other answer is
+        final."""
+        deadline = time.monotonic() + SAY_END_RETRY_S
+        tries = 0
+        while True:
+            if tries and MissionRunner._say_gen != self._say_generation:
+                reply = {"ok": False, "reason": "superseded"}     # a newer mission
+                break
+            tries += 1
+            try:
+                reply = self.robot.say(event, target) or {}
+            except Exception as e:  # noqa: BLE001
+                reply = {"ok": False, "reason": f"error: {type(e).__name__}"}
+            if reply.get("reason") != "busy" or time.monotonic() + SAY_RETRY_EVERY_S > deadline:
+                break
+            time.sleep(SAY_RETRY_EVERY_S)
+        self.speech["end"] = {"event": event, "ok": bool(reply.get("ok")),
+                              "reason": reply.get("reason"), "tries": tries}
+
     def _end(self, outcome: str, note: str, arrival: Optional[dict] = None,
                 tier_stats: Optional[dict] = None,
                 arrival_frame: Optional[dict] = None,
                 cancelled_by: Optional[str] = None, via: Optional[str] = None,
                 by: Optional[str] = None, interrupt: Optional[dict] = None,
-                code: Optional[str] = None) -> None:
+                code: Optional[str] = None, battery: bool = False) -> None:
         line = None     # 3.99: this end's intervention line, built below
         with self._lock:
             if self._ended():
@@ -4279,10 +4649,15 @@ class MissionRunner:
             # end is visible, so the stream recorder's finish can read them.
             self.unfiled_cloud_answers = self._take_cloud_answers(final=True)
             self._running = False
+            self._ended_mono = time.monotonic()     # 3.373.H: `_tick_time_summary`
             self._outcome = outcome
             self._end_reason = note
             self._end_code = code
             self._cancelled_by = cancelled_by if outcome == CANCELLED else None
+            # 3.373.I: a shutdown's cancel (`loop_cancelled`) is no person's.
+            reason = self.cancel_reason if via != VIA_LOOP_CANCELLED else None
+            if outcome == CANCELLED:
+                self._end_via, self._cancel_reason = via, reason
             if self._started_clock is not None:
                 try:
                     self._ended_clock = self.clock()
@@ -4324,6 +4699,13 @@ class MissionRunner:
                                                   interrupt.get("via"), interrupt.get("by"))
                     line["intervention"] = (own or {}).get("intervention")
                     line["return"] = "cancelled"
+                own = (line or {}).get("intervention")
+                if own is not None:
+                    # 3.373.I: the same intervention, in the mission's record;
+                    # 3.99's `stop` through the brain is the record's `cancel`.
+                    self._note_intervention({
+                        **own, "at": line["ended_at"], "reason": reason,
+                        "kind": "cancel" if own["via"] == VIA_BRAIN_STOP else own["kind"]})
             except Exception as e:  # noqa: BLE001
                 logger.warning("intervention line not built: %s", e)
             # 3.46: before the end line, which stays the log's last word --
@@ -4350,6 +4732,11 @@ class MissionRunner:
         # Outside the lock: this is an HTTP call when the robot is remote.
         self._safe_stop()
         self._db_close(outcome)     # 3.359: after the stop; no I/O, never raises
+        # 3.252.J: after the stop; a thread, never raises. Silent when a
+        # person's Stop or D-pad ended the trip home (Thermos): the decided
+        # outcome stands, but a person who just stopped it hears nothing.
+        if interrupt is None:
+            self._say_end(outcome, battery)
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:
@@ -5370,8 +5757,10 @@ class MissionRunner:
                 return None
             # A pose that is momentarily unusable (stale SLAM) or whose
             # fetch fails keeps the saved map this mission last read (review).
+            # Read as the agent's own (the same world): it is part of the goal
+            # choice, so it is on the step row (3.373.L).
             try:
-                pose = self.world.get_pose() or {}
+                pose = self.agent.world.get_pose() or {}
             except Exception:  # noqa: BLE001 -- a dropout, as unusable
                 pose = {}
             frame_id = pose.get("frame_id") if pose.get("usable") else None

@@ -48,7 +48,12 @@
 set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${HAILO_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+if [ -z "${HAILO_BUCKET:-}" ]; then
+  ACCOUNT="$(aws sts get-caller-identity --query Account --output text)" || {
+    printf '[probe] could not read the AWS account id; set HAILO_BUCKET or refresh the session\n' >&2
+    exit 1; }
+fi
+BUCKET="${HAILO_BUCKET:-vision-picar-deploy-$ACCOUNT-us-east-2}"
 PREFIX="${HAILO_PREFIX:-hailo}"
 REMOTE_DIR="/opt/hailo"
 PROBE_DIR="$REMOTE_DIR/zoo_probe"

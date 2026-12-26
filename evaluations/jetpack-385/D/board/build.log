@@ -1,0 +1,5 @@
+llm_build exit 0 113s
+visual_build exit 0 104s
+1.8G	/home/picar/bench-385D/VE/engines/llm
+1.3G	/home/picar/bench-385D/VE/engines/visual
+BUILD DONE; units were [active active ] now active active; swap 0

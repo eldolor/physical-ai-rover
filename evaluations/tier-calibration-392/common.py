@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 HERE = Path(__file__).parent
-RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", "/Users/anshugaind/vision-picar/recordings"))
+RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", str(Path.home()) + "/vision-picar/recordings"))
 
 
 def items():

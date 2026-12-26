@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 1 item
+
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second PASSED [100%]
+
+============================== 1 passed in 5.33s ===============================

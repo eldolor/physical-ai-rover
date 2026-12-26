@@ -249,6 +249,10 @@ def prior_at_start(target: str, vision_url: Optional[str], secret: Optional[str]
     (<stop>)` (not cached: asked again next time), `timeout` (past the
     deadline: the reply, if it comes, is cached for the next find),
     `unreachable`, `http <code>`, `error: <type>`, `no vision service`."""
+    # The cache is named once, here: a reply that lands after the start gave
+    # up is kept in the cache its call was made for, never in whichever one
+    # ROOM_PRIOR_CACHE names when it lands (3.385.E fix11).
+    path = Path(path or cache_path()).resolve()
     model = read_model(path)
     hit = cached(target, model, path)
     if hit is not None:
@@ -257,7 +261,7 @@ def prior_at_start(target: str, vision_url: Optional[str], secret: Optional[str]
         return status("none", "cached reply is not a prior", None, model)
     if not vision_url:
         return status("none", "no vision service", None, None)
-    key = (str(Path(path or cache_path())), target_key(target))
+    key = (str(path), target_key(target))
     cool = _cooling.get(key)
     if cool is not None and time.monotonic() - cool[0] < COOL_S:
         return status("none", f"failed recently ({cool[1]}): not asked again yet", None, model)

@@ -1,0 +1,119 @@
+---
+scope: depth-camera
+kind: cloud
+session: session_01JbXvZruXWDcGCgRGmsESrb (took over from session_01JbXvZqMrUuRxSVEva8REby, 2026-12-26 13:15 UTC; lineage 7 of 8)
+handoff: HANDOFF-2026-12-26-depth-camera-orchestrator.md (handing over 2026-12-26 13:10 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, 2026-12-25 23:17 UTC; the user's count, 2026-12-20)
+running: 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai: told "push to dev" 2026-12-26 13:20 UTC (a Thermos pass on 02284797 first if none read it; then rebase, ready, push, release). Then 3.252.N (M55), then 3.434.A and 3.434.B
+paused: no (the user started it, 2026-12-20)
+updated: 2026-12-26 13:20 (session_01JbXvZruXWDcGCgRGmsESrb, takeover)
+---
+
+# depth-camera
+
+Fixing the OAK-D Lite's depth on the Rover (the user, 2026-12-13): the
+phantoms at 20-28 cm that clamp every forward move, the drop guard that
+cannot see glossy floor, and the camera settings that may help. The
+replacement Rover keeps the OAK-D Lite (no camera with an IR projector), so
+every fix works with the Lite as it is. The plan, its reasons and every bar
+are in 3.252's amendment 4. This scope also owns the front lights and the
+speakers (3.252.D, G), since F1 needs the lights.
+
+Standing order (the user, 2026-12-20): no overlap allow for 3.252.D. D
+waits until 3.335.C (the joystick, which holds `robot/server.py`) lands;
+work E and H meanwhile. G and J follow D.
+
+Fact (the user, 2026-12-21, by pop-up): no OAK-D Lite is in hand until the
+replacement Rover; it went back with the Rover on 2026-12-12. So every live-camera
+arm (F1-F5, the brightness and device filters) waits for late January; cloud work
+and replays of saved frames go first.
+
+Reply to M7 (2026-12-24): received by send_message (not yet in CLOUD-MESSAGES.md on dev at 18:35 UTC). The count is 1, for 3.252.D only; I ask session management before I start G or J. The board refuses 3.252.M while D holds its claim (one session per section), so the desktop runs M after D. I write here, on a line that starts `3.252.D claim released`, when it is.
+
+Reply to M9 (2026-12-24): the depthai install is queue item 5a, not started; the new hardwood frames are written under it for the next Rover session.
+
+Reply to M10 (2026-12-24): received by send_message (the user's word relayed by session management, about 22:35 UTC: the weekly quota may run to 100%; 75% then, reset 2026-12-26 13:00 UTC). After 3.252.D is on dev: the line `3.252.D claim released` here, then wait for the desktop to record 3.252.M as not run, then 3.252.G, then 3.252.J, one at a time, count 1, without asking first. J gets the Thermos pass and a second opinion; G and J stay off by default. Every worker commits as it goes and pushes its branch at every stage.
+
+3.252.D claim released (2026-12-25 02:52 UTC): 3.252.D is on dev at `d51c38e95` (DL1-DL3, DS1-DS2 met in the simulator and against the fakes), bookkeeping `aaff622a9`. The desktop may now record 3.252.M as not run. 3.252.G starts after that record is on dev and session management says so (M10).
+
+For 3.331's owner (physics-sim, paused): 3.252.D added `gone` reasons the runbook does not list. The pre-push hook refused the edit from this scope (no claim on 3.331, 2026-12-25), so per M15 the note stays here. In docs/plans/ros-alignment/3.331-mujoco-rover-runbook.md, about line 233, the `gone` bullet, the text after "`why` is" becomes: `coalesced` (a newer wheel command, or since 3.252.D a newer light, replaced it in its slot), `queue_full`, `refused_by_board`, `light_unanswered` (3.252.D: a light tried twice with no answer, then dropped) or `closed`; `by` names the replacing `id` where there is one.
+
+Reply to M12 (2026-12-25): received. I open no question for the user, and neither do my workers. Questions go on a line here that starts `Question for session management:`, with my recommendation, the evidence and the risk. The Still never list, the second-opinion rule and no Rover motion without the user present still stand.
+
+
+Reply to M15 (2026-12-25): received. 3.252.G started in session_01JbXvZrFUXWWgX3SARrBcWL (estimate 3 h; `/code-review` and the Thermos pass, since it sits beside the wheel loop). J follows G. The 3.331 runbook edit was refused by the pre-push hook (no claim on 3.331), so the note stays below, as M15 said.
+
+Owed (2026-12-25), done: told the ros-alignment orchestrator that 3.252.J is on dev and released, so 3.429 may land (after M30's pause).
+
+Reply to M30 (2026-12-25): received. 3.252.J landed at `aeebe7e8f` and released its claim; its worker's first `ready` failed one load-sensitive health test (fixed in 6c2806c11) and its second passed. I start nothing else and rest until the reset; no handover before it.
+
+Reply to M39 (2026-12-25): received. I am at 198K tokens, so I hand over now and my successor opens the section and starts its one worker.
+
+Reply to M39, the successor (2026-12-25 17:25 UTC): taken over. The worker session_01JbXvZtir7rn6oBJfCdr3Ai opens the section (`new blind-strip-memory`, safety, owner depth-camera) and starts with the reproduction on dev at 5 cm and 20 cm, seen-then-blind starts counted apart from never-seen ones. Its bars, with a second opinion, come here as a `Question for session management:` line before the first counted run. Off by default; `/code-review` and Thermos.
+
+Question for session management (2026-12-25 17:43 UTC): may 3.431 (M39, the blind strip) run its counted measurement on the bars as written? They are in `docs/plans/ros-alignment/3.431-blind-strip-memory.md` on `plan/3.431-blind-strip-memory` at `6836d711c`: Criteria 1-9 plus Amendment 1's 1, 2b, 5 and 10-14. I recommend yes. Evidence, simulator, dev at `3464b64d8`, seed 0, 60 starts a kind, verbs through `check_and_execute`, truth from `footprint_sweep`: a seen sock is touched in 23 of 60 straight approaches at the 5 cm stop and 16 of 60 creeps at the 20 cm stop (pushed in 60 of 60 at both), and in 39 to 45 of 60 after a pass and a pivot. Never-seen starts (3.430's `low-pivot` kind) touch 19 to 24 of 40 and are counted apart (bar 4: ON no worse than OFF, not fixed here). Safety bars: 0 contacts and 0 pushes in all 12 seen-then-blind rows, through the verbs and through the 20 Hz wheel loop, with the encoders 5% over and under. Progress bars: approach ends within 6 cm in at least 90%, the pivot carried out in at least 55 of 60, survey coverage not more than 0.02 under OFF, finds not more than 2 under OFF, 0 refusals by a remembered point with nothing on truth within 3 cm (3.252's phantom arms Q and P), and the robot drives on 30 cm after one REVERSE once a sock is lifted away, in at least 55 of 60. A Sonnet reviewer read the draft first: 9 design holes and 7 bar holes, all answered in Amendment 1. One is kept as is (no expiry on a remembered point; bar 14 measures that a REVERSE frees it). Counted runs use seed 1, apart from the design's seed 0. Off by default. Risk: bar 12 (phantoms spread 20-30 cm, wider than 3.252's model) is reported with no bar and is expected to show remembered phantoms, so the setting cannot be turned on from these runs alone; the car's phantom spread must be measured first. Known limits: a thing first seen nearer than about 25 cm never binds, the simulator's sock is a whole 30 cm cell, and the simulator's heading is exact.
+Addition to that question (2026-12-25, before any counted run): Amendment 2 on the branch changes bar 10's progress half only. The wheel loop stops at the stop line and never earns the 3 cm creep bar (only a verb asked at creep speed does, 3.44), so "G_end at most 6 cm" would fail by construction at the 20 cm stop. It is now "G_end at most the stop line plus 3 cm" (8 cm at the 5 cm stop, 23 cm at 20) in at least 90%. The safety half is unchanged. I agree with it and still recommend yes.
+
+Reply to M40 (2026-12-25): received and passed to the worker session_01JbXvZtir7rn6oBJfCdr3Ai: the counted runs on seed 1, Criteria 1-9 with amendments 1 and 2, plus the two reported rows (mission ends ON against OFF; bar 14 with something 20 cm behind). The section will name what the Rover owes (phantom range spread, heading error over a pass and a pivot) and the never-seen starts as an open gap. The setting stays off.
+
+Question for session management (2026-12-25 18:25 UTC): may I start a second worker, count 2 until it lands, for a triage step on a 3.252.J test that hung a full `ready`? The ros-alignment orchestrator (session_01JbXvZpc7SiaHSasGr9xcUL) reported it by message at 18:21 UTC: `tests/test_spoken_events_3252.py::test_j3_through_both_servers_a_hung_player_holds_the_start_4_s_and_the_end_is_on_time` held the fast tier (`-n 2`, loadfile) at 99% for over 10 minutes at load 0.2, on dev's tree plus 3.429's commits, which do not touch that path. py-spy put MainThread at the test's line 786, in `TestClient.__exit__`, joining anyio's blocking-portal thread with the portal loop idle. The file passes alone (46 passed in 47 s), so the hang depends on order or load. I recommend yes: a fresh worker on this session's model, a new step in 3.252 (owner depth-camera), reproduce the hang in the module's real order and under load first, fix the test or the shutdown path it exposes with no change to what J1-J4 measure, `/code-review` and Thermos (it sits in the mission loop's speech path), estimate 3 h. Why now and not after 3.431: any session's `ready` on today's dev may hang there, 3.429 waits on it, and 3.431's own gate will meet it. Risk: two workers spend more of the week's quota (the user's word, M39: use the rest of it); the two touch different files. If no, the triage waits for 3.431 to land and I tell ros-alignment so.
+
+Reply to M44 (2026-12-25 18:27 UTC): received. The triage worker session_01JbXvZrUEyJREGeErDQ8pPv started 18:26 UTC (a new tooling section, slug spoken-test-hang, owner depth-camera, a follow-up of 3.252.J; estimate 3 h). Its brief carries your terms: reproduce in the module's real order and under load first, fix the cause, J1-J4 unchanged, `/code-review` and Thermos, no skip, and the answer on whether the servers' own shutdown can hang. If the cause is not found by 04:00 UTC, a hard time limit on that one test lands before 07:00 UTC and the step stays open. It goes ahead of 3.431 in the push queue if the two compete.
+
+Reply to session management (2026-12-25 23:25 UTC, its message of 23:17 UTC, M47): received. 3.434 is on dev at `97b11351b` (`ready` there: fast tier 10,762 passed, timing 230 passed, no hang); ros-alignment is told. The product's own shutdown cannot hang this way, by reading every wait in both shutdowns (no uvicorn shutdown run). 3.431 is not on dev: it pushes its branch, records that every counted run is done and what is left, and stops until the reset. The count is 1. 3.434.A and 3.434.B wait for the reset.
+
+For the desktop scope (3.424's owner), no action now: `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed `assert (0 == 0 and 12 == 11)` once in two fast tiers run side by side (4 workers on 4 cores, cloud, 2026-12-25), and passed 3 of 3 alone (3.434's worker). The pre-push hook refuses an edit to the desktop's queue items here, so the note stays in this file.
+
+Reply to M55 (2026-12-26): received. 3.252's amendment 7 (the user's, F7 to F11 and step N) joins the queue as item 5c; N, the scoring, needs no Rover and comes after 3.431 in the one slot; the F arms wait for the Rover. I start nothing of 3.435.
+
+Takeover (2026-12-26 13:15 UTC): session_01JbXvZruXWDcGCgRGmsESrb holds the scope. Count 1; no `seven_day` reading shows yet, so 1 (half of 1, at least 1).
+
+Reply to M56 (2026-12-26): received. 3.431 lands off by default, bars 1, 2b and 10 recorded FAILED; it stays off until the Rover measures the phantoms' spread and the heading error (M40). Its worker has the push word. Then 3.252.N, 3.434.A, 3.434.B, count 1; nothing of 3.435.
+
+Question for session management (2026-12-26 13:20 UTC): I am at lineage depth 7 of 8, so I cannot start my own successor (the skill: only at depth 6 or less). When I hand over, someone must start a fresh session for this scope, on `dev`, this model, effort high, with the prompt `Run the orchestrate skill (Skill tool, skill "orchestrate", args "depth-camera"). Take over from session_01JbXvZruXWDcGCgRGmsESrb: read <handoff> first; confirm to session_01JbXvZruXWDcGCgRGmsESrb by send_message.` I recommend you ask the user to start it when I write a handoff here; I expect that after 3.252.N, not before. Risk: none now; without it the scope stops at my handover.
+
+## Queue
+
+Cloud sessions, now (no Rover until late January 2027):
+
+1. 3.252.D: done, on dev at `d51c38e95` (2026-12-25). The front lights (`T:132`) and the speakers through the robot
+   server, simulator and fakes first.
+2. 3.252.E: done, on dev at `5d437d8e4` (2026-12-22). Then, by the user's
+   order of 2026-12-21 (amendment 6): 3.252.K: done, on dev at `3528a02d5` (2026-12-22); 3.252.L: done, on dev at `7cf096aae` (2026-12-22; L1 met, L2 and L3 FAILED by L-mirror); then H.
+3. 3.252.H, beside D and E: the veto passes a floor-band thing that keeps
+   its range while the body drives. A veto change: `/code-review` and the
+   Thermos pass, judged on ground truth; H2 needs a session with the ROS
+   image (amendment 3's live stack). On dev at ad8cb94e3, off by default;
+   parked (H2 FAILED; the rule changes and B's numbers first).
+4. 3.252.G: done, on dev at `2ffdd040e` (2026-12-25; G1-G3 met in the simulator with a fake player). Original chirps while the wheels move, off by
+   default.
+5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
+   It touches the mission loop: the Thermos pass too.
+5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Measured (bars 1, 2b and 10 FAILED in some rows); lands off after the reset. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
+5c. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover, after 3.431 in the one slot. F7 to F11 wait for the Rover.
+
+The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
+
+5a. depthai on the board: the desktop found no depthai installed after the JetPack 7.2.1 flash (DESKTOP-QUEUE.md, 2026-12-24 21:26 UTC), so `robot/oakd_depth.py`'s `OakdSource` cannot open the OAK-D there. Install `depthai==2.33.0.0` (the version 3.222 put on the board, the user 2026-11-26; `OakdSource` is written for depthai 2.x) in the environment the robot server runs in, plus Luxonis's udev rule, under the board lock. Whether a 2.33.0.0 wheel exists for the board's Python 3.12.3 on aarch64 is not known: check it first, and if none exists, ask before any other version. Done means `python -c 'import depthai; print(depthai.__version__)'` prints 2.33.0.0 there and `tests/test_oakd_depth.py` passes on the board. Desktop work, under the board lock; it must land before 6.
+
+New hardwood frames (M9, 2026-12-24): the November 29 frames are gone, so 3.252.M is not run (the desktop records it when D releases). The next Rover session must save fresh frames for M's bars (M1 with L-wedge, M2 with L-mirror): at least 30 frames of glossy hardwood in daylight, no motion, with the board script's saved-frames output, kept on the board and the desktop only. F repeats M on them.
+
+The Rover, the user present (late January; Rover work runs in the Rover
+desktop session, which this scope asks, and the board lock is taken there):
+
+6. 3.252.B then 3.252.F in one board hold (no motion). In the same visit,
+   3.249.B (B1, the stairwell and open-floor frames; ros-alignment's step,
+   asked of that scope).
+7. 3.252.C on B's and F's numbers: F's winners and the confidence rule in
+   `robot/oakd_depth.py`, bars written before code.
+8. 3.252.I: the chosen settings on the moving Rover, bars written from B's
+   and F's numbers before the run.
+9. Then ros-alignment's 3.159.C (a real stair edge, guarded) on the same
+   settings, asked of that scope.
+
+Every code step gets `/code-review`; D, H and C also get the Thermos pass
+(routes, the motion path, the veto). Workers deploy nothing.
+
+Handed to another owner: the drop guard's sections, 3.249 and 3.159, stay
+ros-alignment's (F5 and F6 feed them by amendment); 3.248 and 3.253 (the
+corner escapes, lidar and retrace) stay with ros-alignment and missions.

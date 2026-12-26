@@ -1,0 +1,6 @@
+== series 2026-12-19T10:00:29-06:00 rev 0cda50523 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house starter_house firmware fork runs 3: tests/test_slam_live.py
+run 1 10:01:48 66 s rc=0: ========================= 3 passed in 64.27s (0:01:04) =========================
+run 2 10:03:26 83 s rc=0: ========================= 3 passed in 81.58s (0:01:21) =========================
+run 3 10:05:04 84 s rc=0: ========================= 3 passed in 82.28s (0:01:22) =========================
+== series end 2026-12-19T10:05:04-06:00
+== torn down 10:05:10; desktop active; stack active ngrok active vlm inactive

@@ -204,7 +204,9 @@ def test_c_explore_posts_the_body_s_keepout(monkeypatch):
     agent = r.agent
     agent.hazards.add(5.0, 5.0, agent.clock(), "camera", "sock")
     agent._update_hazards({"detections": []}, agent.clock())
-    assert nav.posts and all(s["r_m"] == 0.29 for s in nav.posts[-1])
+    # 3.358.B: the square added here keeps the body's 0.29; a tracked camera
+    # hazard the mission saw posts its own size on the same body's grow.
+    assert nav.posts and [s["r_m"] for s in nav.posts[-1] if (s["x_m"], s["y_m"]) == (5.0, 5.0)] == [0.29]
 
 
 def test_c_the_dock_clearance_is_the_body_s():

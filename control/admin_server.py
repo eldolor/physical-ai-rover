@@ -54,7 +54,8 @@ frames it already holds on local disk over HTTP to have them read back.
     GET    /admin, /metrics, /lab                  the Lab console (control/lab.html,
                                                    3.132 Stage 4), on its Walks or Metrics tab
     GET    /admin.js, /metrics.js, /lab.js,        its scripts
-           /evaluations.js
+           /evaluations.js, /board_health_lab.js,
+           /backups_lab.js (3.380.L)
     GET    /ui.css, /lab.css                       its stylesheets
     GET    /theme.js                               the theme control (3.371)
     GET    /recording/walks                        list saved walks (label, model, score)
@@ -94,9 +95,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from control.brain_config import load_brain_config
+from control.brain_config import load_allowed_origins, load_brain_config
 from control.metrics_routes import register_metrics_routes
 from control.hw_rollup_routes import register_hw_rollup_routes
+from control.backup_routes import register_backup_routes
+from control.fleet_routes import make_require_rover, register_fleet_routes, registry_for
+from control.mission_judge_routes import mission_store, register_mission_judge_routes
 from control.recording_routes import mount_recording_routes
 from control import admin_prices, walk_eval, walk_replay
 from control.evaluation_shelf import (BadKeyError, EvaluationShelfError, LocalEvaluationShelf,
@@ -105,12 +109,11 @@ from control.walk_store import METRICS_PREFIX, WalkStoreError, walk_store_from_c
 
 logger = logging.getLogger("admin_server")
 
-# The judge tier's model. Opus 4.5 by default: on the 2026-08-29 frames it
-# was the only candidate that both made forward progress and stayed
-# obstacle-aware, and the only one that refused to call a red blanket a red
-# backpack -- i.e. the best available judgement, which is the one thing a
-# judge needs. Overridable without a code change, like every other model ID
-# in this project. The default is config/models.json's bedrock.routes.judge
+# The judge tier's model. Opus 5.5 since 3.382 (the user, 2026-12-15; Opus
+# 4.5, the judge from 2026-08-29, is legacy on Bedrock since 2026-11-23). It
+# thinks, so walk_eval sends it effort low and a 600 cap: on 20 real frames,
+# none cut. Overridable without a code change, like every other model ID in
+# this project. The default is config/models.json's bedrock.routes.judge
 # (Y17), read by admin_prices.
 # "" is unset for each of these (3.273): it once crashed this module at import.
 JUDGE_MODEL_ID = (os.environ.get("BEDROCK_JUDGE_MODEL_ID")
@@ -275,6 +278,7 @@ _LAB_FILES = {
     "lab.js": (_CONTROL_DIR / "lab.js", "application/javascript"),
     "evaluations.js": (_CONTROL_DIR / "evaluations.js", "application/javascript"),
     "board_health_lab.js": (_CONTROL_DIR / "board_health_lab.js", "application/javascript"),
+    "backups_lab.js": (_CONTROL_DIR / "backups_lab.js", "application/javascript"),   # 3.380.L
     "lab.css": (_CONTROL_DIR / "lab.css", "text/css"),
     "ui.css": (_CONTROL_DIR.parent / "web-shared" / "ui.css", "text/css"),
     "theme.js": (_CONTROL_DIR.parent / "web-twin" / "js" / "theme.js", "application/javascript"),   # 3.371
@@ -482,16 +486,116 @@ def require_secret(x_app_secret: str = Header(default="")):
     deployed, so there is no reason for them to share one."""
     expected = os.environ.get("APP_SHARED_SECRET", "")
     if not expected:
-        return                     # unset or empty: inert, as local dev and the suite run
+        # Unset or empty: inert, as local dev and the suite run. Since 3.417
+        # create_app() refuses to start like this in Lambda or on a bind that
+        # is not loopback, so only a loopback uvicorn gets here.
+        return
     # 3.267 item 2: constant time, and either form of a non-ASCII secret
     # (_secret_matches: a browser's latin-1 bytes or a client's UTF-8).
     # A blank secret is never a secret: on this public Lambda it would admit
     # anyone who sends the same spaces, so it admits no one -- closed.
-    if not expected.strip() or not _secret_matches(x_app_secret, expected):
+    # 3.417: one with no UTF-8 bytes (changed after start) admits no one,
+    # a 401 and never a 500, as the brain's gate.
+    if not expected.strip() or not _encodable(expected) or not _secret_matches(x_app_secret, expected):
         raise HTTPException(status_code=401, detail="Missing or invalid x-app-secret header.")
 
 
-def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
+def _encodable(secret: str) -> bool:
+    """False for a str with a lone surrogate (a stray non-UTF-8 byte in the
+    secrets file, which POSIX decodes as `\\udcXX`): it has no UTF-8 bytes.
+    A copy of `robot/secret_gate.encodable`, as the brain keeps one: the walks
+    Lambda ships no robot/ (tests/test_admin_refusal_3417.py pins the copy)."""
+    try:
+        secret.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _bind_host(argv, environ) -> str:
+    """The host uvicorn was told to bind: `--host H` / `--host=H` on its
+    command line, else UVICORN_HOST, else its default. A copy of the brain's
+    (`control/brain_server._bind_host`, pinned by
+    tests/test_admin_refusal_3417.py): this module never imports the brain
+    server, which pulls the brain's dependencies into the walks Lambda."""
+    for i, arg in enumerate(argv):
+        if arg == "--host" and i + 1 < len(argv):
+            return argv[i + 1].strip()
+        if arg.startswith("--host="):
+            return arg[len("--host="):].strip()
+    return (environ.get("UVICORN_HOST") or "127.0.0.1").strip()
+
+
+def _is_loopback(host: str) -> bool:
+    """A copy of the brain's (`control/brain_server._is_loopback`, pinned)."""
+    import ipaddress
+    host = host.strip("[]").lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:             # a hostname (`127.example.com`) may resolve anywhere
+        return False
+
+
+def refuse_unusable_secret(environ=None) -> None:
+    """3.417, the brain's rule (3.267 open work 7): refuse to start on an
+    APP_SHARED_SECRET with no UTF-8 bytes; every gated request would be
+    refused."""
+    environ = os.environ if environ is None else environ
+    value = environ.get("APP_SHARED_SECRET", "")
+    if value and not _encodable(value):
+        raise RuntimeError(
+            "APP_SHARED_SECRET is not valid UTF-8 (a stray byte in the secrets file?): every "
+            "gated request would be refused. Rewrite it as UTF-8 text.")
+
+
+def refuse_open_service(argv=None, environ=None) -> None:
+    """3.417: the walks service is never served open by accident. Anyone who
+    reaches an open one can read and delete the recorded walks.
+
+    * In Lambda (`AWS_LAMBDA_FUNCTION_NAME`, which the runtime sets in every
+      function): refuse without a non-blank APP_SHARED_SECRET, with no
+      escape. The function is always behind a public URL.
+    * Anywhere else, the brain's `refuse_open_lan` rule: a bind that is not
+      loopback refuses without the secret unless `PICAR_INSECURE=1`. A
+      loopback bind (the suite, local dev, tests/test_ui_admin.py) is
+      unchanged.
+
+    Blank counts as unset here, as in the brain: it admits no one, so a
+    service started with it serves nothing."""
+    import sys
+    argv = sys.argv if argv is None else argv
+    environ = os.environ if environ is None else environ
+    if environ.get("APP_SHARED_SECRET", "").strip():
+        return
+    if environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        raise RuntimeError(
+            "the walks service refuses to start in Lambda without APP_SHARED_SECRET: anyone "
+            "who can reach its URL could read and delete the recorded walks. Deploy the stack "
+            "with WalksSharedSecret set (service/lambda/build.sh prints the command).")
+    host = _bind_host(argv, environ)
+    if _is_loopback(host):
+        return
+    if environ.get("PICAR_INSECURE") == "1":
+        logger.warning("walks service bound to %s with no APP_SHARED_SECRET: every route is "
+                       "OPEN (PICAR_INSECURE=1)", host)
+        return
+    raise RuntimeError(
+        f"the walks service refuses to start on {host} without APP_SHARED_SECRET: anyone who "
+        "can reach this port could read and delete the recorded walks. Set APP_SHARED_SECRET, "
+        "bind to 127.0.0.1, or set PICAR_INSECURE=1 to run open on purpose.")
+
+
+def create_app(config_path=None, store=None, shelf=None, fleet=None) -> FastAPI:
+    # 3.417: refused before anything is built, as the brain refuses
+    # (refuse_open_lan, refuse_unusable_secret).
+    refuse_open_service()
+    refuse_unusable_secret()
+    # 3.417: the brain's loader, config/schema.py's one parser of
+    # `server.allowed_origins` (3.267 item 3), read first so a malformed list
+    # stops this service with the same ConfigError as both servers.
+    allowed_origins = load_allowed_origins(config_path)
     config = load_brain_config(config_path)
     # The one place this service decides where walks live. Injectable so a
     # test can hand in a store without a config file, the same way the
@@ -499,11 +603,13 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     store = store if store is not None else walk_store_from_config(config)
     # 3.330: the evaluation media beside the walks, read only.
     shelf = shelf if shelf is not None else shelf_from_config(config)
+    # 3.380.G: the fleet's tokens beside the walks (control/fleet_routes.py).
+    fleet = fleet if fleet is not None else registry_for(store)
 
     app = FastAPI(title="vision-picar admin server")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowed_origins,
         allow_methods=["GET", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
@@ -544,12 +650,24 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
     mount_recording_routes(app, store, require_secret=require_secret)
     # Tier metrics: same store, same service, same argument the
     # recording write path makes -- the write follows the storage.
-    register_metrics_routes(app, store, require_secret)
+    # 3.380.G: the board's row with its rover token (since 3.380.E, only it).
+    require_rover = make_require_rover(lambda: fleet)
+    register_metrics_routes(app, store, require_secret, require_rover=require_rover)
     # 3.366.E: the board's metrics rollups, backed up beside the mission metrics.
     # 3.367.C: on-demand written summaries; since 3.367.I on their own route (board_summary).
     from control import hw_summary
+    # 3.380.G: the boards post with their rover token (since 3.380.E the only
+    # way in for rollups and runs, as for presign); enrol and revoke
+    # take the owner's admin secret, which no board holds.
+    register_fleet_routes(app, lambda: fleet)
     register_hw_rollup_routes(app, store, require_secret,
-                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID)
+                              summary_client=hw_summary.default_client, model_id=BOARD_SUMMARY_MODEL_ID,
+                              require_rover=require_rover)
+    # 3.373.E: a recorded mission judged by the models a person picks (paid).
+    register_mission_judge_routes(app, mission_store(store, config), require_secret,
+                                  enabled=lambda: JUDGE_ENABLED, sample=lambda: JUDGE_SAMPLE_FRAMES)
+    # 3.380.C: presigned PUTs for the board's store-and-forward backup (S3 store only).
+    register_backup_routes(app, store, require_rover)
 
     # ---------- 3.330: evaluation media (control/evaluation_shelf.py) ----------
     # Read only, behind the secret like every walks route, under /recording/
@@ -814,6 +932,13 @@ def create_app(config_path=None, store=None, shelf=None) -> FastAPI:
         the walk (3.76 F4)."""
         if record.get("schema") != walk_eval.SCHEMA_VERSION:
             return "older scorer"
+        # 3.382: judged by another model than today's judge, so its
+        # sensible_rate is not comparable (Opus 4.5 judged until 2026-12-15).
+        # Not a schema bump: that would re-score every walk on open (paid),
+        # and a metrics-only score never saw a judge.
+        judge = record.get("judge")
+        if isinstance(judge, dict) and judge.get("model_id") not in (None, JUDGE_MODEL_ID):
+            return "older judge"
         if record.get("frames_deleted"):
             return "frames deleted"
         return None

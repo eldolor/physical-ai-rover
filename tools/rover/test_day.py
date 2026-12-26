@@ -8,6 +8,7 @@ the Jetson over ssh, as `tools/jetson/board_lock.py` does).
 
     python -m tools.rover.test_day board --check            # read-only: what it finds, what it would do
     python -m tools.rover.test_day board [--with-kit [--attended]] [--tilt-record] [--key K=V ...]
+    python -m tools.rover.test_day restart [--tilt-record]  # picar-stack again, same keys (3.390)
     python -m tools.rover.test_day putback [--keep-code]    # the board back as found
     python -m tools.rover.test_day rehearse [--with-kit]    # the same keys, locally, on the fakes
 
@@ -52,6 +53,16 @@ robot server's start, so record mode ends at any restart of picar-stack,
 at a reboot and at putback. After the start, `/health` must report
 `tilt.record` true with the axes measured, or the board is put back. Every
 board line then says the tilt guard is recording.
+
+`restart [--tilt-record]` (3.390, after 2026-12-10's restart dropped record
+mode unseen) restarts picar-stack on a board `board` set up, with the
+drop-in's keys unchanged, and sets record mode again only when
+`--tilt-record` is given, refused exactly as `board`'s is on those keys
+(an `--attended` or kit-less test day cannot record). Without the flag the
+key and any token go, so the server comes up not recording; the token
+stays one-shot, so any later restart of picar-stack comes up not
+recording too. It takes no `--key`, `--with-kit` or `--attended`. After the
+start `/health` must agree, or the board is put back.
 """
 
 import argparse
@@ -310,6 +321,10 @@ class Board:
 
 
 def lock(cmd: str, *extra) -> subprocess.CompletedProcess:
+    # 3.403: the board lock has no default level; a test day is a planned
+    # live session, normal, and PICAR_LOCK_PRIORITY overrides it.
+    if cmd in ("hold", "run"):
+        extra = ("--priority", os.environ.get("PICAR_LOCK_PRIORITY") or "normal", *extra)
     return subprocess.run([sys.executable, os.path.join(ROOT, "tools/jetson/board_lock.py"),
                            cmd, *extra], capture_output=True, text=True, timeout=120)
 
@@ -492,8 +507,31 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
          f"(git diff --quiet {old} {sha} -- requirements.txt || .venv/bin/pip install -q -r requirements.txt)",
          timeout=1200)
     print("== picar-stack in hardware mode (a /run drop-in)")
-    # 3.331.G: record mode's one-shot token, beside the drop-in, before the
-    # start that spends it; none without --tilt-record (a stale one goes).
+    start_stack(b, keys)
+    if keys.get("ROBOT_DRIVE") == "ros":
+        print(f"== the ROS container ({image})")
+        b.sh(f"docker rm -f {CONTAINER} >/dev/null 2>&1; {SECRET_ENV}; "
+             f"docker run -d --name {CONTAINER} --network host -v picar-maps:/maps "
+             "-e APP_SHARED_SECRET -e ROBOT_URL=http://127.0.0.1:8000 "
+             f"-e BRAIN_URL=http://127.0.0.1:8001/brain {shlex.quote(image)} "
+             "ros2 launch picar_bringup picar.launch.py >/dev/null")
+        wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
+    check_servers(b, sha, keys)
+    domain = found.get("ngrok_domain") or "<the ngrok domain>"
+    print(f"""
+OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
+  Twin:     {TWIN_URL}
+  Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
+  Put back: python -m tools.rover.test_day putback""")
+    print(banners(keys), end="")
+
+
+def start_stack(b: Board, keys: dict):
+    """picar-stack stopped, the drop-in written with `keys`, then started;
+    returns once the robot server answers and the motor board reports.
+    3.331.G: record mode's one-shot token is written beside the drop-in,
+    before the start that spends it; none without --tilt-record (a stale
+    one goes). `board` and `restart` (3.390) share it."""
     token = keys.get(TILT_RECORD)
     write_token = (f"(umask 077; printf %s {shlex.quote(token)} > {TILT_TOKEN})" if token
                    else f"rm -f {TILT_TOKEN}")
@@ -504,14 +542,13 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
     wait_for(b, "curl -sf -m 3 localhost:8000/health >/dev/null", "the robot server", 120)
     wait_for(b, f'{SECRET_ENV}; curl -s -m 3 -H "x-app-secret: $LOCAL_SECRET" localhost:8000/wheels '
                 "| grep -q '\"usable\": *true'", "the motor board's feedback (/wheels usable)", 60)
-    if keys.get("ROBOT_DRIVE") == "ros":
-        print(f"== the ROS container ({image})")
-        b.sh(f"docker rm -f {CONTAINER} >/dev/null 2>&1; {SECRET_ENV}; "
-             f"docker run -d --name {CONTAINER} --network host -v picar-maps:/maps "
-             "-e APP_SHARED_SECRET -e ROBOT_URL=http://127.0.0.1:8000 "
-             f"-e BRAIN_URL=http://127.0.0.1:8001/brain {shlex.quote(image)} "
-             "ros2 launch picar_bringup picar.launch.py >/dev/null")
-        wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
+
+
+def check_servers(b: Board, sha: str, keys: dict):
+    """Both servers' /health against what was sent: the revision, the mode,
+    the drop guard and the tilt guard's record mode as the board reports
+    them. A BoardError names the first mismatch. `board` and `restart`
+    (3.390) share it."""
     print("== health")
     robot = b.sh("curl -s -m 5 localhost:8000/health", change=False, check=False)
     brain = b.sh("curl -s -m 5 localhost:8001/brain/health", change=False, check=False)
@@ -568,13 +605,6 @@ def _bring_up(b: Board, rev: str, sha: str, keys: dict, image: str, found: dict)
                     raise BoardError(f"the drop guard is armed but the OAK-D is not seeing "
                                      f"(fresh {depth.get('fresh')!r}, frames {depth.get('frames')!r}, "
                                      f"last_error {depth.get('last_error')!r})")
-    domain = found.get("ngrok_domain") or "<the ngrok domain>"
-    print(f"""
-OK: the Rover is up at {sha[:8]} in {keys.get("ROBOT_MODE", "sim")} mode.
-  Twin:     {TWIN_URL}
-  Settings: robot https://{domain.removeprefix('https://')}   brain https://{domain.removeprefix('https://')}/brain
-  Put back: python -m tools.rover.test_day putback""")
-    print(banners(keys), end="")
 
 
 def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
@@ -617,6 +647,82 @@ def putback(b: Board, keep_code: bool, locked: bool = False) -> int:
         print("NOT OK: the board is back but still recording; restart picar-stack and check /health")
         return 1
     print("OK: the board is back as found" + (" (code kept)" if keep_code else ""))
+    return 0
+
+
+def dropin_keys(text: str) -> dict:
+    """The keys of a drop-in `dropin_text()` wrote (3.390)."""
+    keys = {}
+    for line in (text or "").splitlines():
+        m = re.fullmatch(r'Environment="([A-Z][A-Z0-9_]*)=([^"]*)"', line.strip())
+        if m:
+            keys[m.group(1)] = m.group(2)
+    return keys
+
+
+def have_commit(sha: str) -> bool:
+    """Is `sha` a commit in this checkout? (3.390: `restart` reads the key and
+    the axes at the board's revision, here.)"""
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=ROOT,
+                          capture_output=True).returncode == 0
+
+
+def restart(b: Board, tilt_record: bool) -> int:
+    """3.390: picar-stack restarted on a board `board` set up, with the
+    drop-in's keys as they are, and record mode's key and a fresh one-shot
+    token only with `tilt_record` (refused as `board --tilt-record` refuses
+    it, on the drop-in's keys and the revision the board runs). Without it
+    the key leaves the drop-in and any token goes, so the server comes up
+    with record mode off. Every refusal reads only, before the lock; a
+    failure after the first change puts the board back, as `board` does.
+    The lock stays held on success (the test day goes on; putback frees it).
+    A hold this worktree already has keeps its own deadline: `restart` does
+    not extend it (re-hold as the run-book says on a long day). Under
+    `ROBOT_DRIVE=ros` the ROS container is left running and its bridge must
+    answer after the start."""
+    raw = b.sh(f"cat {STATE} 2>/dev/null || true", change=False)
+    try:
+        state = json.loads(raw) if raw else {}
+    except ValueError:
+        state = {}
+    keys = dropin_keys(b.sh(f"cat {DROPIN} 2>/dev/null || true", change=False))
+    sha = state.get("sha") if isinstance(state, dict) else None
+    if not sha or not keys:
+        raise SystemExit(f"restart: no test day is set up on the board ({STATE} / {DROPIN}): "
+                         "run `test_day board` first")
+    if tilt_record and not have_commit(sha):
+        raise SystemExit(f"restart --tilt-record: the board runs {sha[:8]}, which this checkout "
+                         "does not have (git fetch origin first?); its key and axes cannot be read")
+    keys.pop(TILT_RECORD, None)
+    keys.update(tilt_record_keys(sha, {}, tilt_record, keys.get(ATTENDED) == "off", keys))
+    held = lock("hold", "--why", "3.390 test day restart", "--max", str(8 * 3600))
+    if held.returncode != 0:
+        print((held.stdout + held.stderr).strip())
+        print("REFUSED: another session holds the board; nothing changed" if held.returncode == 75
+              else "could not take the board lock; nothing changed")
+        return held.returncode or 1
+    print(banners(keys), end="")                 # review: only once the board is ours
+    print(f"== picar-stack restarted at {sha[:8]} with the test day's keys"
+          + (" and a fresh record token" if keys.get(TILT_RECORD) else "; record mode off"))
+    try:
+        start_stack(b, keys)
+        if keys.get("ROBOT_DRIVE") == "ros":
+            # Review: the container is left running (it reaches the robot
+            # server over HTTP); its bridge must still answer.
+            wait_for(b, "curl -sf -m 3 localhost:8090/health >/dev/null", "the ROS bridge", 180)
+        check_servers(b, sha, keys)
+    except BaseException as e:     # noqa: BLE001 -- includes Ctrl-C: the board goes back
+        print(f"FAILED: {e}\nputting the board back as found")
+        try:
+            putback(b, keep_code=False, locked=True)
+        except BaseException as e2:  # noqa: BLE001
+            print(f"PUTBACK FAILED: {e2}\n  the board may be half set up; the lock is released. "
+                  "Run `python -m tools.rover.test_day putback` again.")
+            lock("release")
+        return 1
+    print(f"OK: picar-stack restarted at {sha[:8]}; the tilt guard is "
+          + ("RECORDING until its next restart" if keys.get(TILT_RECORD) else "not recording"))
+    print(banners(keys), end="")
     return 0
 
 
@@ -664,7 +770,7 @@ def rehearse(keys: dict, notes: list, seconds: float, policy: str, ros_image=Non
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import desktop_lock
 
-    with desktop_lock.held("shared", "3.240 rehearsal"):
+    with desktop_lock.held("shared", "3.240 rehearsal", default="normal"):   # 3.403
         return _rehearse(keys, notes, seconds, policy, ros_image)
 
 
@@ -837,12 +943,18 @@ def main(argv=None) -> int:
                      help="with the ROS container from IMAGE (needs docker): drive ros, world ros")
     reh.add_argument("--policy", default=None,
                      help="default frontier, or explore with --ros (explore needs nav2)")
+    rs = sub.add_parser("restart", help="3.390: picar-stack restarted with the test day's keys")
+    rs.add_argument("--tilt-record", action="store_true",
+                    help="record mode again, with a fresh one-shot token (refused as board's is); "
+                         "without it the server comes up with record mode off")
     pb = sub.add_parser("putback")
     pb.add_argument("--keep-code", action="store_true", help="leave the checkout at the new revision")
     a = ap.parse_args(argv)
 
     if a.cmd == "putback":
         return putback(Board(), a.keep_code)
+    if a.cmd == "restart":
+        return restart(Board(), a.tilt_record)
     extra = parse_keys(a.key)
     if a.cmd == "board":
         sha = resolve(a.rev)

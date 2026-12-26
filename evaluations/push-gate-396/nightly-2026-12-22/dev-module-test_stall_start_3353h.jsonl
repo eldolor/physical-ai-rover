@@ -1,0 +1,36 @@
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_the_start_window_is_longer_than_the_stall_window", "t": 1797953480.3501196}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_the_start_window_is_longer_than_the_stall_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h2_direct_a_board_that_never_moves_ends_stalled_at_the_cap", "t": 1797953480.3527913}
+{"kind": "verb", "start_stall_s": null, "took": 1.5035, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h2_direct_a_board_that_never_moves_ends_stalled_at_the_cap", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_is_not_a_stall", "t": 1797953481.857811}
+{"kind": "verb", "start_stall_s": null, "took": 1.5002, "ended": "complete"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_is_not_a_stall", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h3_direct_a_verb_that_moved_then_snagged_keeps_the_short_window", "t": 1797953483.360996}
+{"kind": "verb", "start_stall_s": null, "took": 0.9023, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h3_direct_a_verb_that_moved_then_snagged_keeps_the_short_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h2_ros_a_board_that_never_moves_ends_stalled_at_the_cap", "t": 1797953484.267576}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h2_ros_a_board_that_never_moves_ends_stalled_at_the_cap", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h1_ros_a_slow_start_is_not_a_stall", "t": 1797953485.9255152}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h1_ros_a_slow_start_is_not_a_stall", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h3_ros_a_turn_that_moved_then_snagged_keeps_the_short_window", "t": 1797953487.733683}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h3_ros_a_turn_that_moved_then_snagged_keeps_the_short_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953488.7905114}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6035, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window", "t": 1797953489.397259}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[-5.0--5.0]", "t": 1797953491.0545769}
+{"kind": "verb", "start_stall_s": null, "took": 1.5001, "ended": "complete"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[-5.0--5.0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[-5.0-5.0]", "t": 1797953492.558701}
+{"kind": "verb", "start_stall_s": null, "took": 1.2253, "ended": "complete"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[-5.0-5.0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[5.0--5.0]", "t": 1797953493.7879188}
+{"kind": "verb", "start_stall_s": null, "took": 1.2252, "ended": "complete"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_h1_direct_a_slow_start_backwards_or_turning_is_not_a_stall[5.0--5.0]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window_direct", "t": 1797953495.0165706}
+{"kind": "verb", "start_stall_s": null, "took": 1.5038, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window_direct", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window_ros_reverse", "t": 1797953496.522414}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_blip_the_wrong_way_does_not_end_the_start_window_ros_reverse", "when": "call", "outcome": "passed"}

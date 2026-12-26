@@ -237,7 +237,8 @@ def heavy_lock():
     if tools not in sys.path:
         sys.path.append(tools)
     import desktop_lock
-    desktop_lock.hold_for_life("exclusive", " ".join(sys.argv)[:200])
+    # 3.403: a live run asks for normal; PICAR_LOCK_PRIORITY overrides it.
+    desktop_lock.hold_for_life("exclusive", " ".join(sys.argv)[:200], default="normal")
 
 
 def stack(house, movers="", slam_yaml=None, odom_drift="", nav_yaml=None, drive="ros"):

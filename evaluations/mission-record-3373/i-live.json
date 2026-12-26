@@ -1,0 +1,163 @@
+{
+ "source": "the desktop simulator, scaled_house, tiered, the live local stack",
+ "runs": [
+  {
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0739,
+    "p90": 0.1238,
+    "max": 0.2
+   },
+   "whole": true,
+   "git_revision": "f4c98b34f",
+   "dirty": false,
+   "steps": 84,
+   "with_pose": 84,
+   "with_odometry": 84,
+   "robot_rows": 1,
+   "with_halted": 1,
+   "slowed_only": 0,
+   "interventions": {
+    "tilt_clear": 0,
+    "dpad": 0,
+    "stop": 0,
+    "cancel": 0
+   },
+   "via": null,
+   "cancel_reason": null,
+   "intervention_rows": []
+  },
+  {
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0767,
+    "p90": 0.1046,
+    "max": 0.1248
+   },
+   "whole": false
+  },
+  {
+   "record_on": false,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0724,
+    "p90": 0.1117,
+    "max": 0.1345
+   },
+   "whole": false
+  },
+  {
+   "record_on": true,
+   "target": "refrigerator",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 100,
+    "p50": 0.0775,
+    "p90": 0.1254,
+    "max": 0.255
+   },
+   "whole": true,
+   "git_revision": "f4c98b34f",
+   "dirty": false,
+   "steps": 100,
+   "with_pose": 100,
+   "with_odometry": 100,
+   "robot_rows": 1,
+   "with_halted": 1,
+   "slowed_only": 0,
+   "interventions": {
+    "tilt_clear": 0,
+    "dpad": 0,
+    "stop": 0,
+    "cancel": 0
+   },
+   "via": null,
+   "cancel_reason": null,
+   "intervention_rows": []
+  },
+  {
+   "record_on": true,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0737,
+    "p90": 0.1337,
+    "max": 0.3138
+   },
+   "whole": true,
+   "git_revision": "f4c98b34f",
+   "dirty": false,
+   "steps": 84,
+   "with_pose": 84,
+   "with_odometry": 84,
+   "robot_rows": 1,
+   "with_halted": 1,
+   "slowed_only": 0,
+   "interventions": {
+    "tilt_clear": 0,
+    "dpad": 0,
+    "stop": 0,
+    "cancel": 0
+   },
+   "via": null,
+   "cancel_reason": null,
+   "intervention_rows": []
+  },
+  {
+   "record_on": false,
+   "target": "red backpack",
+   "outcome": "found",
+   "tick_time_s": {
+    "n": 84,
+    "p50": 0.0776,
+    "p90": 0.108,
+    "max": 0.1359
+   },
+   "whole": false
+  }
+ ],
+ "person": {
+  "outcome": "cancelled",
+  "whole": true,
+  "steps": 33,
+  "with_pose": 33,
+  "with_odometry": 33,
+  "robot_rows": 5,
+  "with_halted": 5,
+  "slowed_only": 0,
+  "interventions": {
+   "tilt_clear": 0,
+   "dpad": 1,
+   "stop": 0,
+   "cancel": 1
+  },
+  "via": "brain_stop",
+  "cancel_reason": "test over",
+  "intervention_rows": [
+   {
+    "kind": "dpad",
+    "by": "twin-dpad",
+    "held_s": 3.81,
+    "refusals": 5,
+    "resumed": true
+   },
+   {
+    "kind": "cancel",
+    "via": "brain_stop",
+    "reason": "test over"
+   }
+  ]
+ },
+ "p90_mean_on_s": 0.1276,
+ "p90_mean_off_s": 0.1081,
+ "rise": 0.1804
+}

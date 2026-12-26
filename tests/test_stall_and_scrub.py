@@ -202,7 +202,11 @@ def test_the_fake_board_ignores_a_scrub_setting(monkeypatch, sim_programs):
     import httpx
     # 3.36: the fake board's body runs as the split simulator's programs;
     # TRACK_SCRUB is set for both, as run.sh would pass it to both.
-    programs = sim_programs(SIM_MAP="scaled_house", TRACK_SCRUB="1.6").apply(monkeypatch)
+    # 3.405: on the fork firmware, so the settle pass (3.29) corrects a stop
+    # a host stall made late. On stock the pivot ends where the driver's loop
+    # wakes: one 50 ms sleep that woke 83 ms late rested at 94.33.
+    programs = sim_programs(SIM_MAP="scaled_house", TRACK_SCRUB="1.6",
+                            SIM_BOARD_FIRMWARE="fork").apply(monkeypatch)
     monkeypatch.setenv("TRACK_SCRUB", "1.6")
     monkeypatch.delenv("ROBOT_DRIVE", raising=False)
     from robot.factory import get_robot

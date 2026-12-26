@@ -149,6 +149,18 @@ Jetson Orin Nano Super, 15 W, every check under the board lock.
 | Date | `dev` | Perception p50 / p90 (ms) | Perception p90 under the stack | Late wheel ticks | nav2 | `MemAvailable` min (MB) | OOM | Max temp | VE p90 | F-large choice p90, full / quiet (ms) | G4 | Suite |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-01 | `d1c5bc92` | 62 / 115 | 182 | 0 / 6,865 | 18/18 | 1,130 | 0 | 63 °C | 1.32 s (299/299) | 97.7 / 82.2 | 5/5 (fork) | 4,260 passed, 2 failed |
+| 2026-12-17 | `45a5223e7`, JetPack 7.2.1 (3.385.C criterion 6), torch 2.12.0+cu132 | 55.5 / 100.9 | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `5dc263141`, JetPack 7.2.1, Humble image `dev-5dc263141dda` (3.385.E G2: the safety sweeps, 32 passed and 1 skipped by 3.370's list; 5,760 sweep runs, 0 under 18.0 cm, 0 touched) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `5dc263141`, JetPack 7.2.1, Humble image `dev-5dc263141dda` (3.385.E G1 run 1 of 20: **3 failed**, 30 passed; series stopped) | -- | -- | 0 / 827 (one G1 run) | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `43195644e` (branch, the fixed G1 tests), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G1: 20/20 runs 33 passed) | -- | -- | 0 / 14,698 | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G4 and R5/R6: R5 3/3 laps, R6 6/6 twice) | -- | -- | 0 / 39,913 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
+| 2026-12-18 | `43195644e` (branch), JetPack 7.2.1, image `dev-5dc263141dda` (3.385.E second series, G3: **G3.1 FAILED**, the mission still running 26.7 s after the kill, bar 3.0 s; series stopped) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image `plan-3.385-jazzy` (3.385.G G2: 32 passed, 1 skipped by 3.370's list; 5,760 sweep runs, 0 under 18.0 cm, 0 touched) | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G G1 20/20 runs 33 passed; G4; R5 3/3; R6 6/6 twice; G3 MET twice) | -- | -- | 0 / 55,636 | 6/6 twice | -- | -- | -- | -- | -- | 5/5 (fork) | -- |
+| 2026-12-19 | `0cda50523`, JetPack 7.2.1, Jazzy image (3.385.G headroom, VLM off) | -- | 120 | 0 / 10,892 | 28/28 | 4,300 | 0 | 52.7 °C | -- | -- | -- | -- |
+| 2026-12-23 | `05077aa68`, JetPack 7.2.1, Jazzy image (3.373.J: six explore missions, recording on against off, VLM off; **no perception load ran**) | -- | -- | 0 / 53,306 | -- | 5,340 | 0 | 49.5 °C | -- | -- | -- | -- |
+| 2026-12-23 | `244c8d933`, JetPack 7.2.1, Jazzy image (3.373.K: twelve explore missions, recording on against off, VLM off, perception at 4.0 frames a second) | -- | -- | 0 / 131,781 | -- | 3,984 | 0 | 51.5 °C | -- | -- | -- | -- |
+| 2026-12-24 | `ba7aff8d6` with and without 3.373.L's files, JetPack 7.2.1, Jazzy image (3.373.M: 20 explore and 16 tiered missions, the policy's reads recorded against not, VLM off, perception at 4.0 frames a second) | -- | -- | 0 / 342,920 | -- | 3,928 | 0 | 54.5 °C | -- | -- | -- | -- |
 
 Bars: perception 250 ms; late ticks 0; nav2 all goals; memory floor
 500 MB (the user, 2026-10-14); VE p90 1.32 s (3.78); goal choice 100 ms
@@ -178,6 +190,7 @@ run are information only.
 | 2026-12-04 | 3.308.A A1 run 2 (the repeat), `6cc6772c` (as run 1) | **yes** (amendments 5, 9, 11) | 159 | 165 | **2.97** FAILED (p50 2.68; 8 flips, 42 off) | 0 / 26,669 (max 98.1 ms) | 20.06 | 0.23% | 657 | 0 | 68.8 °C |
 | 2026-12-05 | 3.308.B B2 A1 run 1, `ec7c62e3` (`tier_local_frame_640` on; `SIM_RENDER=1280x720`; P8 frames resized to 1280x720 then the client's 640x480-area copy) | **no** (7 late ticks) | n/r | n/r | **2.52** FAILED (p50 2.22; max 2.74; 26 scores off, 8 flips) | **7** / 27,366 (max 126.6 ms) | 20.04 | n/r | 567 | 0 | 68.6 C |
 | 2026-12-05 | 3.308.B B2 A1 run 2 (the repeat; as run 1) | **no** (4 late ticks) | n/r | n/r | **2.39** FAILED (p50 1.23; max 2.67; 26 scores off, 8 flips) | **4** | n/r | n/r | 612 | 0 | 68.5 C |
+| 2026-12-21 | 3.377.A `full`, `c000d59fc`, JetPack 7.2.1, Jazzy image `730911faec06`, VE on Edge-LLM v0.12.1 | **VOID** (the guard killed the VLM at 52 MB, 65 s after the stack came up, before P1 and P8) | n/r | n/r | n/r | 0 / 17,545 (max 85.8 ms; VLM dead) | n/r | n/r | 52 | 0 | 52.7 °C |
 
 Bars: P1, P2 250 ms; P2 memory +100 MB; P8 1.5 s and the same answers as
 3.78; P4 0 late; P11 >= 18 Hz; P12 pause <= 10%.
@@ -301,8 +314,82 @@ From 2026-12-10. 30 minutes beside the stack, hardware mode, idle (no mission). 
 | 2026-12-10 | `c0517d08` | hardware, idle | 1,800 / 1,800 | 2.1% (10 min), 2.02% (rows) | 20.8 MB | 0 | 17.2 MB/h | 49.4-50.7 C | 5,096-5,373 | NOT MET (CPU) |
 | 2026-12-10 | `fbec094f` | hardware, idle | 1,793 / 1,800 (99.6%) | 1.54% | 20.0 MB | 0 | 16.3 MB/h | 49.8-50.5 C | 5,096-5,300 | MET |
 | 2026-12-10 | `17800afe` (10 min) | hardware, idle | 600 / 600 | 1.54% | 20.0 MB | 0 | 16.4 MB/h | 49.7-50.4 C | 5,096-5,300 | confirms |
+| 2026-12-20 | `e07ab2151` (3.387.B: posts a snapshot every 30 s) | stack down, idle, JetPack 7.2.1 | 1,801 / 1,801.6 | 1.10% (`CPUUsageNSec`, same PID) | 23.3 MB | -- (stack down) | 0.8 MB/h | 45.6-47.0 C | 4,348-4,655 | MET (3.387 criterion 5) |
 
 ## Runs
+
+### 2026-12-24, the policy's reads recorded against not, with perception running, JetPack 7.2.1, `ba7aff8d6` (3.373.M; VALID; MET)
+
+Two checkouts under `~/bench-3373m`, the base `ba7aff8d6` and the branch the same tree with 3.373.L's files and the clearance guard, recording on in both. Image `vision-picar-ros:latest`, simulated body, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 08:11 to 15:20 Central. Ten explore pairs at 1,200 s and eight tiered pairs at 600 s, the order alternating by round; all 36 runs valid, none repeated. The installed brain `1b8355a64` untouched, the board put back as found. Mean tick p90: explore 0.762 s base, 0.737 s branch, -3.3%, the paired rises' 95% interval -7.4% to +1.3%; tiered 3.204 s base, 3.200 s branch, -0.1%, interval -2.9% to +2.7% (bar +10% for each). Late wheel ticks 0 in every run (4,638 to 20,136 moving). Perception 4.0 frames a second in every run, p50 70 to 72 ms, p90 118 to 121 ms, GPU 15.6 to 19.1% on average. Disk, base to branch: explore 1.34 to 1.46 MB a minute, tiered 0.79 to 0.80; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 3,928 MB. Explore found the target 9 of 10 times on the base and 7 of 10 on the branch; every tiered run ended `out_of_budget`. Counts: `evaluations/mission-record-3373/m.json`; the plan's 3.373.M.
+
+### 2026-12-23, mission recording on against off with perception running, JetPack 7.2.1, `244c8d933` (3.373.K; VALID; MET)
+
+C2's commands from `~/vision-picar-3373`, with the 20 pinned walks linked into its `recordings/`: image `vision-picar-ros:latest`, simulated body, explore, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 01:17 to 03:58 Central, six pairs, the order alternating inside them; the installed brain `7b951bab1` untouched, the board put back as found. Eight `found`; runs 1, 4, 5 (on) and 6 (off) `out_of_budget`. Tick p90: on 0.704, 0.694, 0.757, 0.747, 0.792, 0.783 s; off 0.711, 0.723, 0.665, 0.777, 0.698, 0.744 s; mean +3.7% (bar +10%), the paired rises' 95% interval -4.7% to +12.6%. Late wheel ticks 0 in every run (4,281 to 17,780 moving). Perception 4.0 frames a second in every run, p50 70 to 71 ms, p90 119 to 120 ms, GPU 15 to 22% on average. Disk 1.26 to 1.35 MB a minute; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 3,984 MB. The harness now stops a run whose perception loop gives no frame, and calls one under 3.5 frames a second not valid. Counts: `evaluations/mission-record-3373/k.json`; the plan's 3.373.K.
+
+### 2026-12-22 to 23, mission recording on against off again, JetPack 7.2.1, `05077aa68` (3.373.J; every bar met; the perception load was missing)
+
+C2's commands from `~/vision-picar-3373`, image `vision-picar-ros:latest`, simulated body, explore, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 23:21 to 00:34 Central, six runs alternating on, off; the installed brain `7b951bab1` untouched, the board put back as found. Five `found`, run 4 (off) `out_of_budget`. Tick p90: on 0.686, 0.742, 0.746 s; off 0.715, 0.810, 0.747 s; mean -4.4% (bar +10%). Late wheel ticks 0 in every run (4,123 to 15,089 moving). Disk 1.25 to 1.34 MB a minute; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 5,340 MB. The harness's 4 Hz perception loop processed no frame, and the GPU read 0% through every mission; the same holds for C2's runs below. Counts: `evaluations/mission-record-3373/j.json`; the plan's 3.373.J.
+
+### 2026-12-21, mission recording on against off, JetPack 7.2.1, `91bd7e6e8` (3.373.B C2; VALID; MET)
+
+`tools/jetson/headroom_mission.sh` from `~/vision-picar-3373`, image `vision-picar-ros:latest`, simulated body, explore, `CLOUD=off`, `VLM=none`, the Jetson at 15 W, 18:56 to 20:07 Central, six runs alternating on, off; `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found. All six `found`. Tick p90: on 0.763, 0.748, 0.777 s; off 0.722, 0.718, 0.712 s; mean rise 6.3% (bar 10%). Late wheel ticks 0 in every run (8,403 to 13,863 moving). Disk 1.29 to 1.36 MB a minute; 0 frames failed or dropped. 0 OOM kills, `MemAvailable` minimum 5,298 MB. Counts: `evaluations/mission-record-3373/c2.json`; the plan's "C2 result".
+
+### 2026-12-21, where the local VLM's round trip goes: four arms, JetPack 7.2.1, `c000d59fc` (3.377.A; VALID)
+
+`evaluations/ve-p90-3377/run.py arms` from `~/bench-3377`, the Jetson at 15 W, 10:22 to 10:55 CST: desktop off, `picar-stack` and `picar-ngrok` stopped and put back, `picar-local-vlm` inactive and disabled as found, `tailscaled` running, VE's engines from 3.385.D's retry on Edge-LLM v0.12.1. HTTP round trip p50 / p90 of 299 calls: alone 0.842 / 0.956 s; with perception at 4 Hz 1.062 / 1.200 s; with a second client asking 1.322 / 1.436 s; with both 1.631 / 1.783 s. The wait for the other client is 0.480 s p50, 0.571 s with perception. The vision encoder is 44% of a quiet 640x480 decision (0.357 of 0.803 s). 0 flips, 0 unanswered, 0 OOM kills, GPU cap 612 MHz throughout, tj at most 59.5 C, `MemAvailable` minimum 453 MB. Records: `evaluations/ve-p90-3377/board/arms-20261221-1022/`; the plan's "3.377.A result".
+
+### 2026-12-21, 3.136's full load with the local VLM on, JetPack 7.2.1, `c000d59fc` (3.377.A `full`; VOID)
+
+`run.py steady`, 10:55 to 11:16 CST, image `vision-picar-ros:latest` (`730911faec06`), `procthor:val:12`, otherwise as above. `MemAvailable` fell from 1,902 to 52 MB in 79 s and the guard (60 MB twice in a row) killed the VLM at 10:57:56, 65 s after the stack came up, before any P8 call. 0 OOM kills. Not repeated, by 3.377.A's rule. With the VLM dead: 0 late ticks of 17,545 moving, max 85.8 ms (information). Left as found. Records: `evaluations/ve-p90-3377/board/steady-20261221-1055/`.
+
+### 2026-12-21, the board's `:latest` from Humble to Jazzy, JetPack 7.2.1, `77b42c0bb` (3.385.F; VALID; MET)
+
+`~/bench-385F/repo`, image `vision-picar-ros:latest` = `730911faec06`, `scaled_house`, fork firmware, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM off; 01:08 to 01:17 Central, one run of each check. Live chain: 33 passed, 0 late ticks of 743. R6: 6 of 6, end error 0.086 to 0.105 m, closest 0.36 m, 0.43 reversals per meter, unreachable aborted in 0.6 s, tap canceled in 0.06 s, 0 late ticks of 5,349. 0 OOM kills. `evaluations/jetpack-385/F/board/run1/`.
+
+### 2026-12-20, `slam_toolbox` on a large map, Jazzy, JetPack 7.2.1, `b673f8f52` (3.385.G; run 1 VOID, run 2 VALID; MET)
+
+`~/bench-385EG2/repo` at `b673f8f52`, image `vision-picar-ros:plan-3.385-jazzy`, `complex_house`, fork firmware, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found. Run 1, 19:45 to 19:59 CST: VOID, one 843 s mission saved a 28.6 MB `graph.posegraph` against the 76 MB it takes to count, so no reload ran; 0 late ticks of 12,717, MemAvailable at least 5,685 MB. Run 2, 20:05 to 21:06 CST: one 3,526 s mission, 385 m, `graph.posegraph` 103.6 MB; 5 of 5 reloads `matched`, 2.98 to 3.12 s each, configure to activate 1.9 to 2.0 s, dock error 0.0 m (standing on the dock, no odometry drift), 0 late ticks of 54,512 in the mission (the reloads do not move), MemAvailable at least 5,644 MB, 0 OOM kills. No Humble run beside it. Records: `evaluations/jetpack-385/G/large-map/`; the maps stay on the board.
+
+### 2026-12-20, the second joint board suite on the Jazzy image, JetPack 7.2.1, `b673f8f52` (3.385.E criterion 9 and 3.385.G; VALID; MET)
+
+A fresh bundle checkout of `b673f8f52` at `~/bench-385EG2/repo` with `origin/dev` and a local git identity set (the board's `.venv`, weights and bench walks linked in; `~/vision-picar` untouched), `PICAR_ROS_IMAGE=vision-picar-ros:plan-3.385-jazzy` (one container start in the run, from that tag), the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, the VLM inactive as found, 09:04 to 14:53 CST. Serial `pytest tests/ -q -rs`: 10,662 passed, 0 failed, 0 errors, 189 skipped (every one named), 5 xfailed in 20,927 s (first joint run, `c0128cea1`: 10,563 passed, 13 failed, 188 skipped in 20,752 s). The desktop restarted twice during the run; the board did not. Records: `evaluations/jetpack-385/EG/suite2/`, the plan's "The second joint board suite on the Jazzy image: result".
+
+### 2026-12-19, the joint board suite on the Jazzy image, JetPack 7.2.1, `c0128cea1` (3.385.E criterion 9 and 3.385.G; VALID; FAILED)
+
+A fresh bundle checkout of `c0128cea1` at `~/bench-385EG/repo` with `origin/dev` and a local git identity set (the board's `.venv`, weights and bench walks linked in; `~/vision-picar` untouched), `PICAR_ROS_IMAGE=vision-picar-ros:plan-3.385-jazzy` (one container start in the run, from that tag), the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back, 12:14 to 18:01 CST. Serial `pytest tests/ -q -rs`: 10,563 passed, 13 failed, 0 errors, 188 skipped, 5 xfailed in 20,752 s (fourth series, `243e0ec9e` on Humble: 10,534 passed, 11 failed, 187 skipped in 20,277 s). Failed: 10 `test_bash_guard` cases (the guard allows a `:latest` build from a clean `origin/dev` checkout, which this was; proven by moving `origin/dev`), `test_ui_lab` video link, `test_ui_room_names` split bars, `test_board_http` dead route (the last three pass alone). A 14 s `--collect-only` ran on the board at about 13:42 during the run. Records: `evaluations/jetpack-385/EG/suite/`, the plan's "The joint board suite on the Jazzy image".
+
+### 2026-12-19, 3.385.G: E's criteria on the Jazzy image, JetPack 7.2.1, `0cda50523` (VALID; every criterion met)
+
+A checkout of `0cda50523` at `~/bench-385G/repo`, image `vision-picar-ros:plan-3.385-jazzy` (`1a8fd4c62c9f`, built on the board), the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back after each series, the VLM off, fork firmware, a fresh stack and container per run, 08:15 to 10:34 CST. G2: 32 passed, 1 skipped; sweep 0 of 5,760 under 18.0 cm, 0 touched. G1: 20/20 runs 33 passed; 0 late of 14,679. G4: 5/5 runs 18 passed, 421 to 600 s; 0 late of 26,880. R5: 3/3 laps; 0 late of 3,121. R6: 6/6 twice, worst 0.098 m, closest 0.360 m, 0.38 and 0.43 reversals per m, unreachable rejected by the planner at 0.6 s, tap 0.061 and 0.070 s, collision-monitor slows 8 and 8 (Humble: 4 and 4). G3: G3.1 2.193 and 1.587 s, G3.2 wheel motion 0.174 and 0.180 s, G3.3 and G3.4 met. Headroom: 0 late of 10,892 in 600 s, MemAvailable minimum 4,300 MB, 0 OOM, 52.7 °C, nav2 28/28, perception p90 120 ms. A saved-map reload matched (agreement 0.881); slam_toolbox configure to active 0.104 s on that small graph. Plan: 3.385.G record. Logs: `evaluations/jetpack-385/G/board-*`.
+
+### 2026-12-19, headroom with the local VLM on the retry's engines, under the full load (3.385.D's condition; VALID; condition NOT MET on memory)
+
+`evaluations/jetpack-385/D/condition/run_condition.sh` around criterion 7's `evaluations/jetpack-385/E/headroom.sh` from `~/bench-385E/repo3` at `243e0ec9e`, image `vision-picar-ros:dev-5dc263141dda`, the Jetson at 15 W, JetPack 7.2.1, 06:33-06:47 CST: `multi-user.target`, `picar-stack` and `picar-ngrok` stopped and put back, the Claude desktop app not running. `picar-local-vlm` enabled for the run only (a runtime drop-in to `~/bench-385D2`'s engines and `~/bench-385D/ell121`'s driver, the encoder cache unset; the env file untouched) and a closed-loop client sending D's 299 frames to `/identity` the whole run. Over the 600 s window: MemAvailable minimum 119 MB (bar 1,024 MB, FAILED; median 163 MB after the mapping lap; 2,346 MB before the stack with the VLM resident); late wheel ticks 0 of 10,880 (bar 0, met); OOM kills 0 (met); VLM failures 0 of 565 (bar 0, met), 55.3 a minute, round trip p50 1,047 ms, p90 1,193 ms. nav2 28/28 goals; perception median 97 ms, p90 168 ms over 2,397 frames; max 63.8 C. The third series' VLM-off run, for comparison: 4,328 MB minimum, perception 71 / 120 ms. Board put back: VLM disabled and stopped, env file sha256 unchanged, `graphical.target`. Records: `evaluations/jetpack-385/D/condition/`, the plan's "The condition's run".
+
+### 2026-12-18, VE retry on Edge-LLM v0.12.1: the second export, visual engine at 391 image tokens, desktop off (3.385.D retry; VALID; criterion 8 FAILED on memory)
+
+`evaluations/jetpack-385/D/retry2/board_bench2.sh`, `bench_identity_trt.py` from `~/vision-picar` at `dev` `5dc263141`, the Jetson at 15 W, JetPack 7.2.1, D's 299 frames, 18:24-18:29 CST: `multi-user.target`, `picar-stack` and `picar-ngrok` stopped and put back, `picar-local-vlm` disabled, the Claude desktop app not running, the encoder cache unset, no swap. Engines from the second export (text calibration), built on the board (LLM 134 s, visual 146 s; `llm.engine` 1,527,472,108 bytes, `visual.engine` 1,351,847,092 bytes; sha256 in `engines.sha256`); driver sha256 `a4466f6f...`. Decision p50 804.0 ms, p90 844.0 ms (bar 1,574.7 ms, met); `MemAvailable` 5,780.3 MB before, 2,426.3 MB lowest, a drop of 3,354.0 MB (bar 3,000 MB, FAILED); flat within about 25 MB after the first 15 s. At gate 0.5 (information; the harness run was not made): 81 yes, precision 84.0% (68/81), recall 91.9% (68/74), the same yes or no as the 6.2.1 harness record on 286 of 299. Records: `evaluations/jetpack-385/D/retry2/`, the plan's "3.385.D retry".
+
+### 2026-12-18, 3.385.E second series: G1, G4, R5/R6 and G3 on JetPack 7.2.1, `43195644e` (VALID; G1, G4, R5, R6 met; G3 FAILED)
+
+A checkout of `43195644e` at `~/bench-385E/repo` (the board's `.venv` linked in; `~/vision-picar` untouched), image `vision-picar-ros:dev-5dc263141dda`, the Jetson at 15 W, desktop off, `picar-stack` and `picar-ngrok` stopped and put back after each series, fork firmware, a fresh stack and container per run, 14:11 to 15:47 CST. G1 (`test_urdf.py` + `test_ros_chain_live.py`, `scaled_house`): 20/20 runs 33 passed; wheel loop 0 late of 14,698, worst 0.061 s. G4 (chain + nav): 5/5 runs 18 passed, 525 to 618 s; 0 late of 25,840, worst 0.061 s. R5 (`test_slam_live.py`, `starter_house`): 3/3 laps passed; 0 late of 3,101. R6 (`demo_nav_goals`, `scaled_house`): 6/6 twice, worst end error 0.097 m, closest 0.359 m, reversals 0.58 and 0.38 per meter, unreachable aborted in 17.8 and 18.0 s, tap cancel 0.057 and 0.059 s; 0 late of 10,972. G3 (`g3_live.py`): G3.1 FAILED, the `explore` mission waited through 30 failed goal calls and was still running 26.7 s after the kill (bar 3.0 s); the script crashed on a 409 before G3.2 and G3.3. Headroom and the suite not run. Records: `evaluations/jetpack-385/E/series2/`, the plan's "3.385.E second series".
+
+### 2026-12-18, VE on Edge-LLM v0.12.1, memory diagnosis, one walk, desktop off (3.385.D diagnosis; VALID as diagnostics; not a criterion 8 run)
+
+`evaluations/jetpack-385/D/retry/diag_mem.sh`, the Jetson at 15 W, JetPack 7.2.1, 10:23-10:33 CST: `multi-user.target`, `picar-stack` and `picar-ngrok` stopped, all put back; the Claude desktop app not running; no swap. `bench_identity_trt.py` on `blue-bottle-20260907-142454` (33 frames), `MemAvailable` and the driver's nvmap total sampled every 0.2 s. Decision p90 835.8-838.5 ms in all four. Answers identical to the first record's on those frames in all four.
+
+| Run | Driver / setting | `MemAvailable` before | Lowest | Drop |
+|---|---|---|---|---|
+| diag | `a95604cb`, encoder cache 256 MiB (default) | 5,566.9 MB | 2,357.3 MB | 3,209.6 MB, rising 2 MiB a frame |
+| diag2 | `b869eb82`, cache off | 5,634.1 MB | 2,527.5 MB | 3,106.6 MB, flat |
+| diag3 | cache off, glibc trim/mmap thresholds 128 KB | 5,629.6 MB | 2,529.1 MB | 3,100.5 MB |
+| diag4 | cache off, `CUDA_MODULE_LOADING=LAZY` | 5,640.5 MB | 2,531.9 MB | 3,108.6 MB |
+
+Bar (criterion 8, D2): at most 3,000 MB. Records: `evaluations/jetpack-385/D/retry/`.
+
+### 2026-12-18, VE rebuilt on Edge-LLM v0.12.1, JetPack 7.2.1, idle (3.385.D; VALID; criterion 8 FAILED on memory)
+
+`bench_identity_trt.py` from `~/vision-picar` at `dev` `5dc263141`, the Jetson at 15 W, D's 299 frames, `picar-stack`, `picar-ngrok` and `picar-local-vlm` stopped (the first two put back), the GNOME desktop up, the Claude desktop app not running, about 10:08-10:13 CST. Engines: VE's recipe exported by Edge-LLM 0.12.1 (sha256 in `evaluations/jetpack-385/D/board/engines.sha256`). Decision p50 805.3 ms, p90 846.5 ms (6.2.1: 914.5 / 1,074.7 ms, October 13); `MemAvailable` 4,617.1 MB before, 751.4 MB lowest, a drop of 3,865.7 MB (6.2.1: 2,977.7 MB; bar 3,000 MB, FAILED). At gate 0.5: 63 yes, precision 90.5% (57/63), recall 77.0% (57/74), the same yes or no as the 6.2.1 harness record on 282 of 299 (information; the harness run was not made after the memory bar failed). Records: `evaluations/jetpack-385/D/board/`.
 
 ### 2026-12-09 (rebuilt 2026-12-10), the evening's nine hardware-mode finds and the stack after them, as metrics rollups (3.367.E; reconstructed, information)
 
@@ -1211,3 +1298,13 @@ checkout on the board (`~/bench-dev`). The board was left as found.
 ### 2026-12-10, 3.367.G on the board
 
 The metrics logger with open rollups (`tools/jetson/hw_rollup.py` from `dev` `9be68bf31`), restarted 18:41:07 UTC. First open snapshot in S3 and on the live tab by 18:53 UTC; marks equal to `open.json`. Logger 1.5% CPU (ps average since restart), 22 MB RSS (3.366's bar: 2%). Source: the Jetson board on the bench.
+
+### Brain record cost (3.342.B)
+
+One-mission soaks (`run.py soak --seconds 1 --only`), 15 W, sim on the board,
+`evaluations/soak-brain-record-3342/board/`. Bounds: record <= 500 KB, `brain.log` <= 5 MB per mission.
+
+| Date | Rev | House / target | Outcome | Mission s | Record | `brain.log` | Verdict |
+|---|---|---|---|---|---|---|---|
+| 2026-12-05 | `f448ed2cf` | home_first_floor / red backpack | found | 528 | 46.7 KB | 87.4 KB | bounds met |
+| 2026-12-13 | `c2c46222d` | complex_house / slippers | out_of_budget | 1,164 | 87.5 KB | 162.8 KB | bounds met; miss read |

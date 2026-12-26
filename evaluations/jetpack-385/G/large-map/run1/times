@@ -1,0 +1,5 @@
+start 2026-12-20T19:45:10-06:00 oom 0
+save rc=0 19:59:46
+posegraph 28581342 bytes
+L0: VOID, under 76 MB; no reloads
+end 2026-12-20T19:59:46-06:00 oom 0

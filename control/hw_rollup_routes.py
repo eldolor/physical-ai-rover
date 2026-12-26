@@ -10,16 +10,32 @@ board's hardware and software metrics rollups, mounted by the walks service
 The board's logger (`tools/jetson/hw_metrics.py`) closes a rollup at the end
 of each mission or survey and at each UTC midnight: for every named metric,
 its low and high water marks with their times, the mean and the count. It
-posts each one here, behind the walks secret, from its outbox, and retries
-until this answers. The full per-second logs never leave the board.
+posts each one here from its outbox, and retries until this answers. Since
+3.380.G the post carries the rover's token (`control/fleet_routes.py`), not
+the walks secret, which no board holds; the stored row names the rover, and
+a rover may not replace a rollup another rover stored (409). Until 3.380.E
+the walks secret is still taken here (stored with `rover: null`), so a walks
+deploy before the live board is enrolled keeps its rollups; E drops it. The
+reads stay behind the walks secret: they are the owner's console.
 
 Same argument as `control/metrics_routes.py`: the write path follows the
 storage, and the board carries no AWS key (the user's choice, 2026-12-09).
 
-One object per rollup, beside the mission metrics, in a container per kind:
+One object per rollup, beside the mission metrics, in a container per kind
+and, since 3.380.K, per rover:
 
-    metrics-hw-mission/<id>.json
-    metrics-hw-day/<YYYYMMDD>.json
+    metrics-hw-mission.<rover>/<id>.json     a rover-token post
+    metrics-hw-day.<rover>/<YYYYMMDD>.json
+    metrics-hw-mission/<id>.json             before the fleet, and a walks-secret
+    metrics-hw-day/<YYYYMMDD>.json           post before 3.380.E (no rover)
+
+So 100 rovers each post their own day's rollup under the same name, and a
+trends read lists one rover's names, not the fleet's. A rover id never
+holds a `.`, so a container names one rover. The pre-fleet containers stay
+where they are. A read that names no rover is `LEGACY_ROVER`'s with the
+pre-fleet rows (review of K): the one board before the fleet is enrolled
+as `jetson` (3.380.E), so the Board health tab and the summaries, which
+name no rover, keep showing it across the enrol.
 
 The `metrics-` prefix keeps them out of the walks listing (`walk_store.py`'s
 filter) and no walk may take it. A rollup posted twice (a retry after a lost
@@ -41,6 +57,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from control import hw_summary, hw_trends
+from control.fleet_routes import check_rover, make_require_rover, registry_for
 from control.walk_store import METRICS_PREFIX, WalkStoreError
 
 MAX_BODY_BYTES = 64 * 1024
@@ -120,6 +137,15 @@ def object_name(rid: str, part: int = 1) -> str:
 
 READ_WORKERS = 16
 OPEN_SUFFIX = ".open.json"      # 3.367.G
+KINDS = ("day", "mission")
+# The rover the pre-fleet rollups belong to: the one board, enrolled as
+# `jetson` by 3.380.E. A read naming no rover is this rover's, with them.
+LEGACY_ROVER = "jetson"
+
+
+def container_for(kind: str, rover: Optional[str]) -> str:
+    """3.380.K: a rover's own container for a kind, or the pre-fleet one."""
+    return CONTAINER + kind + (f".{check_rover(rover)}" if rover else "")
 
 
 def _first_day(now: float, days: int) -> str:
@@ -128,32 +154,82 @@ def _first_day(now: float, days: int) -> str:
             - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
 
 
-def read_window(store, now: float, days: int) -> list:
+def read_window(store, now: float, days: int, rover: Optional[str] = None,
+                legacy: bool = False) -> list:
     """Every stored rollup that may fall in the window. The day is read off
     the object's name where it has one (a day's id, a mission id's start),
     so older objects are never fetched; any other name is read and left to
-    `hw_trends` to place."""
+    `hw_trends` to place.
+
+    3.380.K: one rover's containers, plus the pre-fleet rows that name it,
+    plus, with `legacy`, the pre-fleet rows that name no rover (the one
+    board before the fleet). With no `rover`, LEGACY_ROVER with `legacy`.
+    A name held in both is the rover's copy: `hw_trends` combines a day's
+    parts, so a copy read twice would count twice."""
+    if rover is None:
+        rover, legacy = LEGACY_ROVER, True
     first = _first_day(now, days)
-    wanted = []
-    for kind in ("day", "mission"):
-        container = CONTAINER + kind
-        try:
-            names = store.list_names(container, suffix=".json")
-        except FileNotFoundError:
-            continue
-        for name in names:
-            m = re.match(r"^(\d{8})", name)
-            if m and m.group(1) < first:
+    wanted = []                                   # (container, name, rover filter or None)
+    for kind in KINDS:
+        sources = [(container_for(kind, rover), None),
+                   (container_for(kind, None), {rover, None} if legacy else {rover})]
+        own = set()
+        for container, only in sources:
+            try:
+                names = store.list_names(container, suffix=".json")
+            except FileNotFoundError:
                 continue
-            wanted.append((container, name))
+            for name in names:
+                m = re.match(r"^(\d{8})", name)
+                if m and m.group(1) < first:
+                    continue
+                if only is None:
+                    own.add(name)
+                elif name in own:
+                    continue                      # the rover's own copy wins
+                wanted.append((container, name, only))
 
     def read(item):
+        container, name, only = item
         try:
-            return store.read_json(*item)
+            row = store.read_json(container, name)
         except (FileNotFoundError, ValueError):
             return None
+        if only is not None and (not isinstance(row, dict) or row.get("rover") not in only):
+            return None
+        return row
     with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
         return [r for r in pool.map(read, wanted) if isinstance(r, dict)]
+
+
+# 3.387: the board's newest row, trimmed, posted every 30 s and written over
+# one object per rover. Its old versions expire after a day under the
+# recordings bucket's `recordings/metrics-hw-now` rule
+# (cloudformation/recordings-s3.yaml), so nothing builds up.
+NOW_CONTAINER = METRICS_PREFIX + "hw-now"
+NOW_NAME = "latest.json"
+NOW_MAX_BYTES = 4 * 1024
+# The metric families a snapshot may carry (`tools/jetson/hw_rollup.py`'s
+# `metrics_of` names); any other is dropped, as is any unlisted top-level key.
+NOW_FAMILIES = ("temp.", "power.", "cpu.", "gpu.", "mem.", "fan.", "throttle.", "load.", "proc.")
+NOW_METRIC_RE = re.compile(r"[a-z]+\.[A-Za-z0-9_.-]{1,48}")     # fullmatch: no trailing newline
+
+
+class HwNow(BaseModel):
+    """One snapshot. Unlisted keys are dropped, not refused: the board's
+    logger may grow a field before the walks Lambda is deployed."""
+    model_config = {"extra": "ignore"}
+    schema_version: Literal[1] = Field(alias="schema")
+    wall: float = FINITE
+    uptime_s: Optional[float] = Field(default=None, allow_inf_nan=False)
+    boot_id: Optional[str] = Field(default=None, max_length=64)
+    mission_id: Optional[str] = Field(default=None, max_length=160)
+    metrics: dict[str, tuple[Annotated[float, FINITE], Annotated[str, Field(max_length=8)]]] = \
+        Field(max_length=120)
+
+
+def now_container(rover: Optional[str]) -> str:
+    return NOW_CONTAINER + "." + check_rover(rover or LEGACY_ROVER)
 
 
 SUMMARY_CONTAINER = METRICS_PREFIX + "hw-summary"
@@ -182,17 +258,22 @@ def summary_name(scope: str, rid: str) -> str:
 
 def register_hw_rollup_routes(app, store, require_secret,
                               summary_client: Optional[Callable] = None,
-                              model_id: Optional[str] = None) -> APIRouter:
-    """Mount POST /metrics/hw-rollups, GET /metrics/hw-trends and
+                              model_id: Optional[str] = None,
+                              require_rover: Optional[Callable] = None) -> APIRouter:
+    """Mount POST /metrics/hw-rollups, POST/GET /metrics/hw-now (3.387), GET /metrics/hw-trends and
     POST/GET /metrics/hw-summary on `app`. `summary_client()` makes the
     Bedrock client for a summary (a test passes a fake); `model_id` is the
     walks service's judge model. `store` is the walks'
     `control/walk_store.py` backend: a local directory in development, the
-    recordings bucket in Lambda."""
+    recordings bucket in Lambda. `require_rover` is the rover-token
+    dependency for the post (3.380.G); by default one on the registry beside
+    `store`."""
     router = APIRouter()
+    if require_rover is None:
+        require_rover = make_require_rover(lambda: registry_for(store))
 
-    @router.post("/metrics/hw-rollups", dependencies=[Depends(require_secret)])
-    async def put_rollup(request: Request):
+    @router.post("/metrics/hw-rollups")
+    async def put_rollup(request: Request, rover: str = Depends(require_rover)):
         raw = await request.body()
         if len(raw) > MAX_BODY_BYTES:
             raise HTTPException(413, f"a rollup is at most {MAX_BODY_BYTES} bytes")
@@ -213,26 +294,97 @@ def register_hw_rollup_routes(app, store, require_secret,
         if not rollup.open:
             row.pop("open", None)                 # a closed copy has no `open` key at all
         row["stored_at"] = time.time()
-        container = CONTAINER + rollup.kind
+        row["rover"] = rover
+        # 3.380.K: a rover's own container, so 100 rovers each keep their
+        # own day. Since 3.380.E only a rover token posts; the pre-fleet
+        # containers keep the rows the walks secret stored before it.
+        container = container_for(rollup.kind, rover)
         try:
+            # 3.380.G: one rover may not replace another's rollup. A row from
+            # before the fleet names no rover and may be replaced. Since K
+            # only the pre-fleet containers can hold another rover's row.
+            try:
+                held = store.read_json(container, name)
+            except Exception as e:                # noqa: BLE001 -- review: an S3 read error is the store's
+                raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
+            if isinstance(held, dict) and held.get("rover") not in (None, rover):
+                raise HTTPException(409, "another rover stored this rollup")
             store.write_json(container, name, row)
         except (WalkStoreError, OSError) as e:    # review: the name was checked; this is the store
             raise HTTPException(503, f"rollup store unwritable: {type(e).__name__}")
         return {"stored": f"{container}/{name}"}
 
+    @router.post("/metrics/hw-now")
+    async def put_now(request: Request, rover: str = Depends(require_rover)):
+        """3.387: the board's newest row, trimmed (`tools/jetson/hw_metrics.py`
+        `snapshot`). Written over the rover's one object; a rover writes only
+        its own, because the container comes from its token."""
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > NOW_MAX_BYTES:
+            raise HTTPException(413, f"a snapshot is at most {NOW_MAX_BYTES} bytes")
+        raw = await request.body()
+        if len(raw) > NOW_MAX_BYTES:
+            raise HTTPException(413, f"a snapshot is at most {NOW_MAX_BYTES} bytes")
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise HTTPException(400, "not JSON")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "not a snapshot")
+        try:
+            snap = HwNow.model_validate(body)
+        except ValidationError as e:
+            raise HTTPException(422, f"not a snapshot: {e.error_count()} error(s)")
+        row = snap.model_dump(by_alias=True)
+        row["metrics"] = {k: list(v) for k, v in snap.metrics.items()
+                          if k.startswith(NOW_FAMILIES) and NOW_METRIC_RE.fullmatch(k)}
+        row["stored_at"] = time.time()
+        row["rover"] = rover
+        try:
+            store.write_json(now_container(rover), NOW_NAME, row)
+        except Exception as e:                    # noqa: BLE001 -- the store's, never a bare 500
+            raise HTTPException(503, f"snapshot store unwritable: {type(e).__name__}")
+        return {"stored": f"{now_container(rover)}/{NOW_NAME}"}
+
+    @router.get("/metrics/hw-now", dependencies=[Depends(require_secret)])
+    def get_now(rover: Optional[str] = Query(None, max_length=32)):
+        """3.387: the rover's latest snapshot with `age_s`, the server's clock
+        minus the time the server stored it (never the board's own clock,
+        which a skewed or wrong board could set ahead: review of A); 404
+        when none was ever stored. No rover is
+        LEGACY_ROVER, as in the trends read."""
+        container = now_container(rover)
+        try:
+            row = store.read_json(container, NOW_NAME)
+        except FileNotFoundError:
+            row = None
+        except Exception as e:                    # noqa: BLE001
+            raise HTTPException(503, f"snapshot store unreadable: {type(e).__name__}")
+        if not isinstance(row, dict) or not isinstance(row.get("stored_at"), (int, float)):
+            raise HTTPException(404, "no snapshot from that rover")
+        metrics = row.get("metrics") if isinstance(row.get("metrics"), dict) else {}
+        return JSONResponse({**row, "age_s": round(time.time() - row["stored_at"], 1),
+                             "checks": hw_trends.now_checks(metrics)})
+
     @router.get("/metrics/hw-trends", dependencies=[Depends(require_secret)])
-    def get_trends(days: int = Query(14, ge=1, le=90)):
+    def get_trends(days: int = Query(14, ge=1, le=90),
+                   rover: Optional[str] = Query(None, max_length=32),
+                   legacy: bool = False):
         """3.367: the window's days, missions, weeks, KPIs and flags
-        (`control/hw_trends.py`), for the Lab console's Board health tab."""
+        (`control/hw_trends.py`), for the Lab console's Board health tab.
+        3.380.K: `rover` picks one rover's rollups (`read_window`); none
+        is LEGACY_ROVER's with the pre-fleet rows."""
+        if rover is not None:
+            check_rover(rover)
         now = time.time()
-        rollups = _read_or_503(now, days)
+        rollups = _read_or_503(now, days, rover, legacy)
         return JSONResponse(hw_trends.trends(rollups, now, days))
 
-    def _read_or_503(now, days):
+    def _read_or_503(now, days, rover=None, legacy=False):
         # The baseline days too (hw_trends.BASELINE_DAYS). Any store failure,
         # botocore's included, is the store's: 503, never a bare 500.
         try:
-            return read_window(store, now, days + hw_trends.BASELINE_DAYS)
+            return read_window(store, now, days + hw_trends.BASELINE_DAYS, rover=rover, legacy=legacy)
         except Exception as e:                    # noqa: BLE001 -- named in the answer
             raise HTTPException(503, f"rollup store unreadable: {type(e).__name__}")
 

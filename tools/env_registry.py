@@ -396,6 +396,10 @@ ROWS = {
                    "by brain/navigate.py's direct client", "brain.vision_url"),
     "LOCAL_VLM_URL": ("The local VLM tier's service (3.80.B)", "brain.tier_local_vlm_url"),
     "LOCAL_VLM_SECRET": ("The secret sent to the local VLM", NO_YAML_TWIN),
+    "MISSION_RECORD": ("Records every mission and survey like a walk, on or off (3.373.B); "
+                       "read by the brain and the robot server", "brain.mission_record"),
+    "MISSION_RECORD_DIR": ("Where mission records go; the robot server writes its rows "
+                           "into the same directory (3.373.B)", "brain.mission_record_dir"),
     "HW_METRICS_LATEST": ("The board metrics file `GET /brain/metrics` serves to the twin "
                           "(3.366.D; written by tools/jetson/hw_metrics.py); unset or \"\": "
                           "no logger, `configured: false`", NO_YAML_TWIN),
@@ -418,9 +422,11 @@ ROWS = {
     "STAIRS_WATCH": ("off/on: the stairs watch (3.244)", "brain.stairs_watch"),
     "EXPLORE_DROPS": ("off/on: drop evidence as hazards (3.249)", "brain.explore_drops"),
     "EXPLORE_FELT": ("off/on: felt obstacles (3.263)", "brain.explore_felt"),
+    "ARRIVAL_LOW_TARGET": ("off/on: arrival on a target at or under the lidar's height: bottom edge, lidar and camera agreeing, close-in holds and steps small, a per-frame line (3.374)", "brain.arrival_low_target"),
     "EXPLORE_FLOOR_RANGE": ("off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365)", "brain.explore_floor_range"),
     "EXPLORE_HELD": ("off/on: driven and held, marked (3.230.C)", "brain.explore_held"),
     "EXPLORE_CLIMB": ("off/on: one bounded climb at a hold (3.230.C)", "brain.explore_climb"),
+    "EXPLORE_HELD_KEEP": ("off/on: a held mark kept with the map as a zone (3.230.D)", "brain.explore_held_keep"),
     "SIM_ARRIVAL_CONFIRM": ("`geometry` or `cloud`: how a simulated arrival is confirmed",
                             "brain.sim_arrival_confirm"),
     "NAVIGATE_MODEL_ID": ("The /navigate model a mission naming none asks for",
@@ -461,8 +467,6 @@ ROWS = {
                             NO_YAML_TWIN),
     "VISION_SHARED_SECRET": ("The secret sent to the vision service (the brain's; the walks "
                              "service's falls back to APP_SHARED_SECRET)", NO_YAML_TWIN),
-    "WALKS_SHARED_SECRET": ("The metrics secret when `brain.metrics_secret` is empty",
-                            NO_YAML_TWIN),
     "WHAT_I_SAW_DIR": ("Where 'what I saw' reports are kept (else beside the inventory)",
                        NO_YAML_TWIN),
     "SIM_PERCEPTION_BLIND": ("`1`: perception blind to the target, so only the local tier "
@@ -475,7 +479,8 @@ ROWS = {
     "PICAR_TEXT_CACHE": ("The CLIP text encoder's cache directory", NO_YAML_TWIN),
     # every server
     "APP_SHARED_SECRET": ("The secret a caller must send (`x-app-secret`); unset, routes are "
-                          "open (local dev and the suite)", NO_YAML_TWIN),
+                          "open (local dev and the suite); the walks service refuses to start "
+                          "without it in Lambda (3.417)", NO_YAML_TWIN),
     "ROUTE_PREFIX": ("A path prefix the server answers under (the tunnel's `/brain`)",
                      NO_YAML_TWIN),
     "ENV_LABEL": ("The deployment's name, for the twin's banner", NO_YAML_TWIN),
@@ -491,6 +496,8 @@ ROWS = {
     "JUDGE_SAMPLE_FRAMES": ("Frames the walk judge samples (8)", NO_YAML_TWIN),
     "COLLISION_MAX_CHECKS": ("FORWARD frames the collision check reads (12)", NO_YAML_TWIN),
     "WALK_JUDGE_ENABLED": ("1/true/yes: run the walk judge (Bedrock)", NO_YAML_TWIN),
+    "FLEET_ADMIN_SECRET": ("The owner's fleet admin secret (`x-fleet-admin-secret`): enrol and "
+                           "revoke rovers (3.380.G); unset, those routes answer 503", NO_YAML_TWIN),
     "REPLAY_MIN_COVERAGE": ("A replay scoring fewer frames than this share is unscored (0.8)",
                             NO_YAML_TWIN),
     "REPLAY_DEADLINE_S": ("How long a replay keeps starting calls (600 s; the Lambda dies at "
@@ -510,6 +517,9 @@ ROWS = {
                         "command sent, as JSONL (3.331.B); unset, no log", NO_YAML_TWIN),
     "ROBOT_FRAME_LOG_MAX_MB": ("The frame log's size cap, MB (default 2048; 3.331.B)",
                                NO_YAML_TWIN),
+    "DEMO_RECORD": ("1 records teleop demonstrations, 0 does not (3.335.B; "
+                    "robot/demo_recorder.py)", "demo.record"),
+    "DEMO_DIR": ("Where demonstration episodes are written (3.335.B)", "demo.dir"),
     "ROBOT_LIDAR": ("The D500's serial device (the fake lidar's pty link too)",
                     "hardware.lidar_port"),
     "LIDAR_YAW_DEG": ("The lidar's mounting yaw; wins over the unit's calibration file "
@@ -522,11 +532,30 @@ ROWS = {
     "ROBOT_CAMERA_TILT_DEG": ("The open-loop camera tilt with the gimbal off (3.239)",
                               "hardware.camera_tilt_deg"),
     "ROBOT_GIMBAL": ("on/off: drive the pan-tilt through the board (3.220)", "hardware.gimbal"),
+    "ROBOT_AUDIO": ("3.252.D: the ALSA device the speakers play on; unset, no audio "
+                    "(`robot/audio.py`)", NO_YAML_TWIN),
+    "ROBOT_AUDIO_PLAYER": ("3.252.D: the player program (default `aplay`)", NO_YAML_TWIN),
+    "ROBOT_CHIRPS": ("3.252.G: on/off: a chirp now and then while the wheels are commanded "
+                     "to move; unset, off; any other value refuses the start", NO_YAML_TWIN),
+    "ROBOT_CHIRP_GAP_S": ("3.252.G: the gap between chirps, `low,high` seconds of drive "
+                          "time (default `20,60`)", NO_YAML_TWIN),
+    "ROBOT_SPEECH": ("3.252.J: on/off: spoken lines on four mission events (needs "
+                     "`ROBOT_AUDIO`); unset, off; any other value refuses the start",
+                     NO_YAML_TWIN),
+    "ROBOT_SPEECH_ENGINE": ("3.252.J: the speech program (default `espeak-ng`)", NO_YAML_TWIN),
     "ROBOT_DEPTH": ("The depth camera driver (`oakd`)", "hardware.depth"),
     "ROBOT_DEPTH_DROP": ("on/off/evidence: the OAK-D's drop block (amendment 8: env only; "
                          "`hardware.depth_drop` is refused by name since 3.269)", NO_YAML_TWIN),
+    "ROBOT_BAND_HOLD": ("3.252.H: `1` on: the floor band passes a near thing that keeps its "
+                        "range over lidar-confirmed travel (off unless 1; a brain-side "
+                        "controller defers those zones to the robot server)", NO_YAML_TWIN),
+    "ROBOT_BLIND_STRIP_MEMORY": ("3.431: `1` or `0` overrides the file either way: the veto keeps "
+                                 "a low thing the floor band saw after it drops into the blind "
+                                 "strip (off by default; anything else refused at start)",
+                                 "safety.blind_strip_memory"),
     "ROBOT_TILT_RECORD": ("3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a "
-                          "one-shot token, set only by `test_day board --tilt-record`, spent "
+                          "one-shot token, set only by `test_day board --tilt-record` or `test_day "
+                          "restart --tilt-record` (3.390), spent "
                           "by the start (`robot/tilt_guard.py` `record_at_start()`)",
                           NO_YAML_TWIN),
     "ROBOT_DEPTH_FPS": ("The depth camera's frame rate (15)", "hardware.depth_fps"),
@@ -540,7 +569,8 @@ ROWS = {
     "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
                     "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
-    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain on a non-loopback bind, start with "
+    "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain or the walks service on a "
+                       "non-loopback bind, start with "
                        "no APP_SHARED_SECRET (every route open)", NO_YAML_TWIN),
     "PICAR_MEMLOCK": ("`0`: skip locking the robot server's memory (robot/locked_serve.py)",
                       NO_YAML_TWIN),
@@ -581,6 +611,8 @@ ROWS = {
     "SIM_LOW_SCATTER": ("`<n>:<seed>`: low things scattered on the floor (3.237.A)",
                         NO_YAML_TWIN),
     "SIM_SLIP_LOW": ("`1`: wheels slip on low things", NO_YAML_TWIN),
+    "SIM_WHEEL_SPIN": ("`1`: the wheels turn and the body does not move, anywhere (3.252.H)",
+                       NO_YAML_TWIN),
     "SIM_IMU_NOISE": ("`1`: IMU noise on", NO_YAML_TWIN),
     "SIM_START_TURN_DEG": ("Turn the start pose by this much (against the costmap's lattice)",
                            NO_YAML_TWIN),
@@ -590,6 +622,7 @@ ROWS = {
     "SIM_HAZARD_SEED": ("complex_house's low-object detector seed (0)", NO_YAML_TWIN),
     "SIM_FLOOR_RANGE_SIGMA": ("the camera floor-contact stand-in's relative noise on low things; unset: none (3.365)", NO_YAML_TWIN),
     "SIM_FLOOR_RANGE_SEED": ("the floor-contact stand-in's noise seed (0, 3.365)", NO_YAML_TWIN),
+    "SIM_DETECTION_BOX": ("off/on: each sim detection carries a pixel box and the frame its image_size; unset: off (3.374)", NO_YAML_TWIN),
     "SIM_LIDAR_GRAZE": ("labels whose top meets the lidar's plane; their scan returns flicker; unset: none (3.374)", NO_YAML_TWIN),
     "SIM_LIDAR_GRAZE_SEED": ("the lidar-height flicker's seed (0, 3.374)", NO_YAML_TWIN),
     "SIM_OBJECTS_VISIBLE": ("`off` empties the sim frame's 0.9 m `objects_visible`; unset: kept (3.374)", NO_YAML_TWIN),

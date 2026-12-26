@@ -1,0 +1,133 @@
+caught  line-never-shown: 3 failed, 16 deselected in 69.15s (0:01:09)
+caught  line-below-the-fold: 1 failed, 18 deselected in 4.90s
+caught  line-after-the-telemetry: 1 failed, 18 deselected in 4.15s
+caught  policy-is-the-pickers: 3 failed, 16 deselected in 10.84s
+caught  picker-not-named: 2 failed, 17 deselected in 8.09s
+caught  no-step: 4 failed, 1 passed, 14 deselected in 76.45s (0:01:16)
+caught  no-mission-id: 2 failed, 17 deselected in 10.59s
+caught  no-reason: 4 failed, 15 deselected in 24.76s
+NOT CAUGHT  failed-not-alert: 1 passed, 18 deselected in 9.12s
+caught  refusals-cumulative: 2 failed, 17 deselected in 41.73s
+caught  refusals-count-stops: 1 failed, 18 deselected in 36.61s
+caught  refusals-from-first-status: 1 failed, 18 deselected in 37.21s
+caught  joined-claims-the-mission: 1 failed, 18 deselected in 34.17s
+caught  log-button-dead: 1 failed, 18 deselected in 9.36s
+caught  copy-is-the-old-one: 1 failed, 18 deselected in 5.97s
+caught  no-revision: 1 failed, 18 deselected in 6.49s
+caught  verdict-ignored: 2 failed, 17 deselected in 9.22s
+caught  no-mission-in-copy: 3 failed, 16 deselected in 14.06s
+caught  no-last-refusal: 1 failed, 18 deselected in 7.08s
+caught  log-only-the-tail: 1 failed, 18 deselected in 15.20s
+caught  log-overlap-ignored: 1 failed, 18 deselected in 15.00s
+NOT CAUGHT  log-not-capped: 1 passed, 18 deselected in 14.30s
+caught  codes-kept: 1 failed, 18 deselected in 5.10s
+caught  data-url-kept: 1 failed, 18 deselected in 5.22s
+NOT CAUGHT  base64-kept: 1 passed, 18 deselected in 5.38s
+NOT CAUGHT  whole-health-copied: 2 passed, 17 deselected in 11.29s
+caught  refused-says-console: 2 failed, 17 deselected in 38.11s
+caught  refused-not-selected: 2 failed, 17 deselected in 7.37s
+caught  copy-mode-not-said: 1 failed, 18 deselected in 3.95s
+caught  hint-in-jargon: 1 failed, 18 deselected in 4.06s
+exit 1
+# rerun after the four below were rewritten (two equivalent mutants replaced, two tests strengthened), with two neighbours:
+caught  ending-not-coloured: 2 failed, 17 deselected in 11.06s
+caught  log-not-capped: 1 failed, 18 deselected in 5.94s
+caught  base64-kept: 1 failed, 18 deselected in 4.26s
+caught  whole-health-copied: 2 failed, 17 deselected in 8.84s
+caught  codes-kept: 1 failed, 18 deselected in 4.30s
+caught  data-url-kept: 1 failed, 18 deselected in 4.18s
+# 3.399.D review fixes: all 42 (30 of D, 4 rewritten to the new text, and 12 for the fixes), shared lock
+caught  line-never-shown: 3 failed, 23 deselected in 68.96s (0:01:08)
+caught  line-below-the-fold: 1 failed, 25 deselected in 4.57s
+caught  line-after-the-telemetry: 1 failed, 25 deselected in 4.01s
+caught  policy-is-the-pickers: 3 failed, 23 deselected in 10.82s
+caught  picker-not-named: 2 failed, 24 deselected in 8.19s
+caught  no-step: 4 failed, 1 passed, 21 deselected in 76.38s (0:01:16)
+caught  no-mission-id: 2 failed, 24 deselected in 8.24s
+caught  no-reason: 4 failed, 22 deselected in 21.05s
+caught  ending-not-coloured: 2 failed, 24 deselected in 11.32s
+caught  refusals-cumulative: 2 failed, 24 deselected in 40.56s
+caught  refusals-count-stops: 1 failed, 25 deselected in 36.02s
+caught  refusals-from-first-status: 1 failed, 25 deselected in 36.04s
+caught  joined-claims-the-mission: 1 failed, 25 deselected in 33.35s
+caught  log-button-dead: 1 failed, 25 deselected in 8.55s
+caught  copy-is-the-old-one: 1 failed, 25 deselected in 5.46s
+caught  no-revision: 1 failed, 25 deselected in 5.52s
+caught  verdict-ignored: 2 failed, 24 deselected in 7.89s
+caught  no-mission-in-copy: 3 failed, 23 deselected in 11.55s
+caught  no-last-refusal: 1 failed, 25 deselected in 5.51s
+caught  log-only-the-tail: 1 failed, 25 deselected in 13.11s
+caught  log-overlap-ignored: 1 failed, 25 deselected in 12.98s
+caught  log-not-capped: 1 failed, 25 deselected in 6.28s
+caught  codes-kept: 1 failed, 25 deselected in 4.24s
+caught  data-url-kept: 1 failed, 25 deselected in 4.38s
+caught  base64-kept: 1 failed, 25 deselected in 4.17s
+caught  whole-health-copied: 2 failed, 24 deselected in 9.04s
+caught  refused-says-console: 2 failed, 24 deselected in 36.74s
+caught  refused-not-selected: 2 failed, 24 deselected in 7.30s
+caught  copy-mode-not-said: 1 failed, 25 deselected in 3.30s
+caught  hint-in-jargon: 1 failed, 25 deselected in 3.27s
+caught  server-address-copied: 1 failed, 25 deselected in 3.02s
+caught  page-address-copied: 1 failed, 25 deselected in 3.26s
+caught  private-is-tunnel: 1 failed, 25 deselected in 3.02s
+caught  copy-waits-forever: 1 failed, 25 deselected in 13.10s
+caught  second-tap-copies-again: 1 failed, 25 deselected in 9.41s
+caught  clipboard-after-the-wait: 1 failed, 25 deselected in 3.25s
+caught  url-query-kept: 1 failed, 25 deselected in 3.46s
+caught  header-value-kept: 1 failed, 25 deselected in 3.29s
+caught  key-value-kept: 1 failed, 25 deselected in 3.01s
+caught  start-baseline-never-spent: 1 failed, 25 deselected in 8.35s
+caught  null-ids-merged: 1 failed, 25 deselected in 14.26s
+caught  stale-copy-kept: 1 failed, 25 deselected in 4.96s
+exit 0
+# 3.399.D second review's fixes: all 47, shared lock
+caught  line-never-shown: 3 failed, 26 deselected in 68.94s (0:01:08)
+caught  line-below-the-fold: 1 failed, 28 deselected in 4.52s
+caught  line-after-the-telemetry: 1 failed, 28 deselected in 4.10s
+caught  policy-is-the-pickers: 3 failed, 26 deselected in 11.39s
+caught  picker-not-named: 2 failed, 27 deselected in 8.09s
+caught  no-step: 4 failed, 1 passed, 24 deselected in 75.80s (0:01:15)
+caught  no-mission-id: 2 failed, 27 deselected in 8.91s
+caught  no-reason: 4 failed, 25 deselected in 21.47s
+caught  ending-not-coloured: 2 failed, 27 deselected in 11.30s
+caught  refusals-cumulative: 2 failed, 27 deselected in 41.00s
+caught  refusals-count-stops: 1 failed, 28 deselected in 36.09s
+caught  refusals-from-first-status: 1 failed, 28 deselected in 36.03s
+caught  joined-claims-the-mission: 1 failed, 28 deselected in 33.58s
+caught  log-button-dead: 1 failed, 28 deselected in 8.59s
+caught  copy-is-the-old-one: 1 failed, 28 deselected in 5.54s
+caught  no-revision: 1 failed, 28 deselected in 5.64s
+caught  verdict-ignored: 2 failed, 27 deselected in 8.01s
+caught  no-mission-in-copy: 3 failed, 26 deselected in 11.85s
+caught  no-last-refusal: 1 failed, 28 deselected in 5.52s
+caught  log-only-the-tail: 1 failed, 28 deselected in 13.03s
+caught  log-overlap-ignored: 1 failed, 28 deselected in 13.08s
+caught  log-not-capped: 1 failed, 28 deselected in 6.08s
+caught  codes-kept: 1 failed, 28 deselected in 4.34s
+caught  data-url-kept: 1 failed, 28 deselected in 4.40s
+caught  base64-kept: 1 failed, 28 deselected in 4.43s
+caught  whole-health-copied: 2 failed, 27 deselected in 8.95s
+caught  refused-says-console: 2 failed, 27 deselected in 37.09s
+caught  refused-not-selected: 2 failed, 27 deselected in 7.02s
+caught  copy-mode-not-said: 1 failed, 28 deselected in 3.39s
+caught  hint-in-jargon: 1 failed, 28 deselected in 3.26s
+caught  server-address-copied: 1 failed, 28 deselected in 3.36s
+caught  page-address-copied: 1 failed, 28 deselected in 3.38s
+caught  private-is-tunnel: 1 failed, 28 deselected in 3.02s
+caught  copy-waits-forever: 1 failed, 28 deselected in 13.00s
+caught  second-tap-copies-again: 1 failed, 28 deselected in 9.00s
+caught  clipboard-after-the-wait: 1 failed, 28 deselected in 3.25s
+caught  url-query-kept: 1 failed, 28 deselected in 3.08s
+caught  header-value-kept: 1 failed, 28 deselected in 3.17s
+caught  key-value-kept: 1 failed, 28 deselected in 3.20s
+caught  start-baseline-never-spent: 1 failed, 28 deselected in 8.77s
+caught  null-ids-merged: 1 failed, 28 deselected in 13.96s
+caught  stale-copy-kept: 1 failed, 28 deselected in 5.07s
+caught  bare-address-kept: 1 failed, 28 deselected in 5.60s
+caught  bare-ipv4-kept: 1 failed, 28 deselected in 5.19s
+caught  stack-line-scrubbed: 1 failed, 28 deselected in 5.51s
+NOT CAUGHT  gather-failure-unsaid: 1 passed, 28 deselected in 3.48s
+caught  unknown-after-drops: 1 failed, 28 deselected in 36.26s
+exit 1
+# gather-failure-unsaid rewritten (the inner catch removed, the mutant drops the outer one), rerun alone
+caught  gather-failure-unsaid: 1 failed, 28 deselected, 1 error in 13.27s

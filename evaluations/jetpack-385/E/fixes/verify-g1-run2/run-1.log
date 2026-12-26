@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 33 items
+
+tests/test_urdf.py::test_wheel_radius_is_one_number PASSED
+tests/test_urdf.py::test_wheel_separation_is_one_number PASSED
+tests/test_urdf.py::test_the_xacro_is_well_formed_xml PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--90] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-0] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-90] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--90] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-0] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-90] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--90] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-0] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-45] PASSED
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-90] PASSED
+tests/test_urdf.py::test_the_hand_shortcut_is_inside_the_steering_band_beyond_a_metre 
+shortcut error, worst over pan and target bearing: {0.4: 5.01, 0.7: 2.75, 1.0: 1.89, 1.5: 1.25, 2.0: 0.93, 3.0: 0.61}
+PASSED
+tests/test_urdf.py::test_a_centred_target_is_safe_to_read_with_the_shortcut PASSED
+tests/test_ros_chain_live.py::test_a_twist_reaches_the_wheels_intact_and_odom_agrees_with_truth PASSED
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw0-0.0--45.0] PASSED
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[RIGHT-kw1-0.0-90.0] PASSED
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw2-0.0--45.0] PASSED
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[FORWARD-kw3-0.3-0.0] PASSED
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[REVERSE-kw4-0.3-0.0] PASSED
+tests/test_ros_chain_live.py::test_only_ros_may_write_the_wheels PASSED
+tests/test_ros_chain_live.py::test_teleop_outranks_brain_inside_ros PASSED
+tests/test_ros_chain_live.py::test_a_dpad_tap_pauses_a_mission_under_drive_ros_and_stop_ends_it PASSED
+tests/test_ros_chain_live.py::test_a_standing_twist_into_a_wall_stops_short wall stop: min_distance_cm 5, veto 4.5 cm, truth 7.83 cm (start 75.0 cm)
+PASSED
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second PASSED
+tests/test_ros_chain_live.py::test_killing_the_container_stops_the_wheels_on_the_robots_own_watchdog PASSED
+tests/test_ros_chain_live.py::test_the_scan_crosses_beam_for_beam_at_five_hertz PASSED
+
+======================== 33 passed in 60.09s (0:01:00) =========================

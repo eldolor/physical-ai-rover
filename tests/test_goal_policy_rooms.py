@@ -5,6 +5,7 @@
 import importlib.util
 import json
 import os
+import types
 
 import numpy as np
 import pytest
@@ -215,14 +216,20 @@ def test_a_mission_frees_its_house_before_the_next(monkeypatch):
         return world
 
     monkeypatch.setattr(T, "build_world", keep_a_weak_ref)
-    frozen, enabled = gc.get_freeze_count(), gc.isenabled()
+    # train's own freezes, counted where it calls them: the process-wide
+    # count also moves when another live thread freezes (robot/server.py's
+    # lifespan does), as late in the board's serial run (3.385.E fix11).
+    froze = []
+    monkeypatch.setattr(T, "gc", types.SimpleNamespace(collect=gc.collect,
+                                                       freeze=lambda: froze.append(1)))
+    enabled = gc.isenabled()
     gc.collect()
     gc.disable()
     try:
         row = T.mission("val", T.usable("val")[0], "R", ("greedy", best["kind"], best["params"]))
         assert row["reward"] is not None
         assert built and built[0]() is None
-        assert gc.get_freeze_count() == frozen
+        assert froze == []
     finally:
         if enabled:
             gc.enable()

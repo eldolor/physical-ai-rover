@@ -83,6 +83,38 @@ SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 # them out (handoff 4c: the console listed each day as a zero-frame walk).
 METRICS_PREFIX = "metrics-"
 
+# 3.380.M: every S3 client the walks service builds is bounded. botocore's
+# defaults (60 s to connect, 60 s a read, the legacy 5 attempts) let one
+# stalled call hold a thread for minutes, and the fleet list leaves a hung
+# read on its daemon thread until the client gives up (3.380.K's gap).
+# `read_timeout` is the wait for the next bytes, not a whole download, so a
+# large walk file still streams. Worst case for one call: 3 x (3 s + 10 s)
+# plus standard mode's backoff, about 45 s; botocore's defaults allow about
+# 5 x (60 s + 60 s), ten minutes.
+S3_CONNECT_TIMEOUT_S = 3.0
+S3_READ_TIMEOUT_S = 10.0
+S3_MAX_ATTEMPTS = 3              # tries in all, the first included (botocore's total_max_attempts;
+                                 # its max_attempts counts retries only)
+
+
+def s3_client_config(**extra):
+    """The botocore `Config` every S3 client here is built with; `extra`
+    adds or overrides (the signing client adds `signature_version`)."""
+    from botocore.config import Config
+
+    kw = {"connect_timeout": S3_CONNECT_TIMEOUT_S, "read_timeout": S3_READ_TIMEOUT_S,
+          "retries": {"mode": "standard", "total_max_attempts": S3_MAX_ATTEMPTS}}
+    kw.update(extra)
+    return Config(**kw)
+
+
+def make_s3_client(config_extra: Optional[dict] = None, **client_kw):
+    """A boto3 S3 client with `s3_client_config()`. `client_kw` goes to
+    `boto3.client` (a test's `endpoint_url` and dummy keys)."""
+    import boto3
+
+    return boto3.client("s3", config=s3_client_config(**(config_extra or {})), **client_kw)
+
 
 class WalkStoreError(Exception):
     """A name the store refuses, or a backend that could not be reached."""
@@ -318,10 +350,8 @@ class S3WalkStore(WalkStore):
 
     @property
     def client(self):
-        if self._client is None:  # pragma: no cover - needs real creds
-            import boto3
-
-            self._client = boto3.client("s3")
+        if self._client is None:
+            self._client = make_s3_client()
         return self._client
 
     def _walk_prefix(self, walk: str) -> str:

@@ -30,7 +30,7 @@ every number here.
 | `control/brain_server.py` | Builds the pipeline at mission start. The sequence is described once, in [mission](../mission/ENGINEERING.md) ("How a tiered mission is built"). `_perception_available()` answers health with `find_spec` for `ultralytics`, `open_clip`, `torch`. |
 | `brain/inventory.py` | 3.46's object inventory: `frame_detections()` (a sim frame's per-cell detections grouped into one per object), `scan_returns()` / `range_at()` (the scan moved to the body centre; nearest return within 2 deg), `straddles_edge()` (3.204.B: whether the gate's returns, in bearing order, hold two adjacent ones more than a gap apart; read only when `Inventory(edge_gap_m=...)` is set, which `MissionRunner(inventory_edge_gate=True)` does with `EDGE_GAP_M`: such a detection, when its nearest return would be placed (within `MAX_RANGE_M`), is left unplaced and spares a miss like one with no return; `edge_gap_m` None, the default, is dev's rule exactly), `Landmark`, `Inventory` (`observe()`, `report()`, `counts()`, `summary()`). A merge counts each frame's look once, in either merge order and whether the parts were seen in this frame or earlier ones (`_count_look()`: each landmark taking part is due its score plus one look if this is a new view for it and it was not already seen this frame; the merged score is the largest due, never a sum, 3.55). Hits, votes and misses are kept by frame (`Landmark._looks`, frame -> voted label; `_missed`, a set of frames) and a merge unions them, so no landmark holds more hits than frames that saw it; the merged landmark keeps whichever part's last hit and last miss viewpoints are newest (3.60). Any sighting clears a pending miss, counted or not, and a frame with no scan returns infers no miss (3.60). A landmark joins the list only with its first point (3.55). Its members are bounded (3.165): `Landmark.points` holds `[x, y, label, weight]`; `add()` folds an observation within `FOLD_M` of a same-label member into it (the weighted centroid), past `MAX_POINTS` the closest same-label pair folds (else the closest pair, under the heavier's label), and a merge is `take()`; the position is running sums (`_sx`, `_sy`, `_n`), still the mean of every observation, and `as_dict()["points"]` is `_n`. A carried landmark's saved point is an anchor (`_anchors`, member ids) that never folds or moves. `votes` is cached in `_votes`, cleared at every write to `_looks` or `_carried_votes`. Imports `robot.safety.scan_points_cm` (the lidar offset, one place) and `brain.goal_pose._wrap` (3.60) |
 | `tools/inventory_label.py` | 3.46 criterion 6 (amendment 3): `vocab` (the judge model sorts YOLOE-pf's 4,585 names into objects or not, once), `detect` (YOLOE-pf over every walk), `judge` (Claude Opus 5.5 on Bedrock, us-east-1, judges each numbered box; model, region and estimate price from `config/models.json`'s `inventory_judge`, Y17; resumable, stops at `--budget`), `sample` (150 seeded frames on a local page the user answers blind), `score`. Writes only under recordings/inventory_eval (git-ignored); never touches a walk's `labels.json`. `RECORDINGS_DIR` and `INVENTORY_PF_WEIGHTS` point a worktree at the main checkout |
-| `control/inventory_store.py` | `InventoryStore.latest_for(frame_id)` (3.50.D5): the chain's head on that frame (highest `carry_seq`, then mtime); waits up to `PENDING_WAIT_S` (2 s, under a drill's 3 s tick deadline) for this directory's saves still in flight (`save_async()`, counted module-wide until the local file is settled, since the brain builds a store per mission), raising `TimeoutError` past it; does not parse a file whose text does not name the frame; skips files that cannot be read, decoded or parsed (a warning names each: a skipped head forks the chain, and if it is read again later it outranks the missions written meanwhile, whose own sightings drop out -- the lesser harm than stopping all carrying), are not files, other frames and hidden `.tmp` saves; a directory that cannot be listed raises (a missing one is "nothing saved"); reads every report each lookup (the head is chosen by lineage), and nothing prunes the directory; S3 is never read back. The brain's sink is `save_async(mission_id, report)`; `report` may be a callable (3.70 S4: a survey's labels are built on the save's thread), called there before the write. `InventoryStore.save(mission_id, report)`: a local JSON file (written to a temporary name, fsynced, renamed, then the directory fsynced, so a cut-off save leaves the last good file; a crash's leftover `.tmp` is swept by the next save once an hour old, never this process's saves in progress; 3.55), plus `put_object` to S3 of `_for_s3(report)` (3.50.D5, the user 2026-10-31: without `frame_id`, `carried_from`, `carry_seq`, `mission_id`, `set_aside`, (3.70 S4) `room_labels` and each row's `carried` and (3.175.B) `seen_seq`, and without carried landmarks this mission never saw (`last_step` unset); `counts` recomputed and ids renumbered from 1 from the uploaded lists (so neither tells how many were carried); a carried landmark seen again is uploaded, its belief and votes including the carried evidence) (SSE AES256) when a bucket is set; failures returned and logged, never raised. `inventory_store_from_config()` |
+| `control/inventory_store.py` | `InventoryStore.latest_for(frame_id)` (3.50.D5): the chain's head on that frame (highest `carry_seq`, then mtime); waits up to `PENDING_WAIT_S` (2 s, under a drill's 3 s tick deadline) for this directory's saves still in flight (`save_async()`, counted module-wide until the local file is settled, since the brain builds a store per mission), raising `TimeoutError` past it; does not parse a file whose text does not name the frame; skips files that cannot be read, decoded or parsed (a warning names each: a skipped head forks the chain, and if it is read again later it outranks the missions written meanwhile, whose own sightings drop out -- the lesser harm than stopping all carrying), are not files, other frames and hidden `.tmp` saves; a directory that cannot be listed raises (a missing one is "nothing saved"); reads every report each lookup (the head is chosen by lineage), and nothing prunes the directory; S3 is never read back. The brain's sink is `save_async(mission_id, report)`; `report` may be a callable (3.70 S4: a survey's labels are built on the save's thread), called there before the write. `InventoryStore.save(mission_id, report)`: a local JSON file (written to a temporary name, fsynced, renamed, then the directory fsynced, so a cut-off save leaves the last good file; a crash's leftover `.tmp` is swept by the next save once an hour old, never this process's saves in progress; 3.55), plus `put_object` to S3 (a client from `walk_store.make_s3_client()`: 3 s connect, 10 s read, 3 tries, 3.389) of `_for_s3(report)` (3.50.D5, the user 2026-10-31: without `frame_id`, `carried_from`, `carry_seq`, `mission_id`, `set_aside`, (3.70 S4) `room_labels` and each row's `carried` and (3.175.B) `seen_seq`, and without carried landmarks this mission never saw (`last_step` unset); `counts` recomputed and ids renumbered from 1 from the uploaded lists (so neither tells how many were carried); a carried landmark seen again is uploaded, its belief and votes including the carried evidence) (SSE AES256) when a bucket is set; failures returned and logged, never raised. `inventory_store_from_config()` |
 | `control/mission_runner.py` (inventory) | `_HaltGate` calls `MissionRunner._observe(frame)` inside every `get_camera_frame()`; `_observe` reads `world.get_pose()` and `robot.get_scan(max_range_m=4.5)` only when `detections_fn(frame)` is not None, then updates the inventory under `MissionRunner._lock` (the lock every reader takes) and drops a frame that lands after the mission ended, before its reads (`_ended()`, the rule `_finish` uses; 3.55). `_finish()` logs `summary()`, which may not raise on the way to the stop, and calls `inventory_sink(report)` |
 | `control/stairs_eval.py` | 3.244: the stairs watch's scorer, reached as `perception_eval stairs run|report`. `load_manifest()` refuses a frame set with no `manifest.json` or a frame whose bytes differ from its pinned SHA-256; `run()` asks YOLOE the brain's whole class list at `FLOOR_CONFIDENCE` 0.05 and keeps each stairs box's confidence and floor-contact range and the call's ms, gate-free (a frame with no tilt is skipped unless `--no-tilt-ok`, the public pilot); `report(saved, gate)` judges H1-H5 (a frame fires on a stairs box at or over the gate that was placed on the floor; false stops merge within `STOP_MERGE_S` 5 s; latency judged only on a Jetson host; a bar with no frames is `pending`; a manifest with `"house": false` is labelled NOT THE HOUSE on every line); `pilot_report()` sweeps gates. The capture side is `tools/rover/stairs_capture.py`. |
 | `control/perception_eval.py` | P3's corpus scorer: `score` and `compare` subcommands (3.244: `stairs ...` is handed to `control/stairs_eval.py`). Reads each walk's `labels.json`; refuses a walk without one. 3.178.B: `score --watch default|a,b,...` (through `brain.watch_list.normalise`; needs `--detector crops:yoloe`, the shipped shape) runs the list pass (refused before any walk on another detector; an empty list is refused); each `FrameScore.watch` keeps the frame's sightings, the saved config names `watch` (None when off) and `watch_by_walk` (the list each walk ran with, less an item naming its target) and the label gains `[watch <items>]`, so `compare` tells list on from off; `format_watch` sums sightings per item, unjudged. |
@@ -40,8 +40,8 @@ every number here.
 | `service/local_vlm/server.py` | 3.80.B: the local VLM service, a FastAPI app on loopback. `create_app(make_driver, ...)` loads the driver off the event loop, watches it once a second, and ends the process (`_exit_on_death`, exit 3) half a second after it finds the driver gone; `main()` reads the environment and runs uvicorn. Y18 (3.309): `MissionTraceMiddleware` holds the brain's `x-mission-id`, each question logs one line (`<question> '<target>': <status> in <ms> ms`) carrying it, and `_serve()` installs the servers' `configure_logging()` handler with uvicorn's own logging config off (`log_config=None`), so uvicorn's lines carry it too (the operations spec has the trace). See "The local VLM service" below. |
 | `service/local_vlm/driver.py` | `EdgeDriver`: one resident `edgellm_identity` process (TensorRT Edge-LLM), one request at a time under a lock; `ask()` writes the frame and a request file, reads the token stream to the deciding token or the deadline, cancels, and drains the cancelled tail in the background. `DIRECTION_PROMPT`, `direction_of()`, `parse_box()`; `DriverGone`. The prompt, request file, stopping rule and score are imported from `tools/jetson/bench_identity_llama.py` and `tools/jetson/bench_identity_trt.py`, not copied. |
 | `brain/local_vlm.py` | 3.80.C: the brain's client, `LocalVLMClient` (`ask`, `direction`, `healthy`, `close`), `LocalVLMAbsent`, `model_size()` (the size the model sees a frame at, for a box's fractions) and `vlm_copy()` (3.308.B: the area-preserving 640x480 copy). |
-| `tools/jetson/edgellm_identity.cpp`, `tools/jetson/build_edgellm_identity.sh`, `tools/jetson/patch_edgellm_trt103.py` | 3.78: the driver's source, and the script that builds it and the engines on the board (Edge-LLM v0.9.1, patched for JetPack 6.2). |
-| `tools/jetson/systemd/picar-local-vlm.service`, `tools/jetson/install_services.sh` | The board's unit for the service, and the script that installs, enables and restarts it (after the stack answers; without its env file it is disabled with a warning). |
+| `tools/jetson/edgellm_identity.cpp`, `tools/jetson/build_edgellm_identity.sh`, `tools/jetson/patch_edgellm_trt103.py` | 3.78: the driver's source, and the script that builds Edge-LLM with it on the board. Two layouts, read from the tree: v0.12.1 on JetPack 7.2.1 (3.385.D: `examples/cpp`, CuTe DSL on, CUDA 13.2, no patch; the binaries and the plugin are linked to the v0.9.1 paths below, so the service and benches need no change) and v0.9.1 on JetPack 6.2.1 (`examples/llm`, patched by `patch_edgellm_trt103.py`). Under v0.12.1 the driver turns off the runtime's encoder embedding cache, which keeps every new image's encoder output on the GPU up to 256 MiB (2 MiB a frame here, 3.385.D diagnosis); `EDGELLM_ENCODER_CACHE_MB` sets a budget instead, and `EDGELLM_IDENTITY_INFO=1` lets the runtime's INFO log through for a diagnosis by hand (those lines land on the protocol stream). |
+| `tools/jetson/systemd/picar-local-vlm.service`, `tools/jetson/install_services.sh` | The board's unit for the service, and the script that installs it. The script leaves it as found; `PICAR_LOCAL_VLM=1` enables and restarts it, after the stack answers (3.385.F). |
 | `tools/jetson/vlm_hold.sh` | 3.108: sourced by board benches; `vlm_hold` / `vlm_restore` hold the service off for a run and put it back as found. |
 | `tools/jetson/bench_local_vlm.sh`, `tools/jetson/bench_local_vlm.py` | 3.80.B's acceptance (B1-B6) on the board: the 299 pinned frames, the deadline and the driver-death checks, asked through the service's HTTP API under its own `picar-local-vlm-bench` unit. |
 | `control/target_probe.py` | Pre-flight for a target string: firing rate and peak probability over a fixed random sample of existing frames. |
@@ -193,8 +193,9 @@ returns status `error`. `ask(frame, box=True)` (3.80.D, every frame's
 question; the brain passes `functools.partial(client.ask, box=True)` as the
 policy's `local_sighting_fn`) adds `box_frac`: the box over the size Qwen2.5-VL
 saw the frame at (`model_size()`, its processor's `smart_resize`: each side
-to a multiple of 28, the area held between the board engines' 128 and 512
-image tokens of 28 x 28 pixels each (3.80.I); 640x480 is seen as 644x476,
+to a multiple of 28, the area held between 128 and 512
+image tokens of 28 x 28 pixels each (3.80.I; the 7.2.1 build's cap is 391,
+"The board's engine VE"); 640x480 is seen as 644x476,
 1280x720 as 840x448), clipped to [0, 1]. The board's engine VE keeps 17,920
 of Qwen2.5's 151,665 output tokens (3.78 amendment 5,
 `tools/jetson/edgellm_vocab_map.py`): a reply needing a token outside them
@@ -266,7 +267,7 @@ thresholds are the policy's
 
 **`Perception.as_dict()`** (published as the scene's `_perception` and on
 `GET /mission/status` as `perception`): `status`, `crop_source`, `reason`,
-`synthesised`, `pan_deg`, `tilt_deg`, `tilt_known` (3.365: false when the frame carried no tilt and `tilt_deg` reads 0.0 for it), `bearing_deg` (degrees, negative left,
+`synthesised`, `pan_deg`, `tilt_deg`, `tilt_known` (3.365: false when the frame carried no tilt and `tilt_deg` reads 0.0 for it; since 3.374.B the field defaults to false, so a `Perception` built outside `perceive()` claims no tilt), `bearing_deg` (degrees, negative left,
 null when unmeasurable), `match_margin`, `match_probability`, `similarity`,
 `label`, `candidates`, `box_share` (3.91.C: the best box's area as a share of the frame, null with no best box or no frame size), `best_probability` and `best_label` (3.359: the strongest crop scored for the target, by P, even on an `absent` frame, whose crops are kept but has no `best`; null with no crop -- the mission debrief's "how close it came"), `box` and `image_size` (3.365: the best box in pixels `[x1, y1, x2, y2]` and the frame's `[width, height]`, null with no best box or no frame size; `brain/floor_eye.py` `target_floor_range` casts the box's bottom-centre onto the floor for a target under the lidar's plane).
 
@@ -292,7 +293,11 @@ of `{label, bearing_deg, distance_m}` written by `sim/grid_world.py`
 (bearing of the visible part via `renderer.visible_bearing`). No key ->
 `unavailable`; no label containing the target -> `absent`; else `detected`,
 nearest first, `synthesised: true`, models named `sim ground truth`.
-`distance_m` is used only to order matches; arrival never reads it. Sim
+`distance_m` is used only to order matches; arrival never reads it. When
+the frame carries `image_size` (`SIM_DETECTION_BOX=on`, 3.374.B) each
+detection's `box` (pixels) becomes the candidate's box, the `Perception`
+takes the size, and the frame's `tilt_deg` with `tilt_known: true`; else a
+unit box and no size, as before. Sim
 frames carry `pan_deg` since 3.46 (the inventory composes it), but the
 `Perception` this builds leaves `pan_deg` at 0, while the bearings are camera-relative (cast along
 `GridWorld.view_angle()`). Arrival's panned-camera refusal therefore never
@@ -500,7 +505,75 @@ brain's own `APP_SHARED_SECRET` is sent, to a loopback URL only
 | `DIRECTION_MAX_TOKENS`, `DIRECTION_MIN_MASS` | 8, 0.5 | driver | the direction reply's length, and the share of the deciding token's probability the three words must hold |
 | `TAIL_S` | 2 s | client | added to the deadline for the client's own HTTP timeout (the cancelled tail B6 measured) |
 | `PROBE_TIMEOUT_S` | 0.8 s | client | the health probe's phases, summed (3.152) |
-| `PATCH`, `MIN_PIXELS`, `MAX_PIXELS` | 28, 28 x 28 x 128, 28 x 28 x 512 | client | the board engines' image-token bounds, for `model_size()` (3.80.I) |
+| `PATCH`, `MIN_PIXELS`, `MAX_PIXELS` | 28, 28 x 28 x 128, 28 x 28 x 512 | client | the image-token bounds `model_size()` assumes (3.80.I); the 7.2.1 build's cap is 391 ("The board's engine VE") |
+
+**The board's engine VE.** 3.78's recipe, built again for JetPack 7.2.1
+under TensorRT Edge-LLM v0.12.1 (3.385.D). The local VLM is off on the
+board: 3.385's criterion 8 (memory) FAILED, and the miss was accepted
+(3.385.F). The engines 3.385.F names are `~/bench-385D2/VE/engines`, with their
+runtime in `~/bench-385D/ell121`. The paths in the environment table above
+and under "Procedures" point into `~/bench-378`, which did not survive the
+flash (3.385.I).
+
+| Setting | Value | Source |
+|---|---|---|
+| Model | Qwen2.5-VL-3B-Instruct | `evaluations/jetpack-385/D/host_export.sh` |
+| LLM weights | INT4 AWQ | the same script, `tensorrt-edgellm-quantize llm --quantization int4_awq`, on the export host |
+| Visual encoder | FP16 | 3.385.D's recipe |
+| Output vocabulary | 17,920 ids: `input_aware` 16,384 plus forced ids, padded to a multiple of 128 | 3.385.D; `tools/jetson/edgellm_vocab_map.py` |
+| Input embedding table | FP8 | `--fp8-embedding`, the same script |
+| Batch, input length, KV cache | 1, 1,024 tokens, 1,024 tokens | `evaluations/jetpack-385/D/retry2/board_build2.sh`, `llm_build` |
+| Image tokens per image | 128 to 391, 28 x 28 px each | the same script, `visual_build`. The first 7.2.1 build allowed 512 (`evaluations/jetpack-385/D/board_build.sh`) |
+| Generated tokens a request | stops at the deciding token, or reads on for the box; at most 64 (identity) or 8 (direction) | `tools/jetson/bench_identity_trt.py`, `service/local_vlm/driver.py` |
+
+`model_size()` in `brain/local_vlm.py` still assumes a 512-token cap. A
+1280x720 frame is 480 tokens there, over this build's 391. I have not
+measured the boxes on that build.
+
+On the Jetson at 15 W, JetPack 7.2.1, with this build (3.385.D):
+
+* Decision p90 844 ms over 299 frames, desktop off, the stack stopped.
+* Memory drop 3,354 MB against a bar of 3,000 MB (criterion 8, FAILED).
+* `MemAvailable` minimum 119 MB under full load, against 1 GB (FAILED).
+
+**The prompts.** A request is one user message, the image and then the text,
+behind the chat template's system turn. Greedy (`top_k` 1), top-20
+logprobs. The code is canonical. The text is copied here for reading.
+
+* Identity (sighting and arrival questions; `PROMPT` in
+  `tools/jetson/bench_identity_llama.py`, imported by the bench and the
+  service), at most 64 tokens:
+  `Output the bounding box of the {target} as JSON: [{"bbox_2d": [x1, y1, x2, y2]}]. If it is not visible, output []. Output JSON only.`
+  The score is the probability that the reply opens an object (`{`) rather
+  than closing the list (`]`), read from the logprobs (`p_localised`).
+* Direction (`DIRECTION_PROMPT` in `service/local_vlm/driver.py`; off unless
+  `tier_local_direction`), at most 8 tokens:
+  `You are the camera of a small indoor robot searching a house for a {target}. Which single move brings the robot closer to finding the {target}: turn left, turn right, or go forward? Go forward only if the way ahead is open. Reply with one line in the form "Move: <word>", where <word> is one of left, right or forward.`
+
+**Image tokens by frame source.** Computed from `model_size()` (each side to
+a multiple of 28, the area held between 128 and 512 tokens), not measured:
+
+| Source | Frame | Seen as | Image tokens |
+|---|---|---|---|
+| Simulator (`sim/renderer.py` default) | 320x200 | 420x252, scaled up to the floor | 135 |
+| Phone walks, 3.78's corpus | 640x480 | 644x476 | 391 |
+| The Rover's camera (`robot/camera_stream.py` default) | 1280x720 | 840x448, scaled down | 480 |
+
+A 640x480 request is about 455 prompt tokens, image and text (3.78
+amendment 4). That fits inside the 1,024 caps with the 64 generated.
+
+**One question at a time.** The brain has one question out at a time
+(`_who_one_at_a_time` in `brain/tiered.py`), and the driver serves one
+request under a lock. A frame that arrives while a question is out is
+answered by YOLOE + CLIP alone. The arrival takes the score of its own
+frame's sighting, and waits only for another question's local phase ("One VE
+answer per arrival frame", 3.272.B).
+
+**How often VE is asked.** 3.272.A's 23 stacks on the Jetson on the bench (15 W,
+JetPack 6.2.1, a simulated house): 5,415 sightings, p50 529 ms and p90
+602 ms; 21 arrival questions, p50 726 ms and p90 793 ms. VE was busy 49% of
+a mission (p50). The 3.135 soak served 14,084 questions in 4 h on the same
+board.
 
 The unit (`tools/jetson/systemd/picar-local-vlm.service`):
 `OOMScoreAdjust=1000` (`picar-stack` is -900), `OOMPolicy=continue`,
@@ -542,9 +615,10 @@ the yaml, 3.55),
 
 ### The local VLM service
 
-**On the board it runs under systemd**, enabled at boot since 3.108.
-`tools/jetson/install_services.sh` installs the unit, and enables and
-restarts it after the stack answers; installing, the env file and updating
+**On the board it runs under systemd**, when it is enabled.
+`tools/jetson/install_services.sh` installs the unit and leaves it as
+found (a running one restarts on the new code); with `PICAR_LOCAL_VLM=1` it enables and restarts it after the stack
+answers. It is off on JetPack 7.2.1 (3.385's criterion 8). Installing, the env file and updating
 to a new `dev` are `tools/jetson/README.md` section 5's. It runs nowhere
 else: the driver and the engines exist only on the board.
 

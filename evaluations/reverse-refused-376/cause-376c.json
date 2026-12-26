@@ -1,0 +1,258 @@
+{
+ "section": "3.376.C",
+ "what": "simulator; a replay of 3.376.B with read-only probes; a diagnosis, B's results stand",
+ "replayed_sha": "29c09c61e",
+ "starts": 40,
+ "fidelity": {
+  "C": {
+   "identical": 39,
+   "dropped": [
+    {
+     "start": 32,
+     "cause": "unknown",
+     "recorded": {
+      "sim_s": 300.7,
+      "metres": 16.54,
+      "ticks": 282,
+      "min_gap_cm": 1.18
+     },
+     "replayed_both_times": {
+      "sim_s": 300.2,
+      "metres": 17.53
+     }
+    }
+   ]
+  },
+  "today": {
+   "identical": 2,
+   "identical_with_seen_count_masked": 40,
+   "exception": "the N in \"seen N cells\" of refused REVERSE messages, 38 rows, 320 messages; every other field matches in all 40; allowed by the orchestrator after the mismatch was found and both arms' counts had been seen",
+   "likely_reason": "read from the code and the messages, not run: the recorded run stamped cells it did not use"
+  }
+ },
+ "criterion_1": {
+  "recorded": "167 of 325, 40 rows",
+  "refused": 164,
+  "of": 315,
+  "by_cause": {
+   "expired": 125,
+   "outline": 27,
+   "mast": 6,
+   "unexplained": 4,
+   "spent_cap": 2
+  },
+  "cap_spent_whatever_the_cause": 14,
+  "room_short_of_the_bar_cm": {
+   "0-5": 15,
+   "5-10": 17,
+   "10-15": 44,
+   "15-20.0": 88
+  },
+  "after_the_fact": {
+   "expired_smallest_window_s_that_clears": {
+    "12": 46,
+    "15": 42,
+    "20": 4,
+    "60": 3,
+    "30": 6,
+    "45": 5,
+    "90": 2,
+    "120": 1,
+    "over 120": 16
+   },
+   "still_refused_by_window_s_bar_20": {
+    "10": 164,
+    "12": 118,
+    "15": 73,
+    "20": 69,
+    "30": 56,
+    "45": 50,
+    "60": 47,
+    "90": 42,
+    "120": 40
+   },
+   "still_refused_by_window_s_room_13": {
+    "10": 144,
+    "12": 102,
+    "15": 61,
+    "20": 59,
+    "30": 47,
+    "45": 42,
+    "60": 39,
+    "90": 35,
+    "120": 33
+   },
+   "unexplained_with_true_free_under_26cm": 0
+  }
+ },
+ "criterion_2": {
+  "recorded": "388 of 554, 40 rows",
+  "refused": 377,
+  "of": 539,
+  "by_cause": {
+   "expired": 278,
+   "not_free": 64,
+   "unexplained": 14,
+   "creep_pref": 9,
+   "mast": 7,
+   "outline": 3,
+   "expired_and_smear": 1,
+   "spent_cap": 1
+  },
+  "cap_spent_whatever_the_cause": 79,
+  "room_short_of_the_bar_cm": {
+   "0-5": 79,
+   "5-10": 36,
+   "10-15": 67,
+   "15-20.0": 195
+  },
+  "after_the_fact": {
+   "expired_smallest_window_s_that_clears": {
+    "15": 149,
+    "20": 28,
+    "over 120": 49,
+    "30": 10,
+    "45": 15,
+    "12": 12,
+    "60": 6,
+    "90": 6,
+    "120": 3
+   },
+   "still_refused_by_window_s_bar_20": {
+    "10": 368,
+    "12": 360,
+    "15": 236,
+    "20": 212,
+    "30": 202,
+    "45": 189,
+    "60": 185,
+    "90": 180,
+    "120": 177
+   },
+   "still_refused_by_window_s_room_13": {
+    "10": 332,
+    "12": 305,
+    "15": 184,
+    "20": 158,
+    "30": 147,
+    "45": 133,
+    "60": 130,
+    "90": 125,
+    "120": 122
+   },
+   "unexplained_with_true_free_under_26cm": 12,
+   "reverses_with_30cm_truly_free": {
+    "of": 397,
+    "how": "REVERSEs with true_free_cm >= 30 in C-376b.json: 410 over 40 rows, less 13 in the dropped start 32",
+    "refused_astern": 280,
+    "refused_how": "291 over 40 rows, less 11 in start 32",
+    "creep_preference_left_out_of_the_window_counts": 9,
+    "still_refused_by_window_s_bar_20": {
+     "10": 271,
+     "20": 117,
+     "30": 107,
+     "45": 94,
+     "120": 84
+    }
+   }
+  }
+ },
+ "criterion_3": {
+  "C": {
+   "rows": 39,
+   "contact_steps": 4807,
+   "starts_of_contact": 30,
+   "in_mast_shadow": 4807,
+   "starts_in_mast_shadow": 30,
+   "steps_standing_still": 4741,
+   "starts_by": {
+    "verb RIGHT, turning": 13,
+    "spin, turning": 7,
+    "follow, turning": 5,
+    "verb LEFT, turning": 5
+   },
+   "start_bearing_deg_min_max": [
+    141.5,
+    145.6
+   ],
+   "steps_by_motion": {
+    "turning": 58,
+    "still": 4741,
+    "forward": 8
+   },
+   "most_steps_in_one_row": 2295
+  },
+  "today": {
+   "rows": 40,
+   "contact_steps": 3666,
+   "starts_of_contact": 50,
+   "in_mast_shadow": 3666,
+   "starts_in_mast_shadow": 50,
+   "steps_standing_still": 3538,
+   "starts_by": {
+    "verb LEFT, turning": 15,
+    "verb RIGHT, turning": 13,
+    "follow, turning": 12,
+    "spin, turning": 10
+   },
+   "start_bearing_deg_min_max": [
+    141.5,
+    146.2
+   ],
+   "steps_by_motion": {
+    "turning": 127,
+    "still": 3538,
+    "forward": 1
+   },
+   "most_steps_in_one_row": 921
+  }
+ },
+ "criterion_5": {
+  "from": "the recorded JSON, 40 rows",
+  "C": {
+   "moved; not closed": 47,
+   "moved; 0.05 m closed before the back-out": 25,
+   "none moved 2 cm": 150,
+   "no BackUp ran": 33
+  },
+  "today": {
+   "none moved 2 cm": 212,
+   "moved; not closed": 10,
+   "no BackUp ran": 25,
+   "moved; 0.05 m closed before the back-out": 1
+  },
+  "C_BackUps_moved_2cm": 162,
+  "their_ends": {
+   "goal canceled": 160,
+   "done": 1,
+   "timeout": 1
+  }
+ },
+ "paired_sign_flip_C_against_today": {
+  "contact_steps": {
+   "C": 4807,
+   "today": 3666,
+   "p": 0.88,
+   "detectable_total_difference_80pct_power": 6916.6
+  },
+  "starts_of_contact": {
+   "C": 30,
+   "today": 50,
+   "p": 0.15,
+   "detectable_total_difference_80pct_power": 37.8,
+   "rows": 39
+  },
+  "stalled_goals": {
+   "C": 255,
+   "today": 248,
+   "p": 0.76,
+   "detectable_total_difference_80pct_power": 54.1
+  },
+  "metres": {
+   "C": 463.19,
+   "today": 498.59,
+   "p": 0.31,
+   "detectable_total_difference_80pct_power": 94.0
+  }
+ }
+}

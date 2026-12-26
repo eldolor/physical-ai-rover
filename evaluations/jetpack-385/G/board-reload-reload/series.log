@@ -1,0 +1,4 @@
+== series 2026-12-19T10:33:46-06:00 rev 0cda50523 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house scaled_house firmware fork runs 1: evaluations/jetpack-385/G/reload_live.py reload
+run 1 10:34:00 1 s rc=0: {"phase": "reload", "slam": "ready", "mode": "localisation", "reload": {"map_id": "map-0f553876", "version": 1, "took_s": 1.75, "agreement": 0.881, "dock_error_m": 0.0, "dock_error_deg": 0.0, "ok": true, "reason": "matched", "result": "matched"}, "map_id": "map-0f553876"}
+== series end 2026-12-19T10:34:00-06:00
+== torn down 10:34:06; desktop active; stack active ngrok active vlm inactive

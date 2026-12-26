@@ -152,8 +152,8 @@ class InventoryStore:
 
     def _s3(self):
         if self._client is None:
-            import boto3
-            self._client = boto3.client("s3")
+            from control.walk_store import make_s3_client
+            self._client = make_s3_client()   # bounded: 3 s connect, 10 s read, 3 tries (3.389)
         return self._client
 
     def save_async(self, mission_id: str, report: dict, on_local=None) -> threading.Thread:

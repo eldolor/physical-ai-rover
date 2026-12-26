@@ -14,6 +14,14 @@ three.
         python tools/desktop_lock.py exclusive --why 3.374.A -- \\
         python evaluations/arrival-3374/live.py evaluations/arrival-3374/results/live-A0.json
 
+3.374.B: `--arm A2` turns `arrival_low_target` on (`ARRIVAL_LOW_TARGET=on`)
+and draws the frames' pixel boxes (`SIM_DETECTION_BOX=on`), and counts the
+brain log's `arrival_frame` lines (B5). The live sim's looks level the tilt
+(3.220.C) and its robot server takes no tilt, so the live A2 runs at tilt 0:
+B2-B5 without B1.
+
+    ... live.py evaluations/arrival-3374/results/live-A2.json --arm A2
+
 Records numbers only (outcome, arrivals judged, closest approach); the
 mission's own status file (with its map) stays in EXPLORE_LOGDIR, out of Git.
 """
@@ -31,9 +39,13 @@ HOUSE = "complex_house_hazards"
 TARGET = "shoes"
 
 
-def main(out):
+def main(out, arm="A0"):
     os.environ.update(SIM_LIDAR_GRAZE=TARGET, EXPLORE_SIGHT="perception", SIM_OBJECTS_VISIBLE="off")
     os.environ.pop("SIM_LIDAR_GRAZE_SEED", None)
+    if arm == "A2":
+        os.environ.update(ARRIVAL_LOW_TARGET="on", SIM_DETECTION_BOX="on")
+    elif arm != "A0":
+        raise SystemExit(f"--arm must be A0 or A2; got {arm!r}")
     from tests import demo_explore as de
     robot = de.stack(HOUSE)
     try:
@@ -65,7 +77,22 @@ def main(out):
                "end_target_m": None if end_m is None else round(end_m, 3),
                "min_gap_cm": res.get("min_gap_cm"), "contact_samples": res.get("contact_samples"),
                "arrival_lines": sum("arriv" in str(line) for line in lines),
-               "wall_s": round(time.time() - t0)}
+               "wall_s": round(time.time() - t0), "arm": arm}
+        if arm == "A2":
+            frames = []
+            with open(os.path.join(de.RUN_DIR or de.LOGDIR, "explore_brain.log")) as f:
+                for line in f:
+                    at = line.find("arrival_frame ")
+                    if at >= 0:
+                        try:
+                            frames.append(json.loads(line[at + len("arrival_frame "):]))
+                        except ValueError:
+                            frames.append({})
+            rec["arrival_frame_lines"] = len(frames)
+            rec["arrival_frame_missions"] = sorted({str(fr.get("mission")) for fr in frames})
+            rec["arrived_frames"] = sum(fr.get("state") == "arrived" for fr in frames)
+            rec["range_from"] = {k: sum(fr.get("range_from") == k for fr in frames)
+                                 for k in sorted({str(fr.get("range_from")) for fr in frames})}
     finally:
         de._kill_ports()
     if rec["perception_source"] != "frame_reported":
@@ -77,4 +104,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[sys.argv.index("--arm") + 1] if "--arm" in sys.argv else "A0")

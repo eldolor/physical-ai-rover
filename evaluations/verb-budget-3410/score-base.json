@@ -1,0 +1,61 @@
+{
+ "total": {
+  "stacks": 2,
+  "valid": 2,
+  "docked": 2,
+  "requests": 0,
+  "with_line_up": 0,
+  "longest_s": 0.0,
+  "post_action_timeouts": 0
+ },
+ "nooks": [
+  {
+   "nook": 0,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.022 m, 0.0 deg from the dock",
+   "escapes": 0,
+   "trip_s": 83.3,
+   "metres": 5.44,
+   "end_err_m": 0.02,
+   "requests": 0,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": null,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    2.24,
+    2.43,
+    2.47
+   ],
+   "run_dir": "run-20261223-201653"
+  },
+  {
+   "nook": 8,
+   "valid": true,
+   "invalid_why": null,
+   "return": "docked",
+   "reason": "0.022 m, 0.3 deg from the dock",
+   "escapes": 0,
+   "trip_s": 74.6,
+   "metres": 5.21,
+   "end_err_m": 0.02,
+   "requests": 0,
+   "with_line_up": 0,
+   "line_up_s": [],
+   "longest_s": null,
+   "post_action_timeouts": 0,
+   "post_action_other": [],
+   "hung_up": 0,
+   "load_before": [
+    1.48,
+    2.32,
+    2.51
+   ],
+   "run_dir": "run-20261223-200933"
+  }
+ ]
+}

@@ -48,21 +48,11 @@ IN_RUNTIME = {"boto3", "botocore"}
 # line -- `world` joined the list when N1 split world state out of
 # RobotInterface and control/remote_world.py started importing it.
 # `config` (3.267 item 3): control/brain_config.load_allowed_origins() imports
-# config.schema lazily; the walks function never calls it (pinned below).
+# config.schema lazily; since 3.417 the walks function calls it, and build.sh
+# ships config/__init__.py and config/schema.py (tests/test_admin_refusal_3417.py
+# imports the zip's layout).
 LOCAL = {"control", "robot", "brain", "sim", "world", "tests", "service",
          "app", "vision_core", "rooms_core", "config"}
-
-
-def test_the_walks_function_never_reaches_config_schema():
-    """3.267 item 3: build.sh ships config/robot.yaml and models.json, not
-    config/schema.py. The one control/ import of it is lazy, inside
-    load_allowed_origins(), which the walks function's code never names."""
-    # Every control/ file build.sh ships, but the brain's own two.
-    shipped = [p for p in sorted((REPO_ROOT / "control").glob("*.py"))
-               if p.name not in ("brain_server.py", "brain_config.py")]
-    for p in [*shipped, LAMBDA / "walks_handler.py"]:
-        assert "load_allowed_origins" not in p.read_text(), p.name
-    assert "schema.py" not in (LAMBDA / "build.sh").read_text()
 
 
 def third_party_imports(paths):

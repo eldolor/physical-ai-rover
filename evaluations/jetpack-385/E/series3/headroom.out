@@ -1,0 +1,9 @@
+== desktop: inactive; twin units: inactive inactive; vlm inactive
+== headroom 16:52:44 rev acedacc79 image vision-picar-ros:dev-5dc263141dda NV Power Mode: 15W
+== MemAvailable before anything: 6567 MB
+== stack up 16:52:56
+== mapped 16:55:42; MemAvailable with the stack: 6142 MB
+== window start 16:56:31; wheel (moving late max_dt): 2827 0 0.0608
+== window end 17:06:45; wheel: 13702 0 0.0608
+SUMMARY {"window_s": 600, "mem_available_min_mb": 4328, "mem_samples": 596, "oom_events": 0, "wheel_moving_ticks": 10875, "wheel_late_ticks": 0, "wheel_late_ticks_since_start": 0, "wheel_moving_ticks_since_start": 13702, "wheel_max_dt_since_start_s": 0.0608, "perception_frames": 2401, "perception_median_ms": 71, "perception_p90_ms": 120, "nav": "goals 28/28 succeeded", "max_temp_c": 52.062}
+== torn down; desktop: active; stack active ngrok active vlm inactive

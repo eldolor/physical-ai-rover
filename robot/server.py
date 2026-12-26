@@ -95,8 +95,10 @@ import contextvars
 import gc
 import hmac
 import json
+import queue
 import re
 import os
+import shutil
 import signal
 import subprocess
 import threading
@@ -109,21 +111,23 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager, contextmanager, nullcontext
 from pathlib import Path
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictInt, StrictStr, model_validator
 
 from config.schema import load as load_robot_config
 from robot.body import description_of
 from robot.factory import get_robot, robot_mode
 from robot.identity import (
-    MissionTraceMiddleware, clear_mission_id, configure_logging, log_identity, request_mission_id,
-    set_mission_id,
+    MissionTraceMiddleware, clean_mission_id, clear_mission_id, configure_logging,
+    current_mission_id, log_identity, request_mission_id, set_mission_id,
 )
+from robot import audio as audio_mod
+from robot import demo_recorder
 from robot.battery_ladder import CHECK, CLEAR, POWEROFF, RESERVE, BatteryLadder
 from robot.interface import (
     BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE, DRIVER_AUTONOMOUS, DRIVER_MANUAL,
@@ -285,6 +289,34 @@ class ResumeRequest(BaseModel):
     """3.163.B: `lift: false` opens a mission only when no Stop is latched
     (a schedule never lifts a person's Stop)."""
     lift: bool = True
+
+
+class LightsRequest(BaseModel):
+    """3.252.D: the front lights, 0-255 each. Strict integers: a float, a
+    string or a bool is refused (422), and a value out of range too --
+    never clamped silently (DL1)."""
+    model_config = {"extra": "forbid"}
+    base: StrictInt = Field(ge=0, le=255)
+    head: StrictInt = Field(ge=0, le=255)
+
+
+class SoundRequest(BaseModel):
+    """3.252.D: one of robot/audio.py's bundled sounds, by name. 3.252.J:
+    or `say`, one of its spoken events (`LINES`), with `target` for `found`
+    (cut to 40 characters by the speaker; up to 200 accepted, so a long
+    one is cut, not refused). Exactly one of `sound` and `say`."""
+    model_config = {"extra": "forbid"}
+    sound: Optional[Literal[tuple(audio_mod.SOUNDS)]] = None      # type: ignore[valid-type]
+    say: Optional[Literal[tuple(audio_mod.LINES)]] = None         # type: ignore[valid-type]
+    target: Optional[StrictStr] = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one(self):
+        if (self.sound is None) == (self.say is None):
+            raise ValueError("give exactly one of sound and say")
+        if self.target is not None and self.say is None:
+            raise ValueError("target goes with say")
+        return self
 
 
 class SimBatteryRequest(BaseModel):
@@ -649,6 +681,266 @@ def _not_modified(header: str, tag: str) -> bool:
     return tag in tags or "*" in tags
 
 
+# ---------------------------------------------------------------------------
+# 3.373.B: what only this server sees, filed in the brain's mission record.
+# ---------------------------------------------------------------------------
+
+def mission_record_name(mission_id) -> str:
+    """A record's directory name from a mission id. The same rule as
+    `control.stream_recorder.record_name` (a test pins the two): robot/ never
+    imports control/."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "_", str(mission_id or "")).strip("._-") or "mission"
+    return name[:64]
+
+
+def record_switch(value, default: bool = True) -> bool:
+    """`mission_record` (or MISSION_RECORD) as a switch: on, off, true,
+    false, 1, 0 (YAML's bare on/off arrives as a boolean); the brain's
+    `brain_config` accepts the same words."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return default
+    if isinstance(value, bool):
+        return value
+    word = str(value).strip().lower()
+    if word in ("on", "true", "1"):
+        return True
+    if word in ("off", "false", "0"):
+        return False
+    raise ValueError(f"mission_record must be on or off; got {value!r}")
+
+
+class MissionFiles:
+    """3.373.A's `robot.jsonl` (every refusal, any driver; a person's tilt
+    clear) and
+    `sensors/scan.jsonl` (the 360-degree scan at 2 Hz), written into the
+    mission's record by one daemon thread. Only into a record the brain has
+    opened (its directory exists) and not yet finished (its meta.json still
+    `unfinished`): a start's `record: false`, a brain with recording off and
+    a brain on another machine leave none, and a mission whose close never
+    came stops being written once the brain finished its record. The mission
+    is this server's open one (`mission_fn`: its `/autonomy/resume`'s
+    `x-mission-id`), never a request's header. Refusals outside any record
+    go to `_none/robot.jsonl`, capped. Below the free-disk floor nothing is
+    written. Never on the request's path: the directory is looked up on the
+    writer, and a full queue drops and counts. `close()` ends the thread."""
+
+    SCAN_EVERY_S = 0.5
+    # With no open mission and nothing queued this long, the thread ends;
+    # the next mission opened or refusal starts another.
+    IDLE_EXIT_S = 1.0
+    QUEUE = 512
+    DIR_CHECK_S = 1.0
+    NONE_CAP_BYTES = 5 * 1024 * 1024
+    # One record's robot.jsonl or scan.jsonl stops growing past this: a
+    # brain killed mid-mission leaves its record `unfinished` and the
+    # mission open (review). At 2 Hz a scan row is ~3 KB: about 9 hours.
+    RECORD_CAP_BYTES = 100 * 1024 * 1024
+    # An open mission with no record directory this long is said once: the
+    # two servers may not share a disk or a MISSION_RECORD_DIR (review).
+    MISSING_WARN_S = 10.0
+
+    def __init__(self, root, robot, mission_fn=lambda: None, enabled: bool = True,
+                 floor_mb: float = 0.0):
+        self.root = Path(root).resolve()
+        self.robot = robot
+        self._missing_since: Optional[tuple] = None    # (name, since)
+        self._missing_said: set = set()
+        self._mission_fn = mission_fn
+        self.enabled = enabled
+        self.floor_bytes = int(max(0.0, float(floor_mb or 0)) * 1024 * 1024)
+        self._q: "queue.Queue" = queue.Queue(maxsize=self.QUEUE)
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._dir_cache = (None, None, 0.0)     # (name, dir or None, checked at)
+        self._finished: set = set()             # records the brain has finished
+        self.dropped = 0
+        self.failed = 0
+        self.scans = 0
+        self.refusals = 0
+
+    def _start(self) -> None:
+        with self._lock:
+            if self._thread is None and self.enabled and not self._stop.is_set():
+                self._thread = threading.Thread(target=self._run, name="mission-files",
+                                                daemon=True)
+                self._thread.start()
+
+    def mission_opened(self) -> None:
+        self._start()
+
+    def close(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2.0)
+
+    def _mission(self) -> Optional[str]:
+        try:
+            return self._mission_fn()
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _record_dir(self, mid: Optional[str]):
+        if not mid:
+            return None
+        name = mission_record_name(mid)
+        if name in self._finished:
+            return None
+        cached, d, at = self._dir_cache
+        now = time.monotonic()
+        if cached == name and now - at < self.DIR_CHECK_S:
+            return d
+        d = self.root / name
+        if not d.is_dir():
+            d = None
+            self._say_missing(name, now)
+        else:
+            try:
+                meta = json.loads((d / "meta.json").read_text())
+            except (OSError, ValueError):
+                meta = {}
+            if meta.get("unfinished") is False:
+                self._finished.add(name)
+                d = None
+        self._dir_cache = (name, d, now)
+        return d
+
+    def _say_missing(self, name: str, now: float) -> None:
+        if self._missing_since is None or self._missing_since[0] != name:
+            self._missing_since = (name, now)
+        elif (now - self._missing_since[1] >= self.MISSING_WARN_S
+              and name not in self._missing_said):
+            self._missing_said.add(name)
+            logger.info("mission files: mission %s is open with no record under %s (recording "
+                        "off for it, or the brain writes elsewhere): no robot rows kept",
+                        name, self.root)
+
+    def _room(self) -> bool:
+        if self.floor_bytes <= 0:
+            return True
+        try:
+            return shutil.disk_usage(self.root if self.root.is_dir() else ".").free >= self.floor_bytes
+        except OSError:
+            return True
+
+    def refusal(self, reason: str, detail: str, driver: str, halted: bool = True) -> None:
+        """`halted` False: a twist the vet only slowed, still moving (3.373.I)."""
+        self._put(reason=reason, driver=driver, detail=str(detail)[:2000], halted=bool(halted))
+
+    def tilt_clear(self, driver: str, held_s: Optional[float]) -> None:
+        """3.373.I: a person cleared the tilt guard, `held_s` after its trip.
+        The brain's record counts it as an intervention."""
+        self._put(kind="tilt_clear", driver=driver, held_s=held_s)
+
+    def _put(self, **fields) -> None:
+        if not self.enabled:
+            return
+        try:
+            self._start()
+            mid = self._mission()
+            row = {"t_mono_s": round(time.monotonic(), 3), "wall": round(time.time(), 3),
+                   "mission": mid, **fields}
+            if fields.get("kind") == "tilt_clear" and self._q.full():
+                # A person's clear is one row and is counted: the oldest
+                # refusal makes room for it (review).
+                try:
+                    self._q.get_nowait()
+                    self.dropped += 1
+                except queue.Empty:
+                    pass
+            self._q.put_nowait((mid, row))
+        except queue.Full:
+            self.dropped += 1
+        except Exception:  # noqa: BLE001 -- a record never costs a refusal its answer
+            self.dropped += 1
+
+    def _append(self, path: Path, row: dict) -> None:
+        if (row.get("kind") != "tilt_clear" and path.is_file()
+                and path.stat().st_size > self.RECORD_CAP_BYTES):
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as f:
+            f.write(json.dumps(row, default=str) + "\n")
+
+    def _write_row(self, mid, row: dict) -> None:
+        if not self._room():
+            return
+        d = self._record_dir(mid)
+        if d is not None:
+            self._append(d / "robot.jsonl", row)
+            return
+        if not self.root.is_dir():
+            return
+        path = self.root / "_none" / "robot.jsonl"
+        if path.is_file() and path.stat().st_size > self.NONE_CAP_BYTES:
+            return
+        self._append(path, row)
+
+    def _scan_row(self) -> Optional[dict]:
+        got = self.robot.get_scan()
+        if not isinstance(got, dict):
+            return None
+        row = {"mono": round(time.monotonic(), 3), "wall": round(time.time(), 3),
+               "usable": bool(got.get("usable"))}
+        if row["usable"]:
+            row.update({"a0": got.get("angle_min_deg"), "da": got.get("angle_increment_deg"),
+                        "r": [None if v is None else round(float(v), 3)
+                              for v in got.get("ranges_m") or []]})
+        stamp = got.get("capture_unix")
+        if isinstance(stamp, (int, float)):
+            row["capture_unix"] = round(float(stamp), 3)
+        return row
+
+    def _idle_exit(self) -> bool:
+        """End the thread once idle; False when work arrived meanwhile."""
+        with self._lock:
+            if self._q.empty() and not self._mission():
+                self._thread = None
+                return True
+        return False
+
+    def _run(self) -> None:
+        next_scan = time.monotonic()
+        idle_since = None
+        while not self._stop.is_set():
+            try:
+                if self._q.empty() and not self._mission():
+                    now = time.monotonic()
+                    idle_since = idle_since if idle_since is not None else now
+                    if now - idle_since >= self.IDLE_EXIT_S and self._idle_exit():
+                        return
+                else:
+                    idle_since = None
+                timeout = max(0.0, next_scan - time.monotonic())
+                try:
+                    item = self._q.get(timeout=min(timeout, 0.5))
+                except queue.Empty:
+                    item = None
+                if item is not None:
+                    self._write_row(*item)
+                    self.refusals += "reason" in item[1]
+                    continue
+                if time.monotonic() < next_scan:
+                    continue
+                next_scan = time.monotonic() + self.SCAN_EVERY_S
+                d = self._record_dir(self._mission())
+                if d is not None and self._room():
+                    row = self._scan_row()
+                    if row is not None:
+                        self._append(d / "sensors" / "scan.jsonl", row)
+                        self.scans += 1
+            except Exception as e:  # noqa: BLE001 -- counted; never ends the server
+                self.failed += 1
+                if self.failed == 1:
+                    logger.warning("mission files: a row was not written: %s", e)
+                self._stop.wait(self.SCAN_EVERY_S)
+
+    def status(self) -> dict:
+        return {"enabled": self.enabled, "root": str(self.root), "scans": self.scans,
+                "refusals": self.refusals, "dropped": self.dropped, "failed": self.failed}
+
+
 def create_app(config_path: Optional[str] = None) -> FastAPI:
     """Builds a fresh app + robot + safety controller. Tests call this
     directly to get an isolated instance per test; the module-level
@@ -666,6 +958,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     trip_after_s = TRIP_FRACTION * float(cfg.brain_tick_timeout_s)
     min_distance = cfg.safety.min_distance_cm
     sensor_to_bumper = cfg.safety.sensor_to_bumper_cm
+    # 3.431: one memory of the floor band's blind strip, shared by this
+    # server's controllers (the ROS fallback's too); off by default.
+    from robot.blind_strip import BlindStripMemory, resolved as _blind_strip_on
+    blind_strip = BlindStripMemory() if _blind_strip_on(cfg.safety.blind_strip_memory) else False
     # Same resolution get_robot() uses internally -- reported in /health so
     # a client can tell "wrong deployment" (e.g. Robot view's "drive via
     # brain" pointed at a mode: sim server) apart from "not reachable at
@@ -673,8 +969,39 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     mode = robot_mode(cfg)
     refuse_unusable_secret()            # 3.267 open work 8: no UTF-8 bytes; warns on a blank one
     refuse_open_hardware(mode)          # Y19 S2: before any backend is built
+    # 3.335.B: the demonstration recorder's settings, checked before any
+    # backend is built (a bad DEMO_RECORD refuses the start).
+    demo_cfg = demo_recorder.settings(config)
+    # 3.252.G: the chirps' settings, checked before any backend is built (a
+    # ROBOT_CHIRPS it cannot read refuses the start; unset is off).
+    chirp_cfg = audio_mod.chirp_settings()
+    # 3.252.J: speech's, the same way (ROBOT_SPEECH unset is off).
+    speech_cfg = audio_mod.speech_settings()
 
     robot = get_robot(cfg)
+    # 3.252.D: the speakers, off unless ROBOT_AUDIO names a device. Never
+    # stops the server from starting.
+    audio = audio_mod.Audio.from_env(speech=speech_cfg)
+    # 3.252.G: chirps on but no speakers: said so, and no loop runs.
+    chirper = audio_mod.Chirper(
+        chirp_cfg["enabled"] and audio.enabled, chirp_cfg["gap_s"],
+        reason=(chirp_cfg["reason"] if not chirp_cfg["enabled"] else
+                None if audio.enabled else f"no audio: {audio.off_reason}"))
+    # 3.373.B: refusals and the 2 Hz scan into the brain's mission record,
+    # the same directory the brain writes (brain.mission_record_dir, or
+    # MISSION_RECORD_DIR); MISSION_RECORD=off or the brain block's off: none.
+    _brain_block = config.get("brain") or {}
+    mission_files = MissionFiles(
+        os.environ.get("MISSION_RECORD_DIR") or _brain_block.get("mission_record_dir")
+        or "recordings/missions", robot,
+        # This server's open mission (its Start's `x-mission-id`), read when
+        # a row is written: never a request's header, which the brain keeps
+        # sending after its mission ended (review).
+        mission_fn=lambda: (state["mission"]["trace"]
+                            if state.get("mission") and state["mission"].get("open") else None),
+        enabled=record_switch(os.environ.get("MISSION_RECORD")
+                              or _brain_block.get("mission_record"), default=True),
+        floor_mb=_brain_block.get("mission_record_floor_mb", 1024))
     # The WORLD model -- the map and the robot's pose on it (N1). Its own
     # abstraction, because a map is world state and RobotInterface holds
     # body state only (CLAUDE.md section 2). `none` by default, in which
@@ -684,6 +1011,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # inside it, and only in its sim branch, where the map and the body
     # have to be two views of ONE GridWorld.
     world_model = get_world(cfg, robot=robot)
+    # 3.335.B: off by default. It only WATCHES: /action, /wheels and /stop
+    # note what they answered after they answer, and its own thread samples
+    # the streams (robot/demo_recorder.py). Never in the safety path or the
+    # wheel loop. Off, `demo_watch` leaves the routes as they are.
+    demo = (demo_recorder.DemoRecorder(
+        demo_cfg, house=getattr(getattr(robot, "world", None), "map_name", None) or "rover",
+        meta={"mode": mode, "identity": ident}) if demo_cfg["record"] else None)
+    demo_watch = demo.watch if demo is not None else (lambda kind: (lambda fn: fn))
     # Y7 (3.277): the body this server drives, described once at start
     # (robot/body.py): `GET /body` serves it, and its calibration holds the
     # lidar self box (3.218: the part of the car its own lidar sees, the
@@ -701,7 +1036,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         self_box_cm = ""
     safety = SafetyController(robot, min_distance_cm=min_distance,
                               sensor_to_bumper_cm=sensor_to_bumper, self_box_cm=self_box_cm,
-                              body=body)        # Y8: its geometry; the box checked at start
+                              body=body,        # Y8: its geometry; the box checked at start
+                              blind_strip_memory=blind_strip)
     safety.track_name = "server"
     # R4: under `drive: ros` every verb is velocities through the ROS
     # container (robot/ros_drive.py), which is then the one wheel writer.
@@ -712,7 +1048,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # SafetyController, re-vetted every period -- and autonomy is refused.
     fallback_safety = (SafetyController(robot.inner, min_distance_cm=min_distance,
                                         sensor_to_bumper_cm=sensor_to_bumper,
-                                        self_box_cm=self_box_cm, body=body)
+                                        self_box_cm=self_box_cm, body=body,
+                                        blind_strip_memory=blind_strip)
                        if by_velocity else None)
     # 3.243: the stairs a person marked on the saved map -- a hard stop in
     # both controllers, judged on the world's pose carried forward by the
@@ -931,6 +1268,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # 3.260.D: or a wall did (`counts_as_halt`).
             ros_veto.refused(state["last_refusal"]["at"], detail, halted)
         logger.warning(f"refused ({reason}) for {driver}: {detail}")
+        mission_files.refusal(reason, detail, driver, halted)      # 3.373.B, I
         return {"executed": False, "reason": reason, "detail": detail}
 
     def mission_live() -> bool:
@@ -1089,6 +1427,30 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         bridge_up = getattr(robot, "bridge_up", None)
         return bridge_up() if bridge_up is not None else True
 
+    def ros_silent_s(now: float) -> Optional[float]:
+        """3.385.E G3: seconds ROS's actuator has been silent, once that is
+        past ROS_SILENCE_S under `drive: ros` -- the container is dead, as
+        ros_up() counts it -- else None. The pulse alone: the bridge's half
+        of ros_up() is left out, because one failed send marks it and a lone
+        failed goal call is a blip to ride out (3.76). Never before the
+        first post: a ROS still starting is a wait, not an outage."""
+        last = state["last_ros_post_at"]
+        if not by_velocity or last is None or now - last < ROS_SILENCE_S:
+            return None
+        return round(now - last, 2)
+
+    def outage_silence(e: Exception) -> Optional[float]:
+        """3.385.E G3 review: ros_silent_s() beside a failed bridge call only
+        when the call failed as an outage (`refusal_reason()` is
+        `ros_unavailable`) and waiting could mend it, so a goal read and a
+        refused goal carry it by one rule. A bridge answering a hold (a ROS
+        booting again: nav2 starting, SLAM not ready) or `nav2_stuck`, or a
+        setup fault, carries none: the stale pulse of a ROS that is coming
+        back never reads as one that is down."""
+        if refusal_reason(e) != "ros_unavailable" or not bridge_fault(e)["retryable"]:
+            return None
+        return ros_silent_s(time.monotonic())
+
     def ros_silent_stop(now: float) -> bool:
         """3.254: under `drive: ros`, the wheels turning on a command ROS's
         actuator left standing, and that actuator silent for `ROS_SILENCE_S`
@@ -1168,15 +1530,21 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         be sent or followed through it, and refusing every autonomous
         command on a read error would turn an outage into a lockout.
         """
+        return read_goal()[1]
+
+    def read_goal():
+        """`goal_in_progress()` with whether the bridge answered:
+        (readable, goal or None). 3.335.C: a person's `/wheels` stream asks
+        again after a read that failed, never after one that said "none"."""
         if not hasattr(world_model, "get_goal"):
-            return None
+            return True, None
         try:
             goal = (world_model.get_goal() or {}).get("goal")
-        except Exception:  # noqa: BLE001 -- an unreadable bridge, see above
-            return None
+        except Exception:  # noqa: BLE001 -- an unreadable bridge, see goal_in_progress
+            return False, None
         if goal and goal.get("state") in ("pending", "active"):
-            return goal
-        return None
+            return True, goal
+        return True, None
 
     # Serialises everything that moves the robot: /action and /wheels run on
     # the threadpool, the wheel loop on the event loop, and MockRobot is not
@@ -1196,7 +1564,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # neither pending nor active (3.324: what a shutdown waits for).
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
-                 "over": None}
+                 "over": None, "counted": None}
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
     # by (driver, its `x-lease-id`): one per process, so a restarted brain
@@ -1738,6 +2106,43 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         finally:
             batt["loop"] = False
 
+    def chirp_tick() -> None:
+        """3.252.G: one poll of the chirps, in a worker thread (a body's
+        wheel state may be a request to another process). Reads the
+        commanded speeds only; moves nothing and takes no lock the wheel
+        loop or a verb holds. A pick is played through `audio.play()`, so it
+        never starts over another sound."""
+        now = time.monotonic()
+        # 3.252.J: over a deadband, so a tiny setpoint at rest is parked.
+        moving = audio_mod.wheels_moving(robot.get_wheel_state())
+        pick = chirper.tick(now, moving)
+        if pick is not None:
+            chirper.played(audio.play(pick))
+
+    async def chirp_loop():
+        """3.252.G: every CHIRP_POLL_S, off the event loop. Runs only with
+        chirps on: off, there is no task at all (G3)."""
+        while True:
+            await asyncio.sleep(audio_mod.CHIRP_POLL_S)
+            try:
+                await asyncio.to_thread(chirp_tick)
+            except Exception:  # noqa: BLE001 -- the loop must outlive one bad poll
+                logger.exception("chirp poll failed")
+
+    def lights_off() -> None:
+        """3.252.D (DL3): both lamps off as the server stops, AFTER the
+        wheels' stop (on the web route a stop goes first anyway), and before
+        close(), whose flush carries it to the board. Guarded: a light never
+        keeps the body from closing."""
+        try:
+            out = robot.set_lights(0, 0)
+            if out.get("ok"):
+                logger.info("shutdown: the lights commanded off")
+            elif out.get("reason") != "no_lights":
+                logger.warning(f"shutdown: the lights' off was not sent: {out}")
+        except Exception:  # noqa: BLE001 -- the close still runs
+            logger.exception("shutdown: switching the lights off failed")
+
     def shutdown_stop(close_body: bool = True, after_stop=None) -> None:
         """3.268 Y4: the body stopped, then closed, as the server goes down.
 
@@ -1775,6 +2180,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 after_stop()
             except Exception:  # noqa: BLE001 -- the close still runs
                 logger.exception("shutdown: starting the nav2 goal's end failed")
+        lights_off()
         body = robot if hasattr(robot, "close") else getattr(robot, "inner", None)
         close = getattr(body, "close", None)
         if close is None:
@@ -1960,6 +2366,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         task = asyncio.create_task(watchdog_loop())
         wheels_task = asyncio.create_task(wheel_loop())
         battery_task = asyncio.create_task(battery_loop())
+        chirp_task = asyncio.create_task(chirp_loop()) if chirper.enabled else None
         stairs_stop = threading.Event()
         stairs_thread = threading.Thread(target=stairs_refresh_loop, args=(stairs_stop,),
                                          daemon=True, name="stairs-pose")
@@ -1975,12 +2382,23 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.268: a shutdown signal stops the wheels at once, not 100-200 ms on.
         signals = install_signal_stop()
         try:
+            if demo is not None:      # inside: a failed start still stops the wheels below
+                try:
+                    demo.start({"frame": frame, "scan": scan, "depth": depth,
+                                "odometry": odometry, "pose": world_pose})
+                except Exception:  # noqa: BLE001 -- the recorder never keeps the robot down
+                    logger.exception("demo recorder did not start; the robot runs without it")
             yield
         finally:
             # 3.268 Y4: a graceful shutdown COMMANDS a stop, then closes the
             # body, before the loops go -- the watchdog among them, so silence
             # (the board's heartbeat) was the only stop left. Also when the
             # shutdown came some other way than a signal.
+            if chirp_task is not None:
+                # 3.252.G: first, so no new poll reads a body being closed. A
+                # poll already in its thread may still play; audio.close()
+                # below ends that sound and refuses any after it.
+                chirp_task.cancel()
             settled = uninstall_signal_stop(signals)
             # Synchronous on purpose (review): while it runs no loop can touch
             # the body, so nothing races its close(). 3.324: a nav2 goal's end
@@ -1989,11 +2407,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             shutdown_stop(close_body=settled,
                           after_stop=lambda: goal_end.update(h=start_shutdown_goal_end()))
             wait_shutdown_goal_end(goal_end.get("h"))
+            if demo is not None:
+                demo.close()        # after the stop: it only closes files
+            audio.close()           # 3.252.D: a sound still playing ends
             task.cancel()
             wheels_task.cancel()
             battery_task.cancel()
             stairs_stop.set()
             stairs_thread.join(timeout=2.0)
+            mission_files.close()       # 3.373.B
             gc.unfreeze()
 
     def stairs_refresh_loop(stop: threading.Event):
@@ -2124,6 +2546,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return FileResponse(_TWIN_ICONS_DIR / "apple-touch-icon.png")
 
     @app.post(prefix + "/action", dependencies=[Depends(require_secret)])
+    @demo_watch("verb")
     def do_action(req: ActionRequest, x_driver: str = Header(default="")):
         now = time.monotonic()
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
@@ -2141,7 +2564,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if ladder.level == POWEROFF or (batt["requested"] and not is_autonomy(driver)):
             return battery_refusal(driver)
         if ladder.level == RESERVE and driver_priority(driver) == DRIVER_MANUAL:
+            asked = req.speed
             req = req.model_copy(update={"speed": min(req.speed, battery_cfg["reserve_speed"])})
+            if req.speed != asked:
+                demo_recorder.annotate(speed=req.speed, asked_speed=asked)   # 3.335.B
         # 3.97 (the user, 2026-10-24): a person's MOVE ends a nav2 goal under
         # every drive, as a Stop does, so the robot never sets off on its own
         # once they let go. (`drive: ros`'s bridge already cancelled on a
@@ -2181,6 +2607,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         with verbs_lock:
             state["verb_seq"] += 1          # 3.147
             seq = state["verb_seq"]
+        demo_recorder.annotate(verb_seq=seq)    # 3.335.B: a no-op unless watched
         if driver_priority(driver) == DRIVER_AUTONOMOUS:
             state["autonomous_at"] = now
         with goal_gen_lock:
@@ -2217,6 +2644,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if body:
                 with verbs_lock:
                     batt["body_verbs"] -= 1
+        if body and is_autonomy(driver):
+            # 3.410: how long the caller waited, against its 10 s.
+            logger.info(f"{req.action} for {driver} answered in {time.monotonic() - now:.2f}s")
         if is_autonomy(driver) and isinstance(outcome, dict):
             # 3.84: a person's Stop latched by the time the brain's verb
             # ended -- it cut the verb, ended it before its first motion, or
@@ -2338,6 +2768,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.250: the speed cap binds autonomy's verbs, read as the verb starts
         # (a direct verb already running keeps the speed it began at).
         cap = speed_limit.cap() if driver_priority(driver) < DRIVER_MANUAL else None
+        # 3.410: an autonomous client gives up on its own call (RemoteRobot, 10 s),
+        # so everything its request does shares one verb's time from its arrival.
+        arrived_at = now if is_autonomy(driver) else None
         try:
             if by_velocity and not ros_up(now):
                 # 3.24 G3: the ROS stack is down. A PERSON drives on through
@@ -2399,7 +2832,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
                             line_up=line_up_for(req.action, driver),
-                            legs=legs_for(req.action, driver), cap_m_s=cap
+                            legs=legs_for(req.action, driver), cap_m_s=cap,
+                            arrived_at=arrived_at,
                         )
                     if (isinstance(result, dict) and result.get("superseded")
                             and state["driver"] != driver):
@@ -2445,7 +2879,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         result = safety.check_and_execute(
                             req.action, speed=req.speed, duration=req.duration, angle=req.angle,
                             line_up=line_up_for(req.action, driver),
-                            legs=legs_for(req.action, driver), cap_m_s=cap
+                            legs=legs_for(req.action, driver), cap_m_s=cap,
+                            arrived_at=arrived_at,
                         )
                     finally:
                         VERB_STOP_BASELINE.reset(baseline)
@@ -2471,6 +2906,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(e))
 
     @app.post(prefix + "/wheels", dependencies=[Depends(require_secret)])
+    @demo_watch("wheels")
     def set_wheels(req: WheelsRequest, x_driver: str = Header(default="")):
         """A STANDING wheel-velocity command -- phase R2b, what
         `picar_sim_hardware.write()` sends at R4.
@@ -2541,6 +2977,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 refused = battery_refusal(driver)
                 if refused:
                     return refused
+                if (driver_priority(driver) == DRIVER_MANUAL
+                        and person_wheels_take_over(driver, now)):   # 3.335.C: 3.97 for /wheels
+                    return {"executed": True, "driver": driver, "ignored": True,
+                            "detail": "a newer command from this driver arrived while "
+                                      "this one waited on the bridge"}
                 if driver_priority(driver) == DRIVER_MANUAL and ladder.level == RESERVE:
                     # A person drives on at Reserve, slowly (the user's call).
                     k = battery_cfg["reserve_speed"] / 100.0
@@ -2554,6 +2995,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # and a brain mission ended `preempted` on its first step. It
                 # stops the wheels only for the driver that holds them; from
                 # anyone else it is a no-op, so it cannot cut off their move.
+                if driver_priority(driver) == DRIVER_MANUAL:
+                    person_wheels_release(driver)          # 3.335.C: a release ends the stream
                 if authority_holder(now) != driver:
                     return {"executed": True, "driver": driver, "ignored": True,
                             "detail": "zero command from a driver not holding the robot"}
@@ -2641,6 +3084,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 "clamped": reason}
 
     @app.post(prefix + "/stop", dependencies=[Depends(require_secret)])
+    @demo_watch("stop")
     def stop(x_driver: str = Header(default="")):
         """Always allowed, from anyone, and it neither claims authority nor
         releases it -- phase M4.
@@ -2710,6 +3154,34 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 _start_goal_end(gen)
         return {"executed": True, "result": result, "driver": driver}
 
+    @app.post(prefix + "/lights", dependencies=[Depends(require_secret)])
+    def lights(req: LightsRequest):
+        """3.252.D: the front lights (`base` IO4, `head` IO5; 0-255). From
+        any driver, with no rank and no authority claimed: a light moves
+        nothing. It does not count as a command for the watchdog either.
+        On the motor board's web route a stop submitted after it still
+        reaches the board first (board_http.py's order, DL2). A body with
+        no lights answers `no_lights`, 200."""
+        return robot.set_lights(req.base, req.head)
+
+    @app.post(prefix + "/sound", dependencies=[Depends(require_secret)])
+    def sound(req: SoundRequest):
+        """3.252.D: play one bundled sound and return at once (the player
+        is a subprocess). `busy` while one plays (dropped, never queued);
+        `no_audio` with ROBOT_AUDIO unset or no player. 3.252.J: `say`
+        speaks an event's line the same way (`no_audio` with ROBOT_SPEECH
+        unset); a chirp playing is cut short for it. Any driver, no rank:
+        a sound moves nothing, and it is no command for the watchdog."""
+        if req.say is not None:
+            return audio.say(req.say, req.target)
+        return audio.play(req.sound)
+
+    @app.get(prefix + "/sound", dependencies=[Depends(require_secret)])
+    def sound_now():
+        """3.252.J: what plays now (`id` as `POST /sound` answered it, or
+        None), for the brain's wait on the start line. Cheap: no /health."""
+        return audio.now_playing()
+
     @app.post(prefix + "/safety/tilt/clear", dependencies=[Depends(require_secret)])
     def tilt_clear(x_driver: str = Header(default="")):
         """3.247: a person clears the tilt guard after a trip (the twin's
@@ -2718,9 +3190,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if driver_priority(driver) != DRIVER_MANUAL:
             raise HTTPException(status_code=403,
                                 detail="tilt_clear_not_a_person: only a person may clear it")
+        trip = tilt_guard.last_trip
         out = tilt_guard.clear()
         if out["cleared"]:
             logger.warning(f"tilt guard cleared by {driver} (was {out['was']})")
+            # 3.373.I: the clear took; its record can no longer fail it.
+            try:
+                held_s = tilt_guard._clock() - trip["at"]
+                held_s = round(max(0.0, held_s), 1) if math.isfinite(held_s) else None
+            except Exception:  # noqa: BLE001 -- no trip, or its time unknown
+                held_s = None
+            mission_files.tilt_clear(driver, held_s)
         return finite_answer("/safety/tilt/clear", {**out, "tilt": tilt_guard.status()})
 
     @app.post(prefix + "/power/shutdown", dependencies=[Depends(require_shutdown_secret)])
@@ -2761,6 +3241,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal_stop["stops"] += 1
         goal_stop["hold"] = True
         goal_stop["ending"] = goal_stop["gen"]
+        goal_stop["counted"] = goal_stop["gen"]     # 3.335.C: this loop counted a stop
         return goal_stop["gen"]
 
     def _start_goal_end(gen: int) -> None:
@@ -2844,6 +3325,123 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         _start_goal_end(gen)
         return gen
 
+    # 3.335.C: a person's `/wheels` streams (3.219's held press, the
+    # joystick), keyed by driver: a count of their posts, their last non-zero
+    # post, whether a zero ended the stream, the goal-ending stops and goal
+    # generation the stream has seen, whether a goal read is out, and when a
+    # failed read is next retried.
+    person_wheels: dict = {}
+    PERSON_WHEELS_FORGET_S = 60.0
+    PERSON_WHEELS_RETRY_MAX_S = 30.0
+
+    def person_wheels_release(driver: str) -> None:
+        """3.335.C: a person's zero ends their stream. The entry is kept, not
+        dropped, so a read still out stays the only one and the post that
+        made it learns it was overtaken."""
+        with goal_gen_lock:
+            entry = person_wheels.get(driver)
+            if entry is not None:
+                entry["seq"] += 1
+                entry["ended"] = True
+
+    def person_wheels_take_over(driver: str, now: float) -> bool:
+        """3.335.C: 3.97 for `/wheels`. A person's non-zero wheel command
+        ends a nav2 goal, as their verb does, so nav2 never drives on once
+        they let go. Called in the request, after the battery ladder's
+        refusal and before arbitration, as `/action` calls `begin_goal_end()`:
+        a press the safety layer then refuses still counts, and the count
+        lands before the person's next command reads `stops` (3.97's ordering).
+
+        Not on every post: the goal read is a bridge request, and a held
+        press re-posts every 250 ms (the joystick up to 10 a second). A read
+        is due once per press, as `/action` reads once per verb: on the first
+        non-zero post of a stream (the driver's first, after a zero from
+        them, or after a silence longer than `watchdog_timeout_s`). Within a
+        stream it is due again after a goal-ending stop or an accepted goal
+        (`stops`, `gen`: a goal sent mid-stream, the person's own tap too, is
+        ended by their next non-zero post, as a verb after a tap ends the
+        tap's goal), and after a read that FAILED (`read_goal()` tells it
+        from "no goal"), at `retry_at`: the wait is counted from the read's
+        end and doubles from `watchdog_timeout_s` to
+        `PERSON_WHEELS_RETRY_MAX_S`, so a hung bridge stalls a held press
+        rarely. One read per driver at a time (`reading`, set under the lock
+        before it): the driver's posts meanwhile go on without one.
+
+        One read: a goal found is counted and its loop started here, as
+        `/stop` does and as `begin_goal_end()` does for a verb, unless the
+        loop that owns the current generation already counted a stop (a
+        Stop, or another person's press, while nav2 still reports the goal
+        it is cancelling: counting again would make every person's stream
+        read and count in turn). A lease's lapse counts no stop, so a press
+        during its loop still counts (a person's press overtakes commands in
+        flight, 3.97). With a goal found the stream's mark is the counters as
+        they stand; with none it stays the one taken BEFORE the read, so a
+        goal accepted during the read is read again by the next post. A world without
+        `cancel_goal` is never read. As with `/action`, under `drive: direct`
+        a hung bridge holds the post that reads for the client's timeout
+        (the watchdog stops the wheels meanwhile).
+
+        Returns True when a newer post from the driver (a zero included)
+        arrived while this one waited on the bridge: the caller drops this
+        older command rather than drive on it after the newer one."""
+        if not hasattr(world_model, "cancel_goal"):
+            return False
+        with goal_gen_lock:
+            mark = (goal_stop["stops"], goal_stop["gen"])
+            entry = person_wheels.get(driver)
+            fresh = (entry is None or entry["ended"]
+                     or now - entry["post_at"] > watchdog_timeout)
+            if entry is None:
+                for d in [d for d, e in person_wheels.items()
+                          if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
+                    del person_wheels[d]
+                entry = {"seq": 0, "post_at": now, "ended": False, "mark": None,
+                         "reading": False, "retry_at": None, "retry_s": watchdog_timeout}
+                person_wheels[driver] = entry
+            entry["seq"] += 1
+            seq = entry["seq"]
+            entry["post_at"] = now
+            entry["ended"] = False
+            if entry["reading"]:
+                return False
+            due = (fresh or entry["mark"] != mark
+                   or (entry["retry_at"] is not None and now >= entry["retry_at"]))
+            if not due:
+                return False
+            entry["reading"] = True
+        readable, goal, gen = False, None, None
+        try:
+            readable, goal = read_goal()
+        finally:
+            with goal_gen_lock:
+                # Owned while that loop still reads and cancels. Once it has
+                # seen its goal over (`over`), even during this read, it only
+                # settles and never cancels again, so the goal this read
+                # found gets a loop of its own (the answer may be the older
+                # goal; ending it twice is the safe side).
+                owned = (goal_stop["ending"] == goal_stop["gen"]
+                         and goal_stop["counted"] == goal_stop["gen"]
+                         and goal_stop["over"] != goal_stop["gen"])
+                if goal is not None and not owned:
+                    gen = _count_goal_end()
+                if goal is not None:
+                    entry["mark"] = (goal_stop["stops"], goal_stop["gen"])
+                else:
+                    entry["mark"] = mark
+                entry["reading"] = False
+                # A silence counts from when this post went on, not from
+                # when its read began.
+                entry["post_at"] = max(entry["post_at"], time.monotonic())
+                if readable:
+                    entry["retry_at"], entry["retry_s"] = None, watchdog_timeout
+                else:
+                    entry["retry_at"] = time.monotonic() + entry["retry_s"]
+                    entry["retry_s"] = min(entry["retry_s"] * 2, PERSON_WHEELS_RETRY_MAX_S)
+                superseded = entry["seq"] != seq
+            if gen is not None:
+                _start_goal_end(gen)
+        return superseded
+
     @app.post(prefix + "/autonomy/resume", dependencies=[Depends(require_secret)])
     def autonomy_resume(req: Optional[ResumeRequest] = None, x_driver: str = Header(default="")):
         """Lift a person's Stop's latch (3.84). Called by the brain when a
@@ -2876,6 +3474,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # server's background lines until then (none sent: none).
                 trace = request_mission_id()
                 set_mission_id(trace)
+                mission_files.mission_opened()       # 3.373.B
                 state["mission"] = {"by": driver, "open": True, "moved_at": None,
                                     "stopped_at": None, "heard_at": 0.0, "id": mission_id,
                                     "trace": trace}
@@ -3336,10 +3935,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         # ready) by that name -- a start-up wait, not ROS down.
                         # 3.105.B: and a nav2 the bridge calls stuck as
                         # `nav2_stuck`, which ends an explore mission.
+                        # 3.385.E G3: and, beside an outage (never a hold,
+                        # a stuck nav2 or a setup fault), whether ROS is down
+                        # by this server's own pulse.
+                        silent = outage_silence(e)
                         return {"accepted": False,
                                 "reason": refusal_reason(e),
                                 "detail": f"the ROS bridge did not take the goal: {e}",
-                                **bridge_fault(e)}
+                                **bridge_fault(e),
+                                **({"ros_silent_s": silent} if silent is not None else {})}
                     taken = isinstance(reply, dict) and reply.get("accepted") is True
                     if taken:
                         with goal_gen_lock:
@@ -3399,9 +4003,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         except httpx.HTTPError as e:
             # 3.82: whether waiting can help, as headers (the body stays the
             # detail the twin shows): a 401 from the bridge is no outage.
+            # 3.385.E G3: and, beside an outage only (outage_silence()), how
+            # long ROS's actuator has been silent; explore ends its mission on
+            # two such failures of one unbroken outage of at least 1.0 s.
             raise HTTPException(status_code=503,
                                 detail=f"ros_unavailable: {e}",
-                                headers=headers_for(bridge_fault(e)))
+                                headers=headers_for({**bridge_fault(e),
+                                                     "ros_silent_s": outage_silence(e)}))
 
     @app.get(prefix + "/world/goal", dependencies=[Depends(require_secret)])
     def world_goal_get():
@@ -3584,7 +4192,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if z is None:
             return None
         return {"reason": "no_go_zone", "zone": z["id"], "retryable": True,
-                "detail": "that point is inside or beside a no-go zone a person drew"
+                "detail": "that point is inside or beside a no-go zone a person drew or the robot saved"
                           f" (keep {nogo_mod.GOAL_CLEAR_M:g} m clear of it)"}
 
     @app.put(prefix + "/world/nogo", dependencies=[Depends(require_secret)])
@@ -3896,6 +4504,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # Description only, like the camera.
             "depth": (robot.depth_status()
                       if callable(getattr(robot, "depth_status", None)) else None),
+            # 3.252.D: the lights as last sent and the speakers. Description
+            # only: a body with no lamps or no speakers is not the release's.
+            "lights": (robot.lights_status()
+                       if callable(getattr(robot, "lights_status", None)) else None),
+            "audio": audio.status(),
+            "chirps": chirper.status(),            # 3.252.G: description, not verdict
             # 3.137: the battery ladder -- its level, the last reading, the
             # countdown under Reserve, the power-off's steps. Description only
             # (control/health.py): a flat pack is the car's, not the release's.
@@ -3980,6 +4594,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     app.state.safety = safety                  # 3.278 (Y8), for tests: the body it judges by
     app.state.stairs_guard = stairs_guard      # 3.278 (Y8), for tests
     app.state.speed_limit = speed_limit        # 3.250, for tests
+    app.state.audio = audio                    # 3.252.D, for tests
+    app.state.chirper = chirper                # 3.252.G, for tests
     app.state.battery = {"ladder": ladder, "poll": battery_poll, "batt": batt,
                          "settings": battery_cfg, "robot": robot}
     return app

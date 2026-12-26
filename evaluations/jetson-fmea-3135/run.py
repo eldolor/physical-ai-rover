@@ -101,7 +101,7 @@ def soak_inner(a) -> int:
     import soak_score
     out = Path(a.out)
     rec = perf_run.board_run(a.label, f"bash evaluations/jetson-fmea-3135/soak.sh $OUT "
-                             f"--seconds {float(a.seconds)}", out, sha=a.sha, allow_sudo=True,
+                             f"--seconds {float(a.seconds)}" + (f" --only '{a.only}'" if a.only else ""), out, sha=a.sha, allow_sudo=True,
                              stop_twin=True, bench_dir=BENCH_DIR)
     try:
         soak_score.main([str(out)])
@@ -223,6 +223,7 @@ def main(argv=None) -> int:
         t.add_argument("--sha", default="HEAD")
         t.add_argument("--seconds", type=float, default=14400.0)
         t.add_argument("--label", default="soak")
+        t.add_argument("--only", default="", help="HOUSE/TARGET: one pair (3.342.B)")
         t.add_argument("--out", default=None)
         t.add_argument("--wait", action="store_true", help="wait for the desktop lock")
     for name in ("row", "_row"):
@@ -258,7 +259,7 @@ def main(argv=None) -> int:
                              check=True).stdout.strip()
         out = a.out or str(HERE / "board" / f"{a.label}-{time.strftime('%Y%m%d-%H%M')}")
         argv_ = [PY, str(Path(__file__).resolve()), "_soak", "--sha", sha, "--seconds",
-                 str(a.seconds), "--label", a.label, "--out", out]
+                 str(a.seconds), "--label", a.label, "--out", out] + (["--only", a.only] if a.only else [])
         # The hold outlasts the soak: setup, the last mission (~70 min at worst), teardown, restore.
         return subprocess.call(soak_lock_argv(argv_, f"3.135.C {a.label}", a.seconds + 2 * 3600,
                                               a.wait), cwd=ROOT)

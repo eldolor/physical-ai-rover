@@ -21,7 +21,6 @@ server process/app instance), so mission outcomes are reproducible.
 """
 
 import os
-import socket
 import subprocess
 import sys
 import time
@@ -30,7 +29,11 @@ from pathlib import Path
 import httpx
 import pytest
 
+# 3.414: the geometry files' shared checks keep pytest's assert introspection.
+pytest.register_assert_rewrite("tests.body_geometry_cases")
+
 from robot.interface import RobotInterface
+from tests.ports import free_port  # 3.426: kept until its server binds; many files import it from here
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,13 +47,12 @@ from plan_section import repo_local_git_vars  # noqa: E402
 for _var in repo_local_git_vars():
     os.environ.pop(_var, None)
 SERVER_START_TIMEOUT_S = 30.0
+
+# A finger's target is 44 px, and the CSS asks for exactly that. The browser
+# lays a box out in fractions of a pixel, so a 44 px button can measure
+# 43.99998 (3.373.C's `ready`, 2026-12-24). 0.01 px is that rounding only.
+TAP_MIN_PX = 44 - 0.01
 ASGI_BASE_URL = "http://robot.test"
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def asgi_client(app) -> "TestClient":
@@ -407,10 +409,12 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
     3.99: the same for every mission's intervention line. 3.163.B: and the
     schedules, so a developer's own schedules never drive a test's brain.
     3.243: and the robot server's stairs files (a test's own stairs use a
-    directory of their own)."""
+    directory of their own). 3.373.B: and every mission's record (on by
+    default), frames and all."""
     saved = {k: os.environ.get(k) for k in ("INVENTORY_DIR", "INVENTORY_BUCKET",
                                             "INTERVENTION_DIR", "SCHEDULE_DIR",
-                                            "ROBOT_STAIRS_DIR")}
+                                            "ROBOT_STAIRS_DIR", "MISSION_RECORD_DIR")}
+    os.environ["MISSION_RECORD_DIR"] = str(tmp_path_factory.mktemp("missions"))
     os.environ["ROBOT_STAIRS_DIR"] = str(tmp_path_factory.mktemp("stairs"))
     os.environ["INVENTORY_DIR"] = str(tmp_path_factory.mktemp("inventory"))
     os.environ["INTERVENTION_DIR"] = str(tmp_path_factory.mktemp("interventions"))
@@ -422,6 +426,20 @@ def _inventory_never_leaves_the_suite(tmp_path_factory):
             os.environ.pop(k, None)
         else:
             os.environ[k] = v
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _a_lock_priority_for_the_suite():
+    """3.403: the desktop and board locks have no default level, and the
+    suite's own lock takers (and the tools its tests start) name none. The
+    suite asks for normal; a test of the refusal removes it."""
+    saved = os.environ.get("PICAR_LOCK_PRIORITY")
+    os.environ["PICAR_LOCK_PRIORITY"] = "normal"
+    yield
+    if saved is None:
+        os.environ.pop("PICAR_LOCK_PRIORITY", None)
+    else:
+        os.environ["PICAR_LOCK_PRIORITY"] = saved
 
 
 # ---- 3.255: the `timing` marker ---------------------------------------------

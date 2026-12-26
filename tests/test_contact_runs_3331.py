@@ -688,6 +688,129 @@ def test_at_send_carries_each_reading_from_its_answer():
     assert out["pos_rad"][0] == pytest.approx(2.5 + 2.5 / 0.14 * 0.06, abs=1e-3)   # speeds to 0.1 mm/s
 
 
+# ---------- 3.401: the pivot's coast allowance ----------
+
+# The fake's measured median coast, 3.401's before arm (the section file):
+# the rest less the board at the stop's send, over w 5's commanded rate.
+FAKE_COAST_S = 0.0017
+
+
+def test_3401_the_coast_is_one_figure_in_config_and_the_boards_is_unset():
+    coast = cr.load_conditions()["meta"]["pivot_coast_s"]
+    assert coast == {"fake": FAKE_COAST_S, "board": None}
+
+
+def test_3401_a_pivot_aims_its_lead_short_and_a_straight_run_takes_none():
+    s0 = cr.Sample(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    p1 = cr.Sample(1.0, 0, 0, -1.0, 1.0, t_odo=1.0, t_wh=1.0)
+    p2 = cr.Sample(1.05, 0, 0, -1.1, 1.1, t_odo=1.05, t_wh=1.05)
+    angle = lambda s: (s.pos_r - s.pos_l) * cr.WHEEL_RADIUS_M / cr.TRACK_M
+    rate = (angle(p2) - angle(p1)) / 0.05
+    target = angle(p2) + rate * 0.09                   # 0.09 s past p2: not inside the tick
+    assert cr.reached("pivot", s0, [s0, p1, p2], target, now=1.05) == (False, 0.0)
+    # 0.06 s of lead puts the aim 0.03 s past p2: done, with that wait.
+    done, wait = cr.reached("pivot", s0, [s0, p1, p2], target, now=1.05, lead=rate * 0.06)
+    assert done and wait == pytest.approx(0.03)
+    # A lead past the aim's reading: done at once.
+    assert cr.reached("pivot", s0, [s0, p1, p2], target, now=1.05,
+                      lead=target - angle(p2) + 1e-6) == (True, 0.0)
+    with pytest.raises(ValueError):
+        cr.reached("pivot", s0, [s0, p1, p2], target, lead=target)
+    with pytest.raises(ValueError):
+        cr.reached("pivot", s0, [s0, p1, p2], target, lead=-0.01)
+    q1, q2 = cr.Sample(1.0, 0.9, 0, 0, 0), cr.Sample(1.1, 0.95, 0, 0, 0)
+    with pytest.raises(ValueError):
+        cr.reached("stop", s0, [s0, q1, q2], 1.0, lead=0.01)
+
+
+def test_3401_the_lead_is_the_coast_at_the_commanded_pivot_rate():
+    c = cond("pivot", w=5.0, angle_deg=90)
+    (_, w), angle, nominal = cr.Driver._wheels_target(None, c)
+    rate = 2 * w * cr.WHEEL_RADIUS_M / cr.TRACK_M         # rad/s of wheel angle
+    assert cr.pivot_lead(0.002, angle, nominal) == pytest.approx(0.002 * rate)
+    assert cr.pivot_lead(None, angle, nominal) == 0.0
+    assert cr.pivot_lead(0.0, angle, nominal) == 0.0
+
+
+def test_3401_the_fakes_figure_only_on_the_fake_board():
+    meta = {"pivot_coast_s": {"fake": 0.002, "board": None}}
+    fake = {"mode": "hardware", "sim_map": "scaled_house"}
+    assert cr.pivot_coast(meta, fake) == (0.002, "fake")
+    assert cr.pivot_coast(meta, {"mode": "hardware", "sim_map": None}) == (None, "board")
+    assert cr.pivot_coast({}, fake) == (None, "fake")
+    both = {"pivot_coast_s": {"fake": 0.002, "board": 0.011}}
+    assert cr.pivot_coast(both, {"mode": "hardware"}) == (0.011, "board")
+    # Bodies neither figure was measured on, and an unread /health: no allowance,
+    # even once the board's figure is set (3.401.A's second code review).
+    for mode in ("sim", "mujoco", "teleop"):
+        for house in ("scaled_house", None):
+            assert cr.pivot_coast(both, {"mode": mode, "sim_map": house}) == (None, mode)
+    assert cr.pivot_coast(both, {}) == (None, "unknown")
+    assert cr.pivot_coast(both, None) == (None, "unknown")
+    assert cr.pivot_coast(both, {"sim_map": "scaled_house"}) == (None, "unknown")
+
+
+@pytest.mark.parametrize("sim_map,source", [("scaled_house", "fake"), (None, "board")])
+def test_3401_a_driven_pivot_records_its_lead_and_stops_by_it(tmp_path, sim_map, source):
+    drv, stub, clock, *_ = make(tmp_path, sim_map=sim_map)
+    drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.02, "board": None})
+    r = drive(drv, cond("pivot", w=5.0, angle_deg=90))
+    assert r["outcome"] == "done" and r["pivot_coast_source"] == source
+    rate_deg = math.degrees(2 * 5.0 * cr.WHEEL_RADIUS_M / cr.TRACK_M)
+    lead = 0.02 * rate_deg if source == "fake" else 0.0
+    assert r["pivot_coast_s"] == (0.02 if source == "fake" else None)
+    assert r["pivot_lead_deg"] == pytest.approx(lead, abs=1e-3)
+    # The stub has no coast: the wheels rest where the rule aimed.
+    assert abs(r["wheel_angle_deg"]) == pytest.approx(90 - lead, abs=0.3)
+
+
+def test_3401_a_pivot_whose_health_went_unread_takes_no_lead_and_is_flagged(tmp_path):
+    drv, stub, *_ = make(tmp_path, sim_map=None)
+    drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.02, "board": 0.02})
+    real = stub.health
+    calls = []
+
+    def health():
+        calls.append(1)
+        if len(calls) == 1:            # drive()'s own read at the run's start
+            raise httpx.ReadTimeout("slow")
+        return real()
+
+    stub.health = health
+    r = drive(drv, cond("pivot", w=5.0, angle_deg=90))
+    assert r["outcome"] == "done" and r["pivot_coast_source"] == "unknown"
+    assert r["pivot_lead_deg"] == 0.0 and "health unread" in r["flag"]
+
+
+def test_3401_stock_pivots_by_time_take_no_lead(tmp_path):
+    drv, *_ = make(tmp_path, fork=False)
+    drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.02, "board": 0.02})
+    r = drive(drv, cond("pivot", w=2.5, angle_deg=45))
+    assert r["stop_rule"] == "time" and "pivot_lead_deg" not in r
+
+
+def test_3401_a_lead_not_under_the_target_is_refused_before_the_wheels_turn(tmp_path):
+    drv, stub, *_ = make(tmp_path)
+    drv.meta = dict(drv.meta, pivot_coast_s={"fake": 0.1, "board": None})
+    r = drive(drv, cond("pivot", w=5.0, angle_deg=10))       # 10 deg takes 0.075 s
+    assert r["outcome"] == "refused:coast"
+    assert not [p for p in stub.posts if p[1] == "/wheels"]
+
+
+@pytest.mark.parametrize("bad", ["{fake: 0.5, board: null}", "{fake: -0.001}", "{fake: true}",
+                                 "{fake: '0.002'}", "{fake: 0.002, rover: 0.01}", "0.002"])
+def test_3401_a_bad_coast_is_refused_at_load(tmp_path, bad):
+    with open(cr.CONDITIONS) as f:
+        text = f.read()
+    path = tmp_path / "conditions.yaml"
+    path.write_text(text.replace("version: 1\n", f"version: 1\npivot_coast_s: {bad}\n", 1)
+                    if "pivot_coast_s:" not in text else
+                    "\n".join(f"pivot_coast_s: {bad}" if ln.startswith("pivot_coast_s:") else ln
+                              for ln in text.split("\n")))
+    with pytest.raises(ValueError, match="pivot_coast_s"):
+        cr.load_conditions(str(path))
+
+
 def test_the_firmware_is_read_per_run_from_frames_read(tmp_path):
     drv, stub, clock, *_ = make(tmp_path, fork=False)
     assert drv.fork is False
@@ -968,14 +1091,14 @@ def test_c4_a_killed_driver_stops_the_wheels_within_1_2_s_3_of_3(tmp_path):
             assert not [x for x in _safe_rows(log) if x.get("type") == "run"]
 
 
-@pytest.mark.timing
-def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path):
+def _ctrl_c_on_the_fakes(tmp_path, preexec_fn=None):
     with _stack(run_dir=str(tmp_path / "int")) as st:
         out = tmp_path / "int-run"
         p = subprocess.Popen([sys.executable, "-m", "tools.rover.contact_runs", "--block", "B1",
                               "--only", "D1 HW 0.10", "--auto", "--once", "--out", str(out),
                               "--url", st.url], cwd=REPO_ROOT, env=st.driver_env(),
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             preexec_fn=preexec_fn)
         log = type("L", (), {"path": str(out / "B1.jsonl")})
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline and len(
@@ -992,3 +1115,15 @@ def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path)
                 and f["cmd"]["L"] == 0 and f["cmd"]["R"] == 0 and f["mono"] > t_int]
         print(f"C8 Ctrl-C to the zero command: {zero[0] - t_int:.3f} s")
         assert zero and zero[0] - t_int < 0.3
+
+
+@pytest.mark.timing
+def test_c8_ctrl_c_sends_the_stop_before_the_driver_exits_on_the_fakes(tmp_path):
+    _ctrl_c_on_the_fakes(tmp_path)
+
+
+@pytest.mark.timing
+def test_c8_ctrl_c_still_stops_a_driver_started_with_sigint_ignored_3393(tmp_path):
+    # A `nohup ... &` job hands its children SIGINT as SIG_IGN, and Python then
+    # installs no KeyboardInterrupt handler (3.393). The driver must restore it.
+    _ctrl_c_on_the_fakes(tmp_path, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN))

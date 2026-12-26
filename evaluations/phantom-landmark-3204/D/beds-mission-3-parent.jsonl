@@ -1,0 +1,4 @@
+{"kind": "reported", "x_m": 5.951, "y_m": 10.105, "hits": 4, "first_step": 25, "last_step": 97}
+{"kind": "reported", "x_m": 5.998, "y_m": 11.45, "hits": 2, "first_step": 2, "last_step": 103}
+{"kind": "candidates", "x_m": 4.484, "y_m": 11.703, "hits": 1, "first_step": 56, "last_step": 56}
+{"kind": "candidates", "x_m": 4.762, "y_m": 11.118, "hits": 1, "first_step": 57, "last_step": 98}

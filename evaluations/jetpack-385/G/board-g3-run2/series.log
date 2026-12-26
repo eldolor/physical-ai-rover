@@ -1,0 +1,4 @@
+== series 2026-12-19T10:17:19-06:00 rev 0cda50523 image vision-picar-ros:plan-3.385-jazzy NV Power Mode: 15W house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py
+run 1 10:18:09 37 s rc=0: }
+== series end 2026-12-19T10:18:09-06:00
+== torn down 10:18:14; desktop active; stack active ngrok active vlm inactive

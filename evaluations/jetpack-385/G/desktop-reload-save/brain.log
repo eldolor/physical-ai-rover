@@ -1,0 +1,79 @@
+1797685672.418 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=d1db0f8df executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797685676.881 INFO brain_server mission=20261219T130756.880820Z-purple_elephant mission '20261219T130756.880820Z-purple elephant' starting as 20261219T130756.880820Z-purple_elephant: policy=explore
+1797685676.949 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797685676.995 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant map: a new map map-0c71c841 (not a matched reload)
+1797685677.067 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322759.15, "kind": "frontier", "goal": [1.61, 1.49], "reason": "preempted", "pose": [1.95, 1.35, 90.0]}
+1797685677.085 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space clear, sees nothing of note
+1797685677.653 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322759.74, "kind": "frontier", "goal": [1.61, 1.49], "reason": "preempted", "pose": [1.95, 1.35, 90.0]}
+1797685678.262 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_sent", "t": 322760.35, "kind": "frontier", "goal": [1.61, 1.49], "rank": 3, "candidates": 21, "path_m": 0.49, "size_m": 1.45, "score": -0.96, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.383, "choice_ms": 13.9, "pose": [1.95, 1.35, 90.0]}
+1797685678.267 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (1.61, 1.49) -- living room, facing ?, free space clear, sees nothing of note
+1797685678.581 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797685684.821 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_ended", "t": 322766.91, "kind": "frontier", "state": "succeeded", "goal": [1.61, 1.49], "seconds": 6.6, "moved_m": 0.28, "pose": [1.7, 1.48, 256.4]}
+1797685685.172 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322767.26, "action": "LOOK_LEFT", "executed": true, "waited": false, "detail": "{'action': 'look_left', 'pan': -1, 'sent': True, 'pan_deg': -89.93, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': -90.0, 'goal_tilt_deg': 0.0, 'settled': T", "pose": [1.7, 1.48, 256.4]}
+1797685685.175 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 1: LOOK_LEFT (ok) -- {'action': 'look_left', 'pan': -1, 'sent': True, 'pan_deg': -89.93, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': -90.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 3} -- living room, facing ?, free space clear, sees nothing of note
+1797685686.146 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322768.23, "action": "LOOK_RIGHT", "executed": true, "waited": false, "detail": "{'action': 'look_right', 'pan': 1, 'sent': True, 'pan_deg': 88.89, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 90.0, 'goal_tilt_deg': 0.0, 'settled': Tru", "pose": [1.7, 1.48, 256.4]}
+1797685686.150 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 1: LOOK_RIGHT (ok) -- {'action': 'look_right', 'pan': 1, 'sent': True, 'pan_deg': 88.89, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 90.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 4} -- living room, facing ?, free space clear, sees nothing of note
+1797685686.801 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322768.89, "action": "LOOK_CENTER", "executed": true, "waited": false, "detail": "{'action': 'look_center', 'pan': 0, 'sent': True, 'pan_deg': 0.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 0.0, 'goal_tilt_deg': 0.0, 'settled': True,", "pose": [1.7, 1.48, 256.4]}
+1797685686.805 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 1: LOOK_CENTER (ok) -- {'action': 'look_center', 'pan': 0, 'sent': True, 'pan_deg': 0.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 0.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 5} -- living room, facing ?, free space clear, sees nothing of note
+1797685687.136 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322769.22, "kind": "frontier", "goal": [5.86, 0.79], "reason": "preempted", "pose": [1.7, 1.48, 256.4]}
+1797685687.140 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space clear, sees nothing of note
+1797685687.748 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322769.84, "kind": "frontier", "goal": [5.86, 0.79], "reason": "preempted", "pose": [1.7, 1.48, 256.4]}
+1797685688.342 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_sent", "t": 322770.43, "kind": "frontier", "goal": [5.86, 0.79], "rank": 4, "candidates": 21, "path_m": 5.19, "size_m": 1.45, "score": 3.74, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.903, "choice_ms": 15.8, "pose": [1.7, 1.48, 256.4]}
+1797685688.345 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 1: GOAL (ok) -- goal sent (frontier) to (5.86, 0.79) -- living room, facing ?, free space clear, sees nothing of note
+1797685688.660 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797685690.415 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space some, sees nothing of note
+1797685692.117 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797685700.290 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- unknown, facing ?, free space clear, sees nothing of note
+1797685702.035 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- hallway, facing ?, free space clear, sees nothing of note
+1797685707.928 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- unknown, facing ?, free space clear, sees nothing of note
+1797685709.678 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- kitchen, facing ?, free space clear, sees nothing of note
+1797685712.006 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- kitchen, facing ?, free space some, sees nothing of note
+1797685714.826 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_ended", "t": 322796.91, "kind": "frontier", "state": "succeeded", "goal": [5.86, 0.79], "seconds": 26.5, "moved_m": 4.14, "pose": [5.8, 0.87, 41.3]}
+1797685715.156 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322797.24, "action": "LOOK_LEFT", "executed": true, "waited": false, "detail": "{'action': 'look_left', 'pan': -1, 'sent': True, 'pan_deg': -88.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': -90.0, 'goal_tilt_deg': 0.0, 'settled': Tr", "pose": [5.8, 0.87, 41.3]}
+1797685715.159 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 2: LOOK_LEFT (ok) -- {'action': 'look_left', 'pan': -1, 'sent': True, 'pan_deg': -88.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': -90.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 6} -- kitchen, facing ?, free space some, sees nothing of note
+1797685716.126 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322798.21, "action": "LOOK_RIGHT", "executed": true, "waited": false, "detail": "{'action': 'look_right', 'pan': 1, 'sent': True, 'pan_deg': 88.81, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 90.0, 'goal_tilt_deg': 0.0, 'settled': Tru", "pose": [5.8, 0.87, 41.3]}
+1797685716.129 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 2: LOOK_RIGHT (ok) -- {'action': 'look_right', 'pan': 1, 'sent': True, 'pan_deg': 88.81, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 90.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 7} -- kitchen, facing ?, free space some, sees nothing of note
+1797685716.783 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "verb", "t": 322798.87, "action": "LOOK_CENTER", "executed": true, "waited": false, "detail": "{'action': 'look_center', 'pan': 0, 'sent': True, 'pan_deg': 0.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 0.0, 'goal_tilt_deg': 0.0, 'settled': True,", "pose": [5.8, 0.87, 41.3]}
+1797685716.787 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 2: LOOK_CENTER (ok) -- {'action': 'look_center', 'pan': 0, 'sent': True, 'pan_deg': 0.0, 'tilt_deg': 0.0, 'measured': True, 'goal_pan_deg': 0.0, 'goal_tilt_deg': 0.0, 'settled': True, 'fault': None, 'commands': 8} -- kitchen, facing ?, free space some, sees nothing of note
+1797685717.102 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322799.19, "kind": "frontier", "goal": [7.36, 1.8], "reason": "preempted", "pose": [5.8, 0.87, 41.3]}
+1797685717.105 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- goal refused: preempted -- kitchen, facing ?, free space some, sees nothing of note
+1797685717.672 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_refused", "t": 322799.76, "kind": "frontier", "goal": [7.36, 1.8], "reason": "preempted", "pose": [5.8, 0.87, 41.3]}
+1797685718.253 INFO explore mission=20261219T130756.880820Z-purple_elephant explore {"event": "goal_sent", "t": 322800.34, "kind": "frontier", "goal": [7.36, 1.8], "rank": 0, "candidates": 16, "path_m": 2.1, "size_m": 0.8, "score": 1.3, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.63, "choice_ms": 19.0, "pose": [5.8, 0.87, 41.3]}
+1797685718.256 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant step 2: GOAL (ok) -- goal sent (frontier) to (7.36, 1.80) -- kitchen, facing ?, free space some, sees nothing of note
+1797685718.561 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- kitchen, facing ?, free space some, sees nothing of note
+1797685720.253 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant waiting -- nav2 active: frontier -- kitchen, facing ?, free space clear, sees nothing of note
+1797685721.952 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant inventory: 2 reported, 1 candidates from 78 frames -- red backpack, refrigerator
+1797685721.953 INFO mission_runner mission=20261219T130756.880820Z-purple_elephant mission ended (cancelled): mission loop cancelled
+1797685721.994 ERROR mission_runner mission=20261219T130756.880820Z-purple_elephant mission step failed
+Traceback (most recent call last):
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/mission_runner.py", line 2022, in _step_tick
+    result = self.agent.step()
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 896, in step
+    action, executed, detail = self._choose(frame, scene)
+                               ~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 922, in _choose
+    out = self._choose_tick(frame, scene)
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 973, in _choose_tick
+    state = self._goal_state()
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 1107, in _goal_state
+    self._bridge_blip(exc)
+    ~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 1165, in _bridge_blip
+    raise exc
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/brain/explore.py", line 1104, in _goal_state
+    reply = self.navigator.get_goal() or {}
+            ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/mission_runner.py", line 617, in get_goal
+    return self._nav.get_goal()
+           ~~~~~~~~~~~~~~~~~~^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/remote_navigator.py", line 158, in get_goal
+    r = self._call("GET")
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/remote_navigator.py", line 73, in _call
+    return self._client.request(method, "/world/goal", json=json, headers=self._headers())
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anshu/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/anshu/vision-picar/.venv/lib/python3.14/site-packages/httpx/_client.py", line 901, in send
+    raise RuntimeError("Cannot send a request, as the client has been closed.")
+RuntimeError: Cannot send a request, as the client has been closed.

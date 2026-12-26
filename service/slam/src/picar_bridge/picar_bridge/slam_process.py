@@ -48,12 +48,23 @@ def command(exe_dir: str, params_file: str, mode: str, map_prefix: Optional[str]
     return argv
 
 
+class Superseded(RuntimeError):
+    """A start replaced by another start while it was being brought up."""
+
+
 class SlamProcess:
     """One slam_toolbox at a time. `start` stops any running one first."""
 
     def __init__(self, exe_dir: str, params_file: str,
-                 spawn: Callable[..., subprocess.Popen] = subprocess.Popen):
+                 spawn: Callable[..., subprocess.Popen] = subprocess.Popen,
+                 on_started: Optional[Callable[[Callable[[], bool]], None]] = None):
         self.exe_dir = exe_dir
+        # 3.385.G: called after each spawn, outside the lock, with a callable
+        # that says whether that process still runs. On Jazzy the bridge
+        # configures and activates the lifecycle node here; if it raises,
+        # the process is stopped and the error passed on. `mode` stays None
+        # until it returns, so /health never shows a node not yet active.
+        self._on_started = on_started
         self.params_file = params_file
         self._spawn = spawn
         self._lock = threading.Lock()
@@ -72,8 +83,24 @@ class SlamProcess:
             # dies otherwise ends the launch (on_exit=Shutdown), so the
             # container and this child with it.
             self.proc = self._spawn(argv)
-            self.mode = mode
             self.starts += 1
+            proc = self.proc
+            if self._on_started is None:
+                self.mode = mode
+                return
+        try:
+            self._on_started(lambda: proc.poll() is None)
+        except BaseException:
+            with self._lock:
+                if self.proc is proc:
+                    self._stop_locked()
+            raise
+        with self._lock:
+            if self.proc is not proc:
+                # Another start replaced this one during its bring-up (re-
+                # review of e333ab38a): not a success for this caller.
+                raise Superseded(f"slam_toolbox {mode} start superseded by another start")
+            self.mode = mode
 
     def stop(self) -> None:
         with self._lock:

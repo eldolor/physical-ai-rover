@@ -40,6 +40,14 @@
 # identity (with brain/agent.py's `verdict_s`) is one line of arrivals.jsonl
 # (criterion 3). The robot server's and brain's /health are read at the end.
 #
+# 3.373.K: where the stand-in loop runs, it must do work. It reads its frames
+# from recordings/ in this checkout, and a fresh checkout has none: in 3.373's
+# C2 and J it loaded its models, died on its first frame, and the runs still
+# read as valid. No processed frame within 60 s of the models loading now
+# stops the run before the mission, and under 3.5 frames a second over the
+# mission's window makes `valid` false. Its traceback is in perception.err,
+# and the last lines are in run.log.
+#
 # --- the shared harness header follows ---
 # 3.58 (docs/plans/ros-alignment/3.58-local-identity-decision.md), run L:
 # 3.33's headroom conditions (~/headroom20.sh on the board: the split
@@ -182,11 +190,19 @@ echo "== stack up $(date +%T); MemAvailable with the stack: $(awk '/MemAvailable
 sudo tegrastats --interval 1000 --logfile "$OUT/tegrastats.log" &
 ( while true; do echo "$(date +%s) $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)"; sleep 1; done ) > "$OUT/mem.log" &
 MEM=$!
+PERC_WANTED=0
 if [ "$POLICY" != tiered ] || [ "${PERCEPTION_LOOP:-0}" = 1 ]; then
+  PERC_WANTED=1
   PYTHONPATH=. python tools/jetson/perception_loop.py 3600 > "$OUT/perception.log" 2> "$OUT/perception.err" &
   PERC=$!
   waitfor 300 "perception loaded" grep -q "loaded 1 pipeline" "$OUT/perception.log"
+  # 3.373.K: a processed frame, not only loaded models. `unavailable` is a
+  # frame the pipeline could not process. In a subshell, so the reason is
+  # logged before the exit that tears the stack down.
+  perc_stop() { { echo "== perception.err, last lines:"; tail -n 5 "$OUT/perception.err"; } | tee -a "$OUT/run.log"; exit 3; }
+  ( waitfor 60 "perception's first frame" grep -qE '^[0-9:]{8} [0-9]+ (detected|absent)$' "$OUT/perception.log" ) || perc_stop
   sleep 20   # perception warm before the mission (3.78.F's load-picture rule)
+  kill -0 "$PERC" 2>/dev/null || { echo "STOP: the perception loop died while warming up" | tee -a "$OUT/run.log"; perc_stop; }
 fi
 ( while true; do echo "$(date +%T) $(wheel)"; sleep 5; done ) > "$OUT/wheel.log" &
 WHL=$!
@@ -215,9 +231,11 @@ import json, sys, time, httpx, os
 out, limit = sys.argv[1], int(sys.argv[2])
 h = {"x-app-secret": os.environ["APP_SHARED_SECRET"]}
 b = httpx.Client(base_url="http://127.0.0.1:8001/brain", timeout=60, headers=h)
-# The config's own mission_time_limit_s (1200 s) bounds the mission; older
-# brains reject a per-mission limit.
-r = b.post("/mission/start", json={"target_object": "red backpack", "policy": os.environ["POLICY"]})
+# The config's own mission_time_limit_s (1200 s) bounds the mission, unless
+# MISSION_LIMIT_S gives this one its own (3.373.M); older brains reject one.
+limit_s = os.environ.get("MISSION_LIMIT_S")
+r = b.post("/mission/start", json={"target_object": "red backpack", "policy": os.environ["POLICY"],
+                                   **({"mission_time_limit_s": float(limit_s)} if limit_s else {})})
 print("start", r.status_code, r.text[:200], flush=True)
 if r.status_code != 200:
     raise SystemExit("mission did not start")
@@ -240,7 +258,8 @@ with open(f"{out}/status.log", "w") as f, open(f"{out}/arrivals.jsonl", "w") as 
         if not s.get("running") and s.get("outcome") not in (None, "idle", "running"):
             break
         time.sleep(0.5)
-end = {k: s.get(k) for k in ("running", "outcome", "step", "end_reason", "arrival", "tier", "error")}
+end = {k: s.get(k) for k in ("running", "outcome", "step", "end_reason", "arrival", "tier", "error",
+                             "tick_time_s", "ticks", "record")}   # 3.373.B C2
 json.dump(end, open(f"{out}/mission_end.json", "w"))
 print("mission end", json.dumps({k: s.get(k) for k in ("outcome", "step", "report")})[:600], flush=True)
 if s.get("running"):
@@ -263,7 +282,7 @@ pkill -f "tools/jetson/memory_hog.py" 2>/dev/null
 OOM1=$(oom)
 sudo dmesg | awk -v s="$BOOT_S0" '{t=$0; sub(/^\[ */, "", t); if (t+0 >= s) print}' \
   | grep -iE "killed process|oom-kill|invoked oom-killer" > "$OUT/oom.log"
-python3 - "$OUT" "$T0" "$T1" "$W0" "$W1" "$OOM0" "$OOM1" "$MISSION_EXIT" "$ROBOT_UP" "$BRAIN_UP" <<'PY' | tee -a "$OUT/run.log"
+python3 - "$OUT" "$T0" "$T1" "$W0" "$W1" "$OOM0" "$OOM1" "$MISSION_EXIT" "$ROBOT_UP" "$BRAIN_UP" "$PERC_WANTED" <<'PY' | tee -a "$OUT/run.log"
 import json, os, statistics as st, sys
 out, t0, t1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 w0, w1 = sys.argv[4].split(), sys.argv[5].split()
@@ -286,14 +305,17 @@ s = {"valid": valid, "mission_exit": int(sys.argv[8]), "mission_end": end,
 # 3.80.P: perception's latency inside the mission window, and VE's calls.
 import time as _t
 day = _t.strftime("%Y-%m-%d", _t.localtime(t0))
-ms = []
+ms, worked = [], 0
 if os.path.exists(f"{out}/perception.log"):
     for l in open(f"{out}/perception.log"):
         f = l.split()
         if len(f) == 3 and f[1].isdigit() and f[0].count(":") == 2:
             at = _t.mktime(_t.strptime(f"{day} {f[0]}", "%Y-%m-%d %H:%M:%S"))
+            if at < t0 - 43200:   # the log has no date: past midnight (3.373.K)
+                at += 86400
             if t0 <= at <= t1:
                 ms.append(int(f[1]))
+                worked += f[2] in ("detected", "absent")   # not `unavailable`
 if ms:
     ms.sort()
     q = lambda p: ms[min(len(ms) - 1, int(p * len(ms)))]
@@ -310,8 +332,18 @@ if os.path.exists(f"{out}/arrivals.jsonl"):
     arr = [json.loads(l) for l in open(f"{out}/arrivals.jsonl")]
     s.update(arrivals=[{k: a.get(k) for k in ("tier", "confirmed", "verdict_s", "local_score")}
                        for a in arr])
+# 3.373.K: a loop that was meant to run must have carried its load (4 Hz).
+s["perception_wanted"] = sys.argv[11] == "1"
+if s["perception_wanted"]:
+    fps = worked / max(1, t1 - t0)
+    s["perception_fps"] = round(fps, 2)
+    if fps < 3.5:
+        s["valid"] = valid = False
+        print(f"== perception under load: {fps:.2f} frames a second, wanted 3.5; perception.err, last lines:")
+        if os.path.exists(f"{out}/perception.err"):
+            print("".join(open(f"{out}/perception.err").readlines()[-5:]))
 json.dump(s, open(f"{out}/summary.json", "w"), indent=1)
 print("== summary:", json.dumps(s))
 if not valid:
-    print("== NOT A VALID MISSION MEASUREMENT (see mission_exit / mission_end / window_s)")
+    print("== NOT A VALID MISSION MEASUREMENT (see mission_exit / mission_end / window_s / perception_fps)")
 PY

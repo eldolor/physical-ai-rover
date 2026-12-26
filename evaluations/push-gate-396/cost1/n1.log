@@ -1,0 +1,133 @@
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+........................................................................ [ 34%]
+............................................s........................... [ 45%]
+..............................s......................................... [ 57%]
+........................................................................ [ 68%]
+........................................................................ [ 79%]
+........................................................................ [ 91%]
+.......................................................                  [100%]
+=============================== warnings summary ===============================
+control/brain_server.py:1681: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:1681: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+../../../.venv/lib/python3.14/site-packages/fastapi/applications.py:4723: 6 warnings
+tests/test_ui_last_seen.py: 6 warnings
+tests/test_ui_no_go.py: 72 warnings
+tests/test_ui_request.py: 6 warnings
+tests/test_ui_room_names.py: 54 warnings
+tests/test_ui_schedule.py: 78 warnings
+tests/test_ui_stairs.py: 48 warnings
+  /home/anshu/vision-picar/.venv/lib/python3.14/site-packages/fastapi/applications.py:4723: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+control/brain_server.py:1686: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:1686: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2316: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:2316: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2324: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:2324: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2826: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:2826: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2830: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 9 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+  /home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/brain_server.py:2830: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 15 durations =============================
+32.60s call     tests/test_ui_shutdown.py::test_a_robot_back_after_requests_that_never_settled_is_heard[chromium]
+30.89s call     tests/test_ui.py::test_the_late_watch_stops_on_a_dead_brain[chromium]
+20.45s call     tests/test_ui_reading.py::test_a_stalled_poll_does_not_leave_the_panel_looking_fresh[chromium]
+16.60s call     tests/test_ui.py::test_a_level_no_longer_known_is_not_shown[chromium]
+15.18s call     tests/test_ui_schedule.py::test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on[chromium-row-without-days]
+15.13s call     tests/test_ui_schedule.py::test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on[chromium-next-without-at]
+15.12s call     tests/test_ui_schedule.py::test_a_schedules_answer_without_a_list_hides_the_panel_and_the_poll_goes_on[chromium-no-list]
+14.93s call     tests/test_ui_pipeline.py::test_the_first_success_after_an_outage_resumes_the_normal_pace[chromium]
+14.70s call     tests/test_ui_no_go.py::test_the_states_meet_3132s_bars[chromium]
+13.19s call     tests/test_ui_joystick_3335.py::test_a_joystick_drive_is_recorded_post_for_post[chromium]
+12.69s call     tests/test_ui_tilt.py::test_record_mode_is_said_alone_and_beside_a_trip[chromium-False]
+12.54s call     tests/test_ui_pipeline.py::test_a_previous_sessions_answer_never_reaches_the_next_session[chromium]
+12.46s call     tests/test_ui_pipeline.py::test_a_restart_keeps_the_cap_after_stopping_mid_call[chromium]
+12.22s call     tests/test_ui_shutdown.py::test_a_connected_robot_whose_request_never_settles_is_not_answering[chromium]
+11.82s call     tests/test_ui_stage3b.py::test_f2_a_hold_that_outlasts_the_wait_starts_nothing[chromium]
+629 passed, 2 skipped, 540 warnings in 1797.13s (0:29:57)

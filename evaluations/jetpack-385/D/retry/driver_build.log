@@ -1,0 +1,53 @@
+-- Configurable variable CUDA_CTK_VERSION set to 13.2
+-- TensorRT Edge-LLM target: Linux/aarch64
+-- Embedded target: jetson-orin
+-- CUDA architectures: 87
+CMake Warning at /usr/share/cmake-3.28/Modules/FindCUDAToolkit.cmake:1161 (message):
+  Could not find librt library, needed by CUDA::cudart_static
+Call Stack (most recent call first):
+  cmake/EdgeLLMDependencies.cmake:24 (find_package)
+  CMakeLists.txt:133 (include)
+
+
+-- Plugin NVRTC JIT ENABLED (dynamic): /usr/local/cuda/targets/sbsa-linux/lib/libnvrtc.so
+-- TensorRT: linking TensorRT (libnvinfer.so) -> /usr/lib/aarch64-linux-gnu/libnvinfer.so
+-- CUDA Toolkit: 13.2.86 (/usr/local/cuda)
+-- Guided decoding: XGrammar, 20 sources
+-- FMHA Kernels: Excluding SM architectures: EXCLUDE_SM_80;EXCLUDE_SM_86;EXCLUDE_SM_89;EXCLUDE_SM_100;EXCLUDE_SM_101;EXCLUDE_SM_120;EXCLUDE_SM_121
+-- CuTe DSL: packed five-kernel SSD — CUTE_DSL_SSD_PACKED_ENABLED set
+-- CuTe DSL: packed raw-dt SSD — CUTE_DSL_SSD_PACKED_NO_SOFTPLUS_ENABLED set
+-- CuTe DSL: f16_moe Ampere grouped GEMM found — CUTE_DSL_F16_MOE_AMPERE_ENABLED set
+-- CuTe DSL: gemm_ampere_decode_fp16 variant found — CUTE_DSL_GEMM_AMPERE_DECODE_ENABLED set
+-- CuTe DSL: gemm_ampere_small_prefill_fp16 variant found — CUTE_DSL_GEMM_AMPERE_SMALL_PREFILL_ENABLED set
+-- CuTe DSL: gemm_ampere_medium_prefill_fp16 variant found — CUTE_DSL_GEMM_AMPERE_MEDIUM_PREFILL_ENABLED set
+-- CuTe DSL: gemm_ampere_large_prefill_fp16 variant found — CUTE_DSL_GEMM_AMPERE_LARGE_PREFILL_ENABLED set
+-- CuTe DSL: gemm_ampere_splitk4_fp16 — CUTE_DSL_GEMM_AMPERE_SPLITK4_ENABLED set
+-- CuTe DSL: gemm_ampere_splitk2_fp16 — CUTE_DSL_GEMM_AMPERE_SPLITK2_ENABLED set
+-- CuTe DSL: gemm_ampere_medium_bias_silu_fp16 — CUTE_DSL_GEMM_AMPERE_MEDIUM_BIAS_SILU_ENABLED set
+-- CuTe DSL: gemm_ampere_medium_bias_fp16 — CUTE_DSL_GEMM_AMPERE_MEDIUM_BIAS_ENABLED set
+-- CuTe DSL: CUTE_DSL_GEMM_ENABLED set (GEMM variants found)
+-- CuTe DSL: arch=aarch64  artifact_tag=sm_87  groups=[causal_conv1d;f16_moe;fmha;gdn;gemm;int4_fp16_gemm;layernorm;rmsnorm;ssd]  lib=/home/picar/bench-385D/ell121/cpp/kernels/cuteDSLArtifact/aarch64/sm_87/libcutedsl_aarch64.a
+-- Configuring done (0.6s)
+-- Generating done (0.2s)
+-- Build files have been written to: /home/picar/bench-385D/ell121/build
+[  0%] Built target generatePluginJitEmbeddedSources
+[  9%] Built target edgellmPluginJit
+[ 77%] Built target edgellmKernels
+[100%] Built target NvInfer_edgellm_plugin
+[100%] Built target edgellmBuilder
+[100%] Built target llm_build
+[100%] Built target edgellmBuilder
+[100%] Built target visual_build
+[  1%] Built target edgellmChatTemplate
+[  9%] Built target xgrammarCore
+[ 96%] Built target edgellmCore
+[100%] Built target edgellmApplicationSupport
+[100%] Building CXX object examples/cpp/CMakeFiles/edgellm_identity.dir/edgellm_identity.cpp.o
+[100%] Linking CUDA device code CMakeFiles/edgellm_identity.dir/cmake_device_link.o
+[100%] Linking CXX executable ../../bin/edgellm_identity
+[100%] Built target edgellm_identity
+-rwxrwxr-x 1 picar picar 40942400 Dec 18 10:27 ./bin/edgellm_identity
+-rwxrwxr-x 1 picar picar   552088 Dec 18 09:23 ./bin/llm_build
+-rwxrwxr-x 1 picar picar   328600 Dec 18 09:23 ./bin/visual_build
+lrwxrwxrwx 1 picar picar       30 Dec 18 09:23 ./lib/libNvInfer_edgellm_plugin.so -> libNvInfer_edgellm_plugin.so.1
+lrwxrwxrwx 1 picar picar       72 Dec 18 10:27 ./libNvInfer_edgellm_plugin.so -> /home/picar/bench-385D/ell121/build/lib/libNvInfer_edgellm_plugin.so.1.0

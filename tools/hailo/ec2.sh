@@ -33,7 +33,9 @@ REGION="${AWS_REGION:-us-east-2}"
 NAME="${HAILO_HOST_NAME:-vision-picar-hailo-compile}"
 TYPE="${HAILO_INSTANCE_TYPE:-r6i.4xlarge}"
 VOLUME_GB="${HAILO_VOLUME_GB:-200}"
-BUCKET="${HAILO_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+# Empty means "the account's deploy bucket", read at dispatch (resolve_bucket),
+# so `down` still works, and reports honestly, when the session has expired.
+BUCKET="${HAILO_BUCKET:-}"
 PREFIX="${HAILO_PREFIX:-hailo}"
 LOCAL_BUILD="${HAILO_BUILD:-build/owlv2}"
 # The sweep module and the remote build directory follow LOCAL_BUILD, so a
@@ -411,6 +413,25 @@ cmd_down() {
   say "S3 under $(s3_uri) is LEFT IN PLACE -- it holds the wheel and the report."
   say "  remove it with: aws s3 rm $(s3_uri)/ --recursive"
 }
+
+resolve_bucket() {
+  [ -n "$BUCKET" ] && return 0
+  local acct
+  if [ "${1:-}" = soft ]; then
+    acct="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || acct="<account-id>"
+  else
+    acct="$(aws sts get-caller-identity --query Account --output text)" \
+      || die "could not read the AWS account id; set HAILO_BUCKET or refresh the session"
+  fi
+  BUCKET="vision-picar-deploy-$acct-us-east-2"
+}
+
+# Strict only where S3 is used; status, run, shell, down and the usage text
+# keep working on an expired session, as they did before 3.381.
+case "${1:-}" in
+  up|push|setup|sweep|compile|pull) resolve_bucket ;;
+  *)                                resolve_bucket soft ;;
+esac
 
 case "${1:-}" in
   up)      shift; cmd_up "$@" ;;

@@ -1,0 +1,834 @@
+{
+ "_commit": "08d82292f",
+ "_seed": 0,
+ "_friction": 1.0,
+ "_env": {
+  "mujoco": "4.1.0",
+  "python": "3.13.18"
+ },
+ "_pid": {
+  "kp": 20.0,
+  "ki": 2000.0,
+  "kd": 0.0
+ },
+ "_rows": 15,
+ "_scenes": "sim/mujoco_body/scenes/scenes.yaml",
+ "rows": [
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005481,
+   "speed_m_s": 0.1,
+   "i": 0,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     21,
+     10
+    ],
+    "anchor": [
+     6.45,
+     -3.15
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.189917364857638,
+     -3.150789631948814,
+     3.1462125727387917
+    ],
+    "jitter": [
+     0.0007896319488137175,
+     0.004619919148998584
+    ]
+   },
+   "t_drive_s": 6.2,
+   "response": "slides",
+   "board_tilt_max_deg": 0.243441,
+   "board_travel_m": 0.196837,
+   "deck_corner_rise_max_m": 0.001562,
+   "deck_corner_over_plate_at_deepest_m": 0.022237,
+   "deck_corner_over_plate_max_m": 0.022748,
+   "rover_deepest_m": 0.589319,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039284,
+   "first_contact_s": 3.985,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.593413,
+   "body_travel_m": 0.589325,
+   "slip": 0.006889,
+   "rover_pitch_max_deg": 2.155639,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005344,
+   "speed_m_s": 0.1,
+   "i": 1,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     46,
+     42
+    ],
+    "anchor": [
+     13.95,
+     -12.75
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     13.942788593744345,
+     -13.489917364857638,
+     1.5739692826246567
+    ],
+    "jitter": [
+     0.007211406255654133,
+     0.0031729558297601615
+    ]
+   },
+   "t_drive_s": 6.2,
+   "response": "slides",
+   "board_tilt_max_deg": 0.240658,
+   "board_travel_m": 0.196834,
+   "deck_corner_rise_max_m": 0.001523,
+   "deck_corner_over_plate_at_deepest_m": 0.022269,
+   "deck_corner_over_plate_max_m": 0.022741,
+   "rover_deepest_m": 0.589239,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039338,
+   "first_contact_s": 3.986,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.593333,
+   "body_travel_m": 0.589242,
+   "slip": 0.006895,
+   "rover_pitch_max_deg": 2.190536,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005296,
+   "speed_m_s": 0.1,
+   "i": 2,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     14,
+     6
+    ],
+    "anchor": [
+     4.35,
+     -1.95
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     4.364389522560153,
+     -2.6899173648576378,
+     1.5566585093241676
+    ],
+    "jitter": [
+     -0.014389522560153342,
+     -0.01413781747072895
+    ]
+   },
+   "t_drive_s": 6.2,
+   "response": "slides",
+   "board_tilt_max_deg": 0.23642,
+   "board_travel_m": 0.196584,
+   "deck_corner_rise_max_m": 0.0015,
+   "deck_corner_over_plate_at_deepest_m": 0.02194,
+   "deck_corner_over_plate_max_m": 0.02279,
+   "rover_deepest_m": 0.589028,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 196,
+   "scan_board_min_range_m": 0.039304,
+   "first_contact_s": 3.977,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.593181,
+   "body_travel_m": 0.589086,
+   "slip": 0.006904,
+   "rover_pitch_max_deg": 2.125493,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005336,
+   "speed_m_s": 0.1,
+   "i": 3,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     9,
+     11
+    ],
+    "anchor": [
+     2.85,
+     -3.4499999999999997
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     2.8446395418403916,
+     -2.710082635142362,
+     -1.56205698864654
+    ],
+    "jitter": [
+     -0.0053604581596083944,
+     0.008739338148356583
+    ]
+   },
+   "t_drive_s": 6.2,
+   "response": "slides",
+   "board_tilt_max_deg": 0.242075,
+   "board_travel_m": 0.19691,
+   "deck_corner_rise_max_m": 0.001573,
+   "deck_corner_over_plate_at_deepest_m": 0.022258,
+   "deck_corner_over_plate_max_m": 0.022783,
+   "rover_deepest_m": 0.589319,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039318,
+   "first_contact_s": 3.982,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.593429,
+   "body_travel_m": 0.589341,
+   "slip": 0.006889,
+   "rover_pitch_max_deg": 2.11888,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005357,
+   "speed_m_s": 0.1,
+   "i": 4,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     20,
+     3
+    ],
+    "anchor": [
+     6.1499999999999995,
+     -1.05
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     6.889917364857637,
+     -1.0590854412430963,
+     3.1343914549735477
+    ],
+    "jitter": [
+     0.009085441243096307,
+     -0.007201198616245477
+    ]
+   },
+   "t_drive_s": 6.2,
+   "response": "slides",
+   "board_tilt_max_deg": 0.237736,
+   "board_travel_m": 0.196968,
+   "deck_corner_rise_max_m": 0.001457,
+   "deck_corner_over_plate_at_deepest_m": 0.02231,
+   "deck_corner_over_plate_max_m": 0.022755,
+   "rover_deepest_m": 0.589323,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039307,
+   "first_contact_s": 3.983,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.593429,
+   "body_travel_m": 0.589338,
+   "slip": 0.006895,
+   "rover_pitch_max_deg": 2.112608,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005435,
+   "speed_m_s": 0.2,
+   "i": 0,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     20,
+     3
+    ],
+    "anchor": [
+     6.1499999999999995,
+     -1.05
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     6.889917364857637,
+     -1.057893446483277,
+     3.166867136774874
+    ],
+    "jitter": [
+     0.007893446483276837,
+     0.02527448318508088
+    ]
+   },
+   "t_drive_s": 4.6,
+   "response": "slides",
+   "board_tilt_max_deg": 0.274869,
+   "board_travel_m": 0.485591,
+   "deck_corner_rise_max_m": 0.001889,
+   "deck_corner_over_plate_at_deepest_m": 0.021617,
+   "deck_corner_over_plate_max_m": 0.023125,
+   "rover_deepest_m": 0.877938,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039612,
+   "first_contact_s": 2.017,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.884156,
+   "body_travel_m": 0.878203,
+   "slip": 0.006733,
+   "rover_pitch_max_deg": 2.459967,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005364,
+   "speed_m_s": 0.2,
+   "i": 1,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     46,
+     42
+    ],
+    "anchor": [
+     13.95,
+     -12.75
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     14.689917364857637,
+     -12.733469074387738,
+     3.13652456063731
+    ],
+    "jitter": [
+     -0.016530925612261542,
+     -0.00506809295248329
+    ]
+   },
+   "t_drive_s": 4.6,
+   "response": "slides",
+   "board_tilt_max_deg": 0.296486,
+   "board_travel_m": 0.485298,
+   "deck_corner_rise_max_m": 0.001863,
+   "deck_corner_over_plate_at_deepest_m": 0.021891,
+   "deck_corner_over_plate_max_m": 0.022911,
+   "rover_deepest_m": 0.877965,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039483,
+   "first_contact_s": 2.028,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.883885,
+   "body_travel_m": 0.877975,
+   "slip": 0.006687,
+   "rover_pitch_max_deg": 2.411709,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005451,
+   "speed_m_s": 0.2,
+   "i": 2,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     9,
+     11
+    ],
+    "anchor": [
+     2.85,
+     -3.4499999999999997
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     3.5899173648576377,
+     -3.447217600330849,
+     3.125430977836768
+    ],
+    "jitter": [
+     -0.0027823996691510172,
+     -0.016161675753024855
+    ]
+   },
+   "t_drive_s": 4.6,
+   "response": "slides",
+   "board_tilt_max_deg": 0.268449,
+   "board_travel_m": 0.485323,
+   "deck_corner_rise_max_m": 0.001791,
+   "deck_corner_over_plate_at_deepest_m": 0.022002,
+   "deck_corner_over_plate_max_m": 0.023123,
+   "rover_deepest_m": 0.87785,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039493,
+   "first_contact_s": 2.022,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.883884,
+   "body_travel_m": 0.877959,
+   "slip": 0.006703,
+   "rover_pitch_max_deg": 2.415842,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005359,
+   "speed_m_s": 0.2,
+   "i": 3,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     28,
+     13
+    ],
+    "anchor": [
+     8.549999999999999,
+     -4.05
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     8.534789557753152,
+     -3.3100826351423622,
+     -1.5562704227662258
+    ],
+    "jitter": [
+     -0.015210442246846187,
+     0.01452590402867076
+    ]
+   },
+   "t_drive_s": 4.6,
+   "response": "slides",
+   "board_tilt_max_deg": 0.300913,
+   "board_travel_m": 0.48573,
+   "deck_corner_rise_max_m": 0.001797,
+   "deck_corner_over_plate_at_deepest_m": 0.022322,
+   "deck_corner_over_plate_max_m": 0.023076,
+   "rover_deepest_m": 0.878089,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039582,
+   "first_contact_s": 2.023,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.884083,
+   "body_travel_m": 0.878182,
+   "slip": 0.006675,
+   "rover_pitch_max_deg": 2.357304,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005352,
+   "speed_m_s": 0.2,
+   "i": 4,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     18,
+     11
+    ],
+    "anchor": [
+     5.55,
+     -3.4499999999999997
+    ],
+    "heading": 0.0,
+    "start": [
+     4.810082635142362,
+     -3.4417108837829113,
+     0.012539415515804911
+    ],
+    "jitter": [
+     0.008289116217088298,
+     0.012539415515804911
+    ]
+   },
+   "t_drive_s": 4.6,
+   "response": "slides",
+   "board_tilt_max_deg": 0.268872,
+   "board_travel_m": 0.485617,
+   "deck_corner_rise_max_m": 0.001829,
+   "deck_corner_over_plate_at_deepest_m": 0.021909,
+   "deck_corner_over_plate_max_m": 0.023118,
+   "rover_deepest_m": 0.878096,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039611,
+   "first_contact_s": 2.024,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 0.884074,
+   "body_travel_m": 0.87816,
+   "slip": 0.00669,
+   "rover_pitch_max_deg": 2.371578,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005485,
+   "speed_m_s": 0.3,
+   "i": 0,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     22,
+     3
+    ],
+    "anchor": [
+     6.75,
+     -1.05
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     7.489917364857638,
+     -1.0681891878448269,
+     3.1307000597424457
+    ],
+    "jitter": [
+     0.018189187844826805,
+     -0.010892593847347407
+    ]
+   },
+   "t_drive_s": 4.066667,
+   "response": "slides",
+   "board_tilt_max_deg": 0.376438,
+   "board_travel_m": 0.775147,
+   "deck_corner_rise_max_m": 0.002308,
+   "deck_corner_over_plate_at_deepest_m": 0.022104,
+   "deck_corner_over_plate_max_m": 0.023099,
+   "rover_deepest_m": 1.16802,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039482,
+   "first_contact_s": 1.375,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 1.175736,
+   "body_travel_m": 1.168091,
+   "slip": 0.006502,
+   "rover_pitch_max_deg": 3.13742,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005527,
+   "speed_m_s": 0.3,
+   "i": 1,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     44,
+     38
+    ],
+    "anchor": [
+     13.35,
+     -11.549999999999999
+    ],
+    "heading": -1.5707963267948966,
+    "start": [
+     13.366020412899081,
+     -10.810082635142361,
+     -1.5818427740266099
+    ],
+    "jitter": [
+     0.016020412899080762,
+     -0.011046447231713403
+    ]
+   },
+   "t_drive_s": 4.066667,
+   "response": "slides",
+   "board_tilt_max_deg": 0.354844,
+   "board_travel_m": 0.775356,
+   "deck_corner_rise_max_m": 0.002308,
+   "deck_corner_over_plate_at_deepest_m": 0.022067,
+   "deck_corner_over_plate_max_m": 0.023102,
+   "rover_deepest_m": 1.168122,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.03955,
+   "first_contact_s": 1.375,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 1.175847,
+   "body_travel_m": 1.168195,
+   "slip": 0.006508,
+   "rover_pitch_max_deg": 3.137732,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.00549,
+   "speed_m_s": 0.3,
+   "i": 2,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     8,
+     11
+    ],
+    "anchor": [
+     2.55,
+     -3.4499999999999997
+    ],
+    "heading": 3.141592653589793,
+    "start": [
+     3.2899173648576374,
+     -3.4617688436421736,
+     3.1164151283626884
+    ],
+    "jitter": [
+     0.011768843642174062,
+     -0.02517752522710462
+    ]
+   },
+   "t_drive_s": 4.066667,
+   "response": "slides",
+   "board_tilt_max_deg": 0.332514,
+   "board_travel_m": 0.775398,
+   "deck_corner_rise_max_m": 0.002304,
+   "deck_corner_over_plate_at_deepest_m": 0.022143,
+   "deck_corner_over_plate_max_m": 0.023442,
+   "rover_deepest_m": 1.167702,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.038704,
+   "first_contact_s": 1.37,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 1.175721,
+   "body_travel_m": 1.168055,
+   "slip": 0.00652,
+   "rover_pitch_max_deg": 3.13742,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.00536,
+   "speed_m_s": 0.3,
+   "i": 3,
+   "house": "home_first_floor",
+   "preferred_house": "home_first_floor",
+   "placement": {
+    "cell": [
+     31,
+     8
+    ],
+    "anchor": [
+     9.45,
+     -2.55
+    ],
+    "heading": 0.0,
+    "start": [
+     8.710082635142362,
+     -2.537320894212591,
+     -0.030693850350207316
+    ],
+    "jitter": [
+     0.012679105787408915,
+     -0.030693850350207316
+    ]
+   },
+   "t_drive_s": 4.066667,
+   "response": "slides",
+   "board_tilt_max_deg": 0.331533,
+   "board_travel_m": 0.775556,
+   "deck_corner_rise_max_m": 0.002384,
+   "deck_corner_over_plate_at_deepest_m": 0.022042,
+   "deck_corner_over_plate_max_m": 0.023473,
+   "rover_deepest_m": 1.167615,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039615,
+   "first_contact_s": 1.368,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 1.175841,
+   "body_travel_m": 1.168138,
+   "slip": 0.006551,
+   "rover_pitch_max_deg": 3.137576,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  },
+  {
+   "variant": "rocked",
+   "board_start_tilt_deg": 11.799851,
+   "deck_corner_over_plate_at_start_m": 0.021706,
+   "deck_near_underside_over_plate_at_start_m": 0.005327,
+   "speed_m_s": 0.3,
+   "i": 4,
+   "house": "scaled_house",
+   "preferred_house": "scaled_house",
+   "placement": {
+    "cell": [
+     13,
+     9
+    ],
+    "anchor": [
+     4.05,
+     -2.85
+    ],
+    "heading": 1.5707963267948966,
+    "start": [
+     4.059359238803768,
+     -3.5899173648576377,
+     1.5588386110490662
+    ],
+    "jitter": [
+     -0.00935923880376763,
+     -0.011957715745830266
+    ]
+   },
+   "t_drive_s": 4.066667,
+   "response": "slides",
+   "board_tilt_max_deg": 0.313437,
+   "board_travel_m": 0.775453,
+   "deck_corner_rise_max_m": 0.002328,
+   "deck_corner_over_plate_at_deepest_m": 0.021926,
+   "deck_corner_over_plate_max_m": 0.023246,
+   "rover_deepest_m": 1.168053,
+   "scan_saw_board": true,
+   "scan_board_rays_max": 197,
+   "scan_board_min_range_m": 0.039297,
+   "first_contact_s": 1.375,
+   "rover_on_board": [
+    "rover/lidar",
+    "rover/top_plate"
+   ],
+   "wheel_travel_m": 1.175806,
+   "body_travel_m": 1.168125,
+   "slip": 0.006533,
+   "rover_pitch_max_deg": 3.137732,
+   "stalled": false,
+   "board_met_house": false,
+   "board_mass_kg": 1.799361,
+   "board_qadr": 0
+  }
+ ],
+ "_r2": {
+  "computed_tilt_deg": 12.024699,
+  "worst_tilt_error_deg": 0.224848,
+  "least_near_underside_over_plate_at_start_m": 0.005296,
+  "met": true
+ }
+}

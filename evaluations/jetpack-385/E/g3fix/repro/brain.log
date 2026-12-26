@@ -1,0 +1,121 @@
+1797630722.111 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=6b01536e2 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797630724.655 INFO brain_server mission=20261218T215204.655229Z-purple_elephant mission '20261218T215204.655229Z-purple elephant' starting as 20261218T215204.655229Z-purple_elephant: policy=explore
+1797630724.704 INFO mission_runner mission=20261218T215204.655229Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797630724.704 INFO mission_runner mission=20261218T215204.655229Z-purple_elephant dock not known at the start (no usable pose): read again while the search runs
+1797630724.711 ERROR mission_runner mission=20261218T215204.655229Z-purple_elephant mission step failed
+Traceback (most recent call last):
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/mission_runner.py", line 2020, in _step_tick
+    self._gated.look_center()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/mission_runner.py", line 866, in look_center
+    return self._robot.look_center()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/remote_robot.py", line 365, in look_center
+    return self._action("LOOK_CENTER")
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/anshu/vision-picar/.claude/worktrees/3385c-jetpack721-flash-be8781/control/remote_robot.py", line 501, in _action
+    raise RobotTransportError(f"ros_unavailable: {detail}")
+control.remote_robot.RobotTransportError: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
+1797630724.712 INFO mission_runner mission=20261218T215204.655229Z-purple_elephant inventory: 0 reported, 0 candidates from 0 frames
+1797630724.712 INFO mission_runner mission=20261218T215204.655229Z-purple_elephant mission ended (failed): step failed: ros_unavailable: the ROS stack is down (no /wheels from the actuator for over 0.5 s) -- only a person may drive on the fallback
+1797630764.653 INFO brain_server mission=20261218T215244.652784Z-purple_elephant mission '20261218T215244.652784Z-purple elephant' starting as 20261218T215244.652784Z-purple_elephant: policy=explore
+1797630764.759 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797630764.797 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant map: a new map map-5a949f1b (not a matched reload)
+1797630764.894 INFO explore mission=20261218T215244.652784Z-purple_elephant explore {"event": "goal_refused", "t": 267846.98, "kind": "frontier", "goal": [1.61, 1.04], "reason": "preempted", "pose": [1.95, 1.35, 119.9]}
+1797630764.908 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space clear, sees nothing of note
+1797630765.524 INFO explore mission=20261218T215244.652784Z-purple_elephant explore {"event": "goal_refused", "t": 267847.61, "kind": "frontier", "goal": [1.61, 1.04], "reason": "preempted", "pose": [1.95, 1.35, 119.9]}
+1797630766.159 INFO explore mission=20261218T215244.652784Z-purple_elephant explore {"event": "goal_sent", "t": 267848.25, "kind": "frontier", "goal": [1.61, 1.04], "rank": 2, "candidates": 21, "path_m": 0.47, "size_m": 1.45, "score": -0.98, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.44, "choice_ms": 14.9, "pose": [1.95, 1.35, 119.9]}
+1797630766.162 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (1.61, 1.04) -- living room, facing ?, free space clear, sees nothing of note
+1797630766.499 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797630769.983 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space some, sees nothing of note
+1797630771.187 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant inventory: 0 reported, 1 candidates from 12 frames
+1797630771.187 INFO mission_runner mission=20261218T215244.652784Z-purple_elephant mission ended (cancelled): mission loop cancelled
+1797630772.204 INFO brain_server mission=20261218T215252.203663Z-purple_elephant mission '20261218T215252.203663Z-purple elephant' starting as 20261218T215252.203663Z-purple_elephant: policy=explore
+1797630772.247 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797630772.275 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant map: a new map map-5a949f1b (not a matched reload)
+1797630772.275 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant inventory: 1 landmarks carried from 20261218T215244.652784Z-purple elephant on map-5a949f1b
+1797630772.319 INFO explore mission=20261218T215252.203663Z-purple_elephant explore {"event": "goal_refused", "t": 267854.41, "kind": "frontier", "goal": [5.41, 0.94], "reason": "preempted", "pose": [1.83, 1.16, 314.0]}
+1797630772.322 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space some, sees nothing of note
+1797630772.892 INFO explore mission=20261218T215252.203663Z-purple_elephant explore {"event": "goal_refused", "t": 267854.98, "kind": "frontier", "goal": [5.41, 0.94], "reason": "preempted", "pose": [1.83, 1.16, 314.0]}
+1797630773.556 INFO explore mission=20261218T215252.203663Z-purple_elephant explore {"event": "goal_sent", "t": 267855.64, "kind": "frontier", "goal": [5.41, 0.94], "rank": 4, "candidates": 26, "path_m": 4.47, "size_m": 1.45, "score": 3.02, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.823, "choice_ms": 16.8, "pose": [1.83, 1.16, 314.0]}
+1797630773.559 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (5.41, 0.94) -- living room, facing ?, free space some, sees nothing of note
+1797630773.853 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (1 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630773.855 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant waiting -- nav2 unreadable: frontier -- living room, facing ?, free space some, sees nothing of note
+1797630774.399 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (2 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630774.979 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (3 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630775.592 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (4 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630776.213 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (5 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630776.219 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant waiting -- nav2 unreadable: frontier -- living room, facing ?, free space some, sees sofa
+1797630776.809 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (6 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630777.422 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (7 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630777.968 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (8 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630778.610 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (9 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630779.235 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (10 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630779.779 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (11 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630780.426 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (12 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630780.993 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (13 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630781.610 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (14 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630782.215 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (15 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630782.799 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (16 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630783.354 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (17 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630783.888 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (18 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630784.424 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (19 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630784.988 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (20 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630785.522 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (21 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630786.059 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (22 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630786.592 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (23 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630787.138 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (24 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630787.705 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (25 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630788.287 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (26 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630788.867 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (27 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630789.477 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (28 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630790.087 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (29 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630790.691 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (30 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630791.301 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (31 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630791.859 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (32 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630792.483 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (33 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630793.073 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (34 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630793.671 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (35 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630794.230 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (36 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630794.773 WARNING explore mission=20261218T215252.203663Z-purple_elephant goal call failed (37 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797630795.322 INFO explore mission=20261218T215252.203663Z-purple_elephant explore {"event": "goal_ended", "t": 267877.41, "kind": "frontier", "state": "lost", "goal": [5.41, 0.94], "seconds": 21.8, "moved_m": null}
+1797630795.322 INFO explore mission=20261218T215252.203663Z-purple_elephant frontier goal lost; set aside (failure 1)
+1797630795.329 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant waiting -- frontier goal lost; set aside (failure 1); no map yet -- living room, facing ?, free space some, sees sofa
+1797630795.893 INFO mission_runner mission=20261218T215252.203663Z-purple_elephant waiting -- no map yet -- living room, facing ?, free space some, sees sofa

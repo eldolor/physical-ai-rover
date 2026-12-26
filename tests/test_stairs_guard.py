@@ -512,15 +512,21 @@ def test_a_put_is_never_undone_by_a_refresh_that_read_the_file_before(tmp_path):
     body = Body()
     g = _guard(tmp_path, body)
     real_load = g._load
+    put = []
 
     def slow_load(frame):
         got = real_load(frame)               # the old (empty) file...
         g2 = threading.Thread(target=g.set_zones, args=("map-a", [Z]))
+        put.append(g2)
         g2.start()                           # ...then a PUT saves the new set
-        g2.join(0.2)
+        g2.join(0.2)                         # (it waits on the refresh lock)
         return got
     g._load = slow_load
     g.refresh()
     g._load = real_load
+    # The PUT runs once the refresh lets go: wait for it, never for a fixed
+    # 0.2 s (the board lost that race; 3.385.E fix11).
+    put[0].join(10)
+    assert not put[0].is_alive()
     g.refresh()
     assert g.status()["zones"] == 1 and g.status()["state"] == "armed"

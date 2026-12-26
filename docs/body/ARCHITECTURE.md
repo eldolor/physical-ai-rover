@@ -175,6 +175,41 @@ body in the robot process, so it keeps working while ROS is down. A new
 sensor or actuator of that kind is added to the contract, never reached
 around it.
 
+### Lights and speakers move nothing, so they take no driver rank
+
+The Rover's two front lights (the motor board's `IO4` and `IO5`, 3.252.D)
+are part of the body: a light goes through the body's own send path, the
+serial line or the board's web route, like every other command to the
+board. A light moves nothing, so any driver may set one and none claims
+authority by it. A stop still comes first: on the web route a stop
+submitted after a light reaches the board before it. The robot server
+switches both off as it starts and as it stops, after the wheels' stop: a
+server that crashed with them lit never starts reporting them off.
+
+The speakers are a USB audio device on the Jetson, not on the board, so
+they are the robot server's (`robot/audio.py`), not the body contract's.
+They play only short sounds bundled in the repo, one at a time, in a
+subprocess off the server's event loop, and only when `ROBOT_AUDIO` names a
+device. A robot with no speakers says `no_audio` and stays healthy.
+
+The speakers may also chirp now and then while the wheels are commanded to
+move (3.252.G, off by default). The chirps are original:
+a script in the repo writes them from a seed, and only that fixed set is
+bundled. They follow every rule above: one sound at a time, so a chirp
+never plays over another sound, and never on the wheel loop or the event
+loop. A chirp is decoration: it reads the commanded speeds and moves
+nothing.
+
+The Rover may also speak on four mission events (3.252.J, amendment 5, off
+by default): before a mission's first move, and as a
+mission ends found, stuck, or out of battery. The brain names the event and
+the robot server picks the words from one table, so the brain reaches the
+speaker only as the robot server's client. A spoken line is heard over
+decoration: it cuts a chirp short. The warning before a move cuts a
+previous mission's last line too; otherwise a line never cuts a named sound
+or another line. The mission waits for the start line at most 4 s and only when it
+played; speech that fails never ends a mission or holds the wheel loop.
+
 ### A body describes itself; what it is lives in data, not code
 
 What a body IS -- its footprint, drive, sensor mounts, gimbal limits and
@@ -215,6 +250,7 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
 | Body -> its description | file -> body | yaml (`bodies/<body>/`) | The description owns the body's geometry; the unit's calibration file owns its measurements; env overrides both |
 | ROS drive wrapper -> ROS bridge | client -> container | HTTP/JSON | Motion goes through ROS; every read and the stop go to the wrapped body. Zeroing ROS's inputs after a stop is best-effort and never delays it |
 | Hardware body -> motor board | host -> board | serial line, the board's own protocol | The hardware body is the board's only master ([motor-board](../motor-board/ARCHITECTURE.md)) |
+| Robot server -> speakers | process -> player subprocess | ALSA device, a bundled sound file | The robot server starts at most one sound at a time and never waits for it |
 | Teleop body <- phone | phone -> robot server -> body | HTTP/JSON push | The body holds only the latest frame |
 | Sim body <-> world model | shared object | in-process | One simulated house, two views: the body (egocentric), the world (allocentric) |
 
@@ -225,7 +261,8 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
 | Camera unavailable (a stale phone, no driver on the car) | Raises, and the robot server turns that into "service unavailable" with the real message | A missing frame is never a stale picture passed off as new |
 | A teleop phone stops sending | The frame read fails immediately after a staleness window. It never blocks | A stalled phone ends the mission at its first read |
 | Sensor absent | The honest "unusable" answer | No consumer ever reads an absent sensor as clear, as blocked, or as zero motion |
-| Motor board reboots mid-run | The odometer jump is absorbed and the board is set up again | Odometry never decreases and never jumps |
+| Motor board reboots mid-run | The odometer jump is absorbed and the board is set up again, the lights included when the reboot is seen (its boot switches them off; on stock firmware a reboot at rest near the odometers' origin can go unseen) | Odometry never decreases and never jumps |
+| No speakers, a named sound card absent, or no player program | `no_audio` for every sound; nothing raises | The robot server starts and reads healthy without speakers (3.252.D, DS1) |
 | Someone calls stop during a verb | The shared verb loop ends at its next period | A stop ends any verb within one control period, and is never overwritten. Met (handoff 2c, 2026-10-03): the loop re-checks after each wheel command and zeroes the wheels if a stop landed in between |
 | Robot server unreachable | The remote body raises a transport error distinct from a refusal | "Nobody heard it" is never mistaken for "it was refused" |
 | ROS chain dead, or hung, under ROS drive | The wrapper stops the wrapped body first and directly; telling ROS its inputs are zero happens afterwards and cannot hold the stop up. For a short hold after the stop, motion from ROS still in flight from the stopped verb is turned into a zero | A stop never depends on the container, dead or merely not answering |

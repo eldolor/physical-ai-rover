@@ -1,0 +1,4 @@
+== series 2026-12-18T15:46:03-06:00 rev 43195644e image vision-picar-ros:dev-5dc263141dda NV Power Mode: 15W house scaled_house firmware fork runs 1: evaluations/jetpack-385/E/g3_live.py
+run 1 15:46:44 29 s rc=1: For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/409
+== series end 2026-12-18T15:46:44-06:00
+== torn down 15:46:49; desktop active; stack active ngrok active vlm inactive

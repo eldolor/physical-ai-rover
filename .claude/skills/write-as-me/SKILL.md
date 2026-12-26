@@ -25,6 +25,7 @@ Everything you write for me must read as if I wrote it, not AI.
 - First person. "I" for what I did and decided, "we" for the team or project. Never refer to me in the third person.
 - One engineer talking to a colleague. Short and direct.
 - Fact first, then the point. No warm-up, no "I hope this finds you well", no sign-off flourish.
+- American English, never British (the owner, 2026-12-14): color, behavior, center, meter, gray, judgment, labeled, canceled, traveled, -ize endings, tire, curb, aluminum, license, sweater. Dates month first: "December 7, 2026", "December 7". Commas and periods go inside closing quotation marks. Exact quotes stay as written: a model's reply, the words sent to a model, code and file names.
 - Plain verbs and exact specifics: the number, the date, the part, the name. Name the thing instead of describing it.
 - Cautious and practical: test small, confirm, then commit. Let that show when it fits.
 - "However," to turn a sentence. Use "I am" as often as "I'm".
@@ -54,7 +55,7 @@ Everything you write for me must read as if I wrote it, not AI.
 ### Honesty
 - Never invent an experience, feeling, result or number I didn't give you.
 - If a fact is unknown, leave it out or ask me. Don't guess.
-- Keep every number labelled with where it came from.
+- Keep every number labeled with where it came from.
 
 ### Final check
 - Reread the draft line by line. If a line sounds like AI wrote it, rewrite it.

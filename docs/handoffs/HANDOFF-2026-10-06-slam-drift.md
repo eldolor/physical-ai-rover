@@ -9,7 +9,7 @@ written first, measured through the real path, recorded, pinned.
 ## 1. Where the work lives
 
 - **Branch `frontier-search`**, worktree
-  `/Users/anshugaind/vision-picar/.claude/worktrees/frontier-search`. Head
+  `/Users/user/vision-picar/.claude/worktrees/frontier-search`. Head
   is this handoff's commit. Pushed to `origin/frontier-search` up to
   `a4cb2a1`; everything after it (3.38's close-out, 3.39) is local only --
   push it when the user agrees. **Not merged into `dev`**, on purpose,

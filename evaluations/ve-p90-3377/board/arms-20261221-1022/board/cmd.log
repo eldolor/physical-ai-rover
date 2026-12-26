@@ -1,0 +1,21 @@
+vlm_hold 10:22:18: was inactive; now inactive
+== 10:22:36 rev c000d59fc; NV Power Mode: 15W; desktop inactive; vlm inactive; engines /home/picar/bench-385D2/VE/engines
+== 10:23:19 perception warm; MemAvailable 4729 MB
+== 10:25:25 phases quiet 640x480 done
+== 10:26:09 phases quiet 320x200 done
+== 10:27:59 phases perc 640x480 done
+== 10:28:54 phases perc 320x200 done
+== 10:30:49 block 0 quiet done; MemAvailable 496 MB
+== 10:32:44 block 0 perc done; MemAvailable 482 MB
+== 10:35:03 block 0 queue done; MemAvailable 467 MB
+== 10:37:54 block 0 both done; MemAvailable 464 MB
+== 10:39:46 block 1 perc done; MemAvailable 468 MB
+== 10:42:01 block 1 queue done; MemAvailable 473 MB
+== 10:44:49 block 1 both done; MemAvailable 518 MB
+== 10:46:21 block 1 quiet done; MemAvailable 532 MB
+== 10:48:45 block 2 queue done; MemAvailable 531 MB
+== 10:51:42 block 2 both done; MemAvailable 516 MB
+== 10:53:20 block 2 quiet done; MemAvailable 519 MB
+== 10:55:20 block 2 perc done; MemAvailable 534 MB
+== 10:55:31 done
+vlm_restore 10:55:33: inactive (was inactive)

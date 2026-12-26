@@ -79,10 +79,12 @@ class RequestLog:
             return True
 
 
-def traced(log_line, request_log: Optional[RequestLog] = None):
+def traced(log_line, admits, request_log: Optional[RequestLog] = None):
     """Decorates a handler's `do_*`: binds the request's `x-mission-id` to the
     thread for the call and unbinds it after, and sends `log_line("METHOD /path")` (untagged: the logger call tags it) for
-    a request that is due. The handler's replies are not touched."""
+    a request that passes `admits(headers)`, the bridge's secret check, and is
+    due (3.412: a caller without the secret leaves no line and no key, on any
+    route). The handler's replies are not touched."""
     rlog = request_log or RequestLog()
 
     def deco(fn):
@@ -93,12 +95,12 @@ def traced(log_line, request_log: Optional[RequestLog] = None):
             _local.mission = mid
             try:
                 if mid is not None:
-                    path = self.path.split("?", 1)[0]
-                    if rlog.due(mid, self.command, path):
-                        try:
+                    try:
+                        path = self.path.split("?", 1)[0]
+                        if admits(self.headers) and rlog.due(mid, self.command, path):
                             log_line(f"{self.command} {path}")
-                        except Exception:   # a log failure never stops a request
-                            pass
+                    except Exception:   # a log failure never stops a request
+                        pass
                 return fn(self, *args, **kwargs)
             finally:
                 _local.mission = prev

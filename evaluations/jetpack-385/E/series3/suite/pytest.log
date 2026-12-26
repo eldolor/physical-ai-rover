@@ -1,0 +1,1002 @@
+........................................................................ [  0%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  2%]
+............................................s......F.................... [  3%]
+................................F.............................F..F...... [  4%]
+........................................................................ [  4%]
+..........FF...................................FFFFF.................... [  5%]
+...............................................F....F................... [  6%]
+..........F............................................................. [  6%]
+...............................................................
+=================================== FAILURES ===================================
+_________ test_engineer_mode_loses_nothing_and_applies_live[chromium] __________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58e315b0>
+twin_server = 'http://127.0.0.1:60445'
+
+    def test_engineer_mode_loses_nothing_and_applies_live(browser, twin_server):  # noqa: F811
+        page, errors = open_twin(browser, twin_server, engineer=False)
+        _connect_brain(page, twin_server)
+        page.click("#btn-settings")
+        sync_api.expect(page.locator("label[for=cfg-debug-readouts] .switch-title")).to_have_text("Engineer mode")
+        page.click('.tab-btn[data-tab="home"]')
+    
+        # Operator mode: every eng-only element hidden, the op-only wording shown.
+        states = page.evaluate(STATE_JS)
+        assert len([s for s in states if s["cls"] == "eng"]) >= 25, "fewer eng-only elements than marked"
+        shown_eng = [s["id"] for s in states if s["cls"] == "eng" and s["display"] != "none"]
+        assert not shown_eng, f"operator mode shows engineer-only elements: {shown_eng}"
+        # Rendered text: section labels are upper-cased by CSS, so compare folded.
+        sim_text = page.locator('.tab-page[data-tab="home"]').inner_text().lower()
+        assert "autopilot" in sim_text and "remote brain" not in sim_text, sim_text[:300]
+        assert page.locator("#brain-tel-driver").inner_text() != "brain"   # a person's words, never the id
+    
+        # Engineer mode, live: everything back, in today's words.
+        _flip(page)
+        page.click('.tab-btn[data-tab="home"]')
+        states = page.evaluate(STATE_JS)
+        lost = [s["id"] for s in states if s["cls"] == "eng" and s["display"] == "none"
+                and not s["inlineHidden"]]
+>       assert not lost, f"Engineer mode still hides: {lost}"
+E       AssertionError: Engineer mode still hides: ['board-health']
+E       assert not ['board-health']
+
+tests/test_ui_engineer_mode.py:89: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797636618.259 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+_ test_the_answer_shows_where_when_and_its_picture_and_go_check_is_starts_find[chromium] _
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58a9f2c0>
+twin_server = 'http://127.0.0.1:54263'
+brain = <starlette.testclient.TestClient object at 0xffff59494c50>
+
+    def test_the_answer_shows_where_when_and_its_picture_and_go_check_is_starts_find(browser, twin_server, brain):
+        """C6: the reader's target is asked; place, room, when and thumbnail
+        are shown; Go check sends exactly Start's body for that target; the row
+        hides while the mission runs; nothing reaches the robot; no sideways
+        scroll at 390 px."""
+        page, errors, calls = _open(browser, twin_server, brain)
+        page.fill("#brain-target", "where is my red backpack")
+        sync_api.expect(page.locator("#find-reading")).to_contain_text("red backpack", timeout=5000)
+        sync_api.expect(page.locator(ASK_BTN)).to_be_visible()
+        page.click(ASK_BTN)
+        text = page.locator(TEXT)
+        sync_api.expect(text).to_contain_text("Last seen: red backpack, in Sam's hall, 2 h ago", timeout=5000)
+        assert calls["ask"] == ["/mission/last-seen?name=red%20backpack"], calls
+        img = page.locator("#last-seen-img")
+        sync_api.expect(img).to_be_visible(timeout=5000)
+        assert page.evaluate("() => document.getElementById('last-seen-img').naturalWidth") > 0
+        assert page.evaluate("() => document.documentElement.scrollWidth") <= 390
+        sync_api.expect(page.locator(GO)).to_be_visible()
+        _shot(page, "seen")
+        assert calls["start"] == [] and calls["robot"] == [], calls
+        page.click(GO)
+        sync_api.expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+        assert len(calls["start"]) == 1, calls
+        body = calls["start"][0]
+        assert body == {"target_object": "red backpack", "fault": "none", "policy": body["policy"]}, body
+        sync_api.expect(page.locator("#last-seen")).to_be_hidden()
+        sync_api.expect(page.locator(ASK_BTN)).to_be_hidden()
+>       assert calls["robot"] == [], calls
+E       AssertionError: {'ask': ['/mission/last-seen?name=red%20backpack'], 'start': [{'target_object': 'red backpack', 'fault': 'none', 'poli...'other': ['/schedules', '/schedules', '/schedules', '/schedules'], 'thumb': ['/mission/reports/m-1/thumbs/0.jpg'], ...}
+E       assert ['http://127....3/world/goal'] == []
+E         
+E         Left contains one more item: 'http://127.0.0.1:54263/world/goal'
+E         Use -v to get more diff
+
+tests/test_ui_last_seen.py:177: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797636737.361 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797636737.711 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+----------------------------- Captured stderr call -----------------------------
+1797636739.370 WARNING brain_server mission=- request parse: room names unreadable: get_pose
+1797636739.372 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636740.306 WARNING brain_server mission=- request parse: room names unreadable: get_pose
+1797636740.307 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636740.463 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/last-seen?name=red%20backpack "HTTP/1.1 200 OK"
+1797636740.490 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reports/m-1/thumbs/0.jpg "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  brain_server:brain_server.py:2084 request parse: room names unreadable: get_pose
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+WARNING  brain_server:brain_server.py:2084 request parse: room names unreadable: get_pose
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/last-seen?name=red%20backpack "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reports/m-1/thumbs/0.jpg "HTTP/1.1 200 OK"
+__________________ test_the_states_meet_3132s_bars[chromium] ___________________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff5a2982f0>
+twin_server = 'http://127.0.0.1:47089'
+brain = <function brain.<locals>.make at 0xffff5977e480>
+
+    def test_the_states_meet_3132s_bars(browser, twin_server, brain):
+        m = _house()
+        results = {}
+        page, errors, _, _ = _open(browser, twin_server, brain(m), m)
+        page.click("#btn-nogo")
+        sync_api.expect(page.locator("#nogo-hint")).to_contain_text("No zones yet", timeout=5000)
+        results["none"] = _bars(page)
+        _shot(page, "none")
+        page.click("#nogo-draw")
+        results["drawing"] = _bars(page)
+        page.click("#nogo-cancel")
+        page.click("#nogo-wall")
+        results["wall"] = _bars(page)
+        page.context.close()
+        zones = _seed([{"x0": 0.5 + i, "y0": 1.0, "x1": 0.9 + i, "y1": 1.6} for i in range(4)]
+                      + [{"x0": 1.0, "y0": 3.0, "x1": 3.0, "y1": 3.1, "kind": "wall"}])
+        page, errors2, _, _ = _open(browser, twin_server, brain(m), m)
+        page.click("#btn-nogo")
+        sync_api.expect(page.locator("#nogo-hint")).to_contain_text("5 zones", timeout=5000)
+        results["five"] = _bars(page)
+        _shot(page, "five")
+        page.context.close()
+        page, errors3, _, _ = _open(browser, twin_server, brain(m), m, suspended=[zones[0]["id"]])
+        page.click("#btn-nogo")
+        sync_api.expect(page.locator("#nogo-paused")).to_be_visible(timeout=5000)
+        results["suspended"] = _bars(page)
+        _shot(page, "suspended")
+        bad = {k: v for k, v in results.items() if not _clean(v)}
+>       assert not bad, bad
+E       AssertionError: {'none': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, .....l': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}, ...}
+E       assert not {'none': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, .....l': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}, ...}
+
+tests/test_ui_no_go.py:290: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797636822.059 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797636823.639 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797636823.701 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797636823.712 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636823.723 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636823.766 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636823.862 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636824.063 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636826.420 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636827.470 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636828.778 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636828.872 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797636830.530 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797636830.556 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797636830.568 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636830.582 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636830.622 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636830.715 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636830.798 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636831.506 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636831.586 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797636833.284 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797636833.307 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797636833.320 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636833.331 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636833.372 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636833.474 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636833.664 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636834.461 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+___ test_a_stored_zone_over_the_dock_is_said_and_meets_3132s_bars[chromium] ____
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff5a2982f0>
+twin_server = 'http://127.0.0.1:47089'
+brain = <function brain.<locals>.make at 0xffff5b937ce0>
+
+    def test_a_stored_zone_over_the_dock_is_said_and_meets_3132s_bars(browser, twin_server, brain):
+        m = _house()
+        _seed([{"x0": 0.7, "y0": 0.7, "x1": 1.3, "y1": 1.3}])   # saved before: no dock known then
+        page, errors, _, _ = _open(browser, twin_server, brain(m, dock=DOCK), m)
+        page.click("#btn-nogo")
+        sync_api.expect(page.locator("#nogo-dock")).to_be_visible(timeout=5000)
+        sync_api.expect(page.locator("#nogo-dock")).to_contain_text(
+            "covers the robot's dock, so the robot ignores it")
+        bars = _bars(page)
+        _shot(page, "dock")
+>       assert _clean(bars), bars
+E       AssertionError: {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_no_go.py:332: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797636840.502 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797636841.940 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636841.990 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636842.070 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797636842.123 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797636842.136 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797636842.150 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797636842.193 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797636842.299 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636842.391 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797636843.116 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+--------------------------- Captured stderr teardown ---------------------------
+1797636843.200 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797636843.310 INFO server mission=- shutdown: the wheels commanded to stop
+_ test_no_saved_map_says_survey_first_and_a_plain_map_offers_nothing[chromium] _
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff5a18f020>
+twin_server = 'http://127.0.0.1:41149'
+brain = <function brain.<locals>.make at 0xffff587231a0>
+
+    def test_no_saved_map_says_survey_first_and_a_plain_map_offers_nothing(browser, twin_server, brain):
+        m = _house()
+        page, errors, _ = _open(browser, twin_server, brain(m, frame_id=None), m)
+        page.click("#btn-rooms")
+        sync_api.expect(page.locator("#rooms-closed")).to_contain_text("Survey first", timeout=5000)
+        _shot(page, "closed")
+>       assert _clean(_bars(page)), _bars(page)
+E       AssertionError: {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E        +    where {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...} = _bars(<Page url='http://127.0.0.1:41149/'>)
+
+tests/test_ui_room_names.py:244: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797637267.318 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637268.978 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637269.004 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637269.015 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637269.026 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637269.070 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637269.178 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797637269.370 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+1797637270.182 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+______________ test_the_editors_states_meet_3132s_bars[chromium] _______________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff5a18f020>
+twin_server = 'http://127.0.0.1:41149'
+brain = <function brain.<locals>.make at 0xffff58728720>
+tmp_path = PosixPath('/tmp/pytest-of-picar/pytest-30/test_the_editors_states_meet_30')
+
+    def test_the_editors_states_meet_3132s_bars(browser, twin_server, brain, tmp_path):
+        m = _house()
+        store = rn.RoomNames(os.environ["ROOM_NAMES_DIR"])
+        attic = {"id": "attic", "by": "person", "name": "Attic", "runs": [[900, 900, 905]]}
+        store._save(FRAME, {"version": 1, "frame_id": FRAME, "rooms": [attic], "history": []})
+        page, errors, _ = _open(browser, twin_server, brain(m, seeds=_centre(brain, m)), m)
+        page.click("#btn-rooms")
+        sync_api.expect(page.locator("#rooms-unplaced li")).to_contain_text("Attic", timeout=5000)
+        results = {"naming": _bars(page)}
+        _shot(page, "unplaced")
+        page.locator("#rooms-list li").nth(0).get_by_role("button", name="Join").first.click()
+        results["join"] = _bars(page)
+        page.get_by_role("button", name="Cancel").click()
+        page.locator("#rooms-list li").nth(0).get_by_role("button", name="Split").click()
+        results["split"] = _bars(page)
+        bad = {k: v for k, v in results.items() if not _clean(v)}
+>       assert not bad, bad
+E       AssertionError: {'naming': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}}
+E       assert not {'naming': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}}
+
+tests/test_ui_room_names.py:272: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797637271.948 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637272.140 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+1797637272.147 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637272.303 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637272.716 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637273.670 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637273.859 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637273.886 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637273.898 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637273.909 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637273.925 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reports "HTTP/1.1 200 OK"
+1797637273.957 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637274.048 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797637274.301 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+1797637274.651 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637275.669 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637276.868 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reports "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/rooms "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+--------------------------- Captured stderr teardown ---------------------------
+1797637276.904 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797637277.104 INFO server mission=- shutdown: the wheels commanded to stop
+________________ test_each_state_meets_3132s_bars[chromium-off] ________________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58734680>
+twin_server = 'http://127.0.0.1:50195'
+stack = (<tests.test_schedule.Brain object at 0xffff5943aa20>, <starlette.testclient.TestClient object at 0xffff59b1e5a0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff59b07e60>
+state = 'off'
+
+    @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
+    def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
+        brain, robot_client = stack
+        if state in ("list", "off", "skipped"):
+            brain.set(FIND, enabled=state != "off")
+        if state == "skipped":
+            robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+            brain.tick(MON_9 + timedelta(seconds=5))
+            brain.tick(MON_9 + timedelta(seconds=sch.GRACE_S + 1))
+        if state == "not-here":
+            from control.remote_robot import RemoteRobot
+            real = RemoteRobot.get_health
+            monkeypatch.setattr(RemoteRobot, "get_health", lambda self: {**real(self), "mode": "hardware"})
+        page, errors = _open(browser, twin_server, brain, tab="settings")
+        if state == "adding":
+            page.click("#sched-add")
+        page.locator("#schedules-panel").scroll_into_view_if_needed()
+        page.emulate_media(reduced_motion="reduce")     # M7 is read under reduced motion (3.132)
+        page.wait_for_timeout(500)
+        bars = _bars(page)
+>       assert _clean(bars), (bars["M7"], bars)
+E       AssertionError: ([], {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_schedule.py:239: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797637397.474 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637397.613 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba0/robot.yaml
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba0/robot.yaml
+----------------------------- Captured stderr call -----------------------------
+1797637397.667 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637397.669 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637397.676 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637397.688 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637397.690 INFO httpx2 mission=- HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+1797637398.039 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637398.917 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637398.947 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637398.952 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637398.960 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637398.975 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637398.978 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637399.556 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637399.670 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637399.684 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+_______________ test_each_state_meets_3132s_bars[chromium-list] ________________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58734680>
+twin_server = 'http://127.0.0.1:50195'
+stack = (<tests.test_schedule.Brain object at 0xffff592621e0>, <starlette.testclient.TestClient object at 0xffff59aaf8f0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff592e4560>
+state = 'list'
+
+    @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
+    def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
+        brain, robot_client = stack
+        if state in ("list", "off", "skipped"):
+            brain.set(FIND, enabled=state != "off")
+        if state == "skipped":
+            robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+            brain.tick(MON_9 + timedelta(seconds=5))
+            brain.tick(MON_9 + timedelta(seconds=sch.GRACE_S + 1))
+        if state == "not-here":
+            from control.remote_robot import RemoteRobot
+            real = RemoteRobot.get_health
+            monkeypatch.setattr(RemoteRobot, "get_health", lambda self: {**real(self), "mode": "hardware"})
+        page, errors = _open(browser, twin_server, brain, tab="settings")
+        if state == "adding":
+            page.click("#sched-add")
+        page.locator("#schedules-panel").scroll_into_view_if_needed()
+        page.emulate_media(reduced_motion="reduce")     # M7 is read under reduced motion (3.132)
+        page.wait_for_timeout(500)
+        bars = _bars(page)
+>       assert _clean(bars), (bars["M7"], bars)
+E       AssertionError: ([], {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_schedule.py:239: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797637400.489 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637400.605 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba1/robot.yaml
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba1/robot.yaml
+----------------------------- Captured stderr call -----------------------------
+1797637400.657 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637400.657 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637400.667 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637400.679 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637400.684 INFO httpx2 mission=- HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+1797637401.193 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637401.204 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637401.757 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637401.928 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637401.964 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637401.967 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637401.977 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637401.993 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637401.997 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637402.009 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637402.380 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637402.670 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637403.007 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637403.040 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+______________ test_each_state_meets_3132s_bars[chromium-adding] _______________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58734680>
+twin_server = 'http://127.0.0.1:50195'
+stack = (<tests.test_schedule.Brain object at 0xffff58ebf200>, <starlette.testclient.TestClient object at 0xffff58f1e720>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff590d9430>
+state = 'adding'
+
+    @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
+    def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
+        brain, robot_client = stack
+        if state in ("list", "off", "skipped"):
+            brain.set(FIND, enabled=state != "off")
+        if state == "skipped":
+            robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+            brain.tick(MON_9 + timedelta(seconds=5))
+            brain.tick(MON_9 + timedelta(seconds=sch.GRACE_S + 1))
+        if state == "not-here":
+            from control.remote_robot import RemoteRobot
+            real = RemoteRobot.get_health
+            monkeypatch.setattr(RemoteRobot, "get_health", lambda self: {**real(self), "mode": "hardware"})
+        page, errors = _open(browser, twin_server, brain, tab="settings")
+        if state == "adding":
+            page.click("#sched-add")
+        page.locator("#schedules-panel").scroll_into_view_if_needed()
+        page.emulate_media(reduced_motion="reduce")     # M7 is read under reduced motion (3.132)
+        page.wait_for_timeout(500)
+        bars = _bars(page)
+>       assert _clean(bars), (bars["M7"], bars)
+E       AssertionError: ([], {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_schedule.py:239: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797637403.546 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637403.659 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba2/robot.yaml
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba2/robot.yaml
+----------------------------- Captured stderr call -----------------------------
+1797637403.715 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637403.718 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637403.734 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637404.556 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637404.661 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637404.955 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637404.988 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637404.991 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637404.998 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637405.016 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637405.019 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637405.733 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637406.007 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637406.193 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637406.206 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+______________ test_each_state_meets_3132s_bars[chromium-skipped] ______________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58734680>
+twin_server = 'http://127.0.0.1:50195'
+stack = (<tests.test_schedule.Brain object at 0xffff588a9ac0>, <starlette.testclient.TestClient object at 0xffff58bb7e60>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff58ac9760>
+state = 'skipped'
+
+    @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
+    def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
+        brain, robot_client = stack
+        if state in ("list", "off", "skipped"):
+            brain.set(FIND, enabled=state != "off")
+        if state == "skipped":
+            robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+            brain.tick(MON_9 + timedelta(seconds=5))
+            brain.tick(MON_9 + timedelta(seconds=sch.GRACE_S + 1))
+        if state == "not-here":
+            from control.remote_robot import RemoteRobot
+            real = RemoteRobot.get_health
+            monkeypatch.setattr(RemoteRobot, "get_health", lambda self: {**real(self), "mode": "hardware"})
+        page, errors = _open(browser, twin_server, brain, tab="settings")
+        if state == "adding":
+            page.click("#sched-add")
+        page.locator("#schedules-panel").scroll_into_view_if_needed()
+        page.emulate_media(reduced_motion="reduce")     # M7 is read under reduced motion (3.132)
+        page.wait_for_timeout(500)
+        bars = _bars(page)
+>       assert _clean(bars), (bars["M7"], bars)
+E       AssertionError: ([], {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_schedule.py:239: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797637406.672 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637406.787 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba3/robot.yaml
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba3/robot.yaml
+----------------------------- Captured stderr call -----------------------------
+1797637406.838 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637406.841 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637406.851 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637406.866 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637406.869 INFO httpx2 mission=- HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+1797637406.878 INFO httpx2 mission=- HTTP Request: POST http://robot.test/stop "HTTP/1.1 200 OK"
+1797637406.888 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637406.892 INFO control.scheduler mission=- schedule keys due 2026-11-16T09:00:00: skipped person_stop_latched
+1797637406.904 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637406.986 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637407.379 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637408.005 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637408.049 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637408.157 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637408.196 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637408.199 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637408.209 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637408.225 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637408.235 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637408.854 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637409.029 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637409.555 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637409.665 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: PUT http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://robot.test/stop "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     control.scheduler:scheduler.py:316 schedule keys due 2026-11-16T09:00:00: skipped person_stop_latched
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+_____________ test_each_state_meets_3132s_bars[chromium-not-here] ______________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58734680>
+twin_server = 'http://127.0.0.1:50195'
+stack = (<tests.test_schedule.Brain object at 0xffff58e099a0>, <starlette.testclient.TestClient object at 0xffff58a05f40>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xffff58a23680>
+state = 'not-here'
+
+    @pytest.mark.parametrize("state", ["off", "list", "adding", "skipped", "not-here"])
+    def test_each_state_meets_3132s_bars(browser, twin_server, stack, monkeypatch, state):  # noqa: F811
+        brain, robot_client = stack
+        if state in ("list", "off", "skipped"):
+            brain.set(FIND, enabled=state != "off")
+        if state == "skipped":
+            robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+            brain.tick(MON_9 + timedelta(seconds=5))
+            brain.tick(MON_9 + timedelta(seconds=sch.GRACE_S + 1))
+        if state == "not-here":
+            from control.remote_robot import RemoteRobot
+            real = RemoteRobot.get_health
+            monkeypatch.setattr(RemoteRobot, "get_health", lambda self: {**real(self), "mode": "hardware"})
+        page, errors = _open(browser, twin_server, brain, tab="settings")
+        if state == "adding":
+            page.click("#sched-add")
+        page.locator("#schedules-panel").scroll_into_view_if_needed()
+        page.emulate_media(reduced_motion="reduce")     # M7 is read under reduced motion (3.132)
+        page.wait_for_timeout(500)
+        bars = _bars(page)
+>       assert _clean(bars), (bars["M7"], bars)
+E       AssertionError: ([], {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_schedule.py:239: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+1797637409.804 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637409.920 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba4/robot.yaml
+------------------------------ Captured log setup ------------------------------
+WARNING  identity:identity.py:326 vision-picar robot server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=/tmp/pytest-of-picar/pytest-30/test_each_state_meets_3132s_ba4/robot.yaml
+----------------------------- Captured stderr call -----------------------------
+1797637409.971 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637409.980 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637409.988 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637411.006 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.186 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637411.203 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.219 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.237 INFO httpx2 mission=- HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+1797637411.241 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637411.252 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.271 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637411.276 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637411.757 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.984 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637411.998 INFO httpx2 mission=- HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+1797637412.216 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637412.379 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://robot.test/world/pose "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+--------------------------- Captured stderr teardown ---------------------------
+1797637412.771 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797637412.949 INFO server mission=- shutdown: the wheels commanded to stop
+_ test_stairs_not_in_force_are_said_with_the_panel_closed[chromium-no_pose-doesn't know where it is on the map yet] _
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58922510>
+twin_server = 'http://127.0.0.1:49949'
+brain = <function brain.<locals>.make at 0xffff59d90c20>, state = 'no_pose'
+words = "doesn't know where it is on the map yet"
+
+    @pytest.mark.parametrize("state,words", [
+        ("no_pose", "doesn't know where it is on the map yet"),
+        ("not_current", "marked on another map"),
+        ("stale", "won't drive toward the stairs"),
+        ("lost", "won't drive toward the stairs"),
+    ])
+    def test_stairs_not_in_force_are_said_with_the_panel_closed(browser, twin_server, brain, state, words):
+        """S8: never paused silently -- the line under Drive's map, operator
+        voice, the no-go panel closed; gone again when armed."""
+        m = _house()
+        block = {"now": dict(ARMED, state=state, reach_m=1.0 if state in ("stale", "lost") else None)}
+        page, errors, _, _ = _open(browser, twin_server, brain(m), m)
+        _stairs_health(page, block)
+        sync_api.expect(page.locator("#nogo-panel")).to_be_hidden()
+        sync_api.expect(page.locator("#stairs-state")).to_be_visible(timeout=6000)
+        sync_api.expect(page.locator("#stairs-state")).to_contain_text(words)
+        if state == "no_pose":
+            bars = _bars(page)
+            _shot(page, "not-in-force", anchor="#stairs-state")
+>           assert _clean(bars), bars
+E           AssertionError: {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}
+E           assert False
+E            +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_stairs.py:124: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797637694.696 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637696.289 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637696.340 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637696.353 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637696.366 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637696.416 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637696.510 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797637697.056 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+___________ test_the_stairs_drawing_state_meets_3132s_bars[chromium] ___________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff58922510>
+twin_server = 'http://127.0.0.1:49949'
+brain = <function brain.<locals>.make at 0xffff5894eac0>
+
+    def test_the_stairs_drawing_state_meets_3132s_bars(browser, twin_server, brain):
+        m = _house()
+        _seed([{"x0": 2.6, "y0": 2.0, "x1": 3.4, "y1": 2.8, "kind": "stairs"}])
+        page, errors, _, _ = _open(browser, twin_server, brain(m), m)
+        page.click("#btn-nogo")
+        sync_api.expect(page.locator("#nogo-hint")).to_contain_text("1 zone", timeout=5000)
+        page.click("#nogo-stairs")
+        bars = _bars(page)
+>       assert _clean(bars), bars
+E       AssertionError: {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}
+E       assert False
+E        +  where False = _clean({'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...})
+
+tests/test_ui_stairs.py:150: AssertionError
+----------------------------- Captured stderr call -----------------------------
+1797637717.056 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+1797637718.309 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637719.057 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637719.764 INFO httpx2 mission=- HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+1797637719.788 INFO httpx2 mission=- HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+1797637719.801 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637719.815 INFO httpx2 mission=- HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+1797637719.838 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797637719.904 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637720.103 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+1797637720.184 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+1797637720.531 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+1797637721.055 INFO httpx2 mission=- HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+------------------------------ Captured log call -------------------------------
+WARNING  identity:identity.py:326 vision-picar brain server starting -- version=2026.12.0 git=acedacc79 executable=/home/picar/bench-385E/repo3/.venv/bin/python config=(default)
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/schedules "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/mission/request/parse "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/status "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/nogo "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/mission/reading "HTTP/1.1 200 OK"
+--------------------------- Captured stderr teardown ---------------------------
+1797637721.258 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797637721.452 INFO server mission=- shutdown: the wheels commanded to stop
+_________________ test_whats_shown_meets_3132s_bars[chromium] __________________
+
+browser = <tests.test_ui._LegacyTabBrowser object at 0xffff5bc641a0>
+twin_server = 'http://127.0.0.1:58325'
+report = <brain.what_i_saw.ReportStore object at 0xffff5ba69850>
+
+    def test_whats_shown_meets_3132s_bars(browser, twin_server, report):
+        page, errors, _ = _open(browser, twin_server, report, _status())
+        sync_api.expect(page.locator("#saw-found")).to_be_visible(timeout=8000)
+        # The connection toasts fade in as the card appears; axe reads a fading
+        # toast's contrast mid-animation. Measured once they have settled.
+        page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')",
+                               timeout=8000)
+        results = {"card": _bars(page)}
+        page.click("#saw-open")
+        sync_api.expect(page.locator("#saw-items .saw-item")).to_have_count(3, timeout=5000)
+        results["list"] = _bars(page)
+        page.locator("#saw-items .saw-item").first.click()
+        sync_api.expect(page.locator("#saw-viewer")).to_be_visible()
+        results["viewer"] = _bars(page)
+        bad = {k: v for k, v in results.items() if not _clean(v)}
+>       assert not bad, bad
+E       AssertionError: {'card': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, .....'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}}
+E       assert not {'card': {'M2': [], 'M3': [{'id': 'theme-toggle', 'tag': 'button', 'label': 'Theme: System. Change theme', 'w': 99, .....'label': 'Theme: System. Change theme', 'w': 99, ...}], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], ...}}
+
+tests/test_ui_what_i_saw.py:209: AssertionError
+=============================== warnings summary ===============================
+control/brain_server.py:1668: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:1668: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: 6 warnings
+tests/test_ui_last_seen.py: 6 warnings
+tests/test_ui_no_go.py: 72 warnings
+tests/test_ui_request.py: 6 warnings
+tests/test_ui_room_names.py: 48 warnings
+tests/test_ui_schedule.py: 78 warnings
+tests/test_ui_stairs.py: 48 warnings
+tests/test_alb_routes.py: 12 warnings
+  /home/picar/bench-385E/repo3/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+control/brain_server.py:1673: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:1673: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2303: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:2303: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2311: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:2311: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2813: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:2813: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2817: 1 warning
+tests/test_ui_last_seen.py: 1 warning
+tests/test_ui_no_go.py: 12 warnings
+tests/test_ui_request.py: 1 warning
+tests/test_ui_room_names.py: 8 warnings
+tests/test_ui_schedule.py: 13 warnings
+tests/test_ui_stairs.py: 8 warnings
+tests/test_alb_routes.py: 2 warnings
+  /home/picar/bench-385E/repo3/control/brain_server.py:2817: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_mujoco_body_3329.py:23: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_mujoco_pivot_3355.py:17: could not import 'mujoco': No module named 'mujoco'
+SKIPPED [1] tests/test_mujoco_scenes_3329.py:24: MuJoCo is optional: requirements-mujoco.txt (3.329)
+SKIPPED [1] tests/test_ui_dpad_hold.py:426: UI_SHOTS=<dir> keeps the screenshot
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/home/picar/bench-385E/repo3/sim/renderer.py:251: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+14 failed, 768 passed, 4 skipped, 552 warnings in 3181.86s (0:53:01)

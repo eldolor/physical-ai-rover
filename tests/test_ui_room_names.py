@@ -135,8 +135,20 @@ def _shot(page, name):
         page.screenshot(path=str(Path(d) / f"twin-3.160-{name}.png"), full_page=False)
 
 
+def _toasts_gone(page):
+    """3.385: wait until the toast stack is empty. Connecting the robot and the
+    brain each shows an "ok" toast, whose 0.2 s `toast-out` exit starts 3.2 s
+    later; on the Jetson M7 often landed inside it and named that one-shot exit
+    (7 of 20 runs). 12 s: the longest toast (warn or err) lives 5.42 s, so two
+    back to back still fit (review)."""
+    page.wait_for_function(
+        "() => !document.querySelector('#toast-stack .toast')", timeout=12000)
+
+
 def _bars(page):
-    """M2-M5 and M7 of 3.132's harness, on the page as it is now."""
+    """M2-M5 and M7 of 3.132's harness, on the page as it is now. M2-M5 still
+    judge any toast on screen; M7 is measured once no toast is showing, so it
+    catches an animation that lasts, not a toast's exit (3.385)."""
     page.add_script_tag(content=ux.axe_source())
     found = page.evaluate("async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags}}))"
                           ".violations.filter(v => ['serious','critical'].includes(v.impact))"
@@ -145,6 +157,7 @@ def _bars(page):
     sideways = page.evaluate(ux.JS_SCROLL)
     text = page.evaluate(ux.JS_VISIBLE_TEXT)
     jargon = [(k, t) for t in text for k, rx in ux.JARGON if rx.search(t)]
+    _toasts_gone(page)
     moving = page.evaluate(ux.JS_MOVING)
     return {"M2": found, "M3": small, "M4": sideways, "M5": jargon, "M7": moving}
 
@@ -176,6 +189,20 @@ def test_a_room_is_named_in_two_taps_and_stored_with_the_saved_map(browser, twin
     assert [r["name"] for r in _stored(None)] == ["Kitchen"]
     assert ("POST", "/mission/rooms/names") in seen
     _shot(page, "naming")
+    assert not errors, errors
+    page.context.close()
+
+
+def test_the_panel_says_where_the_names_are_kept(browser, twin_server, brain):
+    """A robot's backup (3.380) copies the names to its owner's private bucket,
+    so "on the robot" alone is not true of every robot (3.399.L)."""
+    m = _house()
+    page, errors, _ = _open(browser, twin_server, brain(m), m)
+    page.click("#btn-rooms")
+    sync_api.expect(page.locator("#rooms-list li").first).to_be_visible(timeout=5000)
+    sync_api.expect(page.locator("#rooms-hint")).to_have_text(
+        "Tap a name to change it. Names are kept on the robot, and in your private backup if it has one.")
+    assert page.evaluate(ux.JS_SCROLL)["scrollWidth"] <= 391
     assert not errors, errors
     page.context.close()
 
@@ -241,7 +268,8 @@ def test_no_saved_map_says_survey_first_and_a_plain_map_offers_nothing(browser, 
     page.click("#btn-rooms")
     sync_api.expect(page.locator("#rooms-closed")).to_contain_text("Survey first", timeout=5000)
     _shot(page, "closed")
-    assert _clean(_bars(page)), _bars(page)
+    bars = _bars(page)          # one snapshot: M7 is taken after the toasts go
+    assert _clean(bars), bars
     page.context.close()
     plain = dict(m, map_id="sim-grid")
     page, errors, _ = _open(browser, twin_server, brain(plain), plain)

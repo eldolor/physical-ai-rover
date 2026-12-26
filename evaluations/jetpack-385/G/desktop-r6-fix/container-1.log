@@ -1,0 +1,386 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-19-13-27-14-975558-<desktop>-1
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [27]
+[INFO] [ros2_control_node-2]: process started with pid [28]
+[INFO] [spawner-3]: process started with pid [29]
+[INFO] [spawner-4]: process started with pid [30]
+[INFO] [twist_mux-5]: process started with pid [31]
+[INFO] [bridge-6]: process started with pid [32]
+[INFO] [controller_server-7]: process started with pid [33]
+[INFO] [planner_server-8]: process started with pid [34]
+[INFO] [behavior_server-9]: process started with pid [35]
+[INFO] [bt_navigator-10]: process started with pid [36]
+[INFO] [lifecycle_manager-11]: process started with pid [37]
+[INFO] [collision_monitor-12]: process started with pid [38]
+[INFO] [lifecycle_manager-13]: process started with pid [39]
+[robot_state_publisher-1] [INFO] [1797686835.203515971] [robot_state_publisher]: Robot initialized
+[twist_mux-5] [INFO] [1797686835.205815009] [twist_mux]: Topic handler 'topics.brain' subscribed to topic 'cmd_vel/brain': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686835.207049417] [twist_mux]: Topic handler 'topics.nav' subscribed to topic 'cmd_vel/nav': timeout = 0.250000s , priority = 50.
+[twist_mux-5] [INFO] [1797686835.207241298] [twist_mux]: Topic handler 'topics.teleop' subscribed to topic 'cmd_vel/teleop': timeout = 0.250000s , priority = 100.
+[bt_navigator-10] [INFO] [1797686835.221141738] [bt_navigator]: 
+[bt_navigator-10] 	bt_navigator lifecycle node launched. 
+[bt_navigator-10] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-10] [INFO] [1797686835.224986565] [bt_navigator]: Creating
+[planner_server-8] [INFO] [1797686835.228783947] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686835.231953283] [planner_server]: Creating
+[ros2_control_node-2] [INFO] [1797686835.231469357] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[controller_server-7] [INFO] [1797686835.238802033] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[collision_monitor-12] [INFO] [1797686835.241739946] [collision_monitor]: 
+[collision_monitor-12] 	collision_monitor lifecycle node launched. 
+[collision_monitor-12] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1797686835.242282733] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1797686835.242365182] [controller_manager]: update rate is 20 Hz
+[ros2_control_node-2] [INFO] [1797686835.242380530] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1797686835.242388669] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1797686835.242567326] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[ros2_control_node-2] [INFO] [1797686835.245934421] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1797686835.245974422] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[controller_server-7] [INFO] [1797686835.250793250] [controller_server]: Creating controller server
+[planner_server-8] [INFO] [1797686835.251554466] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1797686835.253285908] [global_costmap.global_costmap]: Creating Costmap
+[ros2_control_node-2] [INFO] [1797686835.254657227] [controller_manager]: Loading hardware 'picar' 
+[behavior_server-9] [INFO] [1797686835.261203063] [behavior_server]: 
+[behavior_server-9] 	behavior_server lifecycle node launched. 
+[behavior_server-9] 	Waiting on external lifecycle transitions to activate
+[behavior_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1797686835.265390992] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1797686835.266421651] [local_costmap.local_costmap]: Creating Costmap
+[lifecycle_manager-13] [INFO] [1797686835.267279450] [lifecycle_manager_collision]: Creating
+[lifecycle_manager-11] [INFO] [1797686835.273322843] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-13] [INFO] [1797686835.279548993] [lifecycle_manager_collision]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[lifecycle_manager-13] [INFO] [1797686835.282891763] [lifecycle_manager_collision]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-13] [INFO] [1797686835.282945780] [lifecycle_manager_collision]: [34m[1mConfiguring collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686835.283170594] [collision_monitor]: Configuring
+[lifecycle_manager-11] [INFO] [1797686835.283879452] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[ros2_control_node-2] [INFO] [1797686835.286378287] [controller_manager]: Loaded hardware 'picar' from plugin 'picar_sim_hardware/PicarSimHardware'
+[ros2_control_node-2] [INFO] [1797686835.286492893] [controller_manager]: Initialize hardware 'picar' 
+[collision_monitor-12] [INFO] [1797686835.292074413] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-12] [INFO] [1797686835.294834884] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[lifecycle_manager-11] [INFO] [1797686835.296325542] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-11] [INFO] [1797686835.296383442] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[collision_monitor-12] [INFO] [1797686835.298862495] [collision_monitor]: [PolygonSlow]: Creating Polygon
+[ros2_control_node-2] [INFO] [1797686835.309143087] [PicarSimHardware]: robot server at http://127.0.0.1:12850
+[ros2_control_node-2] [INFO] [1797686835.309174045] [controller_manager]: Successful initialization of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686835.309287464] [controller_manager]: Activating component 'picar'.
+[ros2_control_node-2] [INFO] [1797686835.309300200] [resource_manager]: 'configure' hardware 'picar' 
+[ros2_control_node-2] [INFO] [1797686835.309305245] [resource_manager]: Successful 'configure' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686835.309310457] [resource_manager]: 'activate' hardware 'picar' 
+[lifecycle_manager-13] [INFO] [1797686835.311712471] [lifecycle_manager_collision]: [34m[1mActivating collision_monitor[0m[0m
+[collision_monitor-12] [INFO] [1797686835.311863549] [collision_monitor]: Activating
+[collision_monitor-12] [INFO] [1797686835.311893599] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[ros2_control_node-2] [INFO] [1797686835.312565657] [resource_manager]: Successful 'activate' of hardware 'picar'
+[ros2_control_node-2] [INFO] [1797686835.312613188] [controller_manager]: Registering statistics for : picar
+[ros2_control_node-2] [INFO] [1797686835.312719247] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[controller_server-7] [INFO] [1797686835.386145479] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1797686835.386171975] [controller_server]: getting progress checker plugins..
+[controller_server-7] [INFO] [1797686835.386298043] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1797686835.386413311] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1797686835.386865780] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1797686835.396952937] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686835.405404977] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1797686835.411922140] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-7] [INFO] [1797686835.411960186] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1797686835.414933721] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[lifecycle_manager-13] [INFO] [1797686835.417104066] [lifecycle_manager_collision]: Server collision_monitor connected with bond.
+[lifecycle_manager-13] [INFO] [1797686835.417137842] [lifecycle_manager_collision]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-13] [INFO] [1797686835.417151084] [lifecycle_manager_collision]: [34m[1mCreating bond timer...[0m[0m
+[controller_server-7] [INFO] [1797686835.441612794] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1797686835.442668248] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-7] [INFO] [1797686835.444387103] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1797686835.446312730] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1797686835.449240697] [controller_server]: Created controller : FollowPath of type nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686835.462481478] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-11] [INFO] [1797686835.476086836] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[planner_server-8] [INFO] [1797686835.476297414] [planner_server]: Configuring
+[planner_server-8] [INFO] [1797686835.476334581] [global_costmap.global_costmap]: Configuring
+[planner_server-8] [INFO] [1797686835.485828241] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-8] [INFO] [1797686835.496192925] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-8] [INFO] [1797686835.498980058] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-8] [INFO] [1797686835.499014945] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686835.501331139] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-8] [INFO] [1797686835.508484483] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-8] [INFO] [1797686835.508520598] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686835.510724233] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[planner_server-8] [INFO] [1797686835.510752078] [global_costmap.global_costmap]: Using costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686835.518469982] [global_costmap.global_costmap]: Initialized costmap filter "keepout_filter"
+[planner_server-8] [INFO] [1797686835.548576833] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-8] [INFO] [1797686835.548618919] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686835.549577716] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-11] [INFO] [1797686835.564409536] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686835.565139577] [behavior_server]: Configuring
+[behavior_server-9] [INFO] [1797686835.574728742] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-9] [INFO] [1797686835.578257839] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-9] [INFO] [1797686835.581346008] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-9] [INFO] [1797686835.598643189] [behavior_server]: Configuring spin
+[behavior_server-9] [INFO] [1797686835.609450816] [behavior_server]: Configuring backup
+[behavior_server-9] [INFO] [1797686835.615947517] [behavior_server]: Configuring wait
+[lifecycle_manager-11] [INFO] [1797686835.623238004] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686835.623427956] [bt_navigator]: Configuring
+[bt_navigator-10] [INFO] [1797686835.635192944] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-10] [WARN] [1797686835.651982495] [bt_navigator]: Error_code parameters were not set. Using default values of: follow_path_error_code compute_path_error_code
+[bt_navigator-10] Make sure these match your BT and there are not other sources of error codes youreported to your application
+[bt_navigator-10] [INFO] [1797686835.790912087] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-11] [INFO] [1797686835.825232127] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-7] [INFO] [1797686835.825844585] [controller_server]: Activating
+[controller_server-7] [INFO] [1797686835.825880551] [local_costmap.local_costmap]: Activating
+[controller_server-7] [INFO] [1797686835.825890607] [local_costmap.local_costmap]: Checking transform
+[controller_server-7] [INFO] [1797686835.825922834] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [INFO] [1797686835.956700579] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1797686835.956747308] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1797686835.960686127] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[spawner-3] [INFO] [1797686836.023974925] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[ros2_control_node-2] [INFO] [1797686836.024949298] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1797686836.025060966] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[ros2_control_node-2] [INFO] [1797686836.045996256] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[ros2_control_node-2] [INFO] [1797686836.094692664] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1797686836.146057223] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[controller_server-7] [INFO] [1797686836.325992285] [local_costmap.local_costmap]: Timed out waiting for transform from base_footprint to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [spawner-3]: process has finished cleanly [pid 29]
+[ros2_control_node-2] [INFO] [1797686836.389072370] [controller_manager]: Loading controller : 'diff_drive_controller' of type 'diff_drive_controller/DiffDriveController'
+[ros2_control_node-2] [INFO] [1797686836.389100307] [controller_manager]: Loading controller 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686836.391256823] [controller_manager]: Controller 'diff_drive_controller' node arguments: --ros-args --params-file /tmp/picar_bringup/controllers.yaml 
+[spawner-4] [INFO] [1797686836.484346015] [spawner_diff_drive_controller]: Loaded diff_drive_controller
+[ros2_control_node-2] [INFO] [1797686836.488128027] [controller_manager]: Configuring controller: 'diff_drive_controller'
+[ros2_control_node-2] [INFO] [1797686836.548293017] [controller_manager]: Activating controllers: [ diff_drive_controller ]
+[bridge-6] [WARN] [1797686836.591056527] [picar_bridge]: mission=- no /maps: maps are not saved this session
+[ros2_control_node-2] [INFO] [1797686836.596401504] [controller_manager]: Successfully switched controllers!
+[bridge-6] [INFO] [1797686836.597565969] [picar_bridge]: mission=- bridge on :12855, robot at http://127.0.0.1:12850
+[spawner-4] [INFO] [1797686836.650396532] [spawner_diff_drive_controller]: Configured and activated diff_drive_controller
+[bridge-6] [INFO] [1797686836.679367451] [slam_toolbox]: Node using stack size 40000000
+[ros2_control_node-2] [WARN] [1797686836.744461479] [diff_drive_controller]: Velocity command timed out. Braking.
+[controller_server-7] [INFO] [1797686836.826044310] [local_costmap.local_costmap]: start
+[bridge-6] [INFO] [1797686836.864607226] [slam_toolbox]: Configuring
+[bridge-6] [INFO] [1797686836.872949118] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[bridge-6] [INFO] [1797686836.873539744] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[bridge-6] [INFO] [1797686836.888563555] [slam_toolbox]: Activating
+[bridge-6] [INFO] [1797686836.898402595] [picar_bridge]: mission=- slam_toolbox active
+[INFO] [spawner-4]: process has finished cleanly [pid 30]
+[controller_server-7] [INFO] [1797686836.926563924] [controller_server]: Activating controller: FollowPath of type regulated_pure_pursuit_controller::RegulatedPurePursuitController
+[controller_server-7] [INFO] [1797686836.926598634] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[bridge-6] Registering sensor: [Custom Described Lidar]
+[lifecycle_manager-11] [INFO] [1797686837.029028280] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686837.029054599] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[planner_server-8] [INFO] [1797686837.029233339] [planner_server]: Activating
+[planner_server-8] [INFO] [1797686837.029265891] [global_costmap.global_costmap]: Activating
+[planner_server-8] [INFO] [1797686837.029276609] [global_costmap.global_costmap]: Checking transform
+[planner_server-8] [INFO] [1797686837.029347338] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Lookup would require extrapolation at time 1797686836.945090, but only time 1797686837.192410 is in the buffer, when looking up transform from frame [base_footprint] to frame [map]
+[planner_server-8] [INFO] [1797686837.529423141] [global_costmap.global_costmap]: start
+[planner_server-8] [INFO] [1797686837.529834453] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/costmap_filter_info" topic for filter info...
+[planner_server-8] [INFO] [1797686837.531405464] [global_costmap.global_costmap]: KeepoutFilter: Received filter info from /costmap_filter_info topic.
+[planner_server-8] [INFO] [1797686837.531428024] [global_costmap.global_costmap]: KeepoutFilter: Subscribing to "/keepout_mask" topic for filter mask...
+[planner_server-8] [INFO] [1797686837.532884963] [global_costmap.global_costmap]: KeepoutFilter: Received filter mask from /keepout_mask topic.
+[planner_server-8] [INFO] [1797686837.892988987] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686838.030521158] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1797686838.031008819] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686838.132623448] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686838.132649612] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-9] [INFO] [1797686838.132810674] [behavior_server]: Activating
+[behavior_server-9] [INFO] [1797686838.132828196] [behavior_server]: Activating spin
+[behavior_server-9] [INFO] [1797686838.132836109] [behavior_server]: Activating backup
+[behavior_server-9] [INFO] [1797686838.132842606] [behavior_server]: Activating wait
+[behavior_server-9] [INFO] [1797686838.132851312] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686838.234677242] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-11] [INFO] [1797686838.234707481] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-10] [INFO] [1797686838.234893217] [bt_navigator]: Activating
+[bt_navigator-10] [INFO] [1797686838.259280050] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-11] [INFO] [1797686838.361296393] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-11] [INFO] [1797686838.361329485] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-11] [INFO] [1797686838.361341985] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[bridge-6] [INFO] [1797686838.364509302] [picar_bridge]: mission=- nav2 active: goals taken
+[planner_server-8] [INFO] [1797686839.029551405] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686840.029554600] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 43 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686843.029546789] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 44 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686845.029543007] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 72 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686848.029546462] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686849.029545747] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686854.029551796] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686875.029543469] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686877.029543025] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686879.029541189] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686880.029547671] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686883.029541899] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686885.029546238] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[planner_server-8] [INFO] [1797686890.029541324] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 151 X 73 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1797687002.094746383] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687003.460449242] [bt_navigator]: Begin navigating from current location (-0.05, -0.12) to (2.40, 0.60)
+[controller_server-7] [INFO] [1797687003.481234109] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [WARN] [1797687003.481278561] [controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-7] [WARN] [1797687003.481292017] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[controller_server-7] [INFO] [1797687004.531383884] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687005.581389949] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687006.581391919] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687007.631387426] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687008.631415184] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687009.681422881] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687010.681396217] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687011.731381739] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687012.731385751] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687013.781388825] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687014.781391448] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687015.831386856] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687016.831383289] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687017.631427076] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687017.660727434] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687017.894471848] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687018.260785931] [bt_navigator]: Begin navigating from current location (2.34, 0.53) to (4.50, -0.00)
+[controller_server-7] [INFO] [1797687018.281939766] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687019.332046485] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687020.332202765] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687021.382052248] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687022.382043221] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687023.432046666] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687024.432046980] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687025.482080588] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687026.482042083] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687027.532039908] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687028.532053239] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687029.582042965] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687030.582048502] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687031.632046027] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687032.632042462] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687033.682043539] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687033.832062098] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687033.861006499] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687034.094435348] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687034.541276374] [bt_navigator]: Begin navigating from current location (4.41, -0.01) to (2.40, -2.10)
+[controller_server-7] [INFO] [1797687034.561913435] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687035.612045017] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687036.662033420] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687037.662032789] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687038.712042456] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687039.711995793] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687040.762036980] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687041.762041149] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687042.812066642] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687043.812043270] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687044.862037753] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687045.862034041] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687046.912038624] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687047.912040177] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687048.962043575] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687049.962037517] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687051.012043336] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687052.012040986] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687053.062034522] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687054.062040784] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687055.112036816] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687056.112035702] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687057.162033136] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687058.162037678] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687058.412091970] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687058.441501536] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687058.694358576] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687059.042775081] [bt_navigator]: Begin navigating from current location (2.39, -2.01) to (0.00, -1.80)
+[controller_server-7] [INFO] [1797687059.063310347] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687060.113549758] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687061.163423701] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687062.163423093] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687063.213432325] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687064.213440088] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687065.263395288] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687066.265205855] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687067.313428296] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687068.313428326] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687069.363425650] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687070.363427263] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687071.413477705] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687072.413472247] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687073.463422792] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687074.463424026] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687074.463549236] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687074.503036673] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687074.744354105] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687075.079838984] [bt_navigator]: Begin navigating from current location (0.09, -1.81) to (4.50, -1.80)
+[controller_server-7] [INFO] [1797687075.100472672] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687076.150609699] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687077.200638656] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687078.201001135] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687079.250608344] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687080.250612998] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687081.300611066] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687082.300609612] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687083.350611301] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687084.350614294] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687085.400618426] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687086.400611076] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687087.450616211] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687088.450610227] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687089.500611444] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687090.500615473] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687091.550612516] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687092.550616198] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687093.600616972] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687094.600611636] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687095.650613739] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687096.650610174] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687097.700610079] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687098.700611857] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687099.750611665] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687100.750611331] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687101.750634647] [controller_server]: Reached the goal!
+[controller_server-7] [INFO] [1797687101.760421189] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687101.760535144] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687101.770095922] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687102.044844962] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687102.285873272] [bt_navigator]: Begin navigating from current location (4.41, -1.81) to (0.00, -0.00)
+[controller_server-7] [INFO] [1797687102.306566388] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687103.356706873] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687104.406709360] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687105.406707352] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687106.456707065] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687107.456714172] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687108.506709677] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687109.506708666] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687110.506701687] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687111.556705068] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687112.606707452] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687113.606706052] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687114.656708660] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687115.656714449] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687116.706706793] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687117.706711831] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687118.756707082] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687119.756711224] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687120.806707990] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687121.806710154] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687122.856705837] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687123.856735780] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687124.906709943] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687125.906674595] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687126.956705483] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687127.956713355] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687129.006708780] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687130.006714733] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687131.006702963] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687132.056709168] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687133.056700579] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687134.106681242] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687134.206946868] [controller_server]: Reached the goal!
+[bt_navigator-10] [INFO] [1797687134.236525022] [bt_navigator]: Goal succeeded
+[ros2_control_node-2] [WARN] [1797687134.494550523] [diff_drive_controller]: Velocity command timed out. Braking.
+[bt_navigator-10] [INFO] [1797687134.857846700] [bt_navigator]: Begin navigating from current location (0.09, -0.01) to (-1.80, 1.20)
+[planner_server-8] [WARN] [1797687134.858349698] [planner_server]: GridBased plugin failed to plan from (0.09, -0.01) to (-1.80, 1.20): "Goal Coordinates of(-1.800000, 1.200000) was outside bounds"
+[planner_server-8] [WARN] [1797687134.858382921] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [WARN] [1797687134.877993909] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-10] [ERROR] [1797687134.878121861] [bt_navigator]: Goal failed
+[bt_navigator-10] [INFO] [1797687136.376999223] [bt_navigator]: Begin navigating from current location (0.09, -0.01) to (2.40, 0.60)
+[controller_server-7] [INFO] [1797687136.397537908] [controller_server]: Received a goal, begin computing control effort.
+[controller_server-7] [INFO] [1797687137.447652096] [controller_server]: Passing new path to controller.
+[controller_server-7] [INFO] [1797687137.897681019] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-7] [INFO] [1797687137.897716712] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1797687137.897865687] [bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-10] [INFO] [1797687137.897988173] [bt_navigator]: Goal canceled

@@ -1,0 +1,130 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/claude-1000/s/461058454603/scratchpad/wt-5dc2
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 33 items
+
+tests/test_urdf.py::test_wheel_radius_is_one_number PASSED               [  3%]
+tests/test_urdf.py::test_wheel_separation_is_one_number PASSED           [  6%]
+tests/test_urdf.py::test_the_xacro_is_well_formed_xml PASSED             [  9%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--90] PASSED [ 12%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser--45] PASSED [ 15%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-0] PASSED   [ 18%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-45] PASSED  [ 21%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[laser-90] PASSED  [ 24%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--90] PASSED [ 27%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link--45] PASSED [ 30%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-0] PASSED [ 33%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-45] PASSED [ 36%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[camera_link-90] PASSED [ 39%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--90] PASSED [ 42%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper--45] PASSED [ 45%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-0] PASSED [ 48%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-45] PASSED [ 51%]
+tests/test_urdf.py::test_published_tf_matches_the_urdf[front_bumper-90] PASSED [ 54%]
+tests/test_urdf.py::test_the_hand_shortcut_is_inside_the_steering_band_beyond_a_metre PASSED [ 57%]
+tests/test_urdf.py::test_a_centred_target_is_safe_to_read_with_the_shortcut PASSED [ 60%]
+tests/test_ros_chain_live.py::test_a_twist_reaches_the_wheels_intact_and_odom_agrees_with_truth PASSED [ 63%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw0-0.0--45.0] PASSED [ 66%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[RIGHT-kw1-0.0-90.0] PASSED [ 69%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[LEFT-kw2-0.0--45.0] PASSED [ 72%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[FORWARD-kw3-0.3-0.0] PASSED [ 75%]
+tests/test_ros_chain_live.py::test_a_verb_through_ros_means_what_it_meant[REVERSE-kw4-0.3-0.0] PASSED [ 78%]
+tests/test_ros_chain_live.py::test_only_ros_may_write_the_wheels PASSED  [ 81%]
+tests/test_ros_chain_live.py::test_teleop_outranks_brain_inside_ros PASSED [ 84%]
+tests/test_ros_chain_live.py::test_a_dpad_tap_still_preempts_a_mission_under_drive_ros FAILED [ 87%]
+tests/test_ros_chain_live.py::test_a_standing_twist_into_a_wall_stops_short FAILED [ 90%]
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second FAILED [ 93%]
+tests/test_ros_chain_live.py::test_killing_the_container_stops_the_wheels_on_the_robots_own_watchdog PASSED [ 96%]
+tests/test_ros_chain_live.py::test_the_scan_crosses_beam_for_beam_at_five_hertz PASSED [100%]
+
+=================================== FAILURES ===================================
+___________ test_a_dpad_tap_still_preempts_a_mission_under_drive_ros ___________
+
+stack = (<httpx.Client object at 0x76b976bbc590>, <httpx.Client object at 0x76b97694c050>)
+
+    def test_a_dpad_tap_still_preempts_a_mission_under_drive_ros(stack):
+        robot, _ = stack
+        brain = _client(BRAIN)
+        try:
+            brain.get("/health").raise_for_status()
+        except Exception:  # noqa: BLE001
+            pytest.skip("no brain server")
+        _face(robot, 90)                    # east, toward the doorway: open floor
+        started = brain.post("/mission/start", json={"policy": "frontier", "target_object": "red backpack",
+                                                      "max_steps": 40})
+        assert started.status_code == 200, started.text
+        deadline = time.time() + 15         # the first move, through ROS, then grab it
+        while time.time() < deadline and brain.get("/mission/status").json()["step"] < 1:
+            time.sleep(0.1)
+        _act(robot, "LEFT", angle=15)
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            status = brain.get("/mission/status").json()
+            if status["outcome"] != "running":
+                break
+            time.sleep(0.3)
+>       assert status["outcome"] == "cancelled", status["outcome"]
+E       AssertionError: running
+E       assert 'running' == 'cancelled'
+E         
+E         - cancelled
+E         + running
+
+tests/test_ros_chain_live.py:209: AssertionError
+________________ test_a_standing_twist_into_a_wall_stops_short _________________
+
+stack = (<httpx.Client object at 0x76b976bbc590>, <httpx.Client object at 0x76b97694c050>)
+
+    def test_a_standing_twist_into_a_wall_stops_short(stack):
+        """3.18 part 2. Run in the suite's own order, so whatever the tests
+        before it leave behind -- a panned camera, a robot off its start -- is
+        part of what it tests. That is where 3.17's 18.0 cm came from."""
+        robot, bridge = stack
+        _face(robot, 0)                     # north: the start room's wall
+        # Truth, not the veto's reading: with the wall ~1 m off, beyond the
+        # safety scan's 0.6 m look-ahead (and the cone silent if an earlier test
+        # left the camera panned), the veto reads None at the start.
+        start = _travel_to_contact_cm(robot)
+        # Drive until the VETO stops it, not until a timer does: the scaled
+        # house's north wall is ~1 m away, beyond 6 s at 0.1 m/s, and a test that
+        # ran out of time before the wall would pass without testing anything.
+        began = time.time()
+        clamped = False
+        while time.time() - began < 15.0 and not clamped:
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.1, "angular_rad_s": 0})
+            time.sleep(0.05)
+            refusal = robot.get("/health").json().get("last_refusal") or {}
+            clamped = (refusal.get("reason") == "safety_distance"
+                       and "forward clamped" in (refusal.get("detail") or "")
+                       and refusal.get("seconds_ago", 99) < time.time() - began)
+        bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0, "angular_rad_s": 0})
+        time.sleep(0.4)
+        final = _veto(robot)
+        contact = _travel_to_contact_cm(robot)
+        assert contact < start - 5.0, f"it must actually have driven ({start:.1f} -> {contact:.1f} cm)"
+        assert clamped, "the veto never stopped it -- the wall was never reached"
+>       assert final >= 19.4, f"the veto reads {final} cm through ROS"
+E       AssertionError: the veto reads 4.5 cm through ROS
+E       assert 4.5 >= 19.4
+
+tests/test_ros_chain_live.py:270: AssertionError
+________ test_silence_inside_ros_stops_the_wheels_within_half_a_second _________
+
+stack = (<httpx.Client object at 0x76b976bbc590>, <httpx.Client object at 0x76b97694c050>)
+
+    def test_silence_inside_ros_stops_the_wheels_within_half_a_second(stack):
+        robot, bridge = stack
+        _face(robot, 180)                   # south, room to roll
+        for _ in range(10):
+            bridge.post("/cmd_vel", json={"driver": "brain", "linear_m_s": 0.0, "angular_rad_s": 0.8})
+            time.sleep(0.05)
+        waited = _time_to_stop(robot, time.time)
+>       assert waited <= 0.5, waited
+E       AssertionError: 2.0128848552703857
+E       assert 2.0128848552703857 <= 0.5
+
+tests/test_ros_chain_live.py:294: AssertionError
+=================== 3 failed, 30 passed in 70.33s (0:01:10) ====================

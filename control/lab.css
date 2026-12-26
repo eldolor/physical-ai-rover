@@ -422,3 +422,90 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-prima
 
 /* 3.371 */
 .lab-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* 3.380.L: the Backups tab */
+#bk-admin { flex: 1 1 200px; width: auto; min-width: 0; }
+.bk-enrol, #bk-forget-form { margin-top: var(--space-3); }
+.bk-enrol .text-input, #bk-forget-form .text-input { flex: 1 1 180px; width: auto; min-width: 0; }
+.bk-rover { border-top: 1px solid var(--border); padding: var(--space-3) 0; }
+.bk-rover:first-child { border-top: none; padding-top: 0; }
+.bk-rover-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.lab .bk-rover-pick, .lab .bk-day-pick { font-weight: 600; overflow-wrap: anywhere; text-align: left; }
+.bk-picked .bk-rover-pick, .bk-picked .bk-day-pick { border-color: var(--accent-primary); color: var(--accent-primary); }
+.bk-badge { font-size: var(--fs-small); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
+            color: var(--text-dim); }
+.bk-badge.bk-active { color: var(--accent-safe); }
+.bk-badge.bk-revoked { color: var(--accent-alert); }
+.bk-badge.bk-quiet, .bk-badge.bk-unread { color: var(--accent-warn); }
+.bk-rover-body { display: grid; grid-template-columns: 1fr; gap: 2px; margin-top: var(--space-2);
+                 font-size: var(--fs-body); }
+.bk-kv { display: flex; gap: var(--space-2); min-width: 0; }
+.bk-k { color: var(--text-dim); flex: 0 0 auto; min-width: 110px; }
+.bk-v { min-width: 0; overflow-wrap: anywhere; }
+.bk-kv.bk-alert .bk-v { color: var(--accent-alert); }
+.bk-kv.bk-warn .bk-v { color: var(--accent-warn); }
+.bk-link { color: var(--accent-primary); margin-top: 4px; justify-self: start; }
+ul.bk-days, ul.bk-files { list-style: none; margin: 0; padding: 0; }
+.bk-day, .bk-file { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+                    border-top: 1px solid var(--border); padding: 6px 0; min-width: 0; }
+.bk-day:first-child, .bk-file:first-child { border-top: none; }
+.bk-day-meta, .bk-file-meta { color: var(--text-dim); font-size: var(--fs-body); overflow-wrap: anywhere; min-width: 0; }
+.bk-unreadable .bk-day-name { font-weight: 600; color: var(--accent-alert); }
+.lab .bk-file-path { display: block; flex: 1 1 100%; text-align: left; justify-content: flex-start;
+                     padding: 2px 0; min-height: 0; background: none; border: none; box-shadow: none;
+                     font-family: var(--mono); font-size: var(--fs-small); font-weight: 400;
+                     overflow-wrap: anywhere; word-break: break-all; min-width: 0; color: var(--text); }
+.bk-file { gap: 0 var(--space-2); padding: 4px 0; }
+.bk-file-meta { font-size: var(--fs-small); }
+.bk-archived .bk-file-path { color: var(--text-dim); }
+.bk-sub { font-size: var(--fs-md); margin: var(--space-4) 0 var(--space-2); }
+.bk-opts { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+.bk-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--fs-body); min-height: 32px; }
+.bk-check input { margin-top: 3px; flex: 0 0 auto; }
+.bk-filters { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+.bk-cmd-row { display: flex; gap: var(--space-2); align-items: flex-start; }
+.bk-cmd { flex: 1 1 auto; min-width: 0; margin: 0; padding: var(--space-2); background: var(--field-bg);
+          border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--mono);
+          font-size: var(--fs-small); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; }
+#bk-more { margin-top: var(--space-2); }
+#bk-typed .text-input { width: 100%; }
+.bk-warn-box { border-left: 3px solid var(--accent-warn); }
+.bk-warn-item { display: flex; gap: var(--space-2); align-items: flex-start; }
+.bk-warn-item + .bk-warn-item { margin-top: var(--space-2); }
+.bk-warn-item p { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+/* 3.386: the Backups tab's volume, storage and totals by root */
+ul.bk-vols, ul.bk-roots { list-style: none; margin: 0; padding: 0; }
+.bk-vol { display: grid; grid-template-columns: 82px minmax(0, 1fr) 64px; align-items: center;
+          gap: var(--space-2); padding: 3px 0; font-size: var(--fs-small); min-width: 0; }
+.bk-vol-date { color: var(--text-dim); font-family: var(--mono); }
+.bk-vol-track { height: 8px; min-width: 0; }
+.bk-vol-bar { display: block; height: 100%; background: var(--accent-primary); border-radius: 0 4px 4px 0; min-width: 0; }
+.bk-vol-bytes { text-align: right; font-variant-numeric: tabular-nums; }
+.bk-vol-max .bk-vol-bytes, .bk-vol-max .bk-vol-date { color: var(--text); font-weight: 600; }
+.bk-usage-kv { display: grid; gap: 2px; font-size: var(--fs-body); margin-bottom: var(--space-3); }
+.bk-root { border-top: 1px solid var(--border); padding: 6px 0; font-size: var(--fs-body); min-width: 0; }
+.bk-root:first-child { border-top: none; }
+.bk-root-name { font-weight: 600; margin-right: var(--space-2); }
+.bk-root-meta, .bk-root-change { color: var(--text-dim); overflow-wrap: anywhere; }
+.bk-root-change { display: block; font-size: var(--fs-small); }
+.bk-root-total .bk-root-name { color: var(--text-dim); }
+
+/* 3.387.C: the Now card */
+#bh-now-panel .card.bh-now-bad { border-color: var(--accent-alert); }
+#bh-now-panel .card.bh-now-bad .value,
+#bh-now-panel .card.bh-now-bad .foot,
+#bh-now-panel tr.bh-now-bad td { color: var(--accent-alert); }
+#bh-now-age.bh-now-stale { color: var(--accent-alert); }
+.bh-now-rest { width: auto; margin-top: var(--space-2); font-size: var(--fs-small); border-collapse: collapse; }
+.bh-now-rest td { padding: 0 var(--space-4) 0 0; }
+.bh-now-rest td + td { text-align: right; padding-right: 0; }
+.bh-now-checks { margin: var(--space-2) 0 0; padding-left: var(--space-3); font-size: var(--fs-small); }
+
+/* ---------- 3.373.E: a mission's judges ---------- */
+
+.judge-row summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; color: var(--accent-primary); }
+.judge-row, .no-model-row { padding: var(--space-2) 0; }
+.agreement-line { margin: var(--space-2) 0; color: var(--text); }
+.judge-choice { min-height: var(--target); cursor: pointer; flex-wrap: nowrap; }
+.judge-choice span { flex: 1 1 auto; min-width: 0; }
+.judge-ask { margin: var(--space-3) 0 0; }

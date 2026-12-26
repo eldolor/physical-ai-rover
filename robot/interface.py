@@ -130,6 +130,14 @@ def verb_stop_baseline(robot) -> int:
     return getattr(robot, "stop_count", 0) if base is None else base
 
 
+# 3.410: when the whole `/action` request being carried out must have ended, on
+# `time.monotonic()`; None for a person's (no client of theirs gives up at
+# 10 s) and outside a request. One request can be several verbs (a REVERSE's
+# line-up turns and legs, a settle's corrections): VERB_MAX_S bounds each, this
+# bounds them together. Set by `SafetyController.check_and_execute()`.
+REQUEST_DEADLINE = contextvars.ContextVar("request_deadline", default=None)
+
+
 class StoppedByPerson(Preempted):
     """A person's Stop latched autonomy off (3.84): every brain goal and
     verb is refused `person_stop` until a new mission starts. A `Preempted`,
@@ -303,16 +311,37 @@ VERB_START_STALL_S = 1.5
 # the robot still moved (3.88 A's live run 2: a creep FORWARD under
 # `drive: ros`, slowed to half by nav2's collision_monitor near the wall,
 # answered at 10.4 s). 7 s leaves the settle, the reply and 2 s spare.
-# Sim-time verbs never reach it.
+# The mock's sim-time verbs never reach it; a `sim_stall_windows` plan
+# (3.402.B, the MuJoCo body) is held to it on simulated time.
 VERB_MAX_S = 7.0
 # A fixed tag in the reason marks the cap's cut, whatever VERB_MAX_S a robot
 # server of another version runs at (the brain matches the tag, not the number).
 VERB_MAX_TAG = "(VERB_MAX_S)"
 VERB_MAX_REASON = f"cut at {VERB_MAX_S:g}s {VERB_MAX_TAG}"
+
+
+def cut_by_time(result) -> bool:
+    """Whether a verb's answer says its time ran out (3.89, 3.410), by the
+    fixed tag in its reason: a real board also ends `timeout` when a verb runs
+    out its own periods, which is not this."""
+    return (isinstance(result, dict) and result.get("stopped_short") == "timeout"
+            and VERB_MAX_TAG in str(result.get("reason") or ""))
+
+
+def only_lined_up(result, least_m: float) -> bool:
+    """3.410: a REVERSE whose time ran out having backed out under `least_m`
+    spent it lining up, and left the body turned that way: worth asking for
+    once more. False when the answer does not say how far it backed out."""
+    return cut_by_time(result) and abs(result.get("backed_m", math.inf)) < least_m
+
+
 _VERB_STALL_M = 0.001          # progress that resets the window: 1 mm ...
 _VERB_STALL_DEG = 0.125        # ... or 0.125 degrees (ros_drive's tolerance / 4)
 _VERB_DONE_M = 1e-7
 _VERB_DONE_DEG = 1e-5
+# 3.402.B: a sim-window plan ends on simulated time; this only stops a body
+# whose advance() never moves its clock from looping for ever.
+_SIM_WINDOW_PERIODS_MAX = 1_000_000
 
 Limit = Callable[[float], Tuple[float, Optional[str]]]
 
@@ -368,13 +397,30 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
     # 3.353.H: a plan may shorten its start window (the settle's floor-rate
     # corrections keep VERB_STALL_S: robot/safety.py `_settle`).
     start_window = float(plan.get("start_stall_s", VERB_START_STALL_S))
-    if periods and plan.get("wall_clock"):
+    wall = bool(plan.get("wall_clock"))
+    request_ends = REQUEST_DEADLINE.get() if wall else None       # 3.410
+    # 3.402.B: an in-process body whose wheels can lag the command (the
+    # MuJoCo body: a PID under the board's deadband moves nothing in a
+    # verb's first short step) asks for the wall clock's two windows on
+    # SIMULATED time, the sum of the advance() steps. Without it the sim's
+    # path keeps its exact check below.
+    sim_windows = not wall and bool(plan.get("sim_stall_windows"))
+    if periods and wall:
         # Room for the start window before the period count ends it.
         periods += int(math.ceil(start_window / VERB_PERIOD_S))
+    sim_budget_s = None
+    if periods and sim_windows:
+        # Bounded by simulated time, not by a count of periods: a vet that
+        # shrinks each step (a pivot slowed near a wall) would run a count
+        # out before either window could. The same budget the period count
+        # is on the wall clock, plus the start window; VERB_MAX_S on top.
+        sim_budget_s = min(periods * VERB_PERIOD_S + start_window, VERB_MAX_S)
+        periods = _SIM_WINDOW_PERIODS_MAX
     # 3.35: on the wall clock a stall is time without progress -- the same
     # rule, and number, as robot/ros_drive.py's. The sim's clock is advance(),
-    # which detects it exactly below.
-    mark, mark_at = None, time.monotonic()
+    # which detects it exactly below, unless the plan asks for the windows.
+    sim_t = 0.0
+    mark, mark_at = None, (time.monotonic() if not sim_windows else sim_t)
     started = mark_at
     moved = False                 # 3.353.H: any encoder progress yet?
     budge = _VERB_STALL_M if straight else _VERB_STALL_DEG
@@ -388,10 +434,16 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
             if remaining <= (_VERB_DONE_M if straight else _VERB_DONE_DEG):
                 ended = "complete"
                 break
-            if plan.get("wall_clock"):
-                now = time.monotonic()
-                if now - started >= VERB_MAX_S:
+            if wall or sim_windows:
+                now = time.monotonic() if wall else sim_t
+                if wall and (now - started >= VERB_MAX_S
+                             or (request_ends is not None and now >= request_ends)):
                     ended, reason = "timeout", VERB_MAX_REASON
+                    break
+                if sim_windows and now >= sim_budget_s:
+                    ended = "timeout"
+                    if sim_budget_s >= VERB_MAX_S:
+                        reason = VERB_MAX_REASON
                     break
                 if not moved:
                     # The start window is timed from the verb's start, not
@@ -432,8 +484,11 @@ def carry_out_verb(robot: "RobotInterface", plan: dict, limit: Optional[Limit] =
                 robot.set_wheel_velocity(0.0, 0.0)
                 ended, reason = "stopped", "stop() was called"
                 break
-            if plan.get("wall_clock"):
+            if wall:
                 time.sleep(step)
+            elif sim_windows:
+                robot.advance(step)
+                sim_t += step
             else:
                 robot.advance(step)
                 if abs(achieved() - done) <= 1e-12:
@@ -520,6 +575,42 @@ class RobotInterface(ABC):
         last sent, within the body's limits. Not abstract, as `look_step`."""
         return {"action": "tilt_step", "pan": None,
                 "reason": "this body cannot tilt the camera"}
+
+    def set_lights(self, base: int, head: int) -> dict:
+        """3.252.D: the front lights, 0-255 each: `base` the pair beside the
+        depth camera (the motor board's `IO4`), `head` the lamp above the
+        pan-tilt camera (`IO5`). A light moves nothing, so it needs no
+        driver rank and no safety vet.
+
+            {"ok": bool, "base": int, "head": int}      # as sent
+            {"ok": False, "reason": "no_lights"}        # this body has none
+
+        Not abstract: a body with no lights says so, never an exception.
+        The caller checks the range (0-255, integers); a backend never
+        clamps silently."""
+        return {"ok": False, "reason": "no_lights"}
+
+    def lights_status(self) -> Optional[dict]:
+        """3.252.D: the lights as last sent, for `/health` -- description,
+        never a verdict (M5). None: this body has no lights."""
+        return None
+
+    def say(self, event: str, target: Optional[str] = None) -> dict:
+        """3.252.J: speak a mission event's line (`start`, `found`, `stuck`,
+        `low_battery`; the robot server picks the words) and return at once.
+
+            {"ok": True, "say": event, "id": int}       # playing now
+            {"ok": False, "reason": "no_audio" | "busy" | ...}
+
+        Not abstract: a body with no speaker says so, never an exception.
+        The brain reaches the speaker only as the robot server's HTTP
+        client (`RemoteRobot`); an in-process body has none."""
+        return {"ok": False, "reason": "no_audio", "detail": "this body has no speaker"}
+
+    def sound_playing(self, sound_id: int) -> bool:
+        """3.252.J: whether the sound `say()` answered with `sound_id` still
+        plays. False when it ended, or when that cannot be read."""
+        return False
 
     @abstractmethod
     def get_camera_frame(self) -> dict:

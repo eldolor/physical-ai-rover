@@ -264,6 +264,10 @@ DEFAULTS = {
     # arrival judged on that range. `off` (default until 3.365's criteria are
     # all met) | `on`.
     "explore_floor_range": "off",
+    # 3.374.B: arrival on a target at or under the lidar's height (B2-B5:
+    # bottom-edge arrival, lidar and camera agreeing, close-in holding and
+    # stepping small, a per-frame arrival line). `off` | `on`.
+    "arrival_low_target": "off",
     # 3.230.C: driven and held -- the robot server reports a delivered
     # setpoint whose wheels do not turn (a low step's lip) -- ends the goal at
     # once and marks a felt obstacle; explore's own held straight moves too.
@@ -273,6 +277,10 @@ DEFAULTS = {
     # bounded push at verb speed 50 (0.30 m/s, 0.30 m) before it is marked.
     # `off` (default; turning it on is the user's call, on C8, C9 and E2).
     "explore_climb": "off",
+    # 3.230.D: with `explore_held` on, a held mark gets the reach of a turning
+    # chassis and is saved with the map as a zone the robot made. `off`
+    # (default until 3.230.D7 and E1) | `on`. Steers only.
+    "explore_held_keep": "off",
     "stairs_confidence": 0.15,
     "stairs_slow_cap_m_s": 0.10,
     "stairs_slow_s": 10.0,
@@ -296,9 +304,10 @@ DEFAULTS = {
     # (nav2's hold never clears) skips the return.
     "return_to_dock": True,
     "return_wait_s": 30.0,
-    # 3.163.B: schedules (control/scheduler.py), kept in schedule_dir (local
-    # only). Only a simulated robot runs them unless schedules_on_robot is
-    # true, which stays false until 3.158.D is met, on the user's word.
+    # 3.163.B: schedules (control/scheduler.py), kept in schedule_dir (the
+    # brain never uploads it; the board's backup of recordings/ copies it to
+    # the private bucket, 3.380). Only a simulated robot runs them unless
+    # schedules_on_robot is true, which stays false until 3.158.D is met, on the user's word.
     "schedules_on_robot": False,
     "schedule_dir": "recordings/schedules",
     "schedule_find_policy": "tiered",
@@ -407,9 +416,18 @@ DEFAULTS = {
     "explore_choice_dir": "recordings/explore-choices",
     # 3.99: every mission's end, one line each -- whether a person stepped in
     # (a Stop, a D-pad takeover) and what the mission was doing then -- in
-    # <intervention_dir>/interventions.jsonl. Local only; never uploaded.
+    # <intervention_dir>/interventions.jsonl. The brain never uploads it; the
+    # board's backup of recordings/ copies it to the private bucket (3.380).
     # `python -m control.intervention_report` reports interventions per hour.
     "intervention_dir": "recordings/interventions",
+    # 3.373.B: every mission and survey recorded like a walk (its frames, a
+    # row per tick, the trace and meta.json) under <mission_record_dir>/<id>/,
+    # on this machine's disk; a mission start may turn it off for itself
+    # (`record: false`). Below mission_record_floor_mb of free disk the
+    # recording stops and the mission goes on. Local only; never in Git.
+    "mission_record": "on",
+    "mission_record_dir": "recordings/missions",
+    "mission_record_floor_mb": 1024.0,
     # Replaying a recorded walk (control/walk_replay.py) is a different
     # question from a live mission's vision call, and it wants a different
     # deadline. A mission is impatient on purpose -- there is a robot
@@ -484,9 +502,12 @@ EXPLORE_DROPS = ("off", "on")
 EXPLORE_FELT = ("off", "on")
 # 3.365: the floor-contact range of a low target (`explore_floor_range`).
 EXPLORE_FLOOR_RANGE = ("off", "on")
+# 3.374.B: arrival on a low target (`arrival_low_target`).
+ARRIVAL_LOW_TARGET = ("off", "on")
 # 3.230.C: driven and held (`explore_held`).
 EXPLORE_HELD = ("off", "on")
 EXPLORE_CLIMB = ("off", "on")
+EXPLORE_HELD_KEEP = ("off", "on")
 
 TIER_TREE_RUNGS = ("steer", "located", "reckoned", "candidate", "held", "scan")
 TIER_TREE_REQUIRED_RUNGS = ("steer", "located", "scan")
@@ -578,10 +599,11 @@ def load_allowed_origins(config_path=None) -> list:
 
     3.267 item 3: parsed by config/schema.py's `allowed_origins()`, the robot
     server's own parser, so a malformed list fails both servers with the same
-    `ConfigError` (a ValueError). Imported here, lazily: the walks Lambda
-    imports this module but never calls this function, and ships no
-    `config/schema.py`; and no import-time cycle with schema's lazy
-    `load(brain=True)` edge back to this module (tests/test_layering.py)."""
+    `ConfigError` (a ValueError). Imported here, lazily: no import-time
+    cycle with schema's lazy `load(brain=True)` edge back to this module
+    (tests/test_layering.py). Since 3.417 the walks service calls it too
+    (`control/admin_server.create_app`), and the walks Lambda ships
+    `config/__init__.py` and `config/schema.py` for it."""
     from config import schema     # lazy: see the docstring
 
     path = Path(config_path) if config_path else _DEFAULT_CONFIG
@@ -631,8 +653,12 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_floor_range"] = os.environ["EXPLORE_FLOOR_RANGE"].strip().lower()
     if os.environ.get("EXPLORE_HELD", "").strip():
         merged["explore_held"] = os.environ["EXPLORE_HELD"].strip().lower()
+    if os.environ.get("ARRIVAL_LOW_TARGET", "").strip():
+        merged["arrival_low_target"] = os.environ["ARRIVAL_LOW_TARGET"].strip().lower()
     if os.environ.get("EXPLORE_CLIMB", "").strip():
         merged["explore_climb"] = os.environ["EXPLORE_CLIMB"].strip().lower()
+    if os.environ.get("EXPLORE_HELD_KEEP", "").strip():
+        merged["explore_held_keep"] = os.environ["EXPLORE_HELD_KEEP"].strip().lower()
     if os.environ.get("SIM_ARRIVAL_CONFIRM", "").strip():
         merged["sim_arrival_confirm"] = os.environ["SIM_ARRIVAL_CONFIRM"].strip()
     # 3.80.F: the criterion-2 arms switch these per stack.
@@ -687,6 +713,11 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_choice_dir"] = os.environ["EXPLORE_CHOICE_DIR"]
     if os.environ.get("INTERVENTION_DIR"):
         merged["intervention_dir"] = os.environ["INTERVENTION_DIR"]
+    # 3.373.B: the same, for mission recording and where it goes.
+    if os.environ.get("MISSION_RECORD", "").strip():
+        merged["mission_record"] = os.environ["MISSION_RECORD"].strip()
+    if os.environ.get("MISSION_RECORD_DIR"):
+        merged["mission_record_dir"] = os.environ["MISSION_RECORD_DIR"]
     # Same idea, for a brain deployment whose robot has no EFS-backed
     # recordings volume mounted (cloudformation/teleop-brain.yaml) --
     # without this, a recorded frame would silently land on the container's
@@ -817,6 +848,14 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_floor_range"] not in EXPLORE_FLOOR_RANGE:
         raise ValueError(f"brain.explore_floor_range must be one of {EXPLORE_FLOOR_RANGE}; "
                          f"got {merged['explore_floor_range']!r}")
+    # 3.374.B: the same on/off reading.
+    if isinstance(merged["arrival_low_target"], bool):
+        merged["arrival_low_target"] = "on" if merged["arrival_low_target"] else "off"
+    if isinstance(merged["arrival_low_target"], str):
+        merged["arrival_low_target"] = merged["arrival_low_target"].strip().lower()
+    if merged["arrival_low_target"] not in ARRIVAL_LOW_TARGET:
+        raise ValueError(f"brain.arrival_low_target must be one of {ARRIVAL_LOW_TARGET}; "
+                         f"got {merged['arrival_low_target']!r}")
     # 3.230.C: the same on/off reading.
     if isinstance(merged["explore_held"], bool):
         merged["explore_held"] = "on" if merged["explore_held"] else "off"
@@ -832,6 +871,13 @@ def load_brain_config(config_path=None) -> dict:
     if merged["explore_climb"] not in EXPLORE_CLIMB:
         raise ValueError(f"brain.explore_climb must be one of {EXPLORE_CLIMB}; "
                          f"got {merged['explore_climb']!r}")
+    if isinstance(merged["explore_held_keep"], bool):
+        merged["explore_held_keep"] = "on" if merged["explore_held_keep"] else "off"
+    if isinstance(merged["explore_held_keep"], str):
+        merged["explore_held_keep"] = merged["explore_held_keep"].strip().lower()
+    if merged["explore_held_keep"] not in EXPLORE_HELD_KEEP:
+        raise ValueError(f"brain.explore_held_keep must be one of {EXPLORE_HELD_KEEP}; "
+                         f"got {merged['explore_held_keep']!r}")
     for key, lo, hi in (("stairs_confidence", 0.01, 0.99), ("stairs_slow_cap_m_s", 0.024, 0.5),
                         ("stairs_slow_s", 0.5, 120.0), ("stairs_hold_s", 0.0, 10.0),
                         ("stairs_provisional_ttl_s", 1.0, 3600.0),
@@ -956,6 +1002,24 @@ def load_brain_config(config_path=None) -> dict:
                          f"got {ask_s!r}")
     if not str(merged["explore_choice_dir"] or "").strip():
         raise ValueError("brain.explore_choice_dir must name a directory")
+    # The robot server's `record_switch()` reads the same words: on, off,
+    # true, false, 1, 0 (YAML 1.1 reads a bare on/off as a boolean).
+    raw = merged["mission_record"]
+    word = raw if isinstance(raw, bool) else str(raw).strip().lower()
+    if word in (True, "on", "true", "1"):
+        merged["mission_record"] = "on"
+    elif word in (False, "off", "false", "0"):
+        merged["mission_record"] = "off"
+    if merged["mission_record"] not in ("on", "off"):
+        raise ValueError("brain.mission_record must be 'on' or 'off'; "
+                         f"got {merged['mission_record']!r}")
+    if not str(merged["mission_record_dir"] or "").strip():
+        raise ValueError("brain.mission_record_dir must name a directory")
+    floor = merged["mission_record_floor_mb"]
+    if (isinstance(floor, bool) or not isinstance(floor, (int, float))
+            or not math.isfinite(floor) or floor < 0):
+        raise ValueError("brain.mission_record_floor_mb must be a number of MB >= 0; "
+                         f"got {floor!r}")
     if merged["explore_goal_policy"] not in ("rule", "learned", "network", "rooms"):
         raise ValueError("brain.explore_goal_policy must be 'rule', 'learned', 'network' or "
                          f"'rooms'; got {merged['explore_goal_policy']!r}")

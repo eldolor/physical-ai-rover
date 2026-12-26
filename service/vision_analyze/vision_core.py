@@ -20,17 +20,23 @@ Model note: Claude Sonnet 5 (the model brain/vision.py and the old
 Lambda deployment used via the direct Anthropic API) is not yet enabled
 for this account on Bedrock -- verified via `aws bedrock-runtime converse`,
 which returned AccessDeniedException for both the base model ID and its
-inference profile. Using the cross-region inference profile for Claude
-Sonnet 4.5 instead, confirmed working (including image input) via a real
-`converse` call before wiring this in.
+inference profile. The base route used the cross-region profile for Claude
+Sonnet 4.5 instead, until Bedrock refused it to this account (legacy and
+unused, 2026-12-15): do not fall back to it. It is Claude Opus 5.5 since
+(3.382).
 
 Per-route models: /analyze feeds a photo a person takes to check a room
-by hand (the Camera tab) and stays on the conservative Sonnet 4.5
-default. /guidance is on Amazon Nova Lite, measured (real Bedrock calls,
-real photo) at ~3x Sonnet's latency with matching accuracy for that task.
+by hand (the Camera tab) and shares the default with /describe: Sonnet
+4.5 until 2026-12-15, Claude Opus 5.5 since (3.382: Bedrock refuses Sonnet
+4.5 to this account as legacy and unused; effort low, 40 real calls, none
+cut, but a slow tail past 20 s on 2 of them). /guidance was on Amazon Nova Lite until 2026-12-15 and is on
+Claude Opus 5.5 since (3.382, the user's choice; effort low, 20 real frames,
+none cut).
 
-/navigate is on Claude Opus 4.5 since 2026-08-29, and that choice is the
-one thing here backed by a real measurement on real rooms. All 22 frames
+/navigate is on Claude Opus 5.5 since 2026-12-15 (3.382): Opus 4.5 is legacy
+on Bedrock since 2026-11-23. On 20 labeled walk frames at effort low it read
+target_visible as Opus 4.5 did (0 wrong, no false YES). Opus 4.5 held the
+route from 2026-08-29, on the one measurement here made on real rooms. All 22 frames
 of the recorded walk red-backpack-20260829-195904 were replayed through
 every invokable vision model on this account -- identical pixels,
 identical prompt, only the model varying. Opus was the only candidate that
@@ -128,6 +134,49 @@ GUIDANCE_MODEL_ID = os.environ.get("BEDROCK_GUIDANCE_MODEL_ID", _ROUTES["guidanc
 # Stripped once here, so the id sent and the id the effort rule checks agree.
 ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or _ROUTES["room"]
 
+# Opus 5.5 always thinks -- Bedrock refuses to turn it off -- and the thinking
+# counts against maxTokens. Effort is the only control (default medium). On
+# /navigate without it, 4 of 10 real calls stopped on max_tokens mid-JSON and
+# read as STOP; at effort low, 0 of 20 (3.382). The effort field goes only to
+# ids confirmed to take it by a real Converse call (never a guessed spelling,
+# CLAUDE.md section 6): older Claude models and other vendors' models refuse
+# it, which would make every call a 502. A thinking id not listed gets no
+# effort and shows as cut replies with _stop; confirm it with a real call,
+# then add it. The ids are config/models.json's bedrock.effort_models (Y17);
+# Opus 5.5's was confirmed from us-east-2 on 2026-10-24 (/room) and
+# 2026-12-15 (/navigate, /guidance).
+EFFORT = "low"
+EFFORT_MODELS = frozenset(MODELS["bedrock"]["effort_models"])
+_CLEAN_STOPS = (None, "end_turn", "stop_sequence")
+
+
+def _effort_fields(model_id: str) -> dict:
+    """The Converse kwargs that carry effort, for an id confirmed to take it."""
+    if model_id in EFFORT_MODELS:
+        return {"additionalModelRequestFields": {"output_config": {"effort": EFFORT}}}
+    return {}
+
+
+def _warn_without_effort(route: str, model_id: str) -> None:
+    # Said at start-up, not only as each reply's _stop: a thinking model
+    # missing from the list cuts replies on every call.
+    if model_id not in EFFORT_MODELS:
+        logger.warning(f"{route}'s model {model_id!r} gets no effort field (not in "
+                       f"EFFORT_MODELS); if it thinks, its replies may be cut")
+
+
+_warn_without_effort("/navigate", NAVIGATE_MODEL_ID)
+_warn_without_effort("/guidance", GUIDANCE_MODEL_ID)
+_warn_without_effort("/analyze", ANALYZE_MODEL_ID)
+_warn_without_effort("/describe", MODEL_ID)
+
+# /analyze and /describe (the default route) on Opus 5.5 since 3.382: at
+# effort low on 20 real frames neither cut a reply under 500, but /analyze
+# wrote 468; the section's rule, written before the calls, made the cap twice
+# the longest reply. It bounds cost, never the reply (the model does not see it).
+SCENE_MAX_TOKENS = 936
+DESCRIBE_MAX_TOKENS = 936
+
 # /navigate's model A/B set -- a request may pick one of these by id (app.py
 # validates against this exact set before it ever reaches Bedrock, so an
 # arbitrary string can't run up the bill or hit a model this account has no
@@ -155,6 +204,9 @@ ROOM_MODEL_ID = (os.environ.get("BEDROCK_ROOM_MODEL_ID") or "").strip() or _ROUT
 #               into a couch on a genuine close-obstacle frame -- kept
 #               precisely so that a degenerate baseline is visible in the
 #               comparison rather than assumed.
+#
+# sonnet-4.5 left the list on 2026-12-15 (3.382): Bedrock refuses it to this
+# account as legacy and unused, so picking it made every step a 502.
 #
 # Dropped after the same sweep: haiku-4.5 (sonnet's caution, none of opus's
 # judgement), llama4-scout (as obstacle-blind as nova, no upside),
@@ -511,12 +563,15 @@ def describe_image_bytes(image_bytes: bytes, media_type: str = "image/jpeg") -> 
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 500},
+        inferenceConfig={"maxTokens": SCENE_MAX_TOKENS},
+        **_effort_fields(ANALYZE_MODEL_ID),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
-    return _parse_scene_json(text)
+    result = _parse_scene_json(text)
+    _mark_unclean(result, response, "analyze", text)
+    return result
 
 
 # A fenced block anywhere in the reply: ```json ... ``` (or bare ```).
@@ -1039,6 +1094,26 @@ DISTANCE_ESTIMATES = ("within_one_step", "a_few_steps", "far", "unknown")
 TARGET_DIRECTIONS = ("left", "center", "right", "not_visible")
 
 
+# The caps bound a call's cost; they never shape a reply (the model does not
+# see them). 3.382, effort low, 20 real frames: /navigate wrote at most 291
+# tokens (median 126), /guidance at most 185. 300 left 9 tokens of margin, so
+# both are 600: a reply that would have been cut now ends, at most ~$0.007
+# more output at Opus 5.5's price.
+NAVIGATE_MAX_TOKENS = 600
+GUIDANCE_MAX_TOKENS = 600
+
+
+def _mark_unclean(result: dict, response: dict, route: str, text: str) -> None:
+    """A reply that did not end cleanly (cut on max_tokens, a guardrail) says
+    so with Bedrock's stopReason under _stop, and in the log (beside the
+    parser's own line when the JSON broke off). Its fields are then already
+    the parser's safe defaults."""
+    stop = response.get("stopReason")
+    if stop not in _CLEAN_STOPS:
+        logger.warning(f"{route} reply did not end cleanly ({stop}): {text[:200]!r}")
+        result["_stop"] = stop
+
+
 def describe_image_bytes_navigate(
     image_bytes: bytes,
     target_object: str,
@@ -1080,12 +1155,14 @@ def describe_image_bytes_navigate(
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 300},
+        inferenceConfig={"maxTokens": NAVIGATE_MAX_TOKENS},
+        **_effort_fields(model_id),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
     decision = _parse_navigate_json(text)
+    _mark_unclean(decision, response, "navigate", text)
     # A field nobody asked for must not arrive as `false`. _parse_navigate_json
     # merges the empty schema over every reply, so obstacle_ahead would come
     # back False under a variant that never asked -- indistinguishable from a
@@ -1242,12 +1319,15 @@ def describe_image_bytes_guidance(image_bytes: bytes, target_object: str, media_
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 300},
+        inferenceConfig={"maxTokens": GUIDANCE_MAX_TOKENS},
+        **_effort_fields(GUIDANCE_MODEL_ID),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
-    return _parse_guidance_json(text)
+    result = _parse_guidance_json(text)
+    _mark_unclean(result, response, "guidance", text)
+    return result
 
 
 def _parse_guidance_json(text: str) -> dict:
@@ -1318,12 +1398,15 @@ def describe_image_bytes_person(image_bytes: bytes, media_type: str = "image/jpe
                 ],
             }
         ],
-        inferenceConfig={"maxTokens": 500},
+        inferenceConfig={"maxTokens": DESCRIBE_MAX_TOKENS},
+        **_effort_fields(MODEL_ID),
     )
 
     content_blocks = response["output"]["message"]["content"]
     text = "".join(b["text"] for b in content_blocks if "text" in b)
-    return _parse_describe_json(text)
+    result = _parse_describe_json(text)
+    _mark_unclean(result, response, "describe", text)
+    return result
 
 
 def _parse_describe_json(text: str) -> dict:
@@ -1361,27 +1444,14 @@ ROOM_PROMPT = """You are the camera of a small indoor robot mapping a house, abo
 
 Answer with the room's name only, lowercase, at most three words. Use one of these if one fits: kitchen, living room, family room, dining room, bedroom, bathroom, hallway, foyer, office, laundry room, pantry, closet, garage. Otherwise give another short room-type name. If the photo does not show enough to tell, answer: unclear"""
 
-# Opus 5.5 always thinks -- Bedrock refuses to turn it off -- and the thinking
-# counts against maxTokens. At 16 every real call stopped on max_tokens before
-# any text, so every room was "unclear" (3.70 S2b, 2026-10-24). Low effort
-# keeps the thinking short (57 tokens out with the answer, on a real call);
-# the cap only bounds a call's cost (~$0.006 of output at most). The effort
-# field goes only to ids confirmed to take it by a real Converse call (never
-# a guessed spelling, CLAUDE.md section 6): older Claude models and other
-# vendors' models refuse it, which would make every /room a 502. An Opus 5.5
-# id not listed here gets no effort and shows as cut replies with _stop;
-# confirm it with a real call, then add it.
-ROOM_EFFORT = "low"
-# The ids are config/models.json's bedrock.room_effort_models (Y17). Opus 5.5's
-# was confirmed from us-east-2 on 2026-10-24: "bedroom", 57 tokens out.
-ROOM_EFFORT_MODELS = frozenset(MODELS["bedrock"]["room_effort_models"])
-if ROOM_MODEL_ID not in ROOM_EFFORT_MODELS:
-    # Said at start-up, not only as each reply's _stop: a thinking model
-    # missing from the list labels every room "unclear".
-    logger.warning(f"/room's model {ROOM_MODEL_ID!r} gets no effort field (not in "
-                   f"ROOM_EFFORT_MODELS); if it thinks, its replies may be cut")
+# /room's effort is the shared rule above (EFFORT_MODELS); at 16 every real
+# call stopped on max_tokens before any text, so every room was "unclear"
+# (3.70 S2b, 2026-10-24). Low effort: "bedroom", 57 tokens out on a real call.
+# The cap only bounds a call's cost (~$0.006 of output at most).
+ROOM_EFFORT = EFFORT
+ROOM_EFFORT_MODELS = EFFORT_MODELS
+_warn_without_effort("/room", ROOM_MODEL_ID)
 ROOM_MAX_TOKENS = 256
-_CLEAN_STOPS = (None, "end_turn", "stop_sequence")
 _ROOM_NAME = re.compile(r"[a-z][a-z' -]{0,39}")
 _ROOM_UNCLEAR = ("unclear", "unknown", "none", "n/a")
 

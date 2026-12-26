@@ -1,0 +1,33 @@
+{
+ "house": "complex_house_hazards",
+ "target": "shoes",
+ "outcome": "found",
+ "seconds": 88,
+ "steps": 6,
+ "arrivals_judged": 1,
+ "verdicts": [
+  {
+   "tier": "sim",
+   "confirmed": true
+  }
+ ],
+ "perception_source": "frame_reported",
+ "goals_sent": 6,
+ "end_target_m": 3.224,
+ "min_gap_cm": 13.8,
+ "contact_samples": 0,
+ "arrival_lines": 2,
+ "wall_s": 88,
+ "arm": "A2",
+ "arrival_frame_lines": 58,
+ "arrival_frame_missions": [
+  "20261220T025819.610727Z-shoes"
+ ],
+ "arrived_frames": 1,
+ "range_from": {
+  "None": 0,
+  "floor": 5,
+  "lidar": 32,
+  "lidar+floor": 8
+ }
+}

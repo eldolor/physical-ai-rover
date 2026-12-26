@@ -1,0 +1,20 @@
+{
+ "name": "minicpm-v4.q4km.board",
+ "set": "S1",
+ "form": "box",
+ "runtime": "llamacpp",
+ "device": "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)",
+ "dtype": "fp16",
+ "model": "picar-jetson:/home/picar/models-380M/ggml-model-Q4_K_M.gguf",
+ "coords": "norm1000",
+ "nf4": false,
+ "offload": false,
+ "no_thinking": false,
+ "unofficial": null,
+ "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+ "build_sha256": {},
+ "max_tokens": 64,
+ "top_logprobs": 20,
+ "git": "ac9f075d36fed5122000d6d82782c90f71fd2fd9",
+ "started": "2026-12-15T22:52:43-0600"
+}

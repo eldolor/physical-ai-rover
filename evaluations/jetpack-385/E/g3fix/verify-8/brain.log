@@ -1,0 +1,55 @@
+1797633855.788 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=21f7ceab8 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797633860.431 INFO brain_server mission=20261218T224420.430673Z-purple_elephant mission '20261218T224420.430673Z-purple elephant' starting as 20261218T224420.430673Z-purple_elephant: policy=explore
+1797633860.493 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797633860.527 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant map: a new map map-34963f20 (not a matched reload)
+1797633860.586 INFO explore mission=20261218T224420.430673Z-purple_elephant explore {"event": "goal_refused", "t": 270942.67, "kind": "frontier", "goal": [1.61, 1.49], "reason": "preempted", "pose": [1.95, 1.35, 90.0]}
+1797633860.600 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space clear, sees nothing of note
+1797633861.197 INFO explore mission=20261218T224420.430673Z-purple_elephant explore {"event": "goal_refused", "t": 270943.29, "kind": "frontier", "goal": [1.61, 1.49], "reason": "preempted", "pose": [1.95, 1.35, 90.0]}
+1797633861.784 INFO explore mission=20261218T224420.430673Z-purple_elephant explore {"event": "goal_sent", "t": 270943.87, "kind": "frontier", "goal": [1.61, 1.49], "rank": 3, "candidates": 21, "path_m": 0.49, "size_m": 1.45, "score": -0.96, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.383, "choice_ms": 14.1, "pose": [1.95, 1.35, 90.0]}
+1797633861.787 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (1.61, 1.49) -- living room, facing ?, free space clear, sees nothing of note
+1797633862.075 WARNING explore mission=20261218T224420.430673Z-purple_elephant goal call failed (1 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633862.077 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant waiting -- nav2 unreadable: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797633862.667 WARNING explore mission=20261218T224420.430673Z-purple_elephant goal call failed (2 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633863.278 WARNING explore mission=20261218T224420.430673Z-purple_elephant goal call failed with ROS silent for 1.36 s (1 of 2), waiting
+1797633863.278 WARNING explore mission=20261218T224420.430673Z-purple_elephant goal call failed (3 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633863.868 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant inventory: 0 reported, 0 candidates from 3 frames
+1797633863.868 INFO mission_runner mission=20261218T224420.430673Z-purple_elephant mission ended (failed): ros_unavailable: ROS is down: the robot server has heard nothing from its actuator for 1.96 s, and a goal call failed (ros_unavailable: [Errno 111] Connection refused)
+1797633863.871 WARNING mission_runner mission=20261218T224420.430673Z-purple_elephant could not end the mission's nav2 goal: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633873.395 INFO brain_server mission=20261218T224433.394571Z-purple_elephant mission '20261218T224433.394571Z-purple elephant' starting as 20261218T224433.394571Z-purple_elephant: policy=explore
+1797633873.484 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797633873.512 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant map: a new map map-420132fc (not a matched reload)
+1797633873.557 INFO explore mission=20261218T224433.394571Z-purple_elephant explore {"event": "goal_refused", "t": 270955.65, "kind": "frontier", "goal": [1.56, 1.03], "reason": "preempted", "pose": [1.95, 1.35, 124.7]}
+1797633873.560 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space clear, sees nothing of note
+1797633874.124 INFO explore mission=20261218T224433.394571Z-purple_elephant explore {"event": "goal_refused", "t": 270956.21, "kind": "frontier", "goal": [1.56, 1.03], "reason": "preempted", "pose": [1.95, 1.35, 124.7]}
+1797633874.712 INFO explore mission=20261218T224433.394571Z-purple_elephant explore {"event": "goal_sent", "t": 270956.8, "kind": "frontier", "goal": [1.56, 1.03], "rank": 3, "candidates": 22, "path_m": 0.57, "size_m": 1.45, "score": -0.88, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.403, "choice_ms": 12.9, "pose": [1.95, 1.35, 124.7]}
+1797633874.715 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (1.56, 1.03) -- living room, facing ?, free space clear, sees nothing of note
+1797633875.020 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant waiting -- nav2 active: frontier -- living room, facing ?, free space clear, sees nothing of note
+1797633879.915 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant inventory: 0 reported, 1 candidates from 12 frames
+1797633879.915 INFO mission_runner mission=20261218T224433.394571Z-purple_elephant mission ended (cancelled): mission loop cancelled
+1797633880.188 INFO brain_server mission=20261218T224440.187901Z-purple_elephant mission '20261218T224440.187901Z-purple elephant' starting as 20261218T224440.187901Z-purple_elephant: policy=explore
+1797633880.250 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant mission started: Find the purple elephant. (time limit 300 s, step backstop 1200, battery floor 10.5 V)
+1797633880.296 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant map: a new map map-420132fc (not a matched reload)
+1797633880.299 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant inventory: 1 landmarks carried from 20261218T224433.394571Z-purple elephant on map-420132fc
+1797633880.346 INFO explore mission=20261218T224440.187901Z-purple_elephant explore {"event": "goal_refused", "t": 270962.43, "kind": "frontier", "goal": [4.25, 0.74], "reason": "preempted", "pose": [1.79, 1.18, 307.8]}
+1797633880.350 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant waiting -- goal refused: preempted -- living room, facing ?, free space some, sees nothing of note
+1797633880.917 INFO explore mission=20261218T224440.187901Z-purple_elephant explore {"event": "goal_refused", "t": 270963.0, "kind": "frontier", "goal": [5.55, 0.84], "reason": "preempted", "pose": [1.79, 1.18, 307.8]}
+1797633881.506 INFO explore mission=20261218T224440.187901Z-purple_elephant explore {"event": "goal_sent", "t": 270963.59, "kind": "frontier", "goal": [5.55, 0.84], "rank": 4, "candidates": 25, "path_m": 4.56, "size_m": 1.45, "score": 3.11, "skipped": {"reached twice": 0, "set aside": 0}, "learned": 4.984, "choice_ms": 16.7, "pose": [1.79, 1.18, 307.8]}
+1797633881.509 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant step 0: GOAL (ok) -- goal sent (frontier) to (5.55, 0.84) -- living room, facing ?, free space some, sees nothing of note
+1797633881.796 WARNING explore mission=20261218T224440.187901Z-purple_elephant goal call failed (1 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633881.798 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant waiting -- nav2 unreadable: frontier -- living room, facing ?, free space some, sees nothing of note
+1797633882.338 WARNING explore mission=20261218T224440.187901Z-purple_elephant goal call failed (2 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633882.934 WARNING explore mission=20261218T224440.187901Z-purple_elephant goal call failed with ROS silent for 1.26 s (1 of 2), waiting
+1797633882.934 WARNING explore mission=20261218T224440.187901Z-purple_elephant goal call failed (3 in a row), waiting: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633883.498 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant inventory: 1 reported, 0 candidates from 3 frames -- sofa
+1797633883.498 INFO mission_runner mission=20261218T224440.187901Z-purple_elephant mission ended (failed): ros_unavailable: ROS is down: the robot server has heard nothing from its actuator for 1.82 s, and a goal call failed (ros_unavailable: [Errno 111] Connection refused)
+1797633883.502 WARNING mission_runner mission=20261218T224440.187901Z-purple_elephant could not end the mission's nav2 goal: Server error '503 Service Unavailable' for url 'http://127.0.0.1:12850/world/goal'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+1797633886.869 INFO brain_server mission=20261218T224446.868902Z-purple_elephant mission '20261218T224446.868902Z-purple elephant' starting as 20261218T224446.868902Z-purple_elephant: policy=explore
+1797633886.910 INFO brain_server mission=20261218T224446.868902Z-purple_elephant mission start refused; mission ID back to 20261218T224440.187901Z-purple_elephant

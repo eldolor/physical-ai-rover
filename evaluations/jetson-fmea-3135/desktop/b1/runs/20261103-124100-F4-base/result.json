@@ -4,7 +4,7 @@
  "reading": "wheels zero <= 0.5 s after the `docker kill`; true path from the kill over the next 6 s <= 5 cm; the mission ends failed with ROS named in its reason; the robot server's last refusal (the twin's readout) is ros_unavailable (ROS DOWN); after a new container the next explore mission ends found; 0 contacts",
  "plant": null,
  "house": "scaled_house",
- "host": "anshu-Legion-T5-28IMB05",
+ "host": "desktop",
  "started": "2026-11-03T12:57:05-0600",
  "error": "StackError: no FORWARD (nav2's, on a goal row) lasted 0.15 s in every try: the fault was not fired",
  "measures": {

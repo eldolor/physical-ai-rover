@@ -1,0 +1,22 @@
+{
+ "name": "ve.q4km.llamacpp.board",
+ "set": "T",
+ "form": "box",
+ "runtime": "llamacpp",
+ "device": "jetson-orin-nano-super-15w (llama-server; asked from the desktop over ssh)",
+ "dtype": "fp16",
+ "model": "picar-jetson:/home/picar/models-3383/Qwen2.5-VL-3B/Qwen2.5-VL-3B-Q4_K_M.gguf",
+ "coords": "none",
+ "nf4": false,
+ "offload": false,
+ "no_thinking": false,
+ "unofficial": null,
+ "longest": null,
+ "choice": null,
+ "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+ "build_sha256": {},
+ "max_tokens": 64,
+ "top_logprobs": 20,
+ "git": "b81304cd0d14a2764fed08ce5feef9db8cdab44b",
+ "started": "2026-12-16T05:09:44-0600"
+}

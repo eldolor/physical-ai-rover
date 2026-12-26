@@ -15,7 +15,8 @@ their own variables and are not listed here.
 | Variable | What it does | yaml twin | `""` | Read in |
 |---|---|---|---|---|
 | `ALLOW_RECORDING` | 1/true/yes: this brain may record walks | `brain.allow_recording` | unset | `control/brain_config.py` |
-| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
+| `APP_SHARED_SECRET` | The secret a caller must send (`x-app-secret`); unset, routes are open (local dev and the suite); the walks service refuses to start without it in Lambda (3.417) | no yaml twin | unset | `brain/navigate.py`, `control/admin_server.py`, `control/brain_server.py`, `control/fleet_routes.py`, `robot/factory.py`, `robot/server.py`, `sim/body_server.py`, `sim/sensor_server.py`, `world/factory.py` |
+| `ARRIVAL_LOW_TARGET` | off/on: arrival on a target at or under the lidar's height: bottom edge, lidar and camera agreeing, close-in holds and steps small, a per-frame line (3.374) | `brain.arrival_low_target` | unset | `control/brain_config.py` |
 | `BATTERY_LOW_V` | The ladder's Low level, a test day's override (3.137.E) | `battery.low_v` | unset | `robot/server.py` |
 | `BATTERY_POWEROFF_CMD` | The power-off command | `battery.poweroff_cmd` | *exception* | `robot/server.py` |
 | `BATTERY_POWEROFF_V` | The ladder's Power-off level (never under 9.5 V) | `battery.poweroff_v` | unset | `robot/server.py` |
@@ -25,6 +26,8 @@ their own variables and are not listed here.
 | `BEDROCK_BOARD_SUMMARY_MODEL_ID` | The Board health summaries' Bedrock model (3.367.I) | no yaml twin | unset | `control/admin_server.py` |
 | `BEDROCK_JUDGE_MODEL_ID` | The walk judge's Bedrock model | no yaml twin | unset | `control/admin_server.py` |
 | `COLLISION_MAX_CHECKS` | FORWARD frames the collision check reads (12) | no yaml twin | unset | `control/admin_server.py` |
+| `DEMO_DIR` | Where demonstration episodes are written (3.335.B) | `demo.dir` | unset | `robot/demo_recorder.py` |
+| `DEMO_RECORD` | 1 records teleop demonstrations, 0 does not (3.335.B; robot/demo_recorder.py) | `demo.record` | unset | `robot/demo_recorder.py` |
 | `DEPTH_HEIGHT_CM` | The depth camera's mount height | `hardware.depth_mount.height_cm` | unset | `robot/factory.py` |
 | `DEPTH_LATERAL_CM` | The depth camera's mount, to the side | `hardware.depth_mount.lateral_cm` | unset | `robot/factory.py` |
 | `DEPTH_PITCH_DEG` | The depth camera's mount pitch | `hardware.depth_mount.pitch_deg` | unset | `robot/factory.py` |
@@ -40,9 +43,11 @@ their own variables and are not listed here.
 | `EXPLORE_GOAL_POLICY` | rule/learned/network/rooms: explore's goal choice (3.65) | `brain.explore_goal_policy` | unset | `control/brain_config.py` |
 | `EXPLORE_HAZARDS` | off/depth/camera/both: what feeds explore's hazard list (3.239) | `brain.explore_hazards` | unset | `control/brain_config.py` |
 | `EXPLORE_HELD` | off/on: driven and held, marked (3.230.C) | `brain.explore_held` | unset | `control/brain_config.py` |
+| `EXPLORE_HELD_KEEP` | off/on: a held mark kept with the map as a zone (3.230.D) | `brain.explore_held_keep` | unset | `control/brain_config.py` |
 | `EXPLORE_SIGHT` | `auto` or `perception`: what explore sees with | `brain.explore_sight` | unset | `control/brain_config.py` |
 | `FIND_PRIOR_SOURCE` | off/cloud: a find's cloud room prior (3.190.C) | `brain.find_prior_source` | unset | `control/brain_config.py` |
 | `FIND_ROOM_LABELS` | off/frame/cloud: a find's own room labels (3.116.B) | `brain.find_room_labels` | unset | `control/brain_config.py` |
+| `FLEET_ADMIN_SECRET` | The owner's fleet admin secret (`x-fleet-admin-secret`): enrol and revoke rovers (3.380.G); unset, those routes answer 503 | no yaml twin | unset | `control/fleet_routes.py` |
 | `GIT_REVISION` | The build's revision, for the identity line (images have no .git) | no yaml twin | unset | `robot/identity.py` |
 | `HW_METRICS_LATEST` | The board metrics file `GET /brain/metrics` serves to the twin (3.366.D; written by tools/jetson/hw_metrics.py); unset or "": no logger, `configured: false` | no yaml twin | unset | `control/brain_server.py` |
 | `INTERVENTION_DIR` | Where every mission's intervention line goes (3.99) | `brain.intervention_dir` | unset | `control/brain_config.py` |
@@ -55,10 +60,12 @@ their own variables and are not listed here.
 | `LOG_FORMAT` | `json`: the servers log one JSON object a line (Y18); else the text line | no yaml twin | unset | `robot/identity.py` |
 | `METRICS_SECRET` | The metrics service's secret | `brain.metrics_secret` | unset | `control/brain_config.py` |
 | `METRICS_URL` | Where a mission's metrics row is sent | `brain.metrics_url` | unset | `control/brain_config.py` |
+| `MISSION_RECORD` | Records every mission and survey like a walk, on or off (3.373.B); read by the brain and the robot server | `brain.mission_record` | unset | `control/brain_config.py`, `robot/server.py` |
+| `MISSION_RECORD_DIR` | Where mission records go; the robot server writes its rows into the same directory (3.373.B) | `brain.mission_record_dir` | unset | `control/brain_config.py`, `robot/server.py` |
 | `NAVIGATE_MODEL_ID` | The /navigate model a mission naming none asks for | `brain.navigate_model_id` | unset | `control/brain_config.py` |
 | `NAVIGATE_PROMPT_VARIANT` | The /navigate prompt wording a mission naming none asks for | `brain.navigate_prompt_variant` | unset | `control/brain_config.py` |
 | `NOGO_DIR` | Where the no-go zones are kept | no yaml twin | unset | `control/nogo_store.py` |
-| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
+| `PICAR_INSECURE` | `1`: let `mode: hardware`, or the brain or the walks service on a non-loopback bind, start with no APP_SHARED_SECRET (every route open) | no yaml twin | unset | `robot/server.py` |
 | `PICAR_LOG_LEVEL` | The level of the stderr log handler every server installs (3.45; always on since Y18, INFO when unset) | no yaml twin | unset | `robot/identity.py` |
 | `PICAR_MEMLOCK` | `0`: skip locking the robot server's memory (robot/locked_serve.py) | no yaml twin | unset | `robot/locked_serve.py` |
 | `PICAR_MEMLOCK_WAIT_S` | How long locked_serve waits for the memory lock | no yaml twin | unset | `robot/locked_serve.py` |
@@ -73,8 +80,14 @@ their own variables and are not listed here.
 | `RECORDING_PROXY_URL` | A peer brain that records the frames this one cannot | `brain.recording_proxy_url` | unset | `control/brain_config.py` |
 | `REPLAY_DEADLINE_S` | How long a replay keeps starting calls (600 s; the Lambda dies at 900) | no yaml twin | unset | `control/admin_server.py` |
 | `REPLAY_MIN_COVERAGE` | A replay scoring fewer frames than this share is unscored (0.8) | no yaml twin | unset | `control/admin_server.py` |
+| `ROBOT_AUDIO` | 3.252.D: the ALSA device the speakers play on; unset, no audio (`robot/audio.py`) | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_AUDIO_PLAYER` | 3.252.D: the player program (default `aplay`) | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_BAND_HOLD` | 3.252.H: `1` on: the floor band passes a near thing that keeps its range over lidar-confirmed travel (off unless 1; a brain-side controller defers those zones to the robot server) | no yaml twin | unset | `robot/safety.py` |
+| `ROBOT_BLIND_STRIP_MEMORY` | 3.431: `1` or `0` overrides the file either way: the veto keeps a low thing the floor band saw after it drops into the blind strip (off by default; anything else refused at start) | `safety.blind_strip_memory` | unset | `robot/blind_strip.py` |
 | `ROBOT_CAMERA` | The camera device | `hardware.camera_device` | unset | `robot/factory.py` |
 | `ROBOT_CAMERA_TILT_DEG` | The open-loop camera tilt with the gimbal off (3.239) | `hardware.camera_tilt_deg` | unset | `robot/factory.py` |
+| `ROBOT_CHIRPS` | 3.252.G: on/off: a chirp now and then while the wheels are commanded to move; unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_CHIRP_GAP_S` | 3.252.G: the gap between chirps, `low,high` seconds of drive time (default `20,60`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_COMMAND_URL` | A board's web route for commands, when its serial receive is dead (3.217, a stopgap) | `hardware.command_url` | unset | `robot/factory.py` |
 | `ROBOT_CONFIG_PATH` | The config file the robot server, the brain server and the body server load (the brain since 3.267) | no yaml twin | unset | `control/brain_server.py`, `robot/server.py`, `sim/body_server.py` |
 | `ROBOT_DEPTH` | The depth camera driver (`oakd`) | `hardware.depth` | unset | `robot/factory.py`, `robot/tilt_guard.py` |
@@ -91,8 +104,10 @@ their own variables and are not listed here.
 | `ROBOT_MODE` | The backend: sim, hardware, teleop, replay | `mode` | unset | `robot/factory.py` |
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
+| `ROBOT_SPEECH` | 3.252.J: on/off: spoken lines on four mission events (needs `ROBOT_AUDIO`); unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
+| `ROBOT_SPEECH_ENGINE` | 3.252.J: the speech program (default `espeak-ng`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_STAIRS_DIR` | Where the stairs guard keeps its frames (3.244) | no yaml twin | unset | `robot/stairs_guard.py` |
-| `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record`, spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
+| `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record` or `test_day restart --tilt-record` (3.390), spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
 | `ROBOT_URL` | Where the brain reaches the robot server | `brain.robot_url` | unset | `control/brain_config.py` |
 | `ROOM_NAMES_DIR` | Where the rooms' given names are kept | no yaml twin | unset | `brain/room_names.py` |
 | `ROOM_PRIOR_CACHE` | The cloud room prior's cache file (3.190.C) | no yaml twin | unset | `brain/room_prior.py` |
@@ -115,6 +130,7 @@ their own variables and are not listed here.
 | `SIM_CAMERA` | `fake`: a 30 fps noise camera, for the stream's own measurements (3.90) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_CAMERA_FPS` | The fake camera's frame rate | no yaml twin | unset | `robot/factory.py` |
 | `SIM_DEPTH_PHANTOM` | `<share>[,<near_cm>,<far_cm>]`: phantom floor-band returns | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
+| `SIM_DETECTION_BOX` | off/on: each sim detection carries a pixel box and the frame its image_size; unset: off (3.374) | no yaml twin | unset | `sim/grid_world.py` |
 | `SIM_DROP` | on/off/evidence: the simulated depth camera's drop block (3.249) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_FLOOR_BAND` | `0` withholds the floor band, as a body with no depth driver (3.237.A) | no yaml twin | unset | `sim/mock_robot.py`, `sim/mujoco_body/robot.py` |
 | `SIM_FLOOR_RANGE_SEED` | the floor-contact stand-in's noise seed (0, 3.365) | no yaml twin | unset | `sim/grid_world.py` |
@@ -140,6 +156,7 @@ their own variables and are not listed here.
 | `SIM_SENSORS_URL` | The sensor server (SIM_MOTOR_BOARD=fake) | no yaml twin | unset | `robot/factory.py` |
 | `SIM_SLIP_LOW` | `1`: wheels slip on low things | no yaml twin | unset | `robot/factory.py`, `sim/mock_robot.py` |
 | `SIM_START_TURN_DEG` | Turn the start pose by this much (against the costmap's lattice) | no yaml twin | unset | `sim/maps/__init__.py` |
+| `SIM_WHEEL_SPIN` | `1`: the wheels turn and the body does not move, anywhere (3.252.H) | no yaml twin | unset | `sim/mock_robot.py` |
 | `STAIRS_WATCH` | off/on: the stairs watch (3.244) | `brain.stairs_watch` | unset | `control/brain_config.py` |
 | `TIER_COLD_SEARCH_AFTER` | Frames before a cold cloud question, a whole number >= 1 (3.80.P) | `brain.tier_cold_search_after` | unset | `control/brain_config.py` |
 | `TIER_LOCAL_COLD_SEARCH_AFTER` | Frames before a cold local question, >= 1 (3.80.P) | `brain.tier_local_cold_search_after` | unset | `control/brain_config.py` |
@@ -150,7 +167,6 @@ their own variables and are not listed here.
 | `TRACK_SCRUB` | The chassis' effective/geometric track ratio (3.35); wins over the unit's calibration file (Y7); the ROS container reads it too | no yaml twin | unset | `robot/body.py` |
 | `VISION_SHARED_SECRET` | The secret sent to the vision service (the brain's; the walks service's falls back to APP_SHARED_SECRET) | no yaml twin | *exception* | `control/admin_server.py`, `control/brain_server.py` |
 | `VISION_URL` | The cloud vision service (/navigate, /room, /health); also read directly by brain/navigate.py's direct client | `brain.vision_url` | unset | `brain/navigate.py`, `control/brain_config.py` |
-| `WALKS_SHARED_SECRET` | The metrics secret when `brain.metrics_secret` is empty | no yaml twin | unset | `control/brain_server.py` |
 | `WALK_JUDGE_ENABLED` | 1/true/yes: run the walk judge (Bedrock) | no yaml twin | unset | `control/admin_server.py` |
 | `WHAT_I_SAW_DIR` | Where 'what I saw' reports are kept (else beside the inventory) | no yaml twin | unset | `control/brain_server.py` |
 | `WORLD_MODE` | The world backend: none, sim, ros | `world.mode` | unset | `world/factory.py` |

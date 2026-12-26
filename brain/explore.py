@@ -51,7 +51,8 @@ import time
 from typing import Callable, Optional, Protocol, Union
 
 from brain.agent import MissionAgent, StepResult
-from brain.arrival import ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED, ArrivalCheck
+from brain.arrival import (APPROACHING, ARRIVED, CHECKING, FLOOR_PAST_M, LOCAL_FRESH_S, REFUSED,
+                           ArrivalCheck)
 from brain.floor_eye import target_floor_range
 from brain.perceive import DETECTED
 from brain.tiered import STEER_BAND_DEG, located_local_bearing, turn_for
@@ -69,12 +70,12 @@ from brain.goal_policy import ROOM_FEATURES, ROOM_RES_M, RoomGoalPolicy, hint_ma
 from brain import felt as felt_mod
 from brain import hazards as hazards_mod
 from brain.memory import MissionMemory
-from robot.interface import (DRIVER_MANUAL, VERB_MAX_TAG, ZONE_UNUSABLE, AutonomyLapsed,
+from robot.interface import (DRIVER_MANUAL, ZONE_UNUSABLE, AutonomyLapsed,
                              BatteryReserve, Preempted, RobotInterface, StoppedByPerson,
-                             driver_priority)
+                             cut_by_time, driver_priority, only_lined_up)
 from robot.motion import CREEP_M_S, CREEP_MARGIN_CM, SafetyViolation, verb_speed_m_s
 from world.bridge_faults import (NAV2_STUCK, fault_from_headers, response_detail,
-                                 setup_fault_message)
+                                 ros_silent_from_headers, setup_fault_message)
 from world import nogo
 from world.interface import CELL_FREE, CELL_OCCUPIED, CELL_UNKNOWN
 
@@ -115,6 +116,10 @@ SIGHTED_MAX = 1000
 # 3.365: the pinned estimate of a target is the median of the best-supported
 # cluster among this many latest sightings (bounds the per-tick scan).
 PIN_WINDOW = 200
+# 3.374.B (3.365's Thermos finding 3): a floor-ranged sighting older than this
+# no longer votes for the pin, so after the target moves the old cluster
+# stops winning (200 sightings at the brain's 4 Hz are 50 s).
+PIN_MAX_AGE_S = 60.0
 # 3.69 B: a turn to face the target that the pivot guard refuses is tried
 # again at half the angle, down to this, before the robot backs off.
 FACE_MIN_TURN_DEG = 10
@@ -240,6 +245,9 @@ OPEN_ANGLES = (90, 45, 20, 10, 5)
 # `verbs.step_m`, Y8), at least one, a creep
 # and a nudge included (both bodies' `verb_plan`).
 HAZARD_MARGIN_M = 0.15            # a listed point may sit anywhere in its thing's zone (val:4: 15 cm off)
+# 3.358.B: a camera hazard's zone is its extent plus its place's sigma
+# (`hazards.HazardList`), so its margin is amendment 1's 3 cm alone.
+TRACKED_MARGIN_M = 0.03
 HAZARD_STEP_DEG = 5.0
 # 3.252: a body cannot overlap a real obstacle. A low thing whose point lies
 # this far inside the chassis outline is not there (a phantom of the sensor's,
@@ -267,6 +275,9 @@ HAZARD_STEP_M = 0.02
 CREEP_SPEED = 5
 CREEP_PIECES = 3
 CREEP_ROOM_CM = 1.0
+# 3.410: an escape's REVERSE its time ran out on, having backed out less than
+# this (half of the 0.15 m a default verb asks for), spent it lining up.
+REVERSE_SHORT_M = 0.075
 # 3.172 F1: the REVERSE refused and the front not open enough for 3.85's
 # FORWARD: one creep forward of about 10 cm (0.03 m/s), under the same vet.
 # Bounded on purpose: at 3.158.B's trap 3-15 cm freed a full swing and 20 cm
@@ -351,6 +362,13 @@ OWN_GOAL_TOLERANCE_M = 0.05
 SIGHT_FROM = ("frame", "perception")
 # Refused close-in FORWARDs in a row before the sighting counts a failure.
 CLOSE_IN_REFUSED = 3
+# 3.374.B, B4 (`arrival_low_target`): inside CLOSE_IN_NEAR_M (the arrival
+# readout's lidar or floor range, the shorter) close-in's FORWARD is a
+# CLOSE_IN_STEP_M step, not the body's full step: a 30 cm step (about 3 s
+# under drive: ros) landed between the frame that started the streak and
+# the one that would finish it, and two put the Rover onto the shoes.
+CLOSE_IN_NEAR_M = 0.6
+CLOSE_IN_STEP_M = 0.08
 # 3.80.O amendment 1: a sighting only the local VLM made, further off centre
 # than this, is faced before it is ranged.
 LOCAL_FACE_DEG = 15.0
@@ -365,6 +383,18 @@ ASK_PROBE_S = 1.0
 # Transient goal-call failures in a row before the search gives up (3.76):
 # about ten seconds of ticks.
 BRIDGE_BLIPS_MAX = 40
+# 3.385.E G3 review: ROS counts as dead for a mission only when the robot
+# server reports its actuator silent for at least this long on this many
+# failed goal calls in a row. Apart from the server's ROS_SILENCE_S (0.5 s),
+# which refuses verbs: one failed call in a stall that silenced the pulse
+# (a robot server stalled on the Jetson can give both at once) is a wait.
+ROS_DOWN_END_S = 1.0
+ROS_DOWN_CALLS = 2
+# Second review: a later call counts toward the same outage only if its
+# silence covers the earlier one's plus the wall time between them, less
+# this much. Third review: 1.0 s, because the two replies' latencies differ
+# on a loaded server by more than 0.3 s; outages far apart are minutes apart.
+ROS_DOWN_TOLERANCE_S = 1.0
 
 
 def _setup_fault(what: str, reply: dict) -> RuntimeError:
@@ -380,6 +410,31 @@ class Nav2Stuck(RuntimeError):
     `nav2_stuck`; before this explore waited on it to its time limit."""
 
     code = NAV2_STUCK
+
+
+class RosDown(RuntimeError):
+    """3.385.E G3: ROS_DOWN_CALLS goal calls in a row failed while the robot
+    server said ROS's actuator had been silent at least ROS_DOWN_END_S
+    (`x-ros-silent-s` on a read, a refused goal's `ros_silent_s`) -- the
+    container is dead, as 3.24 G3 counts it. MissionRunner ends the mission `failed` with `end_code`
+    `ros_unavailable`, as a refused `/action` ends it; before this the goal
+    route's 503 was a blip (3.76) and explore waited BRIDGE_BLIPS_MAX ticks."""
+
+    code = "ros_unavailable"
+
+    def __init__(self, silent_s: float, what: str, detail=None):
+        # A string, never the live httpx error (second review): it is what
+        # __reduce__ pickles.
+        detail = str(detail) if detail is not None else None
+        self.silent_s, self.what, self.detail = silent_s, what, detail
+        super().__init__(f"ROS is down: the robot server has heard nothing from its actuator "
+                         f"for {silent_s} s, and {what} failed"
+                         + (f" ({detail})" if detail else ""))
+
+    def __reduce__(self):
+        # Review: pickling (and copy) rebuild from the constructor's own
+        # arguments, not from the formatted message.
+        return (type(self), (self.silent_s, self.what, self.detail))
 
 
 # 3.180.A: a view goal's spot may be used again only to face more than this
@@ -587,6 +642,7 @@ class ExploreAgent(MissionAgent):
         self.hazard_moves_refused = 0      # 3.237.E: own moves refused onto a known hazard
         self.hazards_inside = 0            # 3.252: points refused inside the chassis outline
         self.hazards_swept = 0             # 3.252: live hazards dropped under the chassis
+        self.hazards_depth_ranged = 0      # 3.358.B: camera sightings the OAK-D's depth ranged
         self._hazard_failed = False
         self._hazard_blind = False
         # 3.239: a real camera's eye (brain/floor_eye.py), set by MissionRunner
@@ -697,6 +753,10 @@ class ExploreAgent(MissionAgent):
         # or the only range), one a tick as `_sighted`; `_pinned` prefers them.
         self._floor_sighted = collections.deque(maxlen=PIN_WINDOW)
         self._floor_ranged = False      # this tick's `_sighting_now` used the floor contact
+        # 3.374.B: `arrival_low_target` on (MissionRunner sets it): close-in
+        # holds on a frame that counts toward the streak and steps small
+        # near the target (B4).
+        self.low_target = False
         self._pan_memo: Optional[tuple] = None
         self._ticks = 0
         self._local_track_fn = local_track_fn   # the tier's `set_local_track`
@@ -711,6 +771,9 @@ class ExploreAgent(MissionAgent):
         self._scene: dict = {}         # 3.80.G: this step's scene (sight_from perception)
         self.navigator = navigator
         self.clock = clock
+        # 3.373.L: told when the frame's detections are read and when the
+        # choice is made (the mission's record); None: nothing listens.
+        self.reads = None
         self.goal_timeout_s = goal_timeout_s
         self.retry = retry or RetryBook()
         # 3.65 phase 2: None is the rule; a policy ranks the same candidates.
@@ -745,6 +808,9 @@ class ExploreAgent(MissionAgent):
         self._last_sent: Optional[tuple] = None   # the last goal it sent, live or not (3.76)
         self._attempts = collections.deque(maxlen=4)   # goals it tried to send, answered or not
         self._blips = 0
+        self._ros_silent_calls = 0          # 3.385.E G3: failed goal calls in a row with ROS silent
+        self._ros_silent_last: Optional[tuple] = None    # (wall time, silence) of the last
+        self._wall = time.monotonic         # the clock the server's silence is measured on
         self._pending: list = []
         self._approach: Optional[tuple] = None
         # Where the target was last seen, kept after it leaves view: the den
@@ -758,6 +824,7 @@ class ExploreAgent(MissionAgent):
         self._looked: list = []        # view-gap centres already visited
         self._backed_off: list = []    # targets a refused face has backed off from (3.69)
         self._nudged: list = []             # 3.172: where the robot stood at each nudge
+        self._reverse_repeat = False        # 3.410: the REVERSE queued next is the one repeat
         self._reverse_refused = False       # 3.172: this escape's REVERSE was refused
         self.recall: list = []              # 3.172 F5: carried places of the target, best first
         self._recalled = False              # 3.70.M3: a recall was handed to this mission
@@ -850,6 +917,8 @@ class ExploreAgent(MissionAgent):
         frame = self.robot.get_camera_frame()
         scene = self._review_scene(self.vision_fn(frame), frame)
         action, executed, detail = self._choose(frame, scene)
+        if self.reads is not None:
+            self.reads.chosen()
         self._update_track()
         result = StepResult(step=len(self.history), frame=frame, scene=scene,
                             action=action, executed=executed, detail=detail)
@@ -1063,6 +1132,8 @@ class ExploreAgent(MissionAgent):
             self._bridge_blip(exc)
             return "unreadable"
         self._blips = 0
+        self._ros_silent_calls = 0
+        self._ros_silent_last = None
         # 3.245: the robot server's word that its safety is refusing nav2's
         # twists right now (absent when it is not, or from an older server).
         vetoed = reply.get("vetoed")
@@ -1103,12 +1174,52 @@ class ExploreAgent(MissionAgent):
             # Named as the setup fault it is, not as the robot server's 503.
             raise _setup_fault("a goal call",
                                {**fault, "detail": response_detail(response)}) from exc
+        # 3.385.E G3: the robot server's own word that ROS is dead ends the
+        # search on the second such failure of one outage (_ros_silent). A
+        # failure the robot server did not answer -- no response (the
+        # brain's client timed out), or one without its fault headers (a 502
+        # or 504 from ngrok or a proxy) -- says nothing about ROS: the count
+        # is left as it is (second and third reviews).
+        if fault is not None:
+            self._ros_silent(ros_silent_from_headers(getattr(response, "headers", None)),
+                             "a goal call", response_detail(response) or exc)
         transient = (isinstance(exc, (httpx.TransportError, ConnectionError, TimeoutError))
                      or (status is not None and status >= 500))
         self._blips += 1
         if not transient or self._blips > BRIDGE_BLIPS_MAX:
             raise exc
         logger.warning("goal call failed (%d in a row), waiting: %s", self._blips, exc)
+
+    def _ros_silent(self, silent, what: str, detail) -> None:
+        """3.385.E G3: one rule for a failed goal read and a refused goal.
+        `silent` is the robot server's seconds of actuator silence, which it
+        sends only beside an outage of its bridge (never a hold, a stuck
+        nav2 or a setup fault). At least ROS_DOWN_END_S on ROS_DOWN_CALLS
+        failed calls of one unbroken outage raises RosDown, as a refused
+        `/action` ends a mission (3.24 G3); calls with no answer from the
+        robot server are skipped (never passed here); anything less is
+        counted and waited on (3.76). One unbroken outage: a later silence
+        covers the earlier one plus the wall time between them, less
+        ROS_DOWN_TOLERANCE_S, or the count starts again at 1. A ROS that
+        comes back after it died still ended the mission: G3."""
+        try:
+            silent = float(silent) if silent is not None else None
+        except (TypeError, ValueError):
+            silent = None
+        if silent is None or silent < ROS_DOWN_END_S:
+            self._ros_silent_calls = 0
+            self._ros_silent_last = None
+            return
+        now = self._wall()
+        last = self._ros_silent_last
+        same = (last is not None
+                and silent >= last[1] + (now - last[0]) - ROS_DOWN_TOLERANCE_S)
+        self._ros_silent_calls = self._ros_silent_calls + 1 if same else 1
+        self._ros_silent_last = (now, silent)
+        if self._ros_silent_calls >= ROS_DOWN_CALLS:
+            raise RosDown(silent, what, detail)
+        logger.warning("goal call failed with ROS silent for %.2f s (%d of %d), waiting",
+                       silent, self._ros_silent_calls, ROS_DOWN_CALLS)
 
     def _is_own(self, g: dict, own: Optional[tuple] = None) -> bool:
         """Is this live goal the mission's own -- the one it holds, or any it
@@ -1187,10 +1298,12 @@ class ExploreAgent(MissionAgent):
                 self._attempts.clear()
                 self._attempts.extend(held)       # as it was, an evicted one kept
                 raise
-            self._bridge_blip(exc)
+            # Recorded before it is judged (3.385.E review): a call that
+            # ends the mission is still in the mission's record.
             self.last_event = f"goal not sent: {exc}"
             self._event("goal_refused", kind=kind, goal=[round(x_m, 2), round(y_m, 2)],
                         reason=f"error: {exc}"[:120])
+            self._bridge_blip(exc)
             return "WAIT", False, self.last_event
         if not reply.get("accepted"):
             # Refused before nav2 saw it -- most often authority still held by
@@ -1214,9 +1327,14 @@ class ExploreAgent(MissionAgent):
                 # mismatched secret). Waited on, the robot sat still for the
                 # whole time limit.
                 raise _setup_fault("the goal", reply)
+            # 3.385.E G3: refused while ROS is down by the robot server's own
+            # pulse: the same rule as a goal read (any other refusal resets it).
+            self._ros_silent(reply.get("ros_silent_s"), "the goal", reply.get("detail"))
             return "WAIT", False, self.last_event
         pose = self._pose()
         self._blips = 0
+        self._ros_silent_calls = 0
+        self._ros_silent_last = None
         self._last_sent = (x_m, y_m)
         self._goal = {"x_m": x_m, "y_m": y_m, "kind": kind, "sent_at": now,
                       "from": (pose["x_m"], pose["y_m"]) if pose.get("usable") else None}
@@ -1309,6 +1427,9 @@ class ExploreAgent(MissionAgent):
                     ttl_s=old_list.ttl_s, half_m=old_list.half_m,
                     merge_m=old_list.merge_m, cap=old_list.cap)
                 self.hazards.added = dict(old_list.added)     # the report's counts carry on
+                self.hazards.added_labels = dict(old_list.added_labels)
+                for k in ("sightings", "joined", "shrunk"):
+                    setattr(self.hazards, k, getattr(old_list, k))
                 self.hazards.rev = old_list.rev + 1           # the set changed: zones and nav2 follow
                 self._event("hazards_reset", map_id=pose.get("map_id"), dropped=len(old_list))
                 if self.stairs is not None:
@@ -1332,12 +1453,13 @@ class ExploreAgent(MissionAgent):
                 want_stairs = self.stairs is not None
                 if "camera" in self.hazard_sources or want_stairs:
                     # The target is never its own hazard (review: a find for
-                    # slippers would wall off what it came for).
+                    # slippers would wall off what it came for). 3.358.B: by
+                    # its noun, so "blue running shoes" leaves out "shoe".
                     target = (self.memory.target_object or "").strip().lower()
-                    classes = ([c for c in self.hazard_classes if c.lower() != target]
+                    classes = (hazards_mod.classes_for_target(self.hazard_classes, target)
                                if "camera" in self.hazard_sources else [])
                     # 3.244: the stairs prompts ride in the same call.
-                    stairs_cls = [c for c in self.stairs_classes if c.lower() != target]
+                    stairs_cls = hazards_mod.classes_for_target(self.stairs_classes, target)
                     seen = frame
                     if self.hazard_eye is not None:
                         # 3.239: a real camera -- YOLOE's boxes, floor-placed;
@@ -1349,12 +1471,22 @@ class ExploreAgent(MissionAgent):
                         # perception frames) feeds no camera hazard; said once.
                         self._hazard_blind = True
                         self._event("hazard_camera_blind", sight_from=self.sight_from)
-                    for label, x, y in hazards_mod.detection_points(seen, pose, self._pan(),
-                                                                    classes):
+                    pan = self._pan()
+                    band = self._grid().get("floor") if "camera" in self.hazard_sources else None
+                    if isinstance(band, dict) and seen.get("detections"):
+                        # 3.358.B: the OAK-D's depth ranges a detection where
+                        # it reaches and agrees with the cast.
+                        seen = {**seen, "detections": hazards_mod.depth_ranged(
+                            seen["detections"], band, pan, height_m=self._cast_height_m())}
+                    for s in hazards_mod.detection_sightings(seen, pose, pan, classes,
+                                                             height_m=self._cast_height_m()):
+                        x, y, label = s["x"], s["y"], s["label"]
                         if self._under_body(x, y, body):
                             self.hazards_inside += 1
                             continue
-                        if self.hazards.add(x, y, now, "camera", label):
+                        if s["range_from"] == "depth":
+                            self.hazards_depth_ranged += 1
+                        if self.hazards.add_sighting(s, now, "camera"):
                             new.append(("camera", label, x, y))
                     if want_stairs:
                         stairs_dets = [d for d in seen.get("detections") or ()
@@ -1374,6 +1506,11 @@ class ExploreAgent(MissionAgent):
                             continue
                         if self.hazards.add(x, y, now, "floor_band", confirm=True):
                             new.append(("floor_band", "", x, y))
+                # 3.358.B: a camera hazard whose zone would reach the chassis
+                # is cut to clear it (the robot stands there touching
+                # nothing); after the sightings, so the zones given out this
+                # tick are the cut ones (review). Counted, not logged.
+                self.hazards.clear_of(lambda hx, hy: _point_gap((hx, hy), body))
             except Exception as exc:  # noqa: BLE001 -- steering only: no mark this tick
                 if not self._hazard_failed:
                     self._hazard_failed = True
@@ -1419,6 +1556,12 @@ class ExploreAgent(MissionAgent):
     def _under_body(x: float, y: float, body: tuple) -> bool:
         """3.252: (x, y) lies more than SELF_INSET_M inside the outline."""
         return _point_gap((x, y), body) < -SELF_INSET_M
+
+    def _cast_height_m(self) -> float:
+        """3.358.B: the pan-tilt lens over the floor, for a cast's range
+        error: the floor camera's (3.365) when given, else the Rover's."""
+        cam = self.floor_camera
+        return float(cam["height_m"]) if cam else hazards_mod.CAST_HEIGHT_M
 
     def _update_drops(self, now: float) -> None:
         """3.249: the depth camera's drop evidence, confirmed from a second
@@ -1546,11 +1689,13 @@ class ExploreAgent(MissionAgent):
         self._nav_told_at = now
         # 3.230.D: a held mark (under `held_on`) with a turning chassis' reach
         # and its core (`robot/wedge_watch.py` `drawn_r`); every other as before.
-        r_m = hazards_mod.keepout_r_m(self.zone_grow_m, self.hazards.half_m)     # 3.312: the body's
         held = self._keeping()
         spots = []
         inside = []
-        for x, y, left, label in self.hazards.live_labelled(now):
+        for x, y, left, label, half in self.hazards.live_sized(now):
+            # 3.312: the body's grow; 3.358.B: each zone's own half, never
+            # past the disc the robot server takes (a wider one refuses the post).
+            r_m = min(hazards_mod.keepout_r_m(self.zone_grow_m, half), hazards_mod.HELD_MAX_R_M)
             spot = {"x_m": round(x, 3), "y_m": round(y, 3), "r_m": r_m,
                     "ttl_s": min(max(round(left, 1), 0.1), hazards_mod.NAV_MAX_TTL_S)}
             if held and label == hazards_mod.HELD_LABEL:
@@ -1765,6 +1910,12 @@ class ExploreAgent(MissionAgent):
             # still -- on the frame it is confirmed, memory records found only
             # after this step.
             return "WAIT", True, "arrived; holding for the identity check"
+        arrival = scene.get("_arrival") or {}
+        if (getattr(self, "low_target", False) and arrival.get("state") == APPROACHING
+                and 1 <= (arrival.get("streak") or 0) < self.arrival.frames):
+            # B4: this frame counted toward the streak; the next one judges
+            # it from the same place, not from a step further on.
+            return "WAIT", True, "holding for the arrival's next frame"
         perception = scene.get("_perception") or {}
         bearing = perception.get("bearing_deg")
         if perception.get("status") == DETECTED and bearing is not None and not _refused(scene):
@@ -1781,6 +1932,12 @@ class ExploreAgent(MissionAgent):
             kwargs["angle"] = turn_for(bearing)
         else:
             action = "FORWARD"
+            near = [v for v in (arrival.get("range_m"), arrival.get("floor_m"))
+                    if isinstance(v, (int, float))]
+            if getattr(self, "low_target", False) and near and min(near) <= CLOSE_IN_NEAR_M:
+                # B4: a small step inside CLOSE_IN_NEAR_M, at the verb's speed.
+                kwargs["duration"] = round(
+                    CLOSE_IN_STEP_M / verb_speed_m_s(50, self.body.verbs.step_m), 3)
         out = self._verb(action, gate=False, **kwargs)   # 3.237.E: the target may be listed
         self.close_ins += bool(out[1])
         if out[0] == "WAIT":
@@ -1836,7 +1993,16 @@ class ExploreAgent(MissionAgent):
         # 3.365 review: with floor-ranged sightings, support is counted over
         # those alone, as `_pinned` does -- the lidar's wall-behind sightings
         # from before the first floor reading would outvote the pinned place.
-        pts = self._floor_sighted if (self.floor_camera is not None and self._floor_sighted) else self._sighted
+        # 3.374.B review: the same floor points `_pinned` votes with (aged
+        # out past PIN_MAX_AGE_S), and only for a floor-ranged sighting; one
+        # the lidar ranged is weighed over every sighting, as `_pinned` gives
+        # it its own place.
+        pts = self._sighted
+        if self.floor_camera is not None and getattr(self, "_floor_ranged", True):
+            now = self.clock()
+            fresh = [p for p in self._floor_sighted if len(p) < 3 or now - p[2] <= PIN_MAX_AGE_S]
+            if fresh:
+                pts = fresh
 
         def support(p):
             return sum(1 for q in pts
@@ -3799,11 +3965,14 @@ class ExploreAgent(MissionAgent):
             self.escapes_charged += 1
         self._event("escape", why=why, n=self.escapes, **info)
         self._reverse_refused = False
+        self._reverse_repeat = False
         self._pending = ["REVERSE", ("CREEP",), ("OPEN",)]
 
     def _do_pending(self):
         self._pended = True            # 3.88 A: this tick ran a queued verb
         item = self._pending.pop(0)
+        if item != "REVERSE":
+            self._reverse_repeat = False      # 3.410: the repeat goes in front; it was dropped
         if isinstance(item, tuple) and item[0] == "OPEN":
             # Turn towards whichever side the lidar finds more room: a
             # quarter first. 3.43: if the pivot guard refuses it, the next
@@ -3867,17 +4036,19 @@ class ExploreAgent(MissionAgent):
             # creep can carry a sock inside it). A record, no behaviour.
             # 3.89: cut by the body's VERB_MAX_S, by its reason -- the real
             # board also ends 'timeout' when a verb runs out its own periods.
-            cut = (out[0] != "WAIT" and out[1] and isinstance(out[2], dict)
-                   and out[2].get("stopped_short") == "timeout"
-                   and VERB_MAX_TAG in str(out[2].get("reason") or ""))
+            cut = out[0] != "WAIT" and out[1] and cut_by_time(out[2])
             self._event("creep", way=ends[0], executed=bool(out[1]),
                         waited=out[0] == "WAIT", piece=piece, cut_by_time=cut,
                         nudge=bool(timed), **seen)
             if out[0] == "WAIT":
                 self._requeue(ends[0], ("CREEP", ends, piece, *item[3:]))
-            elif cut and piece < CREEP_PIECES and self._creep_room(ends[0]):
+            elif cut and (piece < CREEP_PIECES and self._creep_room(ends[0])
+                          or piece == 1 and ends[0] == "REVERSE"
+                          and only_lined_up(out[2], REVERSE_SHORT_M)):
                 # 3.89: its time ran out short of the line -- on, the same way
                 # (only that way: the other end would give back what it gained).
+                # 3.410: a first creep back that only lined up is asked for once
+                # more; the brain's own rear reading is 0 in a nook.
                 self._pending.insert(0, ("CREEP", ends[:1], piece + 1, *item[3:]))
             elif not out[1] and len(ends) > 1:
                 self._pending.insert(0, ("CREEP", ends[1:], piece))
@@ -3963,6 +4134,13 @@ class ExploreAgent(MissionAgent):
                     self._last_seen = None
             return out
         out = self._verb(item)
+        if item == "REVERSE" and out[0] != "WAIT":
+            # 3.410: its time went on lining up -- asked for once more, before
+            # what was queued behind it (the CREEP, a FACE).
+            again, self._reverse_repeat = self._reverse_repeat, False
+            if not again and out[1] and only_lined_up(out[2], REVERSE_SHORT_M):
+                self._reverse_repeat = True
+                self._pending.insert(0, "REVERSE")
         if (item == "REVERSE" and out[0] != "WAIT" and not out[1]
                 and self._pending and self._pending[0] == ("CREEP",)):
             if self._front_open():
@@ -4022,8 +4200,11 @@ class ExploreAgent(MissionAgent):
         return out
 
     def _creep_ends(self) -> list:
-        """The straight moves the full bar refuses, roomier end first --
-        empty when either end is open, or a clearance is unknown."""
+        """The straight moves `min_distance_cm` refuses, roomier end first --
+        empty when either end is over it, or a clearance is unknown. At a
+        5 cm stop a default verb is refused under 19.5 cm: that line here
+        and in `_still_wedged()`, changed together, freed 2.4 points more
+        poses, under the 5-point bar (3.425)."""
         try:
             f, _ = self.safety.forward_clearance()
             b, _ = self.safety.reverse_clearance()
@@ -4047,8 +4228,9 @@ class ExploreAgent(MissionAgent):
         return cm is not None and cm > CREEP_MARGIN_CM + CREEP_ROOM_CM
 
     def _still_wedged(self) -> bool:
-        """Forward AND reverse both refused by the safety layer's own
-        clearances -- the robot cannot drive out either way (3.43)."""
+        """Forward AND reverse both at or under `min_distance_cm` -- the
+        robot cannot drive out either way (3.43; the line as in
+        `_creep_ends()`)."""
         try:
             f, _ = self.safety.forward_clearance()
             b, _ = self.safety.reverse_clearance()
@@ -4246,7 +4428,10 @@ class ExploreAgent(MissionAgent):
             # reach: the chassis may come no nearer than half + margin, nor
             # nearer than it is.
             cx, cy = (z["x0"] + z["x1"]) / 2.0, (z["y0"] + z["y1"]) / 2.0
-            reach = (z["x1"] - z["x0"]) / 2.0 + HAZARD_MARGIN_M
+            # 3.358.B: a camera hazard's zone already holds its place's
+            # uncertainty, so it keeps TRACKED_MARGIN_M (amendment 1's 3 cm).
+            margin = TRACKED_MARGIN_M if z.get("tracked") else HAZARD_MARGIN_M
+            reach = (z["x1"] - z["x0"]) / 2.0 + margin
             now = _point_gap((cx, cy), here)
             worst = min(_point_gap((cx, cy), _chassis(*p, footprint)) for p in path)
             if worst < reach and worst < now - 1e-3:
@@ -4287,6 +4472,8 @@ class ExploreAgent(MissionAgent):
                 pan = self._pan()
                 return [{"bearing_deg": located - float(pan)}]
             return []
+        if getattr(self, "reads", None) is not None:
+            self.reads.detections(frame)
         return [d for d in frame.get("detections") or ()
                 if d.get("label") == target and d.get("bearing_deg") is not None]
 
@@ -4331,7 +4518,8 @@ class ExploreAgent(MissionAgent):
             if m[3] is not None:
                 self._sighted.append(m[3])      # 3.213.B: counted once a tick it is read
                 if self._floor_ranged:
-                    self._floor_sighted.append(m[3])
+                    # (x, y, when): `_pinned` ages them out (PIN_MAX_AGE_S).
+                    self._floor_sighted.append((*m[3], self.clock()))
         return m[3]
 
     def _pan(self) -> float:
@@ -4404,14 +4592,23 @@ class ExploreAgent(MissionAgent):
         floor-ranged sighting yet, or off: the sighting itself, as before."""
         if self.floor_camera is None or not self._floor_sighted:
             return sighting
-        pts = list(self._floor_sighted)
+        now = self.clock()
+        pts = [p for p in self._floor_sighted if len(p) < 3 or now - p[2] <= PIN_MAX_AGE_S]
+        if not pts:
+            return sighting
         best, best_n = None, -1
         for p in pts:                                   # oldest first: ties go to the newest
             n = sum(1 for q in pts if math.hypot(q[0] - p[0], q[1] - p[1]) <= SUPPORT_M)
             if n >= best_n:
                 best, best_n = p, n
         near = [q for q in pts if math.hypot(q[0] - best[0], q[1] - best[1]) <= SUPPORT_M]
-        return statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+        pin = statistics.median(q[0] for q in near), statistics.median(q[1] for q in near)
+        if (not self._floor_ranged
+                and math.hypot(sighting[0] - pin[0], sighting[1] - pin[1]) > SUPPORT_M):
+            # 3.374.B (3.365's Thermos finding 1): a sighting the lidar ranged
+            # away from the pin (a moved target, a second one) is its own.
+            return sighting
+        return pin
 
     def _lidar_range(self, bearing: float) -> Optional[float]:
         """The lidar's range at `bearing` (3.69 C's two-surface rule), or

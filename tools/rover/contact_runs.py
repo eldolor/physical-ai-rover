@@ -75,6 +75,7 @@ SCAN_PERIOD_S = 0.1             # /scan at 10 Hz
 HTTP_TIMEOUT_S = 0.5
 LOOP_TIMEOUT_S = 0.15           # a GET inside a run: localhost, and never near the watchdog
 CAP_FACTOR, CAP_PAD_S = 1.2, 1.0
+PIVOT_COAST_MAX_S = 0.1         # conditions.yaml's pivot_coast_s at most this (3.401)
 REST_M_S = 0.005                # rest: both wheels under this ...
 REST_WINDOW_S = 0.15            # ... over three frames at 20 Hz
 REST_WAIT_S = 4.0               # how long after the stop rest is waited for
@@ -189,7 +190,24 @@ def load_conditions(path: str = CONDITIONS) -> dict:
         blocks[name] = {"station": b.get("station", ""), "day": str(b.get("day", "")),
                         "requires": b.get("requires"), "conditions": conds}
     meta = {k: v for k, v in doc.items() if k != "blocks"}
+    _check_coast(path, meta.get("pivot_coast_s"))
     return {"meta": meta, "blocks": blocks}
+
+
+def _check_coast(path, coast):
+    """`pivot_coast_s`: absent, or {fake, board}, each null or a number of
+    seconds in [0, PIVOT_COAST_MAX_S] (a figure past that is a typo, not a
+    coast: at w 5 it is 13 degrees)."""
+    if coast is None:
+        return
+    if not isinstance(coast, dict) or set(coast) - {"fake", "board"}:
+        raise ValueError(f"{path}: pivot_coast_s is {{fake: s, board: s}}, not {coast!r}")
+    for k, v in coast.items():
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)) \
+                or not 0.0 <= v <= PIVOT_COAST_MAX_S:
+            raise ValueError(f"{path}: pivot_coast_s.{k} {v!r} not in [0, {PIVOT_COAST_MAX_S}] s")
 
 
 def _check(path, block, cid, ctype, p):
@@ -526,6 +544,20 @@ class Driver:
         (left, right), target, nominal = self._wheels_target(c)
         by_time = c.type == "pivot" and self.fork is False      # amendment 1: stock
         cap = CAP_FACTOR * nominal + CAP_PAD_S
+        lead = 0.0
+        if c.type == "pivot" and not by_time:
+            coast_s, source = pivot_coast(self.meta, h0)
+            lead = pivot_lead(coast_s, target, nominal)
+            r.update({"pivot_coast_s": coast_s, "pivot_coast_source": source,
+                      "pivot_lead_deg": round(math.degrees(lead), 3)})
+            if source == "unknown":
+                # Not a run of either figure: kept out of a coast count by its flag.
+                add_flag(r, "coast: /health unread at the start, so no allowance")
+            if not 0.0 <= lead < target:
+                # Refused before the first post: the wheels never turn.
+                r.update(outcome="refused:coast", detail=f"a lead of {math.degrees(lead):.1f} deg "
+                         f"is not under the target's {math.degrees(target):.1f}")
+                return
         r.update({"setpoint_rad_s": [left, right], "target": target,
                   "target_unit": "rad" if c.type == "pivot" else "m",
                   "stop_rule": "time" if by_time else ("wheel_angle" if c.type == "pivot" else "odometry"),
@@ -619,7 +651,7 @@ class Driver:
                             break
                     # The stop rule, with the crossing predicted inside the next tick.
                     if not by_time:
-                        done, wait = reached(c.type, s0, hist, target, self.clock())
+                        done, wait = reached(c.type, s0, hist, target, self.clock(), lead)
                         if done:
                             if wait > 0:
                                 self.sleep(wait)
@@ -946,13 +978,22 @@ def held(track: list, now: float) -> bool:
     return travel < HOLD_RATIO * asked
 
 
-def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[float] = None):
+def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[float] = None,
+            lead: float = 0.0):
     """(done, seconds to wait): done when the stop rule's quantity has reached
     the target, or will within the next tick at its current rate -- the
     crossing timed from when each reading was answered (a pivot's positions
     by `/wheels`, a straight run's distance by `/odometry`), waited for on
-    the clock as it reads now."""
+    the clock as it reads now. A pivot aims `lead` radians short of its
+    target, for the coast between the stop's send and the wheels' rest
+    (3.401: `pivot_lead()`); a straight run takes no lead."""
     pivot = kind == "pivot"
+    if pivot:
+        if not 0.0 <= lead < target:
+            raise ValueError(f"a pivot's lead {lead!r} rad outside [0, {target!r})")
+        target -= lead
+    elif lead:
+        raise ValueError(f"a {kind} run takes no lead")
 
     def q(s):
         if pivot:
@@ -975,6 +1016,33 @@ def reached(kind: str, s0: Sample, hist: list, target: float, now: Optional[floa
             if wait <= TICK_S:
                 return True, max(0.0, wait)
     return False, 0.0
+
+
+def pivot_coast(meta: dict, health: dict):
+    """(seconds or None, source): the coast a pivot's stop rule allows for
+    (conditions.yaml `pivot_coast_s`, 3.401). Only under `/health` `mode`
+    "hardware": with a simulator house (`sim_map`) behind it that is the
+    fake board, and the fake's figure (the fake answers a stop when it
+    arrives, up to one 10 ms loop before the firmware would, so its coast is
+    not the board's); with none, the real board, and the board's figure,
+    unset until 3.401.B. Any other mode (sim, mujoco, teleop: bodies neither
+    figure was measured on) and an unread `/health` ("unknown") get no
+    allowance."""
+    h = health or {}
+    mode = h.get("mode")
+    if mode != "hardware":
+        return None, (mode or "unknown")
+    source = "fake" if h.get("sim_map") else "board"
+    val = (meta.get("pivot_coast_s") or {}).get(source)
+    return (None if val is None else float(val)), source
+
+
+def pivot_lead(coast_s: Optional[float], angle_rad: float, nominal_s: float) -> float:
+    """The coast in radians of wheel angle at the commanded pivot rate
+    (`angle / nominal` is 2 w r / track)."""
+    if not coast_s:
+        return 0.0
+    return coast_s * angle_rad / nominal_s
 
 
 def t_pos(s: Sample) -> float:
@@ -1302,6 +1370,9 @@ def main(argv=None) -> int:
     def on_term(signum, frame):
         raise Interrupted()
 
+    # A `nohup ... &` job starts with SIGINT ignored, and Python then installs no
+    # KeyboardInterrupt handler: Ctrl-C would never reach the stop below (3.393).
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGTERM, on_term)
     try:
         sess = drv.session(args.block, {k: v for k, v in vars(args).items()})

@@ -15,6 +15,7 @@ import io
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 
@@ -130,8 +131,15 @@ def _open(browser, twin_server, brain, *, ask="real", engineer=False, parse="rea
 
     page.route("**/brain-stub/**", stub)
     robot = []
+    # A move reaching the robot. 3.364 E6's read-only probe, exactly
+    # GET /world/goal on the robot server (it picks the policy a Find starts
+    # under), is not one. The method stays in the match: a POST to the same
+    # path is a nav2 goal, a move.
+    def probe(r):
+        return r.method == "GET" and urlparse(r.url).path == "/world/goal"
     page.on("request", lambda r: robot.append(r.url) if "/brain-stub" not in r.url
-            and any(p in r.url for p in ("/action", "/stop", "/wheels", "/world/goal")) else None)
+            and any(p in r.url for p in ("/action", "/stop", "/wheels", "/world/goal"))
+            and not probe(r) else None)
     calls["robot"] = robot
     page.click("#btn-settings")
     page.fill("#cfg-brain-url", twin_server + "/brain-stub")
@@ -175,6 +183,25 @@ def test_the_answer_shows_where_when_and_its_picture_and_go_check_is_starts_find
     sync_api.expect(page.locator("#last-seen")).to_be_hidden()
     sync_api.expect(page.locator(ASK_BTN)).to_be_hidden()
     assert calls["robot"] == [], calls
+    assert not errors, errors
+    page.context.close()
+
+
+def test_go_check_is_off_while_start_is(browser, twin_server, brain):
+    """3.399.B (review): Go check starts a find through Start's own path, so
+    what turns Start off turns it off too: here the robot goes quiet."""
+    page, errors, calls = _open(browser, twin_server, brain)
+    page.fill("#brain-target", "red backpack")
+    sync_api.expect(page.locator(ASK_BTN)).to_be_visible(timeout=5000)
+    page.click(ASK_BTN)
+    sync_api.expect(page.locator(GO)).to_be_enabled(timeout=5000)
+    page.route(twin_server + "/battery", lambda route: route.abort())
+    sync_api.expect(page.locator(START)).to_be_disabled(timeout=15000)
+    sync_api.expect(page.locator(GO)).to_be_disabled()
+    # Its handler itself refuses too, not only the button.
+    page.evaluate("() => document.getElementById('btn-last-seen-go').onclick()")
+    page.wait_for_timeout(1000)
+    assert calls["start"] == [], calls
     assert not errors, errors
     page.context.close()
 

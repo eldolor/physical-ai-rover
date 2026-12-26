@@ -1,0 +1,67 @@
+caught  stuck-never-said: 2 failed, 17 deselected in 96.91s (0:01:36)
+caught  stuck-never-clears: 1 failed, 18 deselected in 29.16s
+caught  stuck-no-reason: 1 failed, 18 deselected in 26.62s
+caught  stuck-ignores-the-back-off: 1 failed, 18 deselected in 27.72s
+caught  excuse-paused: 1 failed, 18 deselected in 37.04s
+caught  excuse-charging: 1 failed, 18 deselected in 36.52s
+caught  excuse-returning: 1 failed, 18 deselected in 36.43s
+caught  excuse-asking: 1 failed, 18 deselected in 36.07s
+caught  excuse-route-hold: 1 failed, 18 deselected in 37.15s
+caught  excuse-cloud-check: 1 failed, 18 deselected in 36.96s
+caught  card-vanishes: 1 failed, 18 deselected in 18.71s
+caught  lost-never-said: 2 failed, 17 deselected in 42.89s
+caught  lost-seconds-frozen: 2 failed, 1 passed, 16 deselected in 29.49s
+caught  never-reached-robot-not-gone: 1 failed, 18 deselected in 18.44s
+caught  stop-reaching-nothing-silent: 1 failed, 18 deselected in 11.67s
+caught  stop-lost-no-advice: 1 failed, 18 deselected in 22.51s
+caught  mission-stop-no-advice: 1 failed, 18 deselected in 8.76s
+caught  note-never-shown: 6 failed, 13 deselected in 51.71s
+caught  refusal-words-raw: 3 failed, 1 passed, 15 deselected in 14.73s
+NOT CAUGHT  clamp-words-lost: 1 passed, 18 deselected in 8.21s
+caught  held-summary-clears: 1 failed, 18 deselected in 10.76s
+caught  never-cleared-by-motion: 1 failed, 18 deselected in 16.41s
+caught  log-in-standard-mode: 1 failed, 18 deselected in 11.01s
+caught  safety-line-in-standard-mode: 1 failed, 18 deselected in 10.90s
+caught  ok-while-unconnected: 1 failed, 18 deselected in 4.65s
+caught  ok-while-not-answering: 1 failed, 18 deselected in 38.59s
+caught  ok-after-the-flash: 1 failed, 179 deselected in 9.39s
+caught  drive-not-told-it-is-lost: 1 failed, 18 deselected in 33.41s
+rerun after the test asked for "too close in front":
+caught  clamp-words-lost: 1 failed, 18 deselected in 5.78s
+after the review's fixes (36 mutants):
+caught  stuck-never-said: 2 failed, 24 deselected, 1 xfailed in 130.04s (0:02:10)
+caught  stuck-never-clears: 1 failed, 26 deselected in 28.96s
+caught  stuck-no-reason: 1 failed, 26 deselected in 26.82s
+caught  stuck-ignores-the-back-off: 1 failed, 26 deselected in 26.82s
+caught  excuse-paused: 1 failed, 26 deselected in 35.15s
+caught  excuse-charging: 1 failed, 26 deselected in 35.56s
+caught  excuse-returning: 1 failed, 26 deselected in 35.37s
+caught  excuse-asking: 1 failed, 26 deselected in 35.23s
+caught  excuse-route-hold: 1 failed, 26 deselected in 35.15s
+caught  excuse-cloud-check: 1 failed, 26 deselected in 35.14s
+caught  card-vanishes: 1 failed, 26 deselected in 18.07s
+caught  lost-never-said: 2 failed, 1 passed, 24 deselected in 51.79s
+caught  lost-seconds-frozen: 2 failed, 2 passed, 23 deselected in 40.72s
+caught  never-reached-robot-not-gone: 1 failed, 26 deselected in 18.49s
+caught  stop-reaching-nothing-silent: 1 failed, 26 deselected in 11.33s
+caught  stop-lost-no-advice: 1 failed, 26 deselected in 22.36s
+caught  mission-stop-no-advice: 1 failed, 26 deselected in 8.43s
+caught  note-never-shown: 6 failed, 21 deselected in 51.51s
+caught  refusal-words-raw: 3 failed, 1 passed, 23 deselected in 13.93s
+caught  clamp-words-lost: 1 failed, 26 deselected in 5.58s
+caught  held-summary-clears: 1 failed, 26 deselected in 10.55s
+caught  never-cleared-by-motion: 1 failed, 26 deselected in 16.38s
+caught  log-in-standard-mode: 1 failed, 26 deselected in 10.70s
+caught  safety-line-in-standard-mode: 1 failed, 26 deselected in 10.45s
+caught  ok-while-unconnected: 1 failed, 26 deselected in 4.57s
+caught  ok-while-not-answering: 1 failed, 26 deselected in 38.68s
+caught  ok-after-the-flash: 1 failed, 179 deselected in 9.50s
+caught  drive-not-told-it-is-lost: 1 failed, 26 deselected in 33.16s
+caught  lost-promises-self-stop-while-driven: 1 failed, 26 deselected in 9.58s
+caught  lost-makes-up-the-lapse: 1 failed, 26 deselected in 9.63s
+caught  switched-off-said-lost: 1 failed, 26 deselected in 23.45s
+caught  brain-switch-keeps-the-search: 1 failed, 26 deselected in 11.57s
+caught  new-search-keeps-last-words: 1 failed, 26 deselected in 3.96s
+caught  camera-refusal-sticks: 1 failed, 26 deselected in 9.78s
+caught  veto-count-kept-on-reconnect: 1 failed, 26 deselected in 24.13s
+caught  stuck-says-Stop: 1 failed, 26 deselected in 24.10s

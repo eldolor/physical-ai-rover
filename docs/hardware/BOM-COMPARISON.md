@@ -177,6 +177,7 @@ that is cheaper on paper and out of stock.**
 - **JetPack 6 vs 7 is unresolved**, and the board's entire value rests on
   `torch` + `transformers` wheels existing for the installed L4T. Confirm
   before committing an SD card.
+  *(Superseded 2026-12-20: JetPack 7.2.1 with Jazzy, 3.385.F.)*
   *(2026-09-27: the software already assumes **JetPack 6.x / Ubuntu 22.04 /
   ROS 2 Humble** -- `service/slam/Dockerfile` is `ros:humble-ros-base` (R3).
   JetPack 7 would mean moving that container to Jazzy. Treat 6.2.1 as the

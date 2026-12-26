@@ -22,7 +22,7 @@ export GPU_SPOT=1
 export GPU_VOLUME_GB=30
 export GPU_PURPOSE=tier-fusion-391
 REGION="${AWS_REGION:-us-east-2}"
-BUCKET="${GPU_BUCKET:-vision-picar-deploy-303351622021-us-east-2}"
+BUCKET="${GPU_BUCKET:-vision-picar-deploy-$(aws sts get-caller-identity --query Account --output text)-us-east-2}"
 S3="s3://$BUCKET/$GPU_PREFIX"
 MAX_HOURS="${MAX_HOURS:-2}"   # the instance powers itself off (terminate) by then
 case "$MAX_HOURS" in [1-9]|[1-9][0-9]) ;; *) echo "MAX_HOURS must be a whole number of hours, 1-99" >&2; exit 1 ;; esac

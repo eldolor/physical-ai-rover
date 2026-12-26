@@ -1,0 +1,30 @@
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953355.4045343}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6017, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953356.8802383}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6015, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953358.3348038}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6013, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953359.8170166}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6015, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953361.2608142}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6014, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953362.7119753}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6015, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953364.2850306}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6016, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953365.7552726}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6016, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953367.3083658}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6013, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "t": 1797953368.7874663}
+{"kind": "verb", "start_stall_s": 0.6, "took": 0.6016, "ended": "stalled"}
+{"kind": "result", "id": "tests/test_stall_start_3353h.py::test_a_plan_may_keep_the_short_start_window", "when": "call", "outcome": "passed"}

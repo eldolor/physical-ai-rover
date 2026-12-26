@@ -128,9 +128,12 @@ def test_the_writer_never_raises_and_never_blocks(tmp_path):
 
 
 def test_frames_stay_local_no_upload_path_reads_the_store():
-    """W6: only this module, the brain's routes and hook (3.162.C) and their
-    tests name the store; the inventory's S3 copy
-    (control/inventory_store.py) carries no image."""
+    """W6: every `.py` file that names the store is listed here (by its
+    directory's hyphens, tests apart), so a new one fails until it is agreed and
+    named. Two agreed paths copy it to the private
+    bucket: the collector (3.373.C), and the board's backup, which takes
+    `recordings/` whole and names no store, so this cannot see it (3.380). The
+    inventory's S3 copy (control/inventory_store.py) carries no image."""
     out = subprocess.run(["git", "grep", "--untracked", "-l", "-e", "what_i_saw", "-e", "WHAT_I_SAW_DIR",
                           "--", "*.py"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     # 3.175.C: "where did you last see it" reads the store (read-only, local:
@@ -138,12 +141,28 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     # 3.273: the environment registry names WHAT_I_SAW_DIR in its ENV.md row
     # (a string; it reads no store and uploads nothing).
     out = [p for p in out if p != "tools/env_registry.py"]
+    # 3.399.E: its UI test and shots write a found picture into a temporary
+    # store, as test_ui_debrief_3359.py does.
+    # 3.373.C: the collector puts a recorded mission's report in its record in
+    # the private walks bucket (3.373.A, the user, 2026-12-12). Its board half
+    # reads the directory; c3.py names a temporary one.
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
+                           "evaluations/mission-record-3373/c3.py",
+                           "evaluations/twin-ux-3399/E/shots.py",
                            "tests/test_debrief_3359.py", "tests/test_last_seen.py",
                            "tests/test_ui_debrief_3359.py", "tests/test_ui_last_seen.py",
+                           "tests/test_ui_twin_home_3399.py",
                            "tests/test_ui_what_i_saw.py", "tests/test_what_i_saw.py",
-                           "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py"]
+                           "tests/test_what_i_saw_live.py", "tests/test_what_i_saw_sweep.py",
+                           "tools/rover/mission_board.py"]
+    # The same with hyphens, as the directory is called: the collector's half
+    # that uploads; what reads a record's copy; the board's hardware backfill.
+    named = subprocess.run(["git", "grep", "--untracked", "-l", "-E", "what[-_]i[-_]saw|WHAT_I_SAW_DIR",
+                            "--", "*.py", ":!tests"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert sorted(set(named) - set(out) - {"tools/env_registry.py"}) == [
+        "control/mission_judge_routes.py", "control/walk_eval.py", "evaluations/mission-record-3373/c5.py",
+        "tools/jetson/hw_backfill.py", "tools/rover/mission_collect.py"]
     assert "jpeg" not in (ROOT / "control" / "inventory_store.py").read_text().lower()
 
 

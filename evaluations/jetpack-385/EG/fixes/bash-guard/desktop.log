@@ -1,0 +1,11 @@
+== clone detached at origin/dev 904ca7a8d = origin/dev 904ca7a8d; status under service/slam: 0
+== the old test (origin/dev's) in the clean clone
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker -H unix:///x build -t vision-picar-ros:latest .]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -qt vision-picar-ros:latest .]
+10 failed, 200 passed in 12.91s
+== the fixed test in the clean clone (HEAD still origin/dev: 904ca7a8d; service/slam changes: 0)
+..................................................................       [100%]
+210 passed in 12.56s
+== the fixed test in the branch worktree (5fbcca5ff, ahead of origin/dev)
+..................................................................       [100%]
+210 passed in 12.18s

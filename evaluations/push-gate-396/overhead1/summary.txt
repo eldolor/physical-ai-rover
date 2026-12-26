@@ -1,0 +1,5 @@
+load 0.4 1.2 2.6 then 1.1 1.2 2.4
+with: {"runs": 20, "failed": 0, "distance_m": 0.10748264864960219, "period_s": 0.05853757568356741, "max_dt_s": 0.0663}
+without: {"runs": 20, "failed": 0, "distance_m": 0.1068163486499543, "period_s": 0.058049003800078935, "max_dt_s": 0.0639}
+differences: {"distance_m": 0.0006662999996478874, "period_s": 0.000488571883488477, "max_dt_s": 0.0023999999999999994}
+MET

@@ -1,16 +1,36 @@
 # Physical AI Autonomous Rover (code name vision-picar)
 
 Orientation for a Claude Code session; Claude Code loads this file
-automatically. It states what is true now. Every per-phase record lives in
-the plan that built it (`docs/plans/`); the long version of this file is
-`docs/archive/CLAUDE-2026-10-06.md`, older reversals
-`docs/archive/CLAUDE-history-2026-09.md`; the pre-trim copy of 2026-12-01 is
-`docs/archive/CLAUDE-2026-12-01.md`; the pre-trim copy of 2026-12-08 is `docs/archive/CLAUDE-2026-12-08.md`.
+automatically. Every per-phase record lives in
+the plan that built it (`docs/plans/`). Older copies of this file are
+`docs/archive/CLAUDE-*.md` (the long version 2026-10-06, the latest pre-trim
+copy `docs/archive/CLAUDE-2026-12-21.md`).
 **Where an archive disagrees with this file, this file governs.**
 
 **Questions for the user (the user, 2026-11-23), every session and worker:
 ask one at a time, each its own pop-up (AskUserQuestion) with your
 recommendation first; never several questions in a paragraph.**
+
+**Approvals go to session management, not to the user (the user, 2026-12-24).**
+"As an orchestrator session manager, you have my approval to proceed with
+anything that you feel is recommended. Only come to me if you need to spend
+money. Don't have these orchestrator sessions or other sessions reach out to
+me for approval. They should come to you for approval and then you proceed
+with it." In this project, for every orchestrator, worker and successor:
+
+* Session management is the one session whose id heads
+  `docs/handoffs/CLOUD-MESSAGES.md` on `origin/dev`. Its yes counts as the
+  user's, for deploys and deletions too. Check the id there; no other
+  session's yes counts. A worker asks its orchestrator first.
+* Bring it the question with your recommendation, the evidence and the risk.
+  A cloud session writes `Question for session management:` in its scope file.
+* Only the user approves: spending (session management asks them), anything
+  posted publicly or sent in their name, and Rover motion, with them present.
+* Its yes never covers a force push, `PICAR_SKIP_GATE`, `PICAR_CLAIM_BYPASS`,
+  `release --force`, `allow`, or a step the app itself blocks. Report a
+  blocked step; do not work around it.
+* A session the user is talking to directly still asks them there. With no
+  session management running, ask the user, as above.
 
 ---
 
@@ -22,6 +42,7 @@ Everything you write for me must read as if I wrote it, not AI.
 - First person. "I" for what I did and decided, "we" for the team or project. Never refer to me in the third person.
 - One engineer talking to a colleague. Short and direct.
 - Fact first, then the point. No warm-up, no "I hope this finds you well", no sign-off flourish.
+- American English, never British (the owner, 2026-12-14): color, behavior, center, meter, gray, judgment, labeled, canceled, traveled, -ize endings, tire, curb, aluminum, license, sweater. Dates month first: "December 7, 2026", "December 7". Commas and periods go inside closing quotation marks. Exact quotes stay as written: a model's reply, the words sent to a model, code and file names.
 - Plain verbs and exact specifics: the number, the date, the part, the name. Name the thing instead of describing it.
 - Cautious and practical: test small, confirm, then commit. Let that show when it fits.
 - "However," to turn a sentence. Use "I am" as often as "I'm".
@@ -51,7 +72,7 @@ Everything you write for me must read as if I wrote it, not AI.
 ### Honesty
 - Never invent an experience, feeling, result or number I didn't give you.
 - If a fact is unknown, leave it out or ask me. Don't guess.
-- Keep every number labelled with where it came from.
+- Keep every number labeled with where it came from.
 
 ### Final check
 - Reread the draft line by line. If a line sounds like AI wrote it, rewrite it.
@@ -73,10 +94,8 @@ python -m playwright install chromium     # once: the UI tests SKIP without a br
 * **Trust `pytest` from `.venv`.** The system Anaconda Python has an older
   FastAPI and disagrees about a few tests.
 * **In a Claude Code cloud session, `.claude/hooks/session-start.sh` does
-  all of this at start-up** (cloud only): `.venv`, `requirements.txt`, a
-  Playwright that can launch the image's preinstalled Chromium (the newest
-  one may not, and `playwright install` is not allowed there), and the
-  `tools/hooks` push gate.
+  all of this at start-up**, the push gate included; do not run
+  `playwright install` there.
 * **The UI tests (`tests/test_ui*.py`, `tests/test_frame_source.py`) drive
   the real twin in a real browser at a 390 px phone viewport.** They exist
   because the UI is where bugs escaped: two shipped on 2026-08-29 and were
@@ -172,8 +191,8 @@ Phase IDs: `R*`/`3.*` = `PLAN-ros-alignment.md` (the governing plan since
 | ROS stack | URDF/TF (R3, Rover CAD geometry since 3.27); `ros2_control` + `twist_mux` (R4); `slam_toolbox` (R5); nav2 + `collision_monitor` (R6). Off by default (`ROBOT_DRIVE=ros`, `WORLD_MODE=ros`). `drive: ros` gates G1-G4 all met (G4 on the Jetson, 2026-10-05). | `service/slam/README.md`, `docs/ros/` |
 | Lidar | `robot/lidar_ld19.py` reads the D500 (LD19 protocol) in the robot server, not ROS; `sim/fake_lidar.py` fakes it on a pty (`SIM_LIDAR=fake`). Ground-truth safety holds under its real timing after two fixes. On the Jetson: 18/18. Nav smoothness on the laptop sits at its bar (3.42) | `docs/plans/PLAN-ros-alignment.md` 3.42 |
 | Motor board | `robot/hardware_robot.py` over the ESP32's JSON serial protocol (R7). `sim/fake_esp32.py` copies the Rover's firmware from source (3.25). Our GPL-3.0 firmware fork adds 0.1 mm odometers and a timestamp; compiled, not flashed (3.28-3.29). | `firmware/`, `docs/motor-board/` |
-| Jetson | JetPack 6.2.1 on the NVMe, 15 W, kept 2026-10-05. The suite, G4 and headroom all pass there (0 late wheel-loop ticks in 14,289). | 3.33-3.37, `tools/jetson/README.md` |
-| Cloud | The twin and console are static on S3 + CloudFront. `/navigate` (Opus 4.5) and the walks API run on Lambda (`cloudformation/serverless.yaml`). The robot and brain run locally, reached through `service/tunnel/`. | `docs/cloud-vision/`, `docs/operations/` |
+| Jetson | JetPack 7.2.1 on the NVMe, 15 W, ROS on Jazzy (the user, 2026-12-20). The suite, G4 and headroom pass there; the local VLM is off (criterion 8 FAILED, accepted). | 3.385, `tools/jetson/README.md` |
+| Cloud | The twin and console are static on S3 + CloudFront. `/navigate` (Opus 5.5) and the walks API run on Lambda (`cloudformation/serverless.yaml`). The robot and brain run locally, reached through `service/tunnel/`. | `docs/cloud-vision/`, `docs/operations/` |
 | Twin | `web-twin/`: Home (Find or Survey, mission card), Drive (D-pad, map, depth strip), Record (Robot view, Guide me, Drive via brain), Settings; a STOP bar on every tab (3.132 Stage 3). | `docs/guides/FEATURES.md` |
 | Recorded walks | S3 storage, scorecard (`walk_eval`), replay under another model (`walk_replay`), corpus scoring (`perception_eval`), labelling help (`label_assist`). | `docs/recordings/` |
 
@@ -187,10 +206,11 @@ board` lists open steps. **Whoever merges moves the section's line to
 
 **Waiting on the user**
 
-* **Deploys:** the twin is live from `dev` `f2939cf00` (2026-12-06, 3.105.B; under `v/<VERSION>-<sha12>/` since 3.310). Both Lambda functions from `e3736502c` (2026-12-04, change set `code-only-e3736502c`; 3.267, 3.309). Cloud sessions deploy the
+* **Deploys** (what is live, and from which commit: `docs/guides/MERGED-STATE.md`, "Deployed state"): Cloud sessions deploy the
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
-* **The board's brain is `c1b43d59`** (2026-12-04, D-30): update it only when asked (`tools/jetson/README.md`).
+* **The board's brain is `1b8355a64`** (2026-12-24, 3.399.D; JetPack 7.2.1; `~/vision-picar-service`; loaded): update it only when asked (`tools/jetson/README.md`).
+* **3.435:** depth, the camera's angle and drops into nav2: a plan, nothing built. The user reviews it with Claude Code the week of December 28 (3.435.A); no step starts before.
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
@@ -208,18 +228,12 @@ met; returned Sat 2026-12-12, the user 2026-12-08; the replacement is due late J
 * **On arrival:** `HARDWARE-READINESS.md` section 5, "Arrival checklist (moved from
   CLAUDE.md 2026-12-01)": criterion 8 first, disable Waveshare's stock app (it bypasses
   safety), serial route, lidar on the D500, 15 W stress, charger and battery ladder, `[PLACEHOLDER]`s, B5, 3.81.F.
-* Next Rover session (the user present): 3.248.C first (trust the lidar astern; open and not built, 3.376 checked 12-12; 3.376.B builds it in the simulator), then 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off.
-* 3.204.C: `inventory_edge_gate` on the Rover's scans.
-* 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
-* Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
-  3.360 (long-session localisation),
-  3.116.D, 3.206.R, room labels' accuracy (3.122, 3.70.S2), 3.50.D4b, 3.90.C-D,
-  3.74.C-D, 3.41 part B, 3.46.C, the sim-honesty section (3.76
-  M1.5-M1.11), K3.4 and K5.2, `PLAN-ros-alignment.md` section 6's open
-  decisions, and nav2's speed (6.9 (d): measured braking first).
+* Next Rover session (the user present): 3.248.B/3.253.B again, 3.252.B (no motion), D-2's items;
+  D6 stays off (3.249.B FAILED) and `ROBOT_GIMBAL` stays off (3.223). The full list, and what waits on its data:
+  `HARDWARE-READINESS.md`, "Rover queue (moved from CLAUDE.md 2026-12-21)".
 
 **Merged sections: what is true because of them** is
-`docs/guides/MERGED-STATE.md` (moved 2026-11-12 to keep this file small).
+`docs/guides/MERGED-STATE.md`.
 Read its area before touching one; grep it for a section number. Whoever
 merges adds the section's line there, not here.
 
@@ -273,6 +287,7 @@ merges adds the section's line there, not here.
     refused, stop and report. Every brief and subagent starts with it; the
     hooks refuse unclaimed commits, edits and pushes. `release` when done.
     `PICAR_CLAIM_BYPASS=1` is the user's alone. `PARALLEL-SESSIONS.md` rule 12.
+    Inside another's claim: ask the user; on their yes in chat, run `allow` for that step yourself (3.406).
   * `overlap` before editing a shared file.
   * `ready` (rebase check + full suite) before pushing to `dev`; a
     pre-push hook enforces it. Since 3.121 the fast tier runs on
@@ -280,27 +295,24 @@ merges adds the section's line there, not here.
     requirements.txt` once, else it runs serially), then `timing` tests alone (3.255).
   * **Each session pushes to `dev` on its own judgement; no go-ahead is
     asked** (the user, 2026-10-15): a finished, reviewed step that passes
-    the gate. Spending, deploys, force pushes and `PICAR_SKIP_GATE=1` are
-    still asked. `PARALLEL-SESSIONS.md` rule 10.
+    the gate. Deploys are asked of session management (top of this file);
+    spending, force pushes and `PICAR_SKIP_GATE=1` stay the user's. `PARALLEL-SESSIONS.md` rule 10.
   * **Delete your branch (remote, local, worktree) once its work is in
     `dev`**; a stale branch whose content is already in `dev` may be
     deleted by anyone, one with work not in `dev` only on the user's word
     (the user, 2026-10-15). `PARALLEL-SESSIONS.md` rule 11.
   * **The desktop lock (3.128, the user 2026-10-31):** every heavy job on
-    the desktop holds `.git/heavy-run.lock`. Exclusive for anything whose
-    numbers depend on timing (live runs -- `demo_explore.stack()` takes it
-    itself --, `ready --full`, benches); shared for other heavy work (the
-    fast tier -- `ready` and the push gate take it themselves --, training,
-    evaluations, builds), which runs together but never beside an exclusive
-    holder. `python tools/desktop_lock.py status | shared --why W -- CMD |
-    exclusive --why W -- CMD`; a long shared job calls
-    `desktop_lock.step_aside()` between its steps; PARALLEL-SESSIONS rule 7.
+    the desktop holds `.git/heavy-run.lock`: exclusive if its numbers depend
+    on timing (live runs, `ready --full`, benches), else shared (training,
+    evaluations, builds). `python tools/desktop_lock.py status | shared --why W -- CMD |
+    exclusive --why W -- CMD`. `demo_explore.stack()`, `ready` and the push gate
+    take it themselves; do not wrap them. PARALLEL-SESSIONS rule 7.
+  * **Both locks need `--priority high|normal|low`** (or `PICAR_LOCK_PRIORITY`; 3.403, no
+    default): high only if the user waits on it now; normal for ordinary work; low for background.
   * **One session on the Jetson at a time (3.93):**
     `python tools/jetson/board_lock.py status | run --why ... -- <cmd> | hold | release`.
-    Take it before anything that changes or measures the board. The lock
-    lives on the board (`~/.picar-board.lock`, the same file a by-hand
-    `flock` uses). Board benches refuse under another session's hold and
-    keep the board for as long as they run.
+    Take it before anything that changes or measures the board
+    (`~/.picar-board.lock` on the board); benches keep it while they run.
   * CLAUDE.md section 3b and other shared status are updated at merge, not
     on a branch.
 
@@ -350,7 +362,7 @@ control/      the brain as a service; robot reachable only over HTTP
   walk_eval.py, walk_replay.py, perception_eval.py, label_assist.py, target_probe.py
   walk_store.py, recording_routes.py, admin_*, metrics_*   recorded walks and the console
 service/
-  slam/             the ROS 2 Humble container: the only place ROS exists
+  slam/             the ROS 2 Jazzy container: the only place ROS exists
   vision_analyze/   the cloud vision service (Bedrock), its own copies of vision/rooms code, its own tests
   lambda/, static/  build and sync for the serverless deployment
   local_vlm/        the local VLM tier as its own process (3.80.B)
@@ -374,33 +386,14 @@ docs/         ARCHITECTURE.md first, then README.md (the index): specs, plans, g
 
 ## 5. What is left before, and on, hardware day
 
-Each stage was independently useful; stopping after any of them left the
-project coherent. Their full narrative is in the archive copy.
+The stage table (0-5 and hardware day) and what is off the
+critical path are in `docs/plans/ROADMAP.md`, "Stages before hardware day";
+how to record a Stage 0 walk is in `docs/guides/FEATURES.md` 1.2.b. In short:
 
-| Stage | State |
-|---|---|
-| 0. Validate on real photos (the go/no-go gate) | Rig walks exist (floor height, target on the floor, adjudicated `labels.json`). The 39-walk standing-height corpus was deleted 2026-09-07 as invalid. Next to record: two out-of-vocabulary searches plus one control under `policy: "tiered"`. |
-| 1. The vision path in Python | Built (S1, S2, S2b). Outstanding: a vision mission re-run against the lit renderer, with cost and wall-clock recorded. |
-| 2. The brain on the wire | Done (B0-B3). |
-| 3. The simulator honest about safety | Done (S4 time in the loop, S5 sensor noise). |
-| 4. The twin as an observer | Done (B4). Still owed against the car: B5. |
-| 5. Harden | S7 (chaos and soak) not started. A memory-trend soak on the Jetson is open. |
-| Hardware day | Section 3b's arrival list, then `ROBOT_MODE=hardware ROBOT_SERIAL=/dev/picar-board` and the same measurements in the real house. |
-
-**How to record a Stage 0 walk:**
-* Put the phone on a wheeled rig at floor height, about 10-13 cm, lens
-  forward and level. Push it with a broom handle; never hand-hold it.
-* Lock landscape orientation.
-* Put the rig height in the walk's note
-  (`PUT /recording/walks/{walk}/meta`).
-* `/navigate` runs Claude Opus 4.5. Trust a walk's recorded `model_id`
-  over any prose.
-
-**Not on the critical path:**
-* The rule-based agent: keep it as the free, deterministic way to test
-  safety and memory, but do not extend it.
-* `control/manual_control.py`: skipped, because the twin's D-pad covers it.
-* S6's Ackermann half is retired by the differential-drive chassis.
+* A Stage 0 walk is a phone on a wheeled rig at floor height (10-13 cm),
+  landscape, never hand-held.
+* Trust a walk's recorded `model_id` over any prose.
+* Keep the rule-based agent as the free way to test safety and memory; do not extend it.
 
 ---
 
@@ -444,7 +437,7 @@ project coherent. Their full narrative is in the archive copy.
   * the depth-grid cone, chosen by BODY bearing, because the grid
     publishes `pan_deg` and a peek swings the camera;
   * the chassis' swept corridor off the scan, in the body frame, with the
-    lidar 4 cm ahead of centre (`LIDAR_X_M`).
+    lidar 4 cm ahead of centre (`bodies/rover/body.yaml`, the lidar's `x_m`).
 - **A zone reported `unusable` never enters a comparison** (M3). As a
   distance it would stop the robot on every dropout; as clear it would
   drive through what the sensor could not see. `GET /depth` publishes the
@@ -465,7 +458,7 @@ project coherent. Their full narrative is in the archive copy.
 - **`service/vision_analyze/` keeps its own copies of
   `vision_core.py`/`rooms_core.py`, deliberately.** It is a self-contained
   build context, and it calls Bedrock's Converse API where `brain/vision.py`
-  calls Anthropic directly. Mirror prompt or room-logic changes by hand.
+  calls Anthropic directly. Mirror prompt or room-logic changes by hand. `tests/test_vision_parity.py` fails when one side changes alone (3.415).
   Its tests live in `service/vision_analyze/tests/`, not `tests/`, because
   the two `tests` packages would collide. Except `config/models.json` (Y17, 3.284): `build.sh` copies it in; `docker build` needs `--build-context config=config`.
 - **Model strings differ between the simulator and the cloud on purpose.**
@@ -507,8 +500,7 @@ project coherent. Their full narrative is in the archive copy.
   `GET /recording/walks/{walk}/replays` for a fresh `replayed_at`, and
   never stack replays.
 - **History:** the ECS/NLB/ALB stacks were deleted 2026-09-05
-  (`PLAN-aws-cost-redesign.md`). If ECS ever returns, the archive copy has
-  the shared-listener pattern and the arm64 build loop.
+  (`PLAN-aws-cost-redesign.md`; patterns in `docs/archive/CLAUDE-2026-10-06.md`).
 
 **ROS**
 
@@ -531,12 +523,8 @@ project coherent. Their full narrative is in the archive copy.
   pytest tests/ -m "not timing" --cov=brain --cov=control --cov=robot --cov=sim --cov=world --cov-report=term-missing
   ```
   (`-m "not timing"`: wall-clock tests run in `ready`'s serial pass, 3.305.)
-  The shortfall is deliberate:
-  * Model-loading constructors cannot be covered without the models.
-  * The watchdog loop runs in a live `uvicorn` subprocess that coverage
-    cannot see.
-  * The rule-based agent is not on the hardware path, so do not chase
-    its branches.
+  The shortfall is deliberate (model-loading constructors, the watchdog loop
+  in a live `uvicorn`, the rule-based agent): do not chase it.
 - **A timing test that has never run alongside its neighbours has not been
   run.** One passed alone three times and failed in the suite.
 
@@ -556,20 +544,14 @@ project coherent. Their full narrative is in the archive copy.
   * retries, timeouts or paid cloud calls;
   * ALB routes or CloudFormation.
 - **Record it:** `python tools/plan_section.py reviewed [--thermos] [range]`
-  after the review (range defaults to what is not yet on `dev`). The push
-  gate WARNS -- never blocks -- about code commits with no recorded review,
-  or a risky path with no Thermos pass (`RISKY_PREFIXES`). Records are keyed
-  by each commit's diff id (whitespace kept; `git patch-id` until
-  2026-10-14, so older records no longer match), so they survive a rebase or a merge from
-  `dev`. Merge commits are not checked: code written while resolving a
-  conflict by hand gets no warning, so review it as part of the branch. Added
-  2026-10-09 after a session pushed three commits unreviewed; the user's
-  call: warn first, block only if warnings are pushed past.
+  after the review. The push gate warns, never blocks, on a code commit with
+  no recorded review or a risky path with no Thermos pass. Merge commits are
+  not checked: review hand-resolved conflicts as part of the branch.
+  Details: `PARALLEL-SESSIONS.md` rule 6, "Review records".
 - **Reviewers run on Sonnet** (the user, 2026-10-18, to spend less quota).
-- **Why both:** on six commits `/code-review` found 17 of 18 real bugs,
-  the bug pass 15, together all 18 (numbers in the rubric file). A finding
-  only one raised is a claim to verify, not an order. Thermos's
-  code-quality pass is not used; it added no bug and much noise.
+- **Why both:** together they found all 18 real bugs in six commits, neither
+  alone did (`docs-review/THERMOS-BUG-PASS.md`). A finding only one raised is
+  a claim to verify, not an order. Thermos's code-quality pass is not used.
 
 **CLAUDE.md's size** (2026-11-12): every session loads this file, so it
 has a budget (`python tools/claude_md_budget.py`; the suite fails above
@@ -592,12 +574,7 @@ file has the why)
   call `mission()` directly.
 - **A local VLM that is down still reads as configured:** its questions go
   to the paid cloud (3.80).
-- **The twin's deploy:** `assets.json` uploads modules, then `index.html`,
-  then `app.js` (3.132 2B); put the walks Lambda before the Lab page
-  (Stage 4); `sync.sh` must publish `ui.css` and `twin.css`. A new colour is
-  a token in `ui.css`. UI tests open in Engineer mode (`open_twin()`;
-  operator tests pass `engineer=False`) and seed a saved robot unless
-  `first_run=True`.
+- **The twin's deploy order and UI-test defaults** (3.132): `docs/guides/MERGED-STATE.md`, The twin, "Carried from CLAUDE.md". A new color is a token in `ui.css`.
 - **ROS image and live runs** (shared `:latest` tag, `PICAR_ROS_NETWORK=host`, load limit, maps are never committed unasked): `docs/guides/MERGED-STATE.md`, ROS and maps, "Carried from CLAUDE.md".
 - **The Jetson:** stop `picar-stack` and `picar-ngrok` before a bench
   (3.71); benches hold the local VLM off with `tools/jetson/vlm_hold.sh`

@@ -98,6 +98,7 @@ def test_closing_the_camera_while_start_awaits_starts_nothing(browser, twin_serv
         status=200, content_type="application/json", body=json.dumps({"action": "WAIT"})))[1])
     page.goto(twin_server, wait_until="networkidle")
     page.click("#btn-settings")
+    page.click("#connection-advanced > summary")      # 3.398
     page.click("#btn-brain-connect")
     page.wait_for_timeout(500)
     armed["on"] = True

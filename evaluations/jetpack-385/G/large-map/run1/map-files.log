@@ -1,0 +1,4 @@
+total 48648
+-rw-r--r-- 1 root root 21226684 Dec 20 19:59 graph.data
+-rw-r--r-- 1 root root 28581342 Dec 20 19:59 graph.posegraph
+-rw-r--r-- 1 root root      336 Dec 20 19:59 meta.json

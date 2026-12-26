@@ -1,0 +1,22 @@
+{
+ "name": "qwen35-2b.fp16.desktop",
+ "set": "D",
+ "form": "box",
+ "runtime": "torch",
+ "device": "desktop GTX 1660 Super",
+ "dtype": "fp16",
+ "model": "/home/anshu/vision-picar-data/cosmos-eval/weights/Qwen3.5-2B",
+ "coords": "norm1000",
+ "nf4": false,
+ "offload": false,
+ "no_thinking": true,
+ "unofficial": null,
+ "prompt": "Output the bounding box of the {target} as JSON: [{{\"bbox_2d\": [x1, y1, x2, y2]}}]. If it is not visible, output []. Output JSON only.",
+ "build_sha256": {
+  "model.safetensors-00001-of-00001.safetensors": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1"
+ },
+ "max_tokens": 64,
+ "top_logprobs": 20,
+ "git": "443d192bb36f88a97ecb133debce74a55be4228c",
+ "started": "2026-12-15T12:02:41-0600"
+}

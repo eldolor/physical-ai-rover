@@ -1,4 +1,4 @@
-1793934650.948 WARNING identity vision-picar robot server starting -- git=c4121785 executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1793934650.948 WARNING identity vision-picar robot server starting -- git=c4121785 executable=/home/user/vision-picar/.venv/bin/python config=(default)
 1793934652.151 WARNING ros_drive a send to the bridge failed -- ROS marked down until it answers
 1793934656.114 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses
 1793934656.669 WARNING server refused (preempted) for ros: brain is driving -- one autonomous driver at a time, so ros was refused until it lapses

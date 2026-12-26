@@ -1,0 +1,15 @@
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.69 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 9.02s
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.75 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 8.92s
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.62 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 8.65s
+== the fixed test alone x3
+1 passed, 36 warnings in 10.08s
+1 passed, 36 warnings in 10.16s
+1 passed, 36 warnings in 10.04s
+== the module in order
+5 passed, 120 warnings in 24.13s

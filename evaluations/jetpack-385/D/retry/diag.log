@@ -1,0 +1,28 @@
+== 10:23:04 found graphical.target; now graphical inactive; claude-desktop 0; swap []; NV Power Mode: 15W
+MemTotal:        7664768 kB
+MemFree:         4426876 kB
+MemAvailable:    5844304 kB
+Buffers:           33880 kB
+Cached:          1528292 kB
+AnonPages:        285928 kB
+Shmem:              4680 kB
+SReclaimable:      68688 kB
+SUnreclaim:       118452 kB
+CmaFree:          149220 kB
+  RSS COMMAND
+64012 nvargus-daemon
+41588 dockerd
+28828 systemd-journal
+22072 containerd
+20484 python3
+20484 python3
+20484 python3
+20484 python3
+20484 python3
+20296 python3
+20240 python3
+CLIENT                        PROCESS      PID        SIZE
+user                   nvargus-daemon     3750          0K
+total                                                   0K
+== bench exit 0 10:23:45
+== torn down 10:23:57: graphical.target active; stack active ngrok active metrics active backup active vlm inactive

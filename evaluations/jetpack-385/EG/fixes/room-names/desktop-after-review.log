@@ -1,0 +1,11 @@
+== probe x2
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.53 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 8.70s
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.42 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 8.54s
+== room names module
+5 passed, 120 warnings in 22.81s
+== bash guard (branch worktree)
+210 passed in 12.19s

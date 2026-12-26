@@ -185,6 +185,7 @@ def test_the_page_survives_a_frame_with_no_pixels(browser, twin_server):
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    frames = []
 
     def _strip(route):
         resp = route.fetch()
@@ -192,6 +193,7 @@ def test_the_page_survives_a_frame_with_no_pixels(browser, twin_server):
         body.pop("image_base64", None)
         route.fulfill(status=200, content_type="application/json",
                       body=json.dumps(body))
+        frames.append(1)
 
     page.route("**/frame", _strip)
     page.goto(twin_server, wait_until="networkidle")
@@ -200,6 +202,18 @@ def test_the_page_survives_a_frame_with_no_pixels(browser, twin_server):
     page.click("#btn-connect")
     page.click("#btn-settings")
     page.click('.tab-btn[data-tab="drive"]')
-    page.click("#btn-forward")
+    # 3.398: an operator drives with the joystick, and the view follows it.
+    pad = page.locator('#joystick[aria-disabled="false"]')
+    pad.wait_for(state="visible", timeout=15000)
+    box = pad.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    before = len(frames)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 0.6 * box["height"] / 2, steps=3)
+    page.wait_for_timeout(1500)
+    page.mouse.up()
     page.wait_for_timeout(500)
+    assert len(frames) > before + 1, "the view did not follow the drive"
+    assert "none" in page.inner_text("#fpv-source")
     assert not errors, f"page errors while drawing a frame with no pixels: {errors}"

@@ -392,3 +392,34 @@ def test_a_cooled_target_says_what_failed(tmp_path, monkeypatch):
     rp.prior_at_start("spatula", "http://v", path=tmp_path / "c.json", ask_fn=gw)
     st = rp.prior_at_start("spatula", "http://v", path=tmp_path / "c.json", ask_fn=gw)
     assert st["why"] == "failed recently (http 503): not asked again yet"
+
+
+def test_a_late_reply_lands_in_the_cache_its_call_was_made_for(tmp_path, monkeypatch):
+    """3.385.E fix11: a reply that comes after the start gave up is cached in
+    the cache the call started under, never in whichever ROOM_PRIOR_CACHE is
+    set when it lands. Late in the board's serial run a `late` call's reply
+    reached the next test's cache (and, after its teardown, the checkout's
+    own recordings/room-prior.json)."""
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    monkeypatch.setenv("ROOM_PRIOR_CACHE", str(a))
+    go, done = threading.Event(), threading.Event()
+
+    def ask(target, url, secret=None, timeout_s=None, client=None):
+        go.wait(10)
+        return {"reply": GOOD, "stop": "end_turn", "model_id": rp.MODEL_ID}
+
+    real_remember = rp.remember
+
+    def remember(*args, **kw):
+        try:
+            return real_remember(*args, **kw)
+        finally:
+            done.set()
+    monkeypatch.setattr(rp, "remember", remember)
+    st = rp.prior_at_start("late mitt", "https://vision.example", deadline_s=0.05, ask_fn=ask)
+    assert (st["source"], st["why"]) == ("none", "timeout")
+    monkeypatch.setenv("ROOM_PRIOR_CACHE", str(b))     # the next start's cache
+    go.set()
+    assert done.wait(10)
+    assert not b.exists(), json.loads(b.read_text())
+    assert "late mitt" in json.loads(a.read_text())[rp.MODEL_ID]

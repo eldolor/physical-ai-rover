@@ -146,9 +146,13 @@ INTENTIONALLY_UNROUTED = {
     # (tests/test_serverless_routes.py is the live guard).
     ("admin.yaml", "/evaluations.js"),
     ("admin.yaml", "/board_health_lab.js"),
+    ("admin.yaml", "/backups_lab.js"),   # 3.380.L
     ("admin.yaml", "/recording/evaluations"),
     ("admin.yaml", "/recording/evaluations/url"),
     ("admin.yaml", "/recording/evaluations/file"),
+    # 3.373.E: a mission's judges, under /recording/* like the lines above.
+    ("admin.yaml", "/recording/missions/sample/judges"),
+    ("admin.yaml", "/recording/missions/sample/judges/estimate"),
 }
 
 

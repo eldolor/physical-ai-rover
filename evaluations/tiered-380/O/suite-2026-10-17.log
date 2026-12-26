@@ -77,7 +77,7 @@ tests/test_review_376c.py: 3 warnings
 tests/test_review_376h2.py: 5 warnings
 tests/test_stop_task_race.py: 1 warning
 tests/test_tiered_explore.py: 2 warnings
-  /Users/anshugaind/vision-picar/.claude/worktrees/plan-3.80/control/brain_server.py:776: DeprecationWarning: 
+  /Users/user/vision-picar/.claude/worktrees/plan-3.80/control/brain_server.py:776: DeprecationWarning: 
           on_event is deprecated, use lifespan event handlers instead.
   
           Read more about it in the
@@ -99,7 +99,7 @@ tests/test_review_376c.py: 3 warnings
 tests/test_review_376h2.py: 5 warnings
 tests/test_stop_task_race.py: 1 warning
 tests/test_tiered_explore.py: 2 warnings
-  /Users/anshugaind/vision-picar/.claude/worktrees/plan-3.80/.venv/lib/python3.13/site-packages/fastapi/applications.py:4681: DeprecationWarning: 
+  /Users/user/vision-picar/.claude/worktrees/plan-3.80/.venv/lib/python3.13/site-packages/fastapi/applications.py:4681: DeprecationWarning: 
           on_event is deprecated, use lifespan event handlers instead.
   
           Read more about it in the
@@ -111,7 +111,7 @@ tests/test_tiered_local.py::test_client_against_the_service_yes_and_no
 tests/test_tiered_local.py::test_client_png_frames_are_sent_as_jpeg
 tests/test_tiered_local.py::test_client_a_dead_driver_is_absent
 tests/test_tiered_local.py::test_d9_client_box_comes_back_as_fractions_of_the_image_qwen_saw
-  /Users/anshugaind/vision-picar/.claude/worktrees/plan-3.80/.venv/lib/python3.13/site-packages/httpx2/_client.py:1204: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+  /Users/user/vision-picar/.claude/worktrees/plan-3.80/.venv/lib/python3.13/site-packages/httpx2/_client.py:1204: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
     return self.request(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

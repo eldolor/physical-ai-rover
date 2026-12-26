@@ -8,6 +8,7 @@ first and released last, a failure putting the board back) and that
 tests/test_rover_rehearsal_live.py."""
 
 import json
+import os
 
 import pytest
 
@@ -432,6 +433,7 @@ RECORDING = {"state": "watching", "unusable": False, "record": True, "would_trip
 
 @pytest.fixture
 def can_record(monkeypatch):
+    monkeypatch.setattr(td, "have_commit", lambda sha: True)          # 3.390's restart
     monkeypatch.setattr(td, "code_has", lambda rev, path, name: True)
     monkeypatch.setattr(td, "axes_measured", lambda rev: True)
 
@@ -444,7 +446,10 @@ def test_tilt_record_adds_a_fresh_one_shot_token(can_record):
     assert td.tilt_record_keys("x", {}, False, False, KIT_KEYS) == {}
 
 
-def test_tilt_record_never_goes_through_key(can_record):
+def test_tilt_record_never_goes_through_key(can_record, monkeypatch):
+    # The refusal is the subject, not this checkout's refs: a bundle checkout
+    # has no origin/dev (3.385.E fix11).
+    monkeypatch.setattr(td, "resolve", lambda rev: "a" * 40)
     for cmd in (["board", "--check"], ["rehearse"]):
         with pytest.raises(SystemExit, match="only by --tilt-record"):
             td.main(cmd + ["--key", "ROBOT_TILT_RECORD=abc"])
@@ -617,3 +622,231 @@ def test_the_live_probe_reads_both_guards():
     assert run({"tilt": {"state": "no_imu"}, "depth": {"fresh": True}}) == 1
     assert run({"tilt": {"state": "watching"}, "depth": {"fresh": False}}) == 1
     assert run({"tilt": {"state": "watching"}}) == 1
+
+
+# ---------- 3.390: restart [--tilt-record] ----------
+
+SHA = "abc1234" + "0" * 33
+
+
+class StartingBoard(FakeBoard):
+    """3.390: a board whose picar-stack start is the real thing for record
+    mode -- `robot.tilt_guard.record_at_start()` on the drop-in's keys and
+    the token file (in `tmp`), and `/health`'s `tilt` from a real
+    `TiltGuard` -- so the one-shot token's rule is the server's own, not a
+    copy. The guard is shown watching (no IMU here; the board tests read
+    the live guards elsewhere). `bare_restart()` is a restart of the unit
+    with no command, as on 2026-12-10."""
+
+    def __init__(self, tmp, keys, **kw):
+        super().__init__(rev="abc1234", drop="on",
+                         state={"sha": SHA, "service_head": "1" * 40, "units": {}}, **kw)
+        self.token_path = str(tmp / "picar-tilt-record")
+        self.dropin_text = td.dropin_text(keys)
+        self.starts = 0
+        self.bare_restart()
+
+    def bare_restart(self):
+        from robot.tilt_guard import TiltGuard, record_at_start
+        keys = td.dropin_keys(self.dropin_text)
+        record, refused = record_at_start(keys.get("ROBOT_MODE", "sim"), environ=keys,
+                                          token_path=self.token_path)
+        guard = TiltGuard(object(), record=record)
+        guard.record_refused = refused
+        self.tilt = {**guard.status(), "state": "watching"}
+        self.starts += 1
+
+    def sh(self, script, change=True, check=True, timeout=300):
+        import os
+        import re
+        if not change and f"cat {td.DROPIN}" in script:
+            self.log.append(("read", script))
+            return self.dropin_text
+        out = super().sh(script, change, check, timeout)
+        if change and not self.dry and "systemctl start picar-stack" in script:
+            m = re.search(r"printf %s '(.*?)' \| sudo -n tee", script, re.S)
+            self.dropin_text = m.group(1)
+            t = re.search(rf"printf %s (\S+) > {re.escape(td.TILT_TOKEN)}", script)
+            if t:
+                with open(self.token_path, "w") as f:
+                    f.write(t.group(1))
+            elif f"rm -f {td.TILT_TOKEN}" in script and os.path.exists(self.token_path):
+                os.remove(self.token_path)
+            self.bare_restart()
+        return out
+
+
+def test_restart_sets_record_mode_only_when_asked_and_the_token_stays_one_shot(
+        locks, can_record, tmp_path, capsys):
+    """C1: twice, the second time without the flag; then a bare restart."""
+    import os
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    assert b.tilt["record"] is False
+    assert td.restart(b, True) == 0
+    assert b.tilt["record"] is True and b.tilt["record_active"] is True
+    assert "ROBOT_TILT_RECORD=" in b.dropin_text
+    assert not os.path.exists(b.token_path)                 # spent by the start
+    out = capsys.readouterr().out
+    assert out.startswith("!! THE TILT GUARD IS RECORDING") and "tilt=RECORDING" in out
+    b.bare_restart()                                        # 2026-12-10: the unit restarted
+    assert b.tilt["record"] is False and "no token" in b.tilt["record_refused"]
+    assert td.restart(b, True) == 0 and b.tilt["record"] is True
+    assert td.restart(b, False) == 0                        # the second, without the flag
+    assert b.tilt["record"] is False and b.tilt["record_refused"] is None
+    assert "ROBOT_TILT_RECORD" not in b.dropin_text and not os.path.exists(b.token_path)
+    assert "RECORDING" not in capsys.readouterr().out.split("== picar-stack restarted")[-1]
+    b.bare_restart()
+    assert b.tilt["record"] is False
+    assert "release" not in locks                           # the test day keeps the board
+
+
+def test_restart_keeps_every_other_key_as_the_test_day_set_it(locks, can_record, tmp_path):
+    keys = {**KIT_KEYS, "EXPLORE_HAZARDS": "both"}
+    b = StartingBoard(tmp_path, keys)
+    assert td.restart(b, True) == 0
+    got = td.dropin_keys(b.dropin_text)
+    assert {k: v for k, v in got.items() if k != "ROBOT_TILT_RECORD"} == keys
+
+
+def test_a_bare_restart_after_board_tilt_record_comes_up_not_recording(
+        locks, no_bundle, can_record, tmp_path):
+    """C1: the token `board` writes is spent by its start, so a later restart
+    of the unit, with the same drop-in, does not record."""
+    keys = {**KIT_KEYS, **td.tilt_record_keys("x", {}, True, False, KIT_KEYS)}
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    b.state = None                                         # board sets up from nothing
+    assert td.board_run(b, "origin/dev", SHA, keys, "vision-picar-ros:plan-3.221") == 0
+    assert b.tilt["record"] is True
+    b.bare_restart()
+    assert b.tilt["record"] is False
+
+
+@pytest.mark.parametrize("keys, match", [
+    ({**KIT_KEYS, "ROBOT_DEPTH_DROP": "off"}, "refused with --attended"),   # an --attended day
+    (dict(td.BASE_KEYS), "drop guard armed"),                               # board without --with-kit
+    ({**KIT_KEYS, "ROBOT_DEPTH_DROP": "evidence"}, "drop guard armed"),
+    ({**KIT_KEYS, "ROBOT_MODE": "sim"}, "hardware only"),
+])
+def test_restart_refuses_tilt_record_as_board_does(locks, can_record, tmp_path, keys, match):
+    """C2: on the drop-in's keys, before the lock and any change."""
+    b = StartingBoard(tmp_path, keys)
+    with pytest.raises(SystemExit, match=match):
+        td.restart(b, True)
+    assert b.changes() == [] and locks == [] and b.starts == 1
+
+
+@pytest.mark.parametrize("has, axes, match", [
+    (False, True, "not read at this revision"),
+    (True, False, "axes are not measured"),
+])
+def test_restart_refuses_at_a_revision_that_cannot_record(locks, tmp_path, monkeypatch,
+                                                          has, axes, match):
+    seen = []
+    monkeypatch.setattr(td, "have_commit", lambda sha: True)
+    monkeypatch.setattr(td, "code_has", lambda rev, path, name: seen.append(rev) or has)
+    monkeypatch.setattr(td, "axes_measured", lambda rev: seen.append(rev) or axes)
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    with pytest.raises(SystemExit, match=match):
+        td.restart(b, True)
+    assert seen and set(seen) == {SHA}                     # the revision the board runs
+    assert b.changes() == [] and locks == []
+
+
+def test_restart_without_a_test_day_is_refused(locks, tmp_path):
+    b = FakeBoard()
+    with pytest.raises(SystemExit, match="no test day is set up"):
+        td.restart(b, False)
+    assert b.changes() == [] and locks == []
+
+
+@pytest.mark.parametrize("flag", [["--key", "ROBOT_TILT_RECORD=abc"], ["--with-kit"], ["--attended"],
+                                  ["--key", "ROBOT_DEPTH_DROP=off"]])
+def test_restart_takes_no_key_kit_or_attended(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        td.main(["restart", "--tilt-record", *flag])
+    assert e.value.code == 2 and "unrecognized arguments" in capsys.readouterr().err
+
+
+def test_restart_on_a_busy_board_changes_nothing(monkeypatch, can_record, tmp_path, capsys):
+    class Busy:
+        returncode, stdout, stderr = 75, "board busy: another session", ""
+    monkeypatch.setattr(td, "lock", lambda cmd, *e: Busy())
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    assert td.restart(b, True) == 75
+    out = capsys.readouterr().out
+    assert b.changes() == [] and "nothing changed" in out
+    assert "RECORDING" not in out                          # review: no banner unless it runs
+
+
+def test_restart_whose_server_does_not_record_puts_the_board_back(locks, can_record, tmp_path,
+                                                                  capsys):
+    """C2: /health must agree after the start."""
+    class Spent(StartingBoard):
+        def bare_restart(self):                            # the token gone before the start
+            import os
+            if os.path.exists(self.token_path):
+                os.remove(self.token_path)
+            super().bare_restart()
+    b = Spent(tmp_path, KIT_KEYS)
+    assert td.restart(b, True) == 1
+    out = capsys.readouterr().out
+    assert "not recording the tilt guard" in out and "back as found" in out
+    assert locks[-1] == "release"
+
+
+def test_restart_whose_server_records_unasked_puts_the_board_back(locks, can_record, tmp_path,
+                                                                  capsys):
+    class Sticky(StartingBoard):
+        def bare_restart(self):
+            super().bare_restart()
+            if self.starts > 1:
+                self.tilt = dict(RECORDING)
+    b = Sticky(tmp_path, KIT_KEYS)
+    assert td.restart(b, False) == 1
+    assert "--tilt-record was not given" in capsys.readouterr().out
+
+
+def test_dropin_keys_reads_what_dropin_text_writes():
+    keys = {**KIT_KEYS, "ROBOT_TILT_RECORD": "ab" * 16}
+    assert td.dropin_keys(td.dropin_text(keys)) == keys
+    assert td.dropin_keys("") == {}
+
+
+def test_restart_refuses_a_revision_this_checkout_lacks(locks, can_record, tmp_path, monkeypatch):
+    """Review: refused for the right reason, not as a revision without the key."""
+    monkeypatch.setattr(td, "have_commit", lambda sha: False)
+    b = StartingBoard(tmp_path, KIT_KEYS)
+    with pytest.raises(SystemExit, match="does not have"):
+        td.restart(b, True)
+    assert b.changes() == [] and locks == []
+
+
+def test_restart_under_ros_drive_waits_for_the_bridge(locks, can_record, tmp_path):
+    b = StartingBoard(tmp_path, {**KIT_KEYS, "ROBOT_DRIVE": "ros"})
+    assert td.restart(b, True) == 0
+    assert any("localhost:8090/health" in s for _, s in b.log)
+    assert not any("docker" in s for s in b.changes())     # the container is left running
+
+
+def test_have_commit_reads_this_checkout():
+    assert td.have_commit("HEAD") is True
+    assert td.have_commit("0" * 40) is False
+
+
+def test_3403_the_rehearsal_names_its_own_level(monkeypatch):
+    # Thermos 2026-12-22: rehearse() took the desktop lock with no level, so
+    # with no PICAR_LOCK_PRIORITY it was refused before it started.
+    import contextlib
+    monkeypatch.syspath_prepend(os.path.join(td.ROOT, "tools"))
+    import desktop_lock
+    seen = {}
+
+    @contextlib.contextmanager
+    def held(mode, why="", **kw):
+        seen.update(kw, mode=mode)
+        yield None
+    monkeypatch.setattr(desktop_lock, "held", held)
+    monkeypatch.setattr(td, "_rehearse", lambda *a, **k: 0)
+    monkeypatch.delenv("PICAR_LOCK_PRIORITY", raising=False)
+    assert td.rehearse({}, [], 1.0, "explore") == 0
+    assert seen == {"mode": "shared", "default": "normal"}

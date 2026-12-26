@@ -55,7 +55,7 @@ configuration points at. It must:
    +------+------------------+------------------+--------------+
           | serial (JSON)    | serial           | USB / CSI
    +------v------------------v------------------v--------------+
-   |  Jetson Orin Nano Super (JetPack 6, Ubuntu 22.04)          |
+   |  Jetson Orin Nano Super (JetPack 7, Ubuntu 24.04)          |
    |   robot server  -- motor board, lidar (veto inputs)        |
    |   brain         -- perception tier on the GPU              |
    |   ROS container -- SLAM, nav2, behind the HTTP wall        |
@@ -132,17 +132,19 @@ and nav2 and the ROS chain are judged in the simulator's scaled house
 engineering spec). Its power board is rated for about 5 A continuous,
 which is tight for a Jetson at 25 W.
 
-### Software baseline: JetPack 6, Ubuntu 22.04, ROS 2 Humble
+### Software baseline: JetPack 7, Ubuntu 24.04, ROS 2 Jazzy
 
-**Decision.** JetPack 6 (Jetson Linux R36, Ubuntu 22.04), matching the
-Humble container the repo already builds (`HARDWARE-BOM.md` correction 6).
-The point release and how it is installed are in the engineering spec.
+**Decision** (the user, 2026-12-20; 3.385.F). JetPack 7 (Jetson Linux R39,
+Ubuntu 24.04), with the ROS container on Jazzy, the same Ubuntu release. The
+point release and how it is installed are in the engineering spec.
 
-**Alternative rejected.** JetPack 7, which would move the container to ROS 2
-Jazzy for no gain and has a less mature torch story.
+**Alternative rejected.** Staying on JetPack 6 with Humble, the baseline
+until then. Humble and Ubuntu 22.04 reach end of life in 2027, and NVIDIA's
+newer tools need JetPack 7.
 
-**Trade-off.** An older OS, and an older Python on the board than on the
-laptop, because NVIDIA's CUDA torch is built only for the board's Python.
+**Trade-off.** The local VLM uses more memory on JetPack 7 than its limit
+allows, so it stays off on the board. The user accepted that miss. Going
+back to JetPack 6 means putting the boot firmware back first.
 
 ### Power: 15 W first, a separate battery only if measured necessary
 

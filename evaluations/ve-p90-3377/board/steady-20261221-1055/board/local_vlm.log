@@ -1,0 +1,13 @@
+1797872185.876 INFO uvicorn.error mission=- Started server process [2041027]
+1797872185.877 INFO uvicorn.error mission=- Waiting for application startup.
+1797872185.879 INFO uvicorn.error mission=- Application startup complete.
+1797872185.880 INFO uvicorn.error mission=- Uvicorn running on http://127.0.0.1:8005 (Press CTRL+C to quit)
+1797872186.698 INFO uvicorn.access mission=- 127.0.0.1:57466 - "GET /health HTTP/1.1" 200
+1797872187.727 INFO uvicorn.access mission=- 127.0.0.1:55514 - "GET /health HTTP/1.1" 200
+1797872188.750 INFO uvicorn.access mission=- 127.0.0.1:55524 - "GET /health HTTP/1.1" 200
+1797872189.774 INFO uvicorn.access mission=- 127.0.0.1:55540 - "GET /health HTTP/1.1" 200
+1797872190.818 INFO uvicorn.access mission=- 127.0.0.1:55554 - "GET /health HTTP/1.1" 200
+1797872191.846 INFO uvicorn.access mission=- 127.0.0.1:55556 - "GET /health HTTP/1.1" 200
+1797872192.868 INFO uvicorn.access mission=- 127.0.0.1:55566 - "GET /health HTTP/1.1" 200
+1797872193.216 INFO local_vlm mission=- local VLM ready in 7.3 s
+1797872193.892 INFO uvicorn.access mission=- 127.0.0.1:55572 - "GET /health HTTP/1.1" 200

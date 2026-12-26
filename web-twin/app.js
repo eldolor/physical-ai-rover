@@ -31,7 +31,7 @@ import { qrEncode, qrRenderToCanvas } from "./js/qr.js";
 import { ICON, applyStaticIcons } from "./js/icons.js";
 import { PREF, prefGet, prefSet } from "./js/prefs.js";
 import { escapeHtml, setEmptyState, clearEmptyState, LOG_EMPTY, showToast, setButtonBusy } from "./js/ui.js";
-import { DEBUG_LOG_KEY, pushDebugLog } from "./js/debuglog.js";
+import { DEBUG_LOG_KEY, pushDebugLog, addressKind, scrubSecrets } from "./js/debuglog.js";
 import { renderTargetHistory, saveTargetToHistory } from "./js/history.js";
 import { state } from "./js/state.js";
 import { redrawVoicedStatus, setVoicedConnStatus, setConnStatus } from "./js/connstatus.js";
@@ -77,12 +77,15 @@ import { createReading, readingView } from "./js/reading.js";
   const strings = window.twinStrings || {
     t: function (key) { return key; }, has: function () { return false; },
     engineer: function () { return document.body.classList.contains("debug-readouts"); },
+    plain: function (text) { return text; },
   };
   if (!window.twinStrings) {
     pushDebugLog({type: "error", message: "strings.js did not load; the page shows its keys"});
   }
   const t = strings.t;
   const engineerMode = strings.engineer;
+  // 3.399.B: a server's or the browser's own words, plain for a person.
+  const plain = strings.plain;
   // A verb in words: "turn left" for a person, LEFT in Engineer mode.
   function actionWords(action) {
     return strings.has("action." + action) ? t("action." + action) : action;
@@ -188,10 +191,43 @@ import { createReading, readingView } from "./js/reading.js";
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
     return res.json();
   }
-  async function apiGet(path) {
-    const res = await fetch(state.serverUrl + path, { headers: authHeaders() });
-    if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
-    return res.json();
+  // `ctl` (an AbortController) lets the caller give it up; `ms` does after that long.
+  async function apiGet(path, ms, ctl) {
+    if (ms && !ctl) ctl = new AbortController();
+    const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    try {
+      const res = await fetch(state.serverUrl + path,
+                              { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
+      if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
+      return await res.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  // ---------- 3.398.B: the newest reading wins ----------
+  // What a reading is of: this connection, in this house. One that comes back
+  // after either changed is dropped, and a hung one holds up nothing new.
+  function viewSource() { return connectGen + "|" + (state.houseEpoch || 0); }
+
+  // The reads fired beside a frame, which nobody waits for: at most one of
+  // each out. One asked for meanwhile runs when it is in, so the last picture
+  // is not left with an older map. `mine.current()` is false once another
+  // robot's or house's read took over.
+  const SIDE_ANSWER_MS = 15000;
+  const sideReads = {};
+  function readBeside(name, read) {
+    const from = viewSource(), was = sideReads[name];
+    if (was && was.from === from) { was.again = true; return; }
+    if (was) was.ctl.abort();
+    const mine = sideReads[name] = {
+      from: from, again: false, ctl: new AbortController(),
+      current: function () { return sideReads[name] === mine && viewSource() === from; },
+      get: function (path) { return apiGet(path, SIDE_ANSWER_MS, mine.ctl); },
+    };
+    read(mine).catch(function () {}).then(function () {
+      if (sideReads[name] !== mine) return;
+      sideReads[name] = null;
+      if (mine.again && viewSource() === from) readBeside(name, read);
+    });
   }
 
   // ---------- shared vision-service URL helper ----------
@@ -302,16 +338,23 @@ import { createReading, readingView } from "./js/reading.js";
     if (action === "STOP") return apiPost("/stop", {}, headers);
     return apiPost("/action", Object.assign({ action: action }, extra || {}), headers);
   }
-  async function fetchFrame() {
+  let frameAsked = 0, frameShown = 0;
+  async function fetchFrame(ms) {
     let raw;
+    const n = ++frameAsked, from = viewSource();
+    // Late: a newer frame is up, or the connection or the house has changed.
+    function late() { return n < frameShown || from !== viewSource(); }
     try {
-      raw = await apiGet("/frame");
+      raw = await apiGet("/frame", ms);
     } catch (e) {
+      if (late()) throw e;
       // 3.220.B: no frame, no measured pan to vouch for (a robot whose pan
       // is unknown refuses the frame): the badge must not outlive it.
       renderPanBadge(null);
       throw e;
     }
+    if (late()) return null;           // nothing new to record; render(null) redraws the newest
+    frameShown = n;
     // No facing / free-cells / doorway / position any more: the server
     // stopped sending them with the cell layer (PLAN-ros-alignment.md). The
     // pose is GET /world/pose and clearance is GET /depth, both drawn below
@@ -337,9 +380,9 @@ import { createReading, readingView } from "./js/reading.js";
     // must not slow down or break the picture. Its own failure is silent
     // for the same reason -- renderDepth() says "not reported" and the rest
     // of the page carries on.
-    refreshDepth();
-    refreshOdometry();
-    refreshWorld();
+    readBeside("depth", refreshDepth);
+    readBeside("odometry", refreshOdometry);
+    readBeside("world", refreshWorld);
     return frame;
   }
 
@@ -380,11 +423,14 @@ import { createReading, readingView } from "./js/reading.js";
   // /depth). Folding it into /frame would mean a camera that has wedged
   // takes the clearance reading down with it, which is the coupling M9
   // exists to prevent.
-  async function refreshDepth() {
+  async function refreshDepth(mine) {
     if (state.depthUnsupported) return;
     try {
-      state.lastDepth = await apiGet("/depth");
+      const depth = await mine.get("/depth");
+      if (!mine.current()) return;
+      state.lastDepth = depth;
     } catch (e) {
+      if (!mine.current()) return;
       if (e.status === 404) {
         // A server older than M2. A real state, not an error: the stacks
         // are redeployed one at a time.
@@ -402,17 +448,26 @@ import { createReading, readingView } from "./js/reading.js";
   // wedged camera must not take it down with it. A 404 means the server
   // predates the route, which is a real state while stacks are redeployed
   // one at a time -- and is reported as "no route", never as "no motion".
-  async function refreshOdometry() {
+  async function refreshOdometry(mine) {
     if (state.odometryUnsupported) return;
+    const asked = performance.now();         // 3.399.C
     try {
-      state.lastOdometry = await apiGet("/odometry");
+      const odometry = await mine.get("/odometry");
+      if (!mine.current()) return;
+      state.lastOdometry = odometry;
+      state.lastOdometryAt = Date.now();     // 3.399.C
+      state.lastOdometryAskedAt = asked;
+      trackStill();
+      refusalClearedByMotion();
     } catch (e) {
+      if (!mine.current()) return;
       if (e.status === 404) {
         state.odometryUnsupported = true;
         state.lastOdometry = null;
       }
     }
     renderOdometry();
+    renderDriveNote();                       // 3.399.C
   }
 
   function renderOdometry() {
@@ -431,9 +486,9 @@ import { createReading, readingView } from "./js/reading.js";
         + " \u2014 pacing falls back to frame count</span>";
       return;
     }
-    el.innerHTML = "odometry: <strong>" + o.distance_m.toFixed(2)
-      + "m</strong> travelled \u00b7 heading " + Math.round(o.heading_deg)
-      + "\u00b0 <span class=\"src\">(path length, not displacement)</span>";
+    el.innerHTML = "odometry: <strong>" + (Number.isFinite(o.distance_m) ? o.distance_m.toFixed(2) + "m" : "distance not reported")
+      + "</strong> travelled \u00b7 heading " + (Number.isFinite(o.heading_deg) ? Math.round(o.heading_deg) + "\u00b0" : "not reported")
+      + " <span class=\"src\">(path length, not displacement)</span>";
   }
 
   // Range zones ramp from alert (close) to safe (far), so the strip reads
@@ -531,6 +586,43 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
     document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");
+    renderTiltRecord();
+  }
+
+  // 3.390: the record state as a line in the header, on every tab while
+  // connected and /health carries `tilt`: on, suspended with its reason, or
+  // off -- off too, so a record mode a restart dropped (2026-12-10) is seen,
+  // and a toast says so the moment it goes. An unanswered poll keeps the
+  // last line; an older server with no `tilt` shows none.
+  function renderTiltRecord() {
+    var el = document.getElementById("tilt-record-line");
+    if (!el) return;
+    var s = state.connected ? state.tiltStatus : null;
+    if (!s || typeof s !== "object") {
+      el.hidden = true;
+      el.textContent = "";
+      el.dataset.record = "";
+      // Bug pass: a connected server whose /health stops carrying `tilt`
+      // after recording has no record mode we can see: say it ended.
+      if (state.connected && state.tiltRecordWas === true) showToast(t("tilt.line.ended"), "warn");
+      state.tiltRecordWas = null;
+      return;
+    }
+    var on = s.record === true;
+    var mode = !on ? "off" : s.record_active === false ? "suspended" : "on";
+    var key = mode === "off" && s.record_refused ? "tilt.line.offRefused" : "tilt.line." + mode;
+    var text = t(key, {
+      n: s.would_trips != null ? s.would_trips : "-",
+      hard: s.hard_drop_cm != null ? s.hard_drop_cm : "-",
+      trip: s.trip_drop_cm != null ? s.trip_drop_cm : "-",
+      why: s.record_suspended || "-",
+      refused: s.record_refused || "-"});
+    // A live region: rewritten only when the words change (review).
+    if (el.textContent !== text) el.textContent = text;
+    el.dataset.record = mode;
+    el.hidden = false;
+    if (state.tiltRecordWas === true && !on) showToast(t("tilt.line.ended"), "warn");
+    state.tiltRecordWas = on;
   }
 
   async function clearTilt() {
@@ -548,22 +640,25 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  async function refreshWorld() {
+  async function refreshWorld(mine) {
     if (state.worldUnsupported) return;
     // 3.72: a fetch begun before a house swap must not draw the old house
     // after it -- each result is kept only if no swap happened meanwhile.
-    var epoch = state.houseEpoch || 0;
-    function stale() { return (state.houseEpoch || 0) !== epoch; }
+    // 3.398.B: nor another robot's.
+    function stale() { return !mine.current(); }
     try {
-      var pose = await apiGet("/world/pose");
+      var pose = await mine.get("/world/pose");
       if (stale()) return;
       state.lastPose = pose;
       // R5: estimate against truth. Sim-only, and a server older than R5
       // has no such route -- that is not an error, just nothing to draw.
       if (!state.worldErrorUnsupported) {
         try {
-          state.lastWorldError = await apiGet("/world/error");
+          var werr = await mine.get("/world/error");
+          if (stale()) return;
+          state.lastWorldError = werr;
         } catch (err) {
+          if (stale()) return;
           if (err.status === 404) state.worldErrorUnsupported = true;
           state.lastWorldError = null;
         }
@@ -573,8 +668,11 @@ import { createReading, readingView } from "./js/reading.js";
       // here" -- the map is then not tappable.
       if (isSlamMap(state.lastMap) && !state.goalsUnsupported) {
         try {
-          state.lastGoal = await apiGet("/world/goal");
+          var goal = await mine.get("/world/goal");
+          if (stale()) return;
+          state.lastGoal = goal;
         } catch (err) {
+          if (stale()) return;
           if (err.status === 404 || err.status === 501) state.goalsUnsupported = true;
           state.lastGoal = null;
         }
@@ -582,13 +680,14 @@ import { createReading, readingView } from "./js/reading.js";
       var now = Date.now();
       if (now - state.lastMapFetchAt >= MAP_FETCH_INTERVAL_MS) {
         state.lastMapFetchAt = now;
-        var map = await apiGet("/world/map");
+        var map = await mine.get("/world/map");
         // Stale: give the fetch slot back, or the fresh refresh right after
         // a swap skips its map fetch and the panel stays blank (review 3).
         if (stale()) { state.lastMapFetchAt = 0; return; }
         state.lastMap = map;
       }
     } catch (e) {
+      if (stale()) return;
       if (e.status === 404) {
         // A server older than N1. A real state, not an error.
         state.worldUnsupported = true;
@@ -645,7 +744,7 @@ import { createReading, readingView } from "./js/reading.js";
     var seen = 0;
     for (var i = 0; i < grid.cells.length; i++) if (grid.cells[i] !== CELL_UNKNOWN) seen++;
     var hint = seen < 0.25 * grid.cells.length
-      ? "drive with the D-pad to map more, then tap the map to send the robot there"
+      ? "drive the robot to map more, then tap the map to send the robot there"
       : "tap the map to send the robot there";
     return '<br><span class="goal-line">' + what + hint + "</span>";
   }
@@ -1007,7 +1106,7 @@ import { createReading, readingView } from "./js/reading.js";
     }
     if (state.roomsMode === "split") return "Drag a line across the room on the map to split it in two.";
     if (state.roomsMode === "place") return "Tap the map where “" + state.roomsPlaceName + "” is.";
-    return "Tap a name to change it. Names stay on the robot.";
+    return "Tap a name to change it. Names are kept on the robot, and in your private backup if it has one.";
   }
 
   // A mode that asks for the map (join, split, place) brings it into view:
@@ -1348,7 +1447,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (!sent || sent.accepted === false || sent.sent === false) {
         showToast(t("nogo.notSent", {why: (sent && sent.detail) || "-"}), "warn");
       } else {
-        showToast(t(okKey), "ok");
+        showToast(t(okKey, {control: driveWith()}), "ok");
       }
     } catch (e) {
       showToast(t(e.status === 409 ? "nogo.refused" : "nogo.failed", {why: e.message || e}),
@@ -1369,7 +1468,7 @@ import { createReading, readingView } from "./js/reading.js";
   function nogoHint() {
     if (state.nogoMode === "area") return "Drag a rectangle on the map over the place to keep out of.";
     if (state.nogoMode === "wall") return "Drag a line on the map where the robot must not cross.";
-    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. While the robot knows where it is on this map, it won't drive into them, not even with the arrows.";
+    if (state.nogoMode === "stairs") return "Drag a rectangle over the stairs. While the robot knows where it is on this map, it won't drive into them, not even with " + driveWith() + ".";
     if (state.nogoSel) return "Delete this zone, or tap another.";
     var n = ((state.nogoView && state.nogoView.zones) || []).length;
     return (n ? n + (n === 1 ? " zone" : " zones") + ". Tap one on the map to delete it. "
@@ -1583,6 +1682,7 @@ import { createReading, readingView } from "./js/reading.js";
     var ctx = canvas.getContext("2d");
     var grid = state.lastMap;
 
+    drawMapInset(null);
     if (state.worldUnsupported) {
       canvas.width = 0; canvas.height = 0;
       readout.textContent = "map: not reported by this server";
@@ -1635,6 +1735,7 @@ import { createReading, readingView } from "./js/reading.js";
     drawGoal(ctx, grid, SCALE);
     drawAsk(ctx, grid, SCALE);
     drawRooms(ctx, grid, SCALE);
+    drawMapInset(canvas, grid, SCALE);       // before the robot's mark: it has its own
     drawPose(ctx, grid, SCALE, state.lastPose, "estimate");
     canvas.classList.toggle("tappable", !!state.brainAskOpen
       || (isSlamMap(grid) && !state.goalsUnsupported));
@@ -1652,6 +1753,43 @@ import { createReading, readingView } from "./js/reading.js";
       slamErrorText(slam ? werr : null) + (state.roomsOpen ? "<br>tap a room to pick it"
         : state.nogoOpen ? "<br>" + (state.nogoMode ? "drag on the map" : "tap a zone to pick it")
         : state.brainAskOpen ? askText() : goalText(grid));
+  }
+
+  // 3.398.B: the map around the robot, small, over a corner of the camera
+  // view, so a person driving sees both move. INSET_M metres across, north
+  // up like the map below. Nothing without a pose on this map.
+  const INSET_W = 96, INSET_H = 72, INSET_M = 4;
+  function drawMapInset(canvas, grid, scale) {
+    const el = document.getElementById("map-inset");
+    const pose = state.lastPose;
+    if (!state.connected || !canvas || !pose || !pose.usable || pose.map_id !== grid.map_id) {
+      el.hidden = true;
+      return;
+    }
+    const dpr = window.devicePixelRatio || 1;
+    el.width = INSET_W * dpr;
+    el.height = INSET_H * dpr;
+    const ctx = el.getContext("2d");
+    const css = getComputedStyle(document.documentElement);
+    ctx.fillStyle = css.getPropertyValue("--map-unknown").trim();
+    ctx.fillRect(0, 0, el.width, el.height);
+    const perM = scale / grid.resolution_m;                 // the map canvas's pixels a metre
+    const k = el.width / (INSET_M * perM);
+    const cx = (pose.x_m - grid.origin_x_m) * perM, cy = (pose.y_m - grid.origin_y_m) * perM;
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(k, 0, 0, k, el.width / 2 - cx * k, el.height / 2 - cy * k);
+    ctx.drawImage(canvas, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, el.width / 2, el.height / 2);
+    ctx.beginPath();
+    if (Number.isFinite(pose.heading_deg)) {
+      ctx.rotate((pose.heading_deg - 90) * Math.PI / 180);    // drawPose()'s compass conversion
+      ctx.moveTo(9, 0); ctx.lineTo(-6, 6); ctx.lineTo(-6, -6); ctx.closePath();
+    } else ctx.arc(0, 0, 5, 0, 2 * Math.PI);                  // no heading: a dot, no arrow
+    ctx.fillStyle = css.getPropertyValue("--accent-primary").trim();
+    ctx.strokeStyle = css.getPropertyValue("--map-truth").trim();
+    ctx.lineWidth = 1.5;
+    ctx.fill(); ctx.stroke();
+    el.hidden = false;
   }
 
   // "SLAM error 4.2 cm / 1.1° · odometry alone 45 cm / 39°" -- the one
@@ -1693,12 +1831,14 @@ import { createReading, readingView } from "./js/reading.js";
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(rad);
     ctx.beginPath();
-    ctx.moveTo(r, 0);
-    ctx.lineTo(-r * 0.7, r * 0.6);
-    ctx.lineTo(-r * 0.7, -r * 0.6);
-    ctx.closePath();
+    if (Number.isFinite(pose.heading_deg)) {
+      ctx.rotate(rad);
+      ctx.moveTo(r, 0);
+      ctx.lineTo(-r * 0.7, r * 0.6);
+      ctx.lineTo(-r * 0.7, -r * 0.6);
+      ctx.closePath();
+    } else ctx.arc(0, 0, r * 0.7, 0, 2 * Math.PI);      // no heading: a dot, no arrow
     var css = getComputedStyle(document.documentElement);
     if (style === "ghost") {
       ctx.lineWidth = Math.max(1.5, scale * 0.15);
@@ -1797,9 +1937,16 @@ import { createReading, readingView } from "./js/reading.js";
     state.log.push({ step: state.step, action: action, executed: executed, room: room,
                      extra: extra || "", reason: reason || "" });
     renderLog();
+    // 3.399.C: the server's own detail, from the log's "LABEL, dash, detail".
+    const x = String(extra || "");
+    const cut = x.indexOf(" \u2014 ");
+    const detail = !reason ? x : cut >= 0 ? x.slice(cut + 3)
+      : x.replace(/^(?:refused|not delivered): /, "");
+    noteRefusal(action, executed, reason, detail);
   }
 
   function recordObservation(frame) {
+    if (!frame) return;                // a late answer (fetchFrame())
     if (frame.room !== "unknown") {
       state.searchedRooms.add(frame.room);
     }
@@ -1971,7 +2118,7 @@ import { createReading, readingView } from "./js/reading.js";
   const hold = {
     action: null, btn: null, pointerId: null, timer: null, refresh: null, look: false,
     driving: false, gen: 0, chain: Promise.resolve(), inFlight: 0,
-    startedAt: 0, geometry: null, geometryFor: null, pending: 0,
+    startedAt: 0, geometry: null, geometryFor: null, geometryAnswered: false, pending: 0,
     // The button whose press drove: its trailing click is no tap, however
     // long after the hold ended the finger lifts (review).
     swallowBtn: null,
@@ -1989,15 +2136,21 @@ import { createReading, readingView } from "./js/reading.js";
   // The robot's wheel radius and track, from its own GET /wheels: the hold's
   // speeds are the verbs', in wheel rad/s. null for a body with no wheels it
   // can name (a phone, a replay): its presses stay taps.
+  const GEOMETRY_ANSWER_MS = 3000;      // no answer by then counts as a failed read
   function holdGeometry() {
     if (hold.geometryFor !== state.serverUrl) {
       hold.geometryFor = state.serverUrl;
-      hold.geometry = apiGet("/wheels").then(function (w) {
+      hold.geometry = apiGet("/wheels", GEOMETRY_ANSWER_MS).then(function (w) {
+        hold.geometryAnswered = true;
         const r = w && w.wheel_radius_m, tr = w && w.track_width_m;
         if (w && w.usable && r > 0 && tr > 0) return { r: r, track: tr };
         hold.geometryFor = null;       // asked again next press (a board not yet heard)
         return null;
-      }).catch(function () { hold.geometryFor = null; return null; });
+      }).catch(function () {
+        hold.geometryAnswered = false;
+        hold.geometryFor = null;
+        return null;
+      });
     }
     return hold.geometry;
   }
@@ -2024,13 +2177,18 @@ import { createReading, readingView } from "./js/reading.js";
     return holdEnqueue(async function () {
       hold.pending--;
       if (gen !== hold.gen || !hold.driving) return;   // ended while queued
+      // 3.335.C: the joystick's command changes while held, so its body is
+      // read now, when the post goes out, never when it was queued.
+      const sent = typeof body === "function" ? body() : body;
+      if (!sent) return;
       hold.inFlight++;
       try {
-        const r = await apiPost("/wheels", body, { "x-driver": DRIVER_DPAD });
+        const r = await apiPost("/wheels", sent, { "x-driver": DRIVER_DPAD });
         if (r.executed === false && gen === hold.gen) {
           logEntry(hold.action + " (held)", false, refusalText(r), r.reason);
           if (r.reason === "not_the_actuator") hold.rosFor = state.serverUrl;
           holdEnd("refused");
+          if (r.reason === "not_the_actuator") updateJoystick();   // 3.335.C: off at once
         } else if (r.clamped && gen === hold.gen && !hold.vetoLogged) {
           hold.vetoLogged = true;
           logEntry(hold.action + " (held)", false, "SAFETY VETO — " + r.clamped,
@@ -2056,6 +2214,27 @@ import { createReading, readingView } from "./js/reading.js";
         hold.inFlight--;
       }
     });
+  }
+
+  // 3.398.B: the camera view and the map follow a held drive (they stood
+  // still until the next verb). Reads only, one at a time, and one more when
+  // the drive ends; a held look has its own.
+  const DRIVE_VIEW_MS = 400;
+  const DRIVE_FRAME_MS = 8000;        // a frame that has not come by then is given up
+  let drivingViewFollowed = false;
+  async function followDrive() {
+    if (drivingViewFollowed) return;
+    drivingViewFollowed = true;
+    let driving = true;
+    // Asked again after the last read: a press during it found this running.
+    while (driving || (hold.driving && !hold.look)) {
+      driving = hold.driving && !hold.look;
+      const t0 = performance.now();
+      try { render(await fetchFrame(DRIVE_FRAME_MS)); } catch (e) { /* renderWatchdog() says the robot is unreachable */ }
+      const wait = Math.max(50, DRIVE_VIEW_MS - (performance.now() - t0));
+      if (driving) await new Promise(function (res) { setTimeout(res, wait); });
+    }
+    drivingViewFollowed = false;
   }
 
   function holdPress(e, action, btn) {
@@ -2107,14 +2286,30 @@ import { createReading, readingView } from "./js/reading.js";
     btn.classList.add("holding");
     state.dpadInFlight++;              // 3.132 F2: a Start waits out a hold
     const gen = hold.gen, body = holdSpeeds(action, g);
+    followDrive();
     holdPost(gen, body);
     hold.refresh = setInterval(function () { holdPost(gen, body); }, HOLD_REFRESH_MS);
   }
 
+  // 3.398.B: a phone turned under a press moves the controls and the finger's
+  // own place at once, so what is under it is no longer what was pressed. It
+  // ends as a release does, and driving needs a new press.
+  const UPRIGHT = window.matchMedia("(orientation: portrait)");
+  function phoneUpright() { return UPRIGHT.matches; }
+  function phoneTurned() {
+    if (!hold.action || hold.action in CAMERA_HOLD) return;
+    if (hold.action !== JOYSTICK) hold.swallowBtn = hold.btn;     // its click is no tap either
+    holdEnd("turned");
+  }
+  try {
+    UPRIGHT.addEventListener("change", phoneTurned);
+  } catch (e) { /* an old browser without addEventListener on MediaQueryList */ }
+
   // Ends a press, held or not. `why`: release, cancel, leave, hidden, blur,
-  // pagehide, stop, refused, failed, replaced, disconnected.
+  // pagehide, turned, stop, refused, failed, replaced, disconnected.
   function holdEnd(why) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
+    if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
     if (!hold.driving) {
       // Never drove: a release is a tap (its click follows), anything else
       // is nothing.
@@ -2283,6 +2478,333 @@ import { createReading, readingView } from "./js/reading.js";
     btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
 
+  // ---------- 3.335.C: the joystick ----------
+  // 3.219's hold with a command that changes while held: the same post
+  // chain, the same ends (holdEnd), the same refusals, the same POST /wheels
+  // as `twin-dpad`. Full deflection is the verbs' own speeds; a command
+  // that asks for both is scaled so no wheel exceeds the faster verb's
+  // wheel rate, so safety's bars are unchanged. The pad captures the
+  // pointer: a finger dragged off it keeps the knob on the rim and keeps
+  // driving; only an end event stops it.
+  const JOYSTICK = "JOYSTICK";
+  const JOY_DEADZONE = 0.15;          // of the pad's radius
+  const JOY_MOVE_MS = 100;            // a change is posted within this; at most 10 posts a second
+  const joy = {
+    el: document.getElementById("joystick"),
+    knob: document.getElementById("joystick-knob"),
+    x: 0, y: 0,                       // right and up, inside the unit circle
+    geometry: null,                   // { r, track } from the robot's GET /wheels
+    enabled: false, lastPostAt: 0, moveTimer: null,
+    idle: true,                       // in the deadzone: posts nothing
+    geometryFor: null,                // the robot `geometry` is of
+    pin: null,                        // where the pad was pressed, until release (3.398.B)
+    standIn: null, standInFor: null,  // 3.398.B: why the buttons stand in, and at which robot
+    askedAt: -Infinity,
+  };
+
+  function joyInDeadzone() {
+    return Math.hypot(joy.x, joy.y) < JOY_DEADZONE;
+  }
+
+  // Wheel rad/s for the knob at (x, y). Up is forward; left is a left turn
+  // (positive body rate), with 3.219's HOLD_SIGNS. Reversing keeps the
+  // turn's sign: a differential drive, not a car.
+  function joySpeeds(x, y, g) {
+    const v = y * HOLD_STRAIGHT_M_S, w = -x * HOLD_TURN_RAD_S;
+    let left = (v - w * g.track / 2) / g.r, right = (v + w * g.track / 2) / g.r;
+    const cap = Math.max(HOLD_STRAIGHT_M_S / g.r, HOLD_TURN_RAD_S * g.track / 2 / g.r);
+    const m = Math.max(Math.abs(left), Math.abs(right));
+    if (m > cap) { left *= cap / m; right *= cap / m; }
+    return { left_rad_s: left, right_rad_s: right };
+  }
+
+  // The body a joystick post carries, read when the post goes out.
+  function joyBody() {
+    if (!joy.geometry) return null;
+    if (joyInDeadzone()) return { left_rad_s: 0.0, right_rad_s: 0.0 };
+    return joySpeeds(joy.x, joy.y, joy.geometry);
+  }
+
+  // 3.399.K: the 10-a-second limit counts posts as they go out. A move's
+  // timer and the refresh were two clocks: a refresh tick that ran late
+  // posted, and the move's timer still armed posted again 7 to 9 ms later
+  // (the desktop under load). Now any post takes the timer's place, when it
+  // is asked for and again when it is sent, since it carries the newest
+  // command; `lastPostAt` is stamped when a post is sent, not when it is
+  // queued behind a slow one; and no drive goes out inside JOY_MOVE_MS of
+  // the last post. Zeros are stops and are never held back.
+  function joyCancelTimer() {
+    if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+  }
+
+  function joySend() {
+    const body = joyBody();
+    if (body && (body.left_rad_s || body.right_rad_s)
+        && performance.now() - joy.lastPostAt < JOY_MOVE_MS) {
+      // Asked for as a stop (the deadzone) but out of it again by the time
+      // it goes, inside JOY_MOVE_MS of the last post: this drive waits out
+      // the rest on the timer, and the robot keeps the last post's command
+      // (a drive, or a stop) until then.
+      joyPostSoon(hold.gen);
+      return null;
+    }
+    joyCancelTimer();
+    joy.lastPostAt = performance.now();
+    return body;
+  }
+
+  function joyPost(gen) {
+    joyCancelTimer();
+    holdPost(gen, joySend);
+  }
+
+  // A drive command, posted at once when the last post went out
+  // JOY_MOVE_MS ago, else on one timer at that age (a press too: a release
+  // and a new press inside 100 ms wait out the rest). Never a zero: those
+  // are stops and go at once.
+  function joyPostSoon(gen) {
+    if (joy.moveTimer) return;        // a post of the newest command is already due
+    const wait = Math.ceil(JOY_MOVE_MS - (performance.now() - joy.lastPostAt));
+    if (wait <= 0) { joyPost(gen); return; }
+    joy.moveTimer = setTimeout(function () {
+      joy.moveTimer = null;
+      if (gen === hold.gen && hold.driving && !joy.idle) joyPost(gen);
+    }, wait);
+  }
+
+  function joyDrawKnob() {
+    const r = joy.el.clientWidth / 2 - joy.knob.offsetWidth / 2;
+    joy.knob.style.transform = "translate(" + (joy.x * r) + "px," + (-joy.y * r) + "px)";
+  }
+
+  function joyReset() {
+    joy.x = 0; joy.y = 0; joy.idle = true;
+    if (joy.moveTimer) { clearTimeout(joy.moveTimer); joy.moveTimer = null; }
+    joyDrawKnob();
+    if (joy.pin) { joy.pin = null; setTimeout(relayoutCanvases, 0); }     // what waited for the release
+  }
+
+  // ---------- 3.398.B: a held pad stays under the finger ----------
+  // The command is the finger's place on the pad, so a pad that moved (a
+  // banner coming up, the page scrolled) made the next pixel another command:
+  // half a turn became full forward. From press to release the view takes up
+  // what changes above it (sizeFpvCanvas()), and a transform the rest.
+  function pinPad() {
+    const pad = joy.el.getBoundingClientRect();
+    const top = document.getElementById("drive-controls").getBoundingClientRect().top;
+    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W, upright: phoneUpright() };
+  }
+  function padMoved() {
+    const pad = joy.el.getBoundingClientRect();
+    return { x: joy.pin.left - pad.left, y: joy.pin.top - pad.top };
+  }
+  function keepPadStill() {
+    if (!joy.pin) return;
+    const off = padMoved();
+    if (Math.abs(off.x) > 0.01 || Math.abs(off.y) > 0.01) relayoutCanvases();
+  }
+  // The last step of a layout: what the view could not take up.
+  function shiftPad() {
+    const style = document.getElementById("drive-controls").style;
+    style.transform = "";
+    if (!joy.pin) return;
+    const off = padMoved();
+    if (Math.abs(off.x) > 0.01 || Math.abs(off.y) > 0.01) {
+      style.transform = "translate(" + off.x + "px," + off.y + "px)";
+    }
+  }
+  window.addEventListener("scroll", keepPadStill, { passive: true });
+
+  function joyBegin() {
+    hold.driving = true;
+    hold.swallowBtn = null;           // a pad has no click to swallow
+    hold.vetoLogged = false;
+    hold.gen++;
+    hold.startedAt = performance.now();
+    joy.el.classList.add("holding");
+    state.dpadInFlight++;             // 3.132 F2: a Start waits out a hold
+    const gen = hold.gen;
+    followDrive();
+    joy.idle = false;
+    joyPostSoon(gen);
+    hold.refresh = setInterval(function () {
+      // A move's post within the last JOY_MOVE_MS already refreshed it: at
+      // most one post per JOY_MOVE_MS, so 10 a second, however fast the drag.
+      if (!joy.idle && performance.now() - joy.lastPostAt >= JOY_MOVE_MS) joyPost(gen);
+    }, HOLD_REFRESH_MS);
+  }
+
+  function joyMove(e) {
+    if (joy.pin && joy.pin.upright !== phoneUpright()) { phoneTurned(); return; }
+    keepPadStill();                   // before it is measured: the observer runs once a frame
+    const rect = joy.el.getBoundingClientRect();
+    const radius = rect.width / 2;
+    let x = (e.clientX - (rect.left + radius)) / radius;
+    let y = -(e.clientY - (rect.top + radius)) / radius;
+    const d = Math.hypot(x, y);
+    if (d > 1) { x /= d; y /= d; }    // clipped to the rim
+    joy.x = x; joy.y = y;
+    joyDrawKnob();
+    if (!hold.driving) {
+      if (!joyInDeadzone()) joyBegin();
+      return;
+    }
+    const gen = hold.gen;
+    if (joyInDeadzone()) {
+      // Back in the deadzone while held: one zero, then nothing until the
+      // knob leaves it again (a zero holds no authority, so moving out
+      // again re-arbitrates).
+      if (!joy.idle) {
+        joy.idle = true;
+        joyPost(gen);
+      }
+      return;
+    }
+    joy.idle = false;
+    joyPostSoon(gen);
+  }
+
+  function joyPress(e) {
+    if (!joy.enabled || !state.connected) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    holdEnd("replaced");
+    hold.swallowBtn = null;
+    // The capture is what ends a drag that leaves the pad (its pointerup
+    // comes here): the pad has no slide-off end of its own, so a pointer it
+    // cannot capture never drives (review).
+    try { joy.el.setPointerCapture(e.pointerId); } catch (err) { return; }
+    hold.action = JOYSTICK;
+    hold.btn = joy.el;
+    hold.pointerId = e.pointerId;
+    pinPad();
+    joyMove(e);
+  }
+
+  function joyPointerMove(e) {
+    if (hold.action !== JOYSTICK || e.pointerId !== hold.pointerId) return;
+    joyMove(e);
+  }
+
+  // Whether the pad can drive here, and why not. Under `drive: ros` only
+  // ROS's actuator writes /wheels; a body with no wheel geometry (a phone,
+  // a replay) cannot be given wheel rates.
+  // 3.398.B: `standIn` is why the buttons stand in for it in operator view.
+  // Losing the connection leaves it as it was, so a reconnect never flips
+  // the control; another robot starts from the pad again. A robot that
+  // answered with no geometry (a board not heard yet), or did not answer, is
+  // asked again every GEOMETRY_AGAIN_MS.
+  const GEOMETRY_AGAIN_MS = 5000;
+  async function updateJoystick() {
+    if (!joy.el) return;
+    let why = null;
+    if (joy.standInFor !== state.serverUrl) { joy.standIn = null; joy.standInFor = state.serverUrl; }
+    if (!state.connected) why = "joystick.offline";
+    else if (holdRefusedHere()) why = joy.standIn = "joystick.rosDrive";
+    else {
+      if ((joy.standIn === "joystick.noWheels" || joy.standIn === "joystick.noAnswer")
+          && performance.now() - joy.askedAt < GEOMETRY_AGAIN_MS) {
+        applyDriveView();
+        return;
+      }
+      joy.askedAt = performance.now();
+      const url = state.serverUrl;
+      const said = document.getElementById("joystick-reason");
+      if (!said.hidden && !joy.standIn) said.textContent = t("joystick.asking");     // not "Connect to the robot" any more
+      const g = await holdGeometry();
+      if (url !== state.serverUrl || !state.connected) return;     // reconnected while it was read
+      // 3.398: read again while the pad is held (a reconnect to the same robot)
+      // and not answered: the last good geometry holds until the release.
+      if (!g && !hold.geometryAnswered && joy.geometryFor === url && hold.action === JOYSTICK
+          && !holdRefusedHere()) return;
+      joy.geometry = g;
+      joy.geometryFor = g ? url : null;
+      if (holdRefusedHere()) why = "joystick.rosDrive";
+      else if (!g) why = hold.geometryAnswered ? "joystick.noWheels" : "joystick.noAnswer";
+      joy.standIn = why;
+    }
+    joy.enabled = !why;
+    joy.el.classList.toggle("disabled", !joy.enabled);
+    joy.el.setAttribute("aria-disabled", joy.enabled ? "false" : "true");
+    const reason = document.getElementById("joystick-reason");
+    reason.hidden = !why;
+    reason.textContent = why ? t(why) : "";
+    if (!joy.enabled && hold.action === JOYSTICK) holdEnd("disconnected");
+    applyDriveView();
+  }
+
+  // ---------- 3.398.B: which control is on screen ----------
+  // An operator has the joystick, and the buttons where it cannot drive (the
+  // user, 2026-12-21). Engineer mode has the switch: its choice is
+  // `state.driveControls`, kept on the device. `state.driveView` is what is
+  // on screen.
+  function wantedDriveView() {
+    if (engineerMode()) return state.driveControls;
+    return joy.standIn ? "buttons" : "joystick";
+  }
+  // The joystick is, or could become, the control: updateJoystick() is worth
+  // asking. Engineer mode on the buttons asks nothing, as before.
+  function joystickInPlay() {
+    return !engineerMode() || state.driveControls === "joystick";
+  }
+  // Never swapped under a finger: a press on the controls holds the change
+  // until it is let go.
+  const driveFingers = new Set();
+  function applyDriveView() {
+    const view = wantedDriveView();
+    if (view !== state.driveView && (driveFingers.size || hold.action)) return;   // on release
+    const reason = document.getElementById("dpad-reason");
+    const why = view === "buttons" && !engineerMode() && joy.standIn;
+    reason.hidden = !why;
+    reason.textContent = why ? t(why.replace("joystick.", "dpad.")) : "";
+    if (view === state.driveView) return;
+    state.driveView = view;
+    document.body.classList.toggle("drive-joystick", view === "joystick");
+    document.getElementById("joystick-wrap").hidden = view !== "joystick";
+    if (view === "joystick") joyDrawKnob();
+    renderBattery();                 // its words name the control
+    relayoutCanvases();
+  }
+  function driveFingerUp(e) {
+    if (!driveFingers.delete(e.pointerId)) return;
+    // After the click this release makes.
+    setTimeout(applyDriveView, 0);
+  }
+  document.getElementById("drive-controls").addEventListener("pointerdown", function (e) {
+    driveFingers.add(e.pointerId);
+  }, true);
+  window.addEventListener("pointerup", driveFingerUp, true);
+  window.addEventListener("pointercancel", driveFingerUp, true);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { driveFingers.clear(); applyDriveView(); }
+  });
+  // What a person drives with, for the messages that name it.
+  function driveWith() { return t(state.driveView === "buttons" ? "control.buttons" : "control.joystick"); }
+
+  // Engineer mode's switch.
+  function setDriveControls(mode) {
+    if (mode !== "joystick") mode = "buttons";
+    if (state.driveControls && state.driveControls !== mode) holdEnd("replaced");
+    state.driveControls = mode;
+    document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {
+      const on = btn.dataset.driveMode === mode;
+      btn.classList.toggle("active-mode", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    applyDriveView();
+    if (joystickInPlay()) updateJoystick();
+  }
+
+  if (joy.el) {
+    joy.el.addEventListener("pointerdown", joyPress);
+    joy.el.addEventListener("pointermove", joyPointerMove);
+    joy.el.addEventListener("pointerup", holdPointerEnd("release"));
+    joy.el.addEventListener("pointercancel", holdPointerEnd("cancel"));
+    joy.el.addEventListener("lostpointercapture", holdPointerEnd("cancel"));
+    joy.el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.getElementById("btn-joystick-stop").onclick = function () { manualAction("STOP"); };
+  }
+
   // ---------- R0: the D-pad's turn step ----------
   // The pose has been continuous since R0 (PLAN-ros-alignment.md), and the
   // server has always taken an `angle` -- it just rounded it to a quarter
@@ -2306,13 +2828,19 @@ import { createReading, readingView } from "./js/reading.js";
   function setControlsEnabled(enabled) {
     if (!enabled) holdEnd("disconnected");   // 3.219
     if (!enabled) renderPanBadge(null);      // 3.220.B
+    if (!enabled) document.getElementById("map-inset").hidden = true;     // where it was, not where it is
     hold.geometryFor = null;                 // a restarted server may be another body
     hold.rosFor = null;
     ["btn-forward", "btn-reverse", "btn-left", "btn-right", "btn-stop",
      "btn-look-left", "btn-look-right", "btn-look-center", "btn-tilt-up", "btn-tilt-down",
+     "btn-joystick-stop",
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
+    if (!enabled) state.driveRefusal = null; // 3.399.C: a refusal of the last connection's
+    renderDriveNote();
+    joy.askedAt = -Infinity;                 // a new connection asks at once
+    if (joystickInPlay()) updateJoystick();  // 3.335.C; a switch to it asks too
     updateHouseButton();
     updateRemapButton();
     renderShutdownPanel();
@@ -2402,74 +2930,86 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  // The header status answers "can I use what I'm looking at?", which is a
-  // different question on each tab. Record's Guide me and Robot view never
-  // touch robot/server.py at all -- they talk to the vision service -- so
-  // showing them a red "Not connected" about the robot was both irrelevant
-  // and alarming. Home and Drive are the tabs that need the robot.
+  // 3.399.E: the header names one robot status, the same on every tab: what
+  // Home and Drive need, the robot. Record's Guide me and Robot view never
+  // touch robot/server.py -- they talk to the vision service -- so whether
+  // that answered is Record's own line (renderRecordVisionStatus), not the
+  // header's.
   function renderHeaderConnStatus() {
     const dot = document.getElementById("header-conn-dot");
     const text = document.getElementById("header-conn-text");
-    const tab = document.body.dataset.tab || "home";
-
-    // Settings' own panels already report every connection in full.
-    dot.classList.toggle("hidden", tab === "settings");
     renderHeaderMode();
+    renderRecordVisionStatus();
 
-    let label, connected, connecting = false, needsSetup = false, actionable = false, quiet = false;
-    if (tab === "home" || tab === "drive") {
-      quiet = !!(state.connected && state.robotQuiet && !state.connecting);     // 3.232
-      connected = state.connected && !state.robotQuiet;
-      connecting = state.connecting && (!state.connected || state.robotQuiet);
-      // 3.137.C: quiet after its own power-off is the expected end, in grey.
-      const badge = connecting ? null : shutDownBadge();
-      if (badge) quiet = false;
-      label = badge ? t("robot." + badge + "Label") : quiet ? t("robot.quietLabel")
-        : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
-      actionable = !connected && !connecting && !badge;
-    } else {
-      // Guide me and Robot view need one thing: somewhere to send the image.
-      const hasVisionUrl = !!document.getElementById("cfg-url").value.trim();
-      connected = hasVisionUrl;
-      needsSetup = !hasVisionUrl;
-      label = hasVisionUrl ? "Ready" : "Setup needed";
-      actionable = needsSetup;
-    }
-
-    dot.classList.toggle("connected", connected);
-    dot.classList.toggle("connecting", connecting);
-    dot.classList.toggle("needs-setup", needsSetup);
-    dot.classList.toggle("quiet", quiet);
-    dot.classList.toggle("actionable", actionable);
-    text.textContent = label;
-    dot.setAttribute("aria-label", actionable ? label + " \u2014 open settings" : label);
+    const quiet0 = !!(state.connected && state.robotQuiet && !state.connecting);     // 3.232
+    const connected = state.connected && !state.robotQuiet;
+    const connecting = state.connecting && (!state.connected || state.robotQuiet);
+    // 3.137.C: quiet after its own power-off is the expected end, in grey.
+    const badge = connecting ? null : shutDownBadge();
+    const quiet = badge ? false : quiet0;
+    const label = badge ? t("robot." + badge + "Label") : quiet ? t("robot.quietLabel")
+      : connected ? "Connected" : connecting ? "Connecting\u2026" : "Not connected";
+    const actionable = !connected && !connecting && !badge;
+    paintConnDot(dot, text, {label: label, connected: connected, connecting: connecting,
+                             needsSetup: false, quiet: quiet, actionable: actionable});
 
     const hint = document.getElementById("drive-connect-hint");
     if (hint) hint.style.display = state.connected ? "none" : "";
   }
 
+  function paintConnDot(dot, text, s) {
+    dot.classList.toggle("connected", s.connected);
+    dot.classList.toggle("connecting", s.connecting);
+    dot.classList.toggle("needs-setup", s.needsSetup);
+    dot.classList.toggle("quiet", s.quiet);
+    dot.classList.toggle("actionable", s.actionable);
+    text.textContent = s.label;
+    dot.setAttribute("aria-label", s.actionable ? s.label + " \u2014 open settings" : s.label);
+  }
+
+  // Guide me and Robot view need one thing: somewhere to send the image.
+  // "Ready" is what the service last answered, not an address in a box (3.398).
+  function renderRecordVisionStatus() {
+    const dot = document.getElementById("record-vision-dot");
+    const text = document.getElementById("record-vision-text");
+    if (!dot || !text) return;
+    const visionUrl = addressOf("vision");
+    const checked = visionUrl && visionCheck.url === visionUrl ? visionCheck.ok : null;
+    let connected = checked === true;
+    let connecting = !!visionUrl && checked === null;
+    let needsSetup = !connected && !connecting;
+    let quiet = false;
+    let label = !visionUrl ? "Setup needed" : connecting ? "Checking\u2026"
+      : connected ? "Ready" : t("vision.notReadyLabel");
+    if (noVisionHere()) {          // 3.398: nothing to set up on this page
+      needsSetup = false;
+      quiet = true;
+      label = t("vision.notHereLabel");
+    }
+    paintConnDot(dot, text, {label: label, connected: connected, connecting: connecting,
+                             needsSetup: needsSetup, quiet: quiet, actionable: needsSetup});
+  }
+
   // 3.132 Stage 3: the header names the robot's real mode, from its /health
   // (renderWatchdog keeps state.robotMode), instead of a fixed "sim mode".
+  // 3.399.E: the mode only; with no robot, or none known yet, nothing -- the
+  // status beside it already says so.
   const MODE_KEYS = { sim: "mode.sim", teleop: "mode.teleop", hardware: "mode.hardware" };
   function renderHeaderMode() {
     const el = document.getElementById("header-mode");
     if (!el) return;
-    // Record works without a robot (review): there, no robot reads as
-    // nothing, not "Not connected" beside the vision service's "Ready".
-    if (!state.connected && document.body.dataset.tab === "record") {
-      el.textContent = "Digital twin";
-      el.dataset.mode = "none";
-      return;
-    }
-    const mode = !state.connected ? "mode.none"
-      : MODE_KEYS[state.robotMode] || (state.robotMode ? "mode.other" : "mode.checking");
-    const words = t(mode, {mode: state.robotMode || ""});
-    el.textContent = "Digital twin \u00b7 " + words;
-    el.dataset.mode = state.connected ? (state.robotMode || "") : "none";
+    const key = state.connected && state.robotMode
+      ? MODE_KEYS[state.robotMode] || (engineerMode() ? "mode.other" : null) : null;
+    el.textContent = key ? t(key, {mode: state.robotMode}) : "";
+    el.hidden = !key;
+    el.dataset.mode = key ? state.robotMode : "none";
   }
 
   // Tapping the status when something is missing goes where it can be fixed.
   document.getElementById("header-conn-dot").onclick = function () {
+    if (this.classList.contains("actionable")) switchTab("settings");
+  };
+  document.getElementById("record-vision-dot").onclick = function () {
     if (this.classList.contains("actionable")) switchTab("settings");
   };
 
@@ -2478,20 +3018,48 @@ import { createReading, readingView } from "./js/reading.js";
   // difference is only in how failure reads: an attempt the user didn't
   // ask for shouldn't greet them with a paragraph of CORS troubleshooting
   // on a tab they aren't looking at.
+  // One attempt counts, the newest: a slow answer (or failure) for an
+  // address since replaced changes nothing (3.398, review).
+  let connectGen = 0;
   async function connect(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-server-url").value.trim().replace(/\/$/, "");
+    // 3.398: a reconnect the page makes itself goes where the last Connect
+    // went, never to an address half typed in the field.
+    const retry = !!(opts && opts.retry && state.serverUrl);
+    // 3.399.B: robotHeard()'s own try for a robot that was off. It never
+    // puts vaguer words over what the last Connect said: no "Reconnecting",
+    // and a try nothing answered leaves the status as it was. One the robot
+    // answered says what it said, as any connect does.
+    const auto = !!(opts && opts.auto);
+    if (!retry) {
+      tidyAddress("robot");
+      dropMovedCode("robot");
+    }
+    const url = retry ? state.serverUrl : addressOf("robot");
     const statusEl = document.getElementById("connection-status");
     const btn = document.getElementById("btn-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet", "Enter the robot server's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        setConnStatus(statusEl, "err", t("robot.noAddress"), t("robot.noAddressDetail"));
+      });
       return;
     }
+    const gen = ++connectGen;
     state.serverUrl = url;
     // 3.132 Stage 3 (review): another server's mode is unknown until its
     // /health answers -- the header must not name the last one's.
     state.robotMode = null;
     state.watchdogTimeoutS = null;     // F2: the new server's lapse, once read
+    state.vetoSeen = null;             // 3.399.C (review): another count, its own baseline
+    state.refusalTotal = null;         // 3.399.D: the same, for the result line
+    if (state.refusalBase) { state.refusalBase.total = null; state.refusalBase.scope = "page"; }
+    state.vetoAt = 0;
+    state.lastVeto = null;
+    // 3.390 (review): another server's record mode is its own; no "ended"
+    // toast for the switch.
+    state.tiltStatus = null;
+    state.tiltRecordWas = null;
+    renderTiltRecord();
     renderHeaderMode();
     // Connecting somewhere else clears the "this server has no /depth"
     // latch -- otherwise one pre-M2 server would silence the strip for
@@ -2521,15 +3089,24 @@ import { createReading, readingView } from "./js/reading.js";
     }
     state.lastWorldError = null;
     state.lastGoal = null;
-    state.serverSecret = document.getElementById("cfg-server-secret").value.trim();
+    if (!retry) {
+      state.serverSecret = codeOf("robot");
+      codeHome.robot = url;
+    }
     restartBatteryPoll();      // 3.137.B: this server's battery, on every tab
     state.connecting = true;
+    state.robotRefused = false;          // 3.399.B: the last code's refusal is not this one's
     setButtonBusy(btn, true, "Connecting\u2026");
-    setConnStatus(statusEl, "busy", silent ? "Reconnecting\u2026" : "Connecting\u2026", url);
+    if (!auto) setConnStatus(statusEl, "busy", silent ? "Reconnecting\u2026" : "Connecting\u2026", url);
     renderHeaderConnStatus();
+    renderStartState();                  // 3.399.B: "Connecting..." on the card
     try {
       const frame = await fetchFrame();
+      if (gen !== connectGen) return;
       state.connected = true;
+      state.robotRefused = false;        // 3.399.B
+      surveyAsked = null;                // 3.399.B: this robot may survey now
+      state.surveyCannot = null;
       state.robotQuiet = false;          // 3.232: it just answered
       state.robotMisses = 0;
       state.robotHeardAt = Date.now();
@@ -2538,33 +3115,110 @@ import { createReading, readingView } from "./js/reading.js";
       startWatchdogPolling();
       setConnStatus(statusEl, "ok", "Connected", url);
       prefSet(PREF.serverUrl, url);
+      if (state.serverSecret) prefSet(PREF.serverSecret, state.serverSecret);
       recordObservation(frame);
       render(frame);
-      if (!silent) showToast(t("robot.connected"), "ok");
-      firstRunAfterRobot();
+      if (!connectingAll) firstRunDone();      // connectAll() closes it, and says how it went
     } catch (e) {
+      if (gen !== connectGen) return;
       state.connected = false;
+      state.robotRefused = e.status === 401;    // 3.399.B: the card says which
       setControlsEnabled(false);
       const failure = connectFailure(url, e, silent);
-      setVoicedConnStatus(statusEl, function () {
+      if (!(auto && !e.status)) setVoicedConnStatus(statusEl, function () {
         const f = connectFailure(url, e, silent);
         setConnStatus(statusEl, f.state, f.label, f.detail);
       });
-      if (!silent && failure.toast) showToast(failure.toast, "err");
+      // The first-run card says it on its own line; a toast would say it twice.
+      const onCard = state.firstRun && document.body.dataset.tab === "home";
+      if (!silent && !onCard && failure.toast) showToast(failure.toast, "err");
       firstRunRobotRefused(url, e);
     } finally {
-      state.connecting = false;
-      setButtonBusy(btn, false);
-      renderHeaderConnStatus();
+      if (gen === connectGen) {
+        state.connecting = false;
+        setButtonBusy(btn, false);
+        renderHeaderConnStatus();
+        renderStartState();              // 3.399.B
+      }
     }
   }
 
-  // ---------- 3.132 Stage 3B: the first run ----------
-  // A device with no robot saved and no setup link opens on one card in
-  // Home's place: the robot's address and access code, then the
-  // autopilot's, guessed from the robot's. It fills the Settings tab's own
-  // fields and calls the same connect(), so what it saves is what Settings
-  // shows and changes later.
+  // ---------- 3.398: one address, one code, one Connect ----------
+  // The robot's address and code connect the autopilot too. Its address is
+  // guessed from the robot's and its code is the robot's, unless the person
+  // (or a setup link) gave it its own: those are never overwritten.
+  //
+  // A code goes only where it was entered for. `codeHome` is the address each
+  // code in its field belongs to: null is one typed since, which belongs to
+  // whatever Connect is tapped for next; NO_HOME is one saved with no address.
+  const SERVICES = {
+    robot: { url: "cfg-server-url", code: "cfg-server-secret", saved: PREF.serverSecret },
+    brain: { url: "cfg-brain-url", code: "cfg-brain-secret", saved: PREF.brainSecret },
+    vision: { url: "cfg-url", code: "cfg-secret", saved: PREF.visionSecret },
+  };
+  const NO_HOME = "none:";
+  const codeHome = { robot: null, brain: null, vision: null };
+  let brainAutoUrl = "";          // the autopilot address this page filled in; "" once a person set one
+  let brainCodeAuto = true;       // the autopilot's code is the robot's, copied here
+  let connectingAll = 0;          // how many connectAll() are under way: one may overtake another
+  const BRAIN_ANSWER_MS = 5000;   // how long one tap waits for the autopilot before letting the person in
+
+  function serviceField(name, part) { return document.getElementById(SERVICES[name][part]); }
+  function addressOf(name) { return serviceField(name, "url").value.trim().replace(/\/$/, ""); }
+  function codeOf(name) { return serviceField(name, "code").value.trim(); }
+  function saveCode(name, code) {
+    serviceField(name, "code").value = code;
+    prefSet(SERVICES[name].saved, code);
+  }
+
+  // "192.168.1.20:8000" with no http:// is a path on this page's own server
+  // to fetch(), so the code would go there.
+  // http:// only for a host nearby: the code must not cross the internet in
+  // the clear.
+  function tidyAddress(name) {
+    const el = serviceField(name, "url"), v = el.value.trim();
+    if (!v || /^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return;
+    el.value = (isNearbyHost(v) ? "http://" : "https://") + v;
+  }
+  // Loopback, a private-range or link-local IP, .local, or a name with no dot.
+  // Read through URL, which is how fetch() will: "134744072" is 8.8.8.8.
+  function isNearbyHost(v) {
+    let host;
+    const parsed = "http://" + v;      // only read, never fetched
+    try { host = new URL(parsed).hostname; } catch (e) { return false; }
+    if (host[0] === "[") return /^\[(::1\]|f[cd]|fe[89ab])/.test(host);
+    const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+    if (!ip) return host.indexOf(".") < 0 || /\.(local|localhost)$/.test(host);
+    const a = +ip[1], b = +ip[2];
+    return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 169 && b === 254);
+  }
+
+  // The same host, and never from https down to http.
+  function mayCarryCode(from, to) {
+    try {
+      const a = new URL(from), b = new URL(to);
+      return !!a.hostname && a.hostname === b.hostname
+        && !(a.protocol === "https:" && b.protocol !== "https:");
+    } catch (e) { return false; }
+  }
+
+  function dropMovedCode(name) {
+    const url = addressOf(name);
+    if (!url || !codeOf(name) || !codeHome[name] || mayCarryCode(codeHome[name], url)) return;
+    saveCode(name, "");
+    codeHome[name] = null;
+    if (name === "brain" && brainCodeAuto) return;      // the robot's own, copied: nothing was lost
+    showToast(t("code.moved", { what: t("svc." + name) }), "warn");
+  }
+
+  function setBrainAutoUrl(url) { brainAutoUrl = url; prefSet(PREF.brainAuto, url); }
+  function setBrainCodeAuto(on) { brainCodeAuto = on; prefSet(PREF.brainCodeAuto, on ? "1" : "0"); }
+  function brainAddressIsAuto() {
+    const url = addressOf("brain");
+    return !url || (!!brainAutoUrl && url === brainAutoUrl);
+  }
+
   function guessBrainUrl(robotUrl) {
     try {
       const u = new URL(robotUrl);
@@ -2575,106 +3229,137 @@ import { createReading, readingView } from "./js/reading.js";
       return u.origin + "/brain";
     } catch (e) { return ""; }
   }
-  function showFirstRun(step) {
-    state.firstRun = step;
-    if (step === "robot" || step === "brain") {
-      // The codes saved on this device, if any, start in the card's fields.
-      const fill = function (to, from) {
-        const field = document.getElementById(to);
-        if (!field.value) field.value = document.getElementById(from).value.trim();
-      };
-      fill("wiz-robot-secret", "cfg-server-secret");
-      // One access code usually opens both (the tunnel's shared secret).
-      fill("wiz-brain-secret", "cfg-brain-secret");
-      fill("wiz-brain-secret", "cfg-server-secret");
+
+  // The autopilot's address and code follow the robot's, where they are not
+  // the person's own.
+  function followRobot(robotUrl) {
+    if (brainAddressIsAuto()) {
+      const guess = guessBrainUrl(robotUrl);
+      if (!guess) return;
+      serviceField("brain", "url").value = guess;
+      setBrainAutoUrl(guess);
+      dropMovedCode("brain");
+      renderEndpointNote();
     }
-    document.getElementById("first-run").hidden = !step;
-    document.body.classList.toggle("first-run-on", !!step);
-    document.getElementById("first-run-robot").hidden = step !== "robot";
-    document.getElementById("first-run-brain").hidden = step !== "brain";
-    if (step === "brain") {
-      const field = document.getElementById("wiz-brain-url");
-      if (!field.value) field.value = guessBrainUrl(document.getElementById("cfg-server-url").value.trim());
-    }
+    if (codeOf("brain") && !brainCodeAuto) return;
+    const brainUrl = addressOf("brain");
+    const code = mayCarryCode(robotUrl, brainUrl) ? codeOf("robot") : "";
+    if (code !== codeOf("brain")) saveCode("brain", code);
+    codeHome.brain = brainUrl;
+    setBrainCodeAuto(true);
   }
-  // The robot connected, from this card, Settings or the silent connect at
-  // load (a page the robot serves): on to the autopilot, unless it is
-  // connected already.
-  function firstRunAfterRobot() {
-    if (state.firstRun === "robot") showFirstRun(state.brainConnected ? null : "brain");
+
+  // One tap, and the load's own connect: both at once, so an autopilot is
+  // up even while the robot is not, and its line says so either way.
+  async function connectAll(opts) {
+    const silent = !!(opts && opts.silent);
+    tidyAddress("robot");
+    dropMovedCode("robot");
+    const robotUrl = addressOf("robot");
+    if (!robotUrl) return connect(opts);
+    followRobot(robotUrl);
+    const brainUrl = addressOf("brain");
+    // One already connected there is left alone: a mission may be running.
+    const same = state.brainConnected && state.brainUrl === brainUrl
+      && state.brainSecret === codeOf("brain");
+    connectingAll++;
+    try {
+      const robot = connect({ silent: silent });
+      const gen = connectGen;
+      const brain = same || !brainUrl ? null : connectBrain({ silent: silent, quiet: true });
+      await robot;
+      if (gen !== connectGen) return;            // a newer Connect says how it went
+      if (state.connected && brain) {
+        await Promise.race([brain, new Promise(function (r) { setTimeout(r, BRAIN_ANSWER_MS); })]);
+        if (gen !== connectGen) return;
+      }
+    } finally { connectingAll--; }
+    if (!state.connected) return;
+    firstRunDone();
+    if (silent) return;
+    if (state.brainConnected) showToast(t("connect.both"), "ok");
+    else if (state.brainRefused) showToast(t("connect.brainCode"), "warn");
+    else noBrainToast = showToast(t("connect.noBrain"), "warn");
   }
-  // Only at the autopilot's step: a brain that connects first (a saved
-  // address, the liveness reconnect) leaves the robot's step showing, and
-  // firstRunAfterRobot() closes the card once the robot connects.
-  function firstRunAfterBrain() {
-    if (state.firstRun === "brain") showFirstRun(null);
+
+  // The "didn't answer" toast, while it shows: an autopilot that answers
+  // after the wait replaces it with how it went.
+  let noBrainToast = null;
+  function correctNoBrainToast() {
+    const shown = noBrainToast && noBrainToast.isConnected;
+    if (shown) noBrainToast.remove();
+    noBrainToast = null;
+    if (!shown || !state.connected) return;
+    showToast(t(state.brainRefused ? "connect.brainCode" : "connect.both"),
+              state.brainRefused ? "warn" : "ok");
+  }
+
+  // Codes are masked: a screenshot of this page must not carry them.
+  function maskCode(btn, show) {
+    document.getElementById(btn.dataset.code).type = show ? "text" : "password";
+    btn.textContent = t(show ? "code.hide" : "code.show");
+    btn.setAttribute("aria-pressed", String(show));
+    btn.setAttribute("aria-label", t(show ? "code.hideLabel" : "code.showLabel"));
+  }
+  function maskCodes() {
+    document.querySelectorAll(".code-show").forEach(function (btn) { maskCode(btn, false); });
+  }
+  document.querySelectorAll(".code-show").forEach(function (btn) {
+    btn.onclick = function () { maskCode(btn, btn.getAttribute("aria-pressed") !== "true"); };
+  });
+  maskCodes();
+
+  // ---------- 3.132 Stage 3B: the first run ----------
+  // A device with no robot saved and no setup link opens on one card in
+  // Home's place. It fills the Settings tab's own fields and calls the same
+  // connectAll(), so what it saves is what Settings shows and changes later.
+  // Only a code typed into the card counts as entered for its address.
+  let wizCodeTyped = false;
+  document.getElementById("wiz-robot-secret").addEventListener("input", function () { wizCodeTyped = true; });
+  function showFirstRun(on) {
+    state.firstRun = on;
+    document.getElementById("first-run").hidden = !on;
+    document.body.classList.toggle("first-run-on", on);
+  }
+  // The robot connected, from this card, Settings or the load's own connect
+  // (a page the robot serves). An autopilot that connects first leaves the
+  // card up.
+  function firstRunDone() {
+    if (state.firstRun) showFirstRun(false);
   }
   // The robot's silent connect at load answered but refused (a robot that
   // needs its access code): the address was right, so the card keeps it and
   // asks for the code. Only a 401 (require_secret's): the static host a
   // deployed page comes from answers 403 for a path it lacks.
   function firstRunRobotRefused(url, e) {
-    if (state.firstRun !== "robot" || e.status !== 401) return;
+    if (!state.firstRun || e.status !== 401) return;
     const field = document.getElementById("wiz-robot-url");
     if (!field.value.trim()) field.value = url;
-    setFirstRunStatus("wiz-robot-status", t("wizard.needsCode"), true);
+    setFirstRunStatus(t(codeOf("robot") ? "wizard.wrongCode" : "wizard.needsCode"));
   }
-  function setFirstRunStatus(id, text, isErr) {
-    const el = document.getElementById(id);
+  function setFirstRunStatus(text) {
+    const el = document.getElementById("wiz-robot-status");
     el.textContent = text || "";
-    el.classList.toggle("is-err", !!isErr);
+    el.classList.toggle("is-err", !!text);
   }
   document.getElementById("btn-wiz-connect").onclick = async function () {
     const url = document.getElementById("wiz-robot-url").value.trim();
-    if (!url) { setFirstRunStatus("wiz-robot-status", t("wizard.noUrl"), true); return; }
-    document.getElementById("cfg-server-url").value = url;
-    renderEndpointNote();          // as Settings' own field redraws it (saved once it connects)
-    // The card's field starts as the code saved here, if any (init); an
-    // empty one never wipes a saved code.
-    const secret = document.getElementById("wiz-robot-secret").value.trim();
-    const secretEl = document.getElementById("cfg-server-secret");
-    if (secret && secret !== secretEl.value.trim()) {
-      secretEl.value = secret;
-      secretEl.dispatchEvent(new Event("change"));    // remembered as Settings remembers it
+    if (!url) { setFirstRunStatus(t("wizard.noUrl")); return; }
+    serviceField("robot", "url").value = url;
+    const code = document.getElementById("wiz-robot-secret").value.trim();
+    if (wizCodeTyped && code) {          // an empty field never wipes a saved code
+      serviceField("robot", "code").value = code;
+      codeHome.robot = null;
     }
-    setFirstRunStatus("wiz-robot-status", "");
+    setFirstRunStatus("");
     this.disabled = true;            // one connect at a time (review)
     setButtonBusy(this, true, t("wizard.connecting"));
-    try { await connect(); } finally { setButtonBusy(this, false); this.disabled = false; }
-    if (!state.connected) setFirstRunStatus("wiz-robot-status", t("wizard.robotFailed"), true);
-  };
-  document.getElementById("btn-wiz-brain").onclick = async function () {
-    const url = document.getElementById("wiz-brain-url").value.trim();
-    if (!url) { setFirstRunStatus("wiz-brain-status", t("wizard.noUrl"), true); return; }
-    document.getElementById("cfg-brain-url").value = url;
+    try { await connectAll(); } finally { setButtonBusy(this, false); this.disabled = false; }
     renderEndpointNote();
-    const secret = document.getElementById("wiz-brain-secret").value.trim();
-    const brainSecretEl = document.getElementById("cfg-brain-secret");
-    if (secret && secret !== brainSecretEl.value.trim()) {
-      brainSecretEl.value = secret;
-      brainSecretEl.dispatchEvent(new Event("change"));
+    if (!state.connected && !document.getElementById("wiz-robot-status").textContent) {
+      setFirstRunStatus(t("wizard.robotFailed"));
     }
-    setFirstRunStatus("wiz-brain-status", "");
-    this.disabled = true;
-    setButtonBusy(this, true, t("wizard.connecting"));
-    let refused = false;
-    try {
-      // connectBrain() checks the open /health only; the card closes on it.
-      // A wrong code would then fail every mission call quietly (both
-      // reviewers), so the card reads the status first, which needs it.
-      const keep = state.firstRun;
-      state.firstRun = null;           // firstRunAfterBrain() waits for the check
-      try { await connectBrain(); } finally { state.firstRun = keep; }
-      if (state.brainConnected) {
-        try { await brainApi("GET", "/mission/status"); }
-        catch (e) { refused = e.status === 401; }
-      }
-    } finally { setButtonBusy(this, false); this.disabled = false; }
-    if (!state.brainConnected) setFirstRunStatus("wiz-brain-status", t("wizard.brainFailed"), true);
-    else if (refused) setFirstRunStatus("wiz-brain-status", t("wizard.brainCode"), true);
-    else firstRunAfterBrain();
   };
-  document.getElementById("btn-wiz-skip").onclick = function () { showFirstRun(null); };
 
   // ---------- rendering ----------
 
@@ -2703,10 +3388,68 @@ import { createReading, readingView } from "./js/reading.js";
   // Returns true when the size actually changed, so callers know whether a
   // redraw is needed (the observer fires on every layout pass, not just
   // real resizes).
+  // 3.398.B: the camera view and the controls share one screen. This is the
+  // height left for the picture with the page scrolled to the top: down to the
+  // STOP bar's row, which is kept free whether or not the bar is up, less the
+  // controls where they sit under the view (on a phone on its side they have
+  // their own column, pinned above that row).
+  const STOP_BAR_ROW = 68, VIEW_GAP = 26;     // VIEW_GAP: the depth strip and the space around it
+  const VIEW_FULL_H = 125, VIEW_MIN_H = 90;   // below MIN the picture folds away
+  const STRIP_ROW = 14;                       // the depth strip under the picture
+  const STAGE_GAP = 8;                        // .drive-stage's gap, none under a folded view
+  const VIEW_SLACK = 120;                     // spare height given to the view, so the controls keep their place
+  function fpvHeightLeft() {
+    const stage = document.getElementById("drive-stage");
+    const controls = document.getElementById("drive-controls");
+    const tabs = document.querySelector(".tab-bar").getBoundingClientRect().top;
+    const beside = getComputedStyle(controls).position === "fixed";
+    if (joy.pin && !beside) {          // down to where the pad is held
+      return joy.pin.pageTop - (stage.getBoundingClientRect().top + window.scrollY) - STRIP_ROW - STAGE_GAP;
+    }
+    return tabs - STOP_BAR_ROW - VIEW_GAP - (stage.getBoundingClientRect().top + window.scrollY)
+      - (beside ? 0 : controls.offsetHeight);
+  }
+
+  // STOP and the controls come before the picture, and the picture before the
+  // header: short of height, the header goes to one line, then goes, with the
+  // banners' padding (twin.css), then the picture folds. Worked out from the
+  // roomiest each time, so it depends on what is on screen, never on what was.
+  // 3.408.B: the STOP bar sits on the tab bar, whose height follows the
+  // system font (62 px in one, 64 in another), so it is measured, not
+  // assumed (its bounding height, safe-area padding included); twin.css's
+  // `--tab-bar-h` fallback is the 62 px it used to be.
+  // Called first in sizeFpvCanvas(), which load, a resize and the
+  // ResizeObserver on `.tab-bar` (a late font changes its height) all run.
+  function syncTabBarHeight() {
+    const bar = document.querySelector(".tab-bar");
+    const h = bar ? bar.getBoundingClientRect().height : 0;
+    if (h > 0) document.documentElement.style.setProperty("--tab-bar-h", h + "px");
+  }
+
   function sizeFpvCanvas() {
-    const avail = availableWidth(document.querySelector(".fpv-wrap"), 0);
+    syncTabBarHeight();
+    const view = document.querySelector(".drive-view"), body = document.body.classList;
+    const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
-    const next = Math.max(200, Math.min(480, Math.floor(avail)));
+    const held = !!joy.pin && getComputedStyle(document.getElementById("drive-controls")).position !== "fixed";
+    body.remove("drive-tight", "drive-tighter");
+    let room = fpvHeightLeft();
+    if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
+    if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
+    const folded = room < VIEW_MIN_H;
+    view.classList.toggle("folded", folded);
+    const next = folded ? FPV_W : Math.min(480, Math.floor(avail), Math.floor(room / FPV_ASPECT),
+                                               held ? joy.pin.viewW : Infinity);
+    const spare = room - (folded ? 0 : next * FPV_ASPECT);
+    // Exactly the height left, so the controls end at the STOP bar's row
+    // whatever is above: a banner that comes up mid-hold does not move them.
+    const all = room + (held ? STRIP_ROW + STAGE_GAP : VIEW_GAP) - (folded ? 0 : STAGE_GAP);
+    const fills = all > 0 && (held || spare <= VIEW_SLACK);
+    view.style.minHeight = fills ? all + "px" : "";
+    // Then the next thing down is the look buttons, and a held one brings the
+    // STOP bar up: over them, it would end the hold. Its row stays empty.
+    document.getElementById("drive-stage").classList.toggle("fills", fills || folded);
+    shiftPad();
     if (next === FPV_W && fpvCanvas.width) return false;
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);
@@ -2715,6 +3458,8 @@ import { createReading, readingView } from "./js/reading.js";
     fpvCanvas.height = FPV_H * dpr;
     fpvCanvas.style.width = FPV_W + "px";
     fpvCanvas.style.height = FPV_H + "px";
+    // The strip's zones line up with the view's columns.
+    document.getElementById("depth-strip").style.width = FPV_W + "px";
     fpvCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return true;
   }
@@ -2747,6 +3492,7 @@ import { createReading, readingView } from "./js/reading.js";
     el.innerHTML = "frame source: " + label;
   }
 
+  let fpvImage = null;
   function drawFPV(frame) {
     frame = frame || state.lastFrame;
     if (!frame) return;
@@ -2756,12 +3502,14 @@ import { createReading, readingView } from "./js/reading.js";
       // continuous pose it drew a view the robot was not facing -- and at
       // one call site it fed that picture to the model as if it were the
       // camera. Say "no pixels" instead: a wrong picture is worse than none.
+      fpvImage = null;
       renderFpvPlaceholder("This server sends no camera frames");
       setFrameSource("none");
       return;
     }
-    const img = new Image();
+    const img = fpvImage = new Image();
     img.onload = function () {
+      if (img !== fpvImage) return;      // a newer frame was drawn while this one decoded
       // The render is a fixed 320x200 (sim/renderer.py's default, which is
       // what makes the golden test reproducible) and the canvas is
       // whatever the viewport allows, so this is usually an upscale.
@@ -3033,6 +3781,7 @@ import { createReading, readingView } from "./js/reading.js";
   function shutdownSave(s) {
     state.shutdown = s;
     prefSet(PREF.shutdown, s ? JSON.stringify(s) : "");
+    renderStartState();                  // 3.399.B: a shut-down robot takes no Start
   }
 
   function shutdownCurrent() {
@@ -3515,6 +4264,7 @@ import { createReading, readingView } from "./js/reading.js";
   // Settings, until the robot answers again.
   const ROBOT_QUIET_MISSES = 2;
 
+  var ROBOT_RETRY_MS = 5000, robotRetryAt = 0;      // 3.399.B
   function robotHeard(answered) {
     if (answered) {
       state.robotMisses = 0;
@@ -3522,9 +4272,18 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.robotQuiet) {
         state.robotQuiet = false;
         renderRobotQuiet();
-        // 3.137.C: back after a shutdown and a reload (connect() failed
-        // then): reconnect, as the "Shut down" badge promises.
-        if (!state.connected && !state.connecting) connect({ silent: true });
+      }
+      // 3.137.C: back after a shutdown and a reload (connect() failed
+      // then): reconnect, as the "Shut down" badge promises. 3.399.B: also a
+      // robot that was off when the page loaded, at the battery poll's own
+      // pace (one answer, one connect). Never over a Connect in flight, nor
+      // for a code it refused: a person's Connect changes that.
+      // At most one every ROBOT_RETRY_MS: a robot that answers here and
+      // fails connect() (a frame it cannot give) must not loop the two.
+      if (!state.connected && !state.connecting && !state.robotRefused
+          && Date.now() - robotRetryAt >= ROBOT_RETRY_MS) {
+        robotRetryAt = Date.now();
+        connect({ silent: true, retry: true, auto: true });
       }
       return;
     }
@@ -3560,6 +4319,8 @@ import { createReading, readingView } from "./js/reading.js";
   function renderRobotQuiet() {
     paintRobotStatus();
     renderBattery();         // the stub card's "gone" follows robotQuiet
+    renderDriveNote();       // 3.399.C
+    renderStartState();
   }
 
   // Settings' robot badge and the header, from robotQuiet and the shutdown.
@@ -3588,6 +4349,7 @@ import { createReading, readingView } from "./js/reading.js";
       setConnStatus(el, "ok", "Connected", state.serverUrl);
     }
     renderHeaderConnStatus();
+    renderStartState();                  // 3.399.B: quiet, or shut down
   }
 
   // No reading: the robot is off, out of reach, or answered something else
@@ -3662,7 +4424,7 @@ import { createReading, readingView } from "./js/reading.js";
       const s = batteryCountdown(b);
       title = s == null ? t("battery.reserveBare")
         : s <= 0 ? t("battery.reserveNow") : t("battery.reserveTitle", {s: s});
-      body = t("battery.reserveBody", {speed: b.ladder.reserve_speed});
+      body = t("battery.reserveBody", {speed: b.ladder.reserve_speed, control: driveWith()});
       say = s == null ? t("battery.reserveBare") : t("battery.announceReserve", {s: s});
       // The countdown falls each second between reads.
       if (s != null && s > 0) state.batteryTickId = setTimeout(renderBattery, 1000);
@@ -3722,16 +4484,12 @@ import { createReading, readingView } from "./js/reading.js";
   // the cell layer. What is left is what survives a real robot: whether the
   // collar vetoed, and what the mission has searched.
   function renderTelemetry(frame) {
-    const safetyEl = document.getElementById("tel-safety");
-    const vetoedRecently = performance.now() < state.safetyFlashUntil;
-    safetyEl.innerHTML = vetoedRecently
-      ? 'Safety: <span class="alert">VETOED</span>'
-      : 'Safety: <span class="safe">OK</span>';
-    // Cleared by the timer commitAction sets when the flash begins (3.86).
+    // The Safety line: renderDriveNote() (3.399.C), which never says OK
+    // without a robot that answers or after a refused move. The flash is
+    // cleared by the timer commitAction sets when it begins (3.86).
+    renderDriveNote();
 
-    const rooms = Array.from(state.searchedRooms).sort();
-    let summary = rooms.length ? rooms.join(", ") + " searched." : "No rooms searched yet.";
-    document.getElementById("mission-summary").textContent = summary;
+    // 3.399.E: the header's rooms line is gone (it showed before any search).
   }
 
   function renderLog() {
@@ -3767,7 +4525,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   // ---------- controls ----------
 
-  document.getElementById("btn-connect").onclick = function () { connect(); };
+  document.getElementById("btn-connect").onclick = function () { connectAll(); };
   document.getElementById("btn-health-check").onclick = function () { runHealthCheck(); };
 
   bindHoldButton("btn-forward", "FORWARD");
@@ -3835,6 +4593,15 @@ import { createReading, readingView } from "./js/reading.js";
     btn.onclick = function () { setTurnStep(Number(btn.dataset.turnDeg)); };
   });
   setTurnStep(Number(prefGet(PREF.turnStepDeg)) || 90);
+  document.querySelectorAll(".drive-mode-btn").forEach(function (btn) {     // 3.335.C
+    btn.onclick = function () {
+      setDriveControls(btn.dataset.driveMode);
+      prefSet(PREF.driveControls, state.driveControls);
+    };
+  });
+  // Engineer mode is known before the first look at the control on screen.
+  document.body.classList.toggle("debug-readouts", prefGet(PREF.debugReadouts) === "1");
+  setDriveControls(prefGet(PREF.driveControls));
 
   // ---------- remote brain: this page as an observer (phase B4) ----------
   //
@@ -3931,7 +4698,9 @@ import { createReading, readingView } from "./js/reading.js";
       showDrop = renderFindReading(el, findReader.reading, t, escapeHtml, engineerMode(), findRoomUsed());
     }
     drop.style.display = showDrop ? "" : "none";
-    btn.disabled = !state.brainConnected
+    // 3.399.B: a block turns Start off, but never a Start waiting out a
+    // person's hold: its tap is the cancel.
+    btn.disabled = !state.brainConnected || (startBlocked() && !startWaiting)
       || (shown && !findStarting && !findFields());
     renderLastSeen();
   }
@@ -4043,12 +4812,12 @@ import { createReading, readingView } from "./js/reading.js";
     if (lastSeenDrawn.html !== view.text) { text.innerHTML = view.text; lastSeenDrawn.html = view.text; }
     go.textContent = t("lastSeen.go");
     go.hidden = !view.go;
-    go.disabled = findStarting;
+    go.disabled = findStarting || startBlocked();   // 3.399.B: as Start
     setLastSeenThumb(view.thumb);
   }
   async function goCheck() {
     const a = lastSeen.reading.answer;
-    if (!a || !a.name || state.brainMissionRunning || findStarting) return;
+    if (!a || !a.name || state.brainMissionRunning || findStarting || startBlocked()) return;   // 3.399.B
     // An ordinary find for the answered name: Start's path and body.
     findStarting = true;
     try { await startBrainMissionWith(false, a.name, { target_object: a.name }); } finally {
@@ -4487,6 +5256,9 @@ import { createReading, readingView } from "./js/reading.js";
 
   function setDebriefOpen(open) {
     state.debriefOpen = open;
+    // 3.399.E: closed, the card is its title and this button; the tiles and
+    // lines open with the rest.
+    document.getElementById("debrief").toggleAttribute("data-open", !!open);
     var more = document.getElementById("debrief-more");
     var btn = document.getElementById("debrief-toggle");
     more.hidden = !open;
@@ -4516,7 +5288,8 @@ import { createReading, readingView } from "./js/reading.js";
   // the frame its identity check judged, shown on the card (1 tap opens it,
   // its box drawn), and "What it saw": each thing it placed, with a
   // thumbnail and its room (a second tap opens the picture). Images come
-  // through the brain's secret-guarded routes as blobs; nothing is uploaded.
+  // through the brain's secret-guarded routes as blobs; this page uploads
+  // none of them (a board's own backup copies them, 3.380).
   // A brain without the routes (404) leaves the section hidden.
   var SAW_DELETE_ARM_MS = 4000;
 
@@ -4728,30 +5501,445 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // ---------- 3.399.C: stuck, refused and out of contact, in words ----------
+  // Only what the servers already say: the robot's own odometry and /health,
+  // the autopilot's status, and when each last answered. Nothing here sends a
+  // request, and STOP, the safety checks and the watchdogs are untouched.
+
+  // Stuck: a running search whose robot has not moved (odometry: path and
+  // heading) for STUCK_AFTER_MS, outside the times it stands still on purpose.
+  var STUCK_AFTER_MS = 20000;
+  var STILL_M = 0.02, STILL_DEG = 2;
+  var ODOMETRY_FRESH_MS = 3000;     // an older reading says nothing about now
+  var still = { ref: null, since: 0, mission: null, episodes: 0 };
+  function stillExcused(status) {
+    if (!status || !status.running) return true;
+    if (status.paused || navHeld(status)) return true;                 // a person drives; nav2 starts
+    if (status.charge && status.charge.state === "charging") return true;
+    if (status.return && (status.return.state === "returning" || status.return.state === "docked")) return true;
+    if (status.explore && status.explore.ask) return true;             // it asks a person
+    if (status.route_hold) return true;     // it waits for the motor board's route
+    // Not a cooldown: that is the mission's own retry after refused moves (3.31), stuck.
+    if (status.tier && status.tier.in_flight) return true;             // a check in flight
+    return false;
+  }
+  function headingApart(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+  // Called when an odometry reading lands and on every status.
+  function trackStill() {
+    const s = state.lastBrainStatus, o = state.lastOdometry;
+    const ok = o && o.usable && Number.isFinite(o.distance_m) && Number.isFinite(o.heading_deg);
+    if (!state.brainMissionRunning || stillExcused(s) || !ok) { still.ref = null; return; }
+    const id = s.mission_id || s.target_object || s.job;
+    const moved = still.ref && (Math.abs(o.distance_m - still.ref.d) >= STILL_M
+                                || headingApart(o.heading_deg, still.ref.h) >= STILL_DEG);
+    if (!still.ref || still.mission !== id || moved) {
+      still.ref = { d: o.distance_m, h: o.heading_deg };
+      still.since = Date.now();
+      still.mission = id;
+      still.episodes = s.stuck_episodes || 0;
+    }
+  }
+  // When the robot's count of safety vetoes (/health's refusal_counts) was
+  // last seen to rise. The count, not `last_refusal` alone: the watchdog's
+  // record replaces that one about a second after the moves stop (a mission's
+  // cooldown, 3.164), often before this page's next read.
+  function noteVetoes(health) {
+    const c = health && health.refusal_counts;
+    const n = !c ? null : typeof c.safety_distance === "number" ? c.safety_distance : 0;   // none yet
+    if (n != null && state.vetoSeen != null && n > state.vetoSeen) state.vetoAt = Date.now();
+    state.vetoSeen = n;
+    const lr = health && health.last_refusal;
+    if (lr && lr.reason && refusalKind(lr.reason) === "veto") state.lastVeto = { reason: lr.reason, detail: lr.detail };
+    state.refusalTotal = refusalTotal(c);    // 3.399.D: the result line's count
+    trackRefusals();
+    renderResultLine();
+  }
+
+  // ---------- 3.399.D: Engineer mode's result line ----------
+  // The robot's refusals of every kind but a Stop's or someone else's turn
+  // (calm) and the watchdog's: the vetoes and the faults. Null when the
+  // server keeps no counts.
+  function refusalTotal(counts) {
+    if (!counts || typeof counts !== "object") return null;
+    let n = 0;
+    Object.keys(counts).forEach(function (reason) {
+      const k = refusalKind(reason);
+      if ((k === "veto" || k === "fault") && typeof counts[reason] === "number") n += counts[reason];
+    });
+    return n;
+  }
+  // This mission's baseline, taken once per mission id: the total just
+  // before this page's own Start, or at the first running status. A page
+  // that never saw the autopilot idle joined the mission running, so its
+  // count is "since this page opened".
+  function trackRefusals() {
+    const s = state.lastBrainStatus, total = state.refusalTotal;
+    if (!s || total == null) return;
+    const id = s.mission_id || null;
+    // The Start's baseline is spent once a mission other than the one before
+    // it is seen not running (it ended, or was never seen run): a mission
+    // joined later must not count from that Start (review).
+    // An `after` that is undefined is unknown (no status seen before the
+    // Start, as after a reconnect): never a reason to drop it (second review).
+    if (state.preStartRefusals && state.preStartRefusals.after !== undefined && !s.running
+        && id !== state.preStartRefusals.after) state.preStartRefusals = null;
+    let base = state.refusalBase;
+    if (base && base.mission === id) {
+      if (base.total == null) base.total = total;                          // another robot's count
+      if (total < base.total) { base.total = total; base.scope = "page"; }   // the robot restarted
+      if (!s.running && base.final == null) base.final = total - base.total;
+      return;
+    }
+    if (!s.running) return;          // an ended mission this page never saw run: no count
+    const pre = state.preStartRefusals;
+    state.preStartRefusals = null;
+    state.refusalBase = { mission: id, total: pre != null && pre.total <= total ? pre.total : total,
+                          scope: pre != null || state.brainSawIdle ? "mission" : "page", final: null };
+  }
+  function refusalsWords(status) {
+    const base = state.refusalBase;
+    if (!base || base.mission !== (status.mission_id || null) || state.refusalTotal == null) return null;
+    const n = base.final != null ? base.final : Math.max(0, state.refusalTotal - base.total);
+    return n + " refused " + (base.scope === "mission" ? "this mission" : "while this page watched");
+  }
+  // The outcome and why, then policy, step, mission id and refusals, all as
+  // the brain's status says them. The policy is the brain's, so a page that
+  // fell back (3.364) or a mission started elsewhere shows what ran; the
+  // picker's choice is named beside it when it differs.
+  function resultLine(status) {
+    const r = readOutcome(status);
+    const outcome = status.running
+      ? (status.paused ? "running, held by " + (status.paused.by || "a person") : "running")
+      : r.outcome + (r.cancelledBy ? " (" + r.cancelledBy + ")" : "");
+    const why = status.running ? status.last_reasoning
+      : status.error || (r.outcome === "arrived_unconfirmed" ? unconfirmedText(status) : status.end_reason);
+    const policy = status.policy || "unknown policy";
+    const picked = status.job !== "survey" && status.policy && state.brainPolicy
+      && status.policy !== state.brainPolicy ? " (picker: " + state.brainPolicy + ")" : "";
+    const meta = [policy + picked];
+    if (status.step != null) meta.push("step " + status.step + (status.max_steps ? "/" + status.max_steps : ""));
+    meta.push("mission " + (status.mission_id || "\u2013"));
+    const refused = refusalsWords(status);
+    if (refused) meta.push(refused);
+    const kind = status.running ? "running" : status.error ? "alert" : BRAIN_OUTCOME_CLASS[r.outcome] || null;
+    return { head: outcome + (why ? " \u2014 " + why : ""), meta: meta.join(" \u00b7 "), kind: kind };
+  }
+  function renderResultLine() {
+    const el = document.getElementById("eng-result");
+    if (!el) return;
+    const s = state.brainConnected && !state.brainLost ? state.lastBrainStatus : null;
+    const shown = !!s && (s.running || readOutcome(s).outcome !== "idle");
+    el.hidden = !shown;
+    if (!shown) return;
+    const line = resultLine(s);
+    const head = document.getElementById("eng-result-head"), meta = document.getElementById("eng-result-meta");
+    if (head.textContent !== line.head) { head.textContent = line.head; head.title = line.head; }
+    if (meta.textContent !== line.meta) meta.textContent = line.meta;
+    if (line.kind) el.dataset.kind = line.kind; else delete el.dataset.kind;
+  }
+  // The brain's log tail is its last 20 lines; this page keeps up to 50 of
+  // one mission, joining each tail onto the last where they overlap. Another
+  // mission starts it afresh: another id (a known one gone null included), or,
+  // with no id to tell them apart, running again after it was not (review).
+  var LOG_KEPT = 50;
+  function keepBrainLog(status) {
+    const tail = status.log_tail || [];
+    const kept = state.brainLogKept, id = status.mission_id || null;
+    if (kept.mission !== id || (id == null && status.running && kept.running === false)) {
+      kept.mission = id; kept.lines = [];
+    }
+    kept.running = !!status.running;
+    const k = kept.lines;
+    let overlap = Math.min(k.length, tail.length);
+    for (; overlap > 0; overlap--) {
+      let same = true;
+      for (let i = 0; i < overlap && same; i++) same = k[k.length - overlap + i] === tail[i];
+      if (same) break;
+    }
+    kept.lines = k.concat(tail.slice(overlap)).slice(-LOG_KEPT);
+  }
+  // A veto up to this long before its last move counts: a refused FORWARD's
+  // back-off REVERSE (3.31) is the last move of a robot that is stuck.
+  var VETO_SLACK_MS = 10000;
+  // Null, or how long it has stood still and, when safety refused its last
+  // moves meanwhile, why.
+  function stuckView() {
+    if (!still.ref || !state.brainMissionRunning || stillExcused(state.lastBrainStatus)) return null;
+    if (Date.now() - (state.lastOdometryAt || 0) > ODOMETRY_FRESH_MS) return null;   // contact's to say
+    const ms = Date.now() - still.since;
+    if (ms < STUCK_AFTER_MS) return null;
+    // Refused meanwhile: the robot's veto count rose (a person's or nav2's
+    // moves, vetted there), or the autopilot is in its back-off after
+    // FORWARD was refused in a row (3.31: its own safety check refuses most
+    // of its moves before they reach the robot). Why: the last veto seen.
+    const s = state.lastBrainStatus;
+    const seen = !!state.vetoAt && state.vetoAt >= still.since - VETO_SLACK_MS;
+    const backing = !!(s && (s.cooling_down_s > 0 || (s.stuck_episodes || 0) > still.episodes));
+    return { s: Math.round(ms / 1000), seen: seen ? state.lastVeto : null, backing: backing };
+  }
+
+  // Why a move was refused, for a person; the server's own text in Engineer mode.
+  var WHY_KEYS = {
+    preempted: "why.preempted", stopped: "why.stopped", person_stop: "why.stopped",
+    no_feedback: "why.noFeedback", ros_unavailable: "why.rosDown", watchdog: "why.watchdog",
+    battery_reserve: "why.battery", battery_poweroff: "why.battery", battery_check: "why.battery",
+    shutting_down: "plain.shuttingDown", unreachable: "why.noAnswer",
+  };
+  function refusalWhy(reason, detail) {
+    if (engineerMode()) return detail || reason || "refused";
+    if (refusalKind(reason) === "veto") {
+      const said = detail ? plain(detail) : null;
+      return said && said !== detail && said !== t("plain.other") ? said : t("why.safety");
+    }
+    if (WHY_KEYS[reason]) return t(WHY_KEYS[reason]);
+    if (reason === "rejected" && detail) {
+      const said = plain(detail);
+      return said !== t("plain.other") ? said : t("why.other");
+    }
+    return t("why.other");
+  }
+
+  // Contact lost while a search runs: who stopped answering, when, and what
+  // it was doing. The card keeps it until both answer again.
+  function agoWords(at) {
+    const s = Math.max(0, Math.round((Date.now() - at) / 1000));
+    return s < 120 ? t("ago.s", {n: s}) : t("ago.min", {n: Math.round(s / 60)});
+  }
+  function doingWords(status) {
+    if (!status) return t("doing.find", {target: state.brainTarget || t("word.target")});
+    if (status.paused) return t("doing.paused");
+    if (status.job === "survey") return t("doing.survey");
+    return t("doing.find", {target: status.target_object || t("word.target")});
+  }
+  function lostView() {
+    if (!state.brainMissionRunning) return null;
+    const brainGone = !state.brainConnected;
+    // A robot this page never reached counts as gone only with the autopilot:
+    // then a STOP here reaches nothing.
+    const robotGone = state.connected ? !!state.robotQuiet : brainGone;
+    if (!brainGone && !robotGone) return null;
+    const run = state.lastRunStatus;
+    if (brainGone && robotGone) {
+      const at = Math.max(state.robotHeardAt || 0, state.brainHeardAt || 0);
+      return { key: "card.lostBoth", ago: agoWords(at), doing: doingWords(run) };
+    }
+    if (brainGone) return { key: "card.lostBrain", ago: agoWords(state.brainHeardAt || Date.now()),
+                            doing: doingWords(run) };
+    return { key: "card.lostRobot", ago: agoWords(state.robotHeardAt || Date.now()),
+             doing: doingWords(state.lastBrainStatus || run) };
+  }
+
+  // Drive: the one line beside the controls. Contact lost first, then the
+  // last refused move, which clears when the robot moves (a move carried
+  // out, or its odometry changing).
+  function noteRefusal(label, executed, reason, detail) {
+    const verb = String(label || "").split(" ")[0];
+    const moves = verb === "FORWARD" || verb === "REVERSE" || verb === "LEFT" || verb === "RIGHT"
+      || verb === "JOYSTICK";
+    const camera = /^(LOOK_|TILT_)/.test(verb);
+    if (executed) {
+      // A held press's summary ("FORWARD held 1.2 s") is logged carried out
+      // even when safety clamped it: it clears only a refusal from before it began.
+      const held = /^\S+ held ([\d.]+) s$/.exec(String(label));
+      const began = held ? performance.now() - Number(held[1]) * 1000 : Infinity;
+      const r = state.driveRefusal;
+      if (moves && r && r.at < began) state.driveRefusal = null;
+      // A camera refusal clears on the camera's next success: no odometry
+      // ever says a parked robot's camera moved (3.399.C review).
+      if (camera && r && /^(LOOK_|TILT_)/.test(r.verb) && r.at < began) state.driveRefusal = null;
+    } else if (verb !== "STOP") {
+      // `odo`: the first reading after it, not the last before (that one can
+      // predate a held press's creep up to the line).
+      state.driveRefusal = { verb: verb, reason: reason || "", detail: detail || "", at: performance.now(),
+                             odo: null };
+    }
+    renderDriveNote();
+  }
+  function refusalClearedByMotion() {
+    const r = state.driveRefusal, o = state.lastOdometry;
+    if (!r || !o || !o.usable) return;
+    if (!r.odo) {
+      if (state.lastOdometryAskedAt > r.at) r.odo = { d: o.distance_m, h: o.heading_deg };
+      return;
+    }
+    if (Math.abs(o.distance_m - r.odo.d) >= STILL_M || headingApart(o.heading_deg, r.odo.h) >= STILL_DEG) {
+      state.driveRefusal = null;
+    }
+  }
+  function renderDriveNote() {
+    const el = document.getElementById("drive-note");
+    const line = document.getElementById("tel-safety");
+    // A robot this page switched off is quiet on purpose (3.170's card says so).
+    const off = state.connected && !!shutdownCurrent();
+    const quiet = state.connected && state.robotQuiet && !off;
+    let text = null, kind = null;
+    if (quiet) {
+      // A self-stop is promised only when this page knows of nothing that can
+      // still command it: a search the autopilot runs keeps sending moves.
+      const ago = agoWords(state.robotHeardAt || Date.now());
+      const driven = state.brainMissionRunning && state.brainConnected;
+      text = driven ? t("drive.lostDriven", {ago: ago})
+        : state.watchdogTimeoutS ? t("drive.lost", {ago: ago, n: state.watchdogTimeoutS})
+        : t("drive.lostNoLapse", {ago: ago});
+      kind = "lost";
+    } else if (state.connected && state.driveRefusal) {
+      const r = state.driveRefusal;
+      text = t("drive.cant", {action: t(strings.has("refused." + r.verb) ? "refused." + r.verb : "refused.other"),
+                              why: refusalWhy(r.reason, r.detail)});
+      kind = refusalKind(r.reason) === "calm" ? "calm" : "refused";
+    }
+    if (el) {
+      el.hidden = !text;
+      if (el.textContent !== (text || "")) el.textContent = text || "";
+      el.dataset.kind = kind || "";
+    }
+    // Engineer mode's Safety line: green OK only with a robot that answers
+    // and whose last move was carried out (a veto's flash still shows).
+    if (line) {
+      const r = state.driveRefusal;
+      const html = !state.connected ? t("safety.offline")
+        : off ? t("safety.off")
+        : quiet ? t("safety.quiet")
+        : performance.now() < state.safetyFlashUntil ? t("safety.vetoed")
+        : !r ? t("safety.ok")
+        : refusalKind(r.reason) === "veto" ? t("safety.vetoed")
+        : refusalKind(r.reason) === "calm" ? t("safety.calm") : t("safety.refused");
+      if (line.innerHTML !== html) line.innerHTML = html;
+    }
+  }
+
+  // Once a second while any of these can change by the clock alone.
+  setInterval(function () {
+    if (document.hidden) return;
+    if (state.brainMissionRunning) renderMissionCard();
+    if (state.robotQuiet || state.driveRefusal) renderDriveNote();
+  }, 1000);
+
+  // ---------- 3.399.B: why Start is off, in one place ----------
+  // The card and Start both read this, so the card never says Ready while
+  // Start is off. Null: nothing stops a start. `fix`: Settings can mend it.
+  // A running mission is never blocked here: its button is Stop. An
+  // unreachable robot blocks too: this phone's STOP could not reach it.
+  function startBlock() {
+    if (shutdownCurrent()) return { key: "card.shutDown" };
+    if (state.serverUrl) {
+      if (state.robotRefused) return { key: "card.robotCode", fix: true };
+      const heard = state.connected && !state.robotQuiet;
+      if (!heard && state.connecting) return { key: "card.connecting" };
+      if (!heard) return { key: "card.robotUnreachable", fix: true };
+    }
+    if (state.brainRefused) return { key: "card.brainCode", fix: true };
+    if (!state.brainConnected) {
+      if (state.brainConnecting) return { key: "card.connecting" };
+      return { key: state.brainUrl ? "card.brainUnreachable" : "card.brainNone", fix: true };
+    }
+    if (state.brainJob === "survey" && state.surveyCannot) return { key: "card.noSurvey" };
+    return null;
+  }
+  function startBlocked() { return !state.brainMissionRunning && !!startBlock(); }
+
+  // The line under Start: Engineer mode's (3.399.B), where the card is
+  // standard mode's. Say WHY Start is greyed. A configured brain that stopped
+  // answering is a different state from no brain at all, and the page retries
+  // the first on its own -- see startBrainLiveness().
+  function renderConnectHint() {
+    const hint = document.getElementById("brain-connect-hint");
+    if (!hint) return;
+    const block = !state.brainConnected || state.brainMissionRunning ? null : startBlock();
+    hint.style.display = engineerMode() && (!state.brainConnected || block) ? "" : "none";
+    hint.textContent = block ? t(block.key)
+      : state.brainRefused ? t("hint.brainCode")
+      : state.brainUrl ? t("hint.brainUnreachable", {host: fieldHost("cfg-brain-url")})
+      : t("hint.brainNone");
+  }
+
+  // The card and Start, after anything startBlock() reads changed. Not before
+  // the page's first updateBrainControls(): the functions it calls are not all
+  // set up until then.
+  var startStateReady = false;
+  function renderStartState() {
+    if (!startStateReady) return;
+    renderMissionCard();
+    renderConnectHint();
+    renderFindBox();
+    renderBrainJob();
+  }
+
+  // 3.399.B: whether this robot can survey, asked as findPolicy() asks: only
+  // a 501 on GET /world/goal (its "this world takes no goals") says no. Once
+  // per robot connection; a failed ask is asked again on the next look.
+  var surveyAsked = null;
+  async function probeSurvey() {
+    const url = state.serverUrl;
+    if (!url || !state.connected || surveyAsked === url) return;
+    surveyAsked = url;
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, 2000);   // FIND_PROBE_MS's wait
+    let cannot = null;
+    try {
+      const res = await fetch(url + "/world/goal", { headers: authHeaders(), signal: ctl.signal });
+      cannot = res.status === 501;
+    } catch (e) {
+      if (surveyAsked === url) surveyAsked = null;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (state.serverUrl !== url || cannot === null) return;
+    state.surveyCannot = cannot;
+    renderStartState();
+  }
+
   function renderMissionCard() {
     const el = document.getElementById("mission-card");
     if (!el) return;
-    el.hidden = !state.brainConnected;
+    const block = state.brainMissionRunning ? null : startBlock();
+    const lost = block ? null : lostView();                 // 3.399.C: the card stays
+    el.hidden = !state.brainConnected && !block && !lost;
     renderSchedules();
     if (!state.brainConnected) {
       const note = document.getElementById("mission-local-down");   // 3.152
       if (note) note.hidden = true;
       renderReturn(null);              // 3.156.E: no stale trip home
       renderRoomPrior(null);           // 3.190.D
-      return;
+    } else {
+      renderDebrief(state.lastBrainStatus);   // 3.359
+      loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
+      loadSchedules(false);                // 3.163.B: at most every 20 s
     }
-    const card = missionCardText(state.lastBrainStatus);
-    renderDebrief(state.lastBrainStatus);   // 3.359
-    loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
-    loadSchedules(false);                // 3.163.B: at most every 20 s
+    if (el.hidden) return;
+    const stuck = block || lost ? null : stuckView();
+    const card = block ? { text: t(block.key), kind: "blocked" }
+      : lost ? { text: t(lost.key, lost), kind: "blocked" }
+      : stuck ? { text: stuck.seen || stuck.backing
+                  ? t("card.stuckRefused", {s: stuck.s, why: stuck.seen && stuck.seen.detail
+                      ? refusalWhy(stuck.seen.reason, stuck.seen.detail) : t("why.ahead")})
+                  : t("card.stuck", {s: stuck.s}), kind: "warn" }
+      : missionCardText(state.lastBrainStatus);
     // Only on a change: the card is read on every poll.
-    if (el.textContent !== card.text) el.textContent = card.text;
+    const words = document.getElementById("mission-card-text");
+    if (words.textContent !== card.text) words.textContent = card.text;
     el.dataset.state = card.kind;
+    const fix = document.getElementById("btn-card-fix");
+    fix.hidden = !(block && block.fix);
+    fix.textContent = fix.hidden ? "" : t("card.fix");
+  }
+
+  // 3.399.E: after a search has ended, Home leads with its result and the
+  // next search's box; the standing paragraph steps aside.
+  function setSearchEnded(on) {
+    document.getElementById("home-mission-panel").classList.toggle("search-ended", on);
   }
 
   function renderBrainStatus(status) {
     state.lastBrainStatus = status;      // 3.132: redrawn in the other voice
+    state.brainHeardAt = Date.now();     // 3.399.C: what the card says after a loss
+    if (status && status.running) state.lastRunStatus = status;
+    trackStill();
     const outcome = readOutcome(status).outcome;
+    setSearchEnded(!status.running && outcome !== "idle");
     const late = outcome === "arrived_unconfirmed" ? lateWords(status) : "";
     const survey = status.job === "survey";
     // 3.70 S5: a running mission's job is the picker's, whoever started it;
@@ -4807,6 +5995,11 @@ import { createReading, readingView } from "./js/reading.js";
     renderReturn(status);              // 3.156.E
     renderRoomPrior(status);           // 3.190.D
     renderMissionCard();
+    // 3.399.D: the result line, its refusal count and the kept log.
+    trackRefusals();
+    if (!status.running) state.brainSawIdle = true;
+    keepBrainLog(status);
+    renderResultLine();
 
     // The mission log comes from the brain, so it is rewritten wholesale
     // each poll rather than appended to -- there is no local copy to keep
@@ -5078,6 +6271,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!state.connected) {
       setBrainText("brain-tel-watchdog", null);
       state.lastAuthorityHealth = null;
+      renderTiltRecord();                          // 3.390: no line without a robot
       updateStopBar();
       return;
     }
@@ -5180,11 +6374,11 @@ import { createReading, readingView } from "./js/reading.js";
   const WATCHDOG_POLL_SLACK = 10;   // control/health.py WATCHDOG_POLL_SLACK
   const TICK_SLACK_S = 1.0;         // control/health.py TICK_SLACK_S
 
-  async function probeHealth(url, secret) {
+  async function probeHealth(url, secret, signal) {
     if (!url) return { status: "not configured" };
     try {
       const headers = tunnelHeaders(url, secret ? { "x-app-secret": secret } : {});
-      const res = await fetch(url.replace(/\/$/, "") + "/health", { headers: headers });
+      const res = await fetch(url.replace(/\/$/, "") + "/health", { headers: headers, signal: signal });
       if (!res.ok) return { status: "unreachable", problem: "HTTP " + res.status };
       return { status: "ok", body: await res.json() };
     } catch (e) {
@@ -5309,6 +6503,8 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     state.lastAuthorityHealth = health;   // 3.132: redrawn in the other voice
+    noteVetoes(health);                   // 3.399.C: for the stuck card
+    if (joystickInPlay()) updateJoystick();   // 3.335.C: drive mode can change
     updateStopBar();
     const holder = health.authority_holder;
     setBrainText("brain-tel-driver",
@@ -5346,7 +6542,9 @@ import { createReading, readingView } from "./js/reading.js";
     state.lastBrainStatus = null;     // 3.132: revoice() must not redraw it
     stopBrainPolling();
     setBrainText("brain-tel-outcome", t("state.brainLost"), "alert");
+    renderResultLine();               // 3.399.D: no last status shown as current
     renderSchedules();
+    setSearchEnded(false);            // 3.399.E (review): no ended search shown as current
     const lostEl = document.getElementById("brain-connection-status"), lostUrl = state.brainUrl;
     setVoicedConnStatus(lostEl, function () {
       setConnStatus(lostEl, "err", "Not connected", t("brain.lostDetail", {url: lostUrl, why: e.message}));
@@ -5424,7 +6622,7 @@ import { createReading, readingView } from "./js/reading.js";
     state.brainLivenessTimerId = setInterval(async function () {
       if (document.hidden || !state.brainUrl || state.brainConnecting) return;
       if (!state.brainConnected) {
-        await connectBrain({ silent: true });
+        if (!state.brainRefused) await connectBrain({ silent: true, retry: true });
         return;
       }
       // Connected and idle: a mission's own status poll covers the running
@@ -5436,28 +6634,30 @@ import { createReading, readingView } from "./js/reading.js";
       // Nor while Record's Drive via brain runs: that walk is a mission
       // too, and its own loop reads and ends it (both reviewers).
       if (state.brainPollTimerId || brainStartStopBusy || driveViaBrainWalking()) return;
+      const asked = state.brainUrl;      // 3.399.L: another autopilot's answer says nothing of this one
       let status;
       try { status = await brainApi("GET", "/mission/status"); }
-      catch (e) { if (brainGone(e)) markBrainLost(e); return; }
-      if (status && status.running && state.brainConnected && !state.brainPollTimerId
+      catch (e) { if (asked === state.brainUrl && brainGone(e)) markBrainLost(e); return; }
+      if (asked === state.brainUrl && status && status.running && state.brainConnected && !state.brainPollTimerId
           && !brainStartStopBusy && !driveViaBrainWalking()) startBrainPolling();
     }, BRAIN_LIVENESS_MS);
   }
 
-  let brainPollGen = 0, brainPollInFlight = false, brainStartStopBusy = false;
+  // `brainPollInFlight`: the one poll out, or null (3.399.L: letGoOfBrain()).
+  let brainPollGen = 0, brainPollInFlight = null, brainStartStopBusy = false;
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
     // to toast the ending a second time, or set "running" back over a
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
-    brainPollInFlight = true;
+    const mine = brainPollInFlight = {};
     const gen = brainPollGen;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
     } catch (e) {
-      brainPollInFlight = false;
+      if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
       if (brainGone(e)) { markBrainLost(e); return; }
       setBrainText("brain-tel-outcome", t("state.brainError", {why: e.message}), "alert");
@@ -5471,7 +6671,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       return;
     }
-    brainPollInFlight = false;
+    if (brainPollInFlight === mine) brainPollInFlight = null;
     if (gen !== brainPollGen) return;
     state.brainPollErrored = false;
 
@@ -5490,11 +6690,17 @@ import { createReading, readingView } from "./js/reading.js";
     // as the other would send you debugging the wrong process. The
     // watchdog readout is the one that names this case.
     if (state.connected) {
+      const newest = reportToken;
       try {
         const frame = await fetchFrame();
         recordObservation(frame);
         render(frame);
       } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.L: the frame can take seconds. Once this page has turned to
+      // another autopilot or started another search, this ending is an old
+      // one, as its report is. Contact lost meanwhile is no reason to leave
+      // it unsaid (review).
+      if (newest !== reportToken) return;
     }
 
     if (wasRunning && !status.running) {
@@ -5670,6 +6876,15 @@ import { createReading, readingView } from "./js/reading.js";
     state.brainPollErrored = false;
     setBrainAsk(null);               // 3.88 A: an unwatched choice is not drawn
   }
+  // 3.399.L: the page turns to another autopilot, and an answer the last one
+  // still owes (its status, an ended search's report, the late check) must
+  // draw nothing. A poll it never answers must not hold up the next one's.
+  function letGoOfBrain() {
+    stopBrainPolling();
+    stopLateWatch();
+    reportToken++;
+    brainPollInFlight = null;
+  }
 
   // 3.201: a find started elsewhere (the API) shows its target in the Home
   // field. Never over a person's words: not while the field has focus or was
@@ -5691,7 +6906,6 @@ import { createReading, readingView } from "./js/reading.js";
 
   function updateBrainControls() {
     const btn = document.getElementById("btn-brain-mission");
-    const hint = document.getElementById("brain-connect-hint");
     btn.disabled = !state.brainConnected;   // and a find's reading: renderFindBox()
     btn.textContent = state.brainMissionRunning ? "Stop" : "Start";
     // Start is the panel's primary action; Stop is a stop. The default grey
@@ -5705,15 +6919,7 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById("brain-ask").disabled = state.brainMissionRunning;
     renderBrainJob();
     updateHouseButton();
-    if (hint) {
-      hint.style.display = state.brainConnected ? "none" : "";
-      // Say WHY Start is greyed. A configured brain that stopped answering
-      // is a different state from no brain at all, and the page now retries
-      // the first on its own -- see startBrainLiveness().
-      hint.textContent = state.brainUrl
-        ? t("hint.brainUnreachable", {host: fieldHost("cfg-brain-url")})
-        : t("hint.brainNone");
-    }
+    renderConnectHint();
     renderBrainPolicyHint();
     updateBrainPickersRow();
     renderMissionCard();
@@ -5757,6 +6963,8 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.brainConnected && state.brainMissionRunning) stops.push(stopBrainMission());
     // Drive via brain's own loop: the same Stop as Record's button.
     if (driveViaBrainMoving()) stopGuidance();
+    // 3.399.C: nothing this phone can reach (no request is sent, as before).
+    else if (!stops.length) showToast(t("stop.nothingReached"), "err");
     try {
       await Promise.race([
         Promise.allSettled(stops),
@@ -5872,6 +7080,13 @@ import { createReading, readingView } from "./js/reading.js";
     const hint = document.getElementById("brain-job-hint");
     hint.style.display = survey ? "" : "none";
     if (!survey) return;
+    probeSurvey();                     // 3.399.B
+    if (state.surveyCannot) {
+      // Standard mode's card says it; Engineer mode reads why here.
+      hint.style.display = engineerMode() ? "" : "none";
+      hint.innerHTML = t("hint.noSurvey");
+      return;
+    }
     const cap = state.brainLabelCap ? "at most <b>" + state.brainLabelCap + "</b> a survey"
       : state.brainLabelCap === null ? "with no cap set on this brain"
       : "up to the brain's own cap";
@@ -5913,6 +7128,9 @@ import { createReading, readingView } from "./js/reading.js";
   // control the operator cannot find is the same as no control, so this jumps
   // there rather than duplicating the selects in a second tab where the two
   // copies could disagree about what is selected.
+  // 3.399.B: the card's one fix, where Settings can mend what stops Start.
+  document.getElementById("btn-card-fix").onclick = function () { switchTab("settings"); };
+
   document.getElementById("btn-brain-pickers").onclick = function () {
     switchTab("record");
     const row = document.getElementById("navigate-model-row");
@@ -6020,11 +7238,27 @@ import { createReading, readingView } from "./js/reading.js";
       if (state.navigateModelId) body.model_id = state.navigateModelId;
       if (state.navigatePromptVariant) body.prompt_variant = state.navigatePromptVariant;
     }
+    const asked = state.brainUrl;
     try {
       reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
+      // 3.399.D: this mission's refusals count from here; `after` is the mission
+      // before it (null: one with no id), undefined when no status was seen.
+      state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
+        after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
       await brainApi("POST", "/mission/start", body);
+      if (asked !== state.brainUrl) {
+        // 3.399.L: the page has turned to another autopilot since. This search
+        // is the last one's, as one already running at the change is; said,
+        // because the robot may now move with this page watching elsewhere.
+        brainRunIsOurs = false;
+        state.preStartRefusals = null;
+        showToast(t("mission.startedElsewhere"), "warn");
+        return;
+      }
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
+      state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
+      setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
       state.brainMissionRunning = true;
       state.brainTarget = survey ? null : target.toLowerCase();
       brainTargetTyped = false;        // 3.201: the next API find may show itself
@@ -6038,6 +7272,7 @@ import { createReading, readingView } from "./js/reading.js";
       startBrainPolling();
     } catch (e) {
       brainRunIsOurs = false;          // 3.201: nothing of ours is running
+      state.preStartRefusals = null;   // 3.399.D
       showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
       brainStartStopBusy = false;
@@ -6077,7 +7312,8 @@ import { createReading, readingView } from "./js/reading.js";
   const HOLD_WAIT_MAX_MS = 10000;
   const HOLD_POLL_MS = 300;
   // A tap on the button while it waits cancels, as STOP does.
-  let startWaiting = false, startWaitCancelled = false;
+  // `var`: renderFindBox() reads startWaiting and may run before this line.
+  var startWaiting = false, startWaitCancelled = false;
   // "free" once no person holds the robot (at once if none does),
   // "cancelled" on a STOP or a second tap, "held" if the claim outlasts the
   // wait.
@@ -6092,12 +7328,17 @@ import { createReading, readingView } from "./js/reading.js";
         if (state.personStops !== stops || startWaitCancelled) return "cancelled";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
-        if (!said) { setButtonBusy(btn, true, t("mission.waitDpad")); said = true; }
+        if (!said) {
+          setButtonBusy(btn, true, t("mission.waitDpad"));
+          btn.classList.add("is-waiting");   // 3.399.B: busy, but its tap cancels
+          said = true;
+        }
         await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
         if (state.personStops !== stops || startWaitCancelled) return "cancelled";
       }
     } finally {
       startWaiting = false;
+      btn.classList.remove("is-waiting");
     }
   }
 
@@ -6110,17 +7351,18 @@ import { createReading, readingView } from "./js/reading.js";
     // failed Stop used to stop the page watching it.
     stopBrainPolling();
     brainStartStopBusy = true;       // F1: the liveness ping keeps off
+    const asked = state.brainUrl;    // 3.399.L: its answer is said, and changes nothing of another autopilot's
     try {
       const res = await brainApi("POST", "/mission/stop");
-      state.brainMissionRunning = false;
-      if (res.status) {
+      if (asked === state.brainUrl) state.brainMissionRunning = false;
+      if (asked === state.brainUrl && res.status) {
         renderBrainStatus(res.status);
         fetchReportOnce(res.status);   // 3.76: a report later than the Stop's 2 s wait
       }
       showToast(t("mission.stopped"), "ok");
     } catch (e) {
       showToast(t("mission.stopFailed", {why: e.message}), "err");
-      if (state.brainConnected) startBrainPolling();
+      if (asked === state.brainUrl && state.brainConnected) startBrainPolling();
     } finally {
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
@@ -6158,23 +7400,59 @@ import { createReading, readingView } from "./js/reading.js";
       || state.brainPolicy === "explore" ? "" : "none";
   }
 
+  // `silent`: the page's own attempt (no toast, quieter words). `quiet`:
+  // connectAll()'s, which says how both went in one toast. `retry`: the
+  // liveness loop's, to where the last attempt went. A later attempt takes
+  // over from one still waiting (3.398).
+  let brainConnectGen = 0;
   async function connectBrain(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-brain-url").value.trim().replace(/\/$/, "");
+    const toasts = !silent && !(opts && opts.quiet);
+    const retry = !!(opts && opts.retry);
+    if (!retry) {
+      tidyAddress("brain");
+      dropMovedCode("brain");
+    }
+    const url = retry ? state.brainUrl : addressOf("brain");
     const statusEl = document.getElementById("brain-connection-status");
     const btn = document.getElementById("btn-brain-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet", "Enter the brain service's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        setConnStatus(statusEl, "err", t("robot.noAddress"), t("brain.noAddressDetail"));
+      });
       return;
     }
+    const gen = ++brainConnectGen;
+    let wasPolling = false;
+    if (url !== state.brainUrl) {
+      wasPolling = !!state.brainPollTimerId;
+      letGoOfBrain();                  // 3.399.L
+      // 3.399.C (review): another autopilot's search is not the last one's;
+      // its status says whether it runs one.
+      state.brainMissionRunning = false;
+      state.lastRunStatus = null;
+      setSearchEnded(false);           // 3.399.E (review)
+    }
     state.brainUrl = url;
-    state.brainSecret = document.getElementById("cfg-brain-secret").value.trim();
+    if (!retry) {
+      state.brainSecret = codeOf("brain");
+      codeHome.brain = url;
+    }
+    state.brainRefused = false;
     readingPoller.clear();      // 3.275: nothing of the last brain's is shown
     state.brainConnecting = true;
     setButtonBusy(btn, true, "Connecting\u2026");
+    if (!silent) setConnStatus(statusEl, "busy", "Connecting\u2026", url);
     try {
       const health = await brainApi("GET", "/health");
+      if (gen !== brainConnectGen) return;
+      // /health is open, so it answers a wrong code too, and every mission
+      // call would then fail quietly. This route needs the code (3.398).
+      try { await brainApi("GET", "/mission/status"); }
+      catch (e) { if (e.status === 401) throw e; }
+      if (gen !== brainConnectGen) return;
       state.brainConnected = true;
+      state.brainSawIdle = false;       // 3.399.D: its first status says whether it idles
       if (findJob()) findReader.refresh(document.getElementById("brain-target").value);
       loadSchedules(true);      // 3.163.B
       // null means "this brain pins nothing, so the vision service's own
@@ -6201,7 +7479,8 @@ import { createReading, readingView } from "./js/reading.js";
         setConnStatus(statusEl, "ok", t(health.drills_allowed ? "brain.connectedLabel" : "brain.connectedNoDrills"),
           t("brain.connectedDetail", {url: url, robot: health.robot_url}));
       });
-      if (!silent) showToast(t("brain.connected"), "ok");
+      if (toasts) showToast(t("brain.connected"), "ok");
+      correctNoBrainToast();
       if (state.brainLost) {
         state.brainLost = false;
         showToast(t("brain.back"), "ok");
@@ -6209,27 +7488,36 @@ import { createReading, readingView } from "./js/reading.js";
       updateBrainControls();
       renderRecordStatus();
       renderDriveViaBrainStatus();
-      firstRunAfterBrain();
       // A mission may already be running -- started from another device, or
       // before this page was even opened. Pick it up rather than showing
       // "idle" over a robot that is moving.
       await pollBrainOnce();
       if (state.brainMissionRunning) startBrainPolling();
     } catch (e) {
-      // 3.76: a poll for the old address must not keep running against the
-      // new one, and the liveness loop's reconnect should say it is back.
-      if (state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
+      if (gen !== brainConnectGen) return;
+      // 3.76: the poll stops with the connection, and the liveness loop's
+      // reconnect should say it is back.
+      if (wasPolling || state.brainPollTimerId) { stopBrainPolling(); state.brainLost = true; }
       state.brainConnected = false;
       state.brainPerception = null;
+      renderResultLine();               // 3.399.D
       const said = e.message && e.message !== "HTTP " + e.status ? " (" + e.message + ")" : "";
-      if (e.status === 404 || e.status === 405) {
+      if (e.status === 401) {
+        state.brainRefused = true;       // no use asking again until a person changes it
+        correctNoBrainToast();
+        setVoicedConnStatus(statusEl, function () {
+          setConnStatus(statusEl, "err", t(state.brainSecret ? "code.wrongLabel" : "code.neededLabel"),
+            t("brain.codeDetail", {url: url}));
+        });
+        if (toasts) showToast(t("brain.codeRefused"), "err");
+      } else if (e.status === 404 || e.status === 405) {
         // 3.64 D7r: no /health here -- most often a wrong tunnel prefix or
         // path in the URL -- so "is it running?" points the wrong way.
         setVoicedConnStatus(statusEl, function () {
           setConnStatus(statusEl, "err", "Not connected",
             t("brain.notThereDetail", {url: url, status: e.status, said: said}));
         });
-        if (!silent) showToast(t("brain.notThere"), "err");
+        if (toasts) showToast(t("brain.notThere"), "err");
       } else if (!brainGone(e)) {
         // Something answered, and which thing cannot be told from here: the
         // brain itself, or a proxy or tunnel in front of it (two review
@@ -6238,23 +7526,30 @@ import { createReading, readingView } from "./js/reading.js";
           setConnStatus(statusEl, "err", "Not connected",
             t("brain.errorDetail", {url: url, status: e.status, said: said}));
         });
-        if (!silent) showToast(t("brain.addressError"), "err");
+        if (toasts) showToast(t("brain.addressError"), "err");
       } else {
         setVoicedConnStatus(statusEl, function () {
           setConnStatus(statusEl, "err", "Not connected", silent
             ? t("brain.unreachableQuiet", {url: url})
             : t("brain.unreachableDetail", {url: url, why: e.message}));
         });
-        if (!silent) showToast(t("brain.unreachable"), "err");
+        if (toasts) showToast(t("brain.unreachable"), "err");
       }
     } finally {
-      state.brainConnecting = false;
-      setButtonBusy(btn, false);
-      updateBrainControls();
+      if (gen === brainConnectGen) {
+        state.brainConnecting = false;
+        setButtonBusy(btn, false);
+        updateBrainControls();
+      }
     }
   }
 
-  document.getElementById("btn-brain-connect").onclick = function () { connectBrain(); };
+  document.getElementById("btn-brain-connect").onclick = function () {
+    tidyAddress("brain");
+    dropMovedCode("brain");
+    if (addressOf("robot")) followRobot(addressOf("robot"));
+    connectBrain();
+  };
 
   // ---------- the cloud endpoint's own connection check ----------
   //
@@ -6282,18 +7577,54 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.398: on a page the robot serves, no vision address is this page's own,
+  // and the deployed service answers a browser only from its own origin. So
+  // nothing is guessed or asked for there; a saved address (the tunnel's
+  // /vision) still works.
+  function robotServesThisPage() {
+    return !!document.querySelector('meta[name="picar-robot-origin"]');
+  }
+  function noVisionHere() { return robotServesThisPage() && !addressOf("vision"); }
+  function renderVisionNote() {
+    const el = document.getElementById("vision-cloud-note");
+    el.hidden = !noVisionHere();
+    el.textContent = t("vision.cloudOnly");
+  }
+
+  // Any server here answers /health with a 200. The vision service's carries
+  // `env_label` and nothing of the others' (3.398): the robot's has it beside
+  // `mode`, the walks service's beside `recording_dir`, and the brain has none.
+  function isVisionHealth(body) {
+    return !!body && typeof body.env_label === "string"
+      && !["mode", "robot_url", "recording_dir", "identity"].some(function (k) { return k in body; });
+  }
+
+  // What the vision service last answered, and at which address (`ok`: null
+  // while asking). Record's header reads it; opening the tab asks again.
+  const visionCheck = { url: "", ok: null, gen: 0 };
+  const VISION_ANSWER_MS = 8000;       // a hung request must not read "Checking" for ever
   async function checkVision(opts) {
     const silent = !!(opts && opts.silent);
-    const url = document.getElementById("cfg-url").value.trim().replace(/\/$/, "");
+    tidyAddress("vision");
+    dropMovedCode("vision");
+    const url = addressOf("vision");
     const statusEl = document.getElementById("vision-connection-status");
     const btn = document.getElementById("btn-vision-connect");
     if (!url) {
-      if (!silent) setConnStatus(statusEl, "err", "No URL yet",
-        "Enter the vision service's address above, then tap Connect.");
+      if (!silent) setVoicedConnStatus(statusEl, function () {
+        if (noVisionHere()) setConnStatus(statusEl, "idle", t("vision.notHereLabel"), t("vision.cloudOnly"));
+        else setConnStatus(statusEl, "err", t("robot.noAddress"), t("vision.noAddressDetail"));
+      });
       return;
     }
     const cross = !sameOrigin(url);
+    const gen = ++visionCheck.gen;
+    if (visionCheck.url !== url) { visionCheck.url = url; visionCheck.ok = null; }
+    let ok = false;
     setButtonBusy(btn, true, "Checking\u2026");
+    const ctl = new AbortController();
+    let late = false;
+    const timer = setTimeout(function () { late = true; ctl.abort(); }, VISION_ANSWER_MS);
     try {
       // /health is deliberately unauthenticated on this service (the ALB
       // health check cannot send custom headers), so it needs no secret and
@@ -6303,10 +7634,20 @@ import { createReading, readingView } from "./js/reading.js";
       // vision URL still sends none -- which keeps /health free of the
       // preflight that a custom header would otherwise force, and is the
       // whole reason this probe can answer when the real calls cannot.
-      const res = await fetch(url + "/health", { headers: tunnelHeaders(url, {}) });
+      const res = await fetch(url + "/health", { headers: tunnelHeaders(url, {}), signal: ctl.signal });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      const body = await res.json().catch(function () { return {}; });
-      if (cross) {
+      const body = await res.json().catch(function (e) {
+        if (late) throw e;
+        return {};
+      });
+      if (gen !== visionCheck.gen) return;         // another address was asked since
+      ok = isVisionHealth(body) && !cross;
+      if (!isVisionHealth(body)) {
+        setVoicedConnStatus(statusEl, function () {
+          setConnStatus(statusEl, "err", t("vision.notItLabel"), t("vision.notItDetail", {url: url}));
+        });
+        if (!silent) showToast(t("vision.notIt"), "err");
+      } else if (cross) {
         // Healthy and unusable. The distinction matters: retrying, changing
         // the secret, or restarting the service all do nothing here.
         setVoicedConnStatus(statusEl, function () {
@@ -6321,14 +7662,20 @@ import { createReading, readingView } from "./js/reading.js";
         if (!silent) showToast(t("vision.ok"), "ok");
       }
     } catch (e) {
+      if (gen !== visionCheck.gen) return;
       setVoicedConnStatus(statusEl, function () {
         setConnStatus(statusEl, "err", "Not reachable",
-          t("vision.unreachableDetail", {url: url, why: e.message,
+          t("vision.unreachableDetail", {url: url, why: late ? t("vision.noAnswer", {s: VISION_ANSWER_MS / 1000}) : e.message,
                                          cross: cross ? t("vision.crossNote") : ""}));
       });
       if (!silent) showToast(t("vision.unreachable"), "err");
     } finally {
-      setButtonBusy(btn, false);
+      clearTimeout(timer);
+      if (gen === visionCheck.gen) {
+        visionCheck.ok = ok;
+        setButtonBusy(btn, false);
+        renderHeaderConnStatus();
+      }
     }
   }
 
@@ -6971,7 +8318,8 @@ import { createReading, readingView } from "./js/reading.js";
   function callGuidanceEndpoint(base64, targetObject) {
     const url = document.getElementById("cfg-url").value.trim();
     const secret = document.getElementById("cfg-secret").value.trim();
-    if (!url) throw new Error('Set the vision service URL in "Cloud endpoint settings" above first.');
+    if (!url) throw new Error(t(noVisionHere() ? "vision.cloudOnly" : "vision.noAddress"));
+    codeHome.vision = url;
     const headers = { "Content-Type": "application/json" };
     if (secret) headers["x-app-secret"] = secret;
     // Both routes take the identical request body (same _decode_image() on
@@ -8975,8 +10323,13 @@ import { createReading, readingView } from "./js/reading.js";
       el.classList.toggle("active", el.dataset.tab === name);
       el.setAttribute("aria-selected", el.dataset.tab === name ? "true" : "false");
     });
+    // A tab opens at its top (3.398): Settings' longer page left Drive
+    // scrolled past its controls.
+    if (!(opts && opts.restoring) && document.body.dataset.tab !== name) window.scrollTo(0, 0);
     document.body.dataset.tab = name;
     if (name !== "settings") hideSetupQr();
+    maskCodes();        // 3.398: a code shown on one tab is masked again on the next
+    if (name === "record") checkVision({ silent: true });     // before the header names it
     renderHeaderConnStatus();
     if (!(opts && opts.restoring)) prefSet(PREF.tab, name);
     // A tab page that was display:none had zero width, so its canvases
@@ -9048,7 +10401,10 @@ import { createReading, readingView } from "./js/reading.js";
 
   if (window.ResizeObserver) {
     const canvasObserver = new ResizeObserver(relayoutCanvases);
-    canvasObserver.observe(document.querySelector(".fpv-wrap"));
+    // 3.398.B: and whatever takes height from the view.
+    [".drive-view", "header", "#battery-banner", "#tilt-alert", "#env-banner", "#drive-controls",
+     ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
+    window.addEventListener("resize", relayoutCanvases);      // a height alone changes none of them
   } else {
     window.addEventListener("resize", relayoutCanvases);
   }
@@ -9085,18 +10441,9 @@ import { createReading, readingView } from "./js/reading.js";
     // vision service (the shared ALB's default port, no suffix). Still
     // just a starting point -- editable, and won't be right for one-off
     // setups like a path-prefixed local reverse proxy.
-    const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-    cfgUrlEl.value = isLocalHost
-      ? location.protocol + "//" + location.hostname + ":8080"
-      : location.protocol + "//" + location.hostname;
+    // Not on a page the robot serves (3.398, noVisionHere()).
+    cfgUrlEl.value = conventionalVisionUrl();
     derivedEndpoints["cfg-url"] = cfgUrlEl.value;
-
-    // Same convention for the brain: it runs alongside the robot server on
-    // :8001 (PLAN-brain-relocation.md's topology), so the page it is served
-    // by knows where to look. Only a starting point -- the brain is
-    // optional, and it may be on another machine entirely.
-    cfgBrainUrlEl.value = location.protocol + "//" + location.hostname + ":8001";
-    derivedEndpoints["cfg-brain-url"] = cfgBrainUrlEl.value;
   }
 
   const savedServerUrl = prefGet(PREF.serverUrl);
@@ -9108,7 +10455,17 @@ import { createReading, readingView } from "./js/reading.js";
   const savedBrainUrl = prefGet(PREF.brainUrl);
   if (savedServerUrl) cfgServerUrlEl.value = savedServerUrl;
   if (savedVisionUrl) cfgUrlEl.value = savedVisionUrl;
-  if (savedBrainUrl) cfgBrainUrlEl.value = savedBrainUrl;
+  // The autopilot's address: the saved one, else the guess from the robot's
+  // (3.398; it was this host's :8001 whatever the page, wrong behind the
+  // tunnel, where the autopilot is at /brain). Only a starting point.
+  const guessedBrainUrl = guessBrainUrl(cfgServerUrlEl.value);
+  cfgBrainUrlEl.value = savedBrainUrl || guessedBrainUrl;
+  if (robotServesThisPage()) derivedEndpoints["cfg-brain-url"] = guessBrainUrl(location.origin);
+  // An address saved before 3.398 that is just the guess counts as one.
+  const savedBrainAuto = prefGet(PREF.brainAuto);
+  brainAutoUrl = !savedBrainUrl ? guessedBrainUrl
+    : savedBrainAuto !== null ? savedBrainAuto
+    : savedServerUrl && savedBrainUrl === guessedBrainUrl ? savedBrainUrl : "";
 
   // The model picker's options come from the vision service, so it can only
   // be filled once that URL exists. setGuidanceMode() runs during init well
@@ -9122,6 +10479,9 @@ import { createReading, readingView } from "./js/reading.js";
   // it had to be re-typed after every reload even though its secret was
   // already being persisted right next to it.
   cfgUrlEl.addEventListener("change", function () {
+    tidyAddress("vision");
+    dropMovedCode("vision");
+    renderVisionNote();
     prefSet(PREF.visionUrl, this.value.trim());
     renderHeaderConnStatus();
     renderEndpointNote();
@@ -9131,12 +10491,17 @@ import { createReading, readingView } from "./js/reading.js";
     resetNavigateModelOptions();
     fetchNavigateModels();
   });
-  cfgBrainUrlEl.addEventListener("change", renderEndpointNote);
   cfgServerUrlEl.addEventListener("change", function () {
+    tidyAddress("robot");
+    dropMovedCode("robot");
     renderEndpointNote();
     prefSet(PREF.serverUrl, this.value.trim());
   });
   cfgBrainUrlEl.addEventListener("change", function () {
+    tidyAddress("brain");
+    setBrainAutoUrl("");           // the person's own now, or empty: guessed again
+    dropMovedCode("brain");
+    renderEndpointNote();
     prefSet(PREF.brainUrl, this.value.trim());
   });
 
@@ -9152,6 +10517,9 @@ import { createReading, readingView } from "./js/reading.js";
   function applyDebugReadouts(on) {
     document.body.classList.toggle("debug-readouts", on);
     debugToggleEl.checked = on;
+    document.getElementById("connection-advanced").open = on;      // 3.398
+    applyDriveView();                                              // 3.398.B
+    if (joystickInPlay()) updateJoystick();
   }
   // 3.132 Stage 2A: Engineer mode changes the page's voice, so whatever the
   // script wrote is written again in the new one (the markup's op-only and
@@ -9162,6 +10530,7 @@ import { createReading, readingView } from "./js/reading.js";
     updateBrainControls();
     renderBrainPolicyHint();
     redrawVoicedStatus();
+    renderVisionNote();
     // Only what is still current: a brain that stopped answering keeps its
     // "unreachable" line, never its last good status (review).
     if (state.brainConnected && !state.brainLost && state.lastBrainStatus) {
@@ -9232,9 +10601,17 @@ import { createReading, readingView } from "./js/reading.js";
       };
     }
 
+    if (e.status === 401 && !state.serverSecret) {      // 3.398: none typed is not a wrong one
+      return {
+        state: "err", label: t("code.neededLabel"),
+        detail: t("robot.codeNeededDetail", {host: host}),
+        toast: t("robot.secretRejected"),
+      };
+    }
+
     if (e.status === 401 || e.status === 403) {
       return {
-        state: "err", label: "Secret rejected",
+        state: "err", label: t("code.wrongLabel"),
         detail: t("robot.secretRejectedDetail", {host: host}),
         toast: t("robot.secretRejected"),
       };
@@ -9260,7 +10637,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   // Mirrors the default computed during init, so the two stay in step.
   function conventionalVisionUrl() {
-    if (location.protocol === "file:") return "";
+    if (location.protocol === "file:" || robotServesThisPage()) return "";
     const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
     return isLocalHost
       ? location.protocol + "//" + location.hostname + ":8080"
@@ -9351,32 +10728,201 @@ import { createReading, readingView } from "./js/reading.js";
   // appended to a small ring buffer in localStorage; "Copy debug info" in
   // Settings bundles the last 20 of those plus basic context into one
   // paste-able block for a bug report, no screen recording required.
-  document.getElementById("btn-copy-debug").onclick = function () {
-    const statusEl = document.getElementById("copy-debug-status");
+  // 3.399.D: enough to diagnose with -- the twin's version, both servers'
+  // health (control/health.py's verdict list, as the Settings check reads
+  // it) and revision, the modes, the mission's line, the last refusal and
+  // the autopilot's log, its last LOG_KEPT lines. Picked field by field, never a
+  // whole server answer: no map, no picture, no code, no address (a server
+  // is named by kind: addressKind()). Every access code this page holds is
+  // then scrubbed from the text, then scrubSecrets()'s patterns (every URL's
+  // address, query and fragment; header and key= values), and any long
+  // base64 run, in case an error message carried one. A clipboard that
+  // refuses shows the text in a box to select (a phone has no console).
+  function twinVersion() {
+    const base = document.querySelector("base[href]");
+    const m = base && /\/v\/([^/]+)\/?/.exec(base.getAttribute("href"));
+    return m ? m[1] : "unversioned";
+  }
+  function healthSummary(url, probe, problemOf) {
+    const out = { where: addressKind(url) };   // review: a kind, never the address
+    if (probe.status !== "ok") {
+      out.health = probe.status;
+      if (probe.problem) out.problem = probe.problem;
+      return out;
+    }
+    const body = probe.body || {}, ident = body.identity || {};
+    const problem = problemOf(body);
+    out.health = problem ? "unhealthy" : "ok";
+    if (problem) out.problem = problem;
+    out.version = ident.version || null;
+    out.revision = ident.git_revision || null;
+    return out;
+  }
+  function heldCodes() {
+    const codes = [];
+    ["wiz-robot-secret", "cfg-server-secret", "cfg-brain-secret", "cfg-secret"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) codes.push(el.value.trim());
+    });
+    [state.serverSecret, state.brainSecret].forEach(function (c) { if (c) codes.push(String(c)); });
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (/secret/i.test(key) && localStorage.getItem(key)) codes.push(localStorage.getItem(key));
+      }
+    } catch (e) { /* best-effort */ }
+    return codes.filter(function (c) { return c.length >= 3; })
+      .sort(function (a, b) { return b.length - a.length; });
+  }
+  // Codes under 3 characters are not scrubbed by value: one or two letters
+  // would blank them inside ordinary words. scrubSecrets() still takes them
+  // where they follow a header or a key=.
+  function scrubDebug(text) {
+    heldCodes().forEach(function (code) { text = text.split(code).join("[access code]"); });
+    return scrubSecrets(text).replace(/data:[a-z]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*/gi, "[removed]")
+      .replace(/[A-Za-z0-9+/=]{200,}/g, "[removed]");
+  }
+  // Each read of the copy is given up after DEBUG_READ_MS (review): a server
+  // that never answers must not hold the copy for good. The copy names what
+  // timed out.
+  var DEBUG_READ_MS = 4000;
+  function readInTime(read) {
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, DEBUG_READ_MS);
+    return read(ctl.signal).then(function (value) { return { value: value, late: ctl.signal.aborted }; },
+                                 function () { return { value: null, late: ctl.signal.aborted }; })
+      .finally(function () { clearTimeout(timer); });
+  }
+  async function debugInfoText() {
     let errors = [];
     try { errors = JSON.parse(localStorage.getItem(DEBUG_LOG_KEY) || "[]"); } catch (e) { /* best-effort */ }
+    const robotUrl = state.serverUrl || addressOf("robot");
+    const brainUrl = state.brainUrl || addressOf("brain");
+    const gen = brainPollGen;
+    const reads = await Promise.all([
+      readInTime(function (signal) { return probeHealth(robotUrl, codeOf("robot") || state.serverSecret || "", signal); }),
+      readInTime(function (signal) { return probeHealth(brainUrl, codeOf("brain") || state.brainSecret || "", signal); }),
+      state.brainConnected ? readInTime(function (signal) { return brainApi("GET", "/mission/status", null, signal); })
+        : Promise.resolve(null),
+    ]);
+    const late = [];
+    const probes = ["robot health", "autopilot health"].map(function (what, i) {
+      if (reads[i].late) { late.push(what); return { status: "timed out" }; }
+      return reads[i].value;
+    });
+    // The last status seen, unless the autopilot answered in time and no
+    // Stop or end of watching came meanwhile (then its answer is stale, and
+    // must not rewrite the log this page kept).
+    let status = state.lastBrainStatus;
+    if (reads[2] && reads[2].late) late.push("autopilot status");
+    else if (reads[2] && reads[2].value && gen === brainPollGen) { status = reads[2].value; keepBrainLog(status); }
+    const robotBody = probes[0].status === "ok" ? probes[0].body || {} : (state.lastAuthorityHealth || {});
+    const refusal = robotBody.watchdog ? robotBody.last_stop_reason : robotBody.last_refusal;
+    const mission = status ? {
+      running: !!status.running, job: status.job || null, outcome: readOutcome(status).outcome,
+      cancelled_by: readOutcome(status).cancelledBy, reason: status.error || status.end_reason || null,
+      last_decision: status.last_reasoning || null,
+      policy: status.policy || null, picker_policy: state.brainPolicy || null,
+      step: status.step == null ? null : status.step, max_steps: status.max_steps || null,
+      mission_id: status.mission_id || null, target: status.target_object || null,
+      refusals: refusalsWords(status),
+    } : null;
+    const kept = state.brainLogKept;
+    const log = status && kept.mission === (status.mission_id || null) ? kept.lines.slice() : [];
     const text = JSON.stringify({
-      url: location.href,
-      userAgent: navigator.userAgent,
-      timestamp: new Date().toISOString(),
+      twin: { version: twinVersion(), where: addressKind(location.href),
+              mode: engineerMode() ? "engineer" : "standard",
+              user_agent: navigator.userAgent, timestamp: new Date().toISOString() },
+      robot: Object.assign(healthSummary(robotUrl, probes[0], robotProblem),
+                           { mode: robotBody.mode || state.robotMode || null }),
+      autopilot: healthSummary(brainUrl, probes[1], brainProblem),
+      timed_out: late,
+      mission: mission,
+      last_refusal: refusal ? { reason: refusal.reason || null, detail: refusal.detail || null,
+                                driver: refusal.driver || null,
+                                seconds_ago: typeof refusal.seconds_ago === "number"
+                                  ? Math.round(refusal.seconds_ago * 10) / 10 : null } : null,
+      log: log,
       errors: errors,
     }, null, 2);
-
-    function reportCopied() {
-      statusEl.textContent = errors.length
-        ? "Copied (" + errors.length + " recent error(s) included)."
-        : "Copied -- no errors logged since this browser last cleared its storage.";
-      showToast(errors.length ? t("debug.copiedErrors", {n: errors.length}) : t("debug.copied"), "ok");
+    return scrubDebug(text);
+  }
+  // One copy at a time: a second tap while it gathers does nothing (review).
+  // Where the browser has ClipboardItem, the clipboard is written in the tap
+  // itself with the text still to come, so a browser that grants it only
+  // during a tap (Safari) keeps the grant; else, or if that write fails,
+  // writeText once the text is ready, and then the box to select.
+  // A copy that cannot be gathered says so and frees the guard (second review).
+  let debugGathering = false;
+  function copyDebugInfo(statusEl, box) {
+    if (debugGathering) return;
+    function failed(e) {
+      try { statusEl.textContent = t("debug.failed", {why: (e && e.message) || "unknown error"}); }
+      catch (e2) { statusEl.textContent = "Couldn't gather the details."; }
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(reportCopied).catch(function () {
-        console.log(text);
-        statusEl.textContent = "Couldn't copy automatically -- logged to the browser console instead.";
-      });
+    debugGathering = true;
+    let gathered;
+    try {
+      box.hidden = true;
+      statusEl.textContent = t("debug.gathering");
+      gathered = debugInfoText();
+    } catch (e) {
+      debugGathering = false;
+      failed(e);
+      return;
+    }
+    gathered.catch(function () { /* said below */ });
+    const clip = navigator.clipboard;
+    function writeText(text) {
+      if (!clip || !clip.writeText) throw new Error("no clipboard");
+      return clip.writeText(text);
+    }
+    let wrote;
+    if (clip && clip.write && typeof ClipboardItem === "function") {
+      try {
+        wrote = clip.write([new ClipboardItem({ "text/plain": gathered.then(function (text) {
+          return new Blob([text], { type: "text/plain" });
+        }) })]);
+      } catch (e) { wrote = Promise.reject(e); }
+      wrote = wrote.catch(function () { return gathered.then(writeText); });
     } else {
-      console.log(text);
-      statusEl.textContent = "Clipboard unavailable -- logged to the browser console instead.";
+      wrote = gathered.then(writeText);
     }
+    wrote = wrote.then(function () { return true; }, function () { return false; });
+    (async function () {
+      try {
+        const text = await gathered;           // a rejection is said below
+        let errors = 0;
+        try { errors = JSON.parse(text).errors.length; } catch (e) { /* best-effort */ }
+        if (await wrote) {
+          statusEl.textContent = t("debug.copiedWhat");
+          showToast(errors ? t("debug.copiedErrors", {n: errors}) : t("debug.copied"), "ok");
+        } else {
+          box.value = text;
+          box.hidden = false;
+          box.focus();
+          box.select();
+          statusEl.textContent = t("debug.selectIt");
+        }
+      } catch (e) {
+        failed(e);
+      } finally {
+        debugGathering = false;
+      }
+    })();
+  }
+  document.getElementById("btn-copy-debug").onclick = function () {
+    copyDebugInfo(document.getElementById("copy-debug-status"), document.getElementById("copy-debug-text"));
+  };
+  // 3.399.D: the result line's two buttons. Its copy says how it went on the
+  // line itself.
+  document.getElementById("btn-result-debug").onclick = function () {
+    copyDebugInfo(document.getElementById("eng-result-status"), document.getElementById("eng-result-text"));
+  };
+  document.getElementById("btn-result-log").onclick = function () {
+    const log = document.getElementById("brain-log");
+    log.scrollIntoView({ block: "start" });
+    log.focus({ preventScroll: true });
   };
 
   // ---------- tester onboarding: magic-link secret prefill ----------
@@ -9388,6 +10934,7 @@ import { createReading, readingView } from "./js/reading.js";
   // The query string is stripped from the address bar immediately after
   // reading it, so the secret doesn't linger visibly there or get carried
   // along if someone re-shares the link straight from their address bar.
+  let setupLinkRobot = false;      // 3.398: a link that names a robot connects its autopilot too
   (function prefillTesterSecrets() {
     // localStorage can throw in some private-browsing modes -- never let
     // that take down the rest of page init (icons, header status) below.
@@ -9451,21 +10998,35 @@ import { createReading, readingView } from "./js/reading.js";
       // and read localStorage before these query params were stored.
       if (urlVisionUrl) document.getElementById("cfg-url").value = urlVisionUrl;
       if (urlServerUrl) document.getElementById("cfg-server-url").value = urlServerUrl;
-      if (urlBrainUrl) document.getElementById("cfg-brain-url").value = urlBrainUrl;
+      if (urlBrainUrl) {
+        document.getElementById("cfg-brain-url").value = urlBrainUrl;
+        setBrainAutoUrl("");           // the link's own, never the guess (3.398)
+      }
+      if (urlBrainSecret) setBrainCodeAuto(false);
+      setupLinkRobot = !!(urlServerUrl || urlRobotSecret);
 
-      // Also remember anything a tester types in by hand, not just what
-      // arrived via the link, so a manual correction sticks too.
-      cfgSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
-      cfgServerSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_server_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
-      cfgBrainSecretEl.addEventListener("change", function () {
-        try { localStorage.setItem("vp_cfg_brain_secret", this.value.trim()); } catch (e) { /* best-effort */ }
-      });
     } catch (e) { /* best-effort -- localStorage unavailable, just skip prefill */ }
   })();
+
+  // 3.398: each saved code belongs to the address saved with it. Then the
+  // autopilot's follow the robot's, which a link may just have moved.
+  Object.keys(SERVICES).forEach(function (name) {
+    if (codeOf(name)) codeHome[name] = addressOf(name) || NO_HOME;
+    const field = serviceField(name, "code");
+    // Typed by hand: remembered too, and entered for whatever is connected next.
+    field.addEventListener("input", function () {
+      codeHome[name] = null;
+      if (name === "brain") setBrainCodeAuto(false);
+    });
+    field.addEventListener("change", function () { prefSet(SERVICES[name].saved, this.value.trim()); });
+  });
+  const savedCodeAuto = prefGet(PREF.brainCodeAuto);
+  brainCodeAuto = savedCodeAuto !== null ? savedCodeAuto === "1"
+    : codeOf("brain") === codeOf("robot") && mayCarryCode(addressOf("robot"), addressOf("brain"));
+  // Tried at load once a person has connected here, or a link named a robot.
+  const brainWanted = !!(prefGet(PREF.brainUrl) || prefGet(PREF.brainAuto) || setupLinkRobot || firstRunWanted);
+  if (brainWanted && addressOf("robot")) followRobot(addressOf("robot"));
+  renderVisionNote();
 
   renderTargetHistory();
   renderHeaderConnStatus();
@@ -9484,10 +11045,9 @@ import { createReading, readingView } from "./js/reading.js";
   // remembered or derived from this page's own origin, so in the common
   // case there is nothing left to ask. Failure is quiet and non-blocking
   // (see connect()'s `silent`); the manual button remains the retry path.
-  if (firstRunWanted) showFirstRun("robot");
-  if (document.getElementById("cfg-server-url").value.trim()) {
-    connect({ silent: true });
-  }
+  // 3.398: and the autopilot with it, except where nobody ever connected
+  // one: a failure on every load would be noise to a robot that has none.
+  if (firstRunWanted) showFirstRun(true);
 
   // The brain is optional, so its silent attempt is only made when a URL
   // was actually remembered from a previous session -- the derived
@@ -9507,6 +11067,7 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.364: the dropdown shows the policy a Find will run, saved or default
   // (its first option is not the default).
   brainPolicyEl.value = state.brainPolicy;
+  startStateReady = true;               // 3.399.B
   updateBrainControls();
   const recordToggleEl = document.getElementById("cfg-record-walk");
   state.recordWalk = prefGet(PREF.recordWalk) === "1";
@@ -9534,8 +11095,10 @@ import { createReading, readingView } from "./js/reading.js";
     frameVoteEl.value = savedVote;
   }
   updateDriveViaBrainRow();
-  if (prefGet(PREF.brainUrl)) {
-    connectBrain({ silent: true });
+  if (brainWanted && addressOf("robot")) connectAll({ silent: true });
+  else {
+    if (addressOf("robot")) connect({ silent: true });
+    if (prefGet(PREF.brainUrl)) connectBrain({ silent: true });
   }
   startBrainLiveness();
   startBoardHealth();

@@ -38,13 +38,14 @@ motor:
   no_load_wheel_m_s: 1.3   # [V] Waveshare's rated top speed; sim/fake_esp32.py NO_LOAD_WHEEL_M_S
   board_loop_s: 0.01       # sim/fake_esp32.py BOARD_LOOP_S (the firmware's ~100 Hz loop)
   threshold_pwm: 23        # ugv_base_ros @ 2e7df97 THRESHOLD_PWM, as 3.25 records it (of 255)
-  # The speed PID's gains: [PLACEHOLDER]. The firmware source (ugv_base_ros
-  # @ 2e7df97) is not in this repository (firmware/ holds only our patch),
-  # so these are NOT the board's; B's builder reads the real ones (A.1).
+  # The speed PID's gains: the firmware's, ugv_base_ros @ 2e7df97
+  # ugv_config.h:315-317 (__kp, __ki, __kd), read 2026-12-06
+  # (docs/handoffs/DESKTOP-QUEUE.md; 3.402). B-2's placeholders until 3.402
+  # were kp 200, ki 2000, kd 0. PID_v2's sample time is unverified (3.402).
   # Units: PWM counts (of 255) per m/s of speed error, per m (integral), per m/s^2.
-  pid_kp: 200.0            # [PLACEHOLDER] not the firmware's
-  pid_ki: 2000.0           # [PLACEHOLDER] not the firmware's
-  pid_kd: 0.0              # [PLACEHOLDER] not the firmware's
+  pid_kp: 20.0             # ugv_config.h:315
+  pid_ki: 2000.0           # ugv_config.h:316
+  pid_kd: 0.0              # ugv_config.h:317
   encoder_wheel: rear      # [PLACEHOLDER] not in D (A.7): which driven wheel carries a side's encoder
 
 solver:                    # A1 round 2's setup (design A.1)

@@ -306,6 +306,9 @@ Resources:
             - /safety/tilt/clear
             # 3.277 (Y7): the body's description, read by the brain and the twin.
             - /body
+            # 3.252.D: the front lights and the speakers. Rule 15 is now full.
+            - /lights
+            - /sound
       Actions:
         - Type: forward
           TargetGroupArn: !Ref AlbTargetGroup

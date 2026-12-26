@@ -9,6 +9,7 @@ that is written but not wired fails here."""
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -243,9 +244,35 @@ PASSED = [
 ]
 
 
+def _is_docker_build(command: str) -> bool:
+    """A row that is a `docker [global flags] build`, nothing else (review)."""
+    return command.startswith("docker ") and re.search(r" build ", command) is not None
+
+
+@pytest.fixture(scope="module")
+def ahead_of_dev(tmp_path_factory):
+    """3.385: a checkout one commit ahead of origin/dev, with a service/slam.
+    A `docker build` onto :latest is judged by the checkout it runs in, and the
+    guard rightly allows one from a clean origin/dev checkout (3.150). The
+    REFUSED build rows are the branch case, so they run here, not from wherever
+    the suite was checked out: on the board that was a clean origin/dev, and
+    all ten were allowed."""
+    d = tmp_path_factory.mktemp("ahead") / "co"
+    (d / "service" / "slam").mkdir(parents=True)
+    (d / "service" / "slam" / "Dockerfile").write_text("FROM scratch\n")
+    _git(d, "init", "-q")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-qm", "base")
+    _git(d, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    (d / "x").write_text("x\n")
+    _git(d, "add", "x")
+    _git(d, "commit", "-qm", "branch work")
+    return str(d)
+
+
 @pytest.mark.parametrize("command", REFUSED)
-def test_a_rule_breaking_command_is_refused(command):
-    decision, reason = run_hook(command)
+def test_a_rule_breaking_command_is_refused(command, ahead_of_dev):
+    decision, reason = run_hook(command, cwd=ahead_of_dev if _is_docker_build(command) else ROOT)
     assert decision == "deny", (command, decision)
     assert "the user's call" in reason
 

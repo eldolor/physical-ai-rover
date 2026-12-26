@@ -1,0 +1,11 @@
+vlm_hold 05:05:11: was active; now inactive
+== 3.383 bonsai2-2b.board 05:05:23 NV Power Mode: 15W
+== llama-server /home/picar/bench-380R/prism/build/bin/llama-server (118091848)
+== mmproj ac9934e8d7966d0d62442c202ec8fdad99a045dea79366c1a4a246a46f5c0533  /home/picar/models-380R/Ternary-Bonsai-2-2B-gguf/Ternary-Bonsai-2-2B-mmproj-Q8_0.gguf
+== model d5f01a4ecaf49239653308ee732ad1a0c5f802c0ddb997549fc7b694c8b45928  /home/picar/models-380R/Ternary-Bonsai-2-2B-gguf/Ternary-Bonsai-2-2B-PQ2_0.gguf
+== MemAvailable before: 5994 MB
+== MemAvailable with the model loaded: 4927 MB
+READY bonsai2-2b.board
+== MemAvailable lowest while serving: 4562 MB
+vlm_restore 05:08:44: active (was active)
+== torn down 05:08:44; stack active (was active), ngrok active (was active), vlm active

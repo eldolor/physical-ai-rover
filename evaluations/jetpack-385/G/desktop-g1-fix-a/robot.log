@@ -1,0 +1,35 @@
+robot server memory lock: {"locked": false, "errno": null, "error": "limit_not_raised", "limit_soft_kb": 8192, "limit_hard_kb": 8192, "vm_lck_kb": 0, "vm_rss_kb": 13132}
+1797686697.073 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=d1db0f8df executable=/home/anshu/vision-picar/.venv/bin/python config=(default)
+1797686698.306 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797686699.916 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797686708.550 INFO ros_drive mission=- verb target=0.7854 final=0.7808 in 2.53s
+1797686711.765 INFO ros_drive mission=- verb target=-1.5708 final=-1.5680 in 3.20s
+1797686714.362 INFO ros_drive mission=- verb target=0.7854 final=0.7831 in 2.58s
+1797686716.499 INFO ros_drive mission=- verb target=0.3000 final=0.2975 in 2.11s
+1797686718.629 INFO ros_drive mission=- verb target=-0.3000 final=-0.2974 in 2.12s
+1797686718.636 WARNING server mission=- refused (not_the_actuator) for twin-dpad: drive: ros -- only 'ros' writes the wheels; twin-dpad drives through /action
+1797686722.896 INFO ros_drive mission=- verb target=-1.0472 final=-1.0390 in 2.68s
+1797686724.102 INFO server mission=20261219T132524.098439Z-red_backpack robot mission 1 opened by brain is brain mission 20261219T132524.098439Z-red_backpack
+1797686724.134 WARNING server mission=20261219T132524.098439Z-red_backpack nogo: 0 zone(s) for map-97b5fd51
+1797686724.869 WARNING server mission=20261219T132524.098439Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797686725.624 WARNING server mission=20261219T132524.098439Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797686726.381 WARNING server mission=20261219T132524.098439Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797686726.454 INFO ros_drive mission=20261219T132524.098439Z-red_backpack verb target=0.2618 final=0.2535 in 1.80s
+1797686727.136 WARNING server mission=20261219T132524.098439Z-red_backpack refused (preempted) for brain: twin-dpad is driving -- brain is lower priority and was refused
+1797686728.573 WARNING server mission=20261219T132524.098439Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused
+1797686728.575 INFO server mission=20261219T132524.098439Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261219T132524.098439Z-red_backpack)
+1797686733.009 INFO ros_drive mission=- verb target=1.3090 final=1.3052 in 3.15s
+1797686743.861 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid, aged 3 ms)
+1797686743.863 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid)
+1797686743.912 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid)
+1797686743.962 WARNING server mission=- refused (safety_distance) for ros: forward clamped: 4.5cm <= 5cm (depth_grid)
+1797686746.931 INFO ros_drive mission=- verb target=-0.3000 final=-0.2982 in 2.59s
+1797686751.430 INFO ros_drive mission=- verb target=-3.1416 final=-3.1390 in 4.49s
+1797686754.462 WARNING server mission=- refused (ros_unavailable) for ros: the ROS actuator has been silent for over 0.5 s -- the command it left standing was stopped
+1797686754.462 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797686756.143 INFO ros_drive mission=- the bridge answers again -- ROS no longer marked down by it
+1797686760.903 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1797686760.903 WARNING ros_drive mission=- a send to the bridge failed -- ROS marked down until it answers
+1797686760.903 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: [Errno 111] Connection refused
+1797686761.065 INFO server mission=- shutdown: the wheels commanded to stop
+1797686762.074 WARNING server mission=- shutdown: the nav2 goal not seen ended within 1.0s -- it may outlive the restart

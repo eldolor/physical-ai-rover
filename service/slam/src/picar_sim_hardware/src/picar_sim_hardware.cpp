@@ -31,11 +31,29 @@ constexpr long kTimeoutMs = 40;
 // keeps trying, reports the outage, and reads zero velocity meanwhile.
 }  // namespace
 
+#if PICAR_HW_PARAMS_INIT
+// 3.385.G: Jazzy's ros2_control (4.50, verified) deprecates on_init(HardwareInfo).
+CallbackReturn PicarSimHardware::on_init(
+  const hardware_interface::HardwareComponentInterfaceParams & params)
+{
+  if (SystemInterface::on_init(params) != CallbackReturn::SUCCESS) {
+    return CallbackReturn::ERROR;
+  }
+  return init_from_info();
+}
+#else
 CallbackReturn PicarSimHardware::on_init(const hardware_interface::HardwareInfo & info)
 {
   if (SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
   }
+  return init_from_info();
+}
+#endif
+
+// What on_init does after the base class has parsed the URDF into info_.
+CallbackReturn PicarSimHardware::init_from_info()
+{
   auto it = info_.hardware_parameters.find("robot_url");
   robot_url_ = it != info_.hardware_parameters.end() ? it->second : "http://host.docker.internal:8000";
   // Same shared secret robot/server.py's require_secret() checks. Read from

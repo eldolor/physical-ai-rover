@@ -133,6 +133,10 @@
   --media-border-strong: rgba(255,255,255,0.14);
   --media-glass: rgba(20,24,30,0.55);
   --media-glass-strong: rgba(20,24,30,0.62);
+  /* 3.399.B: behind words over the camera (Robot view's move and its line
+     under it, Guide me's caption): dark enough that the lightest scene keeps
+     them at 4.5:1 or more (tests/test_ui_twin_status_3399.py measures it). */
+  --media-glass-text: rgba(12,15,19,0.86);
   --media-pill: rgba(10,20,16,0.75);
   --media-scrim: rgba(0,0,0,0.55);
   --media-scrim-solid: rgba(6,8,11,0.72);
@@ -481,9 +485,10 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .switch:focus-visible { box-shadow: none; }
 .switch:focus-visible::before { box-shadow: var(--focus-ring); }
 
-/* 3.371: the System / Light / Dark control in each page's header. */
+/* 3.371: the System / Light / Dark control in each page's header. A
+   3.132 target (3.385.H: it was 32 px tall, under the 44 px bar). */
 .theme-toggle {
-  min-height: 32px; padding: 0 10px; border-radius: 999px;
+  min-height: var(--target); padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--border-strong); background: var(--surface);
   color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer;
   white-space: nowrap;

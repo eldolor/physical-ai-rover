@@ -134,3 +134,56 @@ def test_i_control_scores_as_the_plan_records():
     assert (s["A7"]["wrong_found"], s["A7"]["contacts"]) == (0, 0)
     i = sweep.score(ROOT / "evaluations/memory-moved-3175/rows-i.jsonl")
     assert set(i["A3"]["trials"]) < set(s["A3"]["trials"])
+
+
+def _j_rows(name):
+    by = {}
+    for r in (json.loads(line) for line in open(ROOT / f"evaluations/memory-moved-3175/{name}")):
+        by.setdefault(r["trial"], {})[r["mission"]] = r
+    return by
+
+
+def test_j_control_scores_as_the_plan_records():
+    """3.175.J's control C: dev 4f0a4a6bc with the sweep's time between
+    missions (dev ignores it); the same 75 trials and their gaps."""
+    assert sweep.trials_hash() == "fe61b6cf72157245"
+    assert sweep.gaps_hash() == "fdfbf0287e76f22f"
+    s = sweep.score(ROOT / "evaluations/memory-moved-3175/rows-j-c.jsonl")
+    assert (s["trials"], s["moved"], s["gone"]) == (75, 56, 19)
+    assert (s["A1"]["stale_found"], s["A1"]["cold_found"]) == (25, 35)
+    assert round(s["A2"]["p90_s"], 1) == 966.8
+    assert s["A3"]["recalled_old_again"] == 22
+    assert (s["A4"]["after_found"], s["A4"]["after_median_s"]) == (26, 832.6)
+    assert (s["A5"]["fresh_found"], s["A5"]["seed_found"], s["A5"]["first_recall"],
+            s["A5"]["fresh_median_s"]) == (43, 48, 36, 890.7)
+    assert (s["A6"]["found_when_gone"], s["A7"]["wrong_found"], s["A7"]["contacts"]) == (0, 0, 0)
+    assert {r["fade"] for v in _j_rows("rows-j-c.jsonl").values() for r in v.values()} == {False}
+
+
+def test_j_scores_as_the_plan_records():
+    """3.175.J: the fade with the simulator's placeholders. J1 and J5 met;
+    J2, J3 and J4 FAILED, as recorded; the fade not shipped."""
+    j = sweep.score_j(ROOT / "evaluations/memory-moved-3175/rows-j.jsonl",
+                      ROOT / "evaluations/memory-moved-3175/rows-j-c.jsonl")
+    assert (j["J1"]["rows"], j["J1"]["bad"], j["J1"]["context_later_recall"]) == (114, [], [])
+    assert (j["J2"]["A3"], j["J2"]["met"]) == (9, False)
+    assert (j["J3"]["fresh_found"], j["J3"]["fresh_median_s"], j["J3"]["met"]) == (38, 1016.9, False)
+    assert (j["J4"]["stale_found"], j["J4"]["after_found"], round(j["J4"]["p90_s"], 1),
+            j["J4"]["met"]) == (25, 25, 895.3, False)
+    assert j["J5"]["met"] and "I3" not in j
+
+
+def test_ji_scores_as_the_plan_records():
+    """3.175.J's JI: the fade plus 3.175.I's rule. J1, J5 and I3 met; J2,
+    J3 and J4 FAILED; I's rule not shipped."""
+    j = sweep.score_j(ROOT / "evaluations/memory-moved-3175/rows-j-ji.jsonl",
+                      ROOT / "evaluations/memory-moved-3175/rows-j-c.jsonl")
+    assert (j["J1"]["rows"], j["J1"]["bad"]) == (114, [])
+    assert (j["J2"]["A3"], j["J2"]["met"]) == (6, False)
+    assert (j["J3"]["fresh_found"], j["J3"]["fresh_median_s"], j["J3"]["met"]) == (38, 1016.9, False)
+    assert (j["J4"]["stale_found"], j["J4"]["after_found"], round(j["J4"]["p90_s"], 1),
+            j["J4"]["met"]) == (24, 28, 925.0, False)
+    assert j["J5"]["met"] and (j["I3"]["risk"], j["I3"]["of"]) == (0, 48)
+    c, a, ji = _j_rows("rows-j-c.jsonl"), _j_rows("rows-j.jsonl"), _j_rows("rows-j-ji.jsonl")
+    old = lambda by: {k for k, v in by.items() if v["after"]["recalled_old"]}  # noqa: E731
+    assert old(ji) < old(a) < old(c)

@@ -1,0 +1,44 @@
+{
+ "name": "ve.q4km.llamacpp.board",
+ "form": "box",
+ "gate": 0.002370156941070085,
+ "d_sha256": "8184dbbcc0f0043ab8d7d070505e36dcfef1c85c1e59135ba4f72442aa5d4490",
+ "scored": true,
+ "per_form": {
+  "box": {
+   "gate": 0.002370156941070085,
+   "frames": 299,
+   "visible": 74,
+   "tp": 71,
+   "fp": 3,
+   "fn": 3,
+   "tn": 222,
+   "noparse": 0,
+   "precision": 0.9594594594594594,
+   "recall": 0.9594594594594594,
+   "reached": true,
+   "lookalikes_yes": 1,
+   "lookalikes": 34,
+   "at_0.5": {
+    "gate": 0.5,
+    "frames": 299,
+    "visible": 74,
+    "tp": 64,
+    "fp": 1,
+    "fn": 10,
+    "tn": 224,
+    "noparse": 0,
+    "precision": 0.9846153846153847,
+    "recall": 0.8648648648648649,
+    "lookalikes_yes": 0,
+    "lookalikes": 34
+   },
+   "d_sha256": "8184dbbcc0f0043ab8d7d070505e36dcfef1c85c1e59135ba4f72442aa5d4490"
+  }
+ },
+ "c1": {
+  "met": true,
+  "fails": []
+ },
+ "rule": "3.383 Method: lowest gate with D precision >= 95% (amendment 1 if none); the form with more recall there"
+}

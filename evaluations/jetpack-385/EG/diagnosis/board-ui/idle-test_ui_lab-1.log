@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/picar/bench-385EG/repo/.venv/bin/python
+rootdir: /home/picar/bench-385EG/repo
+configfile: pytest.ini
+plugins: cov-7.1.0, xdist-3.8.0, huggingface_hub-2.8.0, anyio-4.16.0, playwright-0.10.0
+collecting ... collected 1 item
+
+tests/test_ui_lab.py::test_a_video_plays_in_place_from_a_fresh_link[chromium] PASSED [100%]
+
+============================== 1 passed in 4.52s ===============================

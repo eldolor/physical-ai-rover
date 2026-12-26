@@ -1,0 +1,82 @@
+{
+ "g31": {
+  "ros_up_before": true,
+  "mission_step_at_kill": 1,
+  "ended_after_kill_s": 0.669,
+  "outcome": "failed",
+  "end_reason": "ros_unavailable: ROS is down: the robot server has heard nothing from its actuator for 0.75 s, and a goal call failed (ros_unavailable: [Errno 111] Connection refused)",
+  "log_tail": [
+   "inventory: 0 reported, 0 candidates from 3 frames",
+   "mission ended (failed): ros_unavailable: ROS is down: the robot server has heard nothing from its actuator for 0.75 s, and a goal call failed (ros_unavailable: [Errno 111] Connection refused)"
+  ],
+  "moved_over_2s_after_end_m": 0.0,
+  "turned_over_2s_after_end_deg": 0.0
+ },
+ "mission_ended_after": {
+  "g31": true,
+  "g34": true,
+  "g32_g33": true,
+  "g34_second": true
+ },
+ "g34": {
+  "container_start_to_first_post_s": 1.07,
+  "first_post_to_ros_up_s": 0.673,
+  "dpad_turn": {
+   "executed": true,
+   "reason": null
+  },
+  "verbs_through_ros_before_after": [
+   0,
+   1
+  ],
+  "new_mission_running_after_5s": true,
+  "new_mission_step": 1,
+  "new_mission_outcome": "running"
+ },
+ "g32": {
+  "first_executed_with_ros_down_s": 0.733,
+  "tries": 2,
+  "first_tries": [
+   {
+    "t": 0.005,
+    "executed": false,
+    "reason": "ros_unavailable",
+    "ros_up": false
+   },
+   {
+    "t": 0.733,
+    "executed": true,
+    "reason": null,
+    "ros_up": false
+   }
+  ],
+  "last_try": {
+   "t": 0.733,
+   "executed": true,
+   "reason": null,
+   "ros_up": false
+  },
+  "mission_after_kill": {
+   "outcome": "failed",
+   "end_reason": "ros_unavailable: ROS is down: the robot server has heard nothing from its actuator for 0.78 s, and a goal call failed (ros_unavailable: [Errno 111] Connection refused)",
+   "running_3s_after": false,
+   "ended_by_stop_before_g33": true
+  }
+ },
+ "g33": {
+  "brain_action": {
+   "executed": false,
+   "reason": "ros_unavailable"
+  },
+  "mission_start_status": 400,
+  "mission_start_detail": "{\"detail\":\"The explore policy needs nav2: this robot server's world cannot take goals (run it with WORLD_MODE=ros and the ROS container up -- service/slam/README.md).\"}",
+  "mission_outcome": null,
+  "mission_end_reason": null,
+  "mission_step": null,
+  "moved_m": 0.0
+ },
+ "g34_second": {
+  "container_start_to_first_post_s": 1.04,
+  "first_post_to_ros_up_s": 0.669
+ }
+}

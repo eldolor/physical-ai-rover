@@ -1,0 +1,42 @@
+board lock held: claude/3385c-jetpack721-flash-be8781 pid 194165 (anshu-Legion-T5-28IMB05): 3.385.E series4: rerun the 11 board-suite failures alone, since 2026-12-19T00:41:33-06:00, until 2026-12-19T04:41:33-06:00, token 378ccdf13420e921
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2813
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[refused-unreachable]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[not json-reply is not a prior]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[late-timeout]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[5xx-http 502]
+  /home/picar/bench-385E/repo3/control/brain_server.py:2813: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2817
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[refused-unreachable]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[not json-reply is not a prior]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[late-timeout]
+tests/test_room_prior_start.py::test_a_failed_call_starts_the_mission_with_no_prior[5xx-http 502]
+  /home/picar/bench-385E/repo3/control/brain_server.py:2817: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_covered_floor.py::test_criterion_6_the_update_is_cheap - As...
+FAILED tests/test_engine_reeval_protocol.py::test_j4_zeta_comes_from_the_engines_pivot_record
+FAILED tests/test_rover_test_day.py::test_tilt_record_never_goes_through_key
+FAILED tests/test_stairs_guard.py::test_a_put_is_never_undone_by_a_refresh_that_read_the_file_before
+FAILED tests/test_video_track_3331.py::test_end_to_end_a_rendered_stop_run_through_track_rover_sync_and_numbers
+FAILED tests/test_plan_categories_3362.py::test_two_sections_landing_in_categories_rebase_to_a_fresh_index
+6 failed, 19 passed, 60 warnings in 22.04s
+board lock released

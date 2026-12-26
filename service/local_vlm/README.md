@@ -33,8 +33,8 @@ the script benches use to hold the service off (`vlm_hold.sh`).
 ## Running it
 
 It runs on the Jetson only: the driver binary and the engines exist only
-there. On the board systemd runs it as `picar-local-vlm`, enabled at boot;
-installing and updating it are `tools/jetson/README.md` section 5.
+there. On the board systemd runs it as `picar-local-vlm`, off on JetPack
+7.2.1 (3.385's criterion 8); turning it on, installing and updating it are `tools/jetson/README.md` section 5.
 
 ```bash
 systemctl is-active picar-local-vlm

@@ -296,7 +296,11 @@ def test_names_stay_local_no_other_module_reads_the_store():
                          "evaluations/room-prior-3190/live/live.py",
                          # 3.273: the environment registry names ROOM_NAMES_DIR
                          # in its ENV.md row (a string; reads no store).
-                         "tools/env_registry.py")]
+                         "tools/env_registry.py",
+                         # 3.385 fix (c): the board probe, a copy of
+                         # test_ui_room_names with a timing hook; a test, it
+                         # uploads nothing.
+                         "evaluations/jetpack-385/EG/fixes/room-names/test_ui_room_names_probe385.py")]
     assert sorted(out) == ["brain/room_labels.py", "brain/room_names.py",
                            "control/brain_server.py", "control/mission_runner.py",
                            "tests/test_room_names.py", "tests/test_room_names_find.py",

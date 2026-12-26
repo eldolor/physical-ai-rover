@@ -96,7 +96,7 @@ def test_f1_a_partly_failed_collision_check_is_marked(client, monkeypatch):
     calls = {"n": 0}
 
     class OneFails:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             text = messages[0]["content"][1]["text"]
             if "would_collide" in text:
                 calls["n"] += 1
@@ -456,7 +456,7 @@ def test_f1_a_judge_short_of_one_frame_is_still_a_judged_score(client, monkeypat
     n = {"judge": 0}
 
     class OneJudgeFails:
-        def converse(self, modelId, messages, inferenceConfig):
+        def converse(self, modelId, messages, inferenceConfig, **_effort):
             text = messages[0]["content"][1]["text"]
             if "would_collide" in text:
                 return reply('{"would_collide": false, "why": "clear"}')

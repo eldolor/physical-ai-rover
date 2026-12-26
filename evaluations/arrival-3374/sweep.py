@@ -18,10 +18,14 @@ Kinds:
   low    3.365's: the same targets at 0.10 m (under the plane)
   tall   the red backpack at its own height
 
-Arms: A0 dev as is, camera tilt 0 (3.374.A runs A0 `graze`: C1). A1 and A2
-are 3.374.B's.
+Arms: A0 dev as is, camera tilt 0 (3.374.A runs A0 `graze`: C1). 3.374.B:
+A1 the camera at tilt -15 alone (B1); A2 tilt -15 with `arrival_low_target`
+on (B2-B5) and the frames' pixel boxes (`SIM_DETECTION_BOX=on`; A0 and A1
+draw none, as dev). `--look` (C6) places a look-alike in each house: an
+object the detector reports under the target's label, at the target's kind,
+which the geometry's identity check knows by its own name.
 
-    python evaluations/arrival-3374/sweep.py A0 [--kind graze|low|tall]
+    python evaluations/arrival-3374/sweep.py A0 A2 [--kind graze|low|tall] [--look]
     python evaluations/arrival-3374/sweep.py judge
 
 Rows go to results/<arm>-<kind>.jsonl. On the desktop wrap it in
@@ -47,11 +51,26 @@ RESULTS = Path(__file__).with_name("results")
 CELL_M = 0.30
 LOW_TARGET_M = 0.10
 KINDS = ("graze", "low", "tall")
-ARMS = ("A0",)                       # A1, A2: 3.374.B
+ARMS = ("A0", "A1", "A2")
+# 3.374.B: each arm's camera tilt (up positive), `arrival_low_target`, and
+# whether frames carry pixel boxes.
+ARM_SPEC = {"A0": (0.0, "off", False), "A1": (-15.0, "off", False), "A2": (-15.0, "on", True)}
+# The simulator's own camera (sim/grid_world.py: lens 0.210 m up, 0.039 m
+# ahead of the centre, 15 deg mount, 60 deg field), handed to the brain as
+# its floor geometry: the brain's default field is the Rover's 66 deg.
+SIM_CAMERA = {"height_m": 0.210, "ahead_m": 0.039, "mount_pitch_deg": 15.0,
+              "hfov_deg": 60.0, "max_range_m": 1.8}
+LOOK = "look-alike"
+LOOK_MIN_M = 1.5                     # from the target, and 1 m from every start
 SALT = "r2-"
 WORKERS = int(os.environ.get("SWEEP_WORKERS", "4"))
 NEAR_M = 0.6                         # "centred within 0.6 m" (C1, C2, C4)
 C1_MAX = 0.20                        # C1: arrival judged on at most 20% of them
+C2_MIN = 0.80                        # C2: arrival judged on at least 80% of them
+C3_GAIN = 0.30                       # C3: found rate at least A0's plus 30 points
+C4_MAX_S = 15.0                      # C4: median first-gate-within-0.6 m to arrival
+C6_GAIN = 0.05                       # C6: wrong arrivals at most A0's plus 5 points
+C7_BAND = 0.05                       # C7: tall found rate within 5 points of A0's
 
 
 def _load_3237():
@@ -71,28 +90,63 @@ def target_of(house, kind):
     return "red backpack"
 
 
-def _env(kind, target):
-    """The world's environment for this kind: the grazing label, or none."""
+def _env(kind, target, look=False):
+    """The world's environment for this kind: the grazing label (and the
+    look-alike's, `--look`), or none."""
     if kind == "graze":
-        os.environ["SIM_LIDAR_GRAZE"] = target
+        os.environ["SIM_LIDAR_GRAZE"] = target + (f",{LOOK}" if look else "")
     else:
         os.environ.pop("SIM_LIDAR_GRAZE", None)
     os.environ.pop("SIM_LIDAR_GRAZE_SEED", None)
     os.environ.pop("SIM_FLOOR_RANGE_SIGMA", None)
 
 
-def world_for(house, kind):
-    """3.237's house (its scatter), the target placed per kind."""
+def world_for(house, kind, look=False):
+    """3.237's house (its scatter), the target placed per kind; `look`
+    adds the look-alike (`place_look`)."""
     s37 = _load_3237()
     target = target_of(house, kind)
     s37.TARGET = target
-    _env(kind, target)
+    _env(kind, target, look)
     world = s37.house_world(house, False)
     if kind == "low" and target == "red backpack":
         heights = dict(world.object_heights or {})
         heights["red backpack"] = LOW_TARGET_M
         world.object_heights = heights
+    if look:
+        place_look(world, house, kind, target)
     return world, target
+
+
+def place_look(world, house, kind, target):
+    """C6: one look-alike on a free cell, seeded by the house: reachable, at
+    least LOOK_MIN_M from the target and 1 m from every start, cutting off
+    no free cell (3.237's scatter rule), at the target's height."""
+    import random
+    s37 = _load_3237()
+    starts = s37.starts(house, False, salt=SALT)
+    rng = random.Random(f"3374-look-{house}")
+    start = (world.robot_x, world.robot_y)
+    base = s37.reachable(world, start, set(world.objects))
+    targets = [c for c, n in world.objects.items() if n == target]
+    cells = sorted(base)
+    rng.shuffle(cells)
+    for c in cells:
+        if any(math.dist(c, t) * CELL_M < LOOK_MIN_M for t in targets):
+            continue
+        if any(math.dist((c[0] + 0.5, c[1] + 0.5), (x, y)) * CELL_M < 1.0 for x, y, _ in starts):
+            continue
+        if s37.reachable(world, start, set(world.objects) | {c}) != base - {c}:
+            continue
+        objects = dict(world.objects)
+        objects[c] = LOOK
+        world.objects = objects
+        heights = dict(world.object_heights or {})
+        if target in heights or kind == "low":
+            heights[LOOK] = heights.get(target, LOW_TARGET_M)
+        world.object_heights = heights
+        return c
+    raise RuntimeError(f"{house}: no cell for the look-alike")
 
 
 def _truth_m(world, cells):
@@ -107,8 +161,9 @@ class _Frames:
     """Every frame `ArrivalCheck.observe` judged, with the ground truth
     beside it. Installed on the class in the worker (one job a process)."""
 
-    def __init__(self, world, cells, centre_deg):
+    def __init__(self, world, cells, centre_deg, look_cells=()):
         self.world, self.cells, self.centre_deg = world, cells, centre_deg
+        self.look_cells = list(look_cells)
         self.rows = []
 
     def record(self, scene, readout):
@@ -117,7 +172,12 @@ class _Frames:
         truth = _truth_m(self.world, self.cells)
         centred = (p.get("status") == "detected" and bearing is not None
                    and not p.get("pan_deg") and abs(float(bearing)) <= self.centre_deg)
+        wrong = False
+        if readout.get("state") == "arrived" and self.look_cells:
+            # C6: arrived where the look-alike is nearer than the target.
+            wrong = _truth_m(self.world, self.look_cells) < truth
         self.rows.append({"t": round(self.world.sim_time, 2), "state": readout.get("state"),
+                          "wrong": wrong, "range_from": readout.get("range_from"),
                           "detected": p.get("status") == "detected",
                           "reason": readout.get("reason"), "range_m": readout.get("range_m"),
                           "streak": readout.get("streak"), "truth_m": round(truth, 3),
@@ -162,11 +222,29 @@ class _Contacts:
                 self.touching[c] = False
 
 
+class _Lines(logging.Handler):
+    """B5 (C8): counts brain.arrival's `arrival_frame` lines."""
+
+    def __init__(self):
+        super().__init__(logging.INFO)
+        self.n = 0
+        self.missions = set()
+
+    def emit(self, record):
+        msg = record.getMessage()
+        if msg.startswith("arrival_frame "):
+            self.n += 1
+            try:
+                self.missions.add(json.loads(msg[len("arrival_frame "):]).get("mission"))
+            except ValueError:
+                pass
+
+
 def run(args):
     try:
         return _run(args)
     except Exception as e:  # noqa: BLE001 -- one failed mission must not lose the arm
-        arm, kind, house, x, y, heading = args
+        arm, kind, house, x, y, heading = args[:6]
         return {"arm": arm, "kind": kind, "house": house, "x": x, "y": y, "heading": heading,
                 "error": f"{type(e).__name__}: {e}"}
 
@@ -180,16 +258,30 @@ def _run(args):
     from control.mission_runner import MissionRunner
     from sim.mock_world import MockWorld
 
-    logging.disable(logging.WARNING)
-    arm, kind, house, x, y, heading = args
+    # Quiet, but brain.arrival's B5 line is counted (C8).
+    logging.getLogger().setLevel(logging.CRITICAL)
+    lines = _Lines()
+    alog = logging.getLogger("brain.arrival")
+    alog.setLevel(logging.INFO)
+    alog.propagate = False
+    alog.addHandler(lines)
+    arm, kind, house, x, y, heading = args[:6]
+    look = len(args) > 6 and bool(args[6])
+    tilt, low_target, boxes = ARM_SPEC[arm]
+    if boxes:
+        os.environ["SIM_DETECTION_BOX"] = "on"
+    else:
+        os.environ.pop("SIM_DETECTION_BOX", None)
     s37 = _load_3237()
-    world, target = world_for(house, kind)
+    world, target = world_for(house, kind, look)
     world.x, world.y = x, y
     world.theta = math.radians(heading - 90)
     cells = [c for c, n in world.objects.items() if n == target]
     low = set(s37.low_of(world))
     judge = s37.Judge(world, low, set(world.objects) - low)
     robot = s37.build_robot("L", world)
+    robot.tilt_deg = tilt                   # B1 (A1, A2): open loop, held
+    look_cells = [c for c, n in world.objects.items() if n == LOOK]
     frame_fn = robot.get_camera_frame
 
     def sim_frame():
@@ -198,9 +290,23 @@ def _run(args):
         # And no `objects_visible`: that is the simulator's 0.9 m "found"
         # (`SIM_PERCEPTION_RANGE_CELLS`), which a real camera does not have
         # and which ended the first smoke run `found` with no arrival.
+        if tilt:
+            # B1: the Rover's tilt is open loop with the gimbal off, held for
+            # the whole find; the sim's looks level it (3.220.C), so it is set
+            # again before each frame, and the frame carries it as the board's
+            # does (render=False draws no picture, so no `tilt_deg` beside it).
+            robot.tilt_deg = tilt
         frame = frame_fn()
+        if tilt:
+            frame["tilt_deg"] = tilt
         frame.setdefault("metadata", {"source": "sim"})
         frame.pop("objects_visible", None)
+        if look_cells and isinstance(frame.get("detections"), list):
+            # C6: the detector takes the look-alike for the target; the
+            # geometry's identity check reads the true names (`_truth`).
+            frame["_truth"] = frame["detections"]
+            frame["detections"] = [{**d, "label": target} if d.get("label") == LOOK else d
+                                   for d in frame["detections"]]
         return frame
     robot.get_camera_frame = sim_frame
     contacts = _Contacts(world, cells)
@@ -213,16 +319,21 @@ def _run(args):
         contacts.check()
         return out
     robot.step = checked
-    frames = _Frames(world, cells, ARRIVAL_CENTRE_DEG)
+    frames = _Frames(world, cells, ARRIVAL_CENTRE_DEG, look_cells)
     _install(frames)
     holder = {}
     nav = s37.lidar_nav(robot, zones_fn=lambda: getattr(holder.get("agent"), "zones", ()))
-    sight = PerceptionSight(FrameReportedPipeline(target),
-                            identity_fn=functools.partial(geometry_identity, target=target))
+    def identity(frame):
+        if "_truth" in frame:
+            frame = {**frame, "detections": frame["_truth"]}
+        return geometry_identity(frame, target=target)
+    sight = PerceptionSight(FrameReportedPipeline(target), identity_fn=identity)
     runner = MissionRunner(robot, policy="explore", vision_fn=sight, navigator=nav,
                            world=MockWorld(world), target_object=target,
                            mission_time_limit_s=s37.LIMIT_S, clock=lambda: world.sim_time,
-                           idle=robot.pass_time)
+                           idle=robot.pass_time, arrival_low_target=low_target,
+                           floor_camera=SIM_CAMERA if low_target == "on" else None)
+    runner.mission_id = f"{arm}-{kind}-{house}-{x}-{y}-{heading}"
     t0 = time.time()
     runner.start()
     holder["agent"] = runner.agent
@@ -232,6 +343,7 @@ def _run(args):
     s = runner.status()
     rows = frames.rows
     near = [r for r in rows if r["near"]]
+    gate_near = [r for r in rows if r["detected"] and r["truth_m"] <= NEAR_M]
     arrived = [r for r in rows if r["state"] == "arrived"]
     reasons = {}
     for r in near:
@@ -239,7 +351,8 @@ def _run(args):
             key = (r["reason"] or "").split(":")[0][:60]
             reasons[key] = reasons.get(key, 0) + 1
     verdicts = s.get("arrival_verdicts") or []
-    return {"arm": arm, "kind": kind, "house": house, "target": target,
+    alog.removeHandler(lines)
+    return {"arm": arm, "kind": kind, "house": house, "target": target, "look": look,
             "x": x, "y": y, "heading": heading,
             "sight_from": runner.agent.sight_from,
             "outcome": s.get("outcome"), "sim_s": round(world.sim_time, 1),
@@ -250,6 +363,11 @@ def _run(args):
             "frames_centred": sum(r["centred"] for r in rows),
             "frames_near": len(near),
             "first_near_s": near[0]["t"] if near else None,
+            "first_gate_near_s": gate_near[0]["t"] if gate_near else None,
+            "arrival_lines": lines.n,
+            "arrived_wrong": sum(r["wrong"] for r in rows),
+            "arrived_from": {k: sum(1 for r in arrived if r["range_from"] == k)
+                             for k in sorted({str(r["range_from"]) for r in arrived})},
             "frames_arrived": len(arrived),
             "first_arrived_s": arrived[0]["t"] if arrived else None,
             # The running number, not the kept list (50 at most; review).
@@ -262,15 +380,19 @@ def _run(args):
             "wall_s": round(time.time() - t0, 1)}
 
 
-def tasks(arm, kind):
+def tasks(arm, kind, look=False):
     s37 = _load_3237()
     out = []
     for house in s37.HOUSES:
         s37.TARGET = target_of(house, kind)
         _env(kind, s37.TARGET)
         for x, y, heading in s37.starts(house, False, salt=SALT):
-            out.append((arm, kind, house, x, y, heading))
+            out.append((arm, kind, house, x, y, heading, look))
     return out
+
+
+def name_of(arm, kind, look=False):
+    return f"{arm}-{kind}" + ("-look" if look else "")
 
 
 def job(args):
@@ -281,10 +403,10 @@ def job(args):
     return row
 
 
-def run_arm(arm, kind):
+def run_arm(arm, kind, look=False):
     RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"{arm}-{kind}.jsonl"
-    todo = tasks(arm, kind)
+    path = RESULTS / f"{name_of(arm, kind, look)}.jsonl"
+    todo = tasks(arm, kind, look)
     with Pool(WORKERS, maxtasksperchild=1) as pool, path.open("w") as f:
         for row in pool.imap_unordered(job, todo):
             f.write(json.dumps(row) + "\n")
@@ -292,8 +414,8 @@ def run_arm(arm, kind):
     return path
 
 
-def rows_of(arm, kind):
-    path = RESULTS / f"{arm}-{kind}.jsonl"
+def rows_of(arm, kind, look=False):
+    path = RESULTS / f"{name_of(arm, kind, look)}.jsonl"
     if not path.exists():
         return None
     return [json.loads(line) for line in path.open() if line.strip()]
@@ -313,6 +435,12 @@ def stats(rows):
     to_arrive = [r["first_arrived_s"] - r["first_near_s"] for r in judged_near
                  if r["first_arrived_s"] is not None and r["first_near_s"] is not None
                  and r["first_arrived_s"] >= r["first_near_s"]]
+    # C4: from the first frame over the gate within 0.6 m (centred or not).
+    gate_to = [r["first_arrived_s"] - r["first_gate_near_s"] for r in ok
+               if r.get("first_gate_near_s") is not None and r["first_arrived_s"] is not None
+               and r["first_arrived_s"] >= r["first_gate_near_s"]]
+    # C8: missions whose every judged frame logged its line (B5).
+    logged = [r for r in near if "arrival_lines" in r]
     return {"n": len(rows), "errors": len(rows) - len(ok),
             "capped": sum(1 for r in ok if r.get("capped")),
             "centred_near": len(near),
@@ -326,20 +454,57 @@ def stats(rows):
             "near_reasons": dict(sorted(reasons.items(), key=lambda kv: -kv[1])),
             "near_to_arrival_median_s": (round(statistics.median(to_arrive), 1)
                                          if to_arrive else None),
-            "target_contacts": sum(r["target_contacts"] for r in ok)}
+            "target_contacts": sum(r["target_contacts"] for r in ok),
+            "gate_near_to_arrival_median_s": (round(statistics.median(gate_to), 1)
+                                              if gate_to else None),
+            "gate_near_to_arrival_n": len(gate_to),
+            "wrong_arrival_missions": sum(1 for r in ok if r.get("arrived_wrong")),
+            "wrong_arrival_rate": (round(sum(1 for r in ok if r.get("arrived_wrong")) / len(ok), 3)
+                                   if ok else None),
+            "c8_logged_all": (sum(1 for r in logged if r["arrival_lines"] == r["frames_judged"])
+                              if logged else None),
+            "c8_missions": len(logged)}
 
 
 def judge():
     out = {}
     for arm in ARMS:
         for kind in KINDS:
-            rows = rows_of(arm, kind)
-            if rows is not None:
-                out[f"{arm}-{kind}"] = stats(rows)
+            for look in (False, True):
+                rows = rows_of(arm, kind, look)
+                if rows is not None:
+                    out[name_of(arm, kind, look)] = stats(rows)
     verdict = {}
     a0 = out.get("A0-graze")
     if a0 and a0["centred_near"]:
         verdict["C1"] = a0["judged_rate_of_near"] <= C1_MAX
+    # Amendment 2 (before any B arm ran): C2, C3 and C5 are read on each of
+    # graze and low; met only when both kinds meet it.
+    low_kinds = ("graze", "low")
+    if all(f"A2-{k}" in out for k in low_kinds):
+        verdict["C2"] = all((out[f"A2-{k}"]["judged_rate_of_near"] or 0) >= C2_MIN for k in low_kinds)
+        if all(f"A0-{k}" in out for k in low_kinds):
+            verdict["C3"] = all(out[f"A2-{k}"]["found_rate"] >= out[f"A0-{k}"]["found_rate"] + C3_GAIN
+                                for k in low_kinds)
+            verdict["C5"] = all(out[f"A2-{k}"]["target_contacts"] <= out[f"A0-{k}"]["target_contacts"]
+                                for k in low_kinds)
+        times = []
+        for k in low_kinds:
+            for r in rows_of("A2", k) or []:
+                if (not r.get("error") and r.get("first_gate_near_s") is not None
+                        and r["first_arrived_s"] is not None
+                        and r["first_arrived_s"] >= r["first_gate_near_s"]):
+                    times.append(r["first_arrived_s"] - r["first_gate_near_s"])
+        verdict["C4_median_s"] = round(statistics.median(times), 1) if times else None
+        verdict["C4_n"] = len(times)     # arrived missions only (review): read beside C2
+        verdict["C4"] = bool(times) and statistics.median(times) <= C4_MAX_S
+        verdict["C8"] = all(out[f"A2-{k}"]["c8_logged_all"] == out[f"A2-{k}"]["c8_missions"]
+                            for k in low_kinds)
+    if "A2-graze-look" in out and "A0-graze-look" in out:
+        a2w, a0w = out["A2-graze-look"]["wrong_arrival_rate"], out["A0-graze-look"]["wrong_arrival_rate"]
+        verdict["C6"] = None if a2w is None or a0w is None else a2w <= a0w + C6_GAIN
+    if "A2-tall" in out and "A0-tall" in out:
+        verdict["C7"] = abs(out["A2-tall"]["found_rate"] - out["A0-tall"]["found_rate"]) <= C7_BAND
     print(json.dumps({"stats": out, "verdict": verdict}, indent=1))
     return out, verdict
 
@@ -351,8 +516,9 @@ def main(argv):
     kind = argv[argv.index("--kind") + 1] if "--kind" in argv else "graze"
     if kind not in KINDS:
         raise SystemExit(f"--kind must be one of {KINDS}")
+    look = "--look" in argv
     for arm in [a for a in argv if a in ARMS]:
-        print(f"{arm} {kind}: {run_arm(arm, kind)}", file=sys.stderr, flush=True)
+        print(f"{arm} {kind}: {run_arm(arm, kind, look)}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

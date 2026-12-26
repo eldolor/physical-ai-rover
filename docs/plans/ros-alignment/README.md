@@ -383,6 +383,60 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
 | [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
+| [3.380](3.380-board-backup.md) | Store-and-forward backup of the board's data to S3 |
+| [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
+| [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
+| [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
+| [3.385](3.385-jetpack-72.md) | JetPack 6.2.1 to 7.2 on the Jetson, while the Rover is away |
+| [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
+| [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
+| [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
+| [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
+| [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
+| [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
+| [3.392](3.392-tailnet-board.md) | The board on a tailnet: HTTPS from Tailscale in place of ngrok |
+| [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
+| [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
+| [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
+| [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
+| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
+| [3.398](3.398-one-connect.md) | One address, one access code, one Connect |
+| [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
+| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
+| [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
+| [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
+| [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
+| [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
+| [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
+| [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
+| [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
+| [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
+| [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
+| [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
+| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
+| [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
+| [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
+| [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
+| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
+| [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
+| [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
+| [3.427](3.427-remeasure-5cm-missions.md) | Re-measure at 5 cm: missions and sweeps |
+| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
+| [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
+| [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
+| [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
+| [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
+| [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
+| [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
 <!-- /sections -->
 
 ## By category
@@ -440,6 +494,12 @@ board --category <name>` lists one category's open steps.
 | [3.358](3.358-hazard-course.md) | Through a course of low hazards: name, size and place camera hazards honestly so the find passes 50-70 cm gaps |
 | [3.361](3.361-veto-trip-log.md) | A durable log of every safety veto trip |
 | [3.376](3.376-reverse-refused.md) | Reversing refused: the stall in simulation |
+| [3.390](3.390-tilt-record-restart.md) | Tilt record across a robot-server restart, and the twin shows the guard's state |
+| [3.410](3.410-verb-request-budget.md) | One time budget for a whole /action request |
+| [3.418](3.418-wedged-bar.md) | The trip home's wedged check follows a bar that moved |
+| [3.422](3.422-remeasure-5cm-safety.md) | Re-measure at 5 cm: footprint criterion 5, wheels criteria 1 and 3, near-field 3.252 |
+| [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
+| [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
@@ -470,6 +530,8 @@ board --category <name>` lists one category's open steps.
 | [3.251](3.251-health-nonfinite.md) | GET /health never 500s on a non-finite value |
 | [3.287](3.287-motor-board-wifi-timeout.md) | The motor board's Wi-Fi route times out |
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
+| [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
+| [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
 
 ### `explore`: explore and its goal choice, the learned choosers included
 
@@ -519,6 +581,10 @@ board --category <name>` lists one category's open steps.
 | [3.291](3.291-veto-stall-source.md) | Explore's veto_stall source text is truncated |
 | [3.335](3.335-teleop-demos.md) | Teleop demonstrations: record what a person drives, for learning |
 | [3.369](3.369-clutter-threader.md) | Through clutter: a scenario generator, an MPPI baseline, then a clutter threader |
+| [3.423](3.423-remeasure-5cm-rooms.md) | Re-measure at 5 cm: body outline, small rooms, dock, remote robot, server |
+| [3.424](3.424-live-surveys-5cm.md) | Live surveys at the 5 cm stop: small rooms and contacts |
+| [3.427](3.427-remeasure-5cm-missions.md) | Re-measure at 5 cm: missions and sweeps |
+| [3.428](3.428-goal-clearance-own.md) | A goal clearance of its own, apart from the stop distance |
 
 ### `find`: find missions and surveys: search, arrival, inventory, memory, dock, schedules
 
@@ -573,6 +639,10 @@ board --category <name>` lists one category's open steps.
 | [3.370](3.370-mission-backlog.md) | Rover find missions: the backlog from the 12-06 to 12-10 runs, in order |
 | [3.373](3.373-mission-recording.md) | Missions and surveys recorded and evaluated like walks |
 | [3.374](3.374-arrival-low-target.md) | Arrival on a target at or under the lidar's height |
+| [3.389](3.389-s3-client-timeouts.md) | S3 client timeouts in the evaluation shelf and inventory store |
+| [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
+| [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
+| [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -599,6 +669,9 @@ board --category <name>` lists one category's open steps.
 | [3.308](3.308-vlm-frame-size.md) | The local VLM on the Rover's frames: latency at 480 image tokens, frame size, pace and crops |
 | [3.348](3.348-gemini-er2-ab.md) | Gemini Robotics-ER 2 against the cloud calls: an A/B on pinned frames |
 | [3.363](3.363-mission-frame-recorder.md) | A find on the Rover records every frame its perception tier took, beside the decision |
+| [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
+| [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
+| [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
@@ -644,6 +717,8 @@ board --category <name>` lists one category's open steps.
 | [3.189](3.189-cloud-ros-build.md) | Build the ROS image and run the live stack in a cloud session |
 | [3.193](3.193-nogo-mask-edge-redraw.md) | The bridge's no-go mask: a zone's whole edge, and its redraw after leaving |
 | [3.211](3.211-navfn-plan-failures.md) | nav2's NavFn A* fails to extract plans: the trip home aborts |
+| [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
+| [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
 
 ### `simulator`: houses, movers, chaos and soak, the engine re-evaluation
 
@@ -681,6 +756,9 @@ board --category <name>` lists one category's open steps.
 | [3.352](3.352-rover-d-fit.md) | 3.329.D early: fit-only Rover runs (D7, D1, D3, D2 on hardwood) |
 | [3.354](3.354-rover-e-fit.md) | 3.329.E's fit-only slice: MuJoCo fitted to 3.352's hardwood runs |
 | [3.355](3.355-rover-pivot-structure.md) | The MuJoCo body's pivot structure: close 3.354's FAILED pivots without a non-physical friction |
+| [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
+| [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
+| [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
 
 ### `body-agnostic`: PLAN-body-agnostic.md's Y items and their follow-ups
 
@@ -711,6 +789,11 @@ board --category <name>` lists one category's open steps.
 | [3.324](3.324-y4-shutdown-goal-wait.md) | 3.268 follow-up 1: the nav2 goal end waited for at shutdown |
 | [3.325](3.325-y8-round3-outline.md) | Y8 round 3: small-room clearance and wedge spot ahead read the body |
 | [3.375](3.375-y18-ros-mission-id.md) | Y18 follow-up: the mission id through the ROS bridge |
+| [3.411](3.411-body-doc-drift.md) | Four outdated body-agnostic doc lines |
+| [3.415](3.415-vision-service-parity.md) | Parity test for the vision service's copied prompt and parser |
+| [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
+| [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
+| [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
 
 ### `twin`: the twin and the consoles
 
@@ -734,6 +817,12 @@ board --category <name>` lists one category's open steps.
 | [3.330](3.330-lab-evaluations-tab.md) | The Lab console's Evaluations tab: evaluation media in S3, viewable any time |
 | [3.367](3.367-board-health-tab.md) | Board health tab in the Lab console: rollup trends, KPIs, flags and on-demand summaries |
 | [3.371](3.371-theme-toggle-lab-link.md) | A light/dark toggle on the twin and the Lab; a Lab link from the twin |
+| [3.386](3.386-backups-tab-usage.md) | Backups tab: daily volume, S3 storage and per-root totals |
+| [3.387](3.387-board-now.md) | Live board snapshot on the Lab's Board health tab |
+| [3.388](3.388-aws-remote-link.md) | The Rover reached through AWS: IoT Core for control, WebRTC for video |
+| [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
+| [3.398](3.398-one-connect.md) | One address, one access code, one Connect |
+| [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 
@@ -752,6 +841,9 @@ board --category <name>` lists one category's open steps.
 | [3.377](3.377-jetson-ve-p90.md) | Vision-encoder p90 over 1.5 s on the Jetson under steady load |
 | [3.378](3.378-jetson-late-ticks.md) | Late wheel-loop ticks under the 3.136 steady-state load |
 | [3.379](3.379-jetson-p7-arrival-verdict.md) | Arrival-to-verdict p90 over 2.0 s on the Jetson |
+| [3.380](3.380-board-backup.md) | Store-and-forward backup of the board's data to S3 |
+| [3.385](3.385-jetpack-72.md) | JetPack 6.2.1 to 7.2 on the Jetson, while the Rover is away |
+| [3.392](3.392-tailnet-board.md) | The board on a tailnet: HTTPS from Tailscale in place of ngrok |
 
 ### `rover`: live sessions on the Rover and what they found
 
@@ -830,4 +922,20 @@ board --category <name>` lists one category's open steps.
 | [3.362](3.362-plan-categories.md) | Plan sections by category: a tag per section and grouped views |
 | [3.368](3.368-mission-trace.md) | A per-mission step trace on disk |
 | [3.372](3.372-orchestrator-scopes.md) | Orchestrator scopes as files, and an owner on every open section |
+| [3.381](3.381-privacy-scrub.md) | Scrub the AWS account id, the desktop hostname and the home path from the public repo |
+| [3.391](3.391-suite-swap-cap.md) | The fast tier counts swap and runs under a memory cap |
+| [3.393](3.393-contact-runs-sigint.md) | contact_runs.py honors Ctrl-C when started with SIGINT ignored |
+| [3.396](3.396-push-gate-ui-nightly.md) | The push gate runs the UI tests, and the nightly runs again |
+| [3.400](3.400-learning-plan.md) | A learning plan for the robotics and AI in Rover |
+| [3.403](3.403-lock-priority-queue.md) | Priority queue for the desktop and board locks |
+| [3.404](3.404-root-unwritable-trace.md) | test_silent_stop_trace_3396's unwritable folder holds as root |
+| [3.406](3.406-claim-allow-on-yes.md) | An agent runs allow on the user's yes in chat |
+| [3.408](3.408-ui-drive-row-container.md) | The Drive tab's look row wraps in some cloud containers |
+| [3.413](3.413-locked-venv-failures.md) | Y20's 13 failures in the locked venv: fix or owner |
+| [3.414](3.414-geometry-tests-per-body.md) | Split Y9's geometry conformance tests per body |
+| [3.421](3.421-timing-tests-in-ready.md) | Two timing tests that fail in a full ready and pass alone |
+| [3.426](3.426-free-port-race.md) | Test helpers pick free ports without a race |
+| [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
+| [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
+| [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
 <!-- /categories -->

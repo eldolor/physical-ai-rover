@@ -1,0 +1,11 @@
+vlm_hold 09:21:34: was active; now inactive
+== 3.383 internvl35-4b.q4km.board.t640 09:21:46 NV Power Mode: 15W
+== llama-server /home/picar/bench-378/llama.cpp/build/bin/llama-server (7f51953d7)
+== mmproj 0f9704972fcb9cb0a4f2c0f4eb7fe4f58e53ccd4b06ec17cf7a80271aa963eb7  /home/picar/models-380M/mmproj-OpenGVLab_InternVL3_5-4B-f16.gguf
+== model 7c1612b6896ad14caa501238e72afa17a600651d0984225e3ff78b39de86099c  /home/picar/models-380M/OpenGVLab_InternVL3_5-4B-Q4_K_M.gguf
+== MemAvailable before: 6553 MB
+== MemAvailable with the model loaded: 2768 MB
+READY internvl35-4b.q4km.board.t640
+== MemAvailable lowest while serving: 2408 MB
+vlm_restore 11:18:43: active (was active)
+== torn down 11:18:43; stack active (was active), ngrok active (was active), vlm active

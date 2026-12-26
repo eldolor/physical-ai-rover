@@ -38,8 +38,9 @@ and the other direction:
                          out while the robot is in one until it is 0.30 m
                          clear (keepout.suspend, /health's `nogo`)
     GET /nav/stats, POST /nav/stats/reset   R6's criteria 5 and 6: angular
-                         reversals in what REACHED the wheels, and how often
-                         collision_monitor stopped or slowed what it was given
+                         reversals in what REACHED the wheels, and how many
+                         commands left while collision_monitor said it was
+                         stopping or slowing (its own state; null on Humble)
 
 (R5) Both /slam routes answer in ROS's OWN frame and convention, tagged with
 this bridge's `session` -- a restarted container is a new map, and the
@@ -82,7 +83,7 @@ from action_msgs.msg import GoalStatus
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import Point, PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
-from nav2_msgs.msg import CostmapFilterInfo
+from nav2_msgs.msg import CollisionMonitorState, CostmapFilterInfo
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -102,6 +103,48 @@ from picar_bridge import trace as mission_trace
 from picar_bridge import (brain_view, convert, keepout, mapstore, mapversion, relocalise, remap,
                           slam_process)
 from picar_bridge.keepalive import KeepAliveClient
+
+# 3.385.G: the container runs Jazzy (service/slam/Dockerfile) or Humble
+# (Dockerfile.humble); ROS_DISTRO comes from the base image. On Jazzy,
+# diff_drive_controller takes only TwistStamped, so twist_mux, nav2 and
+# collision_monitor run stamped end to end (picar.launch.py), and
+# slam_toolbox is a lifecycle node the bridge configures and activates.
+# Unset (the suite, outside a container) reads as Humble; any other value,
+# empty included, is refused rather than guessed (review of d1db0f8df).
+ROS_DISTRO = os.environ.get("ROS_DISTRO", "humble")
+if ROS_DISTRO not in ("humble", "jazzy"):
+    raise RuntimeError(f"ROS_DISTRO {ROS_DISTRO!r}: the bridge knows humble and jazzy")
+STAMPED = ROS_DISTRO == "jazzy"
+if STAMPED:
+    from geometry_msgs.msg import TwistStamped
+    from lifecycle_msgs.msg import State as LifecycleState, Transition
+    from lifecycle_msgs.srv import ChangeState, GetState
+TWIST_MSG = TwistStamped if STAMPED else Twist
+# What collision_monitor hands diff_drive_controller.
+APPLIED_TOPIC = ("/diff_drive_controller/cmd_vel" if STAMPED
+                 else "/diff_drive_controller/cmd_vel_unstamped")
+# collision_monitor's own state (picar.launch.py sets its `state_topic`),
+# published on a change only. Humble's monitor has no such output.
+MONITOR_STATE = STAMPED
+MONITOR_STATE_TOPIC = "/collision_monitor_state"
+MONITOR_ACTIONS = {0: "none", 1: "stop", 2: "slowdown", 3: "approach", 4: "limit"}
+# 3.385.G: the budget for slam_toolbox's configure plus activate on Jazzy,
+# and for one service call within it.
+# 60 s is a hang guard, not a budget (re-review of e333ab38a): configure
+# loads a saved graph, and the board's bring-up time on a full-size graph is
+# unmeasured. Running out throws a valid map away, so the loop waits while
+# the node is busy and fails fast only on a transition that came back.
+SLAM_LIFECYCLE_TIMEOUT_S = 60.0
+SLAM_LIFECYCLE_CALL_S = 3.0
+
+
+# _call's answer when the service was never reached: nothing was sent.
+NOT_SENT = object()
+
+
+def _twist(msg):
+    """The Twist inside a cmd_vel message, stamped or not."""
+    return msg.twist if STAMPED else msg
 
 # Driver (robot/interface.py DRIVER_PRIORITY names) -> twist_mux input.
 # Priorities live in picar_bringup/config/twist_mux.yaml.
@@ -271,7 +314,7 @@ class Bridge(Node):
         auth = {"x-app-secret": auth_rules.header_value(self.secret)} if self.secret else {}
         self.robot_http = KeepAliveClient(self.robot_url, auth, timeout=0.5)
         self.lock = threading.Lock()
-        self.pubs = {d: self.create_publisher(Twist, t, 10) for d, t in DRIVER_TOPICS.items()}
+        self.pubs = {d: self.create_publisher(TWIST_MSG, t, 10) for d, t in DRIVER_TOPICS.items()}
         self.scan_pub = self.create_publisher(LaserScan, "scan", 10)
         self.joint_pub = self.create_publisher(JointState, "joint_states", 10)
         self.create_subscription(Odometry, "/diff_drive_controller/odom", self._on_odom, 10)
@@ -338,13 +381,16 @@ class Bridge(Node):
         self.goal = None               # {"x_m","y_m","yaw_rad","state","since","goal_id"}
         self.plan = []
         self.create_subscription(Path, "/plan", self._on_plan, 10)
-        self.create_subscription(Twist, "/cmd_vel_mux", self._on_mux, 10)
+        self.monitor_action = None     # collision_monitor's last word; None before any
+        self.monitor_polygon = None    # and what triggered it ("invalid source": a stale scan)
+        if MONITOR_STATE:
+            self.create_subscription(CollisionMonitorState, MONITOR_STATE_TOPIC,
+                                     self._on_monitor_state, 10)
         # What nav2's controller and behaviours command (R6 R6's remap):
         # the last non-zero one, for R6's "nothing is driving" check.
         self.last_nav_twist_at = None
-        self.create_subscription(Twist, "cmd_vel/nav", self._on_nav_twist, 10)
-        self.create_subscription(Twist, "/diff_drive_controller/cmd_vel_unstamped",
-                                 self._on_applied, 10)
+        self.create_subscription(TWIST_MSG, "cmd_vel/nav", self._on_nav_twist, 10)
+        self.create_subscription(TWIST_MSG, APPLIED_TOPIC, self._on_applied, 10)
         self._reset_stats()
         # ---- 3.68: keepout spots, for nav2's KeepoutFilter ----
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -412,6 +458,15 @@ class Bridge(Node):
         self.serialize_cli = self.create_client(
             SerializePoseGraph, "slam_toolbox/serialize_map",
             callback_group=ReentrantCallbackGroup())
+        # 3.385.G: on Jazzy slam_toolbox is a lifecycle node that waits,
+        # unconfigured, until told; the bridge that starts it brings it up.
+        if STAMPED:
+            self.slam_change_cli = self.create_client(
+                ChangeState, f"/{slam_process.NODE_NAME}/change_state",
+                callback_group=ReentrantCallbackGroup())
+            self.slam_state_cli = self.create_client(
+                GetState, f"/{slam_process.NODE_NAME}/get_state",
+                callback_group=ReentrantCallbackGroup())
         # ---- 3.50.D3: slam_toolbox, started by start_slam() ----
         # `starting` until slam_toolbox runs; `checking` while a reloaded map
         # is judged; `ready` after. Until `ready` no map pose is published and
@@ -1201,22 +1256,34 @@ class Bridge(Node):
     # ---------- R6: what reached the wheels ----------
 
     def _reset_stats(self):
+        # `monitor_action` stays: it comes on a change only.
         self.stats = {"applied": 0, "reversals": 0, "metres": 0.0,
                       "monitor_stops": 0, "monitor_slows": 0, "since": time.time()}
         self._last_w_sign = 0
-        self._last_mux = None
         self._last_odom_xy = None
 
     def _on_nav_twist(self, msg):
+        msg = _twist(msg)
         if msg.linear.x or msg.angular.z:
             with self.lock:
                 self.last_nav_twist_at = time.monotonic()
 
-    def _on_mux(self, msg):
+    def _on_monitor_state(self, msg):
         with self.lock:
-            self._last_mux = (msg.linear.x, msg.angular.z, time.time())
+            self.monitor_action = MONITOR_ACTIONS.get(msg.action_type, str(msg.action_type))
+            self.monitor_polygon = msg.polygon_name or None
+
+    def nav_stats(self):
+        # Nobody publishing the state is "not known", never 0 stops.
+        known = MONITOR_STATE and self.count_publishers(MONITOR_STATE_TOPIC) > 0
+        with self.lock:
+            s = dict(self.stats, monitor_state=self.monitor_action, monitor_polygon=self.monitor_polygon)
+        if not known:
+            s.update(monitor_stops=None, monitor_slows=None, monitor_state=None, monitor_polygon=None)
+        return s
 
     def _on_applied(self, msg):
+        msg = _twist(msg)
         v, w = msg.linear.x, msg.angular.z
         with self.lock:
             st = self.stats
@@ -1226,14 +1293,11 @@ class Bridge(Node):
                 if self._last_w_sign and sign != self._last_w_sign:
                     st["reversals"] += 1
                 self._last_w_sign = sign
-            mux = self._last_mux
-            if mux and time.time() - mux[2] < 0.2:
-                asked = math.hypot(mux[0], mux[1])
-                given = math.hypot(v, w)
-                if asked > 1e-3 and given < 1e-3:
-                    st["monitor_stops"] += 1
-                elif asked > 1e-3 and given < 0.9 * asked:
-                    st["monitor_slows"] += 1
+            # The monitor's own word, not a comparison with /cmd_vel_mux: the
+            # newest command there may be a later one than this (3.385.G).
+            if MONITOR_STATE and self.monitor_action not in (None, "none"):
+                stopped = math.hypot(v, w) < 1e-3
+                st["monitor_stops" if stopped else "monitor_slows"] += 1
 
     def _pose_in(self, frame):
         try:
@@ -1446,7 +1510,17 @@ class Bridge(Node):
         t = Twist()
         t.linear.x = float(body.get("linear_m_s", 0.0))
         t.angular.z = float(body.get("angular_rad_s", 0.0))
-        self.pubs[driver].publish(t)
+        if STAMPED:
+            # Stamped now: diff_drive_controller drops a command older than
+            # its cmd_vel_timeout, and twist_mux and collision_monitor pass
+            # the header through.
+            msg = TwistStamped()
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.header.frame_id = "base_footprint"
+            msg.twist = t
+            self.pubs[driver].publish(msg)
+        else:
+            self.pubs[driver].publish(t)
         with self.lock:
             self.twists[driver] += 1
         # A person outranks the plan (3.15): M4's preemption, inside ROS.
@@ -1493,7 +1567,8 @@ class Bridge(Node):
         from ament_index_python.packages import get_package_prefix, get_package_share_directory
         self.slam = slam_process.SlamProcess(
             os.path.join(get_package_prefix("slam_toolbox"), "lib", "slam_toolbox"),
-            os.path.join(get_package_share_directory("picar_bringup"), "config", "slam.yaml"))
+            os.path.join(get_package_share_directory("picar_bringup"), "config", "slam.yaml"),
+            on_started=self._activate_slam if STAMPED else None)
         saved = self.map_store.current() if (self.map_store is not None and MAP_RELOAD) else None
         if saved is None:
             self._start_fresh({"result": "none" if MAP_RELOAD else "off"})
@@ -1520,7 +1595,10 @@ class Bridge(Node):
             self.reload = {"result": "checking", "map_id": saved.map_id, "version": saved.version}
         try:
             self.slam.start("localisation", saved.prefix, dock)
-            verdict = self.check_reload(t0 + relocalise.VERDICT_TIMEOUT_S, dock)
+            # The verdict's time starts once the node runs: on Jazzy start()
+            # includes the lifecycle bring-up, which loads the graph
+            # (review of d1db0f8df). `took_s` still counts from t0.
+            verdict = self.check_reload(time.monotonic() + relocalise.VERDICT_TIMEOUT_S, dock)
         except Exception as e:  # noqa: BLE001 -- review round 3: a reload that cannot
             # be judged is a reload that does not fit: a fresh map, not no SLAM.
             verdict = {**relocalise.judge([], None), "ok": False,
@@ -1576,6 +1654,76 @@ class Bridge(Node):
         self._wait_first_pose("mapping")
         with self.lock:
             self.slam_state = "ready"
+
+    def _call(self, cli, request, timeout_s: float):
+        """One service call from a thread outside the executor: its result,
+        NOT_SENT if the service was not there to call, or None if it was
+        sent and no answer came in `timeout_s`."""
+        if not cli.wait_for_service(timeout_sec=timeout_s):
+            return NOT_SENT
+        future = cli.call_async(request)
+        done = threading.Event()
+        future.add_done_callback(lambda _f: done.set())
+        if not done.wait(timeout_s):
+            # Forget it, or the client keeps the request (and a late reply)
+            # for good (review of d1db0f8df).
+            cli.remove_pending_request(future)
+            future.cancel()
+            return None
+        return future.result()
+
+    def _activate_slam(self, alive) -> None:
+        """3.385.G: configure, then activate, the slam_toolbox just started
+        (Jazzy). Each transition is sent at most once, and counts as sent
+        only once its request went out: configure loads a saved graph and can
+        outlast a call while the node answers nothing, so a timed-out call,
+        no answer to get_state, or a transition state (ids 10 and up) means
+        ask again; a second configure would be refused and throw a good
+        reload away (review of d1db0f8df). Back in the start state after a
+        transition state was seen means the transition failed, raised at once
+        (re-review of e333ab38a). Raises too if the node exits, refuses,
+        reaches FINALIZED, or is not active in SLAM_LIFECYCLE_TIMEOUT_S, a
+        hang guard; the caller treats any of it as a failed start."""
+        steps = {LifecycleState.PRIMARY_STATE_UNCONFIGURED: Transition.TRANSITION_CONFIGURE,
+                 LifecycleState.PRIMARY_STATE_INACTIVE: Transition.TRANSITION_ACTIVATE}
+        sent = {}                           # step -> a transition state seen since
+        deadline = time.monotonic() + SLAM_LIFECYCLE_TIMEOUT_S
+        while True:
+            if not alive():
+                raise RuntimeError("slam_toolbox exited before it was active")
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise RuntimeError(f"slam_toolbox not active in {SLAM_LIFECYCLE_TIMEOUT_S:.0f} s")
+            got = self._call(self.slam_state_cli, GetState.Request(),
+                             min(SLAM_LIFECYCLE_CALL_S, left))
+            if got is None or got is NOT_SENT:  # busy in a transition, or not up yet
+                continue
+            state = got.current_state.id
+            if state == LifecycleState.PRIMARY_STATE_ACTIVE:
+                self.get_logger().info(mission_trace.tag("slam_toolbox active"))
+                return
+            if state == LifecycleState.PRIMARY_STATE_FINALIZED:
+                raise RuntimeError("slam_toolbox finalized before it was active")
+            step = steps.get(state)
+            if step is None:                # a transition state: it is working
+                for k in sent:
+                    sent[k] = True
+                time.sleep(0.1)
+                continue
+            if step in sent:
+                if sent[step]:
+                    raise RuntimeError(f"slam_toolbox lifecycle transition {step} failed")
+                time.sleep(0.1)             # asked; the transition has not shown yet
+                continue
+            req = ChangeState.Request()
+            req.transition.id = step
+            done = self._call(self.slam_change_cli, req,
+                              min(SLAM_LIFECYCLE_CALL_S, max(deadline - time.monotonic(), 0.1)))
+            if done is NOT_SENT:            # not discovered yet: try again
+                continue
+            sent[step] = False
+            if done is not None and not done.success:
+                raise RuntimeError(f"slam_toolbox refused lifecycle transition {step}")
 
     def _wait_first_pose(self, mode: str, timeout_s=None) -> None:
         """Until the node started last places the robot: a stopped node's
@@ -2109,7 +2257,11 @@ class Bridge(Node):
 
 
 def _handler(bridge):
-    traced = mission_trace.traced(lambda text: bridge.get_logger().info(mission_trace.tag(text)))
+    def admits(headers):
+        return auth_rules.gate_admits(headers.get("x-app-secret"), bridge.secret)
+
+    traced = mission_trace.traced(lambda text: bridge.get_logger().info(mission_trace.tag(text)),
+                                  admits)
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, obj, headers=None):
@@ -2124,7 +2276,7 @@ def _handler(bridge):
 
         def _authorised(self):
             # 3.267 open work 7: constant time, either form (auth.py).
-            if not auth_rules.gate_admits(self.headers.get("x-app-secret"), bridge.secret):
+            if not admits(self.headers):
                 self._send(401, {"error": "bad or missing x-app-secret"})
                 return False
             return True
@@ -2169,9 +2321,7 @@ def _handler(bridge):
             if url.path == "/goal":
                 return self._send(*bridge.goal_state())
             if url.path == "/nav/stats":
-                with bridge.lock:
-                    reply = dict(bridge.stats)
-                return self._send(200, reply)
+                return self._send(200, bridge.nav_stats())
             if url.path == "/tf":
                 q = parse_qs(url.query)
                 return self._send(*bridge.tf(q.get("target", ["base_link"])[0],

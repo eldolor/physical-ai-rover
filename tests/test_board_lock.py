@@ -492,3 +492,98 @@ def test_an_inherited_sig_ign_stays_ignored_for_the_command(env, tmp_path):
                        cwd=tmp_path)
     assert r.returncode == 0, r.stderr
     assert out.read_text() == "True"
+
+
+# ---------- 3.403: the priority queue ----------
+
+def board_queued(env, n) -> bool:
+    sys.path.insert(0, str(ROOT / "tools"))
+    import lock_queue
+    return len(lock_queue.waiters(str(Path(env["PICAR_BOARD_LOCK_DIR"]) / ".picar-board.queue"))) == n
+
+
+def queued_run(env, name, level, log):
+    return subprocess.Popen([sys.executable, TOOL, "run", "--wait", "60", "--priority", level,
+                             "--why", name, "--", "sh", "-c", f"echo {name} >> {log}"],
+                            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def _until(pred, within=20.0):
+    end = time.monotonic() + within
+    while time.monotonic() < end:
+        if pred():
+            return
+        time.sleep(0.05)
+    raise AssertionError("timed out")
+
+
+def test_3403_board_waiters_are_served_high_normal_low(env, tmp_path):
+    """Criterion 4 (criterion 1's order through `run`)."""
+    log = tmp_path / "order"
+    a = start_run(env, "--why", "holder")
+    procs = []
+    for i, (name, level) in enumerate([("L", "low"), ("N1", "normal"), ("H", "high"),
+                                       ("N2", "normal")], 1):
+        procs.append(queued_run(env, name, level, log))
+        _until(lambda i=i: board_queued(env, i))
+    stop(a)
+    for p in procs:
+        assert p.wait(timeout=60) == 0, p.stderr.read()
+    assert log.read_text().split() == ["H", "N1", "N2", "L"]
+
+
+def test_3403_board_low_waiter_moves_up(env, tmp_path):
+    """Criterion 4 (criterion 2's aging through `run`)."""
+    env = {**env, "PICAR_LOCK_AGE_S": "1.0"}
+    log = tmp_path / "order"
+    a = start_run(env, "--why", "holder")
+    lo = queued_run(env, "L", "low", log)
+    _until(lambda: board_queued(env, 1))
+    time.sleep(1.3)
+    n = queued_run(env, "N", "normal", log)
+    _until(lambda: board_queued(env, 2))
+    stop(a)
+    for p in (lo, n):
+        assert p.wait(timeout=60) == 0, p.stderr.read()
+    assert log.read_text().split() == ["L", "N"]
+
+
+def test_3403_board_killed_waiter_leaves_the_queue(env, tmp_path):
+    """Criterion 4: a waiter killed while queued blocks no one."""
+    log = tmp_path / "order"
+    a = start_run(env, "--why", "holder")
+    k = queued_run(env, "K", "high", log)
+    _until(lambda: board_queued(env, 1))
+    n = queued_run(env, "N", "low", log)
+    _until(lambda: board_queued(env, 2))
+    k.kill()
+    k.wait(timeout=10)
+    _until(lambda: board_queued(env, 1))
+    stop(a)
+    assert n.wait(timeout=60) == 0, n.stderr.read()
+    assert log.read_text().split() == ["N"]
+
+
+def test_3403_board_job_with_no_priority_is_refused_with_the_guide(env):
+    """The user, 2026-12-22: no default on the board either."""
+    e = {k: v for k, v in env.items() if k != "PICAR_LOCK_PRIORITY"}
+    for verb in ("run", "hold"):
+        r = tool(e, verb, "--why", "x", *(["--", "true"] if verb == "run" else []))
+        assert r.returncode == 2 and "no priority given" in r.stderr, r.stderr
+    assert lock_free(env)
+
+
+def test_3403_board_status_lists_the_queue(env, tmp_path):
+    """Criterion 5."""
+    a = start_run(env, "--why", "holder")
+    lo = queued_run(env, "slow-bench", "low", tmp_path / "o")
+    _until(lambda: board_queued(env, 1))
+    hi = queued_run(env, "rover-run", "high", tmp_path / "o")
+    _until(lambda: board_queued(env, 2))
+    r = tool(env, "status")
+    assert r.returncode == 75 and r.stdout.startswith("HELD")
+    out = r.stdout
+    assert out.index("1. high") < out.index("rover-run") < out.index("2. low") < out.index("slow-bench")
+    stop(a)
+    for p in (lo, hi):
+        p.wait(timeout=60)

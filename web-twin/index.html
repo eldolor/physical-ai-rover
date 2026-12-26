@@ -63,21 +63,29 @@
     <button id="btn-tilt-clear" class="tilt-clear">Clear</button>
   </div>
 
+  <!-- 3.399.E: one line on every tab -- the name, the robot's mode once it
+       is known, and one robot status, the same words on each tab. Theme is
+       on Settings; the vision service's readiness is Record's own line. -->
   <header>
-    <div class="header-text">
-      <div class="eyebrow" id="header-mode">Digital twin &middot; Not connected</div>
-      <h1>vision-picar</h1>
-      <div class="mission-summary" id="mission-summary">No rooms searched yet.</div>
-    </div>
-    <div class="header-actions">
-      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
-      <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
-    </div>
+    <h1>vision-picar</h1>
+    <span class="header-mode" id="header-mode" hidden></span>
+    <button class="conn-dot" id="header-conn-dot"><span class="dot"></span><span id="header-conn-text">Not connected</span></button>
   </header>
+  <!-- 3.390: the tilt guard's record mode, on every tab while connected: on,
+       suspended (why) or off, so a record mode a restart dropped is seen.
+       3.399.E (decision 4): under the header, and in standard mode only while
+       a test is on or paused; Engineer mode keeps off too. Filled by
+       renderTiltRecord(). -->
+  <div class="tilt-record-line" id="tilt-record-line" role="status" hidden></div>
 
   <div class="tab-page" role="tabpanel" data-tab="record" id="tab-record" aria-labelledby="tab-btn-record">
     <div class="panel">
-      <div class="section-label">Guide me to&hellip;</div>
+      <div class="record-head">
+        <div class="section-label">Guide me to&hellip;</div>
+        <!-- 3.399.E: Guide me and Robot view need the vision service, not the
+             robot: whether it answered is said here (renderRecordVisionStatus). -->
+        <button class="conn-dot" id="record-vision-dot" type="button"><span class="dot"></span><span id="record-vision-text">Setup needed</span></button>
+      </div>
       <div class="lede">
         Name something in the room. Point your camera around, and an arrow
         will steer you to it &mdash; then outline it once you&rsquo;re there.
@@ -202,42 +210,43 @@
 
   <div class="tab-page active" role="tabpanel" data-tab="home" id="tab-home" aria-labelledby="tab-btn-home">
     <!-- 3.132 Stage 3B: the first run. With no robot saved on this device
-         and no setup link, Home is this card until the robot connects and
-         the autopilot is connected or skipped. It drives the Settings
-         tab's own fields and Connect calls; Settings changes them later. -->
+         and no setup link, Home is this card until the robot connects
+         (3.398: one address, one code, one tap, the autopilot included). It
+         drives the Settings tab's own fields and Connect; Settings changes
+         them later. -->
     <div class="panel first-run" id="first-run" hidden>
-      <div class="first-run-step" id="first-run-robot">
-        <h2 class="first-run-title">Connect to your robot</h2>
-        <div class="lede">Type the robot&rsquo;s address, and its access code if it has one.</div>
-        <label class="first-run-label" for="wiz-robot-url">Robot address</label>
-        <input type="url" id="wiz-robot-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.20:8000">
-        <label class="first-run-label" for="wiz-robot-secret">Access code (if it has one)</label>
-        <input type="text" id="wiz-robot-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <button id="btn-wiz-connect" class="primary first-run-go">Connect</button>
-        <div class="first-run-status" id="wiz-robot-status" role="status" aria-live="polite"></div>
+      <h2 class="first-run-title">Connect to your robot</h2>
+      <div class="lede">Type the robot&rsquo;s address, and its access code if it has one. The autopilot connects with it.</div>
+      <label class="first-run-label" for="wiz-robot-url">Robot address</label>
+      <input type="url" id="wiz-robot-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.20:8000">
+      <label class="first-run-label" for="wiz-robot-secret">Access code (if it has one)</label>
+      <div class="code-row">
+        <input type="password" id="wiz-robot-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
+        <button class="ghost code-show" data-code="wiz-robot-secret"></button>
       </div>
-      <div class="first-run-step" id="first-run-brain" hidden>
-        <h2 class="first-run-title">Connected. Now the autopilot</h2>
-        <div class="lede">
-          The autopilot is what searches the house on its own. It usually
-          runs beside the robot, at this address:
-        </div>
-        <label class="first-run-label" for="wiz-brain-url">Autopilot address</label>
-        <input type="url" id="wiz-brain-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <label class="first-run-label" for="wiz-brain-secret">Access code (if it has one)</label>
-        <input type="text" id="wiz-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input">
-        <div class="btn-row">
-          <button id="btn-wiz-skip" style="flex:1;">Skip</button>
-          <button id="btn-wiz-brain" class="primary" style="flex:2;">Connect</button>
-        </div>
-        <div class="first-run-status" id="wiz-brain-status" role="status" aria-live="polite"></div>
-      </div>
+      <button id="btn-wiz-connect" class="primary first-run-go">Connect</button>
+      <div class="first-run-status" id="wiz-robot-status" role="status" aria-live="polite"></div>
     </div>
     <div class="panel" id="home-mission-panel">
       <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Remote brain &middot; runs on the robot</span></div>
+      <!-- 3.399.D: Engineer mode's result line, first: outcome and reason, then
+           the policy the brain reports, step, mission id and this mission's
+           refusals. Drawn by renderResultLine(); every value by textContent. -->
+      <section class="eng-result eng-only" id="eng-result" aria-label="Mission result" hidden>
+        <div class="eng-result-head" id="eng-result-head"></div>
+        <div class="eng-result-meta" id="eng-result-meta"></div>
+        <div class="eng-result-actions">
+          <button class="ghost" id="btn-result-log" type="button">Log</button>
+          <button class="ghost" id="btn-result-debug" type="button">Copy debug info</button>
+        </div>
+        <div class="hint" id="eng-result-status" role="status"></div>
+        <textarea class="debug-text" id="eng-result-text" readonly aria-label="Debug info" hidden></textarea>
+      </section>
       <!-- 3.132 Stage 3: the mission in one sentence, for a person at home.
            The telemetry rows below are Engineer mode's. -->
-      <div class="mission-card op-only" id="mission-card" data-state="none" hidden></div>
+      <!-- 3.399.B: it never says Ready while Start is off. The reason is said
+           here, with the one button that fixes it where there is one. -->
+      <div class="mission-card op-only" id="mission-card" data-state="none" hidden><span id="mission-card-text"></span><button class="ghost mission-card-fix" id="btn-card-fix" type="button" hidden></button></div>
       <!-- 3.366.D: the robot's hardware and software metrics, now and their
            low-to-high span this mission or survey and today (GET /brain/metrics,
            written by picar-metrics on the board). Engineer mode only. -->
@@ -245,23 +254,12 @@
         <summary class="board-health-summary"><span class="board-health-title" id="board-health-title"></span><span class="board-health-line" id="board-health-line"></span></summary>
         <div class="board-health-body" id="board-health-body"></div>
       </details>
-      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
-           the cloud, where the time went. Both voices; drawn by js/debrief.js. -->
-      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
-        <h3 class="debrief-title" id="debrief-title"></h3>
-        <div class="debrief-tiles" id="debrief-tiles"></div>
-        <ul class="debrief-lines" id="debrief-lines"></ul>
-        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
-        <div class="debrief-more" id="debrief-more" hidden></div>
-      </section>
-      <!-- 3.156.E (D6): the trip home after the mission's end, or its
-           charge, in plain words; Engineer mode's row is "Return" below. -->
-      <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>
       <!-- 3.190.D: the likeliest room type for a find's target (the shipped table, a cloud answer or its cache), or why
            there is no guess. Only with find_prior_source on. -->
       <div class="mission-prior op-only" id="mission-prior" data-source="none" hidden></div>
       <!-- 3.162: what the last mission saw -- the frame it called found and
-           each thing it placed, from the robot's own disk (never uploaded). -->
+           each thing it placed, from the robot's own disk (this page
+           uploads none of them; a board's own backup does, 3.380). -->
       <div class="saw" id="saw" hidden>
         <button class="saw-found" id="saw-found" type="button" hidden aria-label="See the picture the robot judged">
           <img id="saw-found-img" alt="">
@@ -281,11 +279,11 @@
       <div class="lede" id="mission-schedule" hidden></div>
       <!-- 3.152: the local VLM held down while a mission runs, in plain words. -->
       <div class="lede op-only" id="mission-local-down" hidden></div>
-      <div class="lede op-only">
+      <div class="lede op-only mission-lede">
         The robot searches on its own. Once it starts you can close this page
         or open it on another phone &mdash; the robot keeps going.
       </div>
-      <div class="lede eng-only">
+      <div class="lede eng-only mission-lede">
         The mission runs in <code>control/brain_server.py</code>, not in this
         tab. Start it and this page becomes an observer &mdash; close it,
         background it, or open it on another phone, and the robot keeps going.
@@ -323,6 +321,19 @@
       <!-- 3.132 Stage 2A (both reviewers): the policy picker is Engineer
            mode's, so what a saved policy costs is said here, in plain words. -->
       <div class="hint op-only" id="brain-cost-hint" style="display:none;"></div>
+      <!-- 3.359: the end-of-mission debrief -- how close it came, what it asked
+           the cloud, where the time went. Both voices; drawn by js/debrief.js.
+           3.399.E: after the search box, closed; one tap opens it. -->
+      <section class="debrief" id="debrief" aria-label="Mission debrief" hidden>
+        <h3 class="debrief-title" id="debrief-title"></h3>
+        <div class="debrief-tiles" id="debrief-tiles"></div>
+        <ul class="debrief-lines" id="debrief-lines"></ul>
+        <button class="debrief-toggle" id="debrief-toggle" type="button" aria-expanded="false" aria-controls="debrief-more"></button>
+        <div class="debrief-more" id="debrief-more" hidden></div>
+      </section>
+      <!-- 3.156.E (D6): the trip home after the mission's end, or its
+           charge, in plain words; Engineer mode's row is "Return" below. -->
+      <div class="mission-return op-only" id="mission-return" data-state="none" hidden></div>
       <div class="btn-row eng-only" id="brain-policy-row">
         <select aria-label="Policy" id="brain-policy" class="select-input" style="flex:1;">
           <option value="frontier">Rule-based policy &middot; free</option>
@@ -470,11 +481,45 @@
          A readout is a consumer too. What is left is what survives a real
          robot. -->
     <div class="panel">
-      <div class="section-label">Manual control</div>
-      <div class="dpad">
-        <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
-        <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
-        <div class="spacer"></div><button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button><div class="spacer"></div>
+      <div class="section-label eng-only">Manual control</div>
+      <!-- 3.335.C: buttons or a joystick. The joystick is 3.219's held press
+           with a command that changes while held: the same POST /wheels as
+           `twin-dpad`, arbitrated and vetted, at the verbs' own top speeds.
+           3.398.B: the switch is Engineer mode's; an operator has the
+           joystick, and the buttons only where it cannot drive. -->
+      <div class="drive-mode-row eng-only" role="group" aria-label="How to drive">
+        <button class="ghost drive-mode-btn active-mode" data-drive-mode="buttons" aria-pressed="true">Buttons</button>
+        <button class="ghost drive-mode-btn" data-drive-mode="joystick" aria-pressed="false">Joystick</button>
+      </div>
+      <!-- 3.398.B: what the robot sees and what drives it, on one phone
+           screen: sizeFpvCanvas() gives the view the height the controls
+           leave above the tab bar. -->
+      <div class="drive-stage" id="drive-stage">
+        <div class="drive-view">
+          <div class="fpv-wrap"><div class="fpv-box"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div><!-- 3.399.C: contact lost, or the last refused move, in words; over the view, so nothing under a finger moves --><div id="drive-note" class="drive-note" role="status" aria-live="polite" hidden></div><canvas id="map-inset" class="map-inset" aria-hidden="true" hidden></canvas></div></div>
+          <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
+               zone per column of the view above it. Left-to-right here is
+               left-to-right there, so a wall that fills the right of the picture
+               reddens the right of the strip. Grey is "could not measure", which
+               is deliberately not the same colour as "nothing within range" --
+               see robot/interface.py's three zone outcomes. -->
+          <div class="depth-strip" id="depth-strip" role="img"
+               aria-label="Depth zones across the camera's field of view"></div>
+        </div>
+        <div class="drive-controls" id="drive-controls">
+          <div class="joystick-wrap" id="joystick-wrap">
+            <div class="joystick disabled" id="joystick" role="application" aria-disabled="true"
+                 aria-label="Joystick: drag to drive, let go to stop"><div class="joystick-knob" id="joystick-knob"></div></div>
+            <button id="btn-joystick-stop" class="danger" disabled>STOP</button>
+            <div class="hint" id="joystick-reason" hidden></div>
+          </div>
+          <div class="hint dpad-reason" id="dpad-reason" role="status" hidden></div>
+          <div class="dpad">
+            <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
+            <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
+            <div class="spacer"></div><button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button><div class="spacer"></div>
+          </div>
+        </div>
       </div>
       <div class="btn-row">
         <button id="btn-look-left" disabled aria-label="Look left"><span data-icon="eye"></span><span data-icon="chevronLeft"></span></button>
@@ -498,20 +543,21 @@
         <button class="ghost turn-step-btn" data-turn-deg="45" aria-pressed="false">45&deg;</button>
         <button class="ghost turn-step-btn active-mode" data-turn-deg="90" aria-pressed="true">90&deg;</button>
       </div>
-      <div class="full telemetry-line" id="tel-safety">Safety: <span class="safe">OK</span></div>
+      <!-- 3.399.C: the Safety line and the log are Engineer mode's; #drive-note says it for a person. -->
+      <div class="full telemetry-line eng-only" id="tel-safety">Safety: not connected</div>
       <!-- Moved here from the deleted map panel: this log is written by the
            D-pad (and by any refused command), so it belongs beside the
            buttons that cause it rather than under a brain that no longer
            runs in this tab. -->
-      <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="Robot log"></div>
+      <div id="log" class="eng-only" role="log" aria-live="polite" tabindex="0" aria-label="Robot log"></div>
       <div class="hint" id="drive-connect-hint">Not connected &mdash; open the Settings tab to connect to the <span class="op-only">robot</span><span class="eng-only">robot server</span>.</div>
     </div>
 
     <div class="panel">
       <div class="section-label">What the robot senses</div>
       <div class="lede op-only">
-        What the robot's camera sees, how close things are, and the map it
-        has drawn of the house so far.
+        What the autopilot made of the picture, and the map the robot has
+        drawn of the house so far.
       </div>
       <div class="lede eng-only">
         Every readout below comes off a route the robot serves, not from
@@ -519,7 +565,6 @@
         the same panel show a simulated room today and a SLAM map of your
         hallway at R5.
       </div>
-      <div class="fpv-wrap"><canvas id="fpv-canvas"></canvas><div id="pan-badge" class="pan-badge" role="status" hidden></div></div>
       <!-- 3.275: what the brain read from the last frame it analysed, with
            that frame's own picture, so words and pixels cannot disagree. -->
       <section class="reading" id="reading" aria-label="What the robot read">
@@ -529,15 +574,7 @@
           <div class="hint" id="reading-text" role="status" aria-live="polite"></div>
         </div>
       </section>
-      <!-- Phase M2's UI proof: the depth grid the robot reports, drawn as one
-           zone per column of the view above it. Left-to-right here is
-           left-to-right there, so a wall that fills the right of the picture
-           reddens the right of the strip. Grey is "could not measure", which
-           is deliberately not the same colour as "nothing within range" --
-           see robot/interface.py's three zone outcomes. -->
       <div class="depth-wrap">
-        <div class="depth-strip" id="depth-strip" role="img"
-             aria-label="Depth zones across the camera's field of view"></div>
         <div class="depth-readout eng-only" id="depth-readout">depth: not connected</div>
         <!-- Phase B. Its own line beside the depth strip, and its own
              route, because it is a third sensor: wheel encoders and an
@@ -578,7 +615,7 @@
           <button id="btn-remap" type="button">Re-map now</button>
         </div>
         <!-- 3.160: rooms a person names once, kept with the saved map (on the
-             robot's own disk; never uploaded). -->
+             robot's own disk, and in its backup if it has one, 3.380). -->
         <div class="rooms-row" style="display: none">
           <button id="btn-rooms" type="button">Name rooms</button>
           <section id="rooms-panel" class="rooms-panel" hidden aria-label="Room names">
@@ -593,7 +630,8 @@
           </section>
         </div>
         <!-- 3.161: no-go zones a person draws (rectangles, and lines as walls),
-             kept with the saved map on the robot's own disk; never uploaded.
+             kept with the saved map on the robot's own disk, and in its backup
+             if it has one (3.380).
              Autonomy never plans into one; the D-pad is never refused. -->
         <div class="nogo-row" style="display: none">
           <button id="btn-nogo" type="button">No-go zones</button>
@@ -728,33 +766,141 @@
 
   <div class="tab-page" role="tabpanel" data-tab="settings" id="tab-settings" aria-labelledby="btn-settings">
     <div class="panel">
-      <div class="section-label"><span class="op-only">Robot connection</span><span class="eng-only">Robot server connection</span></div>
-      <div class="btn-row">
-        <input type="text" id="cfg-server-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8000" style="flex:2;">
-        <button id="btn-connect" class="primary" style="flex:1;">Connect</button>
+      <div class="section-label"><span class="op-only">Connection</span><span class="eng-only">Robot server connection</span></div>
+      <div class="lede">One address, one access code. Connect does the robot and its autopilot together.</div>
+      <label class="field-label" for="cfg-server-url">Robot address</label>
+      <input type="text" id="cfg-server-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8000">
+      <label class="field-label" for="cfg-server-secret">Access code</label>
+      <div class="code-row">
+        <input type="password" id="cfg-server-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="If this robot needs one">
+        <button class="ghost code-show" data-code="cfg-server-secret"></button>
       </div>
-      <input type="text" id="cfg-server-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if this robot needs one)">
-      <div class="endpoint-note" id="cfg-server-url-mismatch" hidden></div>
+      <div class="btn-row connect-row">
+        <button id="btn-connect" class="primary">Connect</button>
+      </div>
       <div class="conn-status" id="connection-status" role="status" aria-live="polite">
         <span class="conn-status-dot"></span>
         <span class="conn-status-body">
+          <span class="conn-status-name">Robot</span>
           <span class="conn-status-label">Not connected</span>
           <span class="conn-status-detail"></span>
         </span>
       </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
-        <div class="hint">
-          When this page is served by the robot server itself, the URL above
-          is already filled in to match &mdash; add the shared secret if the
-          deployment requires one and tap Connect. For local development run
-          <code>uvicorn robot.server:app --host 0.0.0.0</code> and point this
-          at that machine&rsquo;s LAN address instead, e.g.
-          <code>http://192.168.1.42:8000</code>. Both fields are remembered
-          on this device, and the connection is re-established automatically
-          next time you open the app.
+      <div class="conn-status" id="brain-connection-status" role="status" aria-live="polite">
+        <span class="conn-status-dot"></span>
+        <span class="conn-status-body">
+          <span class="conn-status-name"><span class="op-only">Autopilot</span><span class="eng-only">Brain service</span></span>
+          <span class="conn-status-label">Not connected</span>
+          <span class="conn-status-detail"></span>
+        </span>
+      </div>
+      <!-- Below Connect: a note that appears as the address loses focus must
+           not move the button out from under the tap that took it. -->
+      <div class="endpoint-note" id="cfg-server-url-mismatch" hidden></div>
+      <!-- 3.398: a separate autopilot or vision address, for the setups that
+           have one. Engineer mode opens it. -->
+      <details class="disclosure" id="connection-advanced">
+        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Advanced</summary>
+        <div class="section-label"><span class="op-only">Autopilot</span><span class="eng-only">Brain service connection</span></div>
+        <div class="lede op-only">Only if the autopilot has its own address or code. Left empty, it uses the robot&rsquo;s.</div>
+        <div class="lede eng-only">
+          The autonomy loop that runs on the robot rather than in this
+          browser. Empty fields follow the robot's.
         </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="cfg-brain-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8001" aria-label="Autopilot address" style="flex:2;">
+          <button id="btn-brain-connect" style="flex:1;">Connect</button>
+        </div>
+        <div class="code-row">
+          <input type="password" id="cfg-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Access code, if different" aria-label="Access code">
+          <button class="ghost code-show" data-code="cfg-brain-secret"></button>
+        </div>
+        <div class="endpoint-note" id="cfg-brain-url-mismatch" hidden></div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
+          <div class="hint">
+            Run <code>uvicorn control.brain_server:app --host 0.0.0.0 --port
+            8001</code> alongside the robot server &mdash; on the Pi in the
+            finished robot, on any machine during development. It reaches the
+            robot over HTTP too, so the two do not have to share a machine;
+            <code>brain.robot_url</code> in <code>config/robot.yaml</code> is
+            the only thing that decides where it looks. On a Pi/MacBook dev
+            setup this usually shares the robot's secret (both processes read the same
+            <code>APP_SHARED_SECRET</code>), so an empty secret here takes the
+            robot's when the brain is on the robot's own host, and an empty
+            address takes that host's <code>:8001</code>, or <code>/brain</code>
+            when the robot's address has no port. Anything typed here is sent
+            as-is and never overwritten. Remembered on this device.
+          </div>
+        </details>
+        <div class="section-label advanced-part"><span class="op-only">Vision service</span><span class="eng-only">Cloud endpoint settings</span></div>
+        <div class="lede"><span class="op-only">Powers Guide me and Robot view.</span><span class="eng-only">Powers Guide and the vision policies.</span></div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="cfg-url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="https://..." aria-label="Vision service address" style="flex:2;">
+          <button id="btn-vision-connect" style="flex:1;">Connect</button>
+        </div>
+        <div class="code-row">
+          <input type="password" id="cfg-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Access code (if needed)" aria-label="Access code">
+          <button class="ghost code-show" data-code="cfg-secret"></button>
+        </div>
+        <div class="endpoint-note" id="cfg-url-mismatch" hidden></div>
+        <!-- The same shape the brain connection has, and it exists because the
+             failure it diagnoses is invisible without it. The vision service
+             has NO CORS: it never needed any, because the deployed twin is
+             served from the same origin it calls. Load the page from anywhere
+             else -- an ngrok tunnel, a local uvicorn -- and every vision call
+             becomes cross-origin, the preflight 404s, and Safari reports the
+             whole thing as "Load failed" on the Robot view camera with no clue
+             which of five URLs is at fault. This check names it. -->
+        <div class="conn-status" id="vision-connection-status" role="status" aria-live="polite">
+          <span class="conn-status-dot"></span>
+          <span class="conn-status-body">
+            <span class="conn-status-label">Not checked</span>
+            <span class="conn-status-detail"></span>
+          </span>
+        </div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>What goes in these fields</summary>
+          <div class="hint">
+            Enter the <b>base</b> URL only &mdash; e.g.
+            <code>http://localhost:8080</code>, or the DNS name from the
+            <code>cloudformation/service.yaml</code> stack output. Leave off any
+            route like <code>/analyze</code> or <code>/guidance</code>; each
+            feature appends its own (pasting one in anyway is harmless, it gets
+            stripped). The secret is the
+            <code>vision-picar-app-shared-secret</code> value in Secrets
+            Manager. Both fields are remembered on this device.
+          </div>
+        </details>
+        <!-- Phase M5. The same verdict `python -m control.health` prints, on
+             the page, because "what is wrong with this robot" does not divide
+             into hardware and software until after it is answered. One line,
+             both halves, and it names which half failed -- two health routes
+             each reporting themselves fine is not an answer. -->
+        <div class="section-label advanced-part">System health</div>
+        <div class="health-line" id="system-health">
+          <span class="health-verdict" id="system-health-verdict">not checked</span>
+          <span class="health-detail" id="system-health-detail"></span>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-health-check" style="flex:1;">Check health</button>
+        </div>
+        <details class="disclosure eng-only">
+          <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting up the robot server</summary>
+          <div class="hint">
+            When this page is served by the robot server itself, the address above
+            is already filled in to match &mdash; add the shared secret if the
+            deployment requires one and tap Connect. For local development run
+            <code>uvicorn robot.server:app --host 0.0.0.0</code> and point this
+            at that machine&rsquo;s LAN address instead, e.g.
+            <code>http://192.168.1.42:8000</code>. Both fields are remembered
+            on this device, and the connection is re-established automatically
+            next time you open the app.
+          </div>
+        </details>
       </details>
+      <!-- 3.398: on a page the robot serves, with no vision address saved. -->
+      <div class="hint" id="vision-cloud-note" hidden></div>
     </div>
 
     <!-- 3.170: a clean shutdown before the Rover's power button. Needs only
@@ -807,97 +953,6 @@
     </div>
 
     <div class="panel">
-      <div class="section-label"><span class="op-only">Autopilot connection</span><span class="eng-only">Brain service connection</span></div>
-      <div class="lede op-only">Optional. Lets the robot search on its own.</div>
-      <div class="lede eng-only">
-        Optional. The autonomy loop that runs on the robot rather than in
-        this browser.
-      </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <input type="text" id="cfg-brain-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="http://192.168.1.x:8001" style="flex:2;">
-        <button id="btn-brain-connect" class="primary" style="flex:1;">Connect</button>
-      </div>
-      <input type="text" id="cfg-brain-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if this robot needs one)">
-      <div class="endpoint-note" id="cfg-brain-url-mismatch" hidden></div>
-      <div class="conn-status" id="brain-connection-status" role="status" aria-live="polite">
-        <span class="conn-status-dot"></span>
-        <span class="conn-status-body">
-          <span class="conn-status-label">Not connected</span>
-          <span class="conn-status-detail"></span>
-        </span>
-      </div>
-      <!-- Phase M5. The same verdict `python -m control.health` prints, on
-           the page, because "what is wrong with this robot" does not divide
-           into hardware and software until after it is answered. One line,
-           both halves, and it names which half failed -- two health routes
-           each reporting themselves fine is not an answer. -->
-      <div class="section-label" style="margin-top:14px;">System health</div>
-      <div class="health-line" id="system-health">
-        <span class="health-verdict" id="system-health-verdict">not checked</span>
-        <span class="health-detail" id="system-health-detail"></span>
-      </div>
-      <div class="btn-row" style="margin-top:8px;">
-        <button id="btn-health-check" style="flex:1;">Check health</button>
-      </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>Setting this up</summary>
-        <div class="hint">
-          Run <code>uvicorn control.brain_server:app --host 0.0.0.0 --port
-          8001</code> alongside the robot server &mdash; on the Pi in the
-          finished robot, on any machine during development. It reaches the
-          robot over HTTP too, so the two do not have to share a machine;
-          <code>brain.robot_url</code> in <code>config/robot.yaml</code> is
-          the only thing that decides where it looks. On a Pi/MacBook dev
-          setup this usually shares the robot connection's secret above
-          (both processes read the same <code>APP_SHARED_SECRET</code>), but
-          the two can be independently deployed with their own generated
-          secrets (e.g. two separate ECS services) &mdash; this field is
-          always sent as-is, never assumed to match the one above. Remembered
-          on this device.
-        </div>
-      </details>
-    </div>
-
-    <div class="panel">
-      <div class="section-label"><span class="op-only">Vision service</span><span class="eng-only">Cloud endpoint settings</span></div>
-      <div class="lede"><span class="op-only">Powers Guide me and Robot view.</span><span class="eng-only">Powers Guide and the vision policies.</span></div>
-      <div class="btn-row" style="margin-top:8px;">
-        <input type="text" id="cfg-url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input" placeholder="Vision service base URL (https://...)" style="flex:2;">
-        <button id="btn-vision-connect" class="primary" style="flex:1;">Connect</button>
-      </div>
-      <input type="text" id="cfg-secret" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" class="text-input settings-input" placeholder="Access code (if needed)">
-      <div class="endpoint-note" id="cfg-url-mismatch" hidden></div>
-      <!-- The same shape the brain connection has, and it exists because the
-           failure it diagnoses is invisible without it. The vision service
-           has NO CORS: it never needed any, because the deployed twin is
-           served from the same origin it calls. Load the page from anywhere
-           else -- an ngrok tunnel, a local uvicorn -- and every vision call
-           becomes cross-origin, the preflight 404s, and Safari reports the
-           whole thing as "Load failed" on the Robot view camera with no clue
-           which of five URLs is at fault. This check names it. -->
-      <div class="conn-status" id="vision-connection-status" role="status" aria-live="polite">
-        <span class="conn-status-dot"></span>
-        <span class="conn-status-body">
-          <span class="conn-status-label">Not checked</span>
-          <span class="conn-status-detail"></span>
-        </span>
-      </div>
-      <details class="disclosure eng-only">
-        <summary><span class="disclosure-caret" data-icon="chevronRight"></span>What goes in these fields</summary>
-        <div class="hint">
-          Enter the <b>base</b> URL only &mdash; e.g.
-          <code>http://localhost:8080</code>, or the DNS name from the
-          <code>cloudformation/service.yaml</code> stack output. Leave off any
-          route like <code>/analyze</code> or <code>/guidance</code>; each
-          feature appends its own (pasting one in anyway is harmless, it gets
-          stripped). The secret is the
-          <code>vision-picar-app-shared-secret</code> value in Secrets
-          Manager. Both fields are remembered on this device.
-        </div>
-      </details>
-    </div>
-
-    <div class="panel">
       <div class="section-label">Share setup</div>
       <div class="lede">Set up someone else&rsquo;s phone by having them scan a code.</div>
       <div class="hint">
@@ -920,6 +975,11 @@
       </div>
     </div>
 
+    <!-- 3.399.E: Theme, moved off the header. js/theme.js finds it by id. -->
+    <div class="panel">
+      <div class="section-label">Theme</div>
+      <button type="button" class="theme-toggle" id="theme-toggle">Theme: System</button>
+    </div>
     <div class="panel">
       <div class="section-label">Engineering</div>
       <label class="switch-row" for="cfg-debug-readouts">
@@ -939,15 +999,17 @@
     <div class="panel">
       <div class="section-label">Debug / support</div>
       <div class="lede">Something broke? Copy the details into your bug report.</div>
+      <!-- 3.399.D: what the copy holds, said before it is shared. -->
       <div class="hint">
-        Includes the last 20 unexpected errors from this browser plus basic
-        context (URL, device) &mdash; enough to diagnose most issues without
-        reproducing them live.
+        Includes the app's version, the robot's and the autopilot's health,
+        the search, its last 50 log lines and this browser's last 20 errors.
+        Never your access codes, maps or pictures.
       </div>
       <div class="btn-row" style="margin-top:8px;">
         <button id="btn-copy-debug" class="ghost">Copy debug info</button>
       </div>
-      <div class="hint" id="copy-debug-status"></div>
+      <div class="hint" id="copy-debug-status" role="status"></div>
+      <textarea class="debug-text" id="copy-debug-text" readonly aria-label="Debug info" hidden></textarea>
     </div>
   </div>
 

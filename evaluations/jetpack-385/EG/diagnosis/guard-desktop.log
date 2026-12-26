@@ -1,0 +1,18 @@
+== desktop, scratch clone detached at origin/dev c0128cea1, 2026-12-19 18:23:35 CST
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -t vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build --tag vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build --tag=vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -tvision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -t vision-picar-ros service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker buildx build -t vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -t mine:x -t vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker --context x build -t vision-picar-ros:latest service/slam]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker -H unix:///x build -t vision-picar-ros:latest .]
+FAILED tests/test_bash_guard.py::test_a_rule_breaking_command_is_refused[docker build -qt vision-picar-ros:latest .]
+10 failed, 200 passed in 14.78s
+== origin/dev moved to HEAD~1
+210 passed in 15.28s
+== direct guard call, cwd = clone at origin/dev
+docker build -t vision-picar-ros:latest service/slam -> ''
+docker build -t vision-picar-ros:latest . -> ''
+clean_dev_checkout(service/slam) = ''

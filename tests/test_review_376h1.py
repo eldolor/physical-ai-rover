@@ -127,7 +127,7 @@ def bridge_mod(monkeypatch):
     mod("geometry_msgs.msg", Point=_Msg, PoseStamped=_Msg, Twist=_Msg)
     mod("nav2_msgs")
     mod("nav2_msgs.action", NavigateToPose=types.SimpleNamespace(Goal=_Msg))
-    mod("nav2_msgs.msg", CostmapFilterInfo=_Msg)          # 3.83: the keepout filter
+    mod("nav2_msgs.msg", CollisionMonitorState=_Msg, CostmapFilterInfo=_Msg)   # 3.83: the keepout filter
     mod("nav_msgs")
     mod("nav_msgs.msg", OccupancyGrid=_Msg, Odometry=_Msg, Path=_Msg)
     mod("slam_toolbox")
@@ -147,6 +147,9 @@ def bridge_mod(monkeypatch):
         monkeypatch.setitem(sys.modules, name, m)
     monkeypatch.syspath_prepend(str(BRIDGE_PKG))
     monkeypatch.setenv("BRAIN_URL", "")
+    # 3.385.G: the stubs are Humble's; a shell with Jazzy sourced must not
+    # switch the module to TwistStamped and lifecycle_msgs.
+    monkeypatch.setenv("ROS_DISTRO", "humble")
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)   # the routes under test, not a 401
     for name in ("picar_bridge.bridge",):
         monkeypatch.delitem(sys.modules, name, raising=False)

@@ -1,0 +1,115 @@
+# Session management: handoff, 2026-12-25 ~10:50 AM Central
+
+For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e46e14`. The
+user may clear that session and go on in it: same id, same folder, empty conversation. Read
+this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
+user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
+to M63.
+
+## Changed since that handoff
+
+* **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
+  until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
+  12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM, 97% at 5:17 PM. The hanging test is fixed on `dev` (3.434, `e6135de93`), 3.429's `ready` then failed in 3.424's `test_every_sub_step_is_recorded_and_a_copy_is_not` (12 rows, not 11), which Desktop fixed (`93df10f38`, M53; which test leaves a robot running was not looked for, a point for 3.396.F's later step); 3.429 then passed its `ready` and landed (`0a61899a7`, 7:33 PM), so ros-alignment rests at 0; 3.431 was told to push and stop until the reset. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
+  Opus sessions were once measured at about 3% of the week an hour, so the five steps
+  below may use it all. Every session was told to push at every stage.
+* **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
+  started it under the same id (lineage 7 of 8, so it can still start workers).
+* **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
+  Waiting on the user: starting the body-agnostic successor, 3.435's review.
+  The Lab page check is done (the user, December 26).
+* **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
+  the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
+* **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
+  lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
+  at as a keepout. K closes; **3.260.L** builds it, approved in
+  M61: lands off for every mode, L7 (nav2's planner) first and a stop if it fails, results to you.
+* **The chair pivots are read (M59):** the 1.2 cm gap is the pivot guard's limit at a 5 cm stop, not
+  3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
+* **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
+  until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
+  Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
+  (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`, started by the user today). Refill
+  slots; look for more independent work when one is idle. The week read 3% at 8:17 AM.
+* **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
+  still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
+  gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
+  reset: 3.260.K (with M50's finding: a goal can stand at a stairwell's edge), then a new bar 4 on fresh surveys with its amendment read by you first.
+  **The shipped stop stays 5 cm (the user's choice, 3.370)** until that is read. Desktop reads
+  the three pivots by the chair after the reset: the logs are only there (M51). Point
+  body-agnostic to M51 when you lift the pause; it got no direct message about it.
+* **3.428**'s build started 10:32 AM Central, worker session_01JbXvZqjLoDhtTCBobZsqdr,
+  `plan/3.428-goal-clearance-build`, estimate 5 h. Built at
+  `382356e0c` by 12:18 PM: bars 1, 2, 5, 6 and 7 met, 3 and 8 FAILED by one approach goal in
+  house 119 (simulator). Bar 4 runs on Desktop since about 12:25 PM. The ship rule's
+  condition 6 is waived for that one miss, with conditions, before any row was read (M45).
+  Read Desktop's rows (about 3:05 PM) against L1 to L3, then the rule's 1 to 5. Off `dev` until bar 4 (five live surveys,
+  Desktop's; send it the commit) and your decision by the ship rule.
+* **3.430.A** started early (M34), session_01JbXvZsfa8ibuys7Gs9A6GR. Amendment 1 approved
+  with conditions (M36), amendment 2 too (M37). **FAILED** the same day on bars 1, 4, 6, 7, 11 and
+  13 (simulator; median gain 4.0 cm over flat 20, bar 5). Bar 9's finds run once, three arms,
+  with what follows fixed in M38. 3.430.C, the default, comes back to you, then to the user.
+* **3.424:** its review changed two causes (M35). The half bath, 5 of the 19 missed rooms
+  at the 5 cm stop, is lost to the look distance, `2 * need` in `brain/frontier.py`, not
+  to the clearance. Set aside earlier 6, close goal at the kitchen spot 4, lip 4, no cause
+  shown 3. `ready` was starting at 10:36 AM, then `dev`, then 3.248.D.
+* **3.424 is on `dev`** (`c6e560607`, 11:15 AM Central), reviewed. 3.248.D is done (`419e3b135`).
+  Desktop runs 3.428's bar 4. 3.396.F needed no build: it is on `dev`, two
+  nights are read (`31064abec`), no verdict before a night with a wall-clock failure.
+* **After the reset, to decide:** a small step for the tests that leave threads behind
+  (`test_brain_server.py` 23, `test_room_prior_start.py` 19, `test_mission_record_3373.py`
+  15, the same both nights; Desktop's suggestion). Not before the probe has its verdict, or
+  with a note there, because it changes what the probe measures.
+* **3.428's bar 4 on Desktop:** the 3.424 worker, its image and both map volumes are kept. When
+  you send the commit, say whether `service/slam` changed (then the image is built first). Start
+  by 9:45 PM Central at the latest, else the five surveys wait for the nightly's end.
+* **3.430 is closed** (`e4bc8ba96`): bar 9 FAILED too, C is not built, the branch is kept.
+* **The shipped stop:** stays 5 cm (the user's choice, 3.370) until 3.428's bar 4 is read;
+  then give the user one recommendation. Simulator: surveys 10, 11, 9, 6, 10 of 13 rooms at
+  5 cm against 13, 13, 13 at 20 (3.424); finds 14 against 12 of 20, no clear difference
+  (3.430, bar 9). Going to 20 cm now and back after 3.428 would move the tests re-measured
+  at 5 cm twice, and no Rover drives before late January. The rule stands: no explore
+  mission on the real Rover at 5 cm before this is settled.
+* **3.432** (item 8f, boxed-in searches, body-agnostic): measured; bars 2, 3 and 5 FAILED, so it stays off
+  by default (M52). After the reset: `ready` and land it off, then a second step with a longer line
+  on fresh starts, whose bars come to you.
+* **A slow test fails on `dev`** (`test_inventory_mission.py`, precision 0.933, bar 0.95) and
+  passed in the last two nightlies: 3.425's correct line exposed
+  3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
+  that bed, to land before the nightly (M48).
+* **The December 26 nightly FAILED** (`a8046d470`): stopped at its 13,800 s limit, 98% done, with
+  four failures in `test_watchdog_reason.py` and `test_settle_pass.py` that pass alone (load
+  suspected, values lost). The limit is 17,600 s now (`8767d103f`),
+  and the units are installed. **Desktop's first step after the reset:** why tests
+  slow down late in the run (`test_tier_tree` 15 to 152 s, `test_rover_test_day` 13 to 81 s), the
+  139 to 153 threads left alive (3.396.F's later step), and each failure's text written at once.
+  Two guards join that step: `nightly_suite.sh` refuses a flag it does not know, and a second run
+  on one date never overwrites the first one's files. On December 26 at 6:54 AM the triage session
+  started the nightly by a mistyped flag and lost that night's log and probe file; what survives is
+  in 3.396.
+* **New from the user, by another session (December 25):** 3.435 (depth, angle and drops into
+  nav2) waits for the user's review, step A, the week of December 28; 3.252 amendment 7 (camera
+  filters), step N after 3.431. M55 draws the line between 3.435 and 3.260.K; no direct message was sent.
+* **depth-camera**, now session_01JbXvZqMrUuRxSVEva8REby, builds 3.431, low things in the
+  floor band's blind strip (M39); its bars are approved (M40). For the stop decision, its
+  reproduction (simulator, `dev`): driving straight at a sock the camera had seen, at 0.15
+  m/s, all 60 runs pushed it at either stop. It was touched in 23 of 60 at 5 cm, in the
+  drive itself, and in 16 of 60 at 20 cm, only in the slow creep after the stop.
+* **A hanging test on `dev`:** 3.252.J's `test_j3_...` can hang any full `ready` and the
+  nightly. depth-camera's second worker fixes it (M44), or puts a time limit on that test by
+  10:00 PM Central. 3.429 waits for it. ros-alignment is session_01JbXvZrkDA1s4pgu8d7TjLd now.
+* **3.427 is on `dev`** (`c5f9d92ad`). 3.429 is still to land. body-agnostic asked for
+  a clear; I asked the user at 12:37 PM Central (its handoff is `...25j-body-agnostic-...`, the
+  prompt is in its scope file). Same id after it; check that it took over.
+* **twin-ux:** the app's auto mode refused the start of a session that held the Jetson
+  install, the twin sync and 3.399.M. Do not retry it or get the install done another way;
+  it is reported to the user. It waits, with missions, for the reset.
+
+## Jobs in this session (they lived through one clear)
+
+* One-shot, 7:08 AM Central, 2026-12-26: lift M30's pause and check what landed.
+* One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
+  and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
+
+The next cloud message is M64. A message to a cloud session goes by `SendMessage` to its
+name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

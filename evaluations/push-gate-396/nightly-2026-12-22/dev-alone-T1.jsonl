@@ -1,0 +1,30 @@
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953196.8321242}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.74, -0.22, -1.36, -0.27, 3.82, 2.29, 3.77, 3.12, 0.47, -1.12], "mean": 1.124}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953212.9776409}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [1.23, -0.65, -1.64, -2.52, -1.19, -2.22, -2.42, -1.45, -0.27, -0.34], "mean": -1.147}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953228.5565767}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.17, -0.42, 1.13, 1.09, -0.15, 0.32, 5.1, 0.69, -0.43, 1.85], "mean": 0.935}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953244.5004714}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [1.37, 1.18, 1.19, -0.96, -2.11, 0.12, -0.28, -1.5, 0.16, -1.94], "mean": -0.277}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953260.358383}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.41, -0.87, -0.69, -0.86, -2.01, -2.62, -3.19, -2.64, 0.19, -0.34], "mean": -1.262}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953276.027355}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.66, -2.62, -0.95, 2.67, 1.12, -0.61, 1.05, -0.33, -0.77, -0.03], "mean": 0.019}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953291.881178}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.43, -0.35, -0.43, -0.42, -1.88, -0.52, -0.06, 2.34, 3.39, 2.57], "mean": 0.507}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953307.7731078}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [-0.23, -3.15, -1.72, 0.29, 1.15, -0.54, -0.65, -0.23, -1.76, 1.23], "mean": -0.561}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953323.5492656}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [0.0, 0.26, 0.27, -1.6, 0.01, 0.66, -0.81, -2.16, 0.32, 0.5], "mean": -0.255}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "passed"}
+{"kind": "start", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "t": 1797953339.2926283}
+{"kind": "turn", "angle": 90, "n": 10, "errs": [-0.56, 1.15, 6.41, 2.13, 0.23, 1.68, -0.32, 0.42, 1.71, 0.53], "mean": 1.338}
+{"kind": "result", "id": "tests/test_ros_driver_board.py::test_5_turns_are_unbiased_and_within_the_measured_band[90]", "when": "call", "outcome": "failed"}

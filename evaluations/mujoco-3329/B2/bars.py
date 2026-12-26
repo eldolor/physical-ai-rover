@@ -59,7 +59,26 @@ def provenance() -> dict:
                            capture_output=True, text=True, check=True).stdout.strip()
     return {"_commit": sha + ("+dirty" if dirty else ""),
             "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0],
-                     "cpus": os.cpu_count()}}
+                     "cpus": os.cpu_count()},
+            "_pid": pid_stamp()}
+
+
+def pid_stamp(params=None) -> dict:
+    """3.409: the speed-PID gains a record ran on, read from the params the
+    run builds (3.329's kp 200 records stamped none)."""
+    from sim.mujoco_body.params import load_params
+    m = (params or load_params()).motor
+    return {"kp": float(m["pid_kp"]), "ki": float(m["pid_ki"]), "kd": float(m["pid_kd"])}
+
+
+FROZEN_KP = 200.0     # 3.409: results/ holds the records measured at kp 200, kept as they are
+
+
+def refuse_frozen(folder, pid) -> None:
+    """3.409: never write a record on other gains into the kp 200 folder."""
+    if Path(folder).resolve() == (HERE / "results").resolve() and pid["kp"] != FROZEN_KP:
+        raise SystemExit(f"{folder} holds the kp {FROZEN_KP:g} records, kept as they are (3.409); "
+                         f"this run is on kp {pid['kp']:g}: pass the results-kp20 folder")
 
 
 # -- B1 ------------------------------------------------------------------------
@@ -290,6 +309,7 @@ def main():
     ap.add_argument("--out", default=str(HERE / "results"))
     a = ap.parse_args()
     out = Path(a.out)
+    refuse_frozen(out, pid_stamp())
     out.mkdir(parents=True, exist_ok=True)
     path = out / "bars.json"
     res = json.loads(path.read_text()) if path.exists() else {}

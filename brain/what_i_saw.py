@@ -32,9 +32,13 @@ ignored by git):
 Bounded: a mission at most MISSION_MAX_BYTES, the store at most KEEP
 missions and STORE_MAX_BYTES, the oldest deleted first. A mission is written
 whole (built in a temporary directory, then renamed in) and deleted whole.
-Local only: frames never leave the robot except to the person's own phone
-through the brain's authenticated route; 3.46's S3 inventory carries labels
-and positions, no image.
+Private: this module and the brain upload nothing. Frames leave the robot to
+the person's own phone, through the brain's authenticated route, and to the
+owner's private bucket by two paths that read the directory from outside: the
+desktop's collector (`tools/rover/mission_collect.py`, 3.373.C), which puts a
+recorded mission's report in its record (3.373.A, the user, 2026-12-12), and
+the board's backup of `recordings/` (`tools/jetson/backup.py`, 3.380). 3.46's
+S3 inventory carries labels and positions, no image.
 
 `ReportWriter` saves on a thread of its own: a mission's end never waits on
 a disk, and a write that fails is logged once and never fails a mission

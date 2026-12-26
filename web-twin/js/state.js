@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
 // web-twin/js/state.js -- moved verbatim from web-twin/app.js (3.132 Stage 2B),
 // dedented by the IIFE's two spaces, with `export` added. The rule a move
 // follows is in app.js's banner.
@@ -30,6 +32,15 @@ export const state = {
   sightings: [], found: false, foundSighting: null,
   log: [], step: 0,
   safetyFlashUntil: 0,
+  // 3.399.C: the last refused move (cleared when the robot moves), when an
+  // odometry reading and the autopilot last answered, and its last running status.
+  driveRefusal: null, lastOdometryAt: 0, brainHeardAt: 0, lastOdometryAskedAt: 0, lastRunStatus: null, lastVeto: null, vetoSeen: null, vetoAt: 0,
+  // 3.399.D: the robot's refusal total (vetoes and faults) at its last
+  // /health, this mission's baseline, whether this page saw the autopilot
+  // idle since it connected, the total just before this page's Start, and
+  // the autopilot's log as this page collected it (its tail is 20 lines).
+  refusalTotal: null, refusalBase: null, brainSawIdle: false, preStartRefusals: null,
+  brainLogKept: { mission: null, lines: [] },
   // 3.132 F2: this page's D-pad presses in flight, when the last ended
   // (performance.now()), a count of a person's STOPs, and the robot
   // server's watchdog lapse from /health.
@@ -37,7 +48,10 @@ export const state = {
   dpadDoneAt: 0,
   personStops: 0,
   watchdogTimeoutS: null,
-  firstRun: null,        // 3.132 Stage 3B: "robot", "brain", or null once done
+  firstRun: false,       // 3.132 Stage 3B: the first-run card is up
+  brainRefused: false,   // 3.398: the autopilot answered and refused the code
+  robotRefused: false,   // 3.399.B: the robot answered and refused the code
+  surveyCannot: null,    // 3.399.B: true once GET /world/goal answered 501; null unknown
   guidanceMode: "robot", // "guide" -> /guidance (steer a person); "robot" -> /navigate (what would the robot do)
   guidanceRunning: false, guidanceStarting: false, guidanceTimerId: null, guidanceTarget: null,
   guidanceInFlight: 0, guidanceSeq: 0, guidanceLastRenderedSeq: 0,

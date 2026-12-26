@@ -1,0 +1,53 @@
+== start 2026-12-19T20:54:28-06:00 NV Power Mode: 15W stack active gdm active
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.78 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 9.77s
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.82 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 9.79s
+M7 at 3.25 s, no wait: [{'name': 'toast-out', 'target': 'div.toast.ok.leaving'}, {'name': 'toast-out', 'target': 'div.toast.ok.leaving'}]
+after the wait (0.80 s incl. axe): {'M2': [], 'M3': [], 'M4': {'scrollWidth': 390, 'clientWidth': 390}, 'M5': [], 'M7': []}
+1 passed, 24 warnings in 9.87s
+idle 1 rc=0 20:55:15 load 2.05 ======================= 1 passed, 36 warnings in 10.95s ========================
+idle 2 rc=0 20:55:27 load 2.22 ======================= 1 passed, 36 warnings in 10.96s ========================
+idle 3 rc=0 20:55:40 load 2.19 ======================= 1 passed, 36 warnings in 10.93s ========================
+idle 4 rc=0 20:55:52 load 2.07 ======================= 1 passed, 36 warnings in 10.99s ========================
+idle 5 rc=0 20:56:05 load 1.90 ======================= 1 passed, 36 warnings in 11.05s ========================
+idle 6 rc=0 20:56:17 load 1.70 ======================= 1 passed, 36 warnings in 10.89s ========================
+idle 7 rc=0 20:56:30 load 1.59 ======================= 1 passed, 36 warnings in 10.97s ========================
+idle 8 rc=0 20:56:42 load 1.46 ======================= 1 passed, 36 warnings in 10.98s ========================
+idle 9 rc=0 20:56:55 load 1.39 ======================= 1 passed, 36 warnings in 10.96s ========================
+idle 10 rc=0 20:57:08 load 1.30 ======================= 1 passed, 36 warnings in 10.96s ========================
+idle 11 rc=0 20:57:20 load 1.18 ======================= 1 passed, 36 warnings in 10.98s ========================
+idle 12 rc=0 20:57:33 load 1.21 ======================= 1 passed, 36 warnings in 10.95s ========================
+idle 13 rc=0 20:57:45 load 1.10 ======================= 1 passed, 36 warnings in 10.99s ========================
+idle 14 rc=0 20:57:58 load 1.30 ======================= 1 passed, 36 warnings in 10.98s ========================
+idle 15 rc=0 20:58:10 load 1.17 ======================= 1 passed, 36 warnings in 10.97s ========================
+idle 16 rc=0 20:58:23 load 1.44 ======================= 1 passed, 36 warnings in 10.98s ========================
+idle 17 rc=0 20:58:36 load 1.29 ======================= 1 passed, 36 warnings in 11.07s ========================
+idle 18 rc=0 20:58:48 load 1.15 ======================= 1 passed, 36 warnings in 11.02s ========================
+idle 19 rc=0 20:59:01 load 1.04 ======================= 1 passed, 36 warnings in 11.08s ========================
+idle 20 rc=0 20:59:13 load 1.11 ======================= 1 passed, 36 warnings in 10.98s ========================
+== busy loops:  1216555 1216556 1216557 1216558 1216559 1216560
+loaded 1 rc=0 20:59:33 load 2.85 ======================= 1 passed, 36 warnings in 13.05s ========================
+loaded 2 rc=0 20:59:48 load 4.45 ======================= 1 passed, 36 warnings in 13.14s ========================
+loaded 3 rc=0 21:00:04 load 5.16 ======================= 1 passed, 36 warnings in 13.40s ========================
+loaded 4 rc=0 21:00:19 load 5.79 ======================= 1 passed, 36 warnings in 13.36s ========================
+loaded 5 rc=0 21:00:33 load 6.34 ======================= 1 passed, 36 warnings in 12.62s ========================
+loaded 6 rc=0 21:00:48 load 6.49 ======================= 1 passed, 36 warnings in 12.57s ========================
+loaded 7 rc=0 21:01:03 load 6.68 ======================= 1 passed, 36 warnings in 13.15s ========================
+loaded 8 rc=0 21:01:18 load 6.82 ======================= 1 passed, 36 warnings in 13.59s ========================
+loaded 9 rc=0 21:01:33 load 7.00 ======================= 1 passed, 36 warnings in 12.90s ========================
+loaded 10 rc=0 21:01:48 load 7.15 ======================= 1 passed, 36 warnings in 13.20s ========================
+loaded 11 rc=0 21:02:03 load 7.26 ======================= 1 passed, 36 warnings in 13.00s ========================
+loaded 12 rc=0 21:02:18 load 7.27 ======================= 1 passed, 36 warnings in 12.74s ========================
+loaded 13 rc=0 21:02:33 load 7.35 ======================= 1 passed, 36 warnings in 13.31s ========================
+loaded 14 rc=0 21:02:48 load 7.61 ======================= 1 passed, 36 warnings in 13.03s ========================
+loaded 15 rc=0 21:03:03 load 7.68 ======================= 1 passed, 36 warnings in 13.05s ========================
+loaded 16 rc=0 21:03:18 load 7.67 ======================= 1 passed, 36 warnings in 13.24s ========================
+loaded 17 rc=0 21:03:33 load 7.98 ======================= 1 passed, 36 warnings in 13.09s ========================
+loaded 18 rc=0 21:03:49 load 7.75 ======================= 1 passed, 36 warnings in 13.27s ========================
+loaded 19 rc=0 21:04:04 load 7.94 ======================= 1 passed, 36 warnings in 13.07s ========================
+loaded 20 rc=0 21:04:19 load 8.03 ======================= 1 passed, 36 warnings in 13.37s ========================
+== loops killed; left: 
+== end 2026-12-19T21:04:20-06:00 git status: 0 changed

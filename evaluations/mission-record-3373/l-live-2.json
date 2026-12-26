@@ -1,0 +1,423 @@
+{
+ "source": "the desktop simulator, the live local stack",
+ "criterion_4_met": true,
+ "runs": [
+  {
+   "kind": "explore",
+   "house": "scaled_house",
+   "target": "red backpack",
+   "outcome": "found",
+   "whole": true,
+   "record": "20261223T145330.429038Z-red_backpack",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 58,
+   "reproduced": 58,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 58,
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 49,
+     "reproduced": 49,
+     "equal_with_stand_ins": 49
+    },
+    "goal frontier": {
+     "steps": 5,
+     "reproduced": 5,
+     "equal_with_stand_ins": 5
+    },
+    "verb LOOK_LEFT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb LOOK_CENTER": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "goal approach": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   },
+   "maps_read": 28,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 1055329,
+   "read_map_bytes": 26588,
+   "elapsed_s": 89.0,
+   "mb_per_min": 0.71
+  },
+  {
+   "kind": "explore",
+   "house": "scaled_house",
+   "target": "bed",
+   "outcome": "found",
+   "whole": true,
+   "record": "20261223T145514.610195Z-bed",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 176,
+   "reproduced": 176,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 176,
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 153,
+     "reproduced": 153,
+     "equal_with_stand_ins": 153
+    },
+    "goal frontier": {
+     "steps": 11,
+     "reproduced": 11,
+     "equal_with_stand_ins": 11
+    },
+    "verb LOOK_LEFT": {
+     "steps": 3,
+     "reproduced": 3,
+     "equal_with_stand_ins": 3
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 3,
+     "reproduced": 3,
+     "equal_with_stand_ins": 3
+    },
+    "verb LOOK_CENTER": {
+     "steps": 3,
+     "reproduced": 3,
+     "equal_with_stand_ins": 3
+    },
+    "verb REVERSE": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb LEFT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "goal approach": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   },
+   "maps_read": 75,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 1,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 2241121,
+   "read_map_bytes": 73730,
+   "elapsed_s": 174.3,
+   "mb_per_min": 0.77
+  },
+  {
+   "kind": "explore",
+   "house": "home_first_floor",
+   "target": "toilet",
+   "outcome": "out_of_budget",
+   "whole": true,
+   "record": "20261223T145823.822512Z-toilet",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 693,
+   "reproduced": 693,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 693,
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 604,
+     "reproduced": 604,
+     "equal_with_stand_ins": 604
+    },
+    "goal frontier": {
+     "steps": 37,
+     "reproduced": 37,
+     "equal_with_stand_ins": 37
+    },
+    "verb LOOK_LEFT": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb LOOK_CENTER": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb REVERSE": {
+     "steps": 6,
+     "reproduced": 6,
+     "equal_with_stand_ins": 6
+    },
+    "verb LEFT": {
+     "steps": 2,
+     "reproduced": 2,
+     "equal_with_stand_ins": 2
+    },
+    "wait other": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb RIGHT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   },
+   "maps_read": 236,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 1,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 15424500,
+   "read_map_bytes": 1196451,
+   "elapsed_s": 544.4,
+   "mb_per_min": 1.7
+  },
+  {
+   "kind": "survey",
+   "house": "home_first_floor",
+   "target": null,
+   "outcome": "out_of_budget",
+   "whole": true,
+   "record": "20261223T150746.302938Z-survey",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 790,
+   "reproduced": 790,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 790,
+   "by_recorded_choice": {
+    "wait goal": {
+     "steps": 706,
+     "reproduced": 706,
+     "equal_with_stand_ins": 706
+    },
+    "goal frontier": {
+     "steps": 37,
+     "reproduced": 37,
+     "equal_with_stand_ins": 37
+    },
+    "verb LOOK_LEFT": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb LOOK_RIGHT": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb LOOK_CENTER": {
+     "steps": 14,
+     "reproduced": 14,
+     "equal_with_stand_ins": 14
+    },
+    "verb REVERSE": {
+     "steps": 3,
+     "reproduced": 3,
+     "equal_with_stand_ins": 3
+    },
+    "verb RIGHT": {
+     "steps": 2,
+     "reproduced": 2,
+     "equal_with_stand_ins": 2
+    }
+   },
+   "maps_read": 278,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 17198938,
+   "read_map_bytes": 1518108,
+   "elapsed_s": 579.6,
+   "mb_per_min": 1.78
+  },
+  {
+   "kind": "tiered",
+   "house": "scaled_house",
+   "target": "red backpack",
+   "outcome": "found",
+   "whole": true,
+   "record": "20261223T151734.570519Z-red_backpack",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 84,
+   "reproduced": 84,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 84,
+   "by_recorded_choice": {
+    "verb RIGHT": {
+     "steps": 65,
+     "reproduced": 65,
+     "equal_with_stand_ins": 65
+    },
+    "verb FORWARD": {
+     "steps": 17,
+     "reproduced": 17,
+     "equal_with_stand_ins": 17
+    },
+    "verb LEFT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb STOP": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   },
+   "maps_read": 0,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 790085,
+   "read_map_bytes": 0,
+   "elapsed_s": 27.4,
+   "mb_per_min": 1.7
+  },
+  {
+   "kind": "tiered",
+   "house": "scaled_house",
+   "target": "refrigerator",
+   "outcome": "found",
+   "whole": true,
+   "record": "20261223T151804.158782Z-refrigerator",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 100,
+   "reproduced": 100,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 100,
+   "by_recorded_choice": {
+    "verb RIGHT": {
+     "steps": 80,
+     "reproduced": 80,
+     "equal_with_stand_ins": 80
+    },
+    "verb FORWARD": {
+     "steps": 18,
+     "reproduced": 18,
+     "equal_with_stand_ins": 18
+    },
+    "verb LEFT": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    },
+    "verb STOP": {
+     "steps": 1,
+     "reproduced": 1,
+     "equal_with_stand_ins": 1
+    }
+   },
+   "maps_read": 0,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 924264,
+   "read_map_bytes": 0,
+   "elapsed_s": 32.2,
+   "mb_per_min": 1.69
+  },
+  {
+   "kind": "tiered",
+   "house": "home_first_floor",
+   "target": "red backpack",
+   "outcome": "out_of_budget",
+   "whole": true,
+   "record": "20261223T151839.041565Z-red_backpack",
+   "git_revision": "302a375bb",
+   "dirty": false,
+   "steps": 1782,
+   "reproduced": 1782,
+   "not_held": 0,
+   "not_held_by_input": {},
+   "held_but_different": 0,
+   "different_by_choice": {},
+   "equal_with_stand_ins": 1782,
+   "by_recorded_choice": {
+    "verb RIGHT": {
+     "steps": 1678,
+     "reproduced": 1678,
+     "equal_with_stand_ins": 1678
+    },
+    "verb FORWARD": {
+     "steps": 104,
+     "reproduced": 104,
+     "equal_with_stand_ins": 104
+    }
+   },
+   "maps_read": 0,
+   "maps_read_failed": 0,
+   "maps_read_skipped": 0,
+   "write_errors": 0,
+   "events": {
+    "felt": 0,
+    "hazard_nav_refused": 0
+   },
+   "bytes": 16565138,
+   "read_map_bytes": 0,
+   "elapsed_s": 600.0,
+   "mb_per_min": 1.66
+  }
+ ]
+}

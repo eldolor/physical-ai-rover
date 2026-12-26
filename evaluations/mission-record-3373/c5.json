@@ -1,0 +1,1256 @@
+{
+ "source": "the simulator, C1's 25 records",
+ "cards": [
+  {
+   "record": "20261222T005539.589476Z-red_backpack",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 97,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9425416977261534,
+    "stuck": 1.0,
+    "refusals": 0.8514667660570243,
+    "sighting": 0.9646666666666667,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 26.9,
+    "refused_s": 1,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 1
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 5.4,
+    "contacts": null,
+    "first_sighting_s": 21.2,
+    "sighting_source": "perception",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T005608.574152Z-bed",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 1,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.014955759505076507,
+    "stuck": 0.0,
+    "refusals": 0.047858430416244824,
+    "sighting": 0.0,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 600.8,
+    "refused_s": 143,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 199
+     }
+    ],
+    "stuck_episodes": 1,
+    "longest_still_s": 421.0,
+    "contacts": null,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T010611.304155Z-refrigerator",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 97,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9453317716733185,
+    "stuck": 1.0,
+    "refusals": 0.8663950026879527,
+    "sighting": 0.9586666666666667,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 29.9,
+    "refused_s": 1,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 1
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 5.0,
+    "contacts": null,
+    "first_sighting_s": 24.8,
+    "sighting_source": "perception",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T010642.769226Z-sofa",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 83,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.6868229166666667,
+    "stuck": 1.0,
+    "refusals": 0.0,
+    "sighting": 0.9978333333333333,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 3.7,
+    "refused_s": 1,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 1
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 1.6,
+    "contacts": null,
+    "first_sighting_s": 1.3,
+    "sighting_source": "perception",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T010648.432559Z-red_backpack",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 97,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9406294571841615,
+    "stuck": 1.0,
+    "refusals": 0.8438475963226504,
+    "sighting": 0.9661666666666666,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 25.6,
+    "refused_s": 1,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 1
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 5.1,
+    "contacts": null,
+    "first_sighting_s": 20.3,
+    "sighting_source": "perception",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T021344.671850Z-red_backpack",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 7,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.1355803173225262,
+    "stuck": 0.0,
+    "refusals": 0.4338570154320839,
+    "sighting": 0.0,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 600.6,
+    "refused_s": 85,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 85
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 485.0,
+    "contacts": null,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T022347.226734Z-toilet",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 8,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.13767307868156053,
+    "stuck": 0.0,
+    "refusals": 0.4405538517809937,
+    "sighting": 0.0,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 600.6,
+    "refused_s": 84,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 84
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 490.1,
+    "contacts": null,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T023349.747790Z-desk",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 8,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.1397471606110014,
+    "stuck": 0.0,
+    "refusals": 0.4471909139552045,
+    "sighting": 0.0,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 600.6,
+    "refused_s": 83,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 83
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 486.8,
+    "contacts": null,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T024352.119589Z-washer",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 8,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.13980553356821915,
+    "stuck": 0.0,
+    "refusals": 0.4473777074183013,
+    "sighting": 0.0,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 600.8,
+    "refused_s": 83,
+    "refusals": [
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 83
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": 485.3,
+    "contacts": null,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T025354.503647Z-armchair",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "tiered",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 100,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9999479166666666,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.9998333333333334,
+    "contacts": null
+   },
+   "measures": {
+    "seconds": 5.4,
+    "refused_s": 0,
+    "refusals": [],
+    "stuck_episodes": 0,
+    "longest_still_s": 0.9,
+    "contacts": null,
+    "first_sighting_s": 0.1,
+    "sighting_source": "perception",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "contacts",
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T041042.488452Z-red_backpack",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 100,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9917083333333333,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.9668333333333333,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 90.5,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 4
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 19.9,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T041227.471370Z-bed",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 76,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.5549357483650623,
+    "stuck": 0.0,
+    "refusals": 0.9267429934602494,
+    "sighting": 0.493,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 382.2,
+    "refused_s": 7,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 5
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 14
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 59
+     }
+    ],
+    "stuck_episodes": 5,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 304.2,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T041904.194264Z-refrigerator",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 99,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9908333333333333,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.9633333333333334,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 94.8,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 4
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 22.0,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T042053.436018Z-sofa",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 100,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.99525,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.981,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 34.9,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 4
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 11.4,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T042142.866400Z-red_backpack",
+   "house": "scaled_house",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 100,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.992125,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.9685,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 89.4,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 4
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 18.9,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T044619.425348Z-red_backpack",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 35,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.6420707079498907,
+    "stuck": 0.8,
+    "refusals": 0.971282831799563,
+    "sighting": 0.237,
+    "contacts": 0.5
+   },
+   "measures": {
+    "seconds": 557.2,
+    "refused_s": 4,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 17
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 23
+     }
+    ],
+    "stuck_episodes": 1,
+    "longest_still_s": null,
+    "contacts": 1,
+    "first_sighting_s": 457.8,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T045551.023281Z-toilet",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 40,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.7317435870235476,
+    "stuck": 1.0,
+    "refusals": 0.9269743480941905,
+    "sighting": 0.0,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 602.5,
+    "refused_s": 11,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 19
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 138
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T050608.029009Z-desk",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 31,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.5609259686075124,
+    "stuck": 0.4,
+    "refusals": 0.9637038744300496,
+    "sighting": 0.0,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 551.0,
+    "refused_s": 5,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 19
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 72
+     }
+    ],
+    "stuck_episodes": 3,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T051533.826206Z-washer",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 31,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "poor",
+   "components": {
+    "completion": 0.0,
+    "behavior": 0.5700000000000001,
+    "stuck": 0.4,
+    "refusals": 1.0,
+    "sighting": 0.0,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 540.1,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 2
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 18
+     }
+    ],
+    "stuck_episodes": 3,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T052448.409105Z-armchair",
+   "house": "home_first_floor",
+   "kind": "find",
+   "policy": "explore",
+   "outcome": "found",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 100,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.9999166666666667,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": 0.9996666666666667,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 58.0,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 3
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": 0.2,
+    "sighting_source": "approach_goal",
+    "interventions": null
+   },
+   "survey": null,
+   "not_measured": [
+    "interventions"
+   ]
+  },
+  {
+   "record": "20261222T053734.972322Z-survey",
+   "house": "scaled_house",
+   "kind": "survey",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": null,
+   "not_scored": "completion-not-measured",
+   "basis": "no-judge",
+   "verdict": null,
+   "components": {
+    "completion": null,
+    "behavior": 0.4437851909874974,
+    "stuck": 0.0,
+    "refusals": 0.9313555729624922,
+    "sighting": null,
+    "contacts": 0.5
+   },
+   "measures": {
+    "seconds": 582.7,
+    "refused_s": 10,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 2
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 13
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 135
+     }
+    ],
+    "stuck_episodes": 5,
+    "longest_still_s": null,
+    "contacts": 1,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": {
+    "coverage": null,
+    "rooms_labeled": null
+   },
+   "not_measured": [
+    "coverage",
+    "interventions",
+    "rooms_labeled"
+   ]
+  },
+  {
+   "record": "20261222T054732.426352Z-survey",
+   "house": "scaled_house",
+   "kind": "survey",
+   "policy": "explore",
+   "outcome": "exhausted",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": 83,
+   "not_scored": null,
+   "basis": "no-judge",
+   "verdict": "good",
+   "components": {
+    "completion": 1.0,
+    "behavior": 0.6878969291116661,
+    "stuck": 0.6,
+    "refusals": 0.9436907873349984,
+    "sighting": null,
+    "contacts": 0.5
+   },
+   "measures": {
+    "seconds": 426.2,
+    "refused_s": 6,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 10
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 27
+     }
+    ],
+    "stuck_episodes": 2,
+    "longest_still_s": null,
+    "contacts": 1,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": {
+    "coverage": null,
+    "rooms_labeled": null
+   },
+   "not_measured": [
+    "coverage",
+    "interventions",
+    "rooms_labeled"
+   ]
+  },
+  {
+   "record": "20261222T055453.326645Z-survey",
+   "house": "scaled_house",
+   "kind": "survey",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": null,
+   "not_scored": "completion-not-measured",
+   "basis": "no-judge",
+   "verdict": null,
+   "components": {
+    "completion": null,
+    "behavior": 0.2780661076726306,
+    "stuck": 0.0,
+    "refusals": 0.8341983230178919,
+    "sighting": null,
+    "contacts": 0.0
+   },
+   "measures": {
+    "seconds": 579.0,
+    "refused_s": 24,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 19
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 254
+     }
+    ],
+    "stuck_episodes": 8,
+    "longest_still_s": null,
+    "contacts": 2,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": {
+    "coverage": null,
+    "rooms_labeled": null
+   },
+   "not_measured": [
+    "coverage",
+    "interventions",
+    "rooms_labeled"
+   ]
+  },
+  {
+   "record": "20261222T061657.613315Z-survey",
+   "house": "home_first_floor",
+   "kind": "survey",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": null,
+   "not_scored": "completion-not-measured",
+   "basis": "no-judge",
+   "verdict": null,
+   "components": {
+    "completion": null,
+    "behavior": 1.0,
+    "stuck": 1.0,
+    "refusals": 1.0,
+    "sighting": null,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 560.5,
+    "refused_s": 0,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 15
+     }
+    ],
+    "stuck_episodes": 0,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": {
+    "coverage": null,
+    "rooms_labeled": null
+   },
+   "not_measured": [
+    "coverage",
+    "interventions",
+    "rooms_labeled"
+   ]
+  },
+  {
+   "record": "20261222T062632.656214Z-survey",
+   "house": "home_first_floor",
+   "kind": "survey",
+   "policy": "explore",
+   "outcome": "out_of_budget",
+   "cancelled_by": null,
+   "cancel_reason": null,
+   "score": null,
+   "not_scored": "completion-not-measured",
+   "basis": "no-judge",
+   "verdict": null,
+   "components": {
+    "completion": null,
+    "behavior": 0.9007791877043143,
+    "stuck": 0.8,
+    "refusals": 0.9423375631129427,
+    "sighting": null,
+    "contacts": 1.0
+   },
+   "measures": {
+    "seconds": 555.0,
+    "refused_s": 8,
+    "refusals": [
+     {
+      "reason": "preempted",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "preempted",
+      "driver": "ros",
+      "n": 9
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "brain",
+      "n": 1
+     },
+     {
+      "reason": "safety_distance",
+      "driver": "ros",
+      "n": 36
+     }
+    ],
+    "stuck_episodes": 1,
+    "longest_still_s": null,
+    "contacts": 0,
+    "first_sighting_s": null,
+    "sighting_source": null,
+    "interventions": null
+   },
+   "survey": {
+    "coverage": null,
+    "rooms_labeled": null
+   },
+   "not_measured": [
+    "coverage",
+    "interventions",
+    "rooms_labeled"
+   ]
+  }
+ ],
+ "c5": {
+  "found": 11,
+  "lower": 8,
+  "out_of_time_with_a_sighting": 1,
+  "met": true,
+  "inversions": [],
+  "smallest_gap": 36,
+  "met_with_sighted_in_the_lower_group": true,
+  "behavior_alone": {
+   "pairs": 88,
+   "in_order": 84,
+   "share": 0.955
+  },
+  "behavior_without_sighting": {
+   "pairs": 88,
+   "in_order": 79,
+   "share": 0.898
+  },
+  "by_policy": {
+   "explore": {
+    "behavior_alone": {
+     "pairs": 18,
+     "in_order": 15,
+     "share": 0.833
+    },
+    "behavior_without_sighting": {
+     "pairs": 18,
+     "in_order": 15,
+     "share": 0.833
+    }
+   },
+   "tiered": {
+    "behavior_alone": {
+     "pairs": 25,
+     "in_order": 25,
+     "share": 1.0
+    },
+    "behavior_without_sighting": {
+     "pairs": 25,
+     "in_order": 25,
+     "share": 1.0
+    }
+   }
+  },
+  "completion_weight_holds": [
+   0.151,
+   1.0
+  ],
+  "behavior_weights_hold": {
+   "stuck": [
+    0.0,
+    0.845
+   ],
+   "refusals": [
+    0.0,
+    0.863
+   ],
+   "sighting": [
+    0.0,
+    1.0
+   ],
+   "contacts": [
+    0.0,
+    0.999
+   ]
+  }
+ }
+}

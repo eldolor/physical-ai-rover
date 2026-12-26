@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
-RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", "/home/anshu/vision-picar-data/recordings"))
+RECORDINGS = Path(os.environ.get("PICAR_RECORDINGS", str(Path.home() / "vision-picar-data" / "recordings")))
 CAL = ROOT / "evaluations" / "tier-calibration-392"
 
 # 3.177.A's module, loaded by path under its own name: both directories have

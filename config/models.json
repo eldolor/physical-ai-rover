@@ -5,19 +5,19 @@
   },
   "bedrock": {
     "routes": {
-      "default": "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
-      "navigate": "us.anthropic.claude-opus-4-5-20251101-v1:0",
-      "guidance": "amazon.nova-lite-v1:0",
+      "default": "us.anthropic.claude-opus-5-5",
+      "navigate": "us.anthropic.claude-opus-5-5",
+      "guidance": "us.anthropic.claude-opus-5-5",
       "room": "us.anthropic.claude-opus-5-5",
-      "judge": "us.anthropic.claude-opus-4-5-20251101-v1:0",
+      "judge": "us.anthropic.claude-opus-5-5",
       "board_summary": "us.anthropic.claude-opus-5-5"
     },
     "navigate_choices": [
-      {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (best judgement)"},
+      {"id": "us.anthropic.claude-opus-5-5", "label": "Claude Opus 5.5 (default)"},
+      {"id": "us.anthropic.claude-opus-4-5-20251101-v1:0", "label": "Claude Opus 4.5 (previous default)"},
       {"id": "us.anthropic.claude-fable-5-1", "label": "Claude Fable 5.1 (newest, unmeasured)"},
       {"id": "us.anthropic.claude-opus-5", "label": "Claude Opus 5 (newest Opus, unmeasured)"},
       {"id": "us.openai.gpt-6-astra", "label": "GPT-6 Astra (OpenAI, unmeasured)"},
-      {"id": "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "label": "Claude Sonnet 4.5 (cautious)"},
       {"id": "qwen.qwen3-vl-235b-a22b", "label": "Qwen3-VL (non-Anthropic)"},
       {"id": "amazon.nova-lite-v1:0", "label": "Nova Lite (cheap baseline)"}
     ],
@@ -25,7 +25,7 @@
       "us.anthropic.claude-fable-5-1": "us-east-1",
       "global.anthropic.claude-fable-5-1": "us-east-1"
     },
-    "room_effort_models": [
+    "effort_models": [
       "us.anthropic.claude-opus-5-5"
     ],
     "prices_per_mtok": {

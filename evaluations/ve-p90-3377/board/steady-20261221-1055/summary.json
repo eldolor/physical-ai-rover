@@ -1,0 +1,19 @@
+{
+ "oom": [
+  "0",
+  "0"
+ ],
+ "void": [
+  "1797872276 VOID: 52 MB, under 60 twice; killing the local VLM"
+ ],
+ "guard_last": "1797872276 VOID: 52 MB, under 60 twice; killing the local VLM",
+ "record": {
+  "sha": "c000d59fc99e55c9beca3da95ae85bc48d671986",
+  "cmd_exit": 0,
+  "cmd_s": 1225.1,
+  "left_as_found": true,
+  "as_found_differences": [],
+  "restore_actions": [],
+  "lease": "released"
+ }
+}

@@ -23,7 +23,7 @@ what comes back.
 > history). Section 1's other detail is still as of `01054a0`.
 
 The app has four tabs (3.132 Stage 3): **Home** (Find or Survey, the
-mission card, results), **Drive** (camera, depth, map, D-pad), **Record**
+mission card, results), **Drive** (camera, depth, map, joystick), **Record**
 (Guide me, Robot view and recorded walks; it was the Guide tab) and
 **Settings** (it was the header's gear). Home and Drive are the old Sim
 tab's two halves; section 3 still describes them together. This doc covers
@@ -39,24 +39,30 @@ brain/control loop against real pixels.
   `POST /mission/stop` if a mission runs; with no robot connected, only the
   mission's stop. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
-- **The header names the robot's real mode** from its `/health` `mode`:
-  Simulator, Phone camera or Rover (Engineer mode: `sim mode`, `teleop
-  mode`, `hardware mode`), or Not connected.
+- **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
+  the name, the robot's mode once its `/health` names it (Simulator, Phone
+  camera or Rover; Engineer mode: `sim mode`, `teleop mode`, `hardware
+  mode`), and one robot status, the same on every tab: Connected,
+  Connecting, Not answering, Shut down, Powering off or Not connected. A
+  tap on Not connected opens Settings. Theme is on Settings; whether the
+  vision service answered is said on Record.
+- **The edge test's line** sits under the header on every tab: in standard
+  mode only while a test is on or paused, with a toast when one ends;
+  Engineer mode also shows it off (3.399 decision 4, after 3.390).
 - **A saved tab from before** opens where it moved: `guide` on Record,
   `sim` and `autonomous` on Home. A first visit opens Home.
-- **The first run (Stage 3B).** A device with no robot saved and no setup
-  link opens Home on one card in place of its panels: the robot's address
-  and access code, then Connect (one field, one tap). Once the robot
-  connects -- from the card, from Settings, or by itself on a page the
-  robot serves -- the card offers the autopilot at an address guessed from
-  the robot's (the same host's `:8001`; for an address with no port, the
-  tunnel's `/brain`), with its access code (the robot's, if none is saved),
-  and Connect or Skip. Connect reads the autopilot's `/mission/status`
-  first, so a wrong code keeps the card and says so. A robot that refuses
-  the load's own connect with a 401 keeps its address in the card and asks
-  for the code. The card fills the Settings tab's own fields and calls the
-  same connects, so Settings shows and changes what it saved; a robot that
-  never connects saves no address, and the card shows again next time.
+- **The first run (Stage 3B; one step since 3.398).** A device with no robot
+  saved and no setup link opens Home on one card in place of its panels: the
+  robot's address, its access code, Connect. One tap connects the robot and
+  its autopilot (section 4, "Connection"), and the card closes by itself,
+  with no refresh. An autopilot that does not answer within 5 s, or refuses
+  the code, is said in one line and does not keep the person out. A robot
+  that refuses the code keeps the card and says so; one that refuses the
+  load's own connect with a 401 keeps its address in the card and asks for
+  the code. A page served by a robot with no code connects by itself and
+  shows no card. The card fills the Settings tab's own fields, so Settings
+  shows and changes what it saved; a robot that never connects saves neither
+  its address nor its code, and the card shows again next time.
 
 ---
 
@@ -156,9 +162,10 @@ and redesign history for this tab; this section is what it does today.
   The walk recorder saves the same bytes the cloud was sent, so a replay
   asks the model exactly what the live call did.
 - Loop cadence: `GUIDANCE_THROTTLE_MS` / `ROBOT_THROTTLE_MS` = **500ms**.
-  `/guidance` runs on Amazon Nova Lite; `/navigate` defaults to Claude
-  Opus 4.5 (with a model picker), so Robot view's round trip is longer and
-  the overlapping calls below are what keep it near 500ms. On a
+  `/guidance` and `/navigate` both run on Claude Opus 5.5 since 3.382
+  (`/navigate` with a model picker); a call takes about 1.7-2.1 s (3.382,
+  the Converse call alone), so the overlapping calls below are what keep
+  the cadence near 500ms. On a
   consecutive error the delay backs off exponentially, capped at 30s, and
   resets to the base rate the moment a call succeeds. The backoff
   *replaces* the tick already scheduled at the base rate rather than
@@ -284,8 +291,10 @@ rejects malformed ones server-side, falling back to `null`).
   explaining chevron/glow/pulse/outline *before* the camera permission
   prompt fires.
 
-**Cost:** a real Bedrock vision call every ~1.7s effective cycle (500ms
-throttle + ~1.0-1.6s Nova Lite latency). Never auto-starts.
+**Cost:** a real Bedrock vision call every ~2.2s effective cycle (500ms
+throttle + Opus 5.5's ~1.7s median, 2.8s at most, on 20 frames in 3.382;
+it was ~1.7s on Nova Lite). The lost-target grace, 3 ticks, is about 7s
+now (about 5s on Nova Lite). Never auto-starts.
 
 **Never touches** `RobotInterface`, `robot/server.py`, or `control/`.
 Same phone-as-sensor / human-as-actuator design as the rest of the twin's
@@ -316,7 +325,8 @@ unchecks the other, enforced both directions in the checkbox handlers.
 #### 1.2.a Default: one-off `/navigate` preview
 
 **Backend:** `POST /navigate` on the vision-analyze service
-(`describe_image_bytes_navigate()`, Claude Opus 4.5 by default, and any
+(`describe_image_bytes_navigate()`, Claude Opus 5.5 by default since
+3.382, and any
 model on the service's allow-list via the model picker). Exactly
 the same request/response plumbing as Guide me (`callGuidanceEndpoint()`
 picks the route: `state.guidanceMode === "robot" ? "/navigate" : "/guidance"`),
@@ -407,7 +417,9 @@ never look like arrival).
   words ("Looked in: hall, kitchen. 42 m² mapped.", an arrival not
   confirmed, no answer this time), the pan readout is hidden, and the
   action badge and the screen-reader announcement say the move in words
-  ("Turn right", "Found it").
+  ("Turn right", "Found it"). The badge and Guide me's caption are light
+  ink on a near-opaque dark pill in both themes (3.399.B): at least 4.5:1
+  over a black and over a white scene.
 - **No audio/haptic cues in this mode** -- they encode `proximity`, a
   field `/navigate` doesn't return.
 - **No auto-pause on a single arrival tick** -- Robot view pauses only
@@ -416,16 +428,26 @@ never look like arrival).
   Guide) the run is meant to be a continuous decision readout, not a
   one-shot "you found it."
 - Put the phone on a wheeled rig at ~10-13cm, not held in the hand
-  (`CLAUDE.md` Stage 0 has why). A chest-height view isn't the robot's
+  (1.2.b has the recipe). A chest-height view isn't the robot's
   view, and the whole point of this mode is testing the vision policy on
   the actual geometry it will see.
 
 This sub-mode never writes anything and never touches `robot/server.py`
 or `control/` -- it's the cheapest, fastest go/no-go signal for "does the
 vision model navigate real rooms," which is Stage 0 of the build plan
-(`CLAUDE.md` section 5).
+(`docs/plans/ROADMAP.md`, "Stages before hardware day").
 
 #### 1.2.b "Record this walk"
+
+**How to record a Stage 0 walk** (moved from CLAUDE.md section 5, 2026-12-21):
+
+* Put the phone on a wheeled rig at floor height, about 10-13 cm, lens
+  forward and level. Push it with a broom handle; never hand-hold it.
+* Lock landscape orientation.
+* Put the rig height in the walk's note
+  (`PUT /recording/walks/{walk}/meta`).
+* `/navigate` runs Claude Opus 5.5 (since 3.382). Trust a walk's recorded `model_id`
+  over any prose.
 
 Saves every captured frame plus its `/navigate` reply to the **brain
 service** (not the vision service, and not a browser download -- 60
@@ -682,7 +704,46 @@ Until 3.132 Stage 3 these were one tab, Sim. **Home** holds the Remote
 brain panel below (Find or Survey, Start or Stop) and, in operator mode,
 **the mission card**: one sentence naming the mission's state, target and
 progress ("Searching for the red backpack -- 2 rooms looked at so far.",
-"Found the red backpack."), coloured by 3.70 E6's ending styles. Under it,
+"Found the red backpack."), coloured by 3.70 E6's ending styles. **It never
+says Ready while Start is off (3.399.B):** when something stops a start it
+says what, in this order, with an orange edge: the robot was shut down from
+this page ("To search again, restart the Rover", true whether its
+computer is off or still answering); the robot or the
+autopilot did not accept the access code; the robot or the autopilot cannot
+be reached; no autopilot is connected; a survey on a robot whose navigation
+isn't running (its `GET /world/goal` answers 501). For a code or an
+unreachable half it has one button, **Open Settings**. An unreachable robot
+turns Start off too, since this phone's STOP could not reach it. While it
+connects it says "Connecting..." (also over an earlier wrong code's
+words while a new Connect runs). A robot that was off when the page opened
+is connected as soon as it answers the page's battery check (every 15 s while
+silent, at most one try every 5 s). Go check is off whenever Start is, and a
+Start waiting out a person's hold ("Waiting for your last move to finish")
+stays tappable to cancel, whatever else happens meanwhile. The line under Start that said the same
+is Engineer mode's now. In standard mode a server's or the browser's own
+error words ("Failed to fetch", a header name, a route, an environment
+variable) are put in plain words by `strings.js`'s `plain()` ("no answer
+came back", "the access code was refused", "the robot's navigation isn't
+running"), each pattern anchored to the message it is for. A safety refusal
+keeps its meaning ("something is too close in front", "a corner is too close
+to turn"); plain text passes as it is. Engineer mode shows them as they came.
+**Stuck and out of contact (3.399.C).** While a search runs, the card says
+when the robot is stuck: its odometry (`GET /odometry`, read with each frame)
+has not changed by 2 cm or 2 degrees for 20 s ("The robot hasn't moved for
+22 s: something is too close in front. Tap Stop, then drive it clear on the
+Drive tab."). The reason is named when the robot's count of safety vetoes
+(`/health`'s `refusal_counts`) rose meanwhile, or the autopilot is in its
+back-off after refused moves ("something in front keeps stopping it");
+otherwise it says it may be caught on something. It is not said while the mission waits for a person, for
+nav2 to start, on the dock, on the way home, on an open ask, on a route hold
+or with a cloud check in flight; the mission's own cooldown after refused moves
+counts as stuck. It clears when the robot moves. When contact drops
+mid-search the card stays: "Lost contact with the autopilot 12 s ago. It was
+searching for the unicorn, and the robot may still be moving. Tap STOP to stop
+the robot.", or the same for the robot, or for both, with the seconds
+counting up; the STOP bar stays. A STOP that fails says to go to the robot and
+switch it off if it is still moving, and a STOP bar tap that can reach neither
+says so. What a STOP sends is unchanged. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
@@ -705,7 +766,17 @@ no guess ("no rooms are named on the map", "it couldn't ask online"). It is a
 likelihood the goal choice weighs with distance, not a promised order.
 Screenshots: `evaluations/room-prior-3190/live/twin-3190d-*.png`. The
 telemetry rows are Engineer mode's, except "Where it looked", shown once
-an ending has one. **Drive** holds Manual control and What the robot
+an ending has one. **Engineer mode's result line (3.399.D)** is the panel's
+first thing, inside the first screen at phone size: the outcome and why
+("cancelled (stop) -- mission loop cancelled", "failed -- brain loop hung:
+...", "running -- hallway, facing ?, ...", the reason held to two lines),
+then the policy the autopilot reports, with the picker's choice beside it
+when they differ ("frontier (picker: explore)" after the no-goals fallback),
+the step and its limit, the mission id, and the robot's refusals this
+mission (vetoes and faults off `/health`'s `refusal_counts` since this page's
+Start or the mission's first status; a page that joined a running search
+says "while this page watched"). Its two buttons jump to the brain log and
+copy the debug info. It hides with no mission and with the autopilot lost. **Drive** holds Manual control and What the robot
 senses. The watchdog row draws a robot at rest (fired, nothing running)
 neutral and a fired watchdog during a mission amber (3.164: the robot
 server says whether a mission is live, and a brain that hung mid-mission
@@ -733,7 +804,23 @@ finished map at mission start; N1's discovered map replaced it.)
 
 ### Manual control
 
-- **D-pad** -- `POST /action` / `POST /stop`, each through `robot/safety.py`'s
+- **One screen** (3.398.B): the camera view, the depth strip, a small map
+  around the robot over the view's corner, the control and STOP all fit above
+  the tab bar on a phone, upright or on its side. The view takes the height
+  the controls leave; a battery or tilt banner shrinks it, or folds it away on a
+  small phone. The control and STOP do not move when a banner or the page's STOP
+  bar comes up. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
+  scrolls. The picture and
+  the map follow a held drive. The look, tilt and turn buttons, the log and
+  the full map are below.
+- **Joystick, or the buttons** (the user, 2026-12-21): the everyday view has
+  the joystick and no switch. The arrow buttons take its place by themselves
+  only where it cannot drive (a robot set up to drive through ROS, a body
+  with no wheels, no answer about the wheels), with a line saying why, and never while a finger is on the
+  control. Losing the connection leaves the same control on screen, off.
+  Engineer mode has a Buttons / Joystick switch, remembered on the device, and
+  the turn sizes; an older saved choice does nothing outside it.
+- **D-pad** (the arrow buttons) -- `POST /action` / `POST /stop`, each through `robot/safety.py`'s
   collar on the server, so a person driving over Wi-Fi gets the same
   collision protection an AI decision does. Every command names its driver
   (`x-driver: twin-dpad`), and M4's authority order means a tap preempts a
@@ -748,6 +835,16 @@ finished map at mission start; N1's discovered map replaced it.)
   finger, sliding it off the button, locking the phone, leaving the tab or
   pressing STOP stops the wheels, and a lost network stops them on the
   robot's 1 s watchdog.
+  **The joystick** (3.335.C): drag the
+  knob: up drives forward, left turns left, and anything between drives a
+  curve, faster the further out, up to the buttons' own top speeds. Letting
+  go, STOP, the knob back in the middle, locking the phone or leaving the
+  tab stops the wheels; a finger that slides off the pad keeps driving
+  until it lifts. It is the same wheel command as a held button (the same
+  arbitration and safety), sent up to 10 times a second as the knob moves,
+  and a demonstration recording keeps every one of them. Like a held
+  button, it ends a map goal the robot was driving to, so the robot never
+  sets off again by itself once the person lets go.
   **Hold a look button to keep panning** (3.220.B): look-left and
   look-right held past 0.3 s turn the camera 10 degrees at a time (one step
   at a time, at most one per 0.15 s) until released or at 90 degrees; a tap
@@ -763,13 +860,44 @@ finished map at mission start; N1's discovered map replaced it.)
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;
   defaults to 90, what every tap sent before.
-- **Action log and Safety line** -- each move, its angle for turns
+- **What was refused, in words** (3.399.C): one line over the foot of the
+  camera view says the last refused move and why ("Can't go forward:
+  something is too close in front.", "Can't turn left: the autopilot or
+  another phone is driving it."). It clears when the robot moves: a move of
+  this page carried out, or its odometry changing under any driver; a
+  refused camera turn clears on the camera's next turn. When the robot stops
+  answering, the same line says how long ago it last answered and to switch
+  it off if it is still moving. It promises the watchdog's self-stop only
+  when this page knows of nothing that can still command the robot (with a
+  search running it says the autopilot may still be driving it), and names
+  no seconds it never read. A robot this page switched off is not said lost.
+  STOP stays on. Engineer mode shows the server's own text there.
+- **Action log and Safety line** (Engineer mode's since 3.399.C) -- each move, its angle for turns
   (`RIGHT 45°`), and why a refused one was refused (SAFETY VETO, PREEMPTED,
   WATCHDOG, STOPPED -- a Stop overtook the press after it was sent --, NO
   WHEEL FEEDBACK, ROS DOWN, and, for the brain, STOPPED BY A PERSON; a reason
   the twin does not know is shown by its own name). The Safety line flashes
   VETOED only for a safety veto (or a server too old to name its refusals),
-  never for a preemption, a Stop or a fault (3.86).
+  never for a preemption, a Stop or a fault (3.86). Since 3.399.C it stays
+  VETOED (REFUSED for a fault or a Stop) until the robot moves, and reads
+  "not connected", "not answering" or, after this page's power-off, "switched off" without a robot: it never says a green
+  OK then.
+- **Demonstration recording** (3.335.B; no button yet) -- with
+  `DEMO_RECORD=1` (or `demo.record: true`) the robot server keeps what a
+  person drives as training data for imitation learning. A person's first
+  D-pad move opens an episode; 10 s without a person's command ends it.
+  Five times a second it keeps the camera frame, the scan, the depth
+  reduction, odometry, pose when there is one, and every command since the
+  last sample with the answer the robot gave it: executed, clamped or
+  refused, with the reason. If the brain was driving just before, its last
+  10 s head the episode, so a takeover keeps the robot's approach and the
+  person's correction together. Episodes go to `recordings/demos/`
+  (`DEMO_DIR`), one directory each, and stay on the machine that recorded
+  them. It only watches: the D-pad, Stop and the safety veto behave the same
+  with it on. Below 2,000 MB free it does not record.
+  `python tools/demo_export.py --out DATASET --root recordings/demos` turns
+  episodes into a LeRobot dataset on the desktop (`pip install -r
+  requirements-demos.txt` first). The Record switch on the twin is not built.
 
 ### Remote brain
 
@@ -1014,7 +1142,8 @@ labelled offers its label as a one-tap suggestion. "Join..." then another
 room makes one room of two; "Split..." then a line dragged across it on the
 map makes two. After the robot re-maps, a named room whose floor is gone is
 listed "wasn't found" with "Place it". The names are kept by the brain on
-the robot's own disk with the saved map (never uploaded), and from then on
+the robot's own disk with the saved map (copied only to your private
+backup, 3.380), and from then on
 every room the robot reads is called by the person's name: a survey asks
 the cloud nothing about a named room. With no saved map yet the panel says
 "Survey first". Screenshots: `docs/evaluations/twin-3.160-*.png`.
@@ -1024,7 +1153,7 @@ the cloud nothing about a named room. With no saved map yet the panel says
 the map (a cable nest, a pet's bowl, a rug the robot gets stuck on); **Wall**,
 then drag a line the robot must not cross; **Done**. Tap a zone on the map and
 **Delete zone** removes it. Zones are kept with the saved map on the robot's
-own disk (never uploaded), shown on the Drive map in their own colour, and do
+own disk (copied only to your private backup), shown on the Drive map in their own colour, and do
 not expire. Autonomy never plans into one: explore picks no goal in it, nav2
 never routes through it, and a goal tapped inside one is refused, as is one within
 0.125 m of its edge ("That's in or too close to a no-go zone"). A zone is not a safety stop: the D-pad still drives the robot
@@ -1062,7 +1191,10 @@ uploaded. On a real robot schedules stay off until the unattended checks pass
 `docs/evaluations/twin-3.163-*.png`.
 
 **How the search went** (3.359). When a find or a survey ends, a debrief
-card shows under the mission card, in both voices: time taken, distance
+card shows under the search box, closed: one tap on **Details** opens it
+(3.399.E, so the next search's box and Start stay on the first screen; the
+standing paragraph above the box is hidden while an ended search's result shows). In both
+voices: time taken, distance
 driven, floor seen (or steps), and cloud checks with their cost (measured
 from the tokens the cloud reported, `~` where estimated, "price unknown" for
 a model with no price). Its lines say how close the robot came -- the best
@@ -1072,7 +1204,7 @@ was in view and there is no camera score -- the funnel from pictures looked
 at to a confirmed find, the first glimpse, why the cloud was asked and how
 often it agreed with the robot's camera; a survey adds the rooms named,
 when 90% of the floor it would see had been seen, and what it noticed.
-**Details** opens the closest calls (each sighting that did not become the
+Open, it also shows the closest calls (each sighting that did not become the
 find, with its picture, score and what stopped it), the last 12 cloud
 checks (step, why, what the robot's camera said, what the cloud said,
 whether the robot did what it said), where the time went as a bar, and a
@@ -1093,6 +1225,8 @@ and every 10 s otherwise; a reading more than 5 s old is marked STALE. The
 numbers come from `picar-metrics` on the robot (`tools/jetson/hw_metrics.py`),
 which keeps every row on the robot and the high and low water marks per
 mission, per survey and per day. Operator mode does not show it.
+
+**The board now** (3.387, the Board health tab's Now button). One click reads the board's newest reading: `picar-metrics` posts it every 30 seconds through the walks API, with the rover's own token, so it needs no tunnel and is at most about 30 seconds old. Tiles show tj, VDD_IN power, memory available, swap, CPU busy and clock, GPU load, the fan, the throttle state, the 1-minute load and the robot's, brain's and ROS's memory; every other temperature, rail and process is listed below them. A value that breaks one of the rules below (tj at 80 C or above, memory under 500 MB, any throttling) is marked, and each rule says whether the reading passes. Beside the button, the reading's age; past 90 seconds it reads "stale", and with none stored, "No snapshot". Nothing refreshes on its own.
 
 **The board over time** (3.367, the Lab console's Board health tab). The
 same metrics after the robot has backed them up: for a window of 7 to 90
@@ -1117,6 +1251,41 @@ failed sends. "Times in" shows every clock time in UTC, US Central,
 Eastern or Pacific, or the browser's own zone, and is remembered; days
 and weeks stay UTC days.
 Refresh says "Refreshing…" while it reads and then when it last updated.
+
+**Backups** (3.380.L, the Lab console's Backups tab). Each rover's backups
+in S3 and how to restore one. It needs the owner's admin secret
+(`FLEET_ADMIN_SECRET`), typed into the tab; the page keeps it only until a
+reload and sends it only in its own header, and the walks secret is refused
+there. The rovers list shows every rover ever enrolled: active, revoked, or
+enrolled and never posted, with its last snapshot day, when it last sent a
+file, what waits to go, what S3 refused, what is archived, its board label
+and its last error. The Jetson's row links to Board health. Pick a rover to
+see its kept days, oldest first, each with its files, size, archived and
+forgotten counts and git revision; a day that cannot be read is listed and
+offers nothing. Pick a day to see its files, 200 at a time with More, by
+path prefix or archived only, and its restore command: `sudo python3 -m
+tools.jetson.restore --snapshot <day>`, with `--archived` to bring back
+files the board freed, `--admin --rover <rover>` for another rover's board,
+or `--to <dir>` to check into an empty directory without sudo. Copy puts it
+on the clipboard. The restore runs on the board, from the service worktree
+with the services stopped, as `tools/jetson/README.md` section 6 says; the
+page never runs one. Archived means kept in S3 and not on the board: freed
+there 30 days after it was stored, or skipped at a restore by its root's
+rules. Enrol makes a rover's token and shows it once; enrolling an active
+rover again, or revoking one, needs its id typed. Forget erases a file or a
+directory from every snapshot of the rover: it shows a dry run's count
+first and needs the rover and the path typed, and it cannot be undone.
+Under a rover's days, "Uploads and storage" shows what reached S3 each UTC
+day for the last 30 days, newest first, one bar a day scaled to the
+largest, so a day that sent far more than usual stands out; then what the
+rover holds in S3 now: the bytes its kept days name, the bytes none names
+(freed once 7 days old), the freed bytes S3 keeps 90 more days, and the
+bytes by storage class. The retention pass measures it every 6 hours. If
+the stored usage could not be read, a line above them says when it was
+rebuilt and names the kept copy of the old bytes. A
+picked day opens with "By root": each root's files and size that day and
+its change from the kept day before (files added, changed and removed, and
+the bytes).
 "Over time" draws one strip per metric chosen under Metrics (several at
 once, remembered in the browser), every strip over the same days, weeks
 or missions so a rise in one lines up with the others: a measurement as a
@@ -1130,15 +1299,19 @@ running mission read "so far": the logger posts them every 10 minutes
 
 **What it saw** (3.162).
 After a mission ends, Home shows the picture the robot judged to be the
-target, under the one-sentence card: one tap opens it full size and says
+target, under the one-sentence card and above the search box, at most
+120 px tall (3.399.E): one tap opens it full size and says
 whether the identity was confirmed. No box is drawn on that picture: the
 report's `box` is `null` today, because perception's report does not expose it.
 "What it saw" lists each thing it placed on the map, with a small picture
 and the room (a person's room names where given); a tap opens the picture.
 "Delete these pictures" (two taps) removes that mission's pictures from the
-robot. The pictures stay on the robot (a mission at most 1 MB, the last 50
-missions); they come to the phone only through the autopilot's secret-guarded
-link and are never uploaded. Screenshots: `docs/evaluations/twin-3.162-*.png`.
+robot. The robot keeps the pictures (a mission at most 1 MB, the last 50
+missions). They come to the phone only through the autopilot's secret-guarded
+link, and the robot's backup copies them to your own private bucket (3.380),
+nowhere else. Deleting them here does not delete that
+copy at once: it goes with the last kept snapshot that names it, up to 12
+months later. Screenshots: `docs/evaluations/twin-3.162-*.png`.
 
 R2's `/wheels`, `/scan` and `/world/truth` are served but not drawn; they
 exist for the ROS nodes (R4) and for `/world/error` (R5).
@@ -1151,29 +1324,46 @@ any mission.
 
 ## 4. Settings tab
 
-- **Theme** (3.371) -- the header's "Theme" button, on every tab and on
-  the Lab console, cycles System (the phone's or computer's own setting),
+- **Theme** (3.371) -- its own panel on Settings (the header's until
+  3.399.E) and a button on the Lab console, cycles System (the phone's or computer's own setting),
   Light and Dark; the choice is kept in this browser and shared by the twin
   and the Lab on the deployed site. The phone's top bar follows it.
 - **Lab console** (3.371, Engineer mode, the deployed site) -- under
   Engineering: opens the Lab (recorded walks, metrics, evaluations, board
   health) in a new tab. A twin a robot server serves does not show it.
-- **Robot server connection** -- `serverUrl` + optional secret. Auto-fills
-  to the page's own origin only when `robot/server.py` served the page (it
-  injects `<meta name="picar-robot-origin">`, 3.203). The deployed page,
-  which CloudFront serves, has no marker: the field is empty and the page
-  makes no robot request until a robot is saved; enter the tunnel URL from `service/tunnel/run.sh`
-  (`https://<domain>`).
-- **Brain service connection** -- `brainUrl` + its own, independently
-  entered secret (`brainSecret`/`brainAuthHeaders()` -- deliberately not
-  assumed to match the robot's secret; through the tunnel they happen to
-  share `LOCAL_SECRET`, and the brain URL is `https://<domain>/brain`).
-  Optional; needed for Remote brain, recording, and Drive via brain.
-- **Cloud endpoint settings** -- the vision-analyze base URL + secret,
-  shared by Guide's two modes (the Camera tab and the JS Vision Autopilot
-  that also used it were removed 2026-09-25). Enter the base URL only; each
-  feature appends its own route (`/navigate`, `/guidance`) via
-  `deriveServiceUrl()`.
+- **Connection** (3.398) -- one robot address, one access code, one Connect,
+  and a status line each for the robot and the autopilot. One tap connects
+  both, and a reload reconnects both.
+  - The robot's address fills in by itself only when `robot/server.py` served
+    the page (it injects `<meta name="picar-robot-origin">`, 3.203). The
+    deployed page, which CloudFront serves, has no marker: type the tunnel or
+    tailnet address (`https://<domain>`). An address typed with no `http://`
+    gets one.
+  - A public or tailnet address typed with no scheme is taken as `https://`.
+  - The autopilot's address is guessed from the robot's: the same host's
+    `:8001`, or `/brain` when the robot's address has no port (the tunnel,
+    the tailnet). Its code is the robot's.
+  - **A code goes only to the host it was entered for.** The autopilot gets
+    the robot's code only on the robot's own host, and never over `http` when
+    the robot is on `https`. The vision service never gets it. Changing an
+    address to another host clears the code saved for the old one and says
+    so; a code typed since is kept.
+  - Codes are masked, with Show beside each; leaving the tab masks them again.
+- **Advanced**, under Connection (closed; open in Engineer mode):
+  - **Autopilot** -- its own address and code, for one that does not run
+    beside the robot. Whatever is typed here, or came in a setup link, is
+    kept: Connect uses it and never replaces it with the guess. Emptying a
+    field goes back to the robot's.
+  - **Vision service** -- the vision service's base URL and secret, shared by
+    Guide's two modes. Each feature appends its own route (`/navigate`,
+    `/guidance`) via `deriveServiceUrl()`. The deployed service answers a
+    browser only from its own origin, so a page the robot serves fills in
+    nothing and says Guide me and Robot view need the cloud-hosted page. Its
+    Connect reads `/health` and says "Not the vision service" when the robot,
+    the autopilot or the walks service answered. Record's own line, beside
+    "Guide me to", says Ready only when the service last answered (it asks
+    each time the tab opens); the header keeps the robot's status (3.399.E).
+  - **System health** -- one line for the robot and the autopilot.
 - **Share setup** -- a QR code encoding all of the above (URLs + secrets)
   so a second phone can be configured with no typing. Explicitly flagged
   in the UI: anyone who scans or photographs it gets the same access.
@@ -1182,12 +1372,29 @@ any mission.
   works inside -- policies, logs, raw readouts, drills, setup recipes,
   exact API call counts and the pan-speed meter -- in its engineers' words.
   Off (the default) is the everyday view, in plain words (section 3).
-  Applies at once, no reload. In operator mode the connection labels read
-  "Robot connection", "Autopilot connection" and "Vision service", and the
-  secret fields "Access code".
-- **Debug / support** -- copies the last 20 unexpected browser-side
-  errors plus basic context (URL, device) to the clipboard, for pasting
-  into a bug report without live-reproducing the issue.
+  Applies at once, no reload, and opens Advanced under Connection.
+- **Debug / support** -- **Copy debug info** (3.399.D; also on Engineer
+  mode's result line) copies one JSON block for a bug report: the twin's
+  version (its `v/<VERSION>-<sha12>` prefix, or "unversioned" when the robot
+  serves the page), both servers' health by the Settings check's verdict
+  list with their version and revision, the robot's mode and the page's
+  (standard or Engineer), the mission (outcome, reason, the policy that ran
+  and the picker's, step, mission id, target, this mission's refusals), the
+  last refusal, the autopilot's log (the last 50 lines this page collected;
+  each status carries 20) and the browser's last 20 errors. Never an access
+  code (every code the page holds is replaced by "[access code]"), a map or a
+  picture (fields are picked one by one; a data URL or a long base64 run is
+  removed), nor a host name or address: each server and the page are named
+  only as "this machine", "local network" or "tunnel", and every URL in the
+  text, errors included, loses its address, query and fragment. A bare
+  address (an IP, a name with a port, a `.local` or tunnel name) becomes
+  "[address]", and an `x-app-secret` header's value and any `secret=`,
+  `code=`, `token=` or `key=` value are removed. A server that does not answer within 4 s is named under
+  `timed_out` and the copy goes on without it. A second tap while it gathers
+  does nothing. The panel says what is included before the tap. Where the
+  browser allows, the clipboard is written in the tap itself; when it
+  refuses, the text is shown in a box, selected, to copy by hand (a phone
+  has no console).
 
 All fields except the debug/onboarding flags persist in `localStorage`
 (wrapped in try/catch -- private browsing can throw) so a re-opened PWA
@@ -1407,14 +1614,15 @@ brain's too, which 401s the instant they differ.) `EnvLabel` is a
 `serverless` stack parameter too, becoming `ENV_LABEL` on both functions.
 
 **Models called, per route** (`service/vision_analyze/vision_core.py`):
-`/analyze` -> Claude Sonnet 4.5 (`BEDROCK_ANALYZE_MODEL_ID`); `/navigate`
--> **Claude Opus 4.5** by default (`BEDROCK_NAVIGATE_MODEL_ID`, and the
-stack's `NavigateModelId` parameter, which must be kept in step with the
-code default), with any model on the allow-list selectable per request from
-the picker; `/guidance` -> Amazon Nova Lite (`BEDROCK_GUIDANCE_MODEL_ID`),
-chosen for a loop where latency dominates. Opus 4.5 was chosen for
-`/navigate` by replaying one walk through every invokable model (`CLAUDE.md`
-section 5).
+`/analyze` and `/describe` -> Claude Opus 5.5 since 3.382 (`BEDROCK_ANALYZE_MODEL_ID`, `BEDROCK_MODEL_ID`; Sonnet 4.5 before, which Bedrock now refuses); `/navigate`
+-> **Claude Opus 5.5** by default since 3.382 (`BEDROCK_NAVIGATE_MODEL_ID`,
+and the stack's `NavigateModelId` parameter, which must be kept in step with
+the code default), with any model on the allow-list selectable per request
+from the picker, Opus 4.5 included as the previous default; `/guidance` ->
+Claude Opus 5.5 too (`BEDROCK_GUIDANCE_MODEL_ID`; Amazon Nova Lite until
+3.382). Both send effort `low`. The user moved both on 2026-12-15, when AWS
+listed Opus 4.5 as legacy; Opus 4.5 had been chosen for `/navigate` by
+replaying one walk through every invokable model (`docs/archive/CLAUDE-2026-10-06.md`).
 
 ### 6.1 History: the ECS layout (deleted 2026-09-05)
 

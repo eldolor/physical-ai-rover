@@ -19,6 +19,7 @@ asks -- because a guessed price on a confirm button is worse than none.
 """
 
 import json
+import re
 from pathlib import Path
 from statistics import median
 from typing import Optional
@@ -45,16 +46,37 @@ PRICES_PER_MTOK = {model_id: tuple(price) for model_id, price
                    in MODELS["bedrock"]["prices_per_mtok"].items()}
 
 # Tokens per call when a walk recorded no usage: one 1280x720 frame plus the
-# /navigate prompt on Opus 4.5 (1,691 in, the same evaluation's section 7)
-# and its typical reply (82-96 out, 3.80's fresh calls).
+# /navigate prompt on Opus 4.5 (1,691 in, the same evaluation's section 7);
+# out, Opus 5.5's median /navigate reply at effort low with its thinking
+# (126, 3.382; Opus 4.5 wrote 82-96, 3.80's fresh calls). Both are floors on
+# a walk's recorded medians too: a walk recorded under Opus 4.5 or Astra
+# would otherwise price a replay under today's default too low.
 DEFAULT_TOKENS_IN = 1700
-DEFAULT_TOKENS_OUT = 100
+DEFAULT_TOKENS_OUT = 130
 
 # What a judge call and a collision check can reply with at most: the caps
-# control/walk_eval.py sends (judge_frame's maxTokens 200, check_collisions'
-# 150). Priced at the cap, since a judge reply is not a /navigate reply.
-JUDGE_OUT_TOKENS = 200
-COLLISION_OUT_TOKENS = 150
+# control/walk_eval.py sends (JUDGE_MAX_TOKENS 600 since 3.382, it was 200;
+# COLLISION_MAX_TOKENS 300 since 3.382, it was 150). Priced at the cap, since a judge reply is not a
+# /navigate reply. Not imported from walk_eval, which imports this module;
+# tests/test_models_parity.py holds the two equal.
+JUDGE_OUT_TOKENS = 600
+COLLISION_OUT_TOKENS = 300
+
+
+# 3.373.E: what a mission judge's call reads at most, in tokens: a 1280x720
+# frame (1,229 at a token for 750 pixels; 1,199 measured on Opus 5 and Fable
+# 5.1, EVAL-navigate-models-2026-09-22.md section 7) and its prompt, counted
+# at 3 characters a token (tests/test_mission_judge_3373.py). Always priced at
+# this, not at the record's own frames, so the confirm names a ceiling.
+MISSION_JUDGE_IN_TOKENS = 2400
+
+
+def judge_choices() -> list:
+    """The models a person may pick to judge a mission: the /navigate choices
+    (each confirmed by a real call) that have a price here. One without a
+    price is not offered: its cost could not be named before the call."""
+    return [{"id": c["id"], "label": re.sub(r"\s*\(.*\)$", "", c["label"])}
+            for c in MODELS["bedrock"]["navigate_choices"] if price_of(c["id"])]
 
 
 def price_of(model_id: Optional[str]) -> Optional[tuple]:
@@ -65,6 +87,10 @@ def tokens_per_call(entries: list) -> dict:
     """The walk's median recorded /navigate usage, or the defaults. The same
     pictures go to the judge and to a replay, so the recording's own counts
     are the best basis there is before the calls are made.
+
+    Output never below the default either (3.382): Opus 5.5 bills its
+    thinking, so a walk recorded under Opus 4.5 (~89 out) would price a
+    replay under today's default at two thirds of what it bills.
 
     Input never below the default: GPT-6 Astra's Bedrock usage leaves out
     its image tokens (3.80.Q), so a walk recorded under it reports a
@@ -80,7 +106,7 @@ def tokens_per_call(entries: list) -> dict:
     recorded = bool(ins and outs)
     return {
         "input": max(round(median(ins)), DEFAULT_TOKENS_IN) if recorded else DEFAULT_TOKENS_IN,
-        "output": round(median(outs)) if recorded else DEFAULT_TOKENS_OUT,
+        "output": max(round(median(outs)), DEFAULT_TOKENS_OUT) if recorded else DEFAULT_TOKENS_OUT,
         "recorded": recorded,
     }
 

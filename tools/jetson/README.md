@@ -1,7 +1,8 @@
 # Bringing up the Jetson
 
 `PLAN-ros-alignment.md` 3.33 is the plan and its criteria; this is the
-procedure. Every step is a stop point: a failure is recorded and decided
+procedure for JetPack 6. The move to JetPack 7.2.1 is
+[JETPACK-7-FLASH.md](JETPACK-7-FLASH.md) (3.385.C). Every step is a stop point: a failure is recorded and decided
 on, not worked around.
 
 ## 0. Before the first boot (on the Mac)
@@ -56,7 +57,8 @@ python -m tools.jetson.bench_perception --recordings recordings --out bench-15w.
 B1, B2) against torch (arm A). Run `build` first. Engines live in
 `~/.cache/vision-picar/trt`, and a warm timing cache makes a new target
 about 33 s. The venv needs the system TensorRT bindings linked in, plus
-`onnx`/`onnxslim`:
+`onnx`/`onnxslim` (the paths below are JetPack 6's; on JetPack 7.2.1 they
+are worked out in 3.385.D):
 
 ```bash
 SP=.venv/lib/python3.10/site-packages
@@ -138,7 +140,8 @@ failure:
 
 ```bash
 cd ~/vision-picar
-docker build -t vision-picar-ros service/slam                  # once; long the first time
+export IMAGE=vision-picar-ros:jazzy                            # a tag of its own, never the desktop's shared :latest
+docker build -t "$IMAGE" service/slam                          # once; Jazzy (-f service/slam/Dockerfile.humble is Humble)
 chmod 600 ~/.vision-picar-local-secrets                        # run.sh and the install scripts refuse any wider mode (Y19)
 set -a; source ~/.vision-picar-local-secrets; set +a           # LOCAL_SECRET (16+ characters, run.sh refuses less); VISION_SECRET optional
 export APP_SHARED_SECRET="$LOCAL_SECRET"
@@ -151,7 +154,7 @@ curl -s localhost:8000/health | grep -o '"sim_map": *"[a-z_]*"'   # expect "sim_
 until curl -s -H "x-app-secret: $LOCAL_SECRET" localhost:8000/wheels | grep -q '"usable": *true'; do sleep 0.5; done
 docker run -d --name picar-ros --restart unless-stopped --network host \
   -e APP_SHARED_SECRET -e ROBOT_URL=http://127.0.0.1:8000 -e BRAIN_URL=http://127.0.0.1:8001/brain \
-  vision-picar-ros ros2 launch picar_bringup picar.launch.py
+  "$IMAGE" ros2 launch picar_bringup picar.launch.py
 until curl -s localhost:8090/health >/dev/null; do sleep 1; done
 SIM_MAP=scaled_house .venv/bin/python -m pytest tests/test_ros_chain_live.py tests/test_nav_live.py -rs
 
@@ -187,6 +190,21 @@ processing frames. It passes when all three hold:
   ran against 1 GB);
 * no thermal throttling in `tegrastats`.
 
+**A bench checkout needs the pinned walks** (3.373.K). The perception loop in
+`headroom_mission.sh` reads its frames from `recordings/` in its own checkout,
+and a fresh checkout has none. Make `recordings/` a real directory that links
+only the walks `bench_frames.json` names. A link for `recordings` itself would
+put the bench's records among the board's own.
+
+```bash
+# on the board, in the bench checkout
+mkdir recordings && python3 -c "import json; print(*sorted({f['walk'] for f in json.load(open('tools/jetson/bench_frames.json'))}), sep='\n')" \
+  | while read -r w; do
+      [ -d ~/vision-picar/recordings/"$w" ] && ln -sT ~/vision-picar/recordings/"$w" recordings/"$w" || echo "MISSING $w"; done
+# before deleting the checkout: the links first, never what they point at
+find recordings -maxdepth 1 -type l -delete
+```
+
 ## 5. The robot server, brain and tunnel as services (3.71)
 
 Since 2026-10-11 the Jetson, not the laptop, serves the deployed twin: systemd
@@ -196,11 +214,15 @@ units start the stack at boot and restart it when it stops.
 |---|---|---|
 | `picar-stack` | `service/tunnel/run.sh` (robot :8000, brain :8001, proxy :8080), sim mode | `~/.vision-picar-tunnel.log` |
 | `picar-ngrok` | `ngrok start picar` -> the public URL | `~/.vision-picar-ngrok.log` |
-| `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **enabled at boot since 3.108**; `picar-stack` sets `LOCAL_VLM_URL` so the brain asks it | `~/.vision-picar-local-vlm.log` |
+| `picar-local-vlm` | `service/local_vlm` (3.80.B): Qwen2.5-VL-3B (3.78's VE) under TensorRT Edge-LLM on 127.0.0.1:8005; **off on JetPack 7.2.1** (3.385's criterion 8; the user, 2026-12-20); `picar-stack` sets `LOCAL_VLM_URL`, so the brain asks it when it is up | `~/.vision-picar-local-vlm.log` |
+| `picar-backup` | `tools/jetson/backup.py` (3.380): store-and-forward backup of `recordings/`, `~/hw-metrics/`, the rotated logs in `~/log-archive/`, the `picar-maps` volume, the `picar-*` units and drop-ins, and the frame log to S3 (`fleet/<rover>/` in the recordings bucket: blobs by content and a snapshot a day), through the walks API's presigned PUTs on the board's rover token (`~/.vision-picar-rover-token`); no AWS key on the board. Its ledger and `status.json` are in `~/board-backup/`. `/etc/logrotate.d/picar` rotates every log in this table into `~/log-archive/`. Restore: section 6 | `~/.vision-picar-backup.log` |
 | `picar-metrics` | `tools/jetson/hw_metrics.py` (3.366): one JSON row a second of temperatures, power rails, CPU, GPU, memory, fan, throttle states, the robot's `/health` and the brain's status, into `~/hw-metrics/hw-<UTC date>.jsonl` (closed files gzipped, the directory capped at 2,048 MB); its own unit, so it keeps writing while the stack is down | `~/.vision-picar-metrics.log` (its errors only) |
 
 `picar-local-vlm` holds about 4 GB while it runs and is the first process
-the kernel kills (`OOMScoreAdjust=1000`; `picar-stack` is -900). It reads
+the kernel kills (`OOMScoreAdjust=1000`; `picar-stack` is -900).
+`install_services.sh` leaves it as found, whether or not its env file is
+there: off stays off, and a running one restarts on the new code. To turn it on: `PICAR_LOCAL_VLM=1 bash tools/jetson/install_services.sh`.
+To turn it off: `sudo systemctl disable --now picar-local-vlm`. It reads
 `~/.vision-picar-local-vlm.env` (mode 600):
 
 ```bash
@@ -243,6 +265,33 @@ rejected" status label (`web-twin/strings.js`, `robot.secretRejected`;
 running agent: stop ngrok on the Mac (`pkill -x ngrok`) before the
 Jetson's starts, or one of them fails with ERR_NGROK_334.
 
+**The tailnet (3.392).** The board is also served on its Tailscale name,
+`https://<board>.<tailnet>.ts.net`, to the tailnet only: Tailscale proxies it
+to the proxy on :8080 and provides the certificate, so the phone's browser
+keeps the camera on the Record tab. ngrok runs beside it until 3.392.D (the
+user's yes). Once, with the user present (they sign in; no session types a
+password or holds an auth key):
+
+```bash
+# on the Jetson: install Tailscale (its install script, read before running), then sign in
+curl -fsSL https://tailscale.com/install.sh -o /tmp/tailscale-install.sh && less /tmp/tailscale-install.sh
+sh /tmp/tailscale-install.sh
+sudo tailscale up            # prints a URL; the user signs in from their own browser
+# in the tailnet's admin console, once: MagicDNS on, HTTPS certificates on
+cd ~/vision-picar-service && bash tools/jetson/tailnet_serve.sh   # prints https://<name>
+```
+
+The phone needs the Tailscale app, signed in to the same tailnet. In the
+twin's Settings: robot `https://<name>`, brain `https://<name>/brain`, the
+same secret as before. `install_services.sh` runs `tailnet_serve.sh` at the
+end; without Tailscale, or signed out, it warns and keeps ngrok.
+`tailnet_serve.sh` refuses while Tailscale Funnel is on anywhere (Funnel is
+the public internet) and leaves a correct serve entry alone.
+Every device the tailnet's access rules let reach the board can reach the
+robot and the brain, with the shared secret as the only other gate. Keep the
+board unshared, and if anyone else is on the tailnet, add an access rule that
+admits only the user's own devices to it.
+
 **Update to a new `dev`:**
 
 ```bash
@@ -259,9 +308,89 @@ any commit not yet on the board (D-30, 2026-12-04). With the board held, pass
 `PICAR_BOARD_TOKEN` to `install_services.sh`.
 
 `install_services.sh` again so a changed unit file is applied (3.76 P1: the
-restart alone kept the old units); it restarts the stack, the tunnel and,
-since 3.108, the local VLM, so the update restarts nothing again (each VLM
-start counts against its limit of 4 in 15 min).
+restart alone kept the old units); it restarts the stack, the tunnel and, if
+it is running, the local VLM, so the update restarts nothing again (each VLM
+start counts against its limit of 4 in 15 min). A stopped VLM stays stopped.
 
 `run.sh` exits when any one of its servers does (3.71), so systemd restarts
 the whole set after a crash.
+
+## 6. Restore a board from its backup (3.380.I)
+
+`tools/jetson/restore.py` puts a rover's files back from any kept day: one a
+day for 30 days, and the first of each month for 12. It reads the roots, the
+state directory, the API and the token from the installed `picar-backup`
+unit. In place it runs as root with `picar-stack`, `picar-backup` and the
+ROS container stopped, and refuses otherwise. It never deletes a file it
+finds: a local file the snapshot does not name, or one it replaces, goes to
+`~/board-backup/restore-aside-<date>/`. Secrets are never in a backup.
+
+Check a backup first, with nothing on the board touched:
+
+```bash
+cd ~/vision-picar-service
+python3 -m tools.jetson.restore --list
+python3 -m tools.jetson.restore --to /tmp/restore-check      # an empty directory
+```
+
+Onto the same board, after lost or damaged files:
+
+```bash
+sudo systemctl stop picar-stack picar-backup
+docker stop picar-ros 2>/dev/null
+cd ~/vision-picar-service
+sudo python3 -m tools.jetson.restore --list
+sudo python3 -m tools.jetson.restore                          # latest; or --snapshot YYYY-MM-DD
+sudo systemctl start picar-backup picar-stack
+```
+
+Start `picar-backup` again only once the restore ends with `phase done`; a
+restore that stops (a refused blob, the network) says why, and a rerun
+finishes it.
+
+If the files went while `picar-backup` was running, today's snapshot is
+missing them: pick the day before with `--snapshot`. `--archived` also
+fetches the files the board freed after 30 days in S3 (3.380.F); without it
+they stay in S3 and out of the disk they were freed from.
+
+Onto a new board, as the same rover:
+
+1. Bring the board up as sections 1-3 and section 5's "Once" say, but do not
+   copy the rover token yet. `install_services.sh` starts `picar-backup`;
+   with no token it sends nothing and records no snapshot.
+2. Provision the secrets by hand: `~/.vision-picar-local-secrets` (the
+   Mac's `LOCAL_SECRET`), `~/.vision-picar-serverless-secrets` (`VISION_SECRET`
+   only), `~/.config/ngrok/ngrok.yml` and `~/.vision-picar-local-vlm.env`,
+   each mode 600.
+3. On the owner's machine, enrol the rover afresh. This revokes the old
+   board's token, so two boards never back up as one rover:
+
+   ```bash
+   python3 -m tools.fleet.fleet --url https://<walks> \
+       --secrets ~/.vision-picar-fleet-admin enrol jetson --out /tmp/jetson-token
+   scp -p /tmp/jetson-token picar-jetson:.vision-picar-rover-token && rm /tmp/jetson-token
+   ```
+
+4. On the new board, stop the services and restore:
+
+   ```bash
+   chmod 600 ~/.vision-picar-rover-token
+   sudo systemctl stop picar-stack picar-backup
+   docker stop picar-ros 2>/dev/null
+   cd ~/vision-picar-service
+   sudo python3 -m tools.jetson.restore --list
+   sudo python3 -m tools.jetson.restore
+   bash tools/jetson/install_services.sh       # the restored drop-ins applied, the services started
+   ```
+
+The restore rebuilds the uploader's ledger, so the new board sends nothing
+again and records its first snapshot as that rover on its next pass. The
+report names the snapshot's git revision and whether the worktree matches;
+check out that commit by hand if it differs. A file under a root this board
+does not have (no frame log, say) is not written, and stays named in later
+snapshots.
+
+To put one rover's files on another rover's board, run the restore there
+with `--admin --rover <id>`; it asks for the admin secret at the prompt
+(or reads `FLEET_ADMIN_SECRET` from the environment) and never writes it to
+the board. That board keeps backing up as its own rover.

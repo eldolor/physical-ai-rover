@@ -37,6 +37,7 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 
 PLAN = "docs/plans/PLAN-ros-alignment.md"
 DIR = "docs/plans/ros-alignment"
@@ -709,7 +710,8 @@ def env_text(num: str, others=None) -> str:
             lines.append(f"# WARNING: section {o} has a worktree here and shares ROS domain "
                          f"{r['ROS_DOMAIN_ID']}: do not run both sections' stacks at once")
     lines += [f"export {k}={v}" for k, v in r.items()]
-    lines.append(f"# build this branch's ROS image (never :latest): "
+    lines.append(f"# build this branch's ROS image (never :latest; Jazzy, or Humble with "
+                 f"-f service/slam/Dockerfile.humble): "
                  f"docker build -t {r['ROS_IMAGE']} service/slam && mkdir -p {r['EXPLORE_LOGDIR']}")
     return "\n".join(lines)
 
@@ -777,6 +779,8 @@ SLOW_FILES = [
     "test_room_cut_sweep.py",          # 3.118: the frozen cut on 120 houses, 500 grids, 9 surveys (~4 min)
     "test_walk_dist_sweep.py",         # 3.120: the frozen walk on the same maps and surveys (~8 min)
     "test_review_376j_nightly.py",     # 3.76 J: the nightly script's stops and limits (~35 s)
+    "test_nightly_linux_3396.py",      # 3.396.B: the same script's Linux half (~15 s)
+    "test_nightly_guards_3396.py",     # 3.396.I: its arguments, file names and failures file (~12 s)
     "test_board_lock.py",              # 3.93: real waits for the silence limit and the maximum (~70 s)
     "test_room_features_ctx_sweep.py", # 3.131: every room_features call in 24 missions vs the frozen copy
     "test_blind_pivot_sweep.py",       # 3.271: 1,200 pivots on ground truth (~55 s)
@@ -798,25 +802,105 @@ SWEEP_PINS = ("tests/test_walk_dist_sweep.py", "tests/test_survey_sweep.py")
 
 def sweeps_for(files) -> list:
     """The sweep files a range touching `files` must run (3.305.F)."""
-    return list(SWEEP_PINS) if any(f in SWEEP_PIN_TRIGGERS for f in files) else []
+    return list(SWEEP_PINS) if any(f in SWEEP_PIN_TRIGGERS for f in files or ()) else []
 
 
-def range_files(root: str, base: str, sha: str) -> list:
+# 3.396.A: the real-browser tests, which the fast tier leaves out, run when a
+# range touches what they load: the pages, the servers a UI test starts, and
+# (`ui_helpers`) what the test files themselves import, start or load. Until then only the nightly had them, and
+# no nightly has run since 2026-11-12. A prefix ends in "/".
+UI_TRIGGERS = (
+    "web-twin/", "web-shared/", "service/static/", "config/robot.yaml", "tests/conftest.py",
+    "robot/server.py", "robot/safety.py",
+    "control/brain_server.py", "control/mission_runner.py", "control/recording_routes.py",
+)
+# One run each on the desktop, 2026-12-21 (evaluations/push-gate-396/cost1):
+# 1 worker 1,798 s, 2 workers 903 s, 4 workers 464 s with a 3.1 GB peak.
+UI_WORKERS = 4
+
+
+def ui_files(root: str) -> list:
+    import glob
+    found = glob.glob(os.path.join(root, "tests", "test_ui*.py")) \
+        + glob.glob(os.path.join(root, "tests", "test_frame_source.py"))
+    return sorted(os.path.relpath(f, root).replace(os.sep, "/") for f in found)
+
+
+def ui_helpers(root: str) -> set:
+    """The project files the UI test files name themselves: the modules they
+    import, the `package.module:app` servers they start and the .py paths they
+    load. Read from the files, so there is no list to keep. One step only:
+    what those modules import in turn is not followed (3.396.A). Each import
+    gives every path it could mean, existing or not, so a deleted module
+    still counts."""
+    import ast
+    found = set()
+
+    def module(name):
+        path = name.replace(".", "/")
+        found.update((f"{path}.py", f"{path}/__init__.py"))
+
+    for f in ui_files(root):
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            text = fh.read()
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    module(a.name)
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                module(node.module)
+                for a in node.names:
+                    module(f"{node.module}.{a.name}")
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+                parts = []                     # ROOT / "a" / "b.py"
+                while isinstance(node, ast.BinOp) and isinstance(node.right, ast.Constant):
+                    parts.insert(0, str(node.right.value))
+                    node = node.left
+                if len(parts) > 1 and parts[-1].endswith(".py"):
+                    found.add("/".join(parts))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                app = re.fullmatch(r"([\w.]+):\w+", node.value)
+                if app:
+                    module(app.group(1))
+                elif re.fullmatch(r"[\w./-]+/[\w.-]+\.py", node.value):
+                    found.add(node.value)
+    return found
+
+
+def ui_tests_for(root: str, files) -> list:
+    """The UI test files a range touching `files` must run (3.396.A); all of
+    them when the range is unknown (None), and for any one trigger."""
+    if files is not None:
+        try:
+            helpers = ui_helpers(root)
+        except (SyntaxError, ValueError, OSError) as e:    # a file that cannot be read: run, and let pytest say so
+            print(f"UI tests: could not read what they import ({e}); running them all", flush=True)
+            return ui_files(root)
+        named = {t for t in UI_TRIGGERS if not t.endswith("/")} | helpers
+        under = tuple(t for t in UI_TRIGGERS if t.endswith("/"))
+        if not any(f in named or f.startswith(under)
+                   or re.fullmatch(r"tests/(test_ui[^/]*|test_frame_source)\.py", f)
+                   for f in files):
+            return []
+    return ui_files(root)
+
+
+def range_files(root: str, base: str, sha: str):
     """Files the range base..sha touches (no rename detection, as the gate's docs-only test).
 
     3.305.G: when the range cannot be computed (empty base, failed diff) this
-    still returns [] -- nothing is blocked that was not -- but says so on
-    stderr, so the sweep pins are never skipped silently."""
+    returns None and says so on stderr, so the sweep pins are never skipped
+    silently. 3.396.A: None, not [], so the UI tests run on it."""
     if not base:
         print(f"WARNING: range base is empty (sha {sha}): sweep-pin check could not run",
               file=sys.stderr, flush=True)
-        return []
+        return None
     r = subprocess.run(["git", "diff", "--name-only", "--no-renames", base, sha],
                        capture_output=True, text=True, cwd=root)
     if r.returncode != 0:
         print(f"WARNING: git diff {base}..{sha} failed ({r.stderr.strip()}): "
               "sweep-pin check could not run", file=sys.stderr, flush=True)
-        return []
+        return None
     return r.stdout.strip().splitlines()
 
 
@@ -968,14 +1052,351 @@ TIMING_MARK = "timing"
 TIMING_LOG = "timing-retries.log"
 
 
-def _pytest(py: str, root: str, args: list, seen, extra_env=None) -> int:
+# 3.391 D: every pytest `run_tests` starts writes its tmp_path folders under
+# a per-run root on disk, removed when the run ends. /tmp is a 7.5 GB tmpfs
+# (RAM plus swap) on the desktop, and killed runs left 4.5 GB there on
+# 2026-12-16 and 1.6 GB on 2026-12-19. The root holds a marker file whose
+# flock the run (and every pytest under it, which inherits the descriptor)
+# holds; a marked root nobody holds is a killed run's, and goes at the next
+# run's start. The name stays short: an AF_UNIX path under it must fit in
+# 108 bytes (test_board_backup_3380 binds one about 104 bytes long).
+TMP_PARENT = "/var/tmp"
+TMP_PREFIX = "pt"
+TMP_MARK = ".picar-run"
+TMP_SWEEP_AGE_S = 60            # a root younger than this may not hold its lock yet
+# A lock older than this is a stray: a process a test forked without exec
+# and never reaped keeps the inherited lock (the full suite takes ~2 h).
+TMP_SWEEP_MAX_S = 12 * 3600
+_RUN_TMP = []                   # [(path, fd)] while a run holds one
+
+
+def _tmp_parent() -> str:
+    """PICAR_PYTEST_TMP_PARENT, else TMP_PARENT; one that is not a
+    directory falls back to the system's temporary directory, saying so
+    when it was asked for by name."""
+    import tempfile
+    named = os.environ.get("PICAR_PYTEST_TMP_PARENT", "").strip()
+    p = named or TMP_PARENT
+    if os.path.isdir(p):
+        return p
+    if named:
+        print(f"PICAR_PYTEST_TMP_PARENT={named} is not a directory; pytest's temp folders "
+              f"go to {tempfile.gettempdir()} (3.391)", file=sys.stderr, flush=True)
+    return tempfile.gettempdir()
+
+
+def _sweep_stale_tmp(parent: str) -> None:
+    """Remove the roots killed runs left under `parent`: directories (not
+    links) this user owns holding TMP_MARK, whose mark (by its mtime) is
+    older than TMP_SWEEP_AGE_S and either no process holds locked or is
+    older than TMP_SWEEP_MAX_S."""
+    import fcntl
+    import shutil
+    try:
+        names = os.listdir(parent)
+    except OSError:
+        return
+    for name in names:
+        if not name.startswith(TMP_PREFIX):
+            continue
+        path = os.path.join(parent, name)
+        try:
+            st = os.lstat(path)
+            if not os.path.isdir(path) or os.path.islink(path) or st.st_uid != os.getuid():
+                continue
+            fd = os.open(os.path.join(path, TMP_MARK), os.O_RDONLY | os.O_NOFOLLOW)
+        except OSError:
+            continue                    # no mark: not one of ours
+        try:
+            age = time.time() - os.fstat(fd).st_mtime
+            if age < TMP_SWEEP_AGE_S:
+                continue
+            if age < TMP_SWEEP_MAX_S:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    continue            # held: a live run's root
+        finally:
+            os.close(fd)
+        shutil.rmtree(path, ignore_errors=True)
+
+
+@contextmanager
+def run_tmp():
+    """A per-run temp root for the pytest runs inside (3.391 D): sweeps dead
+    runs' roots, makes `<parent>/pt<random>` (mode 700) with its mark locked,
+    and removes it on the way out, a failure included. A root that cannot be
+    made leaves pytest's own choice. PICAR_PYTEST_TMP=0 turns it off."""
+    import fcntl
+    import shutil
+    import tempfile
+    if os.environ.get("PICAR_PYTEST_TMP") == "0" or _RUN_TMP:
+        yield None
+        return
+    parent = _tmp_parent()
+    _sweep_stale_tmp(parent)
+    path, fd = None, None
+    try:
+        path = tempfile.mkdtemp(prefix=TMP_PREFIX, dir=parent)
+        fd = os.open(os.path.join(path, TMP_MARK), os.O_CREAT | os.O_RDWR, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    except OSError as e:
+        if fd is not None:
+            os.close(fd)
+        if path is not None:            # no mark to sweep it by later: go now
+            shutil.rmtree(path, ignore_errors=True)
+        print(f"no per-run temp root under {parent} ({e}); pytest picks its own (3.391)",
+              file=sys.stderr, flush=True)
+        yield None
+        return
+    _RUN_TMP.append((path, fd))
+    try:
+        yield path
+    finally:
+        _RUN_TMP.remove((path, fd))
+        os.close(fd)
+        shutil.rmtree(path, ignore_errors=True)
+
+
+# ---------- the gate log (3.396.G) ----------
+#
+# Every pytest run inside one `ready` or push gate also goes, byte for byte,
+# to one file: gate_dir()/logs/<date>-<time>-<sha9>-<pid>.log. A failed run
+# prints that path and its FAILED/ERROR lines. On December 23, 2026 a fast
+# tier failed one test whose name no one kept.
+GATE_LOGS = "logs"
+GATE_LOG_KEEP = 30
+GATE_LOG_NAMES = 20             # FAILED/ERROR lines printed on a failure, at most
+_GATE_LOG_RE = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{1,9}-\d+\.log$")
+_ANSI_RE = re.compile(rb"\x1b\[[0-9;]*[A-Za-z]")
+_GATE_LOG = []                  # [GateLog] while a run holds one
+
+
+class GateLog:
+    def __init__(self, path):
+        self.path, self.f, self.off = path, None, None
+
+    def turn_off(self, why: str):
+        if self.off is None:
+            self.off = why
+            print(f"gate log: off ({why}); the run goes on without it (3.396.G)", flush=True)
+        try:
+            if self.f is not None:
+                self.f.close()
+        except OSError:
+            pass
+        self.f = None
+
+    def write(self, data: bytes):
+        if self.f is None:
+            return
+        try:
+            self.f.write(data)
+        except (OSError, ValueError) as e:
+            self.turn_off(f"write failed: {e}")
+
+
+def _prune_gate_logs(d: str, keep: int) -> None:
+    """Keep the newest `keep` - 1 of the gate's own logs in `d`, so the run
+    about to start makes `keep`. Anything else in `d` stays."""
+    try:
+        own = sorted(n for n in os.listdir(d) if _GATE_LOG_RE.match(n))
+    except OSError:
+        return
+    for name in own[:max(0, len(own) - (keep - 1))]:
+        try:
+            os.unlink(os.path.join(d, name))
+        except OSError:
+            pass
+
+
+@contextmanager
+def gate_log(root: str):
+    """One gate run's log (3.396.G). A log that cannot be made or written
+    says so once and changes nothing else."""
+    if _GATE_LOG:
+        yield _GATE_LOG[-1]
+        return
+    sha = (git("rev-parse", "HEAD", check=False, cwd=root) or "")[:9] or "0"
+    log = GateLog("")
+    try:
+        d = os.path.join(gate_dir(), GATE_LOGS)
+        os.makedirs(d, exist_ok=True)
+        _prune_gate_logs(d, GATE_LOG_KEEP)
+        log.path = os.path.join(d, f"{time.strftime('%Y%m%d-%H%M%S')}-{sha}-{os.getpid()}.log")
+        log.f = open(log.path, "ab", buffering=0)
+    except OSError as e:
+        log.turn_off(f"cannot open it: {e}")
+    _GATE_LOG.append(log)
+    try:
+        yield log
+    finally:
+        _GATE_LOG.remove(log)
+        try:
+            if log.f is not None:
+                log.f.close()
+        except OSError:
+            pass
+        log.f = None
+
+
+GATE_DRAIN_S = 2.0              # after pytest exits: what is still in the pipe, at most this long
+GATE_LINE_MAX = 1 << 12         # of a line with no newline yet, only this much is kept to read
+
+
+def _run_teed(cmd, log: GateLog, **kw) -> tuple:
+    """`cmd` with its stdout and stderr, together, both printed as they come
+    and written to `log`: (returncode, its FAILED/ERROR lines, read from the
+    short test summary only). It stops reading when pytest exits, not at the
+    pipe's end, and drains what is left for at most GATE_DRAIN_S, so a
+    process a test left running that holds the pipe, or keeps writing to it,
+    cannot hold the gate. A terminal that goes away (`| head`) stops the
+    printing only: the log and the verdict go on."""
+    import select
+    try:
+        sys.stdout.flush()              # the gate's own lines first, in order
+    except (OSError, ValueError):
+        pass
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+    fd = proc.stdout.fileno()
+    out = getattr(sys.stdout, "buffer", None)
+    failed, part, st = [], b"", {"summary": False, "print": True}
+
+    def scan(raw):
+        line = _ANSI_RE.sub(b"", raw).rstrip(b"\r")
+        if b"short test summary info" in line:
+            st["summary"] = True
+        elif st["summary"] and line.startswith((b"FAILED ", b"ERROR ")):
+            failed.append(line.decode("utf-8", "replace"))
+
+    def take(chunk):
+        nonlocal part
+        log.write(chunk)
+        if st["print"]:
+            try:
+                if out is not None:
+                    out.write(chunk)
+                    out.flush()
+                else:
+                    sys.stdout.write(chunk.decode("utf-8", "replace"))
+                    sys.stdout.flush()
+            except (OSError, ValueError):
+                st["print"] = False         # the log keeps it all
+        lines = (part + chunk).split(b"\n")
+        part = lines.pop()[:GATE_LINE_MAX]
+        for raw in lines:
+            scan(raw)
+
+    try:
+        while proc.poll() is None:
+            if select.select([fd], [], [], 0.5)[0]:
+                chunk = os.read(fd, 1 << 16)
+                if not chunk:
+                    break
+                take(chunk)
+        until = time.monotonic() + GATE_DRAIN_S
+        while time.monotonic() < until and select.select([fd], [], [], 0)[0]:
+            chunk = os.read(fd, 1 << 16)
+            if not chunk:
+                break
+            take(chunk)
+        if part:
+            scan(part)
+        rc = proc.wait()
+    except BaseException:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=30)
+        except BaseException:           # a second Ctrl-C, or it would not stop
+            pass
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        raise
+    finally:
+        proc.stdout.close()
+    return rc, failed
+
+
+@contextmanager
+def _unnamed_failures():
+    """Inside it, a failed run inside a gate log does not print its names
+    (3.396.G): the timing pass's first try, whose retry names what still
+    fails."""
+    _QUIET.append(True)
+    try:
+        yield
+    finally:
+        _QUIET.pop()
+
+
+_QUIET = []
+
+
+def _pytest(py: str, root: str, args: list, seen, extra_env=None, capped=False) -> int:
     """pytest under the desktop lock's token, in a scope of its own with the
     highest OOM score (3.326): when memory runs out, the kernel or
-    systemd-oomd kills the test run, not the app it was started from."""
+    systemd-oomd kills the test run, not the app it was started from.
+    `capped` (the fast tier, 3.391): the scope also gets the suite's memory
+    cap (`desktop_lock.suite_limits()`), and a run the cap killed says so.
+    Inside a gate log (3.396.G) its output is teed there too, and a failure
+    prints the log's path and the failed tests, except inside
+    `_unnamed_failures()` (the timing pass's first try, which is retried)."""
     dl = _desktop_lock()
-    env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}), **(extra_env or {})}
-    return subprocess.run(dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args]),
-                          cwd=root, env=env, preexec_fn=dl.oom_first).returncode
+    env = {**scrubbed_env(), **({dl.ENV: seen} if seen else {}),
+           **({"PYTEST_DEBUG_TEMPROOT": _RUN_TMP[-1][0]} if _RUN_TMP else {}),
+           **(extra_env or {})}
+    props = dl.suite_limits() if capped else []
+    unit = f"picar-suite-{os.getpid()}-{time.time_ns()}" if props else ""
+    cmd = dl.own_scope([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], props, unit)
+    # The run's temp-root lock goes to pytest too: a pytest that outlives
+    # this process keeps its root from the next run's sweep (3.391 D).
+    kw = dict(cwd=root, env=env, preexec_fn=dl.oom_first, pass_fds=tuple(fd for _, fd in _RUN_TMP))
+    log = _GATE_LOG[-1] if _GATE_LOG else None
+    if log is None:
+        rc = subprocess.run(cmd, **kw).returncode
+    else:
+        log.write(f"=== {time.strftime('%Y-%m-%dT%H:%M:%S')} pytest {' '.join(args)}\n".encode())
+        # Unbuffered: through a pipe a child's stdout is block-buffered, and
+        # a `-s` print would arrive after what it came before.
+        kw["env"] = {**env, "PYTHONUNBUFFERED": "1"}
+        rc, failed = _run_teed(cmd, log, **kw)
+        log.write(f"=== exit {rc}\n".encode())
+        if rc not in (0, 5) and not _QUIET:
+            where = log.path if log.off is None else f"none ({log.off})"
+            more = len(failed) - GATE_LOG_NAMES
+            try:
+                print(f"gate log: {where}\n" + "".join(f"  {x}\n" for x in failed[:GATE_LOG_NAMES])
+                      + (f"  and {more} more\n" if more > 0 else ""), end="", flush=True)
+            except (OSError, ValueError):
+                pass                    # a terminal gone: the verdict below is the run's
+    # OOMPolicy=stop ends the run with SIGKILL or SIGTERM: only then is the
+    # journal worth reading (a plain test failure returns 1 at once).
+    if (rc < 0 or rc in (137, 143)) and unit and props[0] in cmd:
+        who, peak = dl.scope_oom_kill(unit)
+        caps = ", ".join(p for p in props if p.startswith(("MemoryMax", "MemorySwap"))) \
+            or "no memory cap"
+        at = f" at a {peak} peak" if peak else ""
+        if who == "kernel":
+            print(f"FAST TIER KILLED AT ITS MEMORY CAP ({caps}; 3.391): the kernel's OOM "
+                  f"killer stopped the suite{at}. Its 157 runs to 2026-12-20 peaked at "
+                  f"7.3 GB with page cache. Find the test that holds memory; `journalctl "
+                  f"--user -u {unit}.scope` has the kill. PICAR_SUITE_MEMORY_MAX changes the "
+                  f"cap (0 = none).", flush=True)
+        elif who:
+            limit = next((a.split("=", 1)[1] for a in cmd
+                          if a.startswith("ManagedOOMMemoryPressureLimit=")), "")
+            rule = (f"the suite stalled on memory past its own {limit} pressure limit, so oomd "
+                    f"took it before the desktop session" if limit else
+                    "the session's memory pressure passed oomd's limit (this scope had no "
+                    "limit of its own)")
+            print(f"FAST TIER KILLED BY SYSTEMD-OOMD{at} (3.391): {rule} ({caps}). Either the "
+                  f"machine ran short (see what else holds memory) or the suite itself grew "
+                  f"toward its cap (compare the peak). `journalctl -u systemd-oomd` has the "
+                  f"kill.", flush=True)
+    return rc
 
 
 def _desktop_lock():
@@ -1004,7 +1425,8 @@ def run_timing_pass(py: str, root: str) -> bool:
     price of a quiet machine, printed while it waits (WAIT_LINE)."""
     import tempfile
     dl = _desktop_lock()
-    with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True) as seen:
+    with dl.held("exclusive", f"plan_section timing pass in {root}", queue=True,
+                 default="normal") as seen:     # 3.403: PICAR_LOCK_PRIORITY overrides
         before = _load()
         print(f"timing pass: the `{TIMING_MARK}` tests, serially, the desktop lock exclusive "
               f"(load {before})", flush=True)
@@ -1013,9 +1435,14 @@ def run_timing_pass(py: str, root: str) -> bool:
         try:
             # `tools` is a package and pytest runs from the root: no
             # PYTHONPATH change, which the tests' own subprocesses would inherit.
-            extra = {"PICAR_TIMING_FAILED_OUT": out}
-            plugin = ["-p", "tools.timing_failed_ids"]
-            rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
+            sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
+            # 3.396.E: the ROS-silence test's trace, a file in gate_dir() on a
+            # failure only. REMOVE by 2027-01-31 (its section).
+            extra = {"PICAR_TIMING_FAILED_OUT": out, "PICAR_SILENT_STOP_DIR": gate_dir(),
+                     "PICAR_SILENT_STOP_SHA": sha.replace("?", "unknown"), "PICAR_SILENT_STOP_TRY": "1st"}
+            plugin = ["-p", "tools.timing_failed_ids", "-p", "tools.silent_stop_trace"]
+            with _unnamed_failures():               # 3.396.G: the retry names what still fails
+                rc = _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", TIMING_MARK, *plugin], seen, extra)
             if rc in (0, 5):
                 print(f"timing pass: passed (load after {_load()})", flush=True)
                 return True
@@ -1024,33 +1451,85 @@ def run_timing_pass(py: str, root: str) -> bool:
             # Only exit 1 (tests failed) is retried: an interrupted or broken
             # run (2-4) may have left most tests unrun after its first failure.
             if rc != 1 or not failed:
-                print(f"timing pass: pytest exited {rc}; not retried", flush=True)
+                where = f" (gate log: {_GATE_LOG[-1].path})" if _GATE_LOG and _GATE_LOG[-1].f else ""
+                print(f"timing pass: pytest exited {rc}; not retried{where}", flush=True)
                 return False
+            said = _failure_lines(out, "1st")
             again = _load()
             print(f"timing pass: {len(failed)} failed (load {before}, now {again}); "
                   f"running them once more:\n  " + "\n  ".join(failed), flush=True)
-            rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen, extra)
+            rc = _pytest(py, root, [*failed, "-m", TIMING_MARK, *plugin], seen,
+                         {**extra, "PICAR_SILENT_STOP_TRY": "2nd"})
             verdict = {0: "passed on its retry", 4: "FAILED; the retry could not name them (exit 4)",
                        5: "FAILED; the retry collected nothing (exit 5)"}.get(rc, "FAILED twice")
-            sha = git("rev-parse", "HEAD", check=False, cwd=root)[:9] or "?"
-            with open(os.path.join(gate_dir(), TIMING_LOG), "a") as f:
+            if rc:
+                said += _failure_lines(out, "2nd")
+            with open(os.path.join(gate_dir(), TIMING_LOG), "a", encoding="utf-8",
+                      errors="replace") as f:
                 f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {sha} {verdict}; load "
-                        f"{before} then {again}: {' '.join(failed)}\n")
+                        f"{before} then {again}: {' '.join(failed)}\n" + "".join(said))
             print(f"timing pass: {'RETRIED -- ' if rc == 0 else ''}{verdict} "
                   f"(load after {_load()}; logged in {TIMING_LOG})", flush=True)
             return rc == 0
         finally:
-            os.unlink(out)
+            for path in (out, out + ".why"):
+                if os.path.exists(path):
+                    os.unlink(path)
+
+
+def _failure_lines(out: str, which: str) -> list:
+    """3.396.C: what each failure said, from tools/timing_failed_ids.py's
+    `.why` file, as the log's lines under a retry's own. Indented: a line
+    that starts with a date is an entry, and only those are counted. The
+    file is taken away, so a second run that dies early cannot be read as
+    the first one's failures."""
+    path = out + ".why"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = [f"    {which} {w.strip()}\n" for w in f if w.strip()]
+        os.unlink(path)
+        return lines
+    except OSError:
+        return []
+
+
+def _run_ui(py: str, root: str, ui: list, seen, extra_env) -> bool:
+    """3.396.A: the UI tests, after the fast tier and in its slot, under its
+    memory cap, on at most UI_WORKERS workers."""
+    # Without playwright every UI file skips itself and pytest exits 0.
+    if subprocess.run([py, "-c", "import playwright"], cwd=root, env=scrubbed_env(),
+                      capture_output=True).returncode:
+        print("UI tests: playwright is not installed, so they would all skip: "
+              "pip install -r requirements.txt", flush=True)
+        return False
+    par = parallel_args(py, root)
+    if par:
+        par[par.index("-n") + 1] = str(min(UI_WORKERS, int(par[par.index("-n") + 1])))
+    print(f"UI tests: the range touches what they load, or is unknown; running {len(ui)} files "
+          f"(about 8 min on {UI_WORKERS} workers)", flush=True)
+    return _pytest(py, root, [*ui, *par], seen, extra_env, capped=True) == 0
 
 
 def run_tests(root: str, full: bool, files=()) -> bool:
+    """`_run_tests` inside a per-run pytest temp root on disk (3.391 D), and
+    a gate log (3.396.G), except inside a test (PYTEST_CURRENT_TEST) or under
+    PICAR_GATE_LOG=0: the suite's own tests of the gate stub pytest and must
+    not fill the real `logs/`."""
+    from contextlib import nullcontext
+    want = not os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("PICAR_GATE_LOG") != "0"
+    with run_tmp(), (gate_log(root) if want else nullcontext()):
+        return _run_tests(root, full, files)
+
+
+def _run_tests(root: str, full: bool, files=()) -> bool:
     """The suite under the desktop lock (3.128). The full suite exclusive,
     serial, everything: its live and browser tests are timed. The fast tier
     shared, so it waits for a live run but not for another session's suite,
     and not in the queue (3.129) -- less its `timing` tests, which then run
-    alone (3.255, `run_timing_pass`). The fast tier first takes one of two
-    suite slots and waits for free memory (3.326, `suite_slot`). `files` are the
-    range's touched files: after the fast tier, `sweeps_for(files)` run (3.305.F)."""
+    alone (3.255, `run_timing_pass`). The fast tier first takes the
+    suite slot and waits for free memory (3.326, `suite_slot`). `files` are the
+    range's touched files, None when the range is unknown: after the fast tier,
+    `sweeps_for(files)` run (3.305.F), then `ui_tests_for(files)` (3.396.A)."""
     dl = _desktop_lock()
     py = venv_python(root)
     try:
@@ -1064,23 +1543,29 @@ def run_tests(root: str, full: bool, files=()) -> bool:
             open(path, "a").close()
             dl.inherited("exclusive", path)
         if full:
-            with dl.held("exclusive", f"plan_section full suite in {root}", queue=True) as seen:
+            with dl.held("exclusive", f"plan_section full suite in {root}", queue=True,
+                         default="normal") as seen:
                 return _pytest(py, root, ["tests/"], seen) == 0
         # The fast tier skips the queue (3.129); its timing pass does not
-        # (3.255): a quiet machine is what it is for. 3.326: first one of
-        # two suite slots and 6 GB free, so fast tiers never fill memory.
+        # (3.255): a quiet machine is what it is for. 3.326: first the
+        # suite slot and 6 GB free (3.391: less half the free swap short of 4 GB), so
+        # fast tiers never fill memory; 3.391: and a memory cap on the run.
         with dl.suite_slot(f"plan_section fast tier in {root}") as slot, \
-                dl.held("shared", f"plan_section fast tier in {root}", queue=False) as seen:
+                dl.held("shared", f"plan_section fast tier in {root}", queue=False,
+                        default="normal") as seen:
             if _pytest(py, root, ["tests/", *SLOW_TESTS, "-m", f"not {TIMING_MARK}",
                                   *parallel_args(py, root)], seen,
-                       {dl.SLOT_ENV: slot} if slot else None):
+                       {dl.SLOT_ENV: slot} if slot else None, capped=True):
                 return False
             sweeps = sweeps_for(files)
             if sweeps:
                 print(f"sweep pins: the range touches {', '.join(SWEEP_PIN_TRIGGERS)}; "
                       f"running {', '.join(sweeps)} (6-8 min)", flush=True)
-                if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen):
+                if _pytest(py, root, [*sweeps, "-m", f"not {TIMING_MARK}"], seen, capped=True):
                     return False
+            ui = ui_tests_for(root, files)
+            if ui and not _run_ui(py, root, ui, seen, {dl.SLOT_ENV: slot} if slot else None):
+                return False
         return run_timing_pass(py, root)
     except dl.Nested as e:      # only acquiring raises it
         raise SystemExit(f"desktop lock: {e}")
@@ -1306,7 +1791,7 @@ def cmd_gate(base: str, sha: str) -> None:
                              "(commit, or remove, these first; or run `ready`)")
     # --no-renames: both sides, so a .py renamed to .md is not "docs only".
     files = git("diff", "--name-only", "--no-renames", base, sha,
-                cwd=root).splitlines() if base else []
+                cwd=root).splitlines() if base else None      # 3.396.A: unknown
     if docs_only(files):
         print("pre-push: docs only -- running the spec lint and the plan's tests", flush=True)
         if subprocess.run([venv_python(root), "-m", "pytest", *DOCS_TESTS,
@@ -1316,7 +1801,7 @@ def cmd_gate(base: str, sha: str) -> None:
         return
     print(f"pre-push: running the fast tier, then the timing pass, on {sha[:9]} ...", flush=True)
     if not run_tests(root, full=False, files=files):
-        raise SystemExit("pre-push: fast tier, sweep pins or timing pass failed")
+        raise SystemExit("pre-push: fast tier, sweep pins, UI tests or timing pass failed")
     for key in (sha, cid):
         if key:
             open(os.path.join(gate_dir(), key), "w").write("passed fast+timing\n")

@@ -119,6 +119,8 @@ def screenshot(name, want_source):
         page.goto(f"http://127.0.0.1:{de.ROBOT}/", wait_until="load")
         page.wait_for_timeout(1500)
         page.click("#btn-settings")
+        if not page.locator("#cfg-brain-url").is_visible():
+            page.click("#connection-advanced > summary")      # 3.398
         page.fill("#cfg-brain-url", f"http://127.0.0.1:{de.BRAIN}")
         page.click("#btn-brain-connect")
         page.wait_for_timeout(1500)

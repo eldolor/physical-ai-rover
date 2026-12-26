@@ -14,6 +14,7 @@ import socket
 from pathlib import Path
 
 from tests.conftest import REPO_ROOT
+from tests.ports import free_port
 
 JETSON = Path(REPO_ROOT) / "tools" / "jetson"
 
@@ -117,10 +118,7 @@ def test_one_refused_call_is_one_failed_frame():
     """`post()` caught only HTTPError: a refused connection ended the
     299-frame run with nothing written."""
     from tools.jetson.bench_local_vlm import post
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()                                             # nothing listens there
+    port = free_port()                    # held in TIME_WAIT (3.426): nothing listens there
     got, ms = post(f"http://127.0.0.1:{port}", b"\xff\xd8", "cup", 0.5, "x")
     assert got["score"] is None and got["status"].startswith("error"), got
 
@@ -212,6 +210,8 @@ def test_the_mission_run_waits_for_its_own_vlm_before_restoring_the_production_o
 
 # ---------- 3.108: the VLM enabled at boot, held off by benches ----------
 import subprocess  # noqa: E402
+
+import pytest  # noqa: E402
 
 _STUB = """
 systemctl() { case "$1" in
@@ -346,6 +346,61 @@ def test_the_installer_checks_the_lock_and_starts_the_vlm_after_the_stack():
     assert code.index("brain/health >/dev/null && break") < code.index("restart picar-local-vlm")
     assert "reset-failed" not in code
     assert 'sudo rm -f "$VLM_HOLD_FLAG"' in code and "vlm_owner_alive" in code
+
+
+def _install_vlm(tmp_path, opt_in=None, env_file=True, flag=None, enabled=False):
+    """The installer's own VLM block, run with stub commands."""
+    code = (JETSON / "install_services.sh").read_text()
+    block = code[code.index("# The local VLM"):code.index("# 3.392: the proxy")]
+    (tmp_path / "vlm_hold.sh").write_text(
+        f'VLM_HOLD_FLAG="{tmp_path}/flag"\nvlm_owner_alive() {{ return {0 if flag == "live" else 1}; }}\n')
+    if flag:
+        (tmp_path / "flag").write_text("1 1")
+    if env_file:
+        (tmp_path / ".vision-picar-local-vlm.env").write_text("")
+    stubs = ('sudo() { "$@"; }\n'
+             'systemctl() { [ "$1" = is-enabled ] && { echo %s; return %d; }; echo "$*" >> "$HOME/calls"; }\n'
+             % (("enabled", 0) if enabled else ("disabled", 1)))
+    env = {"HOME": str(tmp_path), "HERE": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    if opt_in is not None:
+        env["PICAR_LOCAL_VLM"] = opt_in
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + stubs + block], env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    calls = tmp_path / "calls"
+    return (calls.read_text().splitlines() if calls.exists() else []), r.stdout
+
+
+@pytest.mark.parametrize("opt_in", [None, "", "0"])
+@pytest.mark.parametrize("env_file", [True, False])
+def test_the_installer_leaves_the_vlm_as_found_without_the_opt_in(tmp_path, opt_in, env_file):
+    """3.385.F: the user took JetPack 7.2.1 with the local VLM off. Its env
+    file was still on the board, so any re-install enabled and started it."""
+    calls, out = _install_vlm(tmp_path, opt_in, env_file)
+    # try-restart starts nothing that is stopped, and enables nothing.
+    assert calls == ["try-restart picar-local-vlm.service"] and "left as found (disabled)" in out
+
+
+@pytest.mark.parametrize("flag, enabled, want", [
+    (None, True, ["try-restart picar-local-vlm.service"]),    # a running one picks up the new code
+    ("stale", True, ["restart picar-local-vlm.service"]),     # a killed bench stopped it: back on
+    ("stale", False, ["try-restart picar-local-vlm.service"]),
+    ("live", True, []),
+])
+def test_as_found_covers_a_running_vlm_and_a_benchs_hold(tmp_path, flag, enabled, want):
+    calls, _ = _install_vlm(tmp_path, flag=flag, enabled=enabled)
+    assert calls == want
+    assert (tmp_path / "flag").exists() == (flag == "live")
+
+
+def test_the_installers_opt_in_enables_and_starts_the_vlm(tmp_path):
+    calls, _ = _install_vlm(tmp_path, "1")
+    assert calls == ["enable picar-local-vlm.service", "restart picar-local-vlm.service"]
+
+
+@pytest.mark.parametrize("kw", [{"env_file": False}, {"flag": "live"}])
+def test_the_installers_opt_in_needs_the_env_file_and_no_live_bench(tmp_path, kw):
+    calls, out = _install_vlm(tmp_path, "1", **kw)
+    assert calls == [] and "WARNING" in out
 
 
 def test_a_refused_hold_exits_without_the_teardown():

@@ -1,0 +1,8 @@
+5760 runs in 1219s (40 starts x 24 headings x 2 directions x 3 houses)
+1 stopping distance: PASS -- 0/5760 runs under 18.0cm
+2 no contact: PASS -- 0/5760 runs touched
+3 progress: PASS -- 2969/3018 = 98.4% eligible runs covered 25.0cm
+closest approach after a move: T 19.7cm; closest gap in any run 0.05cm
+  starter_house: 1920 runs, travel 19.2cm mean, 918/928 eligible covered 25.0cm
+  scaled_house: 1920 runs, travel 22.8cm mean, 1092/1106 eligible covered 25.0cm
+  home_first_floor: 1920 runs, travel 19.6cm mean, 959/984 eligible covered 25.0cm

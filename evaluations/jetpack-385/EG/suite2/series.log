@@ -1,0 +1,3 @@
+== suite 2026-12-20T09:04:46-06:00 rev b673f8f52 origin/dev b673f8f52 NV Power Mode: 15W desktop inactive stack inactive ngrok inactive vlm inactive leftovers [] image vision-picar-ros:plan-3.385-jazzy sha256:1a8fd4c62c9f MemAvailable 6487 MB
+== suite end 2026-12-20T14:53:52-06:00 rc=0 20946 s: 10662 passed, 189 skipped, 5 xfailed, 28704 warnings in 20927.49s (5:48:47)
+== torn down 14:53:54; desktop active; stack active ngrok active vlm inactive containers []

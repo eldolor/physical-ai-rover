@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.7.0 -- /home/anshu/vision-picar/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/claude-1000/s/461058454603/scratchpad/wt-bis
+configfile: pytest.ini
+plugins: cov-7.1.0, playwright-0.10.0, xdist-3.8.0, anyio-4.15.1
+collecting ... collected 2 items
+
+tests/test_ros_chain_live.py::test_a_dpad_tap_still_preempts_a_mission_under_drive_ros PASSED [ 50%]
+tests/test_ros_chain_live.py::test_silence_inside_ros_stops_the_wheels_within_half_a_second PASSED [100%]
+
+============================== 2 passed in 8.54s ===============================

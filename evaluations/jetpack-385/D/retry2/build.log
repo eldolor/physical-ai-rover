@@ -1,0 +1,15 @@
+llm_build exit 0 134s
+visual_build exit 0 146s
+1.8G	/home/picar/bench-385D2/VE/engines/llm
+1.3G	/home/picar/bench-385D2/VE/engines/visual
+-rw-r--r-- 1 picar picar       1017 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/chat_template.jinja
+-rw-rw-r-- 1 picar picar       2344 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/config.json
+-rw-r--r-- 1 picar picar  311165100 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/embedding.safetensors
+-rw-rw-r-- 1 picar picar 1527472108 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/llm.engine
+-rw-rw-r-- 1 picar picar        785 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/tokenizer_config.json
+-rw-rw-r-- 1 picar picar   11421892 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/tokenizer.json
+-rw-r--r-- 1 picar picar      71760 Dec 18 18:20 /home/picar/bench-385D2/VE/engines/llm/vocab_map.safetensors
+-rw-rw-r-- 1 picar picar       1200 Dec 18 18:23 /home/picar/bench-385D2/VE/engines/visual/config.json
+-rw-rw-r-- 1 picar picar        350 Dec 18 18:23 /home/picar/bench-385D2/VE/engines/visual/preprocessor_config.json
+-rw-rw-r-- 1 picar picar 1351847092 Dec 18 18:23 /home/picar/bench-385D2/VE/engines/visual/visual.engine
+BUILD DONE; units were [active active ] now active active; swap 0

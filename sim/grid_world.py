@@ -223,6 +223,29 @@ CAMERA_VFOV_DEG = 2.0 * math.degrees(math.atan(math.tan(math.radians(30.0)) * 3.
 # `hazard_camera_max_range_m`, the brain's floor eye).
 FLOOR_RANGE_REACH_M = 1.8
 
+# 3.374.B: `SIM_DETECTION_BOX=on` gives each detection a pixel box, cast from
+# the geometry through the camera above (a pinhole pitched the mount less the
+# tilt, square pixels, SIM_BOX_IMAGE), and the frame its `image_size`: the
+# box's bottom is the floor under the object's nearest point, clamped to the
+# frame (an object nearer than the nearest floor in view reaches the bottom
+# edge), its top the object's height there, its sides the visible bearing
+# plus or minus the cell's half-width. Off: frames as before. An object with
+# no height is SIM_BOX_DEFAULT_H_M tall; a grazing label is LIDAR_Z_M. A sim
+# object fills its 30 cm cell, so its boxes are larger than a shoe's.
+SIM_BOX_IMAGE = (640, 480)
+SIM_BOX_DEFAULT_H_M = 0.30
+
+
+def detection_box_on() -> bool:
+    """3.374.B: whether `SIM_DETECTION_BOX` asks for pixel boxes."""
+    raw = (os.environ.get("SIM_DETECTION_BOX") or "").strip().lower()
+    if raw in ("", "off"):
+        return False
+    if raw == "on":
+        return True
+    raise ValueError(f"SIM_DETECTION_BOX must be 'on' or 'off'; got {raw!r}")
+
+
 # 3.374.A: a target whose top meets the lidar's plane (the Rover's running
 # shoes, 2026-12-10): its returns hit and miss frame to frame. Off unless
 # `SIM_LIDAR_GRAZE` names the labels ("shoes,red backpack"); a named label
@@ -1155,6 +1178,8 @@ class GridWorld:
         # 3.374.A: `SIM_OBJECTS_VISIBLE=off` empties the 0.9 m "found" list,
         # as a real camera has none, so a live find ends `found` only by
         # arrival (the first live run ended `found` 3.2 m off by it).
+        if detection_box_on():
+            frame["image_size"] = [float(SIM_BOX_IMAGE[0]), float(SIM_BOX_IMAGE[1])]
         shown = (os.environ.get("SIM_OBJECTS_VISIBLE") or "").strip().lower()
         if shown == "off":
             frame["objects_visible"] = []
@@ -1186,6 +1211,54 @@ class GridWorld:
                 f"floor-range-{os.environ.get('SIM_FLOOR_RANGE_SEED') or '0'}"))
         return round(max(0.0, true_m * (1.0 + held[2].gauss(0.0, held[1]))), 3)
 
+    def _detection_box(self, cell: tuple, name: str, bearing_rad: float) -> list:
+        """3.374.B: the pixel box (x1, y1, x2, y2) a detector would draw round
+        the object in `cell`, seen at `bearing_rad` off the camera's axis
+        (SIM_DETECTION_BOX's note)."""
+        cell_m = 0.30
+        w, h = SIM_BOX_IMAGE
+        f = (w / 2.0) / math.tan(renderer.FPV_FOV / 2.0)
+        body, view = self.theta, self.view_angle()
+        lx = (self.x + CAMERA_PAN_X_M / cell_m * math.cos(body)
+              + CAMERA_LENS_X_M / cell_m * math.cos(view))
+        ly = (self.y + CAMERA_PAN_X_M / cell_m * math.sin(body)
+              + CAMERA_LENS_X_M / cell_m * math.sin(view))
+        nx = min(max(lx, cell[0]), cell[0] + 1.0)
+        ny = min(max(ly, cell[1]), cell[1] + 1.0)
+        near_m = math.hypot(nx - lx, ny - ly) * cell_m
+        forward_m = ((nx - lx) * math.cos(view) + (ny - ly) * math.sin(view)) * cell_m
+        if name in self._graze_labels():
+            height = LIDAR_Z_M
+        else:
+            height = float((self.object_heights or {}).get(name, SIM_BOX_DEFAULT_H_M))
+        p = math.radians(self.camera_mount_pitch_deg - self.camera_tilt_deg)
+
+        def row(drop_m: float) -> float:
+            """The image row of a point `drop_m` below the lens at the near face."""
+            z = forward_m * math.cos(p) + drop_m * math.sin(p)
+            y = -forward_m * math.sin(p) + drop_m * math.cos(p)
+            if z <= 1e-6:
+                return float(h) if y > 0 else 0.0
+            return min(float(h), max(0.0, h / 2.0 + f * y / z))
+        def row_at(fwd: float, drop_m: float) -> float:
+            nonlocal forward_m
+            keep, forward_m = forward_m, fwd
+            try:
+                return row(drop_m)
+            finally:
+                forward_m = keep
+        bottom = row(CAMERA_Z_M) if forward_m > 0.0 else float(h)
+        # The top: the object's top face reaches back to the cell's farthest
+        # corner, which sits highest in the picture (a lens over the near
+        # edge sees the top face, not the near face).
+        far_m = max(((cx - lx) * math.cos(view) + (cy - ly) * math.sin(view)) * cell_m
+                    for cx in (cell[0], cell[0] + 1.0) for cy in (cell[1], cell[1] + 1.0))
+        top = min(row(CAMERA_Z_M - height), row_at(far_m, CAMERA_Z_M - height), bottom)
+        half = math.atan2(cell_m / 2.0, max(near_m, 0.05))
+        x1 = min(float(w), max(0.0, w / 2.0 + f * math.tan(max(bearing_rad - half, -1.5))))
+        x2 = min(float(w), max(0.0, w / 2.0 + f * math.tan(min(bearing_rad + half, 1.5))))
+        return [round(x1, 1), round(top, 1), round(x2, 1), round(bottom, 1)]
+
     def _detections(self) -> list:
         """What a detector would report on this frame -- PLAN 3.32. Every
         object in range whose face some ray reaches past the walls, at the
@@ -1195,6 +1268,7 @@ class GridWorld:
         the bearing of the half that shows; one wholly behind it is not."""
         out = []
         view = self.view_angle()
+        boxes = detection_box_on()
         # A low object hides nothing behind it from a camera above it (3.74).
         low = self.low_cells
         for cell, name in self.objects.items():
@@ -1230,6 +1304,8 @@ class GridWorld:
                     floor = self._floor_range_m(dist * 0.30)
                     if floor is not None:
                         det["floor_range_m"] = floor
+                if boxes:
+                    det["box"] = self._detection_box(cell, name, b)
                 out.append((key, det))
         if self.low_detector is not None:
             extra = self.low_detector.spurious_detection(renderer.FPV_FOV)

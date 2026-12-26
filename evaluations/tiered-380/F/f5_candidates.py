@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-RECORDS = "/Users/anshugaind/vision-picar/evaluations/gpu-yoloe/yoloe-11s-seg_none.json"
+RECORDS = str(Path.home()) + "/vision-picar/evaluations/gpu-yoloe/yoloe-11s-seg_none.json"
 LOW, GATE, BAR = 0.5, 0.8, 0.60
 
 

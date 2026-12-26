@@ -5,6 +5,7 @@
 
 import os
 import sys
+import time
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
@@ -123,7 +124,7 @@ def _no_desktop_lock(monkeypatch, held):
     import desktop_lock
 
     @contextlib.contextmanager
-    def fake(mode, why="", wait=True, queue=True):
+    def fake(mode, why="", wait=True, queue=True, **_):   # 3.403: priority, default
         held.append(mode if queue else f"{mode}, unqueued")
         yield mode
 
@@ -570,6 +571,167 @@ def test_the_suites_pytest_dies_first(monkeypatch, tmp_path):
     assert seen["cmd"][-1] == "-x" and "pytest" in seen["cmd"]
 
 
+def test_a_capped_fast_tier_says_when_its_cap_killed_it(monkeypatch, capsys):
+    """3.391 criterion 4: the fast tier's pytest runs in a named scope with
+    the memory cap; killed there, `_pytest` says it was the cap and names
+    the journal unit, or says oomd did it. An uncapped run gets neither,
+    and a plain failure (exit 1) never reads the journal."""
+    import desktop_lock
+    seen, asked, rc, who = {}, [], [-9], [("kernel", "8G")]
+    monkeypatch.setattr(desktop_lock, "_SCOPE", [True])
+    monkeypatch.delenv("PICAR_OWN_SCOPE", raising=False)
+    for env in ("PICAR_SUITE_MEMORY_MAX", "PICAR_SUITE_MEMORY_SWAP_MAX", "PICAR_SUITE_OOMD_LIMIT"):
+        monkeypatch.delenv(env, raising=False)
+    monkeypatch.setattr(desktop_lock, "_PROPS_OK", {tuple(desktop_lock.suite_limits()): True})
+    monkeypatch.setattr(desktop_lock, "scope_oom_kill", lambda unit, wait_s=5.0:
+                        asked.append(unit) or who[0])
+
+    def run(cmd, **kw):
+        if "pytest" in cmd:
+            seen.update(cmd=cmd)
+        return type("R", (), {"returncode": rc[0], "stdout": ""})()
+    monkeypatch.setattr(ps.subprocess, "run", run)
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
+    cmd = seen["cmd"]
+    assert "MemoryMax=8G" in cmd and "MemorySwapMax=1G" in cmd and "OOMPolicy=stop" in cmd
+    assert "ManagedOOMMemoryPressureLimit=20%" in cmd
+    unit = cmd[cmd.index("--unit") + 1]
+    assert asked == [unit] and unit.startswith("picar-suite-")
+    out = capsys.readouterr().out
+    assert "KILLED AT ITS MEMORY CAP" in out and "(MemoryMax=8G, MemorySwapMax=1G;" in out
+    assert unit in out
+    assert "at a 8G peak" in out
+    who[0] = ("systemd-oomd", "3.1G")
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
+    out = capsys.readouterr().out
+    assert "KILLED BY SYSTEMD-OOMD at a 3.1G peak" in out and "MEMORY CAP" not in out
+    assert "(MemoryMax=8G, MemorySwapMax=1G)" in out
+    asked.clear()
+    assert ps._pytest(sys.executable, ".", ["-x"], None) == -9      # uncapped
+    assert "--unit" not in seen["cmd"] and not any("Memory" in a for a in seen["cmd"])
+    assert asked == [] and "KILLED" not in capsys.readouterr().out
+    rc[0] = 1                                                        # a plain failure
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == 1
+    assert asked == [] and "KILLED" not in capsys.readouterr().out
+    rc[0], who[0] = -9, ("", "")                                     # killed, not by OOM
+    assert ps._pytest(sys.executable, ".", ["-x"], None, capped=True) == -9
+    assert len(asked) == 1 and "KILLED" not in capsys.readouterr().out
+
+
+def test_pytest_runs_get_a_per_run_temp_root_on_disk(monkeypatch, tmp_path):
+    """3.391 D criterion 7: inside `run_tmp()` every pytest `_pytest` starts
+    gets PYTEST_DEBUG_TEMPROOT=<parent>/pt<random> and the root's lock; the
+    root is gone after the run, a failure included; `run_tests` runs inside
+    one; PICAR_PYTEST_TMP=0, or a parent that cannot take a root, leaves
+    pytest's own choice."""
+    import desktop_lock
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
+    monkeypatch.delenv("PICAR_PYTEST_TMP", raising=False)
+    monkeypatch.setattr(desktop_lock, "_SCOPE", [False])
+    runs = []
+    monkeypatch.setattr(ps.subprocess, "run", lambda cmd, **kw: runs.append(kw) or
+                        type("R", (), {"returncode": 0, "stdout": ""})())
+    with ps.run_tmp() as got:
+        root = tmp_path / os.path.basename(got)
+        assert root.parent == tmp_path and root.name.startswith(ps.TMP_PREFIX)
+        assert root.is_dir() and (root.stat().st_mode & 0o777) == 0o700
+        assert (root / ps.TMP_MARK).exists()
+        ps._pytest(sys.executable, ".", [], None)
+        with ps.run_tmp() as inner:             # nested: the outer root serves
+            assert inner is None
+    py = [kw for kw in runs if "pass_fds" in kw][-1]
+    assert py["env"]["PYTEST_DEBUG_TEMPROOT"] == str(root) and len(py["pass_fds"]) == 1
+    assert not root.exists() and ps._RUN_TMP == []
+    with pytest.raises(RuntimeError):
+        with ps.run_tmp() as got:
+            raise RuntimeError("the suite crashed")
+    assert not os.path.exists(got) and ps._RUN_TMP == []
+    seen = []
+    monkeypatch.setattr(ps, "_run_tests", lambda root, full, files=(): seen.append(
+        [p for p, _ in ps._RUN_TMP]) or True)
+    assert ps.run_tests(".", full=False) and len(seen[0]) == 1 and not os.path.exists(seen[0][0])
+    monkeypatch.setenv("PICAR_PYTEST_TMP", "0")
+    with ps.run_tmp() as got:
+        assert got is None
+    monkeypatch.delenv("PICAR_PYTEST_TMP")
+    ro = tmp_path / "ro"
+    ro.mkdir(mode=0o500)
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(ro))
+    if os.access(ro, os.W_OK):                  # root ignores the mode
+        pytest.skip("this user can write anywhere")
+    with ps.run_tmp() as got:
+        assert got is None and ps._RUN_TMP == []
+    # A root made whose mark cannot be locked is removed at once (no mark
+    # would let a later sweep find it).
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
+    import fcntl
+    def no_flock(fd, op):
+        raise OSError(37, "No locks available")
+    monkeypatch.setattr(fcntl, "flock", no_flock)
+    before = set(os.listdir(tmp_path))
+    with ps.run_tmp() as got:
+        assert got is None
+    assert set(os.listdir(tmp_path)) == before
+
+
+def test_a_killed_runs_temp_root_goes_at_the_next_start(tmp_path, monkeypatch):
+    """3.391 D criterion 7: a marked root nobody holds is removed when the
+    next run starts. A root whose lock a process holds (a live run, or a
+    pytest that outlived its run), a young one, one with no mark, and a
+    link all stay."""
+    import fcntl
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path))
+    monkeypatch.delenv("PICAR_PYTEST_TMP", raising=False)
+
+    def root(name, age=600, mark=True):
+        d = tmp_path / name
+        (d / "pytest-of-x").mkdir(parents=True)
+        if mark:
+            (d / ps.TMP_MARK).touch()
+            os.utime(d / ps.TMP_MARK, (time.time() - age, time.time() - age))
+        return d
+    dead, held, young = root("ptdead"), root("ptheld"), root("ptyoung", age=1)
+    stray = root("ptstray", age=ps.TMP_SWEEP_MAX_S + 60)       # held, but past the ceiling
+    fd2 = os.open(stray / ps.TMP_MARK, os.O_RDWR)
+    fcntl.flock(fd2, fcntl.LOCK_EX)
+    unmarked = root("ptnomark", mark=False)
+    fd = os.open(held / ps.TMP_MARK, os.O_RDWR)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    target = root("other")
+    (tmp_path / "ptlink").symlink_to(target)
+    try:
+        with ps.run_tmp():
+            pass
+    finally:
+        os.close(fd)
+        os.close(fd2)
+    assert not dead.exists() and not stray.exists()
+    assert held.exists() and young.exists() and unmarked.exists()
+    assert (tmp_path / "ptlink").is_symlink() and target.is_dir()
+
+
+def test_a_misnamed_temp_parent_says_so(tmp_path, monkeypatch, capsys):
+    """3.391 (review): a PICAR_PYTEST_TMP_PARENT that is not a directory
+    falls back to the system's temp folder, and says so."""
+    monkeypatch.setenv("PICAR_PYTEST_TMP_PARENT", str(tmp_path / "typo"))
+    import tempfile
+    assert ps._tmp_parent() == tempfile.gettempdir()
+    assert "is not a directory" in capsys.readouterr().err
+
+
+def test_the_default_temp_root_leaves_room_for_a_socket_path():
+    """3.391 D: AF_UNIX paths stop at 108 bytes. The deepest socket the suite
+    binds under tmp_path (test_board_backup_3380: `recordings/s.sock` in a
+    test dir pytest cuts to 30 characters) fits under the default root with
+    this user, a 2-digit run (the root is new each run, so pytest counts
+    from 0) and a 2-digit worker."""
+    import getpass
+    root = f"{ps.TMP_PARENT}/{ps.TMP_PREFIX}{'x' * 8}"      # mkdtemp adds 8 characters
+    path = (f"{root}/pytest-of-{getpass.getuser()}/pytest-99/popen-gw99/{'t' * 30}0"
+            f"/recordings/s.sock")
+    assert len(path.encode()) < 108, len(path)
+
+
 def test_sweeps_for_selects_by_touched_file():
     """3.305.F (a): a range touching explore, frontier or room_labels runs
     both sweep pins; one touching none runs neither."""
@@ -582,12 +744,12 @@ def test_sweeps_for_selects_by_touched_file():
 
 
 def test_range_files_warns_when_it_cannot_compute_the_range(capsys):
-    """3.305.G (G1, G2): a missing base or empty base gives [] and a stderr
+    """3.305.G (G1, G2): a missing base or empty base gives None (3.396.A) and a stderr
     warning; a good range gives its files and no warning."""
-    assert ps.range_files(ROOT, "no-such-ref-3305g", "HEAD") == []
+    assert ps.range_files(ROOT, "no-such-ref-3305g", "HEAD") is None
     err = capsys.readouterr().err
     assert "no-such-ref-3305g" in err and "sweep-pin check could not run" in err
-    assert ps.range_files(ROOT, "", "abc123") == []
+    assert ps.range_files(ROOT, "", "abc123") is None
     err = capsys.readouterr().err
     assert "abc123" in err and "sweep-pin check could not run" in err
     assert ps.range_files(ROOT, "HEAD", "HEAD") == []

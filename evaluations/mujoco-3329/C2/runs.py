@@ -50,7 +50,18 @@ def provenance() -> dict:
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *INPUTS], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.strip()
     return {"_commit": sha + ("+dirty" if dirty else ""), "_seed": C.SEED, "_friction": C.FRICTION,
-            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]}}
+            "_env": {"mujoco": mujoco.__version__, "python": sys.version.split()[0]},
+            "_pid": {k: float(C.params().motor[f"pid_{k}"]) for k in ("kp", "ki", "kd")}}   # 3.409
+
+
+FROZEN_KP = 200.0     # 3.409: results/ holds the records measured at kp 200, kept as they are
+
+
+def refuse_frozen(folder, pid) -> None:
+    """3.409: never write a record on other gains into the kp 200 folder."""
+    if Path(folder).resolve() == (HERE / "results").resolve() and pid["kp"] != FROZEN_KP:
+        raise SystemExit(f"{folder} holds the kp {FROZEN_KP:g} records, kept as they are (3.409); "
+                         f"this run is on kp {pid['kp']:g}: pass the results-kp20 folder")
 
 
 def rocked_tilt_deg() -> float:
@@ -149,12 +160,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="r1,rocked,rug")
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--results", default=str(RESULTS),
+                    help="where the records go (3.409: results-kp20)")
     a = ap.parse_args()
+    results = Path(a.results)
+    refuse_frozen(results, provenance()["_pid"])
     kinds = a.only.split(",")
     unknown = [k for k in kinds if k not in JOBS]
     if unknown:
         raise SystemExit(f"unknown --only {unknown}: one of {sorted(JOBS)}")
-    RESULTS.mkdir(exist_ok=True)
+    results.mkdir(parents=True, exist_ok=True)
     from multiprocessing import Pool
     for kind in kinds:
         stamp = provenance()
@@ -172,7 +187,7 @@ def main():
             rec["_r2"] = r2(rows)
         if kind == "r1":
             rec["_r1_met"] = all(x["met"] for x in rows)
-        (RESULTS / FILES[kind]).write_text(json.dumps(rec, indent=1) + "\n")
+        (results / FILES[kind]).write_text(json.dumps(rec, indent=1) + "\n")
         print(kind, len(rows), "rows ->", FILES[kind])
 
 

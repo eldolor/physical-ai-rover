@@ -41,7 +41,7 @@ All are optional. `ec2.sh` defaults (read from the script):
 | `GPU_HOST_NAME` | `vision-picar-gpu-eval` | The instance's Name tag, and the name of its role, profile and security group |
 | `GPU_INSTANCE_TYPE` | `g5.xlarge` | What `up` launches |
 | `GPU_VOLUME_GB` | `150` | Root volume (gp3, encrypted, deleted on termination) |
-| `GPU_BUCKET` | `vision-picar-deploy-303351622021-us-east-2` | The S3 bucket the corpus and code travel through |
+| `GPU_BUCKET` | `vision-picar-deploy-<account-id>-us-east-2` | The S3 bucket the corpus and code travel through |
 | `GPU_PREFIX` | `gpu-eval` | The one prefix the instance profile may read and write |
 | `GPU_OUT` | `evaluations/gpu/softgate` | Where `pull` puts the records |
 | `GPU_HOURLY` | `1.006` | **Cost readout only**: change it with `GPU_INSTANCE_TYPE` or `status` prints a wrong figure |
@@ -54,7 +54,7 @@ All are optional. `ec2.sh` defaults (read from the script):
 `g5.2xlarge`, `GPU_VOLUME_GB` `120`, `GPU_HOURLY` `1.212`, `GPU_OUT`
 `evaluations/gpu-yoloe`, `GPU_AMI` the latest Deep Learning OSS Nvidia
 Driver PyTorch AMI; plus `CORPUS_BUCKET`
-(`vision-picar-recordings-303351622021-us-east-2`, read-only, granted to the
+(`vision-picar-recordings-<account-id>-us-east-2`, read-only, granted to the
 role and removed again by `down`).
 
 ## Where the rest is written
