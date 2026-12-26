@@ -290,8 +290,9 @@ def test_the_mission_end_clear_leaves_the_zones(zoned_server):
 
 def test_safety_never_reads_a_zone():
     """Z10 / rule 4: robot/safety.py is not changed and imports nothing of it."""
-    src = (ROOT / "robot/safety.py").read_text()
-    assert "nogo" not in src and "no_go" not in src
+    for f in ("safety.py", "safety_geometry.py", "safety_hold.py"):       # 3.438
+        src = (ROOT / "robot" / f).read_text()
+        assert "nogo" not in src and "no_go" not in src, f
 
 
 # ---------- the bridge's mask (D2) and its suspension (D4) ----------
