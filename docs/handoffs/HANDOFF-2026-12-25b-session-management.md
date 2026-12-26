@@ -23,6 +23,9 @@ to M63.
   No progress reports to the user. physics-sim stays paused (the user, the same day).
 * **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
   1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
+* **A start can undo a person's STOP** (twin-ux, simulator, December 26, 5 PM, one uncounted run): a start held in transit
+  lifts a later STOP's latch, and the robot drove on. Order: depth-camera's 3.434.F, then the two-starts gap (M81), then
+  twin-ux's 3.399.R; its page half is 3.399.Q. All on the robot before a mission is started on the Rover.
 * **State, December 26, 1:05 PM:** missions is local_2408d715-d266-4dbc-8d61-c39d58e340e2 (the user started it). 3.438 is on
   `dev` (`a329b11da`). The desktop's `ready` turn is twin-ux's, then missions' 3.374.C blocks (stop 12:45 AM), then the nightly.
   The nightly triage (local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d) reports to session management and Desktop. Quota 16% of the
@@ -163,5 +166,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M81. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M82. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
