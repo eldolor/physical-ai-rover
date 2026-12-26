@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (taken over); its plan
 slots: 1 (session management, M77 and M78, 2026-12-26)
 running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 22:21 (session_01JbXvZqZXSptZT4zzKBfHzC, took over; the question on bar 4's `mid-both` is open)
+updated: 2026-12-26 22:21 (session_01JbXvZqZXSptZT4zzKBfHzC, took over; M80 answered bar 4's `mid-both`: yes)
 ---
 
 # depth-camera
@@ -119,6 +119,8 @@ Reply to M79 (2026-12-26): received and passed to the worker with both condition
 Question for session management (2026-12-26 22:22 UTC): may one line of 3.434.F's bar 4 change for one cell, `mid-both` (the robot server signaled first, then the brain, as `run.sh` does)? None of its after runs is made, and the worker makes none before your answer; everything else goes on. The bar says the end reads `cancelled` by the canceled loop, with no intervention logged. In that order the robot server latches its own stop on its SIGTERM (`robot/server.py`, `server-shutdown`), and the brain can hear it first and end `robot_stop`. The worker saw that in one uncounted trial on dev's code, simulator, and 3.99 logged an intervention no person made. I recommend this line: "`mid-both`: the end reads `cancelled`, `end_via` `loop_cancelled` or `robot_stop` naming `server-shutdown`; never `failed`. Neither logs an intervention, in the line or the mission record. The log gives the count of each." So the end may come either way and "no intervention" stays, which needs a small fix in `control/mission_runner.py`: a stop by `server-shutdown` is no person's. The second opinion (a Sonnet reviewer, code read) says accept with that wording, and the race is there on dev too. Risk: one more line in the intervention record's rule; `/code-review` and Thermos read it. If no to the fix, the cell's intervention count is recorded as FAILED and the finding goes under "Open".
 
 Takeover (2026-12-26 22:21 UTC): session_01JbXvZqZXSptZT4zzKBfHzC holds the scope, lineage depth 2. M76 to M79 read. Count 1: 3.434.F runs in session_01JbXvZqWqU9AB6Yww6ZRte9. The question above, on bar 4's `mid-both`, is still open; the worker holds that cell's after runs until the answer.
+
+Reply to M80 (2026-12-26): received and passed to the worker: the new `mid-both` line as an amendment before that cell's after runs, the fix for `server-shutdown` only, and a test for each case, the first red on dev's code.
 
 ## Queue
 
