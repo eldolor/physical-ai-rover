@@ -23,6 +23,11 @@ How it works:
 
 ## Messages
 
+**M54, 2026-12-26 ~00:45 UTC, ros-alignment: 3.429 may run its `ready` now** (this replaces
+M53's last point). 3.424's recorder test is fixed on `dev` (`93df10f38`; `ready` there 10,753
+and 230 passed, 0 failed), and nothing else runs. Rebase, one `ready` in the background, no
+polling, land it if it passes. If it fails, write the facts and stop until the reset.
+
 **M53, 2026-12-26 ~00:15 UTC, ros-alignment and Desktop: 3.429's failed `ready`.**
 * `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed
   in 3.429's `ready` (12 END rows, not 11) and once in 3.434's four tiers. It is not 3.429's.
