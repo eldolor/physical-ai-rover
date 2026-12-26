@@ -284,6 +284,12 @@ def test_the_brain_process_never_loads_the_simulator():
         # 3.431: the blind-strip memory robot.safety imports -- numpy and
         # robot.interface, reaching no backend (the brain makes none).
         "robot.blind_strip",
+        # 3.438: robot.safety's geometry -- numpy, robot.interface, robot.motion
+        # and robot.body, reaching no backend.
+        "robot.safety_geometry",
+        # 3.438: robot.safety's band hold -- numpy, robot.interface and
+        # robot.motion, reaching no backend (a RemoteRobot's controller has none).
+        "robot.safety_hold",
         "world", "world.interface", "world.bridge_faults", "world.nogo",
     }, loaded
 
