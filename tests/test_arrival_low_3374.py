@@ -844,9 +844,6 @@ def test_c_a3_graze_and_low_as_recorded():
 
 # ---------- 3.374.C: a turn that is held (the stand at val:0), and its fix's tests ----------
 
-WAITS_FIX = "3.374.C: `_verb` reads a held turn as carried out; waits on the fix in brain/explore.py"
-
-
 def _script(name):
     import importlib.util
     import sys
@@ -911,7 +908,6 @@ def test_c_a_refused_forward_gives_way_at_the_third():
     assert sent[:3] == ["FORWARD"] * 3
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
 @pytest.mark.parametrize("off_deg", [4.0, 7.0, 12.0, 20.0, 80.0])
 def test_c_a_held_turn_gives_way_when_a_refused_forward_does(off_deg):
     """No sooner (a person's foot or a pet may be gone the next second), and
@@ -922,7 +918,6 @@ def test_c_a_held_turn_gives_way_when_a_refused_forward_does(off_deg):
     assert set(sent[:3]) == {"RIGHT"}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
 def test_c_a_held_face_turn_ends():
     """A FACE past its cap goes back in the queue after every held turn."""
     agent, point, sent = _facing(120.0, held=("LEFT", "RIGHT"))
@@ -934,7 +929,6 @@ def test_c_a_held_face_turn_ends():
     assert "REVERSE" in sent and sent.index("REVERSE") >= 3
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=WAITS_FIX)
 @pytest.mark.parametrize("backed", [False, True])
 def test_c_a_small_held_face_turn_gives_way_at_the_third(backed):
     """The smallest FACE turn has no smaller one to try: before its back-off
@@ -966,6 +960,64 @@ def test_c_a_turn_held_twice_and_let_go_costs_the_approach_nothing(face):
             agent.robot.world.theta -= math.radians(20.0)       # off center again
     assert agent.retry.failures_near(*point) == 0
     assert "REVERSE" not in sent and "REVERSE" not in agent._pending
+
+
+def test_c_after_the_third_held_face_turn_each_smaller_one_is_tried_once():
+    """On as for a refused turn: 90, 90, 90, then 45, 22 and 11 deg."""
+    agent, point, sent = _facing(120.0, held=("LEFT", "RIGHT"))
+    asked, verb = [], agent.safety.check_and_execute
+    agent.safety.check_and_execute = lambda a, **kw: (asked.append(kw.get("angle")), verb(a, **kw))[1]
+    agent._pending = [("FACE", point, 90, False, True)]
+    while "REVERSE" not in agent._pending and len(asked) < 12:
+        agent._do_pending()
+    assert asked == [90, 90, 90, 45, 22, 11, 6]
+    assert agent._face_held == 0
+
+
+def test_c_a_goal_driven_between_starts_a_faces_count_again():
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    face = ("FACE", point, 90, False, True)
+    agent._pending = [face]
+    agent._do_pending(), agent._do_pending()
+    assert agent._face_held == 2
+    agent._pending = []
+    assert agent._send(agent._pose()["x_m"], agent._pose()["y_m"], "view", agent.clock())[0] == "GOAL"
+    assert agent._face_held == 0
+
+
+def test_c_an_escape_goes_on_to_its_next_turn_after_a_held_one():
+    """`OPEN` is no approach: nothing is counted, the other side is next."""
+    agent, point, sent = _facing(0.0, held=("RIGHT",))
+    agent._pending = [("OPEN", [("RIGHT", 90), ("LEFT", 90)])]
+    out = agent._do_pending()
+    assert out[1] is False and out[2].startswith("RIGHT fell short (stalled)")
+    assert agent._pending == [("OPEN", [("LEFT", 90)], 0)]
+    assert agent._close_in_refused == 0 and agent.retry.failures_near(*point) == 0
+
+
+@pytest.mark.parametrize("odometry", ["unusable", "raises", "moved"])
+def test_c_a_stalled_turn_that_odometry_cannot_call_held_is_carried_out(odometry):
+    from robot.interface import unusable_odometry
+    agent, _, _ = _facing(20.0, held=("RIGHT",))
+    headings = iter([359.8, 0.4])                   # 0.6 deg, over the wrap
+
+    def read():
+        if odometry == "raises":
+            raise OSError("no answer")
+        return (unusable_odometry() if odometry == "unusable" else
+                {"usable": True, "distance_m": 0.0, "heading_deg": next(headings)})
+    agent.robot.get_odometry = read
+    out = agent._verb("RIGHT", angle=20)
+    assert out[1] is True and out[2]["stopped_short"] == "stalled" and not agent._turn_held
+
+
+def test_c_held_is_the_safety_layers_own_bar_and_only_the_last_verb():
+    from brain.explore import HELD_TURN_DEG
+    from robot.safety import VERB_MIN_TURN_DEG
+    assert HELD_TURN_DEG == VERB_MIN_TURN_DEG
+    agent, _, _ = _facing(20.0, held=("RIGHT",))
+    assert agent._verb("RIGHT", angle=20)[1] is False and agent._turn_held
+    assert agent._verb("LEFT", angle=5)[1] is True and not agent._turn_held
 
 
 def _beside_a_cat():

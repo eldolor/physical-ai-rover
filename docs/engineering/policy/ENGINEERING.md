@@ -760,6 +760,7 @@ mission's table).
 | `MAX_ESCAPES` | 3 | `brain/explore.py` | escapes before a search may end while boxed in |
 | `REVERSE_SHORT_M` | 0.075 m | `brain/explore.py` | 3.410: a queued REVERSE whose answer is a time cut with `backed_m` under this (`only_lined_up()`) spent its time lining up: it is asked for once more, before what was queued behind it (an escape's CREEP, a FACE). An escape's first CREEP back that only lined up is asked for once more the same way, so one escape can repeat twice, a tick each |
 | `CREEP_SPEED`, `CREEP_PIECES`, `CREEP_ROOM_CM` | 5 (0.03 m/s), 3, 1.0 cm | `brain/explore.py` | 3.44: the escape creeps at creep speed, which the safety layer lets come to 3 cm (`CREEP_MARGIN_CM`), toward an end the full bar refuses. 3.89: a creep its time ran out on (`stopped_short: "timeout"` with the body's `VERB_MAX_TAG` in its reason: the `VERB_MAX_S` cap, not a direct-mode verb that ran out its periods) is followed by another the same way, up to `CREEP_PIECES` in all, while that end still has more than `CREEP_ROOM_CM` over the 3 cm line (a creep that reached the line just before the cut reads as cut too); one that reached the line, stalled or was refused is not, and a later piece never falls back to the other end (it would give back the gain). Under `drive: ros` nav2's collision_monitor halves a forward twist with something 13-33 cm ahead (`PolygonSlow`), so a forward creep from the bar takes two pieces. Each `creep` event carries `piece` and `cut_by_time` |
+| `HELD_TURN_DEG` | 0.5 deg | `brain/explore.py` | 3.374.C: a turn that ends `stalled` with the body's heading moved less than this is held, and counts as refused (above). `robot/safety.py`'s `VERB_MIN_TURN_DEG`, pinned equal |
 | `FACE_MIN_TURN_DEG` | 10 deg | `brain/explore.py` | 3.69 B: a turn to face the target that the pivot guard refuses is retried at half the angle down to this; then REVERSE, face, a guarded FORWARD, once, and the remembered sighting is let go |
 | `LOOK_FROM_CANDIDATES` | 40 | `brain/frontier.py` | 3.69 D: places tried per unseen patch for one with a line of sight to it (facing its middle, else its nearest part); the old straight-line choice only if none has |
 
@@ -833,6 +834,19 @@ logged and counted in `stats.cloud_errors`, not raised into B3.2).
   counts toward `CLOSE_IN_REFUSED` (3 in a row: the sighting fails,
   REVERSE; any accepted goal starts the count again, 3.76 K3), and a
   refused turn over `FACE_MIN_TURN_DEG` queues explore's FACE.
+* A **held turn** (3.374.C): a LEFT or RIGHT that ends
+  `stopped_short: "stalled"` with odometry's heading, read before and after
+  (`_odo_heading()`), moved less than `HELD_TURN_DEG`. Something under the
+  lidar's plane is against the chassis, so the pivot guard has nothing to
+  clamp and the safety layer refuses nothing. `_verb()` returns it as not
+  carried out and sets `_turn_held`. `_close_in()` counts it in
+  `CLOSE_IN_REFUSED` as a refused FORWARD and queues no FACE. A queued FACE
+  is asked again as it was until the third held turn in a row to its point
+  (`_face_held`), then goes on as for a refused turn, each smaller turn tried
+  once; a turn that is not held, another point, any accepted goal and every
+  way out start that count again. `OPEN` goes on to its next side or angle. A
+  turn held partway, or with no usable odometry, stays carried out. Before
+  this, two of A3's 110 missions turned against a pet bowl until the tick cap.
 * In the band with nothing to close in with (the `frame` mode: close-in is
   perception's), the target in sight and not found (3.106; the simulator's
   detector sees any part of an object, its found rule only the centre, so a

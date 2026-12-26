@@ -64,7 +64,7 @@ class Recorder:
         self.world_fn, self.stop = world_fn, stop
         self.ticks, self.verbs, self.outcomes = [], [], []
         self.run, self.ended, self.began = 0, None, time.monotonic()
-        self.violation = None
+        self.violation = self.short = None
         # Every turn of the mission that moved nothing: how the body's loop
         # ended it, whether a SafetyViolation was raised, what `_verb` said.
         self.zero_turns = collections.Counter()
@@ -83,7 +83,9 @@ class Recorder:
 
         def vetted(controller, *a, **k):
             try:
-                return execute(controller, *a, **k)
+                out = execute(controller, *a, **k)
+                rec.short = out.get("stopped_short") if isinstance(out, dict) else None
+                return out
             except safety.SafetyViolation as exc:
                 rec.violation = str(exc)[:160]
                 raise
@@ -91,14 +93,14 @@ class Recorder:
         def asked(agent, action, *a, **k):
             world = rec.world_fn()
             rec.outcomes.clear()
-            rec.violation = None
+            rec.violation = rec.short = None
             h0 = world.heading_deg
             out = verb(agent, action, *a, **k)
             last = rec.outcomes[-1] if rec.outcomes else {}
             v = {
                 "asked": action, "angle": k.get("angle"),
                 "ended": last.get("ended", "refused before it began"), "why": last.get("reason"),
-                "stopped_short": out[2].get("stopped_short") if isinstance(out[2], dict) else None,
+                "stopped_short": rec.short,
                 "violation": rec.violation,
                 "moved_deg": round(_turned(h0, world.heading_deg), 4), "returned": bool(out[1])}
             rec.verbs.append(v)
