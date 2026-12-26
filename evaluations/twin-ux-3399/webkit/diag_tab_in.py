@@ -11,7 +11,8 @@ Run by path, once in each engine:
         python -m pytest -p webkit_plugin evaluations/twin-ux-3399/webkit/diag_tab_in.py
 
 Writes results/tab_in.<engine>[.<PICAR_LABEL>].json: `first_read` is taken
-where the test reads, `frames` holds each frame that differs from the last."""
+where the test reads, `frames` holds each frame that differs from the last.
+PICAR_SHOTS=<folder> also saves the found screen, light and dark."""
 import json
 import os
 import pathlib
@@ -25,6 +26,7 @@ from tests.test_ui_twin_home_3399 import (_open, _status, browser, ended, expect
 HERE = pathlib.Path(__file__).resolve().parent
 ENGINE = os.environ.get("PICAR_ENGINE", "webkit")
 LABEL = os.environ.get("PICAR_LABEL", "")
+SHOTS = os.environ.get("PICAR_SHOTS")
 
 READ = """window.__read = () => {
   const r1 = v => Math.round(v * 10) / 10;
@@ -63,6 +65,10 @@ def test_trace(browser, twin_server, ended, ending, monkeypatch):  # noqa: F811
         page.evaluate("() => {" + RECORD + "}")
 
     monkeypatch.setattr(home, "_serve", recorded)
+    if SHOTS:
+        new_context = type(browser).new_context
+        monkeypatch.setattr(type(browser), "new_context",
+                            lambda self, **kw: new_context(self, **{**kw, "device_scale_factor": 2}))
     page, _ = _open(browser, twin_server, engineer=True, size=(390, 664), theme="light",
                     store=store, status=_status(debrief, ending))
     expect(page.locator("#debrief")).to_be_visible(timeout=8000)
@@ -70,6 +76,12 @@ def test_trace(browser, twin_server, ended, ending, monkeypatch):  # noqa: F811
     expect(page.locator("#board-health")).to_be_visible(timeout=8000)
     first = page.evaluate("() => { window.scrollTo(0, 0); return window.__read(); }")
     page.wait_for_timeout(1500)
+    if SHOTS and ending == "found":
+        page.wait_for_timeout(7000)                    # the connect's toasts leave
+        for theme in ("light", "dark"):
+            page.emulate_media(color_scheme=theme)
+            page.wait_for_timeout(500)
+            page.screenshot(path=pathlib.Path(SHOTS) / f"engineer-found-{ENGINE}-{theme}.png")
     out = HERE / "results" / f"tab_in.{ENGINE}{'.' + LABEL if LABEL else ''}.json"
     got = json.loads(out.read_text()) if out.exists() else {}
     got[ending] = {"first_read": first, "settled": page.evaluate("window.__read()"),
