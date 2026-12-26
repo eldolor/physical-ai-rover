@@ -210,6 +210,7 @@ board` lists open steps. **Whoever merges moves the section's line to
   twin only (IAM `vision-picar-deployer`); the orchestrator does so unasked after a twin change
   lands, others ask (the user, 2026-11-21).
 * **The board's brain is `1b8355a64`** (2026-12-24, 3.399.D; JetPack 7.2.1; `~/vision-picar-service`; loaded): update it only when asked (`tools/jetson/README.md`).
+* **3.435:** depth, the camera's angle and drops into nav2: a plan, nothing built. The user reviews it with Claude Code the week of December 28 (3.435.A); no step starts before.
 
 **Decided, each waiting on its trigger** (the user, 2026-11-07)
 
