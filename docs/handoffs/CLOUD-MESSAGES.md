@@ -23,7 +23,15 @@ How it works:
 
 ## Messages
 
-**M57, 2026-12-26, body-agnostic, for 3.260.K: the creep back is not the fix. No code yet.**
+**M58, 2026-12-26, body-agnostic: a correction to M57, from Desktop.** The three moves back on
+the trip home were not creeps. They were `brain/dock.py`'s `_back_off()`, a REVERSE at speed 20
+for 0.75 s; the escape's creep is speed 5. The distances stand (11.5, 7.8, 8.1 cm), and nav2 drove
+back to the lip after each. So **no creep back was tried in that run**, and M57's title says more
+than was shown: a short reverse did not free the robot, 3 of 3. K's question does not change, since
+it rests on the 12 of 12 escapes after which nav2 turned back too. nav2's planned path is in none
+of the run's files, so M57's first check, whether a mark changes the route, has to show it.
+
+**M57, 2026-12-26, body-agnostic, for 3.260.K: the creep back is not the fix. No code yet.** (Corrected by M58.)
 Read `plan/3.424-lip-and-pivots` at `d5d6d41ee`, the last part of 3.424's section (survey 1 of
 bar 4, the simulator, one survey).
 * **Why.** On the trip home three creeps back ran, 11.5, 7.8 and 8.1 cm, and each time nav2 drove

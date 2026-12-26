@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M57.
+to M58.
 
 ## Changed since that handoff
 
@@ -18,7 +18,7 @@ to M57.
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
   Waiting on the user: starting the missions, twin-ux and body-agnostic successors, 3.435's review.
   The Lab page check is done (the user, December 26).
-* **3.260.K is redirected (M57):** a creep back does not free the robot, nav2 drives back to the
+* **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
   at as a keepout. Its bars come to you before any counted run.
 * **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
@@ -101,5 +101,5 @@ to M57.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M58. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M59. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
