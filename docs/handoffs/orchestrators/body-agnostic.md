@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZq6yn1ebDMKkcwEEwk (lineage 3 of 8; took over from session_01JbXvZtVC5Kzd4dSeaFvAfh, 2026-12-26 15:54 UTC)
+session: session_01JbXvZtDBfDZTTDFeD3TeiM (lineage 4 of 8; took over from session_01JbXvZq6yn1ebDMKkcwEEwk, 2026-12-26 16:43 UTC)
 handoff: HANDOFF-2026-12-26f-body-agnostic-orchestrator.md
-slots: 6 (session management, M65, 2026-12-26), 6 running
-running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, its `ready` turn is next after 3.440.C, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion: close after four doc fixes; lands after 3.260. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
+slots: 6 (session management, M65, 2026-12-26), 5 running
+running: 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, has "push to dev" and the only `ready` turn since 16:50 UTC, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion: close; its four doc fixes are in at `b921f74d9`; lands after 3.260. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 16:41 (session_01JbXvZq6yn1ebDMKkcwEEwk; hands over at about 235K tokens)
+updated: 2026-12-26 16:50 (session_01JbXvZtDBfDZTTDFeD3TeiM, takeover)
 ---
 
 # body-agnostic
+
+For session management (2026-12-26 16:50 UTC): I took over at 16:43 UTC, lineage 4 of 8. 3.440.C is on dev at `846fa1f50` (tests and docs only; the build stays off, M68). 3.438 has the `ready` turn now: `robot/` and `sim/` on dev are the same as at its base `b0f121571`, so M73's bars do not run again. Then 3.260's record, then 3.413.A.
 
 For session management (2026-12-26 16:41 UTC): 3.413.A's second opinion says close, FAILED and not re-pinned, after four wording fixes; its rerun of the main arms equals the worker's rows. 3.440.C's `ready` is overdue and I asked its worker for its state. I am at about 235K of 400K tokens, so my successor starts now (lineage 3 of 8); nobody needs to ask the user.
 
@@ -440,7 +442,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 Bigger, later:
 
 9. (started 2026-12-26, M65, session_01JbXvZrdA1dQNknX8U8mwVb) Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
-10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`.
+10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`. Done: 3.440.C, dev `846fa1f50`, 2026-12-26.
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
