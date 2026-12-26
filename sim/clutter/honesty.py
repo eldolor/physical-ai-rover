@@ -19,6 +19,8 @@ Each knob is a stated model until a recording measures it:
   (the Rover turns about 0.45 while `track_scrub` is 1.0; 3.369's text).
 * dropped commands: a command period lost with probability `drop_p`
   (`sim.grid_world.CommandDrop`); 2 % is a stand-in, nothing has measured it.
+  Harsher than it says today: one lost period ends the whole verb it falls
+  in (a known fault, 3.369.J).
 """
 
 import math

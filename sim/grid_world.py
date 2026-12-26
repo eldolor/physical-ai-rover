@@ -355,8 +355,13 @@ class CommandDrop:
     a lost frame on the Rover leaves the previous setpoint running until the
     next frame or the 200 ms heartbeat, where here the body holds still.
     `MockRobot.step()` asks once a step, at the step's start, and treats a
-    lost period as a tick with no command: the encoders count nothing, and it
-    is never reported as `blocked`, a slip (`slip_low`) or a step's hold."""
+    lost period as a tick with no command: the encoders count nothing, and
+    that step's result is not `blocked`, a slip (`slip_low`) or a step's hold.
+
+    That holds for `step()` only. **Known fault (3.369.J):** a lost period
+    ends a whole verb. `carry_out_verb()` (`robot/interface.py`) reads one
+    period without motion as `stalled`, "the body did not move", on the
+    simulator's path, where the Rover's gives it a 0.6 s window."""
 
     def __init__(self, p: float, period_s: float = 0.05, seed: int = 0):
         p, period_s = float(p), float(period_s)
