@@ -1,0 +1,625 @@
+{
+ "g1": {
+  "by_category": {
+   "flat": 9,
+   "gym": 17,
+   "home": 30
+  },
+  "crossable": 10,
+  "entries": 56,
+  "incomplete": {},
+  "under_lidar": 24
+ },
+ "g4": {
+  "cells": true,
+  "heights": true,
+  "objects": true,
+  "rooms": true,
+  "start": true
+ },
+ "stamps": [
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  },
+  {
+   "chassis_m": [
+    0.253,
+    0.231
+   ],
+   "code": "f00417d2568efa96",
+   "max_budget_hits": 5,
+   "max_draws": 60,
+   "max_expansions": 200000
+  }
+ ],
+ "tiers": {
+  "T1": {
+   "budget": 0,
+   "capped": [],
+   "draws": 50,
+   "expanded_max": 72006,
+   "layouts": 50,
+   "objects": [
+    3,
+    5
+   ],
+   "rebuilds": 4,
+   "redraw_rate": 0.0,
+   "redrawn_all": 0.074,
+   "resolved": 50,
+   "same_twice": 50,
+   "seeds": 50,
+   "shortest_m_median": 3.28,
+   "unsolved": 0
+  },
+  "T2": {
+   "budget": 0,
+   "capped": [],
+   "draws": 50,
+   "expanded_max": 90122,
+   "layouts": 50,
+   "objects": [
+    4,
+    8
+   ],
+   "rebuilds": 29,
+   "redraw_rate": 0.0,
+   "redrawn_all": 0.367,
+   "resolved": 50,
+   "same_twice": 50,
+   "seeds": 50,
+   "shortest_m_median": 3.28,
+   "unsolved": 0
+  },
+  "T3": {
+   "budget": 0,
+   "capped": [],
+   "draws": 50,
+   "expanded_max": 54972,
+   "layouts": 50,
+   "objects": [
+    10,
+    20
+   ],
+   "rebuilds": 76,
+   "redraw_rate": 0.0,
+   "redrawn_all": 0.603,
+   "resolved": 50,
+   "same_twice": 50,
+   "seeds": 50,
+   "shortest_m_median": 3.32,
+   "unsolved": 0
+  },
+  "T4": {
+   "budget": 0,
+   "capped": [],
+   "draws": 50,
+   "expanded_max": 57415,
+   "layouts": 50,
+   "objects": [
+    35,
+    64
+   ],
+   "rebuilds": 3,
+   "redraw_rate": 0.0,
+   "redrawn_all": 0.057,
+   "resolved": 50,
+   "same_twice": 50,
+   "seeds": 50,
+   "shortest_m_median": 4.26,
+   "unsolved": 0
+  },
+  "T5": {
+   "budget": 0,
+   "capped": [],
+   "draws": 50,
+   "expanded_max": 62945,
+   "layouts": 50,
+   "objects": [
+    30,
+    67
+   ],
+   "rebuilds": 20,
+   "redraw_rate": 0.0,
+   "redrawn_all": 0.286,
+   "resolved": 50,
+   "same_twice": 50,
+   "seeds": 50,
+   "shortest_m_median": 4.38,
+   "unsolved": 0
+  }
+ },
+ "verdict": {
+  "G1": true,
+  "G2": false,
+  "G3": false,
+  "G4": true
+ }
+}
