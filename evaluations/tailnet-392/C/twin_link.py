@@ -342,7 +342,9 @@ def cost(pw, a, out):
     watch, asked = None, []
     try:
         page = open_drive(ctx, a.tailnet)
-        page.on("response", lambda r: asked.append(time.time()) if r.status == 200 else None)
+        # the robot server's own polled route: the brain's answers say nothing of the robot's link
+        page.on("response", lambda r: asked.append(time.time())
+                if r.status == 200 and r.url == a.tailnet + "/health" else None)
         watch = Sampler(out / "cost-board.jsonl", "--hz", "1", "--tailscaled")
         t0 = time.time()
         page.wait_for_timeout(a.seconds * 1000)
@@ -360,7 +362,7 @@ def cost(pw, a, out):
     one = len(ts) == len(rows) and len({t["pid"] for t in ts}) == 1
     cpu = 100 * (ts[-1]["cpu_s"] - ts[0]["cpu_s"]) / seconds if one else None
     rss = [t["rss_kb"] for t in ts]
-    summary = {"path": kind, "seconds": round(seconds, 1), "twin_answers": len(asked),
+    summary = {"path": kind, "seconds": round(seconds, 1), "twin_health_answers": len(asked),
                "longest_twin_gap_s": longest_gap(asked, t0, t1),
                "tailscaled_same_process": one, "rss_max_mb": round(max(rss) * 1024 / 1e6, 1),
                "rss_first_mb": round(rss[0] * 1024 / 1e6, 1), "rss_last_mb": round(rss[-1] * 1024 / 1e6, 1),
