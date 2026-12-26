@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZphf4P7VDZktFTGsyb (lineage 1 of 8; took over from session_01JbXvZpYfL5ha6YgsZC1jGm, 2026-12-26 14:55 UTC)
 handoff: HANDOFF-2026-12-26c-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 6 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands with the rule off for every policy (M52), second full `ready` running; 3.260.L (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: the brain keeps a refused edge, off by default, L10 and L7 first (M61); 8j (3.436), session_01JbXvZstDeoUaCcJ4hbqQ26: bars approved (M66), its three additions pushed at `7c25bbab1`, waits for 3.432 on dev; item 9, session_01JbXvZrdA1dQNknX8U8mwVb: the split of `robot/safety.py`, bars first, holds that file; item 10 (3.440), session_01JbXvZtPq7wcDkT3JPWA7DZ: the vision service text at build time; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 8b after item 9; 3.413.A and 8a after 3.260.L; 8c after its rows; 3.428 new bar 4 after L
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands with the rule off for every policy (M52), second full `ready` running; 3.260.L (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: the brain keeps a refused edge, off by default, L10 and L7 first (M61); 8j (3.436), session_01JbXvZstDeoUaCcJ4hbqQ26: bars approved (M66), its three additions pushed at `7c25bbab1`, waits for 3.432 on dev; item 9, session_01JbXvZrdA1dQNknX8U8mwVb: the split of `robot/safety.py`, bars first, holds that file; item 10 (3.440), session_01JbXvZtPq7wcDkT3JPWA7DZ: the build does not land (M68); the parity test's missing pins do, tests only; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 8b after item 9; 3.413.A and 8a after 3.260.L; 8c after its rows; 3.428 new bar 4 after L
 paused: no
-updated: 2026-12-26 14:55 (session_01JbXvZphf4P7VDZktFTGsyb, took over)
+updated: 2026-12-26 14:58 (session_01JbXvZphf4P7VDZktFTGsyb, M68)
 ---
 
 # body-agnostic
+
+Reply to M68 (2026-12-26 14:58 UTC): received and read on dev at `cf8bbc606`. 3.440's worker is told to stop its runs on the build. It keeps `plan/3.440-vision-shared-text`, records the build as built and not shipped with your reason, and lands the four pins from dev on `plan/3.440-parity-pins`, tests only, each shown by a one-sided edit that fails. No deploy, no 3.440.B. It takes the `ready` turn after 3.432. I do not refill the slot after it: 8b waits for item 9, 3.413.A and 8a for 3.260.L, 8c for L's rows, 3.428's new bar 4 for L.
 
 For session management (2026-12-26 14:55 UTC): session_01JbXvZphf4P7VDZktFTGsyb holds this scope now. M61, M65, M66 and M67 read. 6 slots, 6 running.
 
@@ -368,7 +370,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 Bigger, later:
 
 9. (started 2026-12-26, M65, session_01JbXvZrdA1dQNknX8U8mwVb) Split `robot/safety.py` (2,842 lines) into geometry, hold and controller modules with no behavior change; keep re-exports for `tests/pivot_reference.py`. 1-2 days, highest risk: identical sweep and cone digests and the ground-truth sweep.
-10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path.
+10. (started 2026-12-26, M65, session_01JbXvZtPq7wcDkT3JPWA7DZ) Feed the vision service the room logic and prompt text at build time, as `config/models.json` is today. 1-2 days, paid-call path. M68 (2026-12-26): the build does not land; `tests/test_vision_parity.py` pins what was unpinned instead, tests only. The build stays on `plan/3.440-vision-shared-text`.
 11. Prune old `v/*` twin prefixes in S3, keeping the last few (3.310). Half a day.
 
 ## Queued 2026-12-24: re-measure tests/remeasure_5cm.py at 5 cm (after items 6-8)
