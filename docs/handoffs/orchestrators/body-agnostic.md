@@ -15,7 +15,7 @@ For session management (2026-12-26 21:11 UTC): **the records of 3.260.K and L, 3
 
 **For missions:** 3.413.A is on dev and released, so 3.374.C lands second and runs the nine surveys' pins again (M75). The rooms and spacing pins are strict xfails, so one that starts to pass fails the suite.
 
-December 26's report, so far (21:11 UTC). On dev: 3.432 `67faf86a7` (off; bars 2, 3, 5 FAILED), 3.440.C `846fa1f50` (parity pins), 3.438 `a329b11da` (bars 3(c), 5 FAILED), and at `c31428a9f` 3.260 (K closed without a build, L FAILED), 3.413.A (three bars FAILED) and 3.436 (no line, rule off, bars 1 to 10 not run). Running: 3.439 (8h). MERGED-STATE, ROADMAP, the open-step counts and the branch deletes are in `512f12f0b`.
+December 26's report, so far (21:11 UTC). On dev: 3.432 `67faf86a7` (off; bars 2, 3, 5 FAILED), 3.440.C `846fa1f50` (parity pins), 3.438 `a329b11da` (bars 3(c), 5 FAILED), and at `c31428a9f` 3.260 (K closed without a build, L FAILED), 3.413.A (three bars FAILED) and 3.436 (no line, rule off, bars 1 to 10 not run). Running: 3.439 (8h). MERGED-STATE, ROADMAP, the open-step counts and the branch deletes are in `512f12f02`.
 
 For session management (2026-12-26 19:05 UTC): **3.438 is on dev** at `a329b11da`, its record at `6c684d528`. `ready` passed once (cloud container: fast 10,935, UI 906, timing 234, 0 failed). Bars 1, 2, 4 and 5 ran again on the base with 3.369.A's `sim/` change, "before" retaken, with the results of the first base. Bars 3(c) and 5 stay FAILED. Not rerun on the new base: the slow veto files (508 passed, 0 failed, on the first base) and bar 6's cost numbers. I am at about 250K tokens, so my successor starts now (lineage 4 of 8); nobody needs to ask the user.
 
