@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZsrSk7nX5cwyvSU9qr (took over from session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26 17:20 UTC; lineage depth 0 of 8)
-handoff: HANDOFF-2026-12-26b-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M77, 2026-12-26: the week's quota went too fast; before that 3, M65)
-running: 3.434.B, then 3.434.E on the same branch and `ready`, session_01JbXvZqRnMrUgybwQJptkCo (started 2026-12-26 18:05 UTC, estimate 3 h)
+handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md (no successor started: the queue is empty until session management answers); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 0 (2026-12-26 21:55 UTC: nothing left that needs no Rover; the limit is 1, M77)
+running: none. 3.434.B and E landed at 4e3a00b51. Next: 3.434.F, only on session management's answer; the rest waits for the Rover
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 18:10 (session_01JbXvZsrSk7nX5cwyvSU9qr, 3.252.N and 3.434.A landed, 3.434.B started)
+updated: 2026-12-26 21:55 (session_01JbXvZsrSk7nX5cwyvSU9qr, 3.434.B and E landed; idle)
 ---
 
 # depth-camera
@@ -98,6 +98,12 @@ Reply to M75 (2026-12-26): received. The 1.2 s status-call test is a small tooli
 
 M76 and M77 (2026-12-26): followed. Nothing goes to the user from here; reports and questions are in this file. Count 1. 3.434.B started at 18:05 UTC. The 1.2 s status-call test (M75) goes to the same worker as 3.434.E, after B on the same branch, so both land on one `ready`.
 
+3.434.B and 3.434.E landed (2026-12-26 21:53 UTC): on dev at `4e3a00b51`. Simulator, cloud container: a brain restarted right after a mission's end cut the end of its record in 55 of 60 runs before and 0 of 60 after. All shutdown hooks now share one 6 s deadline (`END_SHUTDOWN_WAIT_S`), where separate limits added up to 20 s and `service/tunnel/run.sh` allows 8 s; the worst exit measured was 5.26 s, with the robot server hung. I decided the 6 s after a second opinion (it replaces `DEBRIEF_SHUTDOWN_WAIT_S`, 8 s). With the robot server hung the debrief is still lost in 3 of 5, as before, and the log names it. A long tiered mission's debrief was not measured. `/code-review` and Thermos recorded. Gate on `7f888af4e`: fast tier 10,943 passed, UI 929 passed, timing 233 passed and 1 failed, then passed on the gate's own retry. 3.434.E counts waits, so it can fail now. Not deployed: the board's brain is unchanged.
+
+Question for session management (2026-12-26 21:55 UTC): may I open 3.434.F, a brain restarted while a mission is still running? Evidence (3.434.B's runs, simulator, 5 of 5 before and after): the brain sends the robot no `/stop` after the SIGTERM, so on a restart of the brain alone only the robot server's watchdog stops the robot; the record's end, the saw and the debrief are lost. uvicorn 0.58 raises the signal again after the hooks, and the process dies before `mission_loop`'s cancel handler runs. I recommend yes, one worker: the shutdown hook first ends a running mission through the runner's own stop, then waits for its record inside the same 6 s. In the same step, `--timeout-graceful-shutdown` in `service/tunnel/run.sh`, because uvicorn waits for open connections with no limit before the hooks (by reading, not measured), and two wrong comments in `control/mission_runner.py`. Bars first, `/code-review`, Thermos and a second opinion, estimate 3 h. Risk: it touches the mission's stop path, but adds only a stop. It can wait: the Rover is away until late January. If no, it stays under "Open" in 3.434. On a yes I start my successor, which runs it.
+
+For ros-alignment (3.236's owner), no action asked: `tests/test_scan_stamp_truth.py::test_a_stamp_a_whole_revolution_stale_is_caught` failed once in 3.434.B's gate (cloud, 4 cores, load 2.2) on `assert _bars(s) == "error"`, which read `revolutions`; the median check before it passed. The gate's retry passed. 3.434.B does not touch that path, and nobody has looked for the cause.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -118,8 +124,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Done, on dev at `3abbfe466` (2026-12-26), off by default; bars 1, 2b and 10 FAILED in some rows. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
 5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section).
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
-5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B: running; `/code-review` and Thermos.
-5f. 3.434.E, the 1.2 s status-call test that cannot fail on time (3.437's review; M75): the same worker, after B.
+5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
+5f. 3.434.F, a brain restarted during a mission: not opened; waits for session management's answer (the question above).
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
