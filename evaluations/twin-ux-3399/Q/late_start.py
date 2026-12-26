@@ -181,7 +181,8 @@ class Page:
                 json={"received": True, "seq": 1}, headers={"access-control-allow-origin": "*"}))
         page.goto(robot, wait_until="load")
         page.wait_for_function("() => !!document.body.dataset.tab")
-        page.wait_for_function("() => !document.getElementById('btn-stop').disabled", timeout=15000)
+        if not case.get("phone"):       # a phone body has no wheels, so its D-pad stays off
+            page.wait_for_function("() => !document.getElementById('btn-stop').disabled", timeout=15000)
 
     def _note(self, request):
         path = "/" + request.url.split("/", 3)[-1]
@@ -217,7 +218,10 @@ class Page:
             p.wait_for_function("() => !document.getElementById('btn-brain-mission').disabled", timeout=15000)
             p.click("#btn-brain-mission")
         else:
-            p.wait_for_function("() => !document.getElementById('btn-brain-mission').disabled", timeout=15000)
+            if self.case.get("phone"):      # Home's Start stays off there: wait out the two connects
+                p.wait_for_timeout(4000)
+            else:
+                p.wait_for_function("() => !document.getElementById('btn-brain-mission').disabled", timeout=15000)
             p.click("#tab-btn-record")
             p.evaluate("() => { document.getElementById('guidance-target').value = 'unicorn'; }")
             p.click("#btn-guidance")
@@ -235,7 +239,7 @@ class Page:
         if self.case["via"] == "home":
             p.click("#tab-btn-drive")
             at = time.time()
-            p.click("#btn-stop")
+            p.click("#btn-joystick-stop:visible, #btn-stop:visible")   # whichever the Drive tab shows
             return at, shown
         holder = None
         if not shown:
