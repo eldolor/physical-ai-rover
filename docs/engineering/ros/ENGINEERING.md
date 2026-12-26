@@ -329,8 +329,10 @@ The bridge saves the map when a mission ends; no route asks for it (criterion
   well formed, its `meta.json` names the same map and version, and both
   files exist; anything else is None. `map_id` is `map-<8 hex>`, new for each
   fresh map (`new_map_id()`); a matched reload adopts the saved one.
-- **Privacy.** The files are a floor plan of a home: they stay on the volume
-  (3.50 criterion 14; an S3 copy is 3.50.D6, asked first).
+- **Privacy.** The files are a floor plan of a home. The map store writes them
+  only to the volume (3.50 criterion 14; its own S3 copy is 3.50.D6, asked
+  first). The board's backup copies the volume to the user's own private
+  bucket (3.380).
 - **While localising** (3.50.D3) a mission end saves nothing: the
   localisation node refuses `serialize_map` and leaves the graph unchanged.
   Nor before `slam.state` is `ready` (or after a failed start): a fresh

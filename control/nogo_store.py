@@ -6,7 +6,9 @@ one local file per saved map.
 
 `<NOGO_DIR>/<frame_id>.json` (default `recordings/nogo` under the repo,
 which git ignores), written whole, atomically and fsynced, as 3.160's room
-names are. Local only: never in git, never uploaded -- a home's floor plan.
+names are. Never in git -- a home's floor plan. The brain uploads none of
+them; the board's backup of recordings/ copies them to the user's own private
+bucket (3.380).
 No expiry: a zone stays until a person deletes it (D1).
 
     {"version": 1, "frame_id": "map-...", "rev": n, "zones": [zone, ...]}

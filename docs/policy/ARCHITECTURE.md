@@ -183,11 +183,13 @@ What leaves the house today, traced to the code:
 | A camera frame, for the name of the room it shows (3.70 S2, 3.116.B) | the cloud vision service's room question | only when a survey's, or a find's, room labels are set to ask the cloud (both off by default); a capped number of asks a mission |
 | Recorded walk frames and answers | the brain's walk store: local disk, or the private recordings bucket when the walk store is set to it | only while a walk is being recorded |
 | Frames of a recorded walk, sent again | the cloud `/navigate` route (a replay), or the model service directly (label proposals) | only when a person replays a recorded walk under another model or wording, or asks for label proposals ([recordings](../recordings/ARCHITECTURE.md)) |
-| The object inventory (3.46): labels and positions of what that mission saw itself, no pixels (since 3.50.D5 a mission also carries landmarks from earlier missions on the same saved map, with the map's and the mission's ids; those stay in the robot's local file, the user's call 2026-10-31) | the recordings bucket, under its inventory prefix, only when the deployment names a bucket for it | at mission end |
+| Sampled frames of a collected mission record (3.373.E) | the model service, from the walks service | only when a person asks for a mission to be judged |
+| The object inventory (3.46): labels and positions of what that mission saw itself, no pixels (since 3.50.D5 a mission also carries landmarks from earlier missions on the same saved map, with the map's and the mission's ids; those are left out of this upload, the user's call 2026-10-31; the backup below copies the local file whole) | the recordings bucket, under its inventory prefix, only when the deployment names a bucket for it | at mission end |
 | A metrics row: outcome, counts, timings, config; no pixels | the metrics route, only when the deployment names one | at mission end |
 | The target's words, no image (3.190) | the cloud vision service's room-prior question | once, at a find's start, only when that question is switched on and can act (see "A room prior for a target the shipped prior lacks") |
 | The frame a mission's arrival was judged on, and thumbnails of what it saw (3.162) | the person's own phone, through the brain's authenticated route; kept on the robot's disk | when the person opens the report ([mission](../mission/ARCHITECTURE.md), "What a mission saw") |
-| The robot's own files (3.380): recordings with their frames, saved maps, logs | the user's own private recordings bucket, as the robot's backup | all the time, on a robot whose backup runs (the user, 2026-12-13) |
+| The robot's own files (3.380): recordings with their frames, mission records included, saved maps, logs | the user's own private recordings bucket, as the robot's backup | all the time, on a robot whose backup runs (the user, 2026-12-13) |
+| Finished mission records (3.373.C): frames, rows, scans, maps, log lines | the private recordings bucket, under `missions/` | only when a person runs the collector |
 
 Nothing else sends pixels. `brain/vision.py`'s direct Anthropic call is
 reached only from a manual test.

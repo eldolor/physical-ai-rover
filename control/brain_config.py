@@ -424,7 +424,9 @@ DEFAULTS = {
     # row per tick, the trace and meta.json) under <mission_record_dir>/<id>/,
     # on this machine's disk; a mission start may turn it off for itself
     # (`record: false`). Below mission_record_floor_mb of free disk the
-    # recording stops and the mission goes on. Local only; never in Git.
+    # recording stops and the mission goes on. Never in Git. The board's
+    # backup of recordings/ copies it to the private bucket (3.380), and the
+    # collector sends it there on request (tools/rover/mission_collect.py).
     "mission_record": "on",
     "mission_record_dir": "recordings/missions",
     "mission_record_floor_mb": 1024.0,

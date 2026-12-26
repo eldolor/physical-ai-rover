@@ -2548,7 +2548,7 @@ def create_app(
 
     @app.get(prefix + "/mission/nogo", dependencies=[Depends(require_secret)])
     def nogo_get():
-        """3.161: the zones on the saved map the robot is on. Local only."""
+        """3.161: the zones on the saved map the robot is on, from the local file."""
         try:
             pose, frame_id = _pose_and_frame()
         except Exception as e:  # noqa: BLE001 -- the editor says so, never a 500
@@ -2623,7 +2623,7 @@ def create_app(
 
     @app.get(prefix + "/mission/rooms", dependencies=[Depends(require_secret)])
     def rooms_get():
-        """3.160: the rooms to name. Local only: answered to the twin, never stored elsewhere."""
+        """3.160: the rooms to name, answered to the twin. The board's backup copies the file (3.380)."""
         try:
             m, frame_id = _read_world()
         except Exception as e:  # noqa: BLE001 -- the editor says so, never a 500

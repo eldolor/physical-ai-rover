@@ -892,8 +892,9 @@ finished map at mission start; N1's discovered map replaced it.)
   refused, with the reason. If the brain was driving just before, its last
   10 s head the episode, so a takeover keeps the robot's approach and the
   person's correction together. Episodes go to `recordings/demos/`
-  (`DEMO_DIR`), one directory each, and stay on the machine that recorded
-  them. It only watches: the D-pad, Stop and the safety veto behave the same
+  (`DEMO_DIR`), one directory each. They stay on the machine that recorded
+  them, except that the board's backup of `recordings/` copies them to the
+  user's own private bucket (3.380). It only watches: the D-pad, Stop and the safety veto behave the same
   with it on. Below 2,000 MB free it does not record.
   `python tools/demo_export.py --out DATASET --root recordings/demos` turns
   episodes into a LeRobot dataset on the desktop (`pip install -r

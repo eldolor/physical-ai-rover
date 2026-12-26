@@ -4,7 +4,8 @@ This robot carries a camera through a home and draws a map of it. This
 page says what leaves the house, what is stored and for how long, and who
 can reach the robot. **It is a description, not a policy.** Every line
 names the code, template or spec it was read from (`dev` `7c0bedf`,
-2026-11-21; the backup's lines on 2026-12-24), and that source governs. Where nothing in the repo answers a
+2026-11-21; the backup's lines on 2026-12-24; the mission records' on
+2026-12-26), and that source governs. Where nothing in the repo answers a
 question, the line says "not stated". Gaps are listed at the end as open
 questions; this page sets no rule about them.
 
@@ -23,6 +24,8 @@ house that never leaves it."
 | A phone's camera frame | `/navigate` or `/guidance`, straight from the twin's Guide tab | Every guidance step | `docs/policy/ARCHITECTURE.md`, the table under the privacy decision |
 | Recorded walk frames and the answers given on them | The walk store: local disk by default, or the private recordings bucket on S3 when the backend is `s3` (the deployed walks function runs with `RECORDING_BACKEND: s3`) | Only while a walk is being recorded | `control/walk_store.py`; `control/recording_routes.py`; `control/brain_config.py` (`recording_backend` defaults to `local`); `cloudformation/serverless.yaml` |
 | Recorded frames, again | Bedrock, from the walks function: a replay re-asks `/navigate` for every frame of a walk, and the scorecard's judge and label help call a Bedrock model | When a person starts a replay, an evaluation or label help | `cloudformation/serverless.yaml` (`bedrock-judge`, `VISION_URL`); `control/walk_eval.py`; `control/label_assist.py`; `docs/recordings/ARCHITECTURE.md`, "Replay asks the deployed service" |
+| Finished mission and survey records (3.373.C): each record's frames, rows, scans, maps and metadata, with its lines of the process log, its rows of the motor frame log and its what-I-saw report | The private recordings bucket, under `missions/<id>/`. A person's desktop pulls each record from the board over ssh into a staging directory (mode 700, emptied after each record). The board holds no cloud credentials for this | Only when a person runs the collector. Nothing schedules it. With `--to` it files them in a local directory instead, and nothing leaves | `tools/rover/mission_collect.py`; `tools/rover/mission_board.py` |
+| Sampled frames of a collected mission record, with what each step recorded | Bedrock, from the walks service | When a person asks for a mission to be judged | `control/mission_judge_routes.py`; `docs/engineering/recordings/ENGINEERING.md`, "A mission's judges" |
 | The object inventory: labels and map positions of what one mission saw, no pixels | The recordings bucket under the inventory prefix, when `INVENTORY_BUCKET` is set. `service/tunnel/run.sh` sets it from the recordings stack's export; set but empty means local only | At mission end | `control/inventory_store.py` (`_for_s3()` strips the fields that tie a report to a saved map; the upload asks for `AES256`); `config/robot.yaml`; `service/tunnel/run.sh` |
 | A metrics row: outcome, counts, timings, config; no pixels | The walks service's `/metrics/runs` route, when a metrics URL is set. `run.sh` sets it to the deployed site | At mission end | `control/metrics_client.py`; `control/metrics_routes.py`; `service/tunnel/run.sh` |
 | The robot's own files (3.380): everything under `recordings/` (what-I-saw's pictures, inventories, room names, no-go zones, the schedule, intervention reports), the saved maps, the hardware rows, the service logs, the frame log when it is on, and the `picar-*` service settings. Files with a secret-looking name are skipped | The user's own private recordings bucket, under `fleet/<rover>/`, and nowhere else | All the time, on a robot whose `picar-backup` service runs. The Jetson's does (read on the board, December 24, 2026); a desktop run has none | `tools/jetson/systemd/picar-backup.service`; `tools/jetson/backup.py`; the user's decision of December 13, 2026, in `docs/plans/ros-alignment/3.380-board-backup.md` |
@@ -62,9 +65,11 @@ house that never leaves it."
 | What | Where | How long | Read from |
 |---|---|---|---|
 | Recorded walks (frames, answers, labels, replays), inventories, metrics rows | The recordings bucket: private (all four public-access blocks on), encrypted at rest (`AES256`), versioned, kept when its stack is deleted | Current objects have no expiry: after 30 days they move to infrequent-access storage and stay. A deleted or overwritten version is kept 90 days. Objects under `exports/` expire after 1 day. Incomplete uploads are aborted after 7 days | `cloudformation/recordings-s3.yaml` |
+| Mission and survey records on the robot (3.373.B): frames, rows, scans, maps | `recordings/missions/<id>/` on the machine that runs the brain, and its backup. On by default; a start can turn it off for itself | Kept until a person runs the collector's `prune --delete`, which removes a finished record 7 days after the bucket's copy was verified. An unfinished one is never deleted by it. Recording stops below 1,024 MB of free disk | `config/robot.yaml` (`mission_record`, `mission_record_floor_mb`); `tools/rover/mission_collect.py` (`KEEP_S`, `prune()`) |
+| Collected mission records | The recordings bucket, under `missions/<id>/` | No expiry: nothing in the collector or the bucket's rules deletes a current object. The same bucket rules as for walks | `tools/rover/mission_collect.py`; `cloudformation/recordings-s3.yaml` |
 | The robot's backup (3.380) | The same bucket, under `fleet/<rover>/` | The last 30 daily snapshots and the first of each of the last 12 months; a file no kept snapshot names is deleted. After 90 days a file moves to cheaper archive storage. A file deleted on the robot stays in the snapshots that named it, up to 12 months, unless the owner forgets it (3.380.J) | `control/fleet_retention.py` (`DAILY_DAYS`, `MONTHS`); `cloudformation/recordings-s3.yaml` |
 | A download link to a walk's file | A presigned S3 URL, "its own credential" | 900 seconds by default | `control/walk_store.py` (`expires_s`); `control/admin_server.py` |
-| Recorded walks on the local backend; inventories; room names; no-go zones; intervention reports | Under `recordings/` on the machine that runs the brain. Git ignores the directory | Not stated: nothing deletes them | `config/robot.yaml`; `.gitignore` |
+| Recorded walks on the local backend; inventories; room names; no-go zones; intervention reports | Under `recordings/` on the machine that runs the brain, and in the robot's backup where one runs. Git ignores the directory | Not stated: nothing deletes them | `config/robot.yaml`; `.gitignore` |
 | What-I-saw | `recordings/what-i-saw` on the robot, and its backup | At most 50 missions and 50 MB, the oldest deleted first; one mission at most 1 MB | `brain/what_i_saw.py` (`KEEP`, `STORE_MAX_BYTES`, `MISSION_MAX_BYTES`) |
 | Saved maps | The robot's map directory, and its backup | Three versions of each of three maps | `mapstore.py`, as above |
 | Frames sent to Bedrock | Not stated in this repo. The vision service itself writes no frame anywhere: it has no storage client except Bedrock's | Not stated | `service/vision_analyze/app.py`; `service/vision_analyze/vision_core.py` |
@@ -187,7 +192,8 @@ none is answered or changed here.
 
 1. **No expiry on current recordings.** The bucket's rules move walk
    frames to cheaper storage and expire old versions, but a recorded walk,
-   an inventory or a metrics row stays until a person deletes it. Is that
+   a collected mission record, an inventory or a metrics row stays until a
+   person deletes it. Is that
    intended for frames of a home?
 2. **No retention stated for the cloud functions' logs,** and the vision
    service logs a model reply it cannot parse as text (a description of a

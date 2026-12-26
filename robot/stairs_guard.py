@@ -40,8 +40,9 @@ shows it (never paused silently, 3.243 D4).
 here, as its stairs zones only, to `<dir>/<frame_id>.json`. The file is
 removed when the set holds none. The file for the map a pose names is loaded,
 so the veto needs neither the brain nor a mission after a restart. The
-directory is local only (`recordings/`, which git ignores) and never
-uploaded: a home's floor plan.
+directory is under `recordings/`, which git ignores: a home's floor plan.
+The robot server uploads none of it; the board's backup of recordings/
+copies it to the user's own private bucket (3.380).
 
 Pure Python, imported by the robot server only, which builds one guard and
 hands it to its controllers (`SafetyController.stairs`); a controller with
