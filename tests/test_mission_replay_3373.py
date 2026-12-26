@@ -11,6 +11,7 @@ import hashlib
 import importlib
 import json
 import logging
+import os
 import socket
 import sys
 import types
@@ -569,6 +570,89 @@ def test_a_mission_is_run_again_only_if_it_wrote_no_step(f2):
     assert not f2[0].to_run([some], 3) and not f2[0].to_run([none, some], 3)
     assert not f2[0].to_run([none, none], 3)
     assert f2[1].last_tries([{"n": 0}, {**none, "n": 2}, none, some]) == [{**none, "n": 2}, some]
+
+
+@pytest.fixture
+def harness(f2, tmp_path, monkeypatch):
+    """f2_live's own loop over two missions; `plan` says how each try ends."""
+    live = f2[0]
+    root, out, tries, plan = tmp_path / "records", tmp_path / "f2-live.jsonl", [], {}
+    root.mkdir()
+    monkeypatch.setenv("PICAR_ROS_NETWORK", "host")
+    for name in [k for k in os.environ if k.startswith("SIM_")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setattr(live, "MISSIONS", live.MISSIONS[:2])
+
+    class Killed(BaseException):
+        """The mission's process ends here, whatever it was doing."""
+
+    def mission(m, where):
+        n = live.MISSIONS.index(m) + 1
+        steps = plan.get(n, 4)
+        (where / f"rec-{n}-{len(tries)}").mkdir()
+        _write(where / f"rec-{n}-{len(tries)}" / "trace.jsonl", [{"kind": "step"}] * abs(steps))
+        if steps < 0:
+            raise Killed
+        return {"whole": True, "record": f"rec-{n}-{len(tries)}", "wrote_steps": steps}
+    monkeypatch.setattr(live, "run_one", mission)
+
+    def run(argv):
+        monkeypatch.setattr(sys, "argv", ["f2_live.py", "--records", str(root), "--out", str(out), *argv])
+        return live.main()
+
+    def child(cmd, **_):
+        n = cmd[cmd.index("--one") + 1]
+        if plan.get("refused"):
+            return                                  # the lock said no: nothing began
+        tries.append(int(n))
+        try:
+            run(["--one", n])
+        except Killed:
+            pass
+    monkeypatch.setattr(live.subprocess, "run", child)
+    monkeypatch.setattr(live, "alive", lambda begun: False, raising=False)
+    return types.SimpleNamespace(run=run, tries=tries, plan=plan, live=live,
+                                 rows=lambda: live.rows_of(out))
+
+
+def test_a_killed_mission_is_recorded_as_cut_and_not_started_again(harness):
+    harness.plan[1] = -3                            # killed after three steps
+    assert harness.run([]) == 1                     # it stops there, and says so
+    assert harness.run([]) == 0                     # started again: on to the next mission
+    assert harness.run([]) == 0
+    assert harness.tries == [1, 2]
+    cut, whole = harness.rows()
+    assert (cut["n"], cut["cut"], cut["whole"], cut["wrote_steps"]) == (1, True, False, 3)
+    assert cut["record"] == "rec-1-1" and cut["kind"] == "tiered" and "cut" not in whole
+
+
+def test_a_mission_killed_with_the_loop_or_before_its_first_step_is_cut_too(harness, monkeypatch):
+    harness.plan[1] = -3
+
+    def both(cmd, **_):
+        child(cmd)
+        raise KeyboardInterrupt                     # the loop died with it
+    child = harness.live.subprocess.run
+    monkeypatch.setattr(harness.live.subprocess, "run", both)
+    with pytest.raises(KeyboardInterrupt):
+        harness.run([])
+    monkeypatch.setattr(harness.live.subprocess, "run", child)
+    monkeypatch.setattr(harness.live, "steps_in", lambda record: [])        # not one step written
+    assert harness.run([]) == 0 and harness.tries == [1, 2]
+    assert [(r["n"], bool(r.get("cut")), r["wrote_steps"]) for r in harness.rows()] == [
+        (1, True, 0), (2, False, 4)]
+
+
+def test_a_refused_lock_is_not_a_cut_and_a_live_mission_is_left_alone(harness, monkeypatch):
+    harness.plan["refused"] = True
+    assert harness.run([]) == 1 and harness.rows() == []
+    harness.plan.update({"refused": False, 1: -3})
+    monkeypatch.setattr(harness.live, "alive", lambda begun: True)
+    assert harness.run([]) == 1 and harness.rows() == []     # its process still runs
+    assert harness.run([]) == 1 and harness.tries == [1]
+    harness.plan.clear()
+    monkeypatch.setattr(harness.live, "alive", lambda begun: False)
+    assert harness.run([]) == 0 and harness.tries == [1, 2]
 
 
 def test_the_verdict_needs_every_mission_whole_and_played(f2):

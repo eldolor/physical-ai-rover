@@ -13,7 +13,9 @@ the live stack (c1.py's `run_tiered` and `run_ros`): no paid call, the cloud
 unreachable. Each mission is its own process under the desktop's exclusive
 lock, let go between missions so other sessions get their turn. A mission
 already in --out is not run again; one that wrote no step row is started once
-more. Rows hold counts only; the records stay under --records, never committed.
+more. A mission writes `<out>.begun` as it starts, so one that was killed from
+outside is known by its missing row: it gets a row that says `cut` and is never
+started again. Rows hold counts only; the records stay under --records, never committed.
 Write --out outside the tree: a changed file here marks the next record dirty.
 """
 
@@ -70,22 +72,31 @@ def steps_in(record: Path) -> list:
     return [r for r in rows if r.get("kind") == "step"]
 
 
+def names_in(root: Path) -> list:
+    return sorted(p.name for p in root.iterdir())
+
+
 def run_one(mission: tuple, root: Path) -> dict:
     """One mission: what it did and what its record holds."""
     kind, house, target, says = mission
-    before = {p.name for p in root.iterdir()}
+    before = names_in(root)
     try:
         got = (c1.run_tiered(house, target, root, service=SERVICE, sightings=says)
                if kind == "tiered" else c1.run_ros(kind, house, target, root))
     except Exception as e:  # noqa: BLE001 -- a failed mission, never skipped
         got = {"error": f"{type(e).__name__}: {e}"[:300]}
-    new = sorted(p for p in root.iterdir() if p.name not in before)
+    got.pop("logs", None)
+    got.pop("run_dir", None)
+    return row_of(mission, got, [root / x for x in names_in(root) if x not in before])
+
+
+def row_of(mission: tuple, got: dict, new: list) -> dict:
+    """What a mission's row says, from its result and its new records."""
+    kind, house, target, says = mission
     steps = [s for p in new for s in steps_in(p)]
     landed = collections.Counter(
         (s.get("tier") or {}).get("local_landed", {}).get("answer") for s in steps
         if (s.get("tier") or {}).get("local_landed"))
-    got.pop("logs", None)
-    got.pop("run_dir", None)
     record = got.get("record")
     return {"kind": kind, "house": house, "target": target, "frame_question": says, **got,
             "record": record if isinstance(record, str) else (new[0].name if new else None),
@@ -97,10 +108,53 @@ def rows_of(out: Path) -> list:
     return [json.loads(x) for x in out.read_text().splitlines()] if out.exists() else []
 
 
+def begun_file(out: Path) -> Path:
+    return out.with_name(out.name + ".begun")
+
+
+def add(path: Path, row: dict) -> None:
+    with open(path, "a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def alive(begun: dict) -> bool:
+    """The mission's own process still runs (its pid, and not one given away)."""
+    try:
+        return HERE.name.encode() in Path(f"/proc/{begun['pid']}/cmdline").read_bytes()
+    except OSError:
+        return False
+
+
+def settle(out: Path, root: Path) -> list:
+    """Write the row of every mission that began and left none: it was killed.
+    Its record is what appeared while it ran, whole or not. Raises while such
+    a mission's process is still there: nothing is known about it yet."""
+    begun, rows = rows_of(begun_file(out)), rows_of(out)
+    tried = {(r["n"], r["started"]) for r in rows}
+    cut = []
+    for i, b in enumerate(begun):
+        if (b["n"], b["started"]) in tried:
+            continue
+        if alive(b):
+            raise RuntimeError(f"mission {b['n']} is still running (pid {b['pid']})")
+        after = begun[i + 1]["before"] if i + 1 < len(begun) else names_in(root)
+        new = [root / x for x in after if x not in b["before"]]
+        row = {"n": b["n"], "started": b["started"], "cut": True,
+               **row_of(mission_of(b["n"]), {"why": "killed from outside"}, new)}
+        add(out, row)
+        cut.append(row)
+    return cut
+
+
+def mission_of(n: int) -> tuple:
+    return MISSIONS[n - 1] if n else SMOKE
+
+
 def to_run(rows: list, n: int) -> bool:
-    """Mission `n` has a try left: none yet, or only tries with no step row."""
+    """Mission `n` has a try left: none yet, or only tries that ran to their
+    own end with no step row. One that was cut has none."""
     mine = [r for r in rows if r["n"] == n]
-    return len(mine) < TRIES and not any(r["wrote_steps"] for r in mine)
+    return len(mine) < TRIES and not any(r["wrote_steps"] or r.get("cut") for r in mine)
 
 
 def main() -> int:
@@ -119,15 +173,24 @@ def main() -> int:
         ap.error("--records and --out go outside the tree")
     root = args.records.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    try:
+        for row in settle(args.out, root):
+            print(f"mission {row['n']} was killed in an earlier run: recorded as cut", flush=True)
+    except RuntimeError as e:
+        print(f"{e}: stopped", flush=True)
+        return 1
     if args.one is not None:
+        if not to_run(rows_of(args.out), args.one):
+            print(f"mission {args.one} has no try left", flush=True)
+            return 1
         if args.one == 0:
             c1.LIMIT_S = SMOKE_LIMIT_S
         started = time.strftime("%Y-%m-%dT%H:%M:%S")
-        row = {"n": args.one, "started": started,
-               **run_one(MISSIONS[args.one - 1] if args.one else SMOKE, root)}
+        add(begun_file(args.out), {"n": args.one, "started": started, "pid": os.getpid(),
+                                   "before": names_in(root)})
+        row = {"n": args.one, "started": started, **run_one(mission_of(args.one), root)}
         print(json.dumps(row), flush=True)
-        with open(args.out, "a") as f:
-            f.write(json.dumps(row) + "\n")
+        add(args.out, row)
         return 0
     for n in [0] if args.smoke else range(1, len(MISSIONS) + 1):
         while to_run(rows_of(args.out), n):
@@ -136,9 +199,14 @@ def main() -> int:
                             "--priority", "normal", "--why", f"3.373.F C4 mission {n} of 25", "--",
                             sys.executable, str(HERE), "--one", str(n),
                             "--records", str(root), "--out", str(args.out)], cwd=c1.ROOT)
-            if len(rows_of(args.out)) == tried:
-                print(f"mission {n} left no row (killed, or the lock refused): stopped", flush=True)
-                return 1
+            if len(rows_of(args.out)) > tried:
+                continue
+            try:
+                was = "was killed: recorded as cut" if settle(args.out, root) else "never began (the lock refused?)"
+            except RuntimeError as e:
+                was = str(e)
+            print(f"mission {n}: {was}; stopped", flush=True)
+            return 1
     return 0
 
 
