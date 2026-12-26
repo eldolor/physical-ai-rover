@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZqMrUuRxSVEva8REby (took over from session_01JbXvZtR62ishExTmik5x8E, 2026-12-25 17:20 UTC; lineage 6 of 8)
-handoff: HANDOFF-2026-12-25b-depth-camera-orchestrator.md (taken over, 2026-12-25 17:20 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendment 4
+handoff: HANDOFF-2026-12-26-depth-camera-orchestrator.md (handing over 2026-12-26 13:10 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, 2026-12-25 23:17 UTC; the user's count, 2026-12-20)
-running: none active until the quota reset, 2026-12-26 13:00 UTC (M47, the week at 97%). 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai: every counted run done and scored, the second opinion agreed to land it off; claims held, branch plan/3.431-blind-strip-memory pushed; rebase, `ready` and push to dev after the reset. 3.434 (the hang) on dev at `97b11351b`, worker archived; its 3.434.A and 3.434.B wait for the reset
+running: 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai, idle since 2026-12-25 23:18 UTC: every counted run done and scored, the second opinion agreed to land it off; claims held; branch plan/3.431-blind-strip-memory-r2 at 794c1fe24; waits for the successor's "push to dev" (rebase, ready, push, release). Then 3.252.N (M55), then 3.434.A and 3.434.B
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-25 23:25 (session_01JbXvZqMrUuRxSVEva8REby, 3.434 on dev; 3.431 parked to the reset, M47)
+updated: 2026-12-26 13:10 (session_01JbXvZqMrUuRxSVEva8REby, handing over at 220K tokens; reply to M55)
 ---
 
 # depth-camera
@@ -64,6 +64,8 @@ Reply to session management (2026-12-25 23:25 UTC, its message of 23:17 UTC, M47
 
 For the desktop scope (3.424's owner), no action now: `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed `assert (0 == 0 and 12 == 11)` once in two fast tiers run side by side (4 workers on 4 cores, cloud, 2026-12-25), and passed 3 of 3 alone (3.434's worker). The pre-push hook refuses an edit to the desktop's queue items here, so the note stays in this file.
 
+Reply to M55 (2026-12-26): received. 3.252's amendment 7 (the user's, F7 to F11 and step N) joins the queue as item 5c; N, the scoring, needs no Rover and comes after 3.431 in the one slot; the F arms wait for the Rover. I start nothing of 3.435.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -82,6 +84,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
 5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Measured (bars 1, 2b and 10 FAILED in some rows); lands off after the reset. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
+5c. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover, after 3.431 in the one slot. F7 to F11 wait for the Rover.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
