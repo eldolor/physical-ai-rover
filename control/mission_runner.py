@@ -92,7 +92,7 @@ from brain import room_names
 from brain import room_labels as room_labels_mod
 from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
-from control.remote_robot import RobotUnreachable
+from control.remote_robot import MissionHalted, RobotUnreachable
 from control.remote_world import WorldUnreachable
 from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
@@ -532,13 +532,6 @@ class LinkLost(RuntimeError):
     never_sent = True
 
 
-class MissionHalted(RuntimeError):
-    """Raised by _HaltGate when the agent tries to move a robot whose
-    mission has already ended. Expected, not exceptional."""
-
-
-
-
 # 3.136.B amendment 6: how many of the brain's own goal cancels status keeps.
 CANCELS_KEPT = 64
 
@@ -603,6 +596,7 @@ class _GatedNavigator:
         self._in_flight = 0
         self._ending = False
         self._closed = False
+        self.done = threading.Event()           # 3.434.F: `_close_if_done` is through
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
         if self._link_check is not None and self._is_running():
@@ -794,6 +788,7 @@ class _GatedNavigator:
                 closer()
             except Exception as e:  # noqa: BLE001
                 logger.warning("closing the navigator failed: %s", e)
+        self.done.set()
 
 
 class _HaltGate(RobotInterface):
@@ -3113,6 +3108,17 @@ class MissionRunner:
     def is_running(self) -> bool:
         return self._running
 
+    @property
+    def paused(self) -> bool:
+        """3.288.B: a person's hand is on the robot and the mission waits."""
+        return self._held is not None
+
+    @property
+    def goal_done(self) -> Optional[threading.Event]:
+        """3.434.F: set once an ended mission's own nav2 goal is canceled, one
+        still on its way included; None for a mission with no navigator."""
+        return getattr(self._navigator, "done", None)
+
     # ---------- reporting ----------
 
     DECISIONS_KEPT = 256
@@ -4826,9 +4832,12 @@ class MissionRunner:
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:
-            # Not a daemon: the interpreter waits for it at exit, so a restart
-            # straight after a Stop still writes the line (review round 1) --
-            # at most POSE_READ_S, the pose read's own deadline (round 2).
+            # A restart straight after a Stop still writes the line (review
+            # round 1): the brain's shutdown waits for `intervention_done`
+            # (3.434.B), at most POSE_READ_S, the pose read's own deadline
+            # (round 2). Not being a daemon does not do it: uvicorn raises a
+            # SIGTERM again after its shutdown, and the process dies there. It
+            # holds only for an exit through the interpreter (a SIGINT).
             self._intervention_writer = threading.Thread(
                 target=self._log_intervention, args=(line,), daemon=False,
                 name="mission-intervention")
@@ -4866,8 +4875,10 @@ class MissionRunner:
         # 3.359: after the saw's save is queued, so the debrief lands in its
         # directory; on a thread: it waits on the report's map read.
         if self._db is not None:
-            # Not a daemon: a restart straight after an end still saves it
-            # (at most DEBRIEF_REPORT_WAIT_S and a build), as the saw's.
+            # A restart straight after an end still saves it (at most
+            # DEBRIEF_REPORT_WAIT_S and a build): the brain's shutdown waits
+            # for `debrief_done` (3.434.B). For a SIGTERM that wait is all
+            # there is; see `mission-intervention` above.
             threading.Thread(target=self._debrief_in_background, args=(outcome, note),
                              daemon=False, name="mission-debrief").start()
         else:

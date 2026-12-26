@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.434.F: bars 1 to 5 and 7, read off run.py's `mid*` rows. Prints one line a
+cell and every row that misses a bar; exits 1 if one does.
+
+    python evaluations/restart-after-end-3434/bars.py after-mid.json [before-mid.json]
+"""
+import json
+import statistics
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+FILES = ("meta", "walk", "trace", "saw", "debrief")
+# Bar 4: the cells whose record, saw and debrief must be whole, and those where
+# only the record must be finished.
+WHOLE = {"mid", "mid-sim", "mid-gate", "mid-wire", "mid-conn", "mid-both", "mid-int"}
+FINISHED = {"mid-wire-hung", "mid-dead", "mid-slow", "mid-hung"}
+STOP_NOT_JUDGED = {"mid-dead", "mid-both", "mid-start"}
+WHEELS = {"mid", "mid-conn", "mid-conn-nolimit", "mid-both"}
+# The end's own words are not judged where no mission ran or no hook did.
+END_NOT_JUDGED = {"mid-start", "mid-int2", "mid-write", "mid-both"}
+CONTROL = "mid-gate-open"           # must break bar 3
+
+
+def by_cell(rows):
+    cells = defaultdict(list)
+    for r in rows:
+        cells[r["kind"]].append(r)
+    return cells
+
+
+def misses(r):
+    """Which bars this one after-run misses, worded."""
+    k, out = r["kind"], []
+    if "error" in r:
+        return [f"error {r['error']}"]
+    if k not in STOP_NOT_JUDGED and (r["stop_after_s"] is None or r["stop_after_s"] > 0.2):
+        out.append(f"1: the /stop at {r['stop_after_s']}")
+    if k in WHEELS and (r["wheels_zero_s"] is None or r["wheels_zero_s"] > 0.35):
+        out.append(f"2: the wheels at zero at {r['wheels_zero_s']}")
+    if r["motion_after_stop"] and not r["stop_follows"]:
+        out.append("3: a move with no /stop after it")
+    if r["motion_after_stop"] > (r["door_in_flight"] or 0):
+        out.append(f"3: {r['motion_after_stop']} moves handled, {r['door_in_flight']} were in flight")
+    if k == "mid-wire" and not (r["motion_after_stop"] and r["moving_after_late_s"] <= 0.3):
+        out.append(f"3: the held move turned the wheels for {r.get('moving_after_late_s')}")
+    if k == "mid-gate" and not r["door_refused"]:
+        out.append("3: the door logged no refusal")
+    if k == "mid-person" and not person_whole(r):
+        out.append(f"3: the person's verb {r.get('person')}")
+    if k in WHOLE:
+        cut = [f for f in FILES + (("map",) if k == "mid-sim" else ()) if r[f] != "whole"]
+        if cut:
+            out.append(f"4: {', '.join(cut)} not whole")
+    if k in FINISHED and (r["meta"] != "whole" or r["trace"] != "whole"):
+        out.append("4: the record is not finished")
+    if k in FINISHED and "missing" in (r["saw"], r["debrief"]) and not r["gave_up"]:
+        out.append("4: a lost saw or debrief is not named")
+    if k == "mid-write" and (r["meta"] != "cut" or not any("record" in g for g in r["gave_up"])):
+        out.append("4: a record that could not finish is not named")
+    if k not in END_NOT_JUDGED and (r["outcome"], r["via"], r["interventions"]) != (
+            "cancelled", "loop_cancelled", 0):
+        out.append(f"4: ended {r['outcome']} via {r['via']}, {r['interventions']} interventions")
+    if k == "mid-both" and r["outcome"] == "failed":
+        out.append("4: ended failed")
+    if k != "mid-conn-nolimit" and (r["exit_s"] is None or r["exit_s"] > 7.5):
+        out.append(f"5: exit {r['exit_s']}")
+    if r["port_closed_s"] is None or r["port_closed_s"] > 0.5:
+        out.append(f"6: the port closed at {r['port_closed_s']}")
+    if k == "mid-start" and (r["outcome"] or r["last_motion_s"] is not None or not r["latch"]):
+        out.append(f"7: outcome {r['outcome']}, a move at {r['last_motion_s']}, latch {r['latch']}")
+    return out
+
+
+def person_whole(r):
+    p = r.get("person") or {}
+    did = p.get("result") or {}
+    return (p.get("executed") is True and not did.get("stopped_short")
+            and did.get("moved", 0) >= 0.99 * did.get("requested", 1))
+
+
+def span(rows, key):
+    got = [r.get(key) for r in rows]
+    have = [x for x in got if isinstance(x, (int, float))]
+    if not have:
+        return "none"
+    none = f", none in {len(got) - len(have)}" if len(have) < len(got) else ""
+    return f"{statistics.median(have):.3f} ({min(have):.3f} to {max(have):.3f}{none})"
+
+
+def report(name, rows):
+    print(name)
+    for k, v in by_cell(rows).items():
+        print(f"  {k} {len(v)}: stop {span(v, 'stop_after_s')}; wheels {span(v, 'wheels_zero_s')}; "
+              f"last move {span(v, 'last_motion_s')}; exit {span(v, 'exit_s')}; "
+              f"whole {sum(all(r.get(f) == 'whole' for f in FILES) for r in v)}; "
+              f"repeated {sum(r.get('run_again') or 0 for r in v)}")
+
+
+def median_misses(after, before):
+    """Bar 1's median, and bar 2's against dev's."""
+    out, a = [], by_cell(after)["mid"]
+    if a and statistics.median(r["stop_after_s"] or 99 for r in a) > 0.05:
+        out.append("1: mid's median /stop")
+    b = by_cell(before)["mid"] if before else []
+    zero = lambda v: statistics.median(99 if r["wheels_zero_s"] is None else r["wheels_zero_s"] for r in v)  # noqa: E731
+    if a and b and zero(a) > zero(b):
+        out.append(f"2: mid's median {zero(a)} against {zero(b)} before")
+    return out
+
+
+def judge(after, before=()):
+    out = [(r["kind"], m) for r in after if r["kind"] != CONTROL for m in misses(r)]
+    out += [("mid", m) for m in median_misses(after, before)]
+    control = by_cell(after)[CONTROL]
+    if control and not any(m.startswith("3:") for r in control for m in misses(r)):
+        out.append((CONTROL, "3: the control did not break the bar"))
+    return out
+
+
+def main():
+    after, before = (json.loads(Path(p).read_text()) if p else [] for p in (sys.argv[1:3] + [None])[:2])
+    if before:
+        report("before", before)
+    report("after", after)
+    bad = judge([r for r in after if r["kind"].startswith("mid")], before)
+    for k, m in bad:
+        print("MISSED", k, m)
+    sys.exit(bool(bad))
+
+
+if __name__ == "__main__":
+    main()

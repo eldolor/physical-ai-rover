@@ -1,0 +1,452 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.434.F: a brain shut down while a mission runs stops the robot first, sends
+no motion after that, and then finishes the mission's record. In process; the
+real two-process runs are evaluations/restart-after-end-3434/run.py's `mid*`.
+"""
+import json
+import os
+import re
+import signal
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+import control.brain_server as bs
+from control import shutdown_stop
+from control.mission_runner import CANCELLED, MissionRunner
+from control.remote_navigator import RemoteNavigator
+from control.remote_robot import MissionHalted, MoveDoor, RemoteRobot
+from control.shutdown_stop import ShutdownStop
+from control.stream_recorder import MissionRecorder
+from tests.conftest import RecordingRobot, fresh_mock_robot, mock_world_for
+from tests.test_mission_record_3373 import _lines, record_config  # noqa: F401
+from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
+
+ROOT = Path(__file__).resolve().parent.parent
+START = {"target_object": "red backpack", "max_steps": 100000, "mission_time_limit_s": 600}
+
+
+def _until(what, timeout=10.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if what():
+            return True
+        time.sleep(0.005)
+    return False
+
+
+# ---------- a whole brain, its robot in process ----------
+
+class DoorRobot(RecordingRobot):
+    """The recording robot with the real one's door in front of its verbs."""
+
+    def __init__(self, delegate):
+        super().__init__(delegate)
+        self.door = MoveDoor()
+        self.at_stop = None         # called as each stop arrives
+        self.lifted_by = None       # what resume_autonomy() lifts
+        self.relatched = []
+
+    def _through(self, name, *args, **kwargs):
+        with self.door.passing(name):
+            return getattr(RecordingRobot, name)(self, *args, **kwargs)
+
+    def drive_forward(self, *a, **k):
+        return self._through("drive_forward", *a, **k)
+
+    def reverse(self, *a, **k):
+        return self._through("reverse", *a, **k)
+
+    def turn_left(self, *a, **k):
+        return self._through("turn_left", *a, **k)
+
+    def turn_right(self, *a, **k):
+        return self._through("turn_right", *a, **k)
+
+    def stop(self):
+        if self.at_stop is not None:
+            self.at_stop()
+        return super().stop()
+
+    def resume_autonomy(self):
+        lifted, self.lifted_by = self.lifted_by, None
+        return lifted
+
+    def relatch_autonomy(self, reason):
+        self.relatched.append(reason)
+
+
+MOVES = {"drive_forward", "reverse", "turn_left", "turn_right"}
+
+
+def _app(config, **kwargs):
+    robot = DoorRobot(fresh_mock_robot())
+    app = bs.create_app(config_path=config, robot_factory=lambda: robot,
+                        world_factory=lambda _r: mock_world_for(robot.delegate), **kwargs)
+    return app, robot
+
+
+def _running(client, app, robot):
+    r = client.post("/mission/start", json=START)
+    assert r.status_code == 200, r.text
+    runner = app.state.brain_state["runner"]
+    assert _until(lambda: MOVES & set(robot.calls)), "the mission never moved"
+    assert runner.is_running()
+    return runner, Path(client.get("/mission/status").json()["record"]["dir"])
+
+
+def test_a_mission_shut_down_mid_run_ends_and_its_record_is_whole(record_config):  # noqa: F811
+    """Red on dev at 8fb3b1b7a: `unfinished: true`, no `end` row."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        runner, d = _running(client, app, robot)
+    meta, trace = json.loads((d / "meta.json").read_text()), _lines(d / "trace.jsonl")
+    assert meta["unfinished"] is False and trace[-1]["kind"] == "end"
+    st = runner.status()
+    assert st["outcome"] == CANCELLED and st["end_via"] == "loop_cancelled"
+    # 3.99: no person stopped it.
+    assert not [r for r in trace if r["kind"] == "intervention"]
+
+
+def test_the_stop_comes_before_every_wait_and_no_move_after_it(record_config, monkeypatch):  # noqa: F811
+    app, robot = _app(record_config)
+    waits, seen = [], []
+    real = MissionRecorder.finish_by
+    monkeypatch.setattr(MissionRecorder, "finish_by",
+                        lambda self, s: (waits.append("record"), real(self, s))[1])
+    robot.at_stop = lambda: seen.append((list(waits), len(robot.calls)))
+    with TestClient(app) as client:
+        runner, _d = _running(client, app, robot)
+        for name in ("finished", "debrief_done", "intervention_done"):
+            event = getattr(runner, name)
+            monkeypatch.setattr(event, "wait", lambda t=None, n=name, w=event.wait:
+                                (waits.append(n), w(t))[1])
+    assert seen and seen[0][0] == [], seen
+    assert {"record", "finished", "debrief_done"} <= set(waits)
+    moved = [c for c in robot.calls[seen[-1][1]:] if c in MOVES]
+    assert moved == []
+
+
+def test_a_held_stop_holds_no_wait_and_no_thread_outlives_the_brain(record_config, monkeypatch):  # noqa: F811
+    """The robot server hung: every `/stop` held. The hooks still end at their
+    deadline, every thread this started is a daemon, and none of them sends a
+    `/stop` once the hooks are done."""
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 1.5)
+    app, robot = _app(record_config)
+    free, asked = threading.Event(), []
+
+    def held():
+        asked.append(time.monotonic())
+        free.wait(30)
+    try:
+        with TestClient(app) as client:
+            _running(client, app, robot)
+            passing = robot.door.passing("a move whose answer never comes")
+            passing.__enter__()                 # so the repeats run too
+            robot.at_stop = held
+            t0 = time.monotonic()
+        assert time.monotonic() - t0 < 4.0
+        stopping, n = app.state.stopping, len(asked)
+        assert n >= 2 and stopping.over.is_set()
+        assert {t.name for t in stopping._threads} == {"shutdown-stop", "shutdown-end",
+                                                       "shutdown-repeat"}
+        assert all(t.daemon for t in stopping._threads)
+    finally:
+        free.set()
+    assert _until(lambda: not any(t.is_alive() for t in stopping._threads))
+    assert len(asked) == n
+
+
+def test_no_new_thread_is_one_the_interpreter_waits_for():
+    """Every thread the module starts, the waiter included."""
+    src = Path(shutdown_stop.__file__).read_text()
+    assert src.count("threading.Thread(") == src.count("daemon=True") == 2
+
+
+def test_an_idle_brain_sends_no_stop_and_refuses_a_start(record_config):  # noqa: F811
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        client.post("/mission/start", json={**START, "max_steps": 1})
+        runner = app.state.brain_state["runner"]
+        assert runner.finished.wait(20)
+        stops = robot.calls.count("stop")
+        app.state.stopping.begin("a test")
+        r = client.post("/mission/start", json=START)
+        assert r.status_code == 503 and "shutting down" in r.json()["detail"]
+        assert app.state.brain_state["runner"] is runner
+    assert robot.calls.count("stop") == stops
+
+
+def test_an_app_started_again_in_process_runs_a_mission_again(record_config):  # noqa: F811
+    app, robot = _app(record_config)
+    for _ in range(2):
+        robot.calls.clear()
+        with TestClient(app) as client:
+            _running(client, app, robot)
+        assert app.state.stopping.began
+
+
+def test_a_start_in_flight_is_refused_and_the_persons_stop_put_back(record_config):  # noqa: F811
+    """The runner built as the signal lands: it never starts, nothing moves."""
+    began, go = threading.Event(), threading.Event()
+
+    def slow(robot, _req):
+        began.set()
+        go.wait(20)
+        return MissionRunner(robot, "red backpack")
+    app, robot = _app(record_config, runner_factory=slow)
+    robot.lifted_by = "person_stop"
+    got = {}
+    with TestClient(app) as client:
+        t = threading.Thread(target=lambda: got.update(r=client.post("/mission/start", json=START)))
+        t.start()
+        assert began.wait(20)
+        app.state.stopping.begin("a test")
+        assert _until(lambda: "stop" in robot.calls)       # a start may have moved nothing: one all the same
+        go.set()
+        t.join(20)
+    assert got["r"].status_code == 503, got["r"].text
+    assert robot.relatched == ["person_stop"]
+    assert not MOVES & set(robot.calls)
+
+
+# ---------- the parts, each at one exact line ----------
+
+class Runner:
+    def __init__(self, robot, running=True, paused=False):
+        self.robot, self.running, self.paused = robot, running, paused
+        self.finished, self.loop_cancelled, self.operator_stopped = threading.Event(), False, False
+        self.reasons = []
+
+    def is_running(self):
+        return self.running
+
+    def stop(self, reason):
+        self.reasons.append(reason)
+        if self.running:
+            self.running = False
+            self.robot.stop()
+            self.finished.set()
+
+
+class Robot:
+    def __init__(self):
+        self.door, self.stops, self.health = MoveDoor(), [], lambda: {"authority_holder": None}
+
+    def stop(self):
+        self.stops.append(time.monotonic())
+
+    def get_health(self):
+        return self.health()
+
+
+def _stopping(robot, runner=None, **state):
+    return ShutdownStop({"robot": robot, "runner": runner, "building": None, **state})
+
+
+def test_a_mission_that_ended_just_before_with_its_stop_held_gets_the_direct_one():
+    """`is_running()` is already false, so `runner.stop()` sends nothing."""
+    robot = Robot()
+    s = _stopping(robot, Runner(robot, running=False))
+    s.begin("a test")
+    assert s.settle(5) and len(robot.stops) == 1
+
+
+def test_no_mission_no_stop():
+    robot, done = Robot(), Runner(None, running=False)
+    done.finished.set()
+    for runner in (None, done):
+        s = _stopping(robot, runner)
+        s.begin("a test")
+        assert s.settle(5) and robot.stops == [] and s._threads == []
+
+
+def test_a_mission_paused_under_a_persons_hand_gets_exactly_one_stop():
+    robot = Robot()
+    runner = Runner(robot, paused=True)
+    s = _stopping(robot, runner)
+    with robot.door.passing("a look"):
+        s.begin("a test")
+        assert runner.finished.wait(5)
+        time.sleep(3 * shutdown_stop.REPEAT_S)
+    assert s.settle(5) and len(robot.stops) == 1
+
+
+def test_a_running_mission_is_canceled_by_no_person():
+    robot = Robot()
+    runner, person = Runner(robot), Runner(robot)
+    _stopping(robot, runner).begin("a test")
+    person.operator_stopped = True
+    _stopping(robot, person).begin("a test")
+    assert runner.loop_cancelled is True and person.loop_cancelled is False
+
+
+def _repeats(health, hold_s=0.6):
+    """How many `/stop`s follow the first while one move is unanswered."""
+    robot = Robot()
+    robot.health = health
+    runner = Runner(robot, running=False)
+    s = _stopping(robot, runner)
+    with robot.door.passing("drive_forward"):
+        s.begin("a test")
+        time.sleep(hold_s)
+        during = len(robot.stops) - 1
+    assert s.settle(5)
+    return during, len(robot.stops) - 1 - during
+
+
+def _raises():
+    raise RuntimeError("no answer")
+
+
+def test_the_stop_is_repeated_until_the_move_is_answered_and_once_after(monkeypatch):
+    monkeypatch.setattr(shutdown_stop, "HOLDER_READ_S", 0.1)
+    for health in (lambda: {"authority_holder": "brain"}, _raises, lambda: time.sleep(30)):
+        during, after = _repeats(health)
+        assert during >= 1 and after >= 1, health
+
+
+def test_no_stop_is_repeated_once_a_person_drives():
+    for who in ("twin-dpad", "someone-unnamed"):
+        assert _repeats(lambda: {"authority_holder": who}) == (0, 0)
+
+
+def test_no_stop_is_repeated_once_the_hooks_are_done():
+    robot = Robot()
+    s = _stopping(robot, Runner(robot, running=False))
+    with robot.door.passing("drive_forward"):
+        s.begin("a test")
+        assert _until(lambda: len(robot.stops) >= 2)
+        s.over.set()
+        assert s.settle(5)
+        n = len(robot.stops)
+        time.sleep(3 * shutdown_stop.REPEAT_S)
+    assert len(robot.stops) == n
+
+
+# ---------- the door ----------
+
+def _wire(handler):
+    client = httpx.Client(base_url="http://robot.test", transport=httpx.MockTransport(handler))
+    return RemoteRobot("http://robot.test", client=client), client
+
+
+def test_no_move_or_goal_leaves_once_the_door_is_shut_and_a_stop_does():
+    sent = []
+
+    def handler(request):
+        sent.append((request.url.path, request.content))
+        return httpx.Response(200, json={"executed": True, "accepted": True})
+    robot, client = _wire(handler)
+    nav = RemoteNavigator("http://robot.test", client=client, heartbeat_s=None, door=robot.door)
+    robot.drive_forward()
+    assert nav.set_goal(1.0, 2.0)["accepted"] and len(sent) == 2
+    assert robot.door.shut() == 0
+    for verb in (robot.drive_forward, robot.reverse, robot.turn_left, robot.turn_right,
+                 robot.look_left, robot.look_right, robot.look_center):
+        with pytest.raises(MissionHalted):
+            verb()
+    assert nav.set_goal(1.0, 2.0) == {"accepted": False, "reason": "mission_ended"}
+    assert len(sent) == 2
+    robot.stop()
+    assert len(sent) == 3 and b"stop" in sent[-1][1] + sent[-1][0].encode()
+
+
+def test_the_door_counts_a_move_already_on_the_wire():
+    here, go = threading.Event(), threading.Event()
+
+    def handler(request):
+        here.set()
+        go.wait(10)
+        return httpx.Response(200, json={"executed": True})
+    robot, _client = _wire(handler)
+    t = threading.Thread(target=robot.drive_forward, daemon=True)
+    t.start()
+    assert here.wait(5)
+    assert robot.door.shut() == 1 and not robot.door.wait_quiet(0.05)
+    go.set()
+    assert robot.door.wait_quiet(5)
+    t.join(5)
+
+
+def test_a_brains_navigators_share_its_robots_door():
+    robot, _client = _wire(lambda r: httpx.Response(200, json={}))
+    config = {"robot_url": "http://robot.test", "request_timeout_s": 1.0}
+    assert bs._new_navigator(config, robot, None)._door is robot.door
+
+
+def test_a_goal_on_the_wire_at_the_end_is_canceled_after_its_answer():
+    """The hook waits for `goal_done`, which turns only then."""
+    from control.mission_runner import _GatedNavigator
+    here, go, calls = threading.Event(), threading.Event(), []
+
+    class Nav:
+        def set_goal(self, x, y):
+            here.set()
+            go.wait(10)
+            calls.append("answered")
+            return {"accepted": True, "goal_id": "g1"}
+
+        def get_goal(self):
+            return {"goal": {"state": "active", "x_m": 1.0, "y_m": 2.0}}
+
+        def cancel_goal(self):
+            calls.append("canceled")
+            return {"cancelled": True}
+
+        def close(self):
+            calls.append("closed")
+    running = [True]
+    nav = _GatedNavigator(Nav(), lambda: running[0])
+    t = threading.Thread(target=nav.set_goal, args=(1.0, 2.0), daemon=True)
+    t.start()
+    assert here.wait(5)
+    running[0] = False
+    nav.end()
+    assert not nav.done.is_set()
+    go.set()
+    assert nav.done.wait(5)
+    t.join(5)
+    assert calls[0] == "answered" and "canceled" in calls[1:]
+
+
+# ---------- the signal ----------
+
+def test_the_handler_is_chained_and_put_back():
+    robot, uvicorns = Robot(), []
+
+    def handle_exit(signum, frame):
+        uvicorns.append(signum)
+    before = signal.getsignal(signal.SIGTERM)
+    signal.signal(signal.SIGTERM, handle_exit)
+    try:
+        s = _stopping(robot, Runner(robot))
+        s.install()
+        os.kill(os.getpid(), signal.SIGTERM)
+        assert _until(lambda: robot.stops), "no /stop at the signal"
+        assert uvicorns == [signal.SIGTERM] and s.began
+        s.uninstall()
+        assert signal.getsignal(signal.SIGTERM) is handle_exit
+    finally:
+        signal.signal(signal.SIGTERM, before)
+
+
+def test_the_waits_fit_every_launchers_limit():
+    """0.2 s of uvicorn's own, the connections' limit and the hooks, under
+    what run.sh, picar-stack.service and restart.sh each give the brain."""
+    run_sh = (ROOT / "service/tunnel/run.sh").read_text()
+    limit = re.search(r"control\.brain_server:app[^&]*--timeout-graceful-shutdown (\d+)", run_sh)
+    total = 0.2 + int(limit.group(1)) + bs.END_SHUTDOWN_WAIT_S
+    tries, nap = re.search(r"seq 1 (\d+)\).*?sleep ([\d.]+)", run_sh, re.S).groups()
+    given = int(tries) * float(nap)
+    assert total <= 7.5 < given
+    unit = next(ROOT.rglob("picar-stack.service")).read_text()
+    assert "KillMode=mixed" in unit
+    assert int(re.search(r"TimeoutStopSec=(\d+)", unit).group(1)) >= given + 2.0
+    # restart.sh kills only what still listens; uvicorn closes that first.
+    assert re.search(r"kill -9", (ROOT / "service/tunnel/restart.sh").read_text())

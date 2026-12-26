@@ -128,7 +128,7 @@ from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     RecordFrameRequest,
     mount_recording_routes,
 )
-from control.remote_robot import DEFAULT_DRIVER, RemoteRobot
+from control.remote_robot import DEFAULT_DRIVER, MoveDoor, RemoteRobot
 from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MISSION_RUNNING, NOT_ALLOWED_HERE,
                                NOT_DOCKED, PERSON_HOLDING, PERSON_STOP_LATCHED, ROBOT_UNREACHABLE,
                                ROS_NOT_READY, START_REFUSED, Scheduler, ScheduleStore, SkipStart,
@@ -136,6 +136,7 @@ from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MI
 from control.stream_recorder import MissionRecorder, StreamRecorder, record_name
 from control.walk_store import METRICS_PREFIX
 from control.remote_navigator import RemoteNavigator
+from control.shutdown_stop import ShutdownStop
 from control.remote_world import RemoteWorld
 from control.walk_store import LocalWalkStore, walk_store_from_config
 from robot.identity import (
@@ -151,8 +152,10 @@ logger = logging.getLogger("brain_server")
 PREVIOUS_CLOSE_WAIT_S = 10.0
 # 3.434.B: every wait in the shutdown hooks runs to one deadline, this long after
 # the first begins: an ended mission's stop, saw, debrief (3.359) and record, and
-# the no-go keeper. Under the 8 s service/tunnel/run.sh gives the brain. It covers
-# the hooks only: uvicorn waits for open connections before them, with no limit.
+# the no-go keeper. 3.434.F: a mission still running is ended first, and its end
+# waited for the same way. It covers the hooks only. uvicorn takes 0.2 s and waits
+# for open connections before them: 1 s under service/tunnel/run.sh, the only
+# launcher that passes a limit, so 7.2 s in all under the 8 s it gives the brain.
 END_SHUTDOWN_WAIT_S = 6.0
 # Of that, the last part: kept for the saw writer's flush and the record's last
 # writes, so no wait before them can use it all.
@@ -903,7 +906,8 @@ def _new_navigator(config: dict, robot, robot_secret: Optional[str]) -> RemoteNa
     return RemoteNavigator(
         config.get("world_url") or getattr(robot, "base_url", None) or config["robot_url"],
         secret=robot_secret, timeout=config["request_timeout_s"],
-        driver=getattr(robot, "driver", DEFAULT_DRIVER))
+        driver=getattr(robot, "driver", DEFAULT_DRIVER),
+        door=getattr(robot, "door", None))
 
 
 def _return_navigator(config: dict, robot, robot_secret: Optional[str]):
@@ -1665,7 +1669,7 @@ def create_app(
     def start_reconfirm(runner: MissionRunner, generation: int) -> None:
         """3.53: after an `arrived_unconfirmed` ending, ask again once the
         cloud is back. Free /health probes, one paid call; never the robot."""
-        if generation != state["generation"]:
+        if generation != state["generation"] or stopping.began:
             return  # a start or stop came in while this loop was finishing
         if state["reconfirm"] is not None:
             return  # one is running, or a Stop has claimed the slot
@@ -1758,6 +1762,18 @@ def create_app(
     # 3.61: the process's mission state, readable by tests and diagnostics
     # (which task is the live loop). Nothing outside this module writes it.
     app.state.brain_state = state
+    # 3.434.F: a brain told to stop stops the robot at the signal, before
+    # uvicorn waits for anything.
+    stopping = app.state.stopping = ShutdownStop(state)
+
+    @app.on_event("startup")
+    async def _install_signal_stop():       # async: on the main thread, under uvicorn
+        nonlocal stopping
+        if stopping.began:                  # one app started again in process (a test)
+            stopping = app.state.stopping = ShutdownStop(state)
+            if getattr(state["robot"], "door", None) is not None:
+                state["robot"].door = MoveDoor()    # the old one stays shut
+        stopping.install()
 
     @app.on_event("shutdown")
     def _stop_cloud_watch():
@@ -1769,9 +1785,17 @@ def create_app(
         """3.162, 3.359, 3.434.B: what a mission ended just before a restart
         still has to write is waited for, to one deadline. The threads behind
         it do not outlive this: uvicorn raises the SIGTERM again after the
-        shutdown and the process dies there, daemon thread or not. A mission
-        still running is waited for by nothing here. Not async, on purpose:
-        the event loop is held, so no schedule starts a mission meanwhile."""
+        shutdown and the process dies there, daemon thread or not. 3.434.F: a
+        mission still running was ended at the signal, its `/stop` sent first;
+        with no signal it is ended here. Not async, on purpose: the event loop
+        is held, so no schedule starts a mission meanwhile."""
+        try:
+            _wait_for_the_end()
+        finally:
+            stopping.over.set()             # no repeated /stop from here on
+            stopping.uninstall()
+
+    def _wait_for_the_end():
         by = time.monotonic() + END_SHUTDOWN_WAIT_S
 
         def left(keep: float = 0.0) -> float:
@@ -1780,7 +1804,11 @@ def create_app(
         state["shutdown_by"] = by
         if nogo_keeper["stop"] is not None:
             nogo_keeper["stop"].set()       # joined below, by the same deadline
+        stopping.begin("the app is shutting down")      # nothing, after a signal's
         runner, rec = state.get("runner"), state.get("mission_recorder")
+        stopping.end_late(runner)
+        while runner is not None and runner.is_running() and left(END_WRITE_S):
+            time.sleep(0.005)               # its own thread ends it: no I/O before that
         ended = runner is not None and not runner.is_running()
         if rec is not None and not (ended and rec.runner is runner):
             rec = None
@@ -1795,6 +1823,15 @@ def create_app(
             # `is_running()` turns first: the end's own stop, and the saw and
             # the debrief it hands over, come after.
             lost.append("the end itself (its saw and debrief with it)")
+        # 3.434.F: what may still move the robot. A move that never answers is
+        # ended by the robot server when this process's socket closes (3.147).
+        if not stopping.settle(left(END_WRITE_S)):
+            lost.append("a /stop or a move still unanswered")
+        goal = getattr(runner, "goal_done", None) if ended else None
+        if goal is not None and not goal.wait(left(END_WRITE_S)):
+            lost.append("the mission's nav2 goal (its lease ends it)")
+        if not stopping.put_back_lifted(left(END_WRITE_S)):
+            lost.append("a person's Stop that a start had lifted")
         if "hand" in saw:
             saw["hand"].join(left(END_WRITE_S))
             if saw["hand"].is_alive():
@@ -1950,6 +1987,7 @@ def create_app(
             return
         try:
             await asyncio.to_thread(relatch, lifted)
+            stopping.lift_settled()
         except Exception as e:  # noqa: BLE001 -- the refusal stands either way
             logger.warning("could not put back a person's Stop after a refused start: %s", e)
 
@@ -1972,6 +2010,12 @@ def create_app(
                      started_by: Optional[str] = None) -> dict:
         """A mission's start: a person's (`POST /mission/start`) or, with
         `lift=False`, a schedule's (3.163.B), which lifts no Stop."""
+        def refuse_if_stopping():
+            """3.434.F: a brain shutting down begins no mission."""
+            if stopping.began:
+                raise HTTPException(status_code=503, detail="The brain is shutting down.")
+
+        refuse_if_stopping()
         runner = state["runner"]
         if (runner is not None and runner.is_running()) or state["building"] is not None:
             # Reject rather than race -- two loops driving one robot is
@@ -2010,6 +2054,7 @@ def create_app(
             # and the mission's first command ends it `cancelled` by that Stop.
             # A start refused after this puts it back (3.76 K2, below).
             resume = getattr(robot(), "resume_autonomy", None)
+            refuse_if_stopping()
             if not lift:
                 # 3.163.B: a schedule opens the mission only if no Stop is
                 # latched, read and opened in one step on the robot server.
@@ -2019,7 +2064,7 @@ def create_app(
                 opened = getattr(robot(), "mission_id", None)
             elif resume is not None:
                 try:
-                    lifted = await asyncio.to_thread(resume)
+                    lifted = await asyncio.to_thread(stopping.lift, resume)
                 except Exception as e:  # noqa: BLE001 -- never unsafe: the latch stays
                     # Not a refusal to start: an unreachable robot server fails
                     # the mission on its own, and a latch left set only ends
@@ -2136,7 +2181,13 @@ def create_app(
             if state["mission_recorder"] is not None:
                 state["mission_recorder"].stop()   # finishes once its runner has stopped
             state["mission_recorder"] = await _open_mission_record(req, runner)
+            if stopping.began:
+                await _discard_quietly(runner)
+                await put_back(lifted)
+                await close_opened(opened)
+                refuse_if_stopping()
             runner.start()
+            stopping.lift_settled()         # its mission runs: the Stop stays lifted
             if state["mission_recorder"] is not None:
                 state["mission_recorder"].start()
             state["fault"] = req.fault or drills.NONE
@@ -2144,6 +2195,8 @@ def create_app(
         except BaseException:
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
+            if not stopping.began:
+                stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             rec = state.get("mission_recorder")
             if rec is not None and rec.runner is runner:
                 # 3.373.B: its record says the start failed, never a kill.

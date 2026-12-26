@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.434.B: a brain shut down right after a mission's end still finishes that
-mission's record, inside one deadline, and waits for nothing while a mission
-runs. In process, with the map read held; the real two-process runs are
-evaluations/restart-after-end-3434/run.py.
+mission's record, inside one deadline. In process, with the map read held; the
+real two-process runs are evaluations/restart-after-end-3434/run.py. A mission
+still running is tests/test_restart_mid_mission_3434.py.
 """
 import json
 import threading
@@ -106,24 +106,6 @@ def test_a_record_that_cannot_finish_still_says_unfinished(record_config, monkey
         assert json.loads((d / "meta.json").read_text())["unfinished"] is True
     finally:
         free.set()
-
-
-def test_a_running_mission_is_not_waited_for(record_config, monkeypatch):  # noqa: F811
-    """The shutdown must not hold the loop's cancel, which stops the car."""
-    asked = []
-    monkeypatch.setattr(MissionRecorder, "finish_by", lambda self, s: asked.append(s))
-    app, _world = _app(record_config, 0)
-    with TestClient(app) as client:
-        r = client.post("/mission/start", json={"target_object": "red backpack",
-                                                "max_steps": 100000, "mission_time_limit_s": 600})
-        assert r.status_code == 200, r.text
-        runner = app.state.brain_state["runner"]
-        waits = []
-        for name in ("finished", "debrief_done", "intervention_done"):
-            monkeypatch.setattr(getattr(runner, name), "wait",
-                                lambda t=None, n=name: waits.append(n))
-        assert runner.is_running()
-    assert asked == [] and waits == []
 
 
 def test_the_intervention_line_is_waited_for_and_a_loss_is_logged(record_config, monkeypatch,  # noqa: F811

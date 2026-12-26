@@ -50,6 +50,11 @@ if GATE_HOLD_S:
         _around(RemoteRobot, _name, before=_hold_once)
 if START_HOLD_S:
     _around(MissionRunner, "__init__", before=_hold_once)
+if os.environ.get("DOOR_OUT"):              # the control: the door lets everything by
+    import contextlib
+
+    from control.remote_robot import MoveDoor
+    MoveDoor.passing = lambda self, what: contextlib.nullcontext()
 if RECORD_HOLD_S:
     _around(stream_recorder, "finish_walk_meta",
             before=lambda: (RUN_DIR / "armed").exists() and time.sleep(RECORD_HOLD_S))
