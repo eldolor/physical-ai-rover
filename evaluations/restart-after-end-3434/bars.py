@@ -75,8 +75,12 @@ def misses(r):
     if k not in END_NOT_JUDGED and (r["outcome"], r["via"], r["interventions"]) != (
             "cancelled", "loop_cancelled", 0):
         out.append(f"4: ended {r['outcome']} via {r['via']}, {r['interventions']} interventions")
-    if k == "mid-both" and r["outcome"] == "failed":
-        out.append("4: ended failed")
+    if k == "mid-both" and not (                    # M80's line
+            r["outcome"] == "cancelled" and not r["interventions"] and not r["record_interventions"]
+            and (r["via"] == "loop_cancelled"
+                 or (r["via"] == "robot_stop" and "server-shutdown" in (r["end_reason"] or "")))):
+        out.append(f"4: ended {r['outcome']} via {r['via']} ({r['end_reason']}), "
+                   f"{r['interventions']} interventions, {r['record_interventions']} in the record")
     if k != "mid-conn-nolimit" and (r["exit_s"] is None or r["exit_s"] > 7.5):
         out.append(f"5: exit {r['exit_s']}")
     if r["port_closed_s"] is None or r["port_closed_s"] > 0.5:

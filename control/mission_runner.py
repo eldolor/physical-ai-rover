@@ -348,6 +348,10 @@ def read_outcome(outcome: Optional[str],
 # "X is driving" (arbitration) or "X took over" (a verb cut off under
 # drive: ros, 3.76 T1): X is who holds the robot now.
 _PREEMPTED_BY = re.compile(r"^(\S+) (?:is driving|took over)\b")
+# 3.434.F (M80): the robot server's own stop as it goes down latches autonomy
+# as a person's Stop does (3.268), under this name (its DRIVER_SHUTDOWN).
+SERVER_SHUTDOWN = "server-shutdown"
+_STOPPED_BY = re.compile(r"(\S+) pressed Stop\b")
 
 
 # 3.99: the intervention line's pose read waits this long, then the line is
@@ -2883,8 +2887,7 @@ class MissionRunner:
         if isinstance(error, StoppedByPerson):
             # 3.84: the brain was refused because a person pressed Stop (the
             # D-pad's, not only the brain panel's): ended by that Stop.
-            self._finish(CANCELLED, f"stopped by a person: {detail}", cancelled_by="stop",
-                         via=VIA_ROBOT_STOP)
+            self._finish(CANCELLED, **self._stopped_by(detail))
             return
         holder = _PREEMPTED_BY.match(detail)
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
@@ -4241,8 +4244,7 @@ class MissionRunner:
         if isinstance(e, AutonomyLapsed):
             return (docking.FAILED, f"autonomy_lapsed: {e}"), None
         if isinstance(e, StoppedByPerson):
-            return (docking.CANCELLED, f"stop: {e}"), {
-                "note": f"stopped by a person: {e}", "cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+            return (docking.CANCELLED, f"stop: {e}"), self._stopped_by(str(e))
         holder = _PREEMPTED_BY.match(str(e))
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
             # An autonomous holder took over: a fault, as _finish_preempted reads it.
@@ -4250,6 +4252,17 @@ class MissionRunner:
         return (docking.CANCELLED, f"preempted: {e}"), {
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
+
+    @staticmethod
+    def _stopped_by(detail: str) -> dict:
+        """The end a latched Stop's refusal makes: a person's, or (M80) the
+        robot server's own, which is no intervention (`_intervention_line`)."""
+        who = _STOPPED_BY.match(detail)
+        server = who is not None and who.group(1) == SERVER_SHUTDOWN
+        end = {"cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+        if server:
+            return {**end, "note": f"the robot server is shutting down: {detail}", "by": SERVER_SHUTDOWN}
+        return {**end, "note": f"stopped by a person: {detail}"}
 
     def _new_return_trip(self) -> docking.ReturnTrip:
         return docking.ReturnTrip(
@@ -4902,7 +4915,8 @@ class MissionRunner:
         autonomous = max(0.0, elapsed - self._paused_s())
         ended_at = time.time()
         intervention = None
-        if outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED:
+        if (outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED
+                and by != SERVER_SHUTDOWN):
             intervention = {
                 "kind": cancelled_by, "via": via, "by": by, "detail": note,
                 "at_s": round(autonomous, 2), "step": len(self.agent.history),

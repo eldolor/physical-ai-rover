@@ -243,6 +243,79 @@ def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_c
         assert app.state.brain_state["mission_recorder"] is before
 
 
+@pytest.mark.parametrize("held_at", ["pose", "record"])
+def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, held_at):  # noqa: F811
+    """M81: the build slot is free before the runner is installed, with awaits
+    between (the pose, the zones, the record). A start held in one of them as
+    the signal lands never runs."""
+    here, go, got = threading.Event(), threading.Event(), {}
+    app, robot = _app(record_config)
+
+    def hold(real):
+        def held(*args, **kwargs):
+            here.set()
+            go.wait(20)
+            return real(*args, **kwargs)
+        return held
+    started = []
+    monkeypatch.setattr(MissionRunner, "start", lambda self: started.append(self))
+    with TestClient(app) as client:
+        if held_at == "record":
+            monkeypatch.setattr(MissionRecorder, "open", hold(MissionRecorder.open))
+        else:
+            world = type(mock_world_for(robot.delegate))
+            monkeypatch.setattr(world, "get_pose", hold(world.get_pose))
+        t = threading.Thread(target=lambda: got.update(r=client.post("/mission/start", json=START)))
+        t.start()
+        state = app.state.brain_state
+        assert here.wait(20)
+        assert state["building"] is None and state["runner"] is None     # in the gap
+        app.state.stopping.begin("a test")
+        go.set()
+        t.join(20)
+    assert got["r"].status_code == 503 and started == []
+    assert robot.calls.count("stop") >= 1 and not MOVES & set(robot.calls)
+
+
+# ---------- the robot server's own stop, and a person's (M80) ----------
+
+def _stopped_mission(tmp_path, robot_over_asgi, *drivers):
+    """A mission over the real robot server, `/stop`ped by each driver in
+    turn, the brain's next verb after each: its intervention line."""
+    from brain.intervention_log import InterventionLog
+    runner = MissionRunner(robot_over_asgi, "red backpack", max_steps=100000,
+                           world=mock_world_for(fresh_mock_robot()))
+    runner.intervention_log = InterventionLog(tmp_path / "ends.jsonl")
+    robot_over_asgi.resume_autonomy()
+    runner.start()
+    assert runner.tick()
+    for driver in drivers:
+        robot_over_asgi._client.post("/stop", headers={"x-driver": driver}).raise_for_status()
+        for _ in range(5):
+            if not runner.tick():
+                break
+    assert runner.finished.wait(10) and runner.intervention_done.wait(10)
+    lines = [json.loads(ln) for p in tmp_path.rglob("*.jsonl") for ln in p.read_text().splitlines()]
+    return runner.status(), lines
+
+
+def test_the_robot_servers_own_stop_is_no_persons(tmp_path, robot_over_asgi):
+    """Red on dev: one intervention, "stopped by a person"."""
+    from robot import server
+    from control.mission_runner import SERVER_SHUTDOWN
+    assert SERVER_SHUTDOWN == server.DRIVER_SHUTDOWN
+    st, lines = _stopped_mission(tmp_path, robot_over_asgi, server.DRIVER_SHUTDOWN)
+    assert (st["outcome"], st["end_via"]) == (CANCELLED, "robot_stop")
+    assert SERVER_SHUTDOWN in st["end_reason"] and "by a person" not in st["end_reason"]
+    assert [ln["intervention"] for ln in lines] == [None]
+
+
+def test_a_persons_stop_before_the_servers_is_still_an_intervention(tmp_path, robot_over_asgi):
+    st, lines = _stopped_mission(tmp_path, robot_over_asgi, "twin-dpad", "server-shutdown")
+    assert (st["outcome"], st["end_via"]) == (CANCELLED, "robot_stop")
+    assert [ln["intervention"]["kind"] for ln in lines] == ["stop"]
+
+
 # ---------- the parts, each at one exact line ----------
 
 class Runner:

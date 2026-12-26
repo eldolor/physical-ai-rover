@@ -229,6 +229,8 @@ def judge_end(root):
     end = next((r for r in trace if r.get("kind") == "end"), {})
     lines = [r for p in (root / "int").rglob("*.jsonl") for r in json_rows(p)]
     return {"outcome": end.get("outcome"), "via": end.get("via"),
+            "end_reason": end.get("end_reason"),
+            "record_interventions": sum(1 for r in trace if r.get("kind") == "intervention"),
             "interventions": sum(1 for ln in lines if ln.get("intervention"))}
 
 
