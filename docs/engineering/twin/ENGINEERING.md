@@ -312,10 +312,10 @@ toast; a brain already connected at the same address and code is left alone.
   `findPolicy()`, with no await between that check and the POST. A changed
   count cancels the Start (`mission.startCancelled`), also when the page has
   turned back since; a reconnect to the same address counts no turn.
-- **After an ending (3.399.M).** `reportToken` moves on only once a Start is
-  taken, so a refused one leaves an ending that still waits for its frame to
+- **After an ending (3.399.M).** Home's Start moves `reportToken` on only once
+  it is taken (Drive via brain's still does before its POST), so a refused one leaves an ending that still waits for its frame to
   be told; an ending whose frame lands while a Start is out waits for that
-  answer (`brainStartOut`). The panel poll goes on after the telling (`brainLastLook`) until a
+  answer (`brainStartOut`, dropped at a change of address). The panel poll goes on after the telling (`brainLastLook`) until a
   status asked for since says that nothing runs: a search started elsewhere
   during the wait stays watched. An error in that last look ends the poll and
   is not said.
