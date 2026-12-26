@@ -913,10 +913,13 @@ def test_a_waiting_start_goes_to_no_other_autopilot(home, servers, wait):
     sent = _starts(page)
     waits.tap()
     _settings_connect(page, "brain", url)
+    if wait == "hold":
+        _said_canceled(page)                       # at once, though the hold goes on
     _connected_to(page, url)
     waits.end()
     page.click("#tab-btn-home")
-    _said_canceled(page)
+    if wait == "policy":
+        _said_canceled(page)
     page.wait_for_timeout(1500)
     assert sent == []
     assert _status(brain)["running"] is False
@@ -991,6 +994,55 @@ def test_a_refused_start_leaves_the_ending_it_met_said(home, servers):
     del asked[:]
     page.wait_for_timeout(4000)
     assert len(asked) <= 1, f"an idle poll goes on: {len(asked)} in 4 s"     # one ping in 5 s
+
+
+def test_an_ending_waits_for_a_start_still_out(home, servers):
+    """M's review: the last search's ending is not told over a newer one the
+    autopilot has taken, whose Start is not yet answered."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
+    page.fill("#brain-target", "teapot")
+    start = Held(page, brain + "/mission/start")
+    expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.click(START)
+    start.wait()                                   # taken, and not yet answered
+    frame.release()
+    assert page.locator(".toast").all_inner_texts() == []
+    start.release()
+    expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+    said = page.locator(".toast").all_inner_texts()
+    assert len(said) == 1 and "earch started" in said[0], said
+
+
+def test_an_error_after_the_ending_is_told_leaves_it_be(home, servers):
+    """M's review: the one look after an ending is the page's own, so an error
+    there is not said over the ending, nor asked again and again."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted",
+             "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
+    told, failed = page.locator(".toast", has_text="Looked everywhere"), []
+
+    @quiet
+    def answer(route):
+        if told.count():
+            failed.append(1)
+            route.fulfill(status=500, json={"detail": "a gremlin got in"})
+        else:
+            route.fulfill(json=ended)
+    page.route(brain + "/mission/status", answer)
+    expect(told).to_be_visible(timeout=8000)
+    page.wait_for_timeout(4000)
+    assert 1 <= len(failed) <= 2, f"{len(failed)} looks in 4 s"      # the look, and a ping's turn
+    assert page.locator(".toast", has_text="error").count() == 0
+    assert "gremlin" not in page.evaluate("() => document.body.textContent")
 
 
 def test_a_search_started_elsewhere_while_an_ending_waits_is_watched(home, servers):
