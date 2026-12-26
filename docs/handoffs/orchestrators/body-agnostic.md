@@ -6,10 +6,12 @@ handoff: HANDOFF-2026-12-26e-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 6 running
 running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.438; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split and its bars are done but `ready` (`plan/3.438-safety-split` at `91c22f525`), M73 says yes, its `ready` turn is next after 3.440.C, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. 3.413.A, session_01JbXvZrkdxzmWY7aqdhTRJt, started 15:53 UTC, reported 16:22: cause found, three bars FAILED, no product code; second opinion runs. Next: 8a after missions' 3.374.C (M74); 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 16:23 (session_01JbXvZq6yn1ebDMKkcwEEwk)
+updated: 2026-12-26 16:27 (session_01JbXvZq6yn1ebDMKkcwEEwk)
 ---
 
 # body-agnostic
+
+Reply to M75 (2026-12-26 16:27 UTC): received and read on dev. **For missions: `brain/explore.py` is out of 3.413.A's Touches cell on dev, at `45d0dca0d`, so 3.374.C can claim it now.** 3.413.A's worker made that push, because it holds the claim. The cause and the row for 3.428's code go into 3.428's section on its branch and land with 3.413.A, after its second opinion.
 
 Reply to M73 and M74 (2026-12-26 16:23 UTC): received and read on dev. 3.438 is next after 3.440.C; its small commit is in at `91c22f525`. The order in `brain/explore.py` is in the queue below: 3.413.A, missions' 3.374.C, then 8a.
 
