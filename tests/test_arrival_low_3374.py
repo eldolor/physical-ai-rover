@@ -602,3 +602,51 @@ def test_brain_server_builds_no_floor_camera_while_its_switches_are_off():
     for key in ("explore_floor_range", "arrival_low_target"):
         cam = brain_server._floor_camera_for({**off, key: "on"})
         assert cam is not None and cam == floor_camera_of(DEFAULTS)
+
+
+# ---------- 3.374.C: where C4's seconds go (the diagnosis, 2026-12-26) ----------
+
+def _seconds():
+    import importlib.util
+    import sys
+    if "seconds3374" not in sys.modules:
+        path = Path(__file__).resolve().parent.parent / "evaluations" / "arrival-3374" / "seconds.py"
+        spec = importlib.util.spec_from_file_location("seconds3374", path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["seconds3374"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["seconds3374"]
+
+
+def test_c_the_diagnosis_as_recorded():
+    """The numbers in the plan file: most of the seconds are goals, few are
+    close-in turns; the sighting explore uses is the wall behind, the floor
+    range on the same frames is the target."""
+    path = (Path(__file__).resolve().parent.parent / "evaluations" / "arrival-3374"
+            / "results" / "seconds-A2.jsonl")
+    traces = [json.loads(line) for line in path.open()]
+    assert len(traces) == 33 and all(t["rows_match"] for t in traces)
+    s = _seconds()
+    out = s.split(traces)
+    assert (out["arrived"], out["median_s"], out["over_15_s"]) == (33, 17.6, 18)
+    goals = sum(out["spent_s"][k] for k in s.GROUPS[:3])
+    assert (round(goals, 1), out["spent_s"]["close-in turns"], out["sum_s"]) == (1769.8, 93.3, 2120.1)
+    assert (out["seen_err_median_m"], out["floor_err_median_m"]) == (0.67, 0.02)
+    assert (out["approach_goals"], out["approach_goal_err_median_m"]) == (151, 1.2)
+
+
+def test_c_a_tick_is_put_in_its_group():
+    s = _seconds()
+    tick = {"detected": True, "range_m": 0.2, "goal": None, "executed": True}
+    live = {**tick, "action": "WAIT", "detail": "nav2 active: approach", "goal": "approach"}
+    assert s.group_of(live) == s.GROUPS[0]
+    assert s.group_of({**live, "range_m": 0.9}) == s.GROUPS[1]
+    assert s.group_of({**live, "detected": False}) == s.GROUPS[2]
+    assert s.group_of({**tick, "action": "LEFT", "detail": "closing in: x"}) == s.GROUPS[3]
+    assert s.group_of({**tick, "action": "WAIT",
+                       "detail": "holding for the arrival's next frame"}) == s.GROUPS[4]
+    assert s.group_of({**tick, "action": "REVERSE", "detail": "x"}) == s.GROUPS[5]
+    # Metres to the nearest point of the target's cell, 0 on it.
+    assert s._off((0.45, 0.45), [(1, 1)]) == 0.0
+    assert s._off((0.0, 0.45), [(1, 1)]) == pytest.approx(0.3)
+    assert s._off(None, [(1, 1)]) is None
