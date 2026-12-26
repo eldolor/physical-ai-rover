@@ -361,7 +361,7 @@ OWN_GOAL_TOLERANCE_M = 0.05
 # the tiers' identity verdict.
 SIGHT_FROM = ("frame", "perception")
 # Refused close-in FORWARDs in a row before the sighting counts a failure.
-# 3.374.C: held turns too, and a FACE's held turns to one point.
+# 3.374.C: held turns too, and a queued FACE's held turns.
 CLOSE_IN_REFUSED = 3
 # 3.374.C: a LEFT or RIGHT that ends `stalled` with the body's own heading
 # moved less than this is held: something the lidar does not see is against

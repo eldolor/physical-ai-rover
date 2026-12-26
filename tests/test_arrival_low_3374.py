@@ -1231,3 +1231,74 @@ def test_c_the_pairs_sets_are_whole_and_the_scatter_lays_low_things(monkeypatch)
     laid = pair.scatter(house, True)
     assert laid in (2, 4, 8) and len(build_world(house).low_cells) == laid
     assert pair.scatter(house, False) == 0 and not build_world(house).low_cells
+
+
+@pytest.fixture
+def small_pair(monkeypatch):
+    """`pair.py` with six made-up missions in place of a set, and no code check."""
+    pair = _script("pair")
+    monkeypatch.setattr(pair, "code", lambda: ("c1", "same"))
+    monkeypatch.setattr(pair, "tasks", lambda name: [("houses", (i, False)) for i in range(6)])
+    monkeypatch.setattr(pair, "job", _made_up_mission)
+    return pair
+
+
+def _made_up_mission(task):
+    return {"key": f"house {task[1][0]}", "outcome": "found", "held_turns": 0, "path": "p"}
+
+
+def test_c_a_stopped_set_goes_on_from_its_rows(small_pair, tmp_path):
+    pair, path = small_pair, tmp_path / "houses.jsonl"
+    path.write_text('{"key": "house 0", "outcome": "mine"}\n{"key": "house 1"')      # killed mid-line
+    (tmp_path / "houses.code").write_text('{"commit": "c0", "code": "same"}\n')
+    assert pair.run_set("houses", tmp_path) is True
+    rows = pair.rows(tmp_path)["houses"]
+    assert sorted(r["key"] for r in rows) == [f"house {i}" for i in range(6)]
+    assert rows[0]["outcome"] == "mine"
+    before = path.read_text()
+    assert pair.run_set("houses", tmp_path) is True and path.read_text() == before     # nothing left
+
+
+def test_c_a_set_starts_nothing_after_its_time_and_says_what_is_left(small_pair, tmp_path):
+    assert small_pair.run_set("houses", tmp_path, until=0.0) is False
+    assert small_pair.run_set("houses", tmp_path) is True
+
+
+def test_c_rows_of_two_codes_never_share_a_file(small_pair, monkeypatch, tmp_path):
+    assert small_pair.run_set("houses", tmp_path)
+    monkeypatch.setattr(small_pair, "code", lambda: ("c2", "other"))
+    with pytest.raises(SystemExit):
+        small_pair.run_set("houses", tmp_path)
+    (tmp_path / "surveys.jsonl").write_text('{"key": "x"}\n')          # rows of unknown code
+    with pytest.raises(SystemExit):
+        small_pair.run_set("surveys", tmp_path)
+
+
+def test_c_the_control_names_each_field_that_moved():
+    pair = _script("pair")
+    base = _pair_side(pair)
+    again = {n: _pair_side(pair, **{"houses 3": {"scan": 1}, "A2-low 1": {"sim_s": 1.3}})[n]
+             for n in ("houses", "surveys", "A2-low")}
+    out = pair.control(base, again)
+    assert out["readable"] is True and out["sets"]["houses"]["differ"] == {"scan": ["houses 3"]}
+    assert out["sets"]["A2-low"]["differ"] == {}
+    again["surveys"][0]["path"] = "q"
+    assert pair.control(base, again)["readable"] is False
+
+
+def test_c_a_missions_key_is_known_before_it_runs(monkeypatch):
+    """What a resumed set skips by; the sets' keys are all different."""
+    pair = _script("pair")
+    for name in ("houses", "surveys"):
+        keys = [pair.key_of(t) for t in pair.tasks(name)]
+        assert len(set(keys)) == pair.COUNTS[name]
+    assert pair.key_of(("A3-low", ("A3", "low", "h", 1.5, 2.5, 0, False))) == "A3 low h 1.5 2.5 0 False"
+
+
+@pytest.mark.parametrize("argv", [["run", "houses"], ["run", "houses", "d", "--minute", "3"],
+                                  ["run", "nothing", "d"], ["compare", "a"]])
+def test_c_a_misspelt_pair_command_runs_nothing(monkeypatch, argv):
+    pair = _script("pair")
+    monkeypatch.setattr(pair.subprocess, "Popen", lambda *a, **k: pytest.fail("ran"))
+    with pytest.raises(SystemExit):
+        pair.main(argv)
