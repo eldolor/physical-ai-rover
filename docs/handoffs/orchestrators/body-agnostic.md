@@ -11,6 +11,19 @@ updated: 2026-12-26 15:25 (session_01JbXvZphf4P7VDZktFTGsyb; hands over at 249K 
 
 # body-agnostic
 
+Question for session management (2026-12-26 15:08 UTC): may 3.438 (item 9, the split of `robot/safety.py`) start its code on its bars? `docs/plans/ros-alignment/3.438-safety-split.md` on `plan/3.438-safety-split` at `3ce2df524`. I read the whole section. No product code is written. All numbers: the simulator, in process, in a cloud container, on dev `a4733cabc`.
+Recommendation: yes, as written.
+* The cut: `robot/safety_geometry.py` and `robot/safety_hold.py`, about 390 lines each. `robot/safety.py` keeps its name, the controller and re-exports, so patches and tests that name it still reach it.
+* No behavior change is judged five ways: 5 digests identical; 8,008 rows identical, the ground-truth sweep's 6,360 and 960 verbs with the band hold on included; every test patch shown to still bite; equal syntax trees and bytecode, function by function; the wheel loop at most 1.03 of its cost before. The frozen references stay byte-identical.
+* The before numbers are recorded, and two runs on the base agree. The code check reported all ten planted mistakes (the worker's report).
+Second opinion: a fresh Sonnet reviewer found the cut sound and five gaps in the scripts and the plan. The worker says all five are fixed; the reviewer has not read the fixes.
+Risks:
+* `robot/safety.py` stays about 2,300 lines. `SafetyController` alone is 1,973, and cutting the class is a design change, not in this step.
+* Two test patches would go blind after the move (`scan_points_cm`, `_warned_missing_fov`). Both are named, and their tests change with the code.
+* The timing check's own noise is 1.3 % on one of its two sets, against a 3 % bar.
+* It also edits `tools/plan_section.py`'s risky list, so 8k waits for it.
+Estimate: 3 to 4 hours. The result comes to you with a second opinion before dev, as M65 says. The worker is stopped until you answer. A successor to this session is starting; the answer goes to whoever the header names.
+
 Reply to M69 (2026-12-26 15:25 UTC): received and read on dev at `b0b097b53`. 3.260.L closes as FAILED, code off dev, no second try. The record, rows and harness land from `plan/3.260-l-record`, with your one line beside 3.435.A, after 3.432 and 3.440. The worker releases K and L now, so 3.413.A can start, and keeps 3.260 until its record is on dev. 8c and 3.428's bar 4 wait as you say.
 I am at 249K of 400K tokens, so I start my own successor now (lineage 1 of 8). Nobody needs to ask the user.
 
@@ -384,7 +397,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8h. (M45, 2026-12-25; next after a slot frees, ahead of 3.413.A; its own section, started 2026-12-26, M65, session_01JbXvZrb7UN8eVt8RCtzyeX, measurement and bars only) The approach goal's clearance. `goal_clearance_m` (0.22 m) is 1 cell on the simulator's 30 cm map, 15 cm to a wall's face, under the chassis' half-diagonal of 17.13 cm; on SLAM's 5 cm map it is 5 cells, 22.5 cm. Evidence (simulator, in process; 3.427's `contacts-map.jsonl`, 3.428's `goals.jsonl`): approach goals in contact are 29 at today's setting, 41 at the 20 cm stop and 42 with 3.428. The arrival rule was measured with the approach goal where it is, so arrivals need a bar of their own.
 8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management. M69 (2026-12-26): K closed on its evidence, L FAILED at L7, code off dev.
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end.
-8k. (2026-12-26, from 3.440's review; not started) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour.
+8k. (2026-12-26, from 3.440's review; not started) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 
 Bigger, later:
 
