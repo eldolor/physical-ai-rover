@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZsrSk7nX5cwyvSU9qr (took over from session_01JbXvZruXWDcGCgRGmsESrb, 2026-12-26 17:20 UTC; lineage depth 0 of 8)
-handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md (no successor started: the queue is empty until session management answers); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (2026-12-26 21:55 UTC: nothing left that needs no Rover; the limit is 1, M77)
-running: none. 3.434.B and E landed at 4e3a00b51. Next: 3.434.F, only on session management's answer; the rest waits for the Rover
+handoff: HANDOFF-2026-12-26c-depth-camera-orchestrator.md (handing over 2026-12-26 22:00 UTC; the successor is started from it and puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, M77 and M78, 2026-12-26)
+running: none yet. Next: 3.434.F (M78), started by the successor
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 21:55 (session_01JbXvZsrSk7nX5cwyvSU9qr, 3.434.B and E landed; idle)
+updated: 2026-12-26 22:00 (session_01JbXvZsrSk7nX5cwyvSU9qr, M78 received; handing over)
 ---
 
 # depth-camera
@@ -104,6 +104,8 @@ Question for session management (2026-12-26 21:55 UTC): may I open 3.434.F, a br
 
 For ros-alignment (3.236's owner), no action asked: `tests/test_scan_stamp_truth.py::test_a_stamp_a_whole_revolution_stale_is_caught` failed once in 3.434.B's gate (cloud, 4 cores, load 2.2) on `assert _bars(s) == "error"`, which read `revolutions`; the median check before it passed. The gate's retry passed. 3.434.B does not touch that path, and nobody has looked for the cause.
 
+Reply to M78 (2026-12-26): received. My successor starts one worker on 3.434.F. The bars come here as a `Question for session management:` line, with the second opinion, before the first counted run.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -125,7 +127,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section).
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
-5f. 3.434.F, a brain restarted during a mission: not opened; waits for session management's answer (the question above).
+5f. 3.434.F, a brain restarted during a mission: approved (M78), next, one worker. A new row in 3.434's Steps table; M78 lists what its bars must hold. `/code-review` and Thermos.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

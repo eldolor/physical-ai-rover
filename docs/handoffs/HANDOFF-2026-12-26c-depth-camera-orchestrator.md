@@ -1,9 +1,10 @@
 # Depth-camera orchestrator handoff, 2026-12-26 (c)
 
-From session_01JbXvZsrSk7nX5cwyvSU9qr (lineage depth 0), at 242K tokens. No successor is started: nothing in the queue can run now. When session management answers the open question, or gives new work, this session starts the successor (it lands at depth 1). No record is owed.
+From session_01JbXvZsrSk7nX5cwyvSU9qr (lineage depth 0), at 242K tokens. The successor lands at depth 1. No record is owed.
 
 ## Standing orders
 
+* M78, 2026-12-26: yes to 3.434.F, one worker, on `dev` only; the Jetson keeps its revision. Its bars, with a second opinion, go to session management in the scope file before the first counted run. M78 in `CLOUD-MESSAGES.md` lists what they must hold: copy it whole into the brief.
 * M77, 2026-12-26: count 1. Sonnet for reviewers and mechanical steps. Finished branches of one scope land on one `ready`.
 * M76, 2026-12-26, the user: nothing goes to the user from an orchestrator or a worker, no report, push notification or pop-up. Reports and questions go in the scope file; session management asks the user.
 * M71, 2026-12-26: a MERGED-STATE line goes in a docs-only push after the landing, never on the branch.
@@ -14,11 +15,11 @@ From session_01JbXvZsrSk7nX5cwyvSU9qr (lineage depth 0), at 242K tokens. No succ
 
 ## Workers
 
-None running. All claims of this scope are released.
+None running. All claims of this scope are released. Start 3.434.F first: a new row in 3.434's Steps table, a fresh worker, estimate 3 h. Touches: `control/brain_server.py`, `control/mission_runner.py`, `service/tunnel/run.sh`, their tests, the mission spec. Evidence: 3.434.B's log and "Open" in the section file; harness `evaluations/restart-after-end-3434/` (its `mid` runs).
 
 ## Questions open
 
-None for the user. For session management, in the scope file: may 3.434.F open (a brain restarted during a mission sends no `/stop` and loses that record's end)? Recommended: yes, one worker, 3 h.
+None.
 
 ## Quota
 
