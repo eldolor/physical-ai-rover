@@ -969,7 +969,8 @@ def _just_after_a_ping(page, brain):
     return lambda: 5 - (time.monotonic() - at) % 5
 
 
-def test_a_refused_start_leaves_the_ending_it_met_said(home, servers):
+@pytest.mark.parametrize("frame_in", ["after the refusal", "before it"])
+def test_a_refused_start_leaves_the_ending_it_met_said(home, servers, frame_in):
     """An ending waits for the robot's frame, and a Start is refused meanwhile.
     The ending is still told, and the page stops asking about it."""
     robot, brain, _ = servers
@@ -979,16 +980,20 @@ def test_a_refused_start_leaves_the_ending_it_met_said(home, servers):
              "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
     frame = Held(page, robot + "/frame")
     frame.wait()
-    page.route(brain + "/mission/start", lambda route: route.fulfill(
-        status=409, json={"detail": "the robot is busy"}))
+    start = Held(page, brain + "/mission/start", ask=False)
     page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
     expect(page.locator(START)).to_be_enabled(timeout=5000)
     page.click(START)
+    start.wait()
+    if frame_in == "before it":
+        frame.release()
+    start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
     expect(page.locator(".toast", has_text="Couldn't start")).to_be_visible(timeout=8000)
     asked = []
     page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
-    frame.release()
+    if frame_in == "after the refusal":
+        frame.release()
     expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=2000)
     page.wait_for_timeout(1500)
     del asked[:]
@@ -1020,6 +1025,26 @@ def test_an_ending_waits_for_a_start_still_out(home, servers):
     assert len(said) == 1 and "earch started" in said[0], said
 
 
+def test_a_start_never_answered_keeps_no_ending_of_the_next_autopilot(home, servers):
+    """M's review: only the autopilot that owes the answer is waited for."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain, running=True, outcome=None, target_object="teapot")
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    ended = {**_status(brain), "running": False, "outcome": "exhausted", "target_object": "teapot"}
+    page.route(url + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=4000)
+    old.drop()
+
+
 def test_an_error_after_the_ending_is_told_leaves_it_be(home, servers):
     """M's review: the one look after an ending is the page's own, so an error
     there is not said over the ending, nor asked again and again."""
@@ -1028,11 +1053,11 @@ def test_an_error_after_the_ending_is_told_leaves_it_be(home, servers):
     start_search(page, "unicorn")
     ended = {**_status(brain), "running": False, "outcome": "exhausted",
              "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
-    told, failed = page.locator(".toast", has_text="Looked everywhere"), []
+    told, failed = page.locator(".toast", has_text="Looked everywhere"), []     # the first failure is for good
 
     @quiet
     def answer(route):
-        if told.count():
+        if failed or told.count():
             failed.append(1)
             route.fulfill(status=500, json={"detail": "a gremlin got in"})
         else:
