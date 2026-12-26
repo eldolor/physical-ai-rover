@@ -26,6 +26,9 @@ def main():
     nodes = [node for module in ("twin_status_3399", "twin_stuck_3399")
              for node, row in json.loads((HERE / "results" / f"{module}.webkit.json").read_text())["tests"].items()
              if row["teardown"] == "failed"]
+    if not nodes:      # no ids would make pytest run the whole suite
+        print("no teardown failed; results/teardown_messages.json left as it was")
+        return
     log = HERE / "results" / ".teardown.tmp.log"
     env = {**os.environ, "PYTHONPATH": str(HERE)}
     env.pop("PICAR_WEBKIT_OUT", None)

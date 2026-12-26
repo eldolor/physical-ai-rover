@@ -79,7 +79,8 @@ def pytest_runtest_logreport(report):
         row["body"] = outcome if report.when == "call" or outcome != "failed" else "setup error"
     if outcome != "passed":
         lines = [line for line in report.longreprtext.splitlines() if line.startswith("E ")]
-        row["why"] = lines[:8] or report.longreprtext[-600:]
+        # A body and its teardown can both fail: keep the first reason too.
+        row["why"] = row.get("why", []) + (lines[:8] or [report.longreprtext[-600:]])
 
 
 def pytest_sessionfinish(session, exitstatus):
