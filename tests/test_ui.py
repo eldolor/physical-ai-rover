@@ -2964,6 +2964,9 @@ def test_a_resume_made_stale_by_a_reconnect_owes_nothing_later(browser, twin_ser
     page.click('.tab-btn[data-tab="home"]')
     current["body"] = unconfirmed_status("waiting")
     sync_api.expect(page.locator(".toast.warn")).to_have_count(1, timeout=5000)
+    # 3.399.M: the panel looks once more after an ending (0.7 s on). It must be
+    # over, or it is the read held below, and the resume is not.
+    page.wait_for_timeout(1500)
 
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
