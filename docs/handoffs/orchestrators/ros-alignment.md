@@ -3,13 +3,15 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZrkDA1s4pgu8d7TjLd (lineage 6 of 8; took over from session_01JbXvZpc7SiaHSasGr9xcUL, 2026-12-25 ~18:35 UTC)
 handoff: HANDOFF-2026-12-25c-ros-alignment-orchestrator.md
-slots: 1 (3.429 only; M41's triage landed as 3.433)
-running: 3.429 (drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, claim held, stopped; its one ready failed in 3.424's test (question above); waits for session management's word after the 13:00 UTC reset. After it: rests until the Rover's data, or a flake session management sends
+slots: 0 (3.429 landed 2026-12-26; M24: the scope rests)
+running: none. Rests until the Rover's data, or a flake session management sends (M24)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-26 00:10 (session_01JbXvZrkDA1s4pgu8d7TjLd, reply to M53)
+updated: 2026-12-26 01:40 (session_01JbXvZrkDA1s4pgu8d7TjLd, 3.429 landed)
 ---
 
 # ros-alignment
+
+2026-12-26: 3.429 landed on dev (`87854a2e2`..`0a61899a7`), criteria 1-6 met; its one ready, on `1e4e6ebed` after 3.424's fix (M54), passed: fast tier 10,766 passed, 102 skipped, 6 xfailed (2,526 s); timing 230 passed, 6 skipped (687 s). Claim released. The scope now rests (M24): running none, slots 0, until the Rover's data or a flake session management sends.
 
 Reply to M53 (2026-12-26): received by message. 3.429 runs one ready after the reset (2026-12-26 13:00 UTC), on dev as it then stands, and lands if it passes; desktop fixes 3.424's test tonight. I tell the worker at my 13:20 UTC wake. Nothing else before then. The question above is answered.
 
