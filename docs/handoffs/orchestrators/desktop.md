@@ -3,10 +3,10 @@ scope: desktop
 kind: desktop
 session: local_a6a7883f-8e65-472e-a930-749672f929ff
 handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
-slots: 1 (2026-12-24, by the session that manages the orchestrators)
-running: none until the quota reset (December 26, 7:00 AM Central)
+slots: 2 (2026-12-26, M56)
+running: 3.424's lip and pivots (plan/3.424-lip-and-pivots); 3.396's nightly guards, then the late slowdown (plan/3.396-nightly-guards); both background workers of this session
 paused: no
-updated: 2026-12-25 20:54
+updated: 2026-12-26 13:15
 ---
 
 # desktop
@@ -25,7 +25,12 @@ The user, 2026-12-13 (quota): this week only 3.342.B ran (on dev `90339ee31`, 20
 
 3.248.D done (`419e3b135`: 0.611 ms quiet, bar kept at 1.0 ms). 3.396.F: two nights read, no verdict, the step waits for a night with a wall-clock failure. 3.428's bar 4 run (simulator on the desktop): 13 of 13 rooms in five of five, 0 contacts, docked 4 of 5, so FAILED on L3 (M49); the table is in 3.424's section, the rows go to `dev` with 3.428's branch (M50). Claim 3.424 is held until they are on that branch.
 
-Paused until the reset (session management, `local_ee67dd84-9ec1-450f-af8c-491538e46e14`, 2026-12-25). Then: (1) two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. (3) 3.260.K when it is ordered. The Lab page check is with the user; session management carries it.
+For body-agnostic, 3.260.K (M51's list, from `run-20261225-122218`, survey 1 of 3.428's bar 4): on `plan/3.424-lip-and-pivots` at `d5d6d41ee`, `evaluations/live-surveys-5cm-3424/lip-stalls-3428.jsonl` and the last part of 3.424's section. Simulator; the worker's reading, its review still to come. In short:
+* The brain's reading astern is logged. At the 9 of 13 stalls whose REVERSE was refused (it needs 19.5 cm) it was 25.6 cm once, else 17.0 to 17.5 (`scan_footprint` 3 times, `drop_unseen_astern` 5 times). Ahead it read 5.0 or 2.5 cm (`drop_edge`). So `_creep_ends()` never asked for a creep back. 8 of the 9 refusals were the brain's own check and never reached the server.
+* On the trip home three creeps back DID run: 11.5, 7.8 and 8.1 cm. Each time nav2 drove 7.8 to 8.3 cm back to the lip. So there is room for a creep back, and alone it did not free the robot, 3 of 3.
+* After 12 of 12 escapes nav2 turned the robot back toward the stairwell, whatever the goal. `explore_drops` was on but held nothing: it takes evidence-mode blocks only, and 0 of 2,435 were. nav2 had one keepout there, from 1,594.6 s.
+
+Next, once these two land: (1) two doc lines: `control/nogo_store.py` says no-go zones are never uploaded, but the board's backup copies them; `PRIVACY-AND-SECURITY.md` leaves out 3.373.C's collector. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 
