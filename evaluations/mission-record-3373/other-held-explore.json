@@ -1,0 +1,147 @@
+{
+ "question": "put down here",
+ "policy": "explore",
+ "refused": [],
+ "total": {
+  "missions": 10,
+  "steps": 11772,
+  "answered": 7751,
+  "answered_share": 0.6584,
+  "situations": 664,
+  "lacking": {
+   "map": 4008,
+   "detections + map": 10,
+   "detections": 3
+  },
+  "in_view": 38,
+  "in_view_answered": 2,
+  "in_view_situations": 2
+ },
+ "by_mission": [
+  {
+   "mission": 0,
+   "steps": 84,
+   "answered": 17,
+   "answered_share": 0.2024,
+   "situations": 8,
+   "lacking": {
+    "map": 67
+   },
+   "in_view": 16,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 1,
+   "steps": 2036,
+   "answered": 189,
+   "answered_share": 0.0928,
+   "situations": 189,
+   "lacking": {
+    "map": 1847
+   },
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 2,
+   "steps": 100,
+   "answered": 17,
+   "answered_share": 0.17,
+   "situations": 8,
+   "lacking": {
+    "map": 83
+   },
+   "in_view": 15,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 3,
+   "steps": 11,
+   "answered": 6,
+   "answered_share": 0.5455,
+   "situations": 6,
+   "lacking": {
+    "map": 5
+   },
+   "in_view": 7,
+   "in_view_answered": 2,
+   "in_view_situations": 2
+  },
+  {
+   "mission": 4,
+   "steps": 2055,
+   "answered": 2055,
+   "answered_share": 1.0,
+   "situations": 72,
+   "lacking": {},
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 5,
+   "steps": 1834,
+   "answered": 1511,
+   "answered_share": 0.8239,
+   "situations": 33,
+   "lacking": {
+    "map": 323
+   },
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 6,
+   "steps": 1875,
+   "answered": 1875,
+   "answered_share": 1.0,
+   "situations": 72,
+   "lacking": {},
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 7,
+   "steps": 1887,
+   "answered": 204,
+   "answered_share": 0.1081,
+   "situations": 204,
+   "lacking": {
+    "map": 1683
+   },
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 8,
+   "steps": 1877,
+   "answered": 1877,
+   "answered_share": 1.0,
+   "situations": 72,
+   "lacking": {},
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  },
+  {
+   "mission": 9,
+   "steps": 13,
+   "answered": 0,
+   "answered_share": 0.0,
+   "situations": 0,
+   "lacking": {
+    "detections + map": 10,
+    "detections": 3
+   },
+   "in_view": 0,
+   "in_view_answered": 0,
+   "in_view_situations": 0
+  }
+ ]
+}

@@ -73,6 +73,12 @@ UNSUPPORTED = {"explore_ask": (False,), "planner": ("off",), "find_room_labels":
                "explore_hazards": ("off", "depth"), "explore_floor_range": ("off",),
                "arrival_low_target": ("off",), "tier_local_direction": (False,)}
 
+# The brain's config, as `MissionRunner` takes it.
+RUNNER_KEYS = ("min_distance_cm", "vision_timeout_s", "arrival_confirm_timeout_s",
+               "max_vision_failures", "stuck_after", "boxed_in_s", "explore_goal_policy",
+               "explore_hazards", "explore_drops", "explore_felt", "explore_held", "explore_climb",
+               "explore_held_keep", "room_label_mode", "room_label_doors")
+
 # The names a step's `missing` may hold.
 M_DETECTIONS = "detections"         # is the target in view, and where
 M_GOAL = "nav2 goal state"
@@ -856,17 +862,13 @@ class Replay:
             idle=lambda s: None, inventory=False,
             navigator=navigator if spec.explores(None) else None, **hint,
             tier_search=config.get("tier_search", "cloud"),
-            **{k: config[k] for k in (
-                "min_distance_cm", "vision_timeout_s", "arrival_confirm_timeout_s",
-                "max_vision_failures", "stuck_after", "boxed_in_s", "explore_goal_policy", "explore_hazards",
-                "explore_drops", "explore_felt", "explore_held", "explore_climb",
-                "explore_held_keep", "room_label_mode", "room_label_doors") if k in config})
+            **{k: config[k] for k in RUNNER_KEYS if k in config})
         self.agent = navigator.agent = self.runner.agent
         self.safety = ReplaySafety(self.stage)
         self.safety.fit(self.agent.safety)
         self.reads = None
         if all(reads):
-            self.reads = ReplayReads(self.stage, navigator)
+            self.reads = self._reader(navigator)
             self.runner.use_reads(self.reads)
         self.blind_find = (not self.reads and self.runner.explores and bool(meta.get("target_object"))
                            and getattr(self.agent, "sight_from", None) == "frame")
@@ -883,6 +885,9 @@ class Replay:
                     self.questions.drop()   # a check past the local tier takes it first
                 return confirm(frame, *a, **k)
             self.agent.arrival_confirm_fn = judged
+
+    def _reader(self, navigator: ReplayNavigator) -> ReplayReads:
+        return ReplayReads(self.stage, navigator)
 
     def _tier(self, meta: dict, config: dict):
         models = RecordedModels(self.stage, None)
