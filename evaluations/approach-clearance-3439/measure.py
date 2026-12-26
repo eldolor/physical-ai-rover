@@ -102,6 +102,7 @@ class Approaches:
         self.live = []
 
     def install(self):
+        from brain import explore as ex
         from brain.explore import ExploreAgent
         from brain.frontier import goal_clearance_m
         book, band, point, event, verb = (self, ExploreAgent._band_point, ExploreAgent._approach_point,
@@ -115,8 +116,17 @@ class Approaches:
             ExploreAgent._band_point = oracle_band
 
         def pointed(agent, pose, tx, ty, d):
-            book.asked = (dict(pose), tx, ty)
-            return point(agent, pose, tx, ty, d)
+            out = point(agent, pose, tx, ty, d)
+            m = agent.world.get_map()
+            c = goal_clearance_m(agent.body.footprint)
+            coarse = m if m["resolution_m"] > 0.2 else agent.world.coarse
+            k = (d - ex.APPROACH_STANDOFF_M) / d
+            line = pose["x_m"] + (tx - pose["x_m"]) * k, pose["y_m"] + (ty - pose["y_m"]) * k
+            book.asked = {"target": (tx, ty), "coarse": coarse,
+                          "straight": out == line and nearest_in_band(m, agent, pose, tx, ty, c) is None,
+                          "at_5cm": nearest_in_band(fine(coarse), agent, pose, tx, ty, c),
+                          "at_2_cells": nearest_in_band(coarse, agent, pose, tx, ty, 0.31)}
+            return out
         ExploreAgent._approach_point = pointed
 
         def noted(agent, what, *a, **k):
@@ -133,17 +143,13 @@ class Approaches:
         ExploreAgent._verb = verbed
 
     def sent(self, agent, goal):
-        from brain.frontier import goal_clearance_m
-        w, (pose, tx, ty) = self.world, self.asked
-        self.asked = None
-        m = agent.world.get_map()
-        coarse = m if m["resolution_m"] > 0.2 else agent.world.coarse
-        c = goal_clearance_m(agent.body.footprint)
+        w, asked = self.world, self.asked
+        self.asked, coarse = None, asked["coarse"]
+        (tx, ty), fx, fy = asked["target"], w.x * CELL_M, w.y * CELL_M     # the poll before the send may have moved it
         x, y = agent._goal["x_m"], agent._goal["y_m"]
         at = lambda p: None if p is None else [round(p[0], 3), round(p[1], 3), *face_cm(w, *p)]
         # Arriving straight from where it stands, as FakeNav does: the solid cells the chassis
         # overlaps there, what each is, and whether the robot's own map showed it.
-        fx, fy = pose["x_m"], pose["y_m"]
         way = math.atan2(y - fy, x - fx) if (x, y) != (fx, fy) else w.theta
         shown = lambda q: (0 <= q[0] < coarse["width"] and 0 <= q[1] < coarse["height"]
                            and coarse["cells"][q[1] * coarse["width"] + q[0]] == 1)
@@ -151,12 +157,12 @@ class Approaches:
         face, what = face_cm(w, x, y)
         self.rows.append({
             "t": round(w.sim_time, 1), "target": [round(tx, 2), round(ty, 2)], "goal": [round(x, 3), round(y, 3)],
-            "from": [round(pose["x_m"], 3), round(pose["y_m"], 3)], "face_cm": face, "beside": what,
+            "from": [round(fx, 3), round(fy, 3)], "face_cm": face, "beside": what,
             "headings_ok": headings_ok(w, x, y), "touches": touches,
-            "straight": nearest_in_band(m, agent, pose, tx, ty, c) is None,   # no floor in the band: the standoff point
-            "at_5cm": at(nearest_in_band(fine(coarse), agent, pose, tx, ty, c)),
-            "at_2_cells": at(nearest_in_band(coarse, agent, pose, tx, ty, 0.31)),
-            "end": None})
+            "straight": asked["straight"],                # no floor in the band: the standoff point
+            "at_5cm": at(asked["at_5cm"]),
+            "at_2_cells": at(asked["at_2_cells"]),
+            "end": None, "contact_steps": 0})
         self.live.append((self.nav.goal, self.rows[-1]))
 
 
@@ -193,6 +199,15 @@ def mission(house, nav, map_cm, stop, oracle):
         metres[0] += math.hypot(self.world.x - x, self.world.y - y) * CELL_M
         return out
     MockRobot.step = stepped
+    judge = contacts.Watch.judge
+
+    def judged(self, kind):
+        moved = self.pose() != self.last
+        judge(self, kind)
+        if moved and self.touching:
+            for goal, row in book.live:
+                row["contact_steps"] += goal["state"] == "active" or kind == "hop"
+    contacts.Watch.judge = judged
     grid = build_world(house)
     book.world = grid
     robot, world = MockRobot(grid, render=False), World(grid)
@@ -225,8 +240,8 @@ def mission(house, nav, map_cm, stop, oracle):
         going = runner.tick()
         ticks += 1
         for goal, row in book.live[:]:
-            if goal["state"] != "active":
-                row.update(end=goal["state"], end_s=round(grid.sim_time - row["t"], 1),
+            if goal["state"] != "active" or book.nav.goal is not goal:
+                row.update(end=goal["state"] if goal["state"] != "active" else "replaced", end_s=round(grid.sim_time - row["t"], 1),
                            stood=[round(grid.x * CELL_M, 3), round(grid.y * CELL_M, 3), round(grid.heading_deg, 1)])
                 book.live.remove((goal, row))
     for w in watches:
