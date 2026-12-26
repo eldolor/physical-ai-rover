@@ -23,6 +23,7 @@ from control.remote_navigator import RemoteNavigator
 from control.remote_robot import MissionHalted, MoveDoor, RemoteRobot
 from control.shutdown_stop import ShutdownStop
 from control.stream_recorder import MissionRecorder
+from robot.interface import StoppedByPerson
 from tests.conftest import RecordingRobot, fresh_mock_robot, mock_world_for
 from tests.test_mission_record_3373 import _lines, record_config  # noqa: F401
 from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
@@ -286,6 +287,8 @@ def _stopped_mission(tmp_path, robot_over_asgi, *drivers):
     runner = MissionRunner(robot_over_asgi, "red backpack", max_steps=100000,
                            world=mock_world_for(fresh_mock_robot()))
     runner.intervention_log = InterventionLog(tmp_path / "ends.jsonl")
+    noted = []
+    runner._note_intervention = noted.append
     robot_over_asgi.resume_autonomy()
     runner.start()
     assert runner.tick()
@@ -296,7 +299,7 @@ def _stopped_mission(tmp_path, robot_over_asgi, *drivers):
                 break
     assert runner.finished.wait(10) and runner.intervention_done.wait(10)
     lines = [json.loads(ln) for p in tmp_path.rglob("*.jsonl") for ln in p.read_text().splitlines()]
-    return runner.status(), lines
+    return runner.status(), lines, noted
 
 
 def test_the_robot_servers_own_stop_is_no_persons(tmp_path, robot_over_asgi):
@@ -304,14 +307,38 @@ def test_the_robot_servers_own_stop_is_no_persons(tmp_path, robot_over_asgi):
     from robot import server
     from control.mission_runner import SERVER_SHUTDOWN
     assert SERVER_SHUTDOWN == server.DRIVER_SHUTDOWN
-    st, lines = _stopped_mission(tmp_path, robot_over_asgi, server.DRIVER_SHUTDOWN)
+    st, lines, noted = _stopped_mission(tmp_path, robot_over_asgi, server.DRIVER_SHUTDOWN)
     assert (st["outcome"], st["end_via"]) == (CANCELLED, "robot_stop")
     assert SERVER_SHUTDOWN in st["end_reason"] and "by a person" not in st["end_reason"]
     assert [ln["intervention"] for ln in lines] == [None]
+    assert noted == []                  # the mission record's rows
 
 
-def test_a_persons_stop_before_the_servers_is_still_an_intervention(tmp_path, robot_over_asgi):
-    st, lines = _stopped_mission(tmp_path, robot_over_asgi, "twin-dpad", "server-shutdown")
+@pytest.mark.parametrize("who, kinds", [("server-shutdown", []), ("twin-dpad", ["stop"])])
+def test_the_same_on_the_way_home_and_for_a_refused_goal(who, kinds):
+    """Both refusals carry the robot server's one wording, a verb's and a goal's."""
+    from control.mission_runner import _GatedNavigator
+    detail = f"{who} pressed Stop -- autonomy stays stopped until a new mission starts, so brain was refused"
+
+    class Nav:
+        def set_goal(self, x, y):
+            return {"accepted": False, "reason": "person_stop", "detail": detail}
+    with pytest.raises(StoppedByPerson) as refused:
+        _GatedNavigator(Nav(), lambda: True).set_goal(1.0, 2.0)
+    runner = MissionRunner(DoorRobot(fresh_mock_robot()), "red backpack")
+    noted = []
+    runner._note_intervention = noted.append
+    runner.start()
+    (state, _why), interrupt = runner._refusal(refused.value)
+    assert state == "cancelled"
+    runner._end("exhausted", "a mission's own end", interrupt=interrupt)
+    assert [n["kind"] for n in noted] == kinds
+
+
+def test_a_persons_stop_the_brain_heard_before_the_servers_is_an_intervention(tmp_path, robot_over_asgi):
+    """Heard: a brain command met that latch before the server's stop wrote
+    over it. One it had not met reads as the server's (the known limit)."""
+    st, lines, _noted = _stopped_mission(tmp_path, robot_over_asgi, "twin-dpad", "server-shutdown")
     assert (st["outcome"], st["end_via"]) == (CANCELLED, "robot_stop")
     assert [ln["intervention"]["kind"] for ln in lines] == ["stop"]
 

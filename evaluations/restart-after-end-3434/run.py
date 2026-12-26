@@ -231,6 +231,7 @@ def judge_end(root):
     return {"outcome": end.get("outcome"), "via": end.get("via"),
             "end_reason": end.get("end_reason"),
             "record_interventions": sum(1 for r in trace if r.get("kind") == "intervention"),
+            "end_lines": len(lines),
             "interventions": sum(1 for ln in lines if ln.get("intervention"))}
 
 

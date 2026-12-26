@@ -9,7 +9,7 @@ cell and every row that misses a bar; exits 1 if one does.
 import json
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 FILES = ("meta", "walk", "trace", "saw", "debrief")
@@ -76,7 +76,7 @@ def misses(r):
             "cancelled", "loop_cancelled", 0):
         out.append(f"4: ended {r['outcome']} via {r['via']}, {r['interventions']} interventions")
     if k == "mid-both" and not (                    # M80's line
-            r["outcome"] == "cancelled" and not r["interventions"] and not r["record_interventions"]
+            r["outcome"] == "cancelled" and r["end_lines"] == 1 and not r["interventions"] and not r["record_interventions"]
             and (r["via"] == "loop_cancelled"
                  or (r["via"] == "robot_stop" and "server-shutdown" in (r["end_reason"] or "")))):
         out.append(f"4: ended {r['outcome']} via {r['via']} ({r['end_reason']}), "
@@ -112,7 +112,8 @@ def report(name, rows):
         print(f"  {k} {len(v)}: stop {span(v, 'stop_after_s')}; wheels {span(v, 'wheels_zero_s')}; "
               f"last move {span(v, 'last_motion_s')}; exit {span(v, 'exit_s')}; "
               f"whole {sum(all(r.get(f) == 'whole' for f in FILES) for r in v)}; "
-              f"repeated {sum(r.get('run_again') or 0 for r in v)}")
+              f"repeated {sum(r.get('run_again') or 0 for r in v)}; "
+              f"ended {dict(Counter(r.get('via') for r in v))}")
 
 
 def median_misses(after, before):
