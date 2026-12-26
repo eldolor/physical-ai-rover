@@ -2,6 +2,9 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.432 bar 7: one `frontier` mission over HTTP, on the shipped config.
 
+The rows were made when that config said `boxed_in_s: 120`. It ships 0 (off) since M52, so set 120
+in `config/robot.yaml` to run it again.
+
     eval "$(python tools/plan_section.py env)"
     python evaluations/boxed-in-search-3432/live.py SET ROW OUT.json
 
