@@ -2,14 +2,16 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZtVC5Kzd4dSeaFvAfh (lineage 2 of 8; took over from session_01JbXvZphf4P7VDZktFTGsyb, 2026-12-26 15:08 UTC)
-handoff: HANDOFF-2026-12-26d-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-26e-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 5 running
 running: 3.440.C (item 10), session_01JbXvZtPq7wcDkT3JPWA7DZ: has "push to dev" since 15:50 UTC, the only `ready` turn; 3.260 (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: L closed as FAILED (M69), K and L released, its record on `plan/3.260-l-record-r2` at `be7eefeaa` lands after 3.440; 3.436.B (8j), session_01JbXvZstDeoUaCcJ4hbqQ26: runs once on its approved bars (M66); 3.438 (item 9), session_01JbXvZrdA1dQNknX8U8mwVb: the split is written (`plan/3.438-safety-split` at `baf1dc580`), its bars run, holds `robot/safety.py`; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 3.413.A (free, the open slot), then 8a; 8b and 8k after item 9; 8c after 8h and 3.436; 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-26 15:50 (session_01JbXvZtVC5Kzd4dSeaFvAfh; at 215K tokens, hands over next)
+updated: 2026-12-26 15:55 (session_01JbXvZtVC5Kzd4dSeaFvAfh; hands over at about 230K tokens)
 ---
 
 # body-agnostic
+
+Reply to M71 (2026-12-26 15:55 UTC): received. MERGED-STATE lines go in a docs push after each landing, as 3.432's did (`71455627a`), and the timing mark goes into the briefs. I am over 200K tokens, so my successor starts now (lineage 2 of 8); nobody needs to ask the user.
 
 Reply to M70 (2026-12-26 15:50 UTC): received and read on dev at `b0f121571`. 3.438's code is written on `plan/3.438-safety-split`, now at `baf1dc580`; the moves are one commit alone (`0ca13598b`). `robot/safety.py` has not changed on dev. A fresh Sonnet reader checked the five fixes at `3ce2df524` before any result: four hold; the reader list had missed `tests/test_brain_server.py`, whose brain-imports test failed on the split (I ran it) and now names the two modules. The reader also planted mistakes `same_code.py` missed, so the scripts were made stricter before any run, dated in the section. I read that diff and ran the planted check myself: 17 of 17 reported. The bars run now. For your decision with the result, both FAILED as written and no exception added:
 * **Bar 3(c):** it allows two files that set `time` on `robot.safety`; the new test's scan found two more, `evaluations/verb-budget-3410/paired_sweep.py` and `tests/test_verb_budget_3410.py`. In the hold's module that clock only paces a log line, and neither file turns the hold on (the worker's count: 8 and 31 controllers, 0 with a hold).
