@@ -4,7 +4,12 @@
 and `robot/safety_hold.py`. A re-export is a second binding: setting
 `robot.safety.X` does not reach a function in the module X lives in, and a
 test that patches it there passes while it checks nothing. So no tracked file
-may set, on `robot.safety`, a name that a function of the other two reads."""
+may set, on `robot.safety`, a name that a function of the other two reads.
+
+The scan reads source, so it misses a patch made through `sys.modules[...]`,
+`import_module()`, the module passed to a function, `__dict__`,
+`patch.multiple()`, `setitem(vars(...))`, a `setattr` with keyword arguments,
+or a name that comes from a loop."""
 
 import ast
 import re
@@ -21,8 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PARTS = (geometry, hold)
 
 # The controller's clock is replaced; `_BandHold` keeps the real one, which it
-# reads for a log line's period only, and the hold is off in all four. The bar
-# named the first two; this scan found the others (3.438's log, bar 3c).
+# reads only to pace an INFO log line. The hold is off by default in all four;
+# with ROBOT_BAND_HOLD=1 the last two build holds and give the same results. The
+# bar named the first two; this scan found the others (3.438's log, bar 3c).
 ALLOWED = {("evaluations/reverse-refused-376/sweep.py", "time"),
            ("tests/verb_budget_sweep.py", "time"),
            ("tests/test_verb_budget_3410.py", "time"),
