@@ -38,6 +38,22 @@ to M63.
 * **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
   criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
   are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **3.438 may land after its `ready` (M73).** Desktop runs one `ready` for its four branches, then missions, then
+  twin-ux. `test_demo_recorder.py`'s fault was the test's (`004d1b955`).
+* **9:55 AM Central, December 26:** the week reads 10%, the 5-hour limit 30% (resets 1:40 PM). 3.432 is on `dev`,
+  off. body-agnostic is session_01JbXvZq6yn1ebDMKkcwEEwk. 3.438's two known misses do not block its landing
+  (M72). 3.369: B0 is `dev` as shipped, B0h is a reported arm, 3.369.J comes first and its bars come to me.
+  depth-camera's successor is still to be started by the user (asked four times on December 26; the prompt is
+  in its scope file).
+* **One `ready` at a time on the desktop (M71),** in the order written there. 3.369.A may close with G5 FAILED if
+  its second opinion agrees; missions checks 3.369.D's rule before B0. Desktop looks at
+  `test_demo_recorder.py`, which failed twice under load. 3.437 is to land next from depth-camera.
+* **Yes given:** 3.438's bars (the split of `robot/safety.py`, M70; its result comes to me before `dev`), and
+  3.396.J's two test edits, which reach `dev` only after the December 27 nightly is read.
+  body-agnostic is session_01JbXvZtVC5Kzd4dSeaFvAfh now; it hands over by itself, so read its scope file.
+* **3.260.L FAILED L7 and closes, code off `dev` (M69).** 3.428's new bar 4 now waits for the user's 3.435
+  review. For that review: nav2 clears the drop in 92 of 96 routes when it knows the whole shape, 58 with
+  L's marks, 39 with none (simulator).
 * **3.440 (item 10) does not land (M68):** only new pins in `tests/test_vision_parity.py` do.
   body-agnostic is session_01JbXvZphf4P7VDZktFTGsyb since 8:52 AM. At 8:54 AM the 5-hour limit read
   8%, 14 minutes after its reset, and the week 6%. Desktop's test-thread cleanup reaches `dev` only after
@@ -130,5 +146,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M69. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M75. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

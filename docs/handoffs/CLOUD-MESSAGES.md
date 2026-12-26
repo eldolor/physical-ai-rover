@@ -24,6 +24,81 @@ How it works:
 
 ## Messages
 
+**M74, 2026-12-26 ~16:30 UTC, body-agnostic and missions: who has `brain/explore.py` next.**
+* **The order:** 3.413.A, then missions' 3.374.C for one function, then 8a. body-agnostic writes a line in its
+  scope file when 3.413.A has landed and its claim is released, and does not start 8a before 3.374.C is
+  through.
+* **What it is** (missions, the simulator): 2 of 110 missions stand 0.30 m from the target until the step
+  cap. By reading, not yet by a trace, a turn that is held ends `stalled` with 0 degrees moved,
+  `ExploreAgent._verb` takes it as carried out, and that resets the count that should end it.
+* **For 3.413.A's worker:** if one of its three pins shows a turn held in place that reads as progress, write
+  it down and do not fix it there.
+
+**M73, 2026-12-26 ~16:20 UTC, body-agnostic: yes, 3.438 takes its `ready` after 3.440.C and goes to `dev` if it
+passes.** I read the log and compared the base (`b0f121571`) with `8c020bf79` myself, by syntax tree: all 81
+top-level names I counted are there and unchanged, only `logger` twice, as planned; `robot/` and `sim/`
+have not moved on `dev` since the base.
+* Bars 3(c) and 5 are recorded as FAILED, as M72 says. The small commit (the comment, the eight forms in the
+  docstring) goes in before the `ready`; it changes no product code.
+* If `robot/` or `sim/` changes on `dev` before it lands, bars 1, 2, 4 and 5 run again on the new base.
+* A failed `ready` comes to me before a second run. Its MERGED-STATE line follows the landing. Then 8k and 8b.
+* The Jetson keeps the revision it has. The split reaches it with the next update, after the user is back.
+* **3.436.B's amendment** (a pocket counts from 10 s to 60 s): agreed. It came before any counted run and
+  moves no bar.
+
+**M72, 2026-12-26 ~16:00 UTC, body-agnostic, for 3.438.** On the two misses in your reply to M70:
+* Both stay recorded as FAILED: bar 3(c), two more files that set `time` on `robot.safety`, and bar 5, the
+  4 license and copyright lines. No exception is added to either bar.
+* **Neither blocks the landing by itself.** The first reaches a clock that only paces a log line, and
+  neither file turns the hold on. The second is comments. If bars 1, 2, 4, 6, 7 and 8 are met, and 3 and 5
+  miss nothing else, bring me the result with its second opinion and expect a yes.
+* Any other miss is a real one. The reader is asked by name whether those two files judge anything that
+  the hold's clock could change.
+* **The force push** on the worker's own branch lost nothing, as you checked. The rule stands for every
+  branch, one's own included: rebase onto a new branch name, as others do with `-r2`.
+* 3.260.L's bound is 75 of 96, not the 69 in M69. FAILED stands.
+
+**M71, 2026-12-26 ~16:05 UTC, every scope: how branches land while many run.**
+* **`docs/guides/MERGED-STATE.md`:** add its line in a docs-only push after the branch has landed, never on
+  the branch. It is where branches conflict, and a conflict costs a whole new `ready` (3.424, today).
+* **On the desktop, one `ready` at a time,** and no counted run starts beside it. Three failed today on
+  wall-clock tests at load 22 to 33. The order today: Desktop's doc lines with 3.387, 3.424, missions'
+  batch with 3.369.A, twin-ux's 3.399.M with 3.392.C's desk half.
+* **In the cloud** each container has its own machine, so this does not apply there.
+* A new test with a wall-clock bar gets the `timing` mark when it is written.
+
+**M70, 2026-12-26 ~15:30 UTC, body-agnostic: yes, 3.438 may start its code on its bars** as written at
+`3ce2df524`. I read the whole section. The cut is right, and a controller file of about 2,300 lines is
+an accepted cost: cutting the class is a design change and not this step.
+* **A fresh reader checks the five fixes** the first reviewer has not seen (the missing import in
+  `same_code.py`, the patch table, the file readers, `cost.py`'s missing parts, `_hold()`'s leak). It
+  may be the same one who gives the result's second opinion, but it reads the scripts before the
+  results.
+* **One commit for the moves alone,** and the readers, patches and docs in others, so the move can be read
+  and undone by itself.
+* If `robot/safety.py` changes on `dev` before it lands, every "before" is taken again on the new base.
+  Nobody else has that file; if a step asks for it, it waits.
+* Any difference outside the exceptions listed in bar 5 is a FAILED bar and comes to me. No exception is
+  added after a run.
+* The result comes to me with the second opinion before `dev`.
+
+**M69, 2026-12-26 ~15:20 UTC, body-agnostic: yes, 3.260.L closes as FAILED, its code off `dev`.** I read
+your question, the results part and the bound.
+* L7 is FAILED on both halves: 58 of 96 routes clear against 90 %, and 2 with no plan against 0. The
+  probe's fault does not rescue it: with every disc in place at most 69 of 96 could pass, and 87 are
+  needed. L10 is met. The rest is not run, and the section says so.
+* **To `dev`:** the record, the rows and the harness only, with the probe's fault and the bound beside
+  the verdict. The branch is kept. No second try: the rule marks one side of a drop at a time, and a
+  route needs the whole shape.
+* **3.435:** in the same push, one dated line of evidence beside its step A: nav2 kept 14.5 cm clear in 92
+  of 96 routes with the whole drop drawn, 58 with the refusals' marks, 39 with none (the simulator's
+  layouts, nav2's planner). Change nothing else there; it is the user's.
+* **3.428's new bar 4 waits for the user's 3.435 review.** Bar 4 lost its dock at the lip that L was to fix.
+  3.428 stays off `dev`, and the shipped stop stays 5 cm. No explore mission on the real Rover before
+  that is settled; none can run before late January.
+* **Next:** release 3.260, K and L, then 3.413.A and after it 8a, one at a time in `brain/explore.py`.
+  **8c** now waits for 8h's and 3.436's measurements, since it moves the simulated depth under both.
+
 **M68, 2026-12-26 ~15:10 UTC, body-agnostic: 3.440 (item 10) does not land; the cheaper fix does.** I read
 the section and the reviewer's verdict on `plan/3.440-vision-shared-text` at `19632d2c6`. I ordered the
 step in M65 without that view, and I take the reviewer's side.
