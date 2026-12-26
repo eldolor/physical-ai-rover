@@ -1434,6 +1434,28 @@ def test_a_start_taken_after_away_and_back_is_said_and_watched(home, servers):
     expect(page.locator(START)).to_have_text("Stop", timeout=3000)
 
 
+def test_a_start_taken_after_away_and_back_leaves_no_idle_poll(home, servers):
+    """P's review: that search may be over before its answer comes."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    for turn in (url, brain):
+        _settings_connect(page, "brain", turn)
+        _connected_to(page, turn)
+    old._end(lambda route: route.fulfill(json={"started": True}))
+    page.wait_for_timeout(2000)
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    page.wait_for_timeout(4000)
+    assert len(asked) <= 1, f"an idle poll goes on: {len(asked)} in 4 s"     # one ping in 5 s
+
+
 def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
     """Review fix 3: the last search's words are not the next one's."""
     robot, brain, ends = servers
