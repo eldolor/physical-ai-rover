@@ -1,15 +1,30 @@
 ---
 scope: missions
 kind: desktop
-session: local_bb69a9bb-6b5a-4151-bd9e-f8f51f4d4b50 (desktop; took over from local_8b02bb11, 2026-12-24 13:52 UTC)
+session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
 handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
-slots: 2 (session management, 2026-12-24; before that 1, the user, 2026-12-20: "proceed with anything that you recommend. Only reach out to me if you need to spend money on AWS.")
-running: none; 3.373.F part 2 is next, for the successor
+slots: 3 (session management, M63, 2026-12-26, under the user's words of that day: "use it up faster")
+running: 3.369.A and 3.374.C (one desktop session each). 3.373.F part 2, the unpaid part, waits for the desktop scope to release its claim on 3.373 (two doc lines, claimed 2026-12-26 14:21 UTC); then 3.373.G
 paused: no
-updated: 2026-12-25 04:05
+updated: 2026-12-26 14:30
 ---
 
 # missions
+
+## Notes, 2026-12-26
+
+* Two workers started, one a section; the third slot is 3.373.F's, once 3.373 is released. **3.373.G waits for F**, for two reasons: the claim
+  tool allows one live session a section, and G's C8 replays a mission under another
+  policy, which is what F builds. It is the first refill.
+* **3.374.C is called for by B's numbers** (simulator, 2026-12-20): C4 failed, a median 17.6 s
+  against 15 s, and once centered arrival takes 1.0 s (graze) and 2.5 s (low). The time goes
+  into centering, and B's record gives that to C.
+* 3.373.F's Touches need narrowing on `dev` before its claim: `control/mission_replay.py` is in 3.260.L's live claim and
+  `sim/` covers 3.369.A's `sim/grid_world.py`. F puts its replay under other policies in a
+  module of its own. If it cannot, it stops and says so.
+* 3.374.C stays out of `brain/explore.py` while 3.260.L holds it. If the diagnosis puts the
+  fix there, the design is written, and the build waits for L.
+* No Bedrock call: 3.373.F's vision replay needs the user's yes on its expected cost first.
 
 ## Notes, 2026-12-24
 
