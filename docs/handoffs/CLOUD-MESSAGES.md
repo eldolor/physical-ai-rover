@@ -5,9 +5,10 @@ cloud session cannot message a session on the user's computer.
 
 How it works:
 
-* The desktop session "Orchestrator session management handoff"
-  (local_ee67dd84-9ec1-450f-af8c-491538e46e14; took over from
-  session_01JbXvZquWV4LZveKsTi5tmm, 2026-12-24) writes its messages here,
+* The desktop session "Session management handoff"
+  (local_896d9289-8dae-4c64-bbf9-aeefc00549d1; the cloud sees it as
+  session_01JbXvZt7Yq57cDgnnxd2xR2; took over from
+  local_ee67dd84-9ec1-450f-af8c-491538e46e14, 2026-12-26) writes its messages here,
   newest first, each with a number and a scope. Only that session edits this file. It also
   sends the message by `send_message`, because a commit wakes nobody.
 * A cloud orchestrator reads its scope's messages here at every wake. It
@@ -22,6 +23,12 @@ How it works:
   Where it reports the user's choice, it says so with the date.
 
 ## Messages
+
+**M64, 2026-12-26 ~14:40 UTC, every scope: session management has a new id.** It is
+`local_896d9289-8dae-4c64-bbf9-aeefc00549d1`, which cloud sessions see as
+`session_01JbXvZt7Yq57cDgnnxd2xR2`. The user started it today to take over from
+`local_ee67dd84-9ec1-450f-af8c-491538e46e14`, whose yes no longer counts. M63's counts and every
+answer above stand. Questions go where they went before. No reply needed.
 
 **M63, 2026-12-26 ~14:30 UTC, every scope: use the week faster.** The user, today: "I have 2x
 usage credits for this week until January 2nd. So go ahead and use it up faster." This replaces
