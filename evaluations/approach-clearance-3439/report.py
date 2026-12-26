@@ -76,7 +76,11 @@ def arm(name, rs):
 
 
 def against(base, other, name):
-    """`other` house by house against `base`: N3."""
+    """`other` house by house against `base`: N3. Where the oracle would choose every goal
+    the base chose, the base's row stands for it (amendment 1)."""
+    from measure import same_mission
+    ran = {r["house"] for r in other}
+    other = other + [r for r in base if r["house"] not in ran and same_mission(r)]
     crashed = {r["house"] for r in base + other if r["outcome"] == "exception"}
     a, b = ({r["house"]: r for r in rs if r["house"] not in crashed} for rs in (base, other))
     if crashed:
