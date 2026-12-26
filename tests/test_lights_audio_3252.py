@@ -252,8 +252,11 @@ def test_dl2_a_stop_after_a_light_reaches_the_board_first_50_of_50(monkeypatch):
     assert first == queued, f"the stop went first in {first} of {queued}"
 
 
-def _stops_behind_a_light_on_the_wire():
-    """Ten stops, each sent once a light has left: how long each took."""
+def _stops_behind_a_light_on_the_wire(left_s=0.05):
+    """Ten stops, each sent once a light has left: how long each took.
+    `left_s`, the wait for the light to leave: the timing test keeps 50 ms,
+    since a light seen late has landed (30 ms) and its stop would measure
+    nothing; the fast test only needs the stops to land (3.434.C)."""
     robot, board, face = _car("http", delay_s=0.03)
     waits = []
     try:
@@ -261,7 +264,7 @@ def _stops_behind_a_light_on_the_wire():
             assert robot._http.flush(1.0)
             asked = face.requests
             robot.set_lights(i, i)
-            assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.A: setup only; 50 ms missed under load
+            assert _wait(lambda: face.requests > asked, timeout=left_s)
             t0 = time.monotonic()
             robot.stop()
             assert _wait(lambda: any(_is_stop(c) for t, c in face.received if t >= t0
@@ -276,7 +279,7 @@ def _stops_behind_a_light_on_the_wire():
 
 def test_dl2_a_light_already_on_the_wire_still_lets_the_stop_land():
     """The stop waits behind a light that left, and lands."""
-    assert len(_stops_behind_a_light_on_the_wire()) == 10
+    assert len(_stops_behind_a_light_on_the_wire(left_s=2.0)) == 10   # 3.434.C: 50 ms missed under load
 
 
 @pytest.mark.timing
@@ -308,7 +311,7 @@ def test_a_flood_of_lights_keeps_one_queued_and_drops_no_set_up():
         gate.clear()
         asked = face.requests
         robot.set_lights(1, 1)                      # on the wire, held
-        assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.A: setup only; 50 ms missed under load
+        assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.C: setup only; 50 ms missed under load
         robot._send({"T": 136, "cmd": 200})         # the heartbeat's set-up
         for i in range(100):
             robot.set_lights(i % 256, 255 - i % 256)
