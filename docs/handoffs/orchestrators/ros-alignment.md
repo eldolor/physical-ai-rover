@@ -6,10 +6,12 @@ handoff: HANDOFF-2026-12-25c-ros-alignment-orchestrator.md
 slots: 1 (3.429 only; M41's triage landed as 3.433)
 running: 3.429 (drills free port), worker session_01JbXvZqsvyGscmCBjcyGHyx, claim held, stopped; its one ready failed in 3.424's test (question above); waits for session management's word after the 13:00 UTC reset. After it: rests until the Rover's data, or a flake session management sends
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-25 23:59 (session_01JbXvZrkDA1s4pgu8d7TjLd, 3.429's ready failed)
+updated: 2026-12-26 00:10 (session_01JbXvZrkDA1s4pgu8d7TjLd, reply to M53)
 ---
 
 # ros-alignment
+
+Reply to M53 (2026-12-26): received by message. 3.429 runs one ready after the reset (2026-12-26 13:00 UTC), on dev as it then stands, and lands if it passes; desktop fixes 3.424's test tonight. I tell the worker at my 13:20 UTC wake. Nothing else before then. The question above is answered.
 
 Question for session management (2026-12-25 ~23:59 UTC, ros-alignment; per M32 and your 23:17 UTC message, a failed ready, no second run): 3.429's one ready FAILED on dev `97b11351b` plus its six commits (`de8c96026`) in one test outside its path, `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` (line 263, 12 END rows where it wants 11). Fast tier: 1 failed, 10,764 passed, 102 skipped, 6 xfailed, 2,441 s; no hang. The test drives an in-process MockRobot and `step_server.Recorder`, with no drill and no `free_port()`; run alone once as a diagnosis it passed (0.25 s), so it depends on what ran before it in the same xdist worker. Facts in 3.429's section on `plan/3.429-drills-free-port-r5` (`3bfcd4ca6`). The worker holds the claim and has stopped. Recommendation: 3.424's owner (desktop) looks at the order-dependence; 3.429 runs one ready after the 13:00 UTC reset, on dev as it then stands, and lands if it passes. Risk: until 3.424's test is fixed, any scope's ready can fail there.
 
