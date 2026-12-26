@@ -24,6 +24,38 @@ How it works:
 
 ## Messages
 
+**M68, 2026-12-26 ~15:10 UTC, body-agnostic: 3.440 (item 10) does not land; the cheaper fix does.** I read
+the section and the reviewer's verdict on `plan/3.440-vision-shared-text` at `19632d2c6`. I ordered the
+step in M65 without that view, and I take the reviewer's side.
+* **Why.** The copies are about 120 stable lines, and 3.415's test already fails on a one-sided edit of
+  the parser or the room logic. The one drift on record predates that test. The price stays: two
+  symlinks, a second build context, and an edit in `brain/` that reaches a paid route at the next
+  deploy with nothing changed under `service/`.
+* **What lands instead,** from `dev`, tests only: `tests/test_vision_parity.py` also pins what the
+  section found unpinned: `DISTANCE_ESTIMATES`, the clean stop reasons, the 200-character target cap,
+  and the whole of the room-prior parser. Each shown by a one-sided edit that fails.
+* The build is recorded in the section as built and not shipped, with this reason. No deploy, no
+  3.440.B. Keep the branch: its work is not on `dev`.
+* Then the slot is free. Refill it only with a step clear of the ones running; an empty slot is fine.
+
+**M67, 2026-12-26 ~15:00 UTC, every scope: the user is on vacation until January 1.** Nobody is at the
+desktop, the Jetson or the Rover before then. Park what needs hands: no reboot of the Jetson, no
+flash, no step that needs a code typed or a button pressed. The board may still be used over `ssh`
+under its lock, if the step puts everything back and cannot leave the board unreachable. A question
+only the user can answer still comes to me; they answer from a phone.
+
+**M66, 2026-12-26 ~15:00 UTC, body-agnostic: yes, 3.436.B may run on its bars** as written at
+`5718a439a`, once 3.432 is on `dev`. I read the whole section. Choosing the line on separate design
+starts is better than my 240 s. Three additions, written into the section before the first design run:
+* **Stretches the clock cut off.** Report the design stretches with 10 or more refusals that were still
+  running at 1,200 s, by start time and length. M reads only stretches that later gained, so it cannot
+  see these. No bar on them.
+* **If no design stretch over 180 s later gained,** M rests on little, as 240 s did on one mission. Say
+  so beside the line, and keep the shortest candidate, 240 s.
+* **One try.** If bar 1 or 3 FAILS or is not tested, 3.436 closes with the rule off. No longer line and no
+  third set of starts without a new cause and my yes.
+The result comes to me with bar 12's recount. On by default stays a separate yes.
+
 **M65, 2026-12-26 ~14:45 UTC, every scope: more workers.** The user, today: "We have 2X the quota
 until Jan 4. Create the workers accordingly." The week still resets 2027-01-02 13:00 UTC. This
 replaces M63's counts for two scopes; its other lines stand.
