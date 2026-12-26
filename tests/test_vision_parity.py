@@ -64,6 +64,10 @@ PROMPT_SHA256 = {
     "SCENE_PROMPT_PHOTO": "22df27227912467b5a747f5a83f421a80e0cdd31a442bc9e36fda7cb08dffd3e",
     "ROOM_PRIOR_PROMPT": "df515a68765ac89b975b1b50480dfa96529195278fcc71cb18a8bd14cc90129e",
 }
+ON_PURPOSE = (
+    "This text reaches a PAID cloud route (the deployed vision service), and only at its next "
+    "DEPLOY: until then the service sends the old text. If the change is meant, confirm it with a "
+    "real call (CLAUDE.md section 6), update the pin in this commit, and ask for the deploy")
 VALUES = {
     "DISTANCE_ESTIMATES": ("within_one_step", "a_few_steps", "far", "unknown"),
     "MAX_TARGET_CHARS": 200,
@@ -146,6 +150,28 @@ def test_a_shared_file_imports_only_the_standard_library(module):
     assert found <= set(sys.stdlib_module_names), sorted(found - set(sys.stdlib_module_names))
 
 
+# In a clean process: every module loaded by importing one shared file.
+_LOADED = """
+import sys
+before = set(sys.modules)
+import {name}
+new = {{m for m in set(sys.modules) - before if m.split(".")[0] not in sys.stdlib_module_names}}
+print(sorted(new))
+"""
+
+
+@pytest.mark.parametrize("module", SHARED)
+@pytest.mark.parametrize("cwd, prefix, also", [(".", "brain.", {"brain"}), (SERVICE, "", set())],
+                         ids=["as brain's", "flat, as the service's"])
+def test_loading_a_shared_file_loads_nothing_else(module, cwd, prefix, also):
+    """The rule above at run time, both ways the file is loaded: nothing from
+    brain/, robot/ or a package, by whatever kind of import."""
+    r = subprocess.run([sys.executable, "-c", _LOADED.format(name=prefix + module)], cwd=REPO_ROOT / cwd,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert set(ast.literal_eval(r.stdout)) == {prefix + module} | also
+
+
 def _shared_values():
     """vision_text's values, read in a clean process."""
     code = ("import json, vision_text as v; print(json.dumps({n: repr(getattr(v, n)) for n in "
@@ -157,13 +183,70 @@ def _shared_values():
 
 
 def test_a_shared_prompt_or_value_changes_only_on_purpose():
-    """An edit here reaches a paid route at the next deploy. If it is meant,
-    confirm it with a real call (CLAUDE.md section 6) and update the pin."""
     got = _shared_values()
     for name, want in PROMPT_SHA256.items():
-        assert hashlib.sha256(got[name].encode()).hexdigest() == want, f"{name} changed"
+        assert hashlib.sha256(got[name].encode()).hexdigest() == want, f"{name} changed. {ON_PURPOSE}"
     for name, want in VALUES.items():
-        assert got[name] == want, f"{name} changed"
+        assert got[name] == want, f"{name} changed. {ON_PURPOSE}"
+
+
+# One request a route, through a fake client, less the model id and the effort
+# field (config/models.json's, pinned in test_models_parity.py).
+_REQUESTS = """
+import hashlib, io, json
+import vision_core as vc
+from PIL import Image
+sent = []
+class Fake:
+    def converse(self, **kw):
+        sent.append(kw)
+        return {"output": {"message": {"content": [{"text": "{}"}]}}, "stopReason": "end_turn"}
+vc._get_client = lambda model_id=None: Fake()
+buf = io.BytesIO()
+Image.new("RGB", (32, 24)).save(buf, "PNG")
+img, out = buf.getvalue(), {}
+for route, call in {
+        "/analyze": lambda: vc.describe_image_bytes(img, "image/png"),
+        "/describe": lambda: vc.describe_image_bytes_person(img, "image/png"),
+        "/navigate": lambda: vc.describe_image_bytes_navigate(
+            img, "red backpack", "image/png", ["kitchen"], prompt_variant="default"),
+        "/guidance": lambda: vc.describe_image_bytes_guidance(img, "red backpack", "image/png"),
+        "/room": lambda: vc.describe_image_bytes_room(img, "image/png"),
+        "/room-prior": lambda: vc.describe_room_prior("red backpack")}.items():
+    sent.clear()
+    call()
+    (kw,) = sent
+    kw = {k: v for k, v in kw.items() if k not in ("modelId", "additionalModelRequestFields")}
+    for part in kw["messages"][0]["content"]:
+        if "image" in part:
+            assert part["image"]["source"].pop("bytes") == img
+    out[route] = hashlib.sha256(json.dumps(kw, sort_keys=True).encode()).hexdigest()
+print(json.dumps(out))
+"""
+# As dev sent them at 398139d78, before the text was shared (3.440 B1).
+REQUEST_SHA256 = {
+    "/analyze": "7e5e9d964fde99eba80f03517e5d63bc1832d320cbf24bdc145b4a290356f633",
+    "/describe": "504d9b2a631c078174765a017d040b477756ffea88700f888c5eaa06f206722e",
+    "/navigate": "a11eafe15ebcac0162e743de21a61f468bb7e568bb16564122e902d9d3abbe9c",
+    "/guidance": "e125578c6197f4101a37580408f83892423c968620004a981e14dd6c581cf101",
+    "/room": "d567863bc037e8a4004359b5da776a22a982dabea1fb782c1d3dc217ee388fe9",
+    "/room-prior": "99d93e86b20026021ff85e9b4b1f6aa0f2e250bdfd97d2924698d44d291d05a2",
+}
+
+
+def _requests(service_dir) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("BEDROCK_", "NAVIGATE_"))}
+    env.setdefault("AWS_DEFAULT_REGION", "us-east-2")
+    r = subprocess.run([sys.executable, "-c", _REQUESTS], cwd=service_dir, env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def test_what_the_service_sends_changes_only_on_purpose():
+    got = _requests(REPO_ROOT / SERVICE)
+    changed = sorted(route for route in REQUEST_SHA256 if got[route] != REQUEST_SHA256[route])
+    assert not changed, f"the request {changed} sends has changed. {ON_PURPOSE}"
 
 
 @pytest.mark.parametrize("path, sender", [

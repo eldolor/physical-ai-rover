@@ -55,6 +55,8 @@ EDITS = [
     ("a shared scene line changes", VT, sub("3. visible doorways", "3. visible doors")),
     ("the room-prior prompt changes", VT, sub("typical homes", "most homes")),
     ("a shared cap changes", VT, sub("MAX_TARGET_CHARS = 200", "MAX_TARGET_CHARS = 300")),
+    ("a shared file imports robot by name", VT, add('__import__("robot.identity")')),
+    ("a cap is changed where it is sent", VC, sub('{"maxTokens": SCENE_MAX_TOKENS}', '{"maxTokens": 9}')),
     ("a shared file imports brain", VT, sub("import re\n", "import re\nfrom brain.model_config import MODELS\n")),
     ("the zip stops shipping rooms.py", "service/lambda/build.sh", sub('cp "$ROOT/brain/rooms.py" ', '# "$ROOT/brain/rooms.py" ')),
     ("the image stops shipping vision_text.py", "service/vision_analyze/Dockerfile",
