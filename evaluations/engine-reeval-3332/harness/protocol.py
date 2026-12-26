@@ -1972,8 +1972,8 @@ def harness_source() -> str:
     names = ("battery.py", "common.py", "faults.py", "glare.py", "params.json", "protocol.py",
              "reference.py", "scenes.py", "schema.json", "sensors.py")
     # the repository code the sensor layer imports or reads (robot/oakd_depth.py,
-    # glare's robot/safety.py constant, battery's sim/battery.py)
-    repo = ("robot/oakd_depth.py", "robot/safety.py", "sim/battery.py")
+    # glare's robot/safety_geometry.py constant (3.438), battery's sim/battery.py)
+    repo = ("robot/oakd_depth.py", "robot/safety.py", "robot/safety_geometry.py", "sim/battery.py")
     files = [HERE / n for n in names] + [C.repo_path(r) for r in repo]
     for f in [f for f in files if f.exists()]:
         h.update(f.name.encode() + b"\0" + f.read_bytes())

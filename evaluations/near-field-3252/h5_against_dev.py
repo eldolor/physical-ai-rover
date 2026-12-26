@@ -2,7 +2,10 @@
 phantoms at 0.6, this branch's forward_clearance() and floor_clearance()
 against another revision's robot/safety.py, 40 poses in each of 3.239's
 houses. Usage (repo root): `git show origin/dev:robot/safety.py > /tmp/s.py;
-python evaluations/near-field-3252/h5_against_dev.py /tmp/s.py`."""
+python evaluations/near-field-3252/h5_against_dev.py /tmp/s.py`.
+Only against a revision from before 3.438: a later one's safety.py imports
+THIS tree's robot/safety_geometry.py and robot/safety_hold.py, so the two
+sides would share the code being compared."""
 import os, sys, math, importlib.util
 sys.path.insert(0, "."); os.environ["SIM_DEPTH_PHANTOM"] = "0.6"; os.environ.pop("ROBOT_BAND_HOLD", None)
 import robot.safety as branch

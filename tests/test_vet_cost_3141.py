@@ -9,6 +9,7 @@ import math
 import random
 
 import robot.safety as safety
+import robot.safety_geometry as safety_geometry
 from robot.safety import SafetyController
 from tests.test_pivot_3141 import Body, case, scan_of
 from tests.vet_reference import VetReference
@@ -87,14 +88,17 @@ def test_the_scan_is_converted_once_per_scan(monkeypatch):
     def spy(scan, lidar_x_m=None):
         calls.append(id(scan))
         return real(scan, lidar_x_m)
-    # safety's own name: this counts the vet path only (brain callers import robot.motion's)
-    monkeypatch.setattr(safety, "scan_points_cm", spy)
-    rng = random.Random(7)
+    # The name `_ScanPoints.of()` reads (3.438 moved it from robot.safety): this
+    # counts the vet path only (brain callers import robot.motion's)
+    monkeypatch.setattr(safety_geometry, "scan_points_cm", spy)
+    rng, total = random.Random(7), 0
     for _ in range(50):
         ranges, missed, omega, lr = case(rng)
         calls.clear()
         SafetyController(Body(ranges, missed, lr)).vet_wheel_velocity(*lr)
         assert len(calls) <= 1, f"{len(calls)} conversions of one scan in one vet"
+        total += len(calls)
+    assert total > 0, "the spy saw no conversion: it is not on the name the vet reads"
 
 
 def test_a_scan_changed_in_place_gets_new_points():

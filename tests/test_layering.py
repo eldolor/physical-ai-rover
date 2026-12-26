@@ -74,6 +74,9 @@ DRIVER_IMPORTERS = {
 #    explore) is gone: Y8 moved what they read to the body description.
 SAFETY_MODULE = "robot.safety"
 SAFETY_PERMANENT_EXCEPTION = {"brain/agent.py"}                      # D-7
+# 3.438: its two parts, imported by robot/safety.py alone in the five packages;
+# everyone else takes the names from robot.safety, brain/agent.py included.
+SAFETY_PARTS = ("robot.safety_geometry", "robot.safety_hold")
 
 # 5. robot.body (the description's loader, Y7) from brain/ and control/: only
 #    control/remote_robot.py, which parses GET /body (Y8, 3.278). The brain
@@ -134,6 +137,8 @@ def find_violations(sources: dict) -> list:
             if (mod == SAFETY_MODULE and src_pkg in ("brain", "control")
                     and rel not in SAFETY_PERMANENT_EXCEPTION):
                 bad.add((rel, line, mod, "robot.safety from brain/control: not on the table"))
+            if mod in SAFETY_PARTS and rel != "robot/safety.py":
+                bad.add((rel, line, mod, "a part of robot.safety: import robot.safety"))
             if (mod == BODY_MODULE and src_pkg in ("brain", "control")
                     and rel not in BODY_IMPORTERS_BRAIN_SIDE):
                 bad.add((rel, line, mod, "robot.body from brain/control: read GET /body instead"))
@@ -183,6 +188,11 @@ def test_brain_to_safety_is_one_named_edge():                         # Y8 (b), 
         assert find_violations({rel: "from robot.safety import X\n"}), rel
         assert find_violations({rel: "def f():\n    from robot.safety import X\n"}), rel
     assert find_violations({"brain/agent.py": "from robot.safety import X\n"}) == []
+    for part in SAFETY_PARTS:                                           # 3.438
+        for rel in ("brain/agent.py", "control/mission_runner.py", "robot/safety_hold.py"):
+            assert find_violations({rel: f"from {part} import X\n"}), (rel, part)
+            assert find_violations({rel: f"from robot import {part.split('.')[1]}\n"}), (rel, part)
+        assert find_violations({"robot/safety.py": f"from {part} import X\n"}) == []
     # The edge is real: brain/agent.py still imports it.
     src = _sources()
     assert any(m == SAFETY_MODULE for m, _l, _z in imports_of(src["brain/agent.py"], "brain/agent.py"))

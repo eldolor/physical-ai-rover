@@ -236,7 +236,7 @@ def ring_seen(P: dict, drop_block: dict) -> bool:
     boxes = [c for c in P["rover"]["collision"] if c["type"] == "box"]
     half_len = 100.0 * max(max(abs(c["min"][0]), abs(c["max"][0])) for c in boxes)
     half_wid = 100.0 * max(max(abs(c["min"][1]), abs(c["max"][1])) for c in boxes)
-    margin = _robot_const("robot/safety.py", "CORRIDOR_SIDE_MARGIN_CM")
+    margin = _robot_const("robot/safety_geometry.py", "CORRIDOR_SIDE_MARGIN_CM")
     guard = DropGuard(half_len, half_wid, margin)
     guard.update(_Still(P["rover"]["wheel"]["radius"]), {"drop": drop_block})
     return bool(guard.ring_seen)

@@ -356,7 +356,8 @@ def test_the_risky_list_covers_what_claude_md_names():
     """CLAUDE.md section 6's risky kinds, one known module each: stored data,
     sidecars, paid cloud calls, motion and the gate itself."""
     for path in ("control/inventory_store.py", "control/reconfirm.py", "brain/tiered.py",
-                 "control/perception_eval.py", "robot/safety.py", "control/mission_runner.py",
+                 "control/perception_eval.py", "robot/safety.py", "robot/safety_geometry.py",
+                 "robot/safety_hold.py", "control/mission_runner.py",
                  "brain/explore.py", "tools/hooks/pre-push", "cloudformation/serverless.yaml"):
         assert ps.risky([path]), path
     assert not ps.risky(["tests/test_explore.py", "docs/README.md"])

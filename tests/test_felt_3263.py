@@ -351,8 +351,10 @@ def test_the_switch():
 
 def test_the_safety_layer_never_reads_a_felt_mark():
     import robot.safety as safety_src
+    import robot.safety_geometry as geometry_src
+    import robot.safety_hold as hold_src
     import robot.server as server_src
-    for mod in (safety_src, server_src):
+    for mod in (safety_src, geometry_src, hold_src, server_src):
         text = open(mod.__file__).read()
         assert "brain.felt" not in text and "felt_mod" not in text
 

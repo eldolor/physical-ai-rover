@@ -43,7 +43,8 @@ B6_BRAIN_S = 0.25           # the brain's tick (4 Hz)
 B6_SPEED_M_S = 0.3
 B6_SEED = 33296
 B6_RTF = 2.0
-INPUTS = ("sim/mujoco_body", "robot/factory.py", "robot/safety.py", "robot/lidar_ld19.py",
+INPUTS = ("sim/mujoco_body", "robot/factory.py", "robot/safety.py",
+          "robot/safety_geometry.py", "robot/safety_hold.py", "robot/lidar_ld19.py",
           "sim/mock_robot.py", "config/robot.yaml", "tests/test_robot_contract.py",
           "tests/test_mujoco_body_3329.py", "evaluations/mujoco-3329/B2/bars.py",
           "evaluations/mujoco-3329/B2/v2_dpad.py", "robot/server.py", "web-twin")
