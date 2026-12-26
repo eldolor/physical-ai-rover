@@ -6645,6 +6645,10 @@ import { createReading, readingView } from "./js/reading.js";
 
   // `brainPollInFlight`: the one poll out, or null (3.399.L: letGoOfBrain()).
   let brainPollGen = 0, brainPollInFlight = null, brainStartStopBusy = false;
+  // 3.399.M: an ending is told once the robot's frame is in, and a search may
+  // have started elsewhere by then. So the poll goes on until a status asked
+  // for after the telling says that nothing runs.
+  let brainLastLook = false;
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
@@ -6652,7 +6656,7 @@ import { createReading, readingView } from "./js/reading.js";
     // stopped mission with no poll left to correct it.
     if (brainPollInFlight) return;
     const mine = brainPollInFlight = {};
-    const gen = brainPollGen;
+    const gen = brainPollGen, last = brainLastLook;
     let status;
     try {
       status = await brainApi("GET", "/mission/status");
@@ -6674,6 +6678,8 @@ import { createReading, readingView } from "./js/reading.js";
     if (brainPollInFlight === mine) brainPollInFlight = null;
     if (gen !== brainPollGen) return;
     state.brainPollErrored = false;
+    if (status.running) brainLastLook = false;
+    else if (last) stopBrainPolling();
 
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
@@ -6732,7 +6738,7 @@ import { createReading, readingView } from "./js/reading.js";
         showToast(t(key, vars),
           ok ? "ok" : BRAIN_OUTCOME_CLASS[outcome] === "warn" ? "warn" : "err");
       }
-      stopBrainPolling();
+      brainLastLook = true;
       watchLateConfirmation(status);
       fetchReportOnce(status);
     } else if (!status.running && !state.lateWatchTimerId) {
@@ -6873,13 +6879,18 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.brainPollTimerId) clearInterval(state.brainPollTimerId);
     state.brainPollTimerId = null;
     brainPollGen++;                  // 3.76: a poll in flight is now stale
+    brainLastLook = false;
     state.brainPollErrored = false;
     setBrainAsk(null);               // 3.88 A: an unwatched choice is not drawn
   }
   // 3.399.L: the page turns to another autopilot, and an answer the last one
   // still owes (its status, an ended search's report, the late check) must
   // draw nothing. A poll it never answers must not hold up the next one's.
+  // `brainTurn` counts the turns: a Start still waiting is not the next one's
+  // to take, even when the page has turned back since (3.399.M).
+  let brainTurn = 0;
   function letGoOfBrain() {
+    brainTurn++;
     stopBrainPolling();
     stopLateWatch();
     reportToken++;
@@ -7190,6 +7201,7 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.132: drills are Engineer mode's; a person's Start is never one (review).
     const fault = survey || !engineerMode() ? "none" : document.getElementById("brain-fault").value;
     const btn = document.getElementById("btn-brain-mission");
+    const turn = brainTurn;      // 3.399.M: the autopilot this tap was for
     brainStartStopBusy = true;
     let waited;
     try {
@@ -7217,8 +7229,10 @@ import { createReading, readingView } from "./js/reading.js";
     brainStartStopBusy = true;
     const stops = state.personStops;
     const policy = survey ? "explore" : await findPolicy();
-    if (state.personStops !== stops) {
-      // A STOP while the robot was asked: the start is cancelled (F2's rule).
+    if (state.personStops !== stops || turn !== brainTurn) {
+      // A STOP while the robot was asked: the start is canceled (F2's rule).
+      // 3.399.M: so is one whose autopilot this page has turned from since the
+      // tap. No await may come between this check and the POST.
       brainStartStopBusy = false;
       setButtonBusy(btn, false);
       updateBrainControls();
@@ -7240,7 +7254,6 @@ import { createReading, readingView } from "./js/reading.js";
     }
     const asked = state.brainUrl;
     try {
-      reportToken++;               // 3.70: an older ending's report draws nothing
       brainRunIsOurs = true;       // 3.201: before the POST, so a poll in flight cannot rewrite the field
       // 3.399.D: this mission's refusals count from here; `after` is the mission
       // before it (null: one with no id), undefined when no status was seen.
@@ -7256,6 +7269,7 @@ import { createReading, readingView } from "./js/reading.js";
         showToast(t("mission.startedElsewhere"), "warn");
         return;
       }
+      reportToken++;      // 3.70: an older ending's report draws nothing. 3.399.M: a refused start leaves it
       resetSightings();   // 3.76: only once the brain took it; a refused start leaves the watched one's
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
@@ -7315,17 +7329,18 @@ import { createReading, readingView } from "./js/reading.js";
   // `var`: renderFindBox() reads startWaiting and may run before this line.
   var startWaiting = false, startWaitCancelled = false;
   // "free" once no person holds the robot (at once if none does),
-  // "cancelled" on a STOP or a second tap, "held" if the claim outlasts the
-  // wait.
+  // "cancelled" on a STOP, a second tap or another autopilot's address
+  // (3.399.M), "held" if the claim outlasts the wait.
   async function waitForPersonHold(btn) {
-    const stops = state.personStops, until = performance.now() + HOLD_WAIT_MAX_MS;
+    const stops = state.personStops, turn = brainTurn, until = performance.now() + HOLD_WAIT_MAX_MS;
+    const off = function () { return state.personStops !== stops || startWaitCancelled || turn !== brainTurn; };
     startWaiting = true;
     startWaitCancelled = false;
     let said = false;
     try {
       for (;;) {
         const held = dpadLapseLeftMs() > 0 || (await personHolder()) !== null;
-        if (state.personStops !== stops || startWaitCancelled) return "cancelled";
+        if (off()) return "cancelled";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
         if (!said) {
@@ -7334,7 +7349,7 @@ import { createReading, readingView } from "./js/reading.js";
           said = true;
         }
         await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
-        if (state.personStops !== stops || startWaitCancelled) return "cancelled";
+        if (off()) return "cancelled";
       }
     } finally {
       startWaiting = false;
