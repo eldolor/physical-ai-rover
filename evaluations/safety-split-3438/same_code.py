@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.438 bars 4 and 5: the moved code is the base's code.
+
+    python evaluations/safety-split-3438/same_code.py <base commit>
+
+Run from the repo root of the split tree. Compares `robot/safety.py` at the
+base (from git) with the three modules here:
+
+  tree      every top-level def, class and assignment of the base exists once,
+            in the module plan.py names, with the same syntax tree (docstrings
+            included, line numbers not); nothing else is added
+  bytecode  every function's compiled code, nested ones included: the same
+            instructions, constants, names and free variables
+  order     the names each module holds are in the base's order
+  comments  every comment line of the base is in exactly one module, as often
+  names     every name `robot.safety` has at the base it has now (imported
+            names included), and a moved one is the same object as the new
+            module's; the import graph has no cycle and no new edge
+
+Prints each difference; the exit code is 1 when there is any."""
+import ast
+import collections
+import dis
+import importlib
+import importlib.util
+import io
+import subprocess
+import sys
+import tempfile
+import tokenize
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(Path.cwd()), str(HERE)]
+import plan  # noqa: E402
+
+MODULES = (plan.GEOMETRY, plan.HOLD, plan.CONTROLLER)
+# Which robot.* modules each one may import (the direction, no cycle).
+MAY_IMPORT = {
+    plan.GEOMETRY: {"robot.interface", "robot.motion", "robot.body"},
+    plan.HOLD: {"robot.interface", "robot.motion"},
+    plan.CONTROLLER: {"robot.safety_geometry", "robot.safety_hold"},   # and the base's own
+}
+# Python compiles `X.f()` as a plain attribute load and call when the module
+# imported X, and as a method call when it defined X (3.13, `dis`). These two
+# call `_ScanPoints.of()`, which the controller will import: the same source
+# (the tree check), a different instruction. The only two allowed.
+CALLS_AN_IMPORT = ("SafetyController.footprint_clearance", "SafetyController._line_up_turn")
+
+
+def items(src: str) -> list:
+    """(name, dump, node) of each top-level definition; imports and the
+    module docstring left out."""
+    out = []
+    for n in ast.parse(src).body:
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            out.append((n.name, n))
+        elif isinstance(n, ast.Assign):
+            out.append((" ".join(ast.unparse(t) for t in n.targets), n))
+        elif isinstance(n, (ast.Import, ast.ImportFrom)) or (
+                isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)):
+            continue
+        else:
+            out.append((f"<{type(n).__name__} {ast.unparse(n)[:60]}>", n))
+    return [(name, ast.dump(n), n) for name, n in out]
+
+
+def codes(src: str) -> dict:
+    """qualified name -> a list of what its code object does."""
+    out = collections.defaultdict(list)
+
+    def walk(code, prefix):
+        for c in code.co_consts:
+            if hasattr(c, "co_code"):
+                name = f"{prefix}{c.co_name}"
+                consts = [k if not hasattr(k, "co_code") else f"<code {k.co_name}>"
+                          for k in c.co_consts]
+                ops = [(i.opname, i.arg) for i in dis.get_instructions(c)]
+                out[name].append((ops, repr(consts), c.co_names, c.co_varnames, c.co_freevars,
+                                  c.co_cellvars, c.co_flags, c.co_argcount))
+                walk(c, name + ".")
+    tree = ast.parse(src)
+    for n in ast.walk(tree):            # a class keeps its first line's number: not code
+        for k, v in (("lineno", 1), ("end_lineno", 1), ("col_offset", 0), ("end_col_offset", 0)):
+            if hasattr(n, k):
+                setattr(n, k, v)
+    walk(compile(tree, "x", "exec"), "")
+    return out
+
+
+def comments(src: str) -> collections.Counter:
+    return collections.Counter(
+        t.string.strip() for t in tokenize.generate_tokens(io.StringIO(src).readline)
+        if t.type == tokenize.COMMENT)
+
+
+def robot_imports(src: str) -> set:
+    out = set()
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.ImportFrom) and (n.module or "").startswith("robot"):
+            out |= {f"robot.{a.name}" for a in n.names} if n.module == "robot" else {n.module}
+        elif isinstance(n, ast.Import):
+            out |= {a.name for a in n.names if a.name.startswith("robot")}
+    return out
+
+
+def compare(base: str, new: dict) -> list:
+    """Every difference between the base's text and the three modules' texts."""
+    bad = []
+    had = items(base)
+    got = {m: items(s) for m, s in new.items()}
+    where = collections.defaultdict(list)
+    for m, rows in got.items():
+        for name, dump, _ in rows:
+            where[name].append((m, dump))
+    for name, dump, _ in had:
+        want = MODULES if name in plan.REPEATED else (plan.WHERE.get(name, plan.CONTROLLER),)
+        at = where.pop(name, [])
+        if not set(m for m, _ in at) <= set(want) or not at or (
+                name not in plan.REPEATED and len(at) != 1):
+            bad.append(f"tree: {name} is in {[m for m, _ in at]}, not {want}")
+        bad += [f"tree: {name} in {m} is not the base's" for m, d in at if d != dump]
+    bad += [f"tree: {name} is new, in {[m for m, _ in at]}" for name, at in where.items()]
+    order = {name: i for i, (name, _, _) in enumerate(had)}
+    for m, rows in got.items():
+        idx = [order[n] for n, _, _ in rows if n in order and n not in plan.REPEATED]
+        if idx != sorted(idx):
+            bad.append(f"order: {m} does not keep the base's order")
+    a, b = codes(base), collections.defaultdict(list)
+    for s in new.values():
+        for k, v in codes(s).items():
+            b[k] += v
+    for k in sorted(set(a) | set(b)):
+        if sorted(map(repr, a.get(k, []))) != sorted(map(repr, b.get(k, []))):
+            bad.append(f"bytecode: {k}{' (expected)' if k in CALLS_AN_IMPORT else ''}")
+    want, have = comments(base), sum((comments(s) for s in new.values()), collections.Counter())
+    bad += [f"comment lost ({n}): {c}" for c, n in (want - have).items()]
+    bad += [f"comment new ({n}): {c}" for c, n in (have - want).items()]
+    for m, s in new.items():
+        may = MAY_IMPORT[m] | (robot_imports(base) if m == plan.CONTROLLER else set())
+        extra = robot_imports(s) - may
+        if extra:
+            bad.append(f"names: {m} imports {sorted(extra)}")
+    return bad
+
+
+def runtime(base: str) -> list:
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "safety_base.py"
+        p.write_text(base)
+        spec = importlib.util.spec_from_file_location("safety_base", p)
+        old = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(old)
+    now = importlib.import_module("robot.safety")
+    for name in vars(old):
+        if name.startswith("__"):
+            continue
+        if not hasattr(now, name):
+            bad.append(f"names: robot.safety.{name} is gone")
+        elif name in plan.WHERE:
+            mod = importlib.import_module(plan.WHERE[name][:-3].replace("/", "."))
+            if getattr(mod, name) is not getattr(now, name):
+                bad.append(f"names: robot.safety.{name} is not {mod.__name__}'s object")
+    return bad
+
+
+def main() -> int:
+    base = subprocess.check_output(["git", "show", f"{sys.argv[1]}:robot/safety.py"], text=True)
+    new = {m: Path(m).read_text() if Path(m).exists() else "" for m in MODULES}
+    bad = compare(base, new)
+    if all(new.values()):
+        bad += runtime(base)
+    print("\n".join(bad))
+    bad = [b for b in bad if not b.endswith("(expected)")]
+    print(f"{len(items(base))} definitions, {sum(map(len, codes(base).values()))} functions, "
+          f"{sum(comments(base).values())} comment lines at the base; {len(bad)} differences")
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
