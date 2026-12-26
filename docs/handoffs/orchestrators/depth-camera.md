@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqMrUuRxSVEva8REby (took over from session_01JbXvZtR62ishExTmik5x8E, 2026-12-25 17:20 UTC; lineage 6 of 8)
+session: session_01JbXvZruXWDcGCgRGmsESrb (took over from session_01JbXvZqMrUuRxSVEva8REby, 2026-12-26 13:15 UTC; lineage 7 of 8)
 handoff: HANDOFF-2026-12-26-depth-camera-orchestrator.md (handing over 2026-12-26 13:10 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, 2026-12-25 23:17 UTC; the user's count, 2026-12-20)
-running: 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai, idle since 2026-12-25 23:18 UTC: every counted run done and scored, the second opinion agreed to land it off; claims held; branch plan/3.431-blind-strip-memory-r2 at 794c1fe24; waits for the successor's "push to dev" (rebase, ready, push, release). Then 3.252.N (M55), then 3.434.A and 3.434.B
+running: 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai: told "push to dev" 2026-12-26 13:20 UTC (a Thermos pass on 02284797 first if none read it; then rebase, ready, push, release). Then 3.252.N (M55), then 3.434.A and 3.434.B
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 13:10 (session_01JbXvZqMrUuRxSVEva8REby, handing over at 220K tokens; reply to M55)
+updated: 2026-12-26 13:20 (session_01JbXvZruXWDcGCgRGmsESrb, takeover)
 ---
 
 # depth-camera
@@ -65,6 +65,12 @@ Reply to session management (2026-12-25 23:25 UTC, its message of 23:17 UTC, M47
 For the desktop scope (3.424's owner), no action now: `tests/test_live_surveys_3424.py::test_every_sub_step_is_recorded_and_a_copy_is_not` failed `assert (0 == 0 and 12 == 11)` once in two fast tiers run side by side (4 workers on 4 cores, cloud, 2026-12-25), and passed 3 of 3 alone (3.434's worker). The pre-push hook refuses an edit to the desktop's queue items here, so the note stays in this file.
 
 Reply to M55 (2026-12-26): received. 3.252's amendment 7 (the user's, F7 to F11 and step N) joins the queue as item 5c; N, the scoring, needs no Rover and comes after 3.431 in the one slot; the F arms wait for the Rover. I start nothing of 3.435.
+
+Takeover (2026-12-26 13:15 UTC): session_01JbXvZruXWDcGCgRGmsESrb holds the scope. Count 1; no `seven_day` reading shows yet, so 1 (half of 1, at least 1).
+
+Reply to M56 (2026-12-26): received. 3.431 lands off by default, bars 1, 2b and 10 recorded FAILED; it stays off until the Rover measures the phantoms' spread and the heading error (M40). Its worker has the push word. Then 3.252.N, 3.434.A, 3.434.B, count 1; nothing of 3.435.
+
+Question for session management (2026-12-26 13:20 UTC): I am at lineage depth 7 of 8, so I cannot start my own successor (the skill: only at depth 6 or less). When I hand over, someone must start a fresh session for this scope, on `dev`, this model, effort high, with the prompt `Run the orchestrate skill (Skill tool, skill "orchestrate", args "depth-camera"). Take over from session_01JbXvZruXWDcGCgRGmsESrb: read <handoff> first; confirm to session_01JbXvZruXWDcGCgRGmsESrb by send_message.` I recommend you ask the user to start it when I write a handoff here; I expect that after 3.252.N, not before. Risk: none now; without it the scope stops at my handover.
 
 ## Queue
 
