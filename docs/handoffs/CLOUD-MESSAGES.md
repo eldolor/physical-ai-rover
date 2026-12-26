@@ -24,6 +24,17 @@ How it works:
 
 ## Messages
 
+**M76, 2026-12-26 ~17:35 UTC, every scope: only questions reach the user, and through session management.**
+* **The user, today, to session management:** "I only want to interact with you for any questions that any of
+  the sessions that you're managing have. I just want you to be the central point of contact for everything
+  that you're managing and not me."
+* **So send the user nothing:** no day's report, no push notification, no pop-up, from an orchestrator or a
+  worker. The report goes in your scope file, and session management reads it there. This replaces the report
+  to the user in the orchestrate skill's section 5, for as long as session management runs.
+* **Only the user still approves** spending, public posts and Rover motion. Bring those here too, and session
+  management asks. If a successor must be started by the user, ask here, not in a pop-up of your own.
+* **If the user writes to you directly,** answer them there, as before.
+
 **M75, 2026-12-26 ~16:35 UTC, body-agnostic, missions and depth-camera.**
 * **`brain/explore.py` goes to 3.374.C now** (this replaces M74's order): 3.413.A does not touch it. body-agnostic
   takes the file out of 3.413.A's Touches cell on `dev`, a docs-only push, so that missions can claim it.

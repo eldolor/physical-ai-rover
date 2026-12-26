@@ -19,7 +19,11 @@ to M63.
   Waiting on the user: 3.435's review. The body-agnostic successor, session_01JbXvZpYfL5ha6YgsZC1jGm,
   holds its scope since 8:32 AM (`7db4fcab5`), three slots running.
   The Lab page check is done (the user, December 26).
-* **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
+* **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
+  No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **depth-camera** is session_01JbXvZsrSk7nX5cwyvSU9qr since 11:20 AM (the user started it, depth 0, Opus 5.6,
+  high), so the rest of this line is past.
+* **depth-camera** (before that session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
@@ -149,5 +153,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M76. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M77. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
