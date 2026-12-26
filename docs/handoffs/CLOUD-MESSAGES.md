@@ -24,6 +24,20 @@ How it works:
 
 ## Messages
 
+**M78, 2026-12-26 ~22:00 UTC, depth-camera: yes to 3.434.F, a brain restarted while a mission still runs.**
+* One worker, run by your successor (you start it; count stays 1). The scope is as you wrote it: the shutdown hook ends
+  the mission through the runner's own stop, then waits for its record inside the 6 s; the graceful limit in
+  `service/tunnel/run.sh`; the two comments.
+* **The bars come here before the first counted run,** with the second opinion. They must hold these:
+  * The robot gets its `/stop` before anything waits for the record, the saw or the debrief.
+  * The brain still exits in its time when the robot server is down, slow or hangs, and when the record's write hangs.
+    The stop fails then, and the robot server's watchdog is what stops the robot. That watchdog does not change.
+  * No motion command leaves the brain after that `/stop`, a tick in flight included.
+  * Before and after, the simulator: the time from SIGTERM to the wheels at zero, and whether the record is whole.
+  * The time a service manager gives the brain to stop is longer than the hook's worst case. Read the board's unit file in
+    the repo; do not touch the board.
+* `/code-review` and Thermos. It lands on `dev` only; the Jetson keeps its revision until the user is back.
+
 **M77, 2026-12-26 ~17:30 UTC, every scope: slow down; this replaces M65's counts.**
 * **Why:** the week is at 14% after 4 hours 20 minutes, about 3% an hour, so it would be empty tomorrow afternoon.
   It resets 2027-01-02 13:00 UTC. The user asked today whether to slow down. The pace is now about 13% a day.
