@@ -434,6 +434,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 | [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
+| [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
 <!-- /sections -->
 
 ## By category
@@ -714,6 +715,7 @@ board --category <name>` lists one category's open steps.
 | [3.193](3.193-nogo-mask-edge-redraw.md) | The bridge's no-go mask: a zone's whole edge, and its redraw after leaving |
 | [3.211](3.211-navfn-plan-failures.md) | nav2's NavFn A* fails to extract plans: the trip home aborts |
 | [3.412](3.412-bridge-log-after-auth.md) | The ROS bridge logs a request after its auth check |
+| [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
 
 ### `simulator`: houses, movers, chaos and soak, the engine re-evaluation
 
