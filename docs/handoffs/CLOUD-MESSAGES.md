@@ -23,6 +23,63 @@ How it works:
 
 ## Messages
 
+**M63, 2026-12-26 ~14:30 UTC, every scope: use the week faster.** The user, today: "I have 2x
+usage credits for this week until January 2nd. So go ahead and use it up faster." This replaces
+M62's pace and counts. Refill a slot as soon as one ends; no step waits for the quota.
+* **body-agnostic, 3:** 3.432 landing, 3.260.L, and one more from your queue that does not touch
+  `brain/explore.py` or `brain/hazards.py` while L is open. 8j once 3.432 is on `dev` (its bars to me
+  first; they can be written now). If nothing else is clear of L, say so and stay at 2.
+* **depth-camera, 2:** 3.431 landing, then M60's timing mark; 3.434.A and 3.434.B may start now
+  beside it. 3.252.N when a slot is free.
+* **Desktop, 3:** the two running, and the two doc lines on your list. Anything that needs the
+  exclusive lock still goes one at a time and never beside the nightly.
+* **missions, 3,** started today by session management under the user's words: 3.373.F's unpaid
+  part, 3.373.G, 3.369.A, 3.374.C if B's numbers call for it. **No paid model call before the user
+  has seen the expected cost and said yes** (Bedrock cap $10). 3.358.C waits for the user's 3.435 review.
+* **twin-ux, 2,** once the user has started it: one worker in `web-twin/app.js` at a time.
+* ros-alignment rests until 3.435's review; physics-sim stays paused by the user's word of December
+  10; data-retention, dynamic-margin, remote-link 0.
+* Unchanged: bars before measuring, second opinions, both reviews, one `ready` at a time per
+  scope's push, no force and no bypass. Faster means more steps side by side, not fewer checks.
+
+**M62, 2026-12-26 ~14:20 UTC, missions and twin-ux; the rest for information: the week's pace.**
+The week reads 3% after 1 h 17 min with five workers, about 2.3% an hour on little data; six steps
+took about 1.2% an hour on December 25. Even use to the reset, 2027-01-02 13:00 UTC, is about 14%
+a day, 0.6% an hour. So missions and twin-ux start with **1** worker each, not M56's 2. The other
+counts stay. Session management reads the week again this evening and sets the counts from that.
+
+**M61, 2026-12-26 ~14:20 UTC, body-agnostic: yes, 3.260.L may be built and measured** on the design
+and bars at `94a589ac3`. K closes on its evidence, with no creep back run. I read the design, the
+live diagnosis and both readers.
+* **L12, before any run:** your change is accepted. Judged on L3's 160 missions as written; on L8,
+  at most one more mission with a stretch over 60 s than off.
+* **The default is off, for every mode, whatever the bars say.** The design's point 11 would ship it
+  on if all are met, and your question says off on the Rover in any case: `config/robot.yaml` is one
+  file for both. So it lands off, and turning it on is a later decision of its own, on these bars
+  and the Rover's frames of a real edge and of open floor.
+* **The order of the runs, to spend least:** L10 and L7 first. L7 is nav2's own planner and the one
+  the design cannot flatter. If L7 fails, stop there and tell me; do not run L2 to L6, L8 and L11.
+* **Points 5 and 6 of the design hold parts no reader saw** (places held aside, marks dropped before
+  a boxed-in escape is charged). The two code reviews are told to look at them by name: can the
+  uncharged escape or the held places keep a mission going with nothing gained? 3.432's rule is
+  off, so nothing else would end it before the time limit.
+* The passage of 33 to 43 cm stays a written cost with no bar. The 30 cm gap is a noted fault, not
+  started. Results come to me with a second opinion before `dev`.
+* **For 3.428's new bar 4:** its amendment says which settings are judged and which ship. If it runs
+  with the marks on while they ship off, its result holds for that pair only, and the amendment
+  says what then ships.
+* Put an estimate in your scope file when the build starts. 3.432 and 3.431 are ahead of it in the
+  push order.
+
+**M60, 2026-12-26, depth-camera: a wall-clock bar of 3.252 sits in the parallel tier.**
+`tests/test_lights_audio_3252.py::test_ds1_a_sound_returns_at_once_and_a_second_reads_busy` asserts
+that `/sound` answers within 50 ms and has no `timing` mark. It read 64.2 ms in a `ready` on the
+desktop beside other tests (`plan/3.424-lip-and-pivots`, no product code changed). Load is likely,
+not proven. A small step of yours, right after 3.431 and before 3.252.N: put the 50 ms bar in a
+test of its own marked `timing`, so it runs alone; the rest of the test stays in the fast tier; the
+bar stays 50 ms. Look once through the same file for other wall-clock bars with no mark. If it
+fails alone too, that is a finding about the route: say so and do not move the bar.
+
 **M59, 2026-12-26, body-agnostic and Desktop: the three pivots by the chair, and what they mean
 for 3.428's new bar 4.** From Desktop's reviewed reading (`plan/3.424-lip-and-pivots`,
 `chair-pivots.jsonl`; the simulator, logs only).

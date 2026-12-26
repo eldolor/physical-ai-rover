@@ -4,7 +4,7 @@ For the session management role, held by `local_ee67dd84-9ec1-450f-af8c-491538e4
 user may clear that session and go on in it: same id, same folder, empty conversation. Read
 this, then `HANDOFF-2026-12-25-session-management.md` (its *Approvals*, *Waiting on the
 user* and *Yours to do* still hold except as changed here), then `CLOUD-MESSAGES.md`, M32
-to M59.
+to M63.
 
 ## Changed since that handoff
 
@@ -16,15 +16,24 @@ to M59.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
-  Waiting on the user: starting the missions, twin-ux and body-agnostic successors, 3.435's review.
+  Waiting on the user: starting the body-agnostic successor, 3.435's review.
   The Lab page check is done (the user, December 26).
 * **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
-  at as a keepout. Its bars come to you before any counted run.
+  at as a keepout. K closes; **3.260.L** builds it, approved in
+  M61: lands off for every mode, L7 (nav2's planner) first and a stop if it fails, results to you.
 * **The chair pivots are read (M59):** the 1.2 cm gap is the pivot guard's limit at a 5 cm stop, not
   3.428's doing. nav2 stops too near a thing to turn there: a follow-up for the user's 3.435 review.
+* **The Jetson runs `dev` `6f37788e0`** since December 26, about 8:25 AM Central; rollback `1b8355a64`.
+  I read the commit and the services on the board. CLAUDE.md's line is updated. Next for twin-ux: the
+  twin sync, 3.399.M, 3.392.C (asks before the board lock or a reboot).
+* **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
+  until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
+  Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
+  (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`, started by the user today). Refill
+  slots; look for more independent work when one is idle. The week read 3% at 8:17 AM.
 * **3.428's bar 4 is read and FAILED (M49, 2:55 PM; this replaces what the lines below say is
   still to do for it).** 13 of 13 rooms in all five, 0 contacts, but docked 4 of 5 and a median
   gap of 1.24 cm against the 1.62 its ship rule asks. It does not ship. Branch kept. After the
@@ -105,5 +114,5 @@ to M59.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M60. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M64. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

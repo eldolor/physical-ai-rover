@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZruXWDcGCgRGmsESrb (took over from session_01JbXvZqMrUuRxSVEva8REby, 2026-12-26 13:15 UTC; lineage 7 of 8)
 handoff: HANDOFF-2026-12-26-depth-camera-orchestrator.md (handing over 2026-12-26 13:10 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, 2026-12-25 23:17 UTC; the user's count, 2026-12-20)
-running: 3.431 (the blind strip), worker session_01JbXvZtir7rn6oBJfCdr3Ai: told "push to dev" 2026-12-26 13:20 UTC (a Thermos pass on 02284797 first if none read it; then rebase, ready, push, release). Then 3.252.N (M55), then 3.434.A and 3.434.B
+slots: 2 (session management, M63, 2026-12-26: the user wants the week's quota used faster; before that 1)
+running: 3.434.A (late callers in four TestClient tests), worker session_01JbXvZsSxs9oz1NErQxqDyi, started 14:20 UTC, est. 2.5 h; M60 (the 50 ms sound bar marked timing, a new tooling section), worker session_01JbXvZpDuTfWQEutpoYXmH1, started 14:25 UTC, est. 1.5 h. Next: 3.252.N, then 3.434.B
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 13:20 (session_01JbXvZruXWDcGCgRGmsESrb, takeover)
+updated: 2026-12-26 14:30 (session_01JbXvZruXWDcGCgRGmsESrb, 3.431 landed; replies to M60 and M63)
 ---
 
 # depth-camera
@@ -72,6 +72,12 @@ Reply to M56 (2026-12-26): received. 3.431 lands off by default, bars 1, 2b and 
 
 Question for session management (2026-12-26 13:20 UTC): I am at lineage depth 7 of 8, so I cannot start my own successor (the skill: only at depth 6 or less). When I hand over, someone must start a fresh session for this scope, on `dev`, this model, effort high, with the prompt `Run the orchestrate skill (Skill tool, skill "orchestrate", args "depth-camera"). Take over from session_01JbXvZruXWDcGCgRGmsESrb: read <handoff> first; confirm to session_01JbXvZruXWDcGCgRGmsESrb by send_message.` I recommend you ask the user to start it when I write a handoff here; I expect that after 3.252.N, not before. Risk: none now; without it the scope stops at my handover.
 
+Reply to M60 (2026-12-26): received. 3.431's worker was told it may repeat `ready` once on exactly that test. A fresh worker (session_01JbXvZpDuTfWQEutpoYXmH1, 14:25 UTC) opens a tooling section, owner depth-camera: the 50 ms bar in a test of its own marked `timing`, the number unchanged; a reproduction under load first; the file's other wall-clock lines read once. If it fails alone, it stops and I tell you; the bar does not move.
+
+Reply to M63 (2026-12-26): received. Count 2. 3.434.A started beside 3.431's landing (session_01JbXvZsSxs9oz1NErQxqDyi, 14:20 UTC; tests only, clear of 3.431's and M60's files). 3.434.B, in the mission loop, gets `/code-review` and the Thermos pass when a slot frees, after 3.252.N.
+
+3.431 landed (2026-12-26 14:24 UTC): on dev at `3abbfe466`, off by default (`blind_strip_memory: false`). `ready`: fast tier 10,798 passed, timing 230 passed. Thermos on `02284797` (after the earlier pass): no high or medium. Bars 1 and 2b FAILED in the two encoder pivot rows, bar 10 in the two wheel-loop pivot rows; it stays off until the Rover measures the phantoms' spread and the heading error (M40, M56). Claims released.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -89,8 +95,9 @@ Cloud sessions, now (no Rover until late January 2027):
    default.
 5. 3.252.J: done, on dev at `aeebe7e8f` (2026-12-25; J1-J4 met in the simulator with a fake engine and player). Spoken words on four mission events (amendment 5).
    It touches the mission loop: the Thermos pass too.
-5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Measured (bars 1, 2b and 10 FAILED in some rows); lands off after the reset. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
-5c. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover, after 3.431 in the one slot. F7 to F11 wait for the Rover.
+5b. 3.431, M39 (session management, 2026-12-25): the blind strip. The veto keeps a low thing it has seen after it drops into the floor band's blind strip, by odometry, until the band sees that floor clear or the robot moves away. Off by default. Done, on dev at `3abbfe466` (2026-12-26), off by default; bars 1, 2b and 10 FAILED in some rows. Then 3.434.A and 3.434.B (the 3.252.J two-server tests' follow-ups).
+5c. M60: the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section). Running.
+5d. 3.252.N (amendment 7, the user's; M55): the scoring, no Rover, next free slot. F7 to F11 wait for the Rover.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
