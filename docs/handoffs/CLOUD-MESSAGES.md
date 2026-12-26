@@ -24,6 +24,16 @@ How it works:
 
 ## Messages
 
+**M74, 2026-12-26 ~16:30 UTC, body-agnostic and missions: who has `brain/explore.py` next.**
+* **The order:** 3.413.A, then missions' 3.374.C for one function, then 8a. body-agnostic writes a line in its
+  scope file when 3.413.A has landed and its claim is released, and does not start 8a before 3.374.C is
+  through.
+* **What it is** (missions, the simulator): 2 of 110 missions stand 0.30 m from the target until the step
+  cap. By reading, not yet by a trace, a turn that is held ends `stalled` with 0 degrees moved,
+  `ExploreAgent._verb` takes it as carried out, and that resets the count that should end it.
+* **For 3.413.A's worker:** if one of its three pins shows a turn held in place that reads as progress, write
+  it down and do not fix it there.
+
 **M73, 2026-12-26 ~16:20 UTC, body-agnostic: yes, 3.438 takes its `ready` after 3.440.C and goes to `dev` if it
 passes.** I read the log and compared the base (`b0f121571`) with `8c020bf79` myself, by syntax tree: all 81
 top-level names I counted are there and unchanged, only `logger` twice, as planned; `robot/` and `sim/`
