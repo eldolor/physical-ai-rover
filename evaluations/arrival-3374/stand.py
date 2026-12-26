@@ -9,7 +9,7 @@ this shows it or refutes it. Records only: nothing here steers. What it must
 show, and what refutes the reading, is in the section file ("The trace");
 `verdict` below is that text as code, written before the first run.
 
-    python evaluations/arrival-3374/stand.py OUT.jsonl     # one core, 2 minutes at most
+    python evaluations/arrival-3374/stand.py OUT.jsonl     # one core, about 2 minutes
 
 One line a mission: the ticks kept, what holds the body, the verdict.
 """
@@ -25,8 +25,8 @@ from pathlib import Path
 START = ("procthor:val:0", 10.5, 25.5, 180)
 KINDS = ("graze", "low")
 REPEATS = 60            # held turns in a row that count as the loop
-TICKS_MAX = 400         # the recorded stands begin by tick 214 (5,001 frames less 4,787)
-WALL_S = 55.0           # a mission's share of the two minutes
+TICKS_MAX = 400         # the recorded stands begin soon after tick 209 (5,001 frames less 4,792)
+WALL_S = 75.0           # a mission's limit; A2's took 29 s to tick 233 from here
 KEEP_BEFORE = 30        # ticks kept from before the run
 HELD_DEG = 0.5          # robot/safety.py's VERB_MIN_TURN_DEG
 PROBE_DEG = 5.0         # one step of a turn (VERB_TURN_STEP_DEG)
@@ -48,11 +48,11 @@ def _turned(before, after):
 
 def is_held(tick):
     """The tick the reading says repeats: one close-in turn that ended
-    `stalled`, moved under HELD_DEG, was returned as carried out, and left
-    the count that should end it at 0."""
+    `stalled` with no SafetyViolation, moved under HELD_DEG, was returned as
+    carried out, and left the count that should end it at 0."""
     v = tick["verbs"][0] if len(tick["verbs"]) == 1 else {}
     return (v.get("asked") in ("LEFT", "RIGHT") and v["ended"] == "stalled"
-            and v["stopped_short"] == "stalled" and abs(v["moved_deg"]) < HELD_DEG
+            and v["stopped_short"] == "stalled" and v["violation"] is None and abs(v["moved_deg"]) < HELD_DEG
             and v["returned"] is True and tick["detail"].startswith("closing in")
             and tick["refused_after"] == 0)
 
@@ -64,11 +64,16 @@ class Recorder:
         self.world_fn, self.stop = world_fn, stop
         self.ticks, self.verbs, self.outcomes = [], [], []
         self.run, self.ended, self.began = 0, None, time.monotonic()
+        self.violation = None
+        # Every turn of the mission that moved nothing: how the body's loop
+        # ended it, whether a SafetyViolation was raised, what `_verb` said.
+        self.zero_turns = collections.Counter()
 
     def install(self):
         import robot.safety as safety
         from brain.explore import ExploreAgent
         carry, verb, choose = safety.carry_out_verb, ExploreAgent._verb, ExploreAgent._choose_tick
+        execute = safety.SafetyController.check_and_execute
         rec = self
 
         def carried(*a, **k):
@@ -76,17 +81,31 @@ class Recorder:
             rec.outcomes.append(out)
             return out
 
+        def vetted(controller, *a, **k):
+            try:
+                return execute(controller, *a, **k)
+            except safety.SafetyViolation as exc:
+                rec.violation = str(exc)[:160]
+                raise
+
         def asked(agent, action, *a, **k):
             world = rec.world_fn()
             rec.outcomes.clear()
+            rec.violation = None
             h0 = world.heading_deg
             out = verb(agent, action, *a, **k)
             last = rec.outcomes[-1] if rec.outcomes else {}
-            rec.verbs.append({
+            v = {
                 "asked": action, "angle": k.get("angle"),
                 "ended": last.get("ended", "refused before it began"), "why": last.get("reason"),
                 "stopped_short": out[2].get("stopped_short") if isinstance(out[2], dict) else None,
-                "moved_deg": round(_turned(h0, world.heading_deg), 4), "returned": bool(out[1])})
+                "violation": rec.violation,
+                "moved_deg": round(_turned(h0, world.heading_deg), 4), "returned": bool(out[1])}
+            rec.verbs.append(v)
+            if action in ("LEFT", "RIGHT") and abs(v["moved_deg"]) < HELD_DEG:
+                rec.zero_turns[f"{v['ended']}, "
+                               f"{'SafetyViolation' if v['violation'] else 'no SafetyViolation'}, "
+                               f"{'carried out' if v['returned'] else 'not carried out'}"] += 1
             return out
 
         def chosen(agent, frame, scene):
@@ -104,6 +123,7 @@ class Recorder:
             rec.after_tick()
             return out
         safety.carry_out_verb = carried
+        safety.SafetyController.check_and_execute = vetted
         ExploreAgent._verb, ExploreAgent._choose_tick = asked, chosen
         return self
 
@@ -139,14 +159,14 @@ def holders(world, action, target):
 def verdict(ended, ticks, held_by, same_mission):
     """(loop, holder), each `holds`, `refuted` or `not shown`, and why."""
     if not same_mission:
-        return "not shown", "not shown", "not the recorded mission: its first near frame or its stand differs"
+        return "not shown", "not shown", "not the recorded mission: its first near frame or its stand differs from the row"
     if ended in (None, "wall"):
         if ended is None:
             return "refuted", "not shown", "the mission ended by itself"
         return "not shown", "not shown", "the wall limit came first"
     if ended == "ticks":
         last = collections.Counter(
-            (v["asked"], v["ended"], v["returned"]) for t in ticks[-REPEATS:] for v in t["verbs"])
+            (v["asked"], v["ended"], bool(v["violation"]), v["returned"]) for t in ticks[-REPEATS:] for v in t["verbs"])
         return "refuted", "not shown", f"no {REPEATS} held turns in a row; the last ticks' verbs: {dict(last)}"
     run = ticks[-REPEATS:]
     drift = abs(_turned(run[0]["heading"], run[-1]["heading"]))
@@ -183,11 +203,14 @@ def trace(kind):
     moved = sweep.rows_of("A3", kind, False, sweep.RESULTS / "A3-before-fix")
     old = next(r for r in moved or sweep.rows_of("A3", kind)
                if (r["house"], r["x"], r["y"], r["heading"]) == START)
-    same = all(row[k] == old[k] for k in ("first_gate_near_s", "end_target_m", "low_contacts"))
+    # Where it stands is compared only when it stood: a mission that went on
+    # or ended by itself refutes the reading, whatever its last place.
+    keys = ("first_gate_near_s",) + (("end_target_m", "low_contacts") if rec.ended == "repeats" else ())
+    same = all(row[k] == old[k] for k in keys)
     held_by = holders(world, ticks[-1]["action"], row["target"]) if rec.ended == "repeats" else []
     loop, holder, why = verdict(rec.ended, ticks, held_by, same)
     return {"kind": kind, "loop": loop, "holder": holder, "why": why, "stopped_on": rec.ended,
-            "ticks_run": len(ticks), "held_by": held_by,
+            "ticks_run": len(ticks), "held_by": held_by, "zero_turns": dict(rec.zero_turns),
             "row": {k: row[k] for k in ("first_gate_near_s", "end_target_m", "low_contacts", "wall_s")},
             "recorded": {k: old[k] for k in ("first_gate_near_s", "end_target_m", "low_contacts")},
             "ticks": ticks[-(REPEATS + KEEP_BEFORE):]}

@@ -938,15 +938,16 @@ def test_c_a_held_face_turn_ends():
 @pytest.mark.parametrize("backed", [False, True])
 def test_c_a_small_held_face_turn_gives_way_at_the_third(backed):
     """The smallest FACE turn has no smaller one to try: before its back-off
-    and again after it, three held turns, not one, end it."""
+    and after it, three held turns, not one, end it. And three again the next
+    time it faces the same place: giving up starts the count again."""
     agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
-    agent._pending = [("FACE", point, 90, backed, True)]
-    for tries in range(1, 7):
-        agent._do_pending()
-        if agent.retry.failures_near(*point) or "REVERSE" in agent._pending or not agent._pending:
-            break
-    assert (tries, sent) == (3, ["RIGHT"] * 3)
-    assert agent.retry.failures_near(*point) == int(backed)
+    for _ in range(2):
+        agent._pending = [("FACE", point, 90, backed, True)]
+        sent.clear()
+        while agent._pending and "REVERSE" not in agent._pending and len(sent) < 7:
+            agent._do_pending()
+        assert sent == ["RIGHT"] * 3
+        assert not backed or agent.retry.failures_near(*point) >= 1
 
 
 @pytest.mark.parametrize("face", [False, True])
@@ -984,9 +985,8 @@ def _beside_a_cat():
 
 def test_c_a_cat_that_holds_a_turn_for_a_moment_costs_the_approach_nothing():
     """By name, a pet: it holds two turns, walks off, and the third centers
-    the target. `SIM_MOVERS` cannot make this: a cell mover never hops within
-    0.2 m of the turning circle, and the lidar sees a disc mover, so a turn
-    beside one is refused, not held."""
+    the target. `SIM_MOVERS` cannot make this: the lidar sees every mover it
+    makes, so a turn beside one is refused, not held."""
     agent, grid, point = _beside_a_cat()
     assert (17, 4) in grid.low_cells
     _look(agent, point)                                     # turns 15 of 20 deg, then held
@@ -1006,26 +1006,34 @@ def test_c_a_turn_held_partway_is_carried_out():
     assert 10.0 < grid.heading_deg - 90.0 < 20.0
 
 
+def _recorder(monkeypatch, stand, grid, stop=lambda: None):
+    """`stand.Recorder`, installed on the classes and taken off after."""
+    import robot.safety as safety
+    from brain.explore import ExploreAgent
+    for owner, name in ((safety, "carry_out_verb"), (ExploreAgent, "_verb"),
+                        (safety.SafetyController, "check_and_execute"),
+                        (ExploreAgent, "_choose_tick")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
+    return stand.Recorder(lambda: grid, stop).install()
+
+
 def test_c_the_trace_records_a_held_turn(monkeypatch):
     """`stand.py`'s recorder on the real body: what it writes for a held
     turn, that it stops itself, and what it finds holding the body."""
-    import robot.safety as safety
-    from brain.explore import ExploreAgent
     stand = _script("stand")
-    for owner, name in ((safety, "carry_out_verb"), (ExploreAgent, "_verb"),
-                        (ExploreAgent, "_choose_tick")):
-        monkeypatch.setattr(owner, name, getattr(owner, name))      # put back after
     monkeypatch.setattr(stand, "REPEATS", 2)
     agent, grid, point = _beside_a_cat()
     stopped = []
-    rec = stand.Recorder(lambda: grid, lambda: stopped.append(1)).install()
+    rec = _recorder(monkeypatch, stand, grid, lambda: stopped.append(1))
     for _ in range(3):
         _look(agent, point)
     first, last = rec.ticks[0], rec.ticks[-1]
     assert first["verbs"][0]["ended"] == "stalled" and not stand.is_held(first)     # 15 deg
     v = last["verbs"][0]
     assert (v["asked"], v["ended"], v["stopped_short"]) == ("RIGHT", "stalled", "stalled")
-    assert abs(v["moved_deg"]) < 0.5 and len(last["verbs"]) == 1
+    assert abs(v["moved_deg"]) < 0.5 and len(last["verbs"]) == 1 and v["violation"] is None
+    said = "carried out" if v["returned"] else "not carried out"
+    assert rec.zero_turns == {f"stalled, no SafetyViolation, {said}": 2}
     if v["returned"]:               # today; after the fix the count moves, and this is not the loop
         assert stand.is_held(last) and last["refused_after"] == 0
         assert rec.ended == "repeats" and stopped == [1]
@@ -1035,8 +1043,24 @@ def test_c_the_trace_records_a_held_turn(monkeypatch):
     assert [h["what"] for h in held_by] == ["cat"] and held_by[0]["low"]
 
 
+def test_c_the_same_cat_seen_by_the_lidar_is_refused_not_held(monkeypatch):
+    """3.413.A's 297 turns that moved 0 deg: what is in the way is in the
+    scan, so the pivot guard ends the turn 1.3 cm short, `clamped`, and the
+    safety layer raises. Under the plane, the same cat gives `stalled`."""
+    stand = _script("stand")
+    agent, grid, _ = _beside_a_cat()
+    grid.object_heights = {**grid.object_heights, "cat": 0.30}
+    assert (17, 4) in grid.lidar_solid_cells
+    rec = _recorder(monkeypatch, stand, grid)
+    outs = [agent._verb("RIGHT", angle=20) for _ in range(4)]
+    v = rec.verbs[-1]
+    assert outs[-1][1] is False and (v["ended"], v["stopped_short"]) == ("clamped", None)
+    assert "a corner would come within" in v["violation"]
+    assert set(rec.zero_turns) == {"clamped, SafetyViolation, not carried out"}
+
+
 def _tick_row(**kw):
-    verb = {"asked": "RIGHT", "angle": 7, "ended": "stalled", "why": "the body did not move",
+    verb = {"asked": "RIGHT", "violation": None, "angle": 7, "ended": "stalled", "why": "the body did not move",
             "stopped_short": "stalled", "moved_deg": 0.0, "returned": True, **kw.pop("verb", {})}
     return {"x": 1.0, "y": 1.0, "heading": 90.0, "verbs": [verb], "detail": "closing in: {}",
             "refused_after": 0, **kw}
@@ -1052,6 +1076,7 @@ def test_c_the_traces_verdict_can_refute_the_reading():
                     bowl + [{"what": "wall", "low": False, "target": False}]):
         assert stand.verdict("repeats", run, held_by, True)[:2] == ("holds", "refuted")
     for bad in (dict(verb={"moved_deg": 5.0}), dict(verb={"ended": "clamped"}),
+                dict(verb={"violation": "Blocked RIGHT"}),
                 dict(verb={"returned": False}), dict(refused_after=1), dict(verbs=[]),
                 dict(detail="{'action': 'turn_right'}"), dict(verb={"asked": "FORWARD"})):
         assert not stand.is_held(_tick_row(**bad)), bad
@@ -1107,3 +1132,16 @@ def test_c_the_pair_counts_held_turns_and_hashes_the_path(monkeypatch):
     for _ in range(3):
         _look(agent, point)
     assert watch.held == 2 and watch.ticks == 3 and watch.hash.hexdigest() != empty
+
+
+def test_c_the_pairs_sets_are_whole_and_the_scatter_lays_low_things(monkeypatch):
+    from sim.maps import build_world
+    pair = _script("pair")
+    monkeypatch.setenv("SIM_LOW_SCATTER", "")           # put back after
+    houses, surveys = pair.tasks("houses"), pair.tasks("surveys")
+    assert (len(houses), len(surveys)) == (pair.COUNTS["houses"], pair.COUNTS["surveys"])
+    assert sum(low for _, (_, low) in houses) == sum(t[1][3] for t in surveys) == 100
+    house = f"procthor:val:{houses[-1][1][0]}"
+    laid = pair.scatter(house, True)
+    assert laid in (2, 4, 8) and len(build_world(house).low_cells) == laid
+    assert pair.scatter(house, False) == 0 and not build_world(house).low_cells

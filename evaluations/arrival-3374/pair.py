@@ -14,12 +14,15 @@ explore did, to the first arrived frame).
 
 SET: arms (five of `sweep.py`'s arms, 275 missions), one of them by name
 (A3-graze ...), houses (200 finds, 3.66's sweep) or surveys (18 surveys of
-the named houses and 100 of ProcTHOR's, 3.70's sweep). Records only.
+the named houses and 100 of ProcTHOR's, 3.70's sweep). The second hundred
+houses and the ProcTHOR surveys have low things on the floor (3.237.A's
+scatter): in a house with none, nothing can hold a turn unseen. Records only.
 """
 
 import hashlib
 import json
 import math
+import os
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -29,7 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 ARMS = {"A0-tall": ("A0", "tall"), "A2-graze": ("A2", "graze"), "A2-low": ("A2", "low"),
         "A3-graze": ("A3", "graze"), "A3-low": ("A3", "low")}
-HOUSES = ((0, 100), (200, 300))         # of `usable()`: test_procthor_sweep.py's two hundreds
+HOUSES = ((0, 100, False), (200, 300, True))    # of `usable()`; True: low things scattered
 ROOM_GOOD = 0.95                        # 3.70 S2's bar for a room labeled
 COUNTS = {**dict.fromkeys(ARMS, 55), "houses": 200, "surveys": 118}
 HELD_DEG = 0.5                          # robot/safety.py's VERB_MIN_TURN_DEG
@@ -86,17 +89,33 @@ class Watch:
         return self
 
 
+def scatter(house, low):
+    """Set `SIM_LOW_SCATTER` for this job: 8 low things, or as many of 8, 4
+    or 2 as the house has room for; none when `low` is False."""
+    from sim.maps import build_world
+    for n in (8, 4, 2) if low else ():
+        os.environ["SIM_LOW_SCATTER"] = f"{n}:0"
+        try:
+            build_world(house)
+            return n
+        except ValueError:          # not that many free cells
+            continue
+    os.environ.pop("SIM_LOW_SCATTER", None)
+    return 0
+
+
 def job(task):
     kind, args = task
     if kind == "houses":
         from tests.procthor_sweep import run_house
-        watch = Watch().install()
-        row = {"key": f"house {args}", **run_house(args)}
+        index, low = args
+        watch, laid = Watch().install(), scatter(f"procthor:val:{index}", low)
+        row = {"key": f"house {index}", "scatter": laid, **run_house(index)}
     elif kind == "surveys":
         from tests import survey_sweep
-        watch = Watch().install()
-        house, start, mode = args
-        row = {"key": f"survey {house} {start[2] if start else ''} {mode}",
+        house, start, mode, low = args
+        watch, laid = Watch().install(), scatter(house, low)
+        row = {"key": f"survey {house} {start[2] if start else ''} {mode}", "scatter": laid,
                **survey_sweep.run(house, start, mode=mode)}
     else:
         sweep = _sweep()
@@ -111,11 +130,11 @@ def tasks(name):
         return [(name, t) for t in _sweep().tasks(*ARMS[name])]
     from sim.maps.procthor import usable
     if name == "houses":
-        return [("houses", i) for a, b in HOUSES for i in usable()[a:b]]
+        return [("houses", (i, low)) for a, b, low in HOUSES for i in usable()[a:b]]
     from tests import survey_sweep as sw
-    return ([("surveys", (h, st, mode)) for mode in ("rooms", "spacing")
+    return ([("surveys", (h, st, mode, False)) for mode in ("rooms", "spacing")
              for h in sw.HOUSES for st in sw.starts(h)]
-            + [("surveys", (f"procthor:val:{i}", None, "spacing")) for i in usable()[200:300]])
+            + [("surveys", (f"procthor:val:{i}", None, "spacing", True)) for i in usable()[200:300]])
 
 
 def run(name, base):
