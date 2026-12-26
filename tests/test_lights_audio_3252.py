@@ -261,7 +261,7 @@ def _stops_behind_a_light_on_the_wire():
             assert robot._http.flush(1.0)
             asked = face.requests
             robot.set_lights(i, i)
-            assert _wait(lambda: face.requests > asked, timeout=0.05)
+            assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.A: setup only; 50 ms missed under load
             t0 = time.monotonic()
             robot.stop()
             assert _wait(lambda: any(_is_stop(c) for t, c in face.received if t >= t0
@@ -308,7 +308,7 @@ def test_a_flood_of_lights_keeps_one_queued_and_drops_no_set_up():
         gate.clear()
         asked = face.requests
         robot.set_lights(1, 1)                      # on the wire, held
-        assert _wait(lambda: face.requests > asked, timeout=0.05)
+        assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.A: setup only; 50 ms missed under load
         robot._send({"T": 136, "cmd": 200})         # the heartbeat's set-up
         for i in range(100):
             robot.set_lights(i % 256, 255 - i % 256)
