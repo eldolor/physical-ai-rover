@@ -61,6 +61,12 @@ to M55.
   passed in the last two nightlies: 3.425's correct line exposed
   3.204's known edge fault, one wrong `bed`. 3.428's worker makes it a strict xfail that names
   that bed, to land before the nightly (M48).
+* **The December 26 nightly FAILED** (`a8046d470`): stopped at its 13,800 s limit, 98% done, with
+  four failures in `test_watchdog_reason.py` and `test_settle_pass.py` that pass alone (load
+  suspected, values lost). The triage session raises the limit to 17,600 s (my yes, 6:30 AM); it must
+  be on `dev` before 1:00 AM on December 27. **Desktop's first step after the reset:** why tests
+  slow down late in the run (`test_tier_tree` 15 to 152 s, `test_rover_test_day` 13 to 81 s), the
+  139 to 153 threads left alive (3.396.F's later step), and each failure's text written at once.
 * **New from the user, by another session (December 25):** 3.435 (depth, angle and drops into
   nav2) waits for the user's review, step A, the week of December 28; 3.252 amendment 7 (camera
   filters), step N after 3.431. M55 draws the line between 3.435 and 3.260.K; no direct message was sent.
