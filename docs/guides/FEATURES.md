@@ -1007,10 +1007,7 @@ finished map at mission start; N1's discovered map replaced it.)
     owns the rule).
   - **Outcome `blocked`** -- the mission stopped itself after five FORWARDs in
     a row were refused (`brain.stuck_after`), rather than pushing into a wall
-    until its budget ran out. Going around is route planning -- nav2, R6. A
-    rule-based search shut in on every side can end the same way after a set
-    time with nothing gained (`brain.boxed_in_s`, off by default), and its
-    reason says so.
+    until its budget ran out. Going around is route planning -- nav2, R6.
 
 **The tiered policy** (`brain/tiered.py` over `brain/perceive.py`) puts a local
 perception tier in front of the vision policy; the paid `/navigate` call goes
