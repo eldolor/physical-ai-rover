@@ -633,6 +633,9 @@ def test_c_the_diagnosis_as_recorded():
     assert (round(goals, 1), out["spent_s"]["close-in turns"], out["sum_s"]) == (1769.8, 93.3, 2120.1)
     assert (out["seen_err_median_m"], out["floor_err_median_m"]) == (0.67, 0.02)
     assert (out["approach_goals"], out["approach_goal_err_median_m"]) == (151, 1.2)
+    # The band, read again over the same record: the cause stays.
+    assert s.band(traces, 6) == {"deg": 6, "median_s": 11.3, "over_15_s": 15, "sum_s": 1697}
+    assert s.band(traces, 3)["median_s"] == 15.3      # optimistic: 17.6 as run
 
 
 def test_c_a_tick_is_put_in_its_group():

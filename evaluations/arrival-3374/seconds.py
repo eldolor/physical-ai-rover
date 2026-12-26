@@ -173,8 +173,37 @@ def split(traces):
             "approach_goals": len(goals), "approach_goal_err_median_m": med(goals)}
 
 
+def band(traces, deg, under_m=0.5):
+    """The recorded runs read again with centering at `deg` under `under_m`
+    (3 deg elsewhere). Until the band first counts a frame a run is the
+    recorded one. Two counted frames running arrive; one counted on a
+    close-in tick arrives a frame (0.25 s) later, since B4 holds there.
+    Optimistic: the held frame may not count (a graze does not always
+    return), and an edge on an off-center frame is not in the record."""
+    totals = []
+    for t in traces:
+        gate, end, run = t["row"]["first_gate_near_s"], t["row"]["first_arrived_s"], 0
+        for x in t["ticks"]:
+            if x["t"] >= end:
+                break
+            b = abs(x["bearing"]) if x["detected"] and x["bearing"] is not None else 180.0
+            if (x["range_m"] is None or x["range_m"] > 0.40 or str(x["reason"]).startswith("an edge")
+                    or not (b <= 3.0 or (b <= deg and x["range_m"] < under_m))):
+                run = 0
+                continue
+            run += 1
+            if run >= 2:
+                end = x["t"]
+            elif kind_of(x).startswith(("close-in", "hold")):
+                end = min(end, x["t"] + 0.25)
+        totals.append(end - gate)
+    return {"deg": deg, "median_s": round(statistics.median(totals), 1),
+            "over_15_s": sum(v > 15.0 for v in totals), "sum_s": round(sum(totals))}
+
+
 def show(path):
-    print(json.dumps(split([json.loads(line) for line in path.open()]), indent=1))
+    traces = [json.loads(line) for line in path.open()]
+    print(json.dumps({**split(traces), "band": [band(traces, d) for d in (3, 6, 10)]}, indent=1))
 
 
 if __name__ == "__main__":
