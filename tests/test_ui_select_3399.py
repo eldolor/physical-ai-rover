@@ -33,7 +33,7 @@ SELECTS = """() => {
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_every_list_looks_like_a_field_and_shows_its_arrow(browser, twin_server, theme):  # noqa: F811
     page, errors = open_twin(browser, twin_server, engineer=True)
-    page.emulate_media(color_scheme=theme, reduced_motion="reduce")   # a border's change ends in a frame
+    page.emulate_media(color_scheme=theme, reduced_motion="reduce")
     page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     # Two frames are not always enough: wait for the transitions themselves.
     page.evaluate("""() => Promise.allSettled(document.getAnimations()
