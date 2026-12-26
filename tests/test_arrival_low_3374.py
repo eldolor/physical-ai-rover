@@ -1454,3 +1454,19 @@ def test_c_the_control_takes_no_drop(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as refused:
         pair.main(["control", dirs[0], dirs[0], "--drop", "houses.goals"])
     assert refused.value.code == pair.__doc__
+
+
+@pytest.mark.parametrize("command", ["compare", "control"])
+def test_c_one_folder_is_not_two_sides(tmp_path, monkeypatch, capsys, command):
+    """A control of a run against itself would read readable with nothing run twice."""
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    with pytest.raises(SystemExit, match="one run is not two"):
+        pair.main([command, dirs[0], str(Path(dirs[0]) / ".." / "base")])
+    assert not capsys.readouterr().out
+
+
+def test_c_the_verdict_names_each_sides_commit_in_the_order_given(tmp_path, monkeypatch, capsys):
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    for base, fix, commits in ((0, 1, ["a" * 40, "b" * 40]), (1, 0, ["b" * 40, "a" * 40])):
+        pair.main(["compare", dirs[base], dirs[fix]])
+        assert json.loads(capsys.readouterr().out)["commits"] == commits

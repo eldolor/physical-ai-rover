@@ -20,7 +20,8 @@ ones and keeps every finished row. A mission that errored has its row and is
 not run again. `--root` runs another worktree's code with this harness; each
 mission imports it from disk, so give each side a worktree nobody edits.
 DIR/<set>.code names its commit, and rows from two commits never share a file.
-`control` names every field that differs between two runs of the same code.
+`control` names every field that differs between two runs of the same code,
+in two folders. Both print the commit each side ran, in argument order.
 `compare --drop SET.FIELD` (repeatable) leaves such a field out of F2 for
 that set and lists it in the result; `path`, `outcome` and `held_turns` are
 never dropped, and F3 reads its fields whatever is dropped.
@@ -414,12 +415,16 @@ def main(argv):
     if (len(argv) >= 3 and len(argv) % 2 == 1 and argv[0] in ("compare", "control")
             and set(argv[3::2]) <= ({"--drop"} if argv[0] == "compare" else set())):
         read = (functools.partial(compare, drop=drop) if argv[0] == "compare" else control)
+        if Path(argv[1]).resolve() == Path(argv[2]).resolve():
+            raise SystemExit(f"{argv[0]}: both sides are {argv[1]}; one run is not two")
         (one, by), (two, by_too) = commit_of(Path(argv[1])), commit_of(Path(argv[2]))
         if by != by_too:
             raise SystemExit(f"{argv[0]}: two versions of pair.py counted the sides")
         if (one == two) != (argv[0] == "control"):
             raise SystemExit(f"{argv[0]}: the sides ran {one[:9]} and {two[:9]}")
-        return print(json.dumps(read(rows(Path(argv[1])), rows(Path(argv[2]))), indent=1))
+        # The commits in the order given: swapped sides would pass F3.
+        return print(json.dumps({"commits": [one, two], **read(rows(Path(argv[1])), rows(Path(argv[2])))},
+                                indent=1))
     raise SystemExit(__doc__)
 
 
