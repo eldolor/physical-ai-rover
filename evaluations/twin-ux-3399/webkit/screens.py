@@ -241,7 +241,8 @@ def shoot(browser, name):
             seen = page.evaluate(SEEN)
             where = LIGHT_SHOTS if scheme == "light" else DARK_SHOTS and pathlib.Path(DARK_SHOTS)
             if where:
-                page.screenshot(path=where / f"{name}-{scheme}.png")
+                of = "" if ENGINE == "webkit" else f"-{ENGINE}"
+                page.screenshot(path=where / f"{name}{of}-{scheme}.png")
             rows.append({"screen": name, "theme": scheme, "shown": bool(shows(seen)), "seen": seen,
                          "page_errors": list(errors), **check(page)})
         page.context.close()
@@ -265,6 +266,8 @@ def planted(browser):
 
 
 def main(names):
+    for folder in (RESULTS, LIGHT_SHOTS, *([pathlib.Path(DARK_SHOTS)] if DARK_SHOTS else [])):
+        folder.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         b = getattr(p, ENGINE).launch()
         page = b.new_page()
