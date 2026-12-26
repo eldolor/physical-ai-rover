@@ -19,7 +19,7 @@ generator measured against G1-G4, in the simulator's own geometry.
 
     python evaluations/clutter-3369/generator.py run            # every part, PARTS at a time
     python evaluations/clutter-3369/generator.py part T3 1      # one tier, one pass
-    python evaluations/clutter-3369/generator.py judge
+    python evaluations/clutter-3369/generator.py judge          # the rows, into generator.json
 
 A part is one program drawing one tier's seeds for one pass (1: drawn and
 solved again; 2: drawn only, for G2). It prints and writes a row a seed to
@@ -224,7 +224,9 @@ def judge() -> dict:
         first, second = (read_rows(rows_path(t, p)) for p in PASSES)
         for rows in (first, second):
             whole &= sorted(r["seed"] for r in rows) == list(range(SEEDS))
-            stamps += [r["stamp"] for r in rows if r["stamp"] not in stamps]
+            for r in rows:
+                if r["stamp"] not in stamps:
+                    stamps.append(r["stamp"])
         tiers[t] = tier_stats(first, second)
     whole &= len(stamps) == 1                          # one code, one set of caps
     one, four = g1(), g4()
@@ -244,8 +246,7 @@ def main(argv) -> int:
     code = run() if argv[:1] == ["run"] else 0
     out = judge()
     print(json.dumps(out, indent=1))
-    if argv[:1] == ["run"]:
-        (RESULTS / "generator.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    (RESULTS / "generator.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return code
 
 

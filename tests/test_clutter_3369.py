@@ -203,6 +203,57 @@ def test_a_stopped_generator_run_resumes(monkeypatch, tmp_path):
     assert st["same_twice"] == 3
 
 
+def test_g1_to_g4_hold_on_the_recorded_run(clean_env):
+    """The counted run of 2026-12-26 (simulator), judged from its rows."""
+    d = _eval("generator").judge()
+    assert d["verdict"] == {"G1": True, "G2": True, "G3": True, "G4": True}
+    assert d["g1"]["entries"] == 56
+    for t, rebuilds, longest in (("T1", 4, 72006), ("T2", 29, 90122), ("T3", 76, 54972),
+                                 ("T4", 3, 57415), ("T5", 20, 62945)):
+        s = d["tiers"][t]
+        assert (s["layouts"], s["resolved"], s["same_twice"]) == (50, 50, 50), t
+        assert (s["capped"], s["budget"], s["unsolved"], s["redraw_rate"]) == ([], 0, 0, 0.0), t
+        assert (s["rebuilds"], s["expanded_max"]) == (rebuilds, longest), t
+
+
+def test_todays_code_draws_the_recorded_layouts():
+    """A change to the catalogue, the generator or the planner that moves a
+    layout needs a fresh counted run."""
+    g = _eval("generator")
+    for tier in ("T1", "T3", "T5"):
+        row = g.read_rows(g.rows_path(tier, 1))[7]
+        js = generate(tier, row["seed"]).to_json()
+        assert hashlib.sha256(js.encode()).hexdigest() == row["sha256"], tier
+
+
+def test_the_generators_judge_fails_a_capped_a_missing_and_a_mixed_run(monkeypatch, tmp_path):
+    g = _eval("generator")
+
+    def rows(which, **change):
+        out = [{"tier": "T1", "seed": s, "pass": which, "stamp": {"code": "a"}, "capped": None,
+                "sha256": f"h{s}", "draws": 1, "unsolved": 0, "rebuilds": 0, "budget": 0, "objects": 3,
+                "shortest_m": 3.0, "resolved": True, "resolved_m": 3.0, "expanded_max": 1}
+               for s in range(3)]
+        out[1].update(change)
+        return out
+
+    def verdict(first, second):
+        for which, rr in ((1, first), (2, second)):
+            g.rows_path("T1", which).write_text("".join(json.dumps(r) + "\n" for r in rr))
+        v = g.judge()["verdict"]
+        return v["G2"], v["G3"]
+    monkeypatch.setattr(g, "RESULTS", tmp_path)
+    monkeypatch.setattr(g, "TIERS", ("T1",))
+    monkeypatch.setattr(g, "SEEDS", 3)
+    assert verdict(rows(1), rows(2)) == (True, True)
+    assert verdict(rows(1), rows(2, sha256="x")) == (False, True)
+    assert verdict(rows(1, resolved=False), rows(2)) == (True, False)
+    assert verdict(rows(1), rows(2, stamp={"code": "b"})) == (False, False)
+    assert verdict(rows(1)[:2], rows(2)) == (False, False)
+    cap = dict(capped="MAX_DRAWS", sha256=None)
+    assert verdict(rows(1, **cap), rows(2, **cap)) == (True, False)
+
+
 def test_g5_runs_again_what_errored_or_ran_on_other_code(monkeypatch, tmp_path):
     g5 = _eval("g5_gym")
     ran = []
