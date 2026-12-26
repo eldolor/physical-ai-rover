@@ -856,12 +856,14 @@ def test_a_hung_player_is_killed_and_the_next_sound_plays(monkeypatch, tmp_path)
 
 
 def _ask_a_stuck_player_twice(monkeypatch):
-    """Two status calls on a player that outlives its kill: how long both
-    took."""
+    """Two status calls on a player that outlives its kill: the timeouts of
+    the waits the first made, then of the waits the second made."""
     import subprocess
     monkeypatch.setattr(audio_mod, "PLAY_MAX_S", 0.0)
     a = audio_mod.Audio("default", "/bin/true")
     a.player, a.off_reason = "/bin/true", None
+
+    waits = []
 
     class Stuck:
         def poll(self):
@@ -870,17 +872,21 @@ def _ask_a_stuck_player_twice(monkeypatch):
         def kill(self):
             pass
 
+        def terminate(self):
+            pass
+
         def wait(self, timeout=None):
+            waits.append(timeout)
             raise subprocess.TimeoutExpired("aplay", timeout)
     a._proc, a._playing, a._started_at = Stuck(), "test_tone", time.monotonic() - 1
-    t0 = time.monotonic()
     st = a.status()
+    first = list(waits)
     st2 = a.status()
-    took = time.monotonic() - t0
+    second = waits[len(first):]
     assert st["playing"] is None and st["failed"] == 1 and "hung" in st["last_error"]
     assert st2["failed"] == 1
     a.close()
-    return took
+    return first, second
 
 
 def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch):
@@ -889,10 +895,12 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch):
     _ask_a_stuck_player_twice(monkeypatch)
 
 
-@pytest.mark.timing
 def test_a_status_call_does_not_wait_again_on_a_given_up_player(monkeypatch):
-    """The wall-clock bar of the test above, run alone (3.437)."""
-    assert _ask_a_stuck_player_twice(monkeypatch) < 1.2, "a status call waited again"
+    """3.434.E: on the count of waits, not a clock. The fake's wait returns at
+    once, so the 1.2 s bar this had could not fail."""
+    first, second = _ask_a_stuck_player_twice(monkeypatch)
+    assert first == [audio_mod.CLOSE_WAIT_S]
+    assert second == [], "a status call waited again"
 
 
 @pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default",
