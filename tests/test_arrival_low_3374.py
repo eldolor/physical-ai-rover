@@ -1283,6 +1283,7 @@ def test_c_the_control_names_each_field_that_moved():
     assert out["readable"] is True and out["sets"]["houses"]["differ"] == {"scan": ["houses 3"]}
     assert out["sets"]["A2-low"]["differ"] == {}
     for spoil in (lambda a: a["surveys"][0].update(path="q"), lambda a: a["houses"][0].update(error="E"),
+                  lambda a: a["surveys"][0].update(held_turns=9),  # says which missions F2 compares
                   lambda a: a.pop("A2-low"), lambda a: a["A2-low"].pop()):
         side = {n: [dict(r) for r in rows] for n, rows in again.items()}
         spoil(side)
@@ -1437,6 +1438,7 @@ def test_c_nothing_dropped_is_the_same_verdict_and_a_drop_hides_no_other_field(t
 
 
 @pytest.mark.parametrize("argv", [["--drop", "houses.path"], ["--drop", "houses.outcome"],
+                                  ["--drop", "houses.held_turns"],
                                   ["--drop", "hovses.goals"], ["--drop", "surveys.goals"],
                                   ["--drop", "houses.gaols"], ["--drop", "houses"],
                                   ["--drop"], ["--skip", "houses.goals"]])

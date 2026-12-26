@@ -22,8 +22,8 @@ mission imports it from disk, so give each side a worktree nobody edits.
 DIR/<set>.code names its commit, and rows from two commits never share a file.
 `control` names every field that differs between two runs of the same code.
 `compare --drop SET.FIELD` (repeatable) leaves such a field out of F2 for
-that set and lists it in the result; `path` and `outcome` are never dropped,
-and F3 reads its fields whatever is dropped.
+that set and lists it in the result; `path`, `outcome` and `held_turns` are
+never dropped, and F3 reads its fields whatever is dropped.
 
 SET: arms (five of `sweep.py`'s arms, 275 missions), one of them by name
 (A3-graze ...), one of the arms C7 and G2 need (A3-tall, A3-graze-look,
@@ -64,7 +64,9 @@ HELD_DEG = 0.5                          # robot/safety.py's VERB_MIN_TURN_DEG
 # from run to run on the same code, after the arrival (step C's diagnosis).
 LOOSE = {"wall_s"}
 LOOSE_ARM = LOOSE | {"sim_s"}
-KEPT = ("path", "outcome")              # never dropped
+# Never dropped, and a control in which one moved is not readable: F2 compares
+# `path` and `outcome`, and `held_turns` says which missions it compares.
+KEPT = ("path", "outcome", "held_turns")
 
 
 def _sweep():
@@ -316,7 +318,7 @@ def differing(a, b, loose):
 def control(base, again):
     """Two runs of the same code: per set, which rows differ in a field.
     `readable`: all of CONTROL ran whole on both sides, nothing errored, and
-    no `path` or `outcome` moved."""
+    no field of KEPT moved."""
     out = {}
     for name in CONTROL:
         a, b = ({r["key"]: r for r in side.get(name) or []} for side in (base, again))
@@ -326,7 +328,7 @@ def control(base, again):
                 fields.setdefault(f, []).append(k)
         out[name] = {"n": [len(a), len(b)], "whole": len(a) == len(b) == COUNTS[name] and a.keys() == b.keys(),
                      "errors": sum(errored(r) for r in (*a.values(), *b.values())), "differ": fields}
-    return {"sets": out, "readable": all(s["whole"] and not s["errors"] and not {"path", "outcome"} & s["differ"].keys()
+    return {"sets": out, "readable": all(s["whole"] and not s["errors"] and not set(KEPT) & s["differ"].keys()
                                          for s in out.values())}
 
 
@@ -339,7 +341,7 @@ def dropping(named, base, fix):
         if name not in COUNTS:
             raise SystemExit(f"--drop {one}: no set {name!r}; SET is one of {', '.join(COUNTS)}")
         if field in KEPT:
-            raise SystemExit(f"--drop {one}: {' and '.join(KEPT)} are never dropped")
+            raise SystemExit(f"--drop {one}: {', '.join(KEPT)} are never dropped")
         if not any(field in r for side in (base, fix) for r in side.get(name) or []):
             raise SystemExit(f"--drop {one}: no row of {name} has a field {field!r}")
         out[name] = sorted({*out.get(name, []), field})
