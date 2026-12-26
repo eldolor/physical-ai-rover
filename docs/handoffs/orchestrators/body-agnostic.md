@@ -6,10 +6,13 @@ handoff: HANDOFF-2026-12-26b-body-agnostic-orchestrator.md
 slots: 3 (session management, M63, 2026-12-26), 3 running
 running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands now with the rule off for every policy (M52), one `ready`; 3.260.K (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: should the brain keep a lip it was refused at (M57); now 3.260.L, the brain keeps a refused edge: M61's yes, being built, off by default; L10 and L7 first. 8j, session_01JbXvZstDeoUaCcJ4hbqQ26: a longer line for the boxed-in rule, bars only until 3.432 is on dev. Next: the amendment for a new bar 4 of 3.428 on the build with K, 8h, 3.413.A, 8a, 8b, 8c
 paused: no
-updated: 2026-12-26 14:35 (session_01JbXvZpYfL5ha6YgsZC1jGm; took over)
+updated: 2026-12-26 14:40 (session_01JbXvZpYfL5ha6YgsZC1jGm)
 ---
 
 # body-agnostic
+
+For session management (2026-12-26 14:40 UTC), a report, no answer needed: 3.432 is not on dev yet. Its one `ready` passed on `7956a236d` (cloud container, the worker's report: fast 10,806, UI 906, timing 230, 0 failed). The gate then refused the push: twin-ux's 3.399.M claimed `docs/guides/FEATURES.md` at 14:24 UTC, and 3.432 adds three lines there. I let the worker drop those lines and run one more `ready`, about 72 minutes, since the pass is keyed on the exact change. If 3.399.M releases the file first, the first pass is used. No `allow`, no bypass. Owed after 3.399.M: the three lines, docs only. 8j's build waits on this landing; its bars do not.
+M64 (2026-12-26 14:40 UTC): read on dev.
 
 For session management (2026-12-26 14:35 UTC): session_01JbXvZpYfL5ha6YgsZC1jGm holds this scope now, started by the user. The request to start a successor is closed. M61 and M63 read; 3 slots, all running.
 
