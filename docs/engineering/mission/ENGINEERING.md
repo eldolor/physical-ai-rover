@@ -1362,8 +1362,8 @@ that verb.
 stop (3.268) latches autonomy as a person's does, under the name
 `server-shutdown`. A mission that hears it first ends `cancelled`, `robot_stop`,
 its note naming that stop, and logs no intervention (`_stopped_by()`). A
-person's Stop that the brain heard first is one. Known limit: the robot server's
-stop writes over an earlier latch, so a person's Stop that no brain command had
+person's Stop that the brain heard first is one. Known limit (M82): the robot
+server's `stop()` writes over an earlier latch, so a person's Stop that no brain command had
 met by then reads as the server's and logs no intervention. Before 3.434.F it
 logged one, under the server's name. The window is from that Stop to the brain's
 next command: mostly one tick, and at most `vision_timeout_s` (20 s) while a tick

@@ -35,7 +35,8 @@ NO_WHEEL_MOVE = {"mid-start", "mid-sim", "mid-gate", "mid-wire-hung"}
 def by_cell(rows):
     cells = defaultdict(list)
     for r in rows:
-        cells[r["kind"]].append(r)
+        if not r.get("replaced"):       # run again on later code; kept to be read
+            cells[r["kind"]].append(r)
     return cells
 
 
@@ -131,7 +132,7 @@ def median_misses(after, before):
 
 
 def judge(after, before=()):
-    out = [(r["kind"], m) for r in after if r["kind"] != CONTROL for m in misses(r)]
+    out = [(r["kind"], m) for r in after if r["kind"] != CONTROL and not r.get("replaced") for m in misses(r)]
     out += [("mid", m) for m in median_misses(after, before)]
     cells = by_cell(after)
     out += [(k, f"{len(cells[k])} runs, not {n}") for k, n in COUNTS.items() if len(cells[k]) != n]
