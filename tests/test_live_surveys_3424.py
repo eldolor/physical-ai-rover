@@ -6,6 +6,7 @@ import datetime
 import logging
 import math
 import sys
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -243,9 +244,9 @@ def test_a_survey_that_dies_after_it_began_still_counts(monkeypatch, tmp_path):
 
 def test_every_sub_step_is_recorded_and_a_copy_is_not(tmp_path):
     rec = step_server.Recorder(str(tmp_path / "s.bin"))
-    undo = step_server.install(rec)
+    robot = MockRobot(world=build_world(HOUSE))
+    undo = step_server.install(rec, only=robot)
     try:
-        robot = MockRobot(world=build_world(HOUSE))
         other = build_world(HOUSE)
         x0 = (robot.world.x, robot.world.y)
         robot.set_wheel_velocity(4.0, 4.0)
@@ -269,6 +270,36 @@ def test_every_sub_step_is_recorded_and_a_copy_is_not(tmp_path):
     robot.advance(0.05)                          # undone: nothing more is written
     rec.flush()
     assert len(truth.read_steps(tmp_path / "s.bin")) == n
+
+
+def test_a_robot_on_another_thread_is_not_recorded(tmp_path):
+    rec = step_server.Recorder(str(tmp_path / "s.bin"))
+    robot, stray = MockRobot(world=build_world(HOUSE)), MockRobot(world=build_world(HOUSE))
+    go, done = threading.Event(), threading.Event()
+
+    def drive_the_stray():                       # a robot an earlier test left running
+        if go.wait(30):
+            stray.set_wheel_velocity(4.0, 4.0)
+            stray.advance(0.05)
+            stray.pass_time(0.05)
+            done.set()
+
+    thread = threading.Thread(target=drive_the_stray)
+    thread.start()
+    undo = step_server.install(rec, only=robot)
+    try:
+        go.set()
+        assert done.wait(30)
+        robot.set_wheel_velocity(4.0, 4.0)
+        robot.advance(0.05)
+    finally:
+        go.set()
+        thread.join()
+        undo()
+    rec.flush()
+    rows = truth.read_steps(tmp_path / "s.bin")
+    assert [r[4] for r in rows if r[4] in (truth.END, truth.IDLE)] == [truth.END]
+    assert rows[-1][1:4] == (robot.world.x, robot.world.y, robot.world.theta)
 
 
 # ---------- the truth ----------

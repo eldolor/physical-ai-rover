@@ -47,11 +47,16 @@ class Recorder:
             self.flush()
 
 
-def install(rec):
-    """Wrap the four calls that move the body or its clock. Returns an undo."""
+def install(rec, only=None):
+    """Wrap the four calls that move the body or its clock. Returns an undo.
+
+    With `only`, no other robot is recorded (the tests: one left running on a
+    thread added rows). The harness has one body and passes none."""
     was = (MockRobot.step, MockRobot.pass_time, GridWorld.rotate, GridWorld.translate)
 
     def step(self, dt):
+        if only is not None and self is not only:
+            return was[0](self, dt)
         rec.world = self.world           # only the body's own world, never a copy
         try:
             return was[0](self, dt)
@@ -61,7 +66,8 @@ def install(rec):
 
     def pass_time(self, dt):
         was[1](self, dt)
-        rec.add(self.world, IDLE)
+        if only is None or self is only:
+            rec.add(self.world, IDLE)
 
     def rotate(self, *a, **k):
         out = was[2](self, *a, **k)
