@@ -382,6 +382,14 @@ DEFAULTS = {
     # Five because a policy that is merely unlucky gets one or two refusals
     # and then turns; the first watched R1 run spent nineteen on one jamb.
     "stuck_after": 5,
+    # 3.432: end a mission `blocked` after this many seconds in which the
+    # robot's own path length grew under 5 cm while the safety layer refused
+    # its moves (control/mission_runner.py's BOXED_IN_GAIN_M), under a policy
+    # that says `ends_boxed_in` (frontier). Waits on purpose are not counted.
+    # 0 = off, the default for every policy: at 120 s it ended 1 of 46
+    # searches with a person about that had more to gain (session management,
+    # M52, 2026-12-25). A longer line is a step of its own.
+    "boxed_in_s": 0.0,
     # The same number as config/robot.yaml's safety.min_distance_cm (5 since 3.370, 2026-12-10)
     # since S5; this default only applies when the yaml omits the key.
     "min_distance_cm": 5.0,
@@ -772,6 +780,12 @@ def load_brain_config(config_path=None) -> dict:
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or value <= 0):
             raise ValueError(f"brain.{key} must be a number of seconds > 0; got {value!r}")
+    # 3.432: 0 is off. A negative one, or .nan, would end a mission at its
+    # tenth refusal.
+    boxed = merged["boxed_in_s"]
+    if (isinstance(boxed, bool) or not isinstance(boxed, (int, float))
+            or not math.isfinite(boxed) or boxed < 0):
+        raise ValueError(f"brain.boxed_in_s must be a number of seconds >= 0 (0 = off); got {boxed!r}")
     confirm_s = float(merged["arrival_confirm_timeout_s"])
     if not math.isfinite(confirm_s) or confirm_s <= 0:
         raise ValueError(f"brain.arrival_confirm_timeout_s must be > 0; got {confirm_s}")

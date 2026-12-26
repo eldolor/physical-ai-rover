@@ -858,7 +858,7 @@ class Replay:
             tier_search=config.get("tier_search", "cloud"),
             **{k: config[k] for k in (
                 "min_distance_cm", "vision_timeout_s", "arrival_confirm_timeout_s",
-                "max_vision_failures", "stuck_after", "explore_goal_policy", "explore_hazards",
+                "max_vision_failures", "stuck_after", "boxed_in_s", "explore_goal_policy", "explore_hazards",
                 "explore_drops", "explore_felt", "explore_held", "explore_climb",
                 "explore_held_keep", "room_label_mode", "room_label_doors") if k in config})
         self.agent = navigator.agent = self.runner.agent

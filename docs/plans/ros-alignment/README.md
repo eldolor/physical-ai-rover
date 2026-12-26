@@ -434,9 +434,12 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 | [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
+| [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
 | [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
 | [3.435](3.435-depth-into-nav2.md) | Give nav2 the depth camera, the camera's angle and drops, with the safety layer unchanged |
+| [3.437](3.437-lights-test-timing.md) | 3.252.D's 50 ms sound bar runs alone, marked timing |
+| [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 <!-- /sections -->
 
 ## By category
@@ -643,6 +646,7 @@ board --category <name>` lists one category's open steps.
 | [3.395](3.395-shelf-list-deadline.md) | The evaluation shelf's list() has an overall deadline across pages |
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
+| [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -672,6 +676,7 @@ board --category <name>` lists one category's open steps.
 | [3.382](3.382-opus-55-routes.md) | Navigate, judge, guidance and vision on Opus 5.5 |
 | [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
+| [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
@@ -938,4 +943,5 @@ board --category <name>` lists one category's open steps.
 | [3.429](3.429-drills-free-port.md) | Drills pick free ports without a race |
 | [3.433](3.433-goal-read-race.md) | A goal accepted during the streams' read is seen by the next post, under load |
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
+| [3.437](3.437-lights-test-timing.md) | 3.252.D's 50 ms sound bar runs alone, marked timing |
 <!-- /categories -->
