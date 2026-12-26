@@ -1,0 +1,524 @@
+{
+ "found": {
+  "place": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   }
+  },
+  "stack": [
+   {
+    "depth": 0,
+    "el": "div#home-mission-panel.panel",
+    "top": 89.4,
+    "height": 1304.9,
+    "words": ""
+   },
+   {
+    "depth": 1,
+    "el": "div.section-label",
+    "top": 102.4,
+    "height": 11,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "span.eng-only",
+    "top": 102.4,
+    "height": 11,
+    "words": "Remote brain \u00b7 runs on the robot"
+   },
+   {
+    "depth": 1,
+    "el": "section#eng-result.eng-result",
+    "top": 121.4,
+    "height": 110.3,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-head.eng-result-head",
+    "top": 132.4,
+    "height": 17.5,
+    "words": "found \u2014 Found."
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-meta.eng-result-meta",
+    "top": 153.9,
+    "height": 13.8,
+    "words": "unknown policy \u00b7 step 12 \u00b7 mission m-3359"
+   },
+   {
+    "depth": 2,
+    "el": "div.eng-result-actions",
+    "top": 175.6,
+    "height": 45,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-log.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Log"
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-debug.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Copy debug info"
+   },
+   {
+    "depth": 1,
+    "el": "details#board-health.board-health",
+    "top": 241.6,
+    "height": 70,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "summary.board-health-summary",
+    "top": 250.6,
+    "height": 52,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-title.board-health-title",
+    "top": 250.6,
+    "height": 18,
+    "words": "Board health"
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-line.board-health-line",
+    "top": 272.6,
+    "height": 30,
+    "words": "No metrics logger on the robot (HW_METRICS_LATEST "
+   },
+   {
+    "depth": 1,
+    "el": "div#saw.saw",
+    "top": 319.6,
+    "height": 172,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "button#saw-found.saw-found",
+    "top": 319.6,
+    "height": 122,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "img#saw-found-img",
+    "top": 320.6,
+    "height": 120,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div.saw-actions",
+    "top": 447.6,
+    "height": 44,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#saw-delete",
+    "top": 447.6,
+    "height": 44,
+    "words": "Delete these pictures"
+   },
+   {
+    "depth": 1,
+    "el": "div.btn-row",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "select#brain-job.select-input",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   }
+  ],
+  "select_appearance_none": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   }
+  }
+ },
+ "failed": {
+  "place": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   }
+  },
+  "stack": [
+   {
+    "depth": 0,
+    "el": "div#home-mission-panel.panel",
+    "top": 89.4,
+    "height": 1304.9,
+    "words": ""
+   },
+   {
+    "depth": 1,
+    "el": "div.section-label",
+    "top": 102.4,
+    "height": 11,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "span.eng-only",
+    "top": 102.4,
+    "height": 11,
+    "words": "Remote brain \u00b7 runs on the robot"
+   },
+   {
+    "depth": 1,
+    "el": "section#eng-result.eng-result",
+    "top": 121.4,
+    "height": 110.3,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-head.eng-result-head",
+    "top": 132.4,
+    "height": 17.5,
+    "words": "failed \u2014 brain loop hung: tick exceeded 3.0s"
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-meta.eng-result-meta",
+    "top": 153.9,
+    "height": 13.8,
+    "words": "unknown policy \u00b7 step 12 \u00b7 mission m-3359"
+   },
+   {
+    "depth": 2,
+    "el": "div.eng-result-actions",
+    "top": 175.6,
+    "height": 45,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-log.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Log"
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-debug.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Copy debug info"
+   },
+   {
+    "depth": 1,
+    "el": "details#board-health.board-health",
+    "top": 241.6,
+    "height": 70,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "summary.board-health-summary",
+    "top": 250.6,
+    "height": 52,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-title.board-health-title",
+    "top": 250.6,
+    "height": 18,
+    "words": "Board health"
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-line.board-health-line",
+    "top": 272.6,
+    "height": 30,
+    "words": "No metrics logger on the robot (HW_METRICS_LATEST "
+   },
+   {
+    "depth": 1,
+    "el": "div#saw.saw",
+    "top": 319.6,
+    "height": 172,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "button#saw-found.saw-found",
+    "top": 319.6,
+    "height": 122,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "img#saw-found-img",
+    "top": 320.6,
+    "height": 120,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div.saw-actions",
+    "top": 447.6,
+    "height": 44,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#saw-delete",
+    "top": 447.6,
+    "height": 44,
+    "words": "Delete these pictures"
+   },
+   {
+    "depth": 1,
+    "el": "div.btn-row",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "select#brain-job.select-input",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   }
+  ],
+  "select_appearance_none": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   }
+  }
+ },
+ "out_of_time": {
+  "place": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 558.640625,
+    "bottom": 602.640625,
+    "shown": true
+   }
+  },
+  "stack": [
+   {
+    "depth": 0,
+    "el": "div#home-mission-panel.panel",
+    "top": 89.4,
+    "height": 1318.9,
+    "words": ""
+   },
+   {
+    "depth": 1,
+    "el": "div.section-label",
+    "top": 102.4,
+    "height": 11,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "span.eng-only",
+    "top": 102.4,
+    "height": 11,
+    "words": "Remote brain \u00b7 runs on the robot"
+   },
+   {
+    "depth": 1,
+    "el": "section#eng-result.eng-result",
+    "top": 121.4,
+    "height": 110.3,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-head.eng-result-head",
+    "top": 132.4,
+    "height": 17.5,
+    "words": "out_of_budget \u2014 max steps reached"
+   },
+   {
+    "depth": 2,
+    "el": "div#eng-result-meta.eng-result-meta",
+    "top": 153.9,
+    "height": 13.8,
+    "words": "unknown policy \u00b7 step 12 \u00b7 mission m-3359"
+   },
+   {
+    "depth": 2,
+    "el": "div.eng-result-actions",
+    "top": 175.6,
+    "height": 45,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-log.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Log"
+   },
+   {
+    "depth": 3,
+    "el": "button#btn-result-debug.ghost",
+    "top": 175.6,
+    "height": 45,
+    "words": "Copy debug info"
+   },
+   {
+    "depth": 1,
+    "el": "details#board-health.board-health",
+    "top": 241.6,
+    "height": 70,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "summary.board-health-summary",
+    "top": 250.6,
+    "height": 52,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-title.board-health-title",
+    "top": 250.6,
+    "height": 18,
+    "words": "Board health"
+   },
+   {
+    "depth": 3,
+    "el": "span#board-health-line.board-health-line",
+    "top": 272.6,
+    "height": 30,
+    "words": "No metrics logger on the robot (HW_METRICS_LATEST "
+   },
+   {
+    "depth": 1,
+    "el": "div#saw.saw",
+    "top": 319.6,
+    "height": 172,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "button#saw-found.saw-found",
+    "top": 319.6,
+    "height": 122,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "img#saw-found-img",
+    "top": 320.6,
+    "height": 120,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "div.saw-actions",
+    "top": 447.6,
+    "height": 44,
+    "words": ""
+   },
+   {
+    "depth": 3,
+    "el": "button#saw-delete",
+    "top": 447.6,
+    "height": 44,
+    "words": "Delete these pictures"
+   },
+   {
+    "depth": 1,
+    "el": "div.btn-row",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   },
+   {
+    "depth": 2,
+    "el": "select#brain-job.select-input",
+    "top": 499.6,
+    "height": 51,
+    "words": ""
+   }
+  ],
+  "select_appearance_none": {
+   "scrolled": 0,
+   "head": 58,
+   "floor": 599,
+   "brain-target": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   },
+   "btn-brain-mission": {
+    "top": 551.640625,
+    "bottom": 595.640625,
+    "shown": true
+   }
+  }
+ }
+}

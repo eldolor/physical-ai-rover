@@ -1,0 +1,39 @@
+{
+ "engine_asked": "webkit",
+ "launches": [
+  {
+   "browser": "webkit",
+   "version": "27.2",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+   "args_dropped": [
+    "--host-resolver-rules=MAP vision-picar.test 127.0.0.1",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream"
+   ]
+  }
+ ],
+ "tests": {
+  "tests/test_ui_one_connect.py::test_the_notice_never_moves_connect_from_under_the_tap[chromium]": {
+   "body": "passed",
+   "teardown": "passed",
+   "seconds": 7.42
+  }
+ },
+ "hostmap": true,
+ "collected": [
+  "tests/test_ui_one_connect.py::test_the_notice_never_moves_connect_from_under_the_tap[chromium]"
+ ],
+ "counts": {
+  "passed": 1,
+  "failed": 0,
+  "setup error": 0,
+  "skipped": 0,
+  "xfailed": 0,
+  "xpassed": 0,
+  "not run": 0,
+  "teardown failed": 0,
+  "collected": 1
+ },
+ "seconds": 8.3,
+ "exit_status": 0
+}

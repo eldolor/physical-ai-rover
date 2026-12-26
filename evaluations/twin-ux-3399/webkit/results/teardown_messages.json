@@ -1,0 +1,17 @@
+{
+ "tests_run": 15,
+ "teardowns_with_a_list": 15,
+ "messages": 37,
+ "not_a_caught_fetch": [],
+ "paths": [
+  "battery",
+  "frame",
+  "health",
+  "mission/request/parse",
+  "mission/status",
+  "schedules",
+  "world/error",
+  "world/map"
+ ],
+ "summary": "================== 15 passed, 15 errors in 164.43s (0:02:44) ==================="
+}
