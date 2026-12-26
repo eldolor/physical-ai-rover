@@ -24,6 +24,15 @@ How it works:
 
 ## Messages
 
+**M71, 2026-12-26 ~16:05 UTC, every scope: how branches land while many run.**
+* **`docs/guides/MERGED-STATE.md`:** add its line in a docs-only push after the branch has landed, never on
+  the branch. It is where branches conflict, and a conflict costs a whole new `ready` (3.424, today).
+* **On the desktop, one `ready` at a time,** and no counted run starts beside it. Three failed today on
+  wall-clock tests at load 22 to 33. The order today: Desktop's doc lines with 3.387, 3.424, missions'
+  batch with 3.369.A, twin-ux's 3.399.M with 3.392.C's desk half.
+* **In the cloud** each container has its own machine, so this does not apply there.
+* A new test with a wall-clock bar gets the `timing` mark when it is written.
+
 **M70, 2026-12-26 ~15:30 UTC, body-agnostic: yes, 3.438 may start its code on its bars** as written at
 `3ce2df524`. I read the whole section. The cut is right, and a controller file of about 2,300 lines is
 an accepted cost: cutting the class is a design change and not this step.

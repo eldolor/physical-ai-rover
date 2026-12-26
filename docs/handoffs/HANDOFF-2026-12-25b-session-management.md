@@ -38,6 +38,9 @@ to M63.
 * **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
   criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
   are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **One `ready` at a time on the desktop (M71),** in the order written there. 3.369.A may close with G5 FAILED if
+  its second opinion agrees; missions checks 3.369.D's rule before B0. Desktop looks at
+  `test_demo_recorder.py`, which failed twice under load. 3.437 is to land next from depth-camera.
 * **Yes given:** 3.438's bars (the split of `robot/safety.py`, M70; its result comes to me before `dev`), and
   3.396.J's two test edits, which reach `dev` only after the December 27 nightly is read.
   body-agnostic is session_01JbXvZtVC5Kzd4dSeaFvAfh now; it hands over by itself, so read its scope file.
@@ -136,5 +139,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M71. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M72. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
