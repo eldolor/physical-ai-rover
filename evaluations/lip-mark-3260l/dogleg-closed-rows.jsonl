@@ -1,0 +1,12 @@
+{"id": "stall1|none", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 6.01}
+{"id": "stall1|server", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "north", "near_m": 0.65, "len_m": 4.53}
+{"id": "stall1|mark", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "north", "near_m": 0.65, "len_m": 4.53}
+{"id": "stall1|marks", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "north", "near_m": 0.65, "len_m": 4.53}
+{"id": "stall4|none", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.64}
+{"id": "stall4|server", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.57}
+{"id": "stall4|mark", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.64}
+{"id": "stall4|marks", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "north", "near_m": 0.3, "len_m": 4.9}
+{"id": "stall7|none", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.7}
+{"id": "stall7|server", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.67}
+{"id": "stall7|mark", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "drop", "near_m": 0.0, "len_m": 5.89}
+{"id": "stall7|marks", "map": "exact layout, the 30 cm gap at x 3.9-4.2, y 12.3-12.6 walled", "way": "north", "near_m": 0.35, "len_m": 4.82}
