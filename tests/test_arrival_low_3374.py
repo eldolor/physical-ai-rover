@@ -971,7 +971,41 @@ def test_c_after_the_third_held_face_turn_each_smaller_one_is_tried_once():
     while "REVERSE" not in agent._pending and len(asked) < 12:
         agent._do_pending()
     assert asked == [90, 90, 90, 45, 22, 11, 6]
-    assert agent._face_held == 0
+
+
+@pytest.mark.parametrize("end", ["dropped", "already facing it"])
+def test_c_a_face_that_ended_leaves_no_held_turns_to_the_next(end):
+    """Review: held twice, then gone without a third turn. The next FACE to
+    the same point still gets its three."""
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    agent._pending = [("FACE", point, 90, True, True)]
+    agent._do_pending(), agent._do_pending()
+    if end == "dropped":
+        agent._pending = []
+    else:
+        theta = agent.robot.world.theta
+        agent.robot.world.theta += math.radians(6.0)
+        assert agent._do_pending() == ("WAIT", True, "already facing it")
+        agent.robot.world.theta = theta
+    agent._pending = [("FACE", point, 90, True, True)]
+    sent.clear()
+    while agent._pending and len(sent) < 7:
+        assert agent.retry.failures_near(*point) == 0
+        agent._do_pending()
+    assert sent == ["RIGHT"] * 3 and agent.retry.failures_near(*point) == 1
+
+
+def test_c_a_refused_face_then_a_held_one_still_gets_three():
+    agent, point, sent = _facing(120.0, refused=("RIGHT",))
+    agent._pending = [("FACE", point, 90, False, True)]
+    agent._do_pending()                                     # refused: 45 deg is next
+    agent.holding = False
+    stalled = {"action": "RIGHT", "stopped_short": "stalled", "reason": "the body did not move"}
+    asked = []
+    agent.safety.check_and_execute = lambda a, **kw: (asked.append(kw["angle"]), stalled)[1]
+    for _ in range(4):
+        agent._do_pending()
+    assert asked == [45, 45, 45, 22]
 
 
 def test_c_a_goal_driven_between_starts_a_faces_count_again():

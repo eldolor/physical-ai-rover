@@ -768,8 +768,8 @@ class ExploreAgent(MissionAgent):
         self.close_ins = 0             # 3.80.G: last-approach verbs executed
         self._close_in_refused = 0
         self._turn_held = False        # 3.374.C: the last verb was a held turn
-        self._face_held = 0            # FACE's held turns in a row, to one point
-        self._face_held_at: Optional[tuple] = None    # that point
+        self._face_held = 0            # held turns in a row of one queued FACE,
+        self._face_held_item: Optional[tuple] = None  # this one
         # 3.106: ticks in a row, at one place, in the band with the target in
         # sight, nothing to close in with, and still not found.
         self._in_sight_unfound = 0
@@ -4098,9 +4098,11 @@ class ExploreAgent(MissionAgent):
             else:
                 # 3.374.C: held, not refused. The same turn again (what holds
                 # it may walk off) until the third in a row; then on as for a
-                # refused turn, each smaller one tried once.
-                if self._face_held_at != (tx, ty):
-                    self._face_held, self._face_held_at = 0, (tx, ty)
+                # refused turn, each smaller one tried once. Counted for this
+                # queued FACE, by identity (review): one that ended or was
+                # dropped in any way leaves nothing to the next, same point or not.
+                if self._face_held_item is not item:
+                    self._face_held, self._face_held_item = 0, item
                 self._face_held += 1
                 if self._face_held < CLOSE_IN_REFUSED:
                     self._requeue(action, item)
@@ -4113,10 +4115,10 @@ class ExploreAgent(MissionAgent):
                 self._pending = [p for p in self._pending if p is not item]
                 tried = min(cap, abs(turn))
                 if tried > FACE_MIN_TURN_DEG:
-                    self._pending.insert(0, ("FACE", (tx, ty), tried / 2, backed, kind))
-                    return out
-                self._face_held = 0               # every way out below starts it again
-                if kind is None:
+                    # The same look, smaller: a held one's count goes with it.
+                    self._face_held_item = smaller = ("FACE", (tx, ty), tried / 2, backed, kind)
+                    self._pending.insert(0, smaller)
+                elif kind is None:
                     pass                          # an unseen patch: give up the look
                 elif kind == "glimpse":
                     # Back off and turn once more -- once per place the robot

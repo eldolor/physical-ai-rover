@@ -841,10 +841,10 @@ logged and counted in `stats.cloud_errors`, not raised into B3.2).
   clamp and the safety layer refuses nothing. `_verb()` returns it as not
   carried out and sets `_turn_held`. `_close_in()` counts it in
   `CLOSE_IN_REFUSED` as a refused FORWARD and queues no FACE. A queued FACE
-  is asked again as it was until the third held turn in a row to its point
-  (`_face_held`), then goes on as for a refused turn, each smaller turn tried
-  once; a turn that is not held, another point, any accepted goal and every
-  way out start that count again. `OPEN` goes on to its next side or angle. A
+  is asked again as it was until its third held turn in a row (`_face_held`),
+  then goes on as for a refused turn, each smaller turn tried once. The count
+  belongs to that queued FACE (`_face_held_item`, by identity): a turn that is
+  not held, an accepted goal and any other FACE start it again. `OPEN` goes on to its next side or angle. A
   turn held partway, or with no usable odometry, stays carried out. Before
   this, two of A3's 110 missions turned against a pet bowl until the tick cap.
 * In the band with nothing to close in with (the `frame` mode: close-in is
