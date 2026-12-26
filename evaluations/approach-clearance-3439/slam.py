@@ -62,12 +62,13 @@ def run(path):
         robot = MockRobot(grid, render=False)
         assert not measure.overlap(grid, true["x_m"], true["y_m"], 0.0) or grid._cell(int(grid.x), int(grid.y)) != "#", "not this house"
         seen = set()
+        turn = (pose["heading_deg"] - true["heading_deg"] + 180) % 360 - 180      # SLAM's heading error
         ex, ey = pose["x_m"] - true["x_m"], pose["y_m"] - true["y_m"]
         for (cx, cy), name in sorted(grid.objects.items()):
             if math.hypot(cx + .5 - grid.x, cy + .5 - grid.y) > 14:
                 continue
             grid.theta = math.atan2(cy + .5 - grid.y, cx + .5 - grid.x)
-            here = {**pose, "heading_deg": math.degrees(grid.theta) + 90.0}
+            here = {**pose, "heading_deg": math.degrees(grid.theta) + 90.0 + turn}
             agent = ExploreAgent(robot, MissionMemory(mission="m", target_object=name), navigator=object(),
                                  clock=lambda: 0.0, world=_Snapshot(m, here))
             at = agent._sighting_now(grid.frame_description())

@@ -10,7 +10,6 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOM_CM = 18.43             # measure.py's ROOM_CM
 
 
 def rows(name):
@@ -26,14 +25,16 @@ def cause(a, map_cm):
         return "no floor in the band"
     if map_cm == 30 and a["at_5cm"]:
         return "cell size"
-    if a["at_2_cells"] and a["at_2_cells"][2] >= ROOM_CM:
+    if a["at_2_cells"]:
         return "clearance"
     return "surroundings"
 
 
-def live_contacts(r):
-    """Contacts by the turn or drive of the goal then live, as contacts.py names it, and by hops."""
-    return Counter((c["kind"], c["goal"]) for c in r["contacts"])
+def after(r):
+    """Contacts contacts.py names an approach's that began once no approach goal was live."""
+    live = [(a["t"], a["t"] + a["end_s"]) for a in r["approaches"] if a.get("end_s") is not None]
+    return [c for c in r["contacts"] if c["goal"] == "approach"
+            and not any(t0 - 0.06 <= c["t"] <= t1 + 0.06 for t0, t1 in live)]
 
 
 def arm(name, rs):
@@ -54,7 +55,11 @@ def arm(name, rs):
         t = [a["end_s"] for a in group if a.get("end_s") is not None]
         if t:
             print(f"  seconds a goal ({label}): median {statistics.median(t)}, mean {statistics.mean(t):.1f}")
-    print("  contacts", {f"{k} {g}": v for (k, g), v in sum((live_contacts(r) for r in rs), Counter()).items()})
+    print("  approach goals with a contact while live", sum(a["contact_steps"] > 0 for a in goals),
+          "steps", sum(a["contact_steps"] for a in goals), "contacts after one ended", sum(len(after(r)) for r in rs),
+          "all contacts", {f"{k} {g}": v for (k, g), v in
+                           Counter((c["kind"], c["goal"]) for r in rs for c in r["contacts"]).items()},
+          "steps begun touching", sum(sum(r["in_contact_steps"].values()) for r in rs))
     verbs = sum((Counter(r["verbs"]) for r in rs), Counter())
     print("  close-in verbs", dict(verbs))
     found = [r for r in rs if r["outcome"] == "found"]
@@ -72,7 +77,10 @@ def arm(name, rs):
 
 def against(base, other, name):
     """`other` house by house against `base`: N3."""
-    a, b = ({r["house"]: r for r in rs} for rs in (base, other))
+    crashed = {r["house"] for r in base + other if r["outcome"] == "exception"}
+    a, b = ({r["house"]: r for r in rs if r["house"] not in crashed} for rs in (base, other))
+    if crashed:
+        print("  dropped, an exception in one arm:", sorted(crashed))
     both = [h for h in a if h in b and a[h]["outcome"] == b[h]["outcome"] == "found"]
     lost = [h for h in a if h in b and a[h]["outcome"] != "found" and b[h]["outcome"] == "found"]
     gone = [h for h in a if h in b and a[h]["outcome"] == "found" and b[h]["outcome"] != "found"]
