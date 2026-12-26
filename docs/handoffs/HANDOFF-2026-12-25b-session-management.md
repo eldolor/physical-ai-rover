@@ -16,7 +16,8 @@ to M63.
 * **body-agnostic** runs again: the user cleared session_01JbXvZsxnEiyAmYxJJGnDg5 and
   started it under the same id (lineage 7 of 8, so it can still start workers).
 * **December 26, 7:15 AM: the week reset (0%), M30's pause is lifted, counts and order in M56.**
-  Waiting on the user: starting the body-agnostic successor, 3.435's review.
+  Waiting on the user: 3.435's review, and clearing this session. The user started the body-agnostic
+  successor at 8:32 AM (cloud, "Body-agnostic orchestrator handoff"); check that it took the scope over.
   The Lab page check is done (the user, December 26).
 * **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
@@ -29,6 +30,11 @@ to M63.
 * **The Jetson runs `dev` `6f37788e0`** since December 26, about 8:25 AM Central; rollback `1b8355a64`.
   I read the commit and the services on the board. CLAUDE.md's line is updated. Next for twin-ux: the
   twin sync, 3.399.M, 3.392.C (asks before the board lock or a reboot).
+* **Running at 8:33 AM:** 3.432 (landing, off), 3.260.L (building, L10 and L7 first), 8j (bars only); 3.434.A,
+  M60's timing mark; 3.424's landing, 3.396.J, two doc lines; 3.369.A, 3.374.C, then 3.373.F and G
+  (G: the walks Lambda before the Lab page, and I hear before that deploy); 3.399.M, 3.392.C. 3.431 landed
+  off. `ready` runs are the limit on the desktop, so small branches may share one. The watcher looks for
+  "Question for session management" and `ready` FAILED on `dev`, and for released claims.
 * **The pace (M63; replaces M62).** The user, December 26: "I have 2x usage credits for this week
   until January 2nd. So go ahead and use it up faster." Counts: body-agnostic 3, depth-camera 2,
   Desktop 3, missions 3 (`local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6`, started by this session today), twin-ux 2
