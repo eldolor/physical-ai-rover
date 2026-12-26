@@ -63,10 +63,14 @@ to M55.
   that bed, to land before the nightly (M48).
 * **The December 26 nightly FAILED** (`a8046d470`): stopped at its 13,800 s limit, 98% done, with
   four failures in `test_watchdog_reason.py` and `test_settle_pass.py` that pass alone (load
-  suspected, values lost). The triage session raises the limit to 17,600 s (my yes, 6:30 AM); it must
-  be on `dev` before 1:00 AM on December 27. **Desktop's first step after the reset:** why tests
+  suspected, values lost). The limit is 17,600 s now (`8767d103f`),
+  and the units are installed. **Desktop's first step after the reset:** why tests
   slow down late in the run (`test_tier_tree` 15 to 152 s, `test_rover_test_day` 13 to 81 s), the
   139 to 153 threads left alive (3.396.F's later step), and each failure's text written at once.
+  Two guards join that step: `nightly_suite.sh` refuses a flag it does not know, and a second run
+  on one date never overwrites the first one's files. On December 26 at 6:54 AM the triage session
+  started the nightly by a mistyped flag and lost that night's log and probe file; what survives is
+  in 3.396.
 * **New from the user, by another session (December 25):** 3.435 (depth, angle and drops into
   nav2) waits for the user's review, step A, the week of December 28; 3.252 amendment 7 (camera
   filters), step N after 3.431. M55 draws the line between 3.435 and 3.260.K; no direct message was sent.
