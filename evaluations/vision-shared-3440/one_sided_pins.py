@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.440.C: each one-sided edit of a pinned piece must fail tests/test_vision_parity.py.
 
-    python one_sided_pins.py <a COPY of the repo's brain/ service/ tests/ tools/ config/ robot/>
+    python one_sided_pins.py <a COPY of the repo's brain/ control/ service/ tests/ tools/ config/ robot/>
 
 Edits the copy, one file at a time, and restores it. Never point it at a worktree.
 """
