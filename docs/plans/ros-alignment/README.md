@@ -441,6 +441,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.437](3.437-lights-test-timing.md) | 3.252.D's 50 ms sound bar runs alone, marked timing |
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
+| [3.436](3.436-boxed-in-longer-line.md) | A longer line for the boxed-in search rule |
 <!-- /sections -->
 
 ## By category
@@ -649,6 +650,7 @@ board --category <name>` lists one category's open steps.
 | [3.407](3.407-shelf-single-flight.md) | Evaluation shelf: one listing in flight, and s3v4 presign |
 | [3.425](3.425-policy-move-line.md) | Policies judge a move by the line the veto uses |
 | [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
+| [3.436](3.436-boxed-in-longer-line.md) | A longer line for the boxed-in search rule |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
