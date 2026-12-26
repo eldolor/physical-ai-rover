@@ -137,6 +137,20 @@ def test_the_intervention_line_is_waited_for_and_a_loss_is_logged(record_config,
     assert "gave up on: the intervention line" in caplog.text
 
 
+def test_a_saw_still_being_written_is_named(record_config, monkeypatch, caplog):  # noqa: F811
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 1.5)
+    free = threading.Event()
+    monkeypatch.setattr(bs.what_i_saw_mod.ReportStore, "save",
+                        lambda *a, **k: free.wait(30))
+    app, _world = _app(record_config, 0)
+    try:
+        with TestClient(app) as client:
+            _ended(client)
+    finally:
+        free.set()
+    assert "gave up on: a saw report or debrief still being written" in caplog.text
+
+
 @pytest.mark.timing
 def test_the_whole_shutdown_runs_to_one_deadline(record_config, monkeypatch):  # noqa: F811
     """The map hung and the debrief never done: one limit, not a sum."""

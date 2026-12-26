@@ -1290,15 +1290,17 @@ not in `/health` (M5) and nothing reads it but the twin.
 uvicorn raises the SIGTERM again once its shutdown is done, and the process
 dies there: no thread outlives it, daemon or not. So the brain's shutdown
 (`_finish_ended_mission()`) waits for what an ended mission still writes, all
-to one deadline, `END_SHUTDOWN_WAIT_S` (7 s) from its start: the end itself
+to one deadline, `END_SHUTDOWN_WAIT_S` (6 s) from its start: the end itself
 (`finished`: its `/stop`, the saw, the debrief handed over), the saw's write,
 the debrief (`debrief_done`), 3.99's intervention
 line (`intervention_done`), the writer's queue, the mission record
-(`MissionRecorder.finish_by()`, which gives up a map read `RECORD_WRITE_S`,
-1 s, before the deadline) and the no-go keeper's thread (at most 2 s of it).
-What it gives up on is named in one warning. `service/tunnel/run.sh`'s cleanup
-waits 8 s before systemd kills what is left; a request in flight holds uvicorn's
-shutdown before this one begins, and counts against those 8 s too.
+(`MissionRecorder.finish_by()`) and the no-go keeper's thread (at most 2 s of
+it). The last `END_WRITE_S` (1 s) is kept for the writer's queue and the
+record's own last writes: every other wait, a map read included, ends before it.
+What it gives up on is named in one warning. The
+deadline covers the shutdown hooks only. uvicorn waits for open connections
+before them, with no limit, and that counts against the 8 s that
+`service/tunnel/run.sh`'s cleanup waits before systemd kills what is left.
 The report (`mission-report`) is stored only inside the debrief, which waits
 2 s for it, so nothing else waits for it here.
 

@@ -149,14 +149,15 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
-# 3.434.B: every wait of the shutdown runs to one deadline, this long after it
-# starts: an ended mission's stop, record, saw, debrief (3.359) and the no-go
-# keeper. Under the 8 s service/tunnel/run.sh gives the brain before systemd
-# kills it, unless a request in flight holds uvicorn's shutdown first.
-END_SHUTDOWN_WAIT_S = 7.0
-# Of that, kept for the record's last writes once its map is given up.
-RECORD_WRITE_S = 1.0
-# ...and how long the record waits for an end just begun to note its last rows.
+# 3.434.B: every wait in the shutdown hooks runs to one deadline, this long after
+# the first begins: an ended mission's stop, saw, debrief (3.359) and record, and
+# the no-go keeper. Under the 8 s service/tunnel/run.sh gives the brain. It covers
+# the hooks only: uvicorn waits for open connections before them, with no limit.
+END_SHUTDOWN_WAIT_S = 6.0
+# Of that, the last part: kept for the saw writer's flush and the record's last
+# writes, so no wait before them can use it all.
+END_WRITE_S = 1.0
+# How long the record waits for an end just begun to note its last rows.
 END_SETTLE_S = 0.2
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
@@ -1773,8 +1774,8 @@ def create_app(
         the event loop is held, so no schedule starts a mission meanwhile."""
         by = time.monotonic() + END_SHUTDOWN_WAIT_S
 
-        def left() -> float:
-            return max(0.0, by - time.monotonic())
+        def left(keep: float = 0.0) -> float:
+            return max(0.0, by - keep - time.monotonic())
 
         state["shutdown_by"] = by
         if nogo_keeper["stop"] is not None:
@@ -1788,24 +1789,27 @@ def create_app(
             finished.wait(END_SETTLE_S)     # its last rows, noted as it ends (Thermos)
         if rec is not None:
             # The loop's own `rec.stop()` needs the event loop, held here.
-            rec.finish_by(left() - RECORD_WRITE_S)
+            rec.finish_by(left(END_WRITE_S))
         lost = []
-        if finished is not None and not finished.wait(left()):
+        if finished is not None and not finished.wait(left(END_WRITE_S)):
             # `is_running()` turns first: the end's own stop, and the saw and
             # the debrief it hands over, come after.
             lost.append("the end itself (its saw and debrief with it)")
         if "hand" in saw:
-            saw["hand"].join(left())
+            saw["hand"].join(left(END_WRITE_S))
+            if saw["hand"].is_alive():
+                lost.append("the saw report")
         # 3.359: the debrief is built after the report (it waits on the map
-        # read) and queued after it; the writer's thread is a daemon.
+        # read) and queued after it; the writer's thread is a daemon. The
+        # report is stored nowhere else, so it is not waited for on its own.
         if finished is not None and finished.is_set():
             for name, what in (("debrief_done", "the debrief"),
                                ("intervention_done", "the intervention line")):    # 3.99
                 done = getattr(runner, name, None)
-                if done is not None and not done.wait(left()):
+                if done is not None and not done.wait(left(END_WRITE_S)):
                     lost.append(what)
         if "writer" in saw and not saw["writer"].flush(left()):
-            lost.append("a saw report or debrief not written")
+            lost.append("a saw report or debrief still being written")
         if rec is not None and not rec.finished.wait(left()):
             lost.append(f"the record {rec.walk} (its meta.json still says unfinished)")
         if lost:

@@ -9,6 +9,8 @@ real robot server (`mode: sim`), and what is left of the mission's record.
 `grid`: map held 0/1/3 s x SIGTERM 0/0.1/0.3/0.8 s after the end reads.
 `dead`/`hung`: the robot server killed/SIGSTOPped as the end reads.
 `both`: both servers get SIGTERM together, as run.sh's cleanup does.
+`debrief`/`saw`: no SIGTERM, the debrief timed from the mission's end, the saw's
+save held 2 s in `saw`. `sawterm`: the same hold, SIGTERM as the end reads.
 `mid`: SIGTERM with the mission still running; the brain's last POST after it
 (the robot's own watchdog counts from there), and its /stop if it sends one.
 Each trial has its own two processes, ports and directories.
@@ -116,12 +118,13 @@ def trial(kind, hold_s, delay_s):
     benv = {**base, "ROBOT_URL": robot_url, "MISSION_RECORD_DIR": str(root / "missions"),
             "INTERVENTION_DIR": str(root / "int"), "INVENTORY_DIR": str(root / "inv"),
             "WHAT_I_SAW_DIR": str(root / "saw"), "SCHEDULE_DIR": str(root / "sched"),
-            "EXPLORE_CHOICE_DIR": str(root / "choices")}
+            "EXPLORE_CHOICE_DIR": str(root / "choices"), "TIMES": str(root / "times"),
+            "SAW_HOLD_S": "2" if kind.startswith("saw") else "0"}
     robot = brain = None
     try:
         robot = serve("slow_robot:app", ports[0], base, log)
         up(robot_url, robot)
-        brain = serve("control.brain_server:app", ports[1], benv, log)
+        brain = serve("slow_brain:app", ports[1], benv, log)
         up(brain_url, brain)
         with httpx.Client(base_url=brain_url, timeout=30) as c:
             r = c.post("/mission/start", json={
@@ -136,8 +139,8 @@ def trial(kind, hold_s, delay_s):
                 while c.get("/mission/status").json()["running"]:
                     assert time.monotonic() < end, "the mission never ended"
                     time.sleep(0.005)
-        if kind == "control":
-            time.sleep(4 * hold_s + 3)
+        if kind in ("control", "debrief", "saw"):
+            time.sleep(4 * hold_s + 6)
         if kind == "dead":
             robot.kill()
         elif kind == "hung":
@@ -153,6 +156,13 @@ def trial(kind, hold_s, delay_s):
         except subprocess.TimeoutExpired:
             took = None
         out = {"kind": kind, "hold_s": hold_s, "delay_s": delay_s, "exit_s": took, **judge(root)}
+        times = dict(ln.split() for ln in (root / "times").read_text().splitlines()
+                     ) if (root / "times").is_file() else {}
+        if "debrief" in times:
+            out["debrief_after_end_s"] = round(float(times["debrief"]) - float(times["end"]), 2)
+        out["saw"] = "whole" if list((root / "saw").rglob("report.json")) else "missing"
+        out["gave_up"] = [ln.split("gave up on: ")[1] for ln in (root / "log").read_text().splitlines()
+                          if "gave up on: " in ln]
         if kind == "mid":
             posts = [ln.split() for ln in (root / "posts").read_text().splitlines()]
             after = [(round(float(t) - t_wall, 3), p) for t, p in posts if float(t) >= t_wall]
@@ -170,6 +180,8 @@ def trial(kind, hold_s, delay_s):
 CELLS = {"grid": [("grid", h, d) for h in (0, 1, 3) for d in (0, 0.1, 0.3, 0.8)],
          "control": [("control", h, 0) for h in (0, 1, 3)],
          "dead": [("dead", 0, 0)], "hung": [("hung", 0, 0)],
+         "debrief": [("debrief", 0, 0), ("debrief", 3, 0)], "saw": [("saw", 0, 0)],
+         "sawterm": [("sawterm", 0, 0)],
          "both": [("both", 0, 0)], "mid": [("mid", 0, 0)]}
 
 
