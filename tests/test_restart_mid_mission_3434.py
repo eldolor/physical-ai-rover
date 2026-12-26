@@ -229,7 +229,9 @@ def test_a_start_in_flight_is_refused_and_the_persons_stop_put_back(record_confi
     assert not MOVES & set(robot.calls)
 
 
-def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_config, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("opens", [True, False])
+def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_config, monkeypatch,  # noqa: F811
+                                                                        opens):
     """Thermos: the mission just ended still writes its record, and the hook
     waits only for the one the brain's state holds."""
     app, robot = _app(record_config)
@@ -238,8 +240,13 @@ def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_c
         assert app.state.brain_state["runner"].finished.wait(20)
         before = app.state.brain_state["mission_recorder"]
         real = MissionRecorder.open
-        monkeypatch.setattr(MissionRecorder, "open",
-                            lambda self: (app.state.stopping.begin("a test"), real(self))[1])
+
+        def at_the_open(self):
+            app.state.stopping.begin("a test")
+            if not opens:
+                raise OSError("the disk is full")
+            return real(self)
+        monkeypatch.setattr(MissionRecorder, "open", at_the_open)
         assert client.post("/mission/start", json=START).status_code == 503
         assert app.state.brain_state["mission_recorder"] is before
 
@@ -276,6 +283,25 @@ def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, 
         t.join(20)
     assert got["r"].status_code == 503 and started == []
     assert robot.calls.count("stop") >= 1 and not MOVES & set(robot.calls)
+
+
+def test_a_runner_that_starts_as_the_signal_lands_is_ended(record_config, monkeypatch):  # noqa: F811
+    """Thermos: past the last check, before the runner is in the brain's state.
+    Ended by its own start: with no limit on open connections, the hook that
+    would end it may never run."""
+    app, robot = _app(record_config)
+    real = MissionRunner.start
+
+    def start(self):
+        app.state.stopping.begin("a test")
+        return real(self)
+    monkeypatch.setattr(MissionRunner, "start", start)
+    with TestClient(app) as client:
+        client.post("/mission/start", json=START)
+        runner = app.state.brain_state["runner"]
+        assert runner.finished.wait(10)                 # the app still serves: no hook ran
+        assert not app.state.stopping.over.is_set()
+    assert runner.status()["outcome"] == CANCELLED and not MOVES & set(robot.calls)
 
 
 # ---------- the robot server's own stop, and a person's (M80) ----------

@@ -2198,16 +2198,21 @@ def create_app(
                 state["mission_recorder"].start()
             state["fault"] = req.fault or drills.NONE
             state["runner"] = runner
+            if stopping.began:                  # between the check above and here (Thermos)
+                stopping.end_late(runner)
         except BaseException:
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
             if not stopping.began:
                 stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             rec = state.get("mission_recorder")
-            if rec is not None and rec.runner is runner:
+            if stopping.began and (rec is None or rec.runner is runner):
                 # 3.434.F (Thermos): the mission before it may still be writing
                 # its record, and only the one in `state` is waited for.
-                state["mission_recorder"] = previous_rec if stopping.began else None
+                state["mission_recorder"] = previous_rec
+            if rec is not None and rec.runner is runner:
+                if not stopping.began:
+                    state["mission_recorder"] = None
                 # 3.373.B: its record says the start failed, never a kill.
                 await asyncio.to_thread(rec.abandon, "the start failed")
             raise

@@ -11,7 +11,8 @@ stopped with no signal, and waits for what this started.
 
 It only stops and refuses: no motion command is sent from here. Every thread is
 a daemon, so none keeps the brain alive, and none begins a `/stop` once the hooks
-are done (`over`). One begun before may still be on the wire then.
+are done (`over`). One begun before, or an end already in hand, may still send
+its own then, if the hooks gave up on it.
 """
 
 import logging
@@ -137,8 +138,8 @@ class ShutdownStop:
             self._run(self._repeat, robot, door, name="shutdown-repeat")
 
     def end_late(self, runner) -> None:
-        """The hook's: a runner that started as the signal landed, after
-        `begin()` had looked. The door was shut, so it has not moved."""
+        """A runner that started as the signal landed, after `begin()` had
+        looked: by its own start, and again by the hook. The door was shut, so it has not moved."""
         if runner is not None and runner.is_running():
             self._no_person(runner)
             self._run(self._end, runner, name="shutdown-end")
