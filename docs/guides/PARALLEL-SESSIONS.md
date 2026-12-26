@@ -168,7 +168,7 @@ Continuing an existing section: work in its worktree
    ends, unless no write can land at all (a full disk), the wrapper itself
    is killed, or there is no venv python to hold the lock; its worktree
    is reset and cleaned to that commit each night, a refresh that fails is
-   that night's FAIL, a run past `NIGHTLY_TIMEOUT_S`, default 13800 s, is
+   that night's FAIL, a run past `NIGHTLY_TIMEOUT_S`, default 17600 s (3.396, December 26, 2026), is
    stopped and reported FAIL, a run someone stops (TERM, HUP, Ctrl-C)
    reads STOPPED and is not emailed -- a signal that reaches only the
    script, an OOM kill, is a FAIL, and one that also kills the job's

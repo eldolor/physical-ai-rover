@@ -49,7 +49,7 @@ main="$(dirname "$common")"
 logs="${NIGHTLY_LOG_DIR:-$HOME/.local/state/vision-picar}"
 unit="picar-nightly"
 units="$HOME/.config/systemd/user"
-limit="${NIGHTLY_TIMEOUT_S:-13800}"      # the suite took 10,871 s on 2026-12-21; at least 1.25 times that
+limit="${NIGHTLY_TIMEOUT_S:-17600}"      # about 14,000 s of tests on 2026-12-26 (13,799 s run before its 13,800 s limit); at least 1.25 times that
 at="01:00"; last="03:00"                 # the timer, and the latest the unit may start the suite
 lock_wait="${NIGHTLY_LOCK_WAIT_S:-7200}"
 mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
