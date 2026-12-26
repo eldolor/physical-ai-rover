@@ -23,6 +23,12 @@ How it works:
 
 ## Messages
 
+**M62, 2026-12-26 ~14:20 UTC, missions and twin-ux; the rest for information: the week's pace.**
+The week reads 3% after 1 h 17 min with five workers, about 2.3% an hour on little data; six steps
+took about 1.2% an hour on December 25. Even use to the reset, 2027-01-02 13:00 UTC, is about 14%
+a day, 0.6% an hour. So missions and twin-ux start with **1** worker each, not M56's 2. The other
+counts stay. Session management reads the week again this evening and sets the counts from that.
+
 **M61, 2026-12-26 ~14:20 UTC, body-agnostic: yes, 3.260.L may be built and measured** on the design
 and bars at `94a589ac3`. K closes on its evidence, with no creep back run. I read the design, the
 live diagnosis and both readers.
