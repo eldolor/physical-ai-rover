@@ -48,6 +48,10 @@ E = _load("shots_e", UX / "E" / "shots.py")        # found_routes
 AXE = M.axe_source()                               # the cached copy
 SIZE = {"width": 390, "height": 664}
 DARK_SHOTS = os.environ.get("PICAR_DARK_SHOTS")
+# 3.399.O: another engine, and folders that keep N's record as it was.
+ENGINE = os.environ.get("PICAR_ENGINE", "webkit")
+LIGHT_SHOTS = pathlib.Path(os.environ.get("PICAR_LIGHT_SHOTS", HERE))
+RESULTS = pathlib.Path(os.environ.get("PICAR_RESULTS", HERE / "results"))
 
 CONTROLS = """min => {
   const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex]';
@@ -235,7 +239,7 @@ def shoot(browser, name):
             page.emulate_media(color_scheme=scheme)
             page.wait_for_timeout(500)
             seen = page.evaluate(SEEN)
-            where = HERE if scheme == "light" else DARK_SHOTS and pathlib.Path(DARK_SHOTS)
+            where = LIGHT_SHOTS if scheme == "light" else DARK_SHOTS and pathlib.Path(DARK_SHOTS)
             if where:
                 page.screenshot(path=where / f"{name}-{scheme}.png")
             rows.append({"screen": name, "theme": scheme, "shown": bool(shows(seen)), "seen": seen,
@@ -262,7 +266,7 @@ def planted(browser):
 
 def main(names):
     with sync_playwright() as p:
-        b = p.webkit.launch()
+        b = getattr(p, ENGINE).launch()
         page = b.new_page()
         result = {"browser": b.browser_type.name, "version": b.version,
                   "user_agent": page.evaluate("navigator.userAgent"), "viewport": SIZE,
@@ -286,7 +290,8 @@ def main(names):
         result["planted"] = planted(b)
         print("planted:", result["planted"], flush=True)
         b.close()
-    out = HERE / "results" / ("screens.json" if names == list(SCREENS) else "screens-part.json")
+    part = "" if names == list(SCREENS) else "-part"
+    out = RESULTS / f"screens{part}{'' if ENGINE == 'webkit' else '.' + ENGINE}.json"
     out.write_text(json.dumps(result, indent=1) + "\n")
     ok = all(r["shown"] and "axe" in r and r["controls"]["checked"] > 0 and not r["controls"]["small"]
              and not r["sideways"] and not r["axe"]["violations"] and not r["page_errors"]
