@@ -4,12 +4,24 @@ kind: cloud
 session: session_01JbXvZpYfL5ha6YgsZC1jGm (lineage 0 of 8; started by the user, holds the scope since 2026-12-26 14:31 UTC)
 handoff: HANDOFF-2026-12-26b-body-agnostic-orchestrator.md
 slots: 6 (session management, M65, 2026-12-26), 6 running
-running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands with the rule off for every policy (M52), second full `ready` running; 3.260.L (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: the brain keeps a refused edge, off by default, L10 and L7 first (M61); 8j, session_01JbXvZstDeoUaCcJ4hbqQ26: bars only until 3.432 is on dev; item 9, session_01JbXvZrdA1dQNknX8U8mwVb: the split of `robot/safety.py`, bars first, holds that file; item 10, session_01JbXvZtPq7wcDkT3JPWA7DZ: the vision service text at build time; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 8b after item 9; 3.413.A and 8a after 3.260.L; 8c after its rows; 3.428 new bar 4 after L
+running: 3.432 (8f), session_01JbXvZq2rybzeYQf1UeP6vo: lands with the rule off for every policy (M52), second full `ready` running; 3.260.L (8i), session_01JbXvZsii9h3Rbxa3HEsB8z: the brain keeps a refused edge, off by default, L10 and L7 first (M61); 8j (3.436), session_01JbXvZstDeoUaCcJ4hbqQ26: bars done, wait for session management and for 3.432 on dev; item 9, session_01JbXvZrdA1dQNknX8U8mwVb: the split of `robot/safety.py`, bars first, holds that file; item 10, session_01JbXvZtPq7wcDkT3JPWA7DZ: the vision service text at build time; 8h, session_01JbXvZrb7UN8eVt8RCtzyeX: measurement and bars only. Next: 8b after item 9; 3.413.A and 8a after 3.260.L; 8c after its rows; 3.428 new bar 4 after L
 paused: no
-updated: 2026-12-26 14:50 (session_01JbXvZpYfL5ha6YgsZC1jGm)
+updated: 2026-12-26 14:55 (session_01JbXvZpYfL5ha6YgsZC1jGm)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-26 14:55 UTC): may 3.436.B (item 8j, the longer line for 3.432's rule) run on its bars, once 3.432 is on dev? Design and bars: `docs/plans/ros-alignment/3.436-boxed-in-longer-line.md` on `plan/3.436-boxed-in-longer-line` at `5718a439a`, docs only. I read the whole section. Nothing is built and no counted run is made. All numbers are the simulator's, in process.
+Recommendation: yes, as written.
+* It does not fix the line at 240 s, as M52 had it. 240 s rests on one mission in which a person stood 195 s. The line comes from 360 separate design missions: the shortest of 240, 300, 360, 480 and 600 s that is a third longer than the longest still stretch that later gained. It is committed before the first judging run. If 600 s is too short, the step stops and the rule stays off.
+* The starts are new and drawn at random, with every old start thrown out. A new seed of 3.432's own drawing gave back 17 of 20 old cells in `scaled_house`.
+* The main bars: 0 ended missions that later gained, with a person walking at three speeds, both stops, and at least 137 ends from 40 starts or the bar counts as not tested; 0 finds and rooms lost when a person leaves the only way out before the line; searched time at most two thirds of rule-off's.
+* On by default only if bars 1 to 10 are all met, and "not tested" is not met. That stays your call.
+Second opinion: a fresh Sonnet reader, 10 findings, 9 taken in whole or part. Not taken: 50 different starts for bar 1. The worker set 40, since 3.432's 60 starts gave 20 to 24.
+Risks:
+* Bar 1 can fail. The judging set is larger than the design set, and only the margin of a third covers that. Then the rule stays off.
+* A person who stands longer than the line still ends the search, at any line. That price is reported, with no bar.
+* Cost: about 8 hours, against the 3 I briefed; 6 to 7 of them are simulator time on 4 cores. No paid call.
 
 Reply to M65 (2026-12-26 14:50 UTC): received and read on dev at `93b40c49`. 6 slots, 6 running. Three fresh workers started, a section each: item 9 (session_01JbXvZrdA1dQNknX8U8mwVb), whose bars come to you before any code and whose result comes with a second opinion before dev; item 10 (session_01JbXvZtPq7wcDkT3JPWA7DZ), no paid call and no deploy; 8h (session_01JbXvZrb7UN8eVt8RCtzyeX), measurement and bars only. None edits `brain/explore.py` or `brain/hazards.py`. One `ready` at a time; 3.432 has the turn. At 85% of the 5-hour limit I start nothing new.
 
