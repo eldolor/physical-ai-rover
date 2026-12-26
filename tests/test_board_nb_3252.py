@@ -1015,21 +1015,34 @@ def test_save_without_the_scripts_pipeline_says_no_mono_was_saved(tmp_path, caps
 
 
 @pytest.mark.parametrize("flag,name", [("--save", "f.npz"), ("--still", "f.png")])
-def test_frames_are_refused_inside_the_checkout(flag, name, tmp_path):
-    """Review: a saved frame is an image of a home; inside the repo a `git add`
+def test_frames_are_refused_inside_any_checkout(flag, name, tmp_path, monkeypatch):
+    """Review: a saved frame is an image of a home; inside a checkout a `git add`
     could commit it (`.gitignore` takes `*.npz`, but not every `.png`)."""
-    with pytest.raises(SystemExit, match="outside the checkout"):
-        nb.check_args(_args("--open-floor", flag, name))             # relative: the repo root
-    with pytest.raises(SystemExit, match="outside the checkout"):
-        nb.check_args(_args("--open-floor", flag, os.path.join(nb.REPO_ROOT, "evaluations", name)))
+    monkeypatch.chdir(nb.REPO_ROOT)
+    refused = [name,                                                   # relative: the repo root
+               os.path.join(nb.REPO_ROOT, "evaluations", "new-dir", name)]
     link = tmp_path / "into-repo"
     link.symlink_to(nb.REPO_ROOT)
-    with pytest.raises(SystemExit, match="outside the checkout"):
-        nb.check_args(_args("--open-floor", flag, str(link / name)))
-    nb.check_args(_args("--open-floor", flag, str(tmp_path / name)))
+    refused.append(str(link / name))
+    other = tmp_path / "clone"                       # another clone, or a worktree (.git a file)
+    (other / "sub").mkdir(parents=True)
+    (other / ".git").write_text("gitdir: /elsewhere\n")
+    refused.append(str(other / "sub" / name))
+    for path in refused:
+        with pytest.raises(SystemExit, match="outside the checkout"):
+            nb.check_args(_args("--open-floor", flag, path))
+    a = _args("--open-floor", flag, str(tmp_path / name))
+    nb.check_args(a)
 
 
-def test_repo_root_is_the_checkout():
+def test_a_tilde_is_expanded_for_the_write_as_for_the_check(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    a = _args("--open-floor", "--save=~/f.npz", "--still=~/f.png")
+    nb.check_args(a)
+    assert a.save == str(tmp_path / "f.npz") and a.still == str(tmp_path / "f.png")
+
+
+def test_repo_root_is_a_checkout():
     assert os.path.isfile(os.path.join(nb.REPO_ROOT, "CLAUDE.md"))
-    assert not nb.inside_repo(os.path.dirname(nb.REPO_ROOT) + "/other/f.npz")
-    assert nb.inside_repo(nb.REPO_ROOT)
+    assert nb.checkout_of(os.path.join(nb.REPO_ROOT, "x.npz")) == os.path.realpath(nb.REPO_ROOT)
+    assert nb.checkout_of("/x.npz") is None
