@@ -86,6 +86,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from robot import oakd_depth
 from brain.hazards import BAND_NEAR_CM, band_points
 from robot.oakd_depth import (COLS, EVIDENCE_FAR_CM, FOV_DEG, DepthGeometry, Intrinsics, Mount,
                               OakdSource)
@@ -431,10 +432,20 @@ class Scorer:
         """Truth columns with drop evidence within 10 cm of the tape. `blank`:
         pixels crossing the floor more than 10 cm short of it are no return
         first (False is B1's own score: each column's nearest evidence)."""
-        if blank:
+        if not blank:
+            zones = self.geom._evidence(d)["zones"]
+        elif float(np.count_nonzero(d)) < oakd_depth.BLIND_SHARE * d.size:
+            return 0                       # the camera itself is blind: the driver sees no lip
+        else:
             d = d.copy()
             d[self.blank] = 0
-        zones = self.geom._evidence(d)["zones"]
+            # Blindness is judged on the frame as it came (above): the blanked
+            # near floor is the scorer's, and could drop a dim frame under 2%.
+            old, oakd_depth.BLIND_SHARE = oakd_depth.BLIND_SHARE, 0.0
+            try:
+                zones = self.geom._evidence(d)["zones"]
+            finally:
+                oakd_depth.BLIND_SHARE = old
         return sum(1 for k, r in self.truth.items() if zones[k]["status"] == "range"
                    and abs(zones[k]["distance_cm"] - r) <= LIP_WITHIN_CM)
 
@@ -717,6 +728,9 @@ def run(a, make_source=_make_source, make_lights=open_lights,
             mono = getattr(src, "mono", None)
             if mono:
                 extra["right"] = np.stack(mono)
+            else:
+                print("--save: no right mono frames saved (OakdSource has none; add --exposure)",
+                      file=sys.stderr, flush=True)
             np.savez_compressed(a.save, depth=np.stack(saved), **extra)
         if a.still and getattr(src, "last_right", None) is not None:
             import cv2
