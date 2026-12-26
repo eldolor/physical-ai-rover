@@ -123,7 +123,7 @@ def row(arm, run, raw, t0, t1, world):
     said = {}
     for line in open(d / "robot.jsonl"):
         r = json.loads(line)
-        if a - 1 <= r["wall"] <= b + 1:
+        if a - 1 <= r["wall"] <= b + 3:
             m = re.sub(r"[\d.]+cm <", "<", r["detail"])
             q = said.setdefault((r["driver"], m, r["halted"]), {
                 "driver": r["driver"], "detail": r["detail"], "halted": r["halted"], "n": 0,
