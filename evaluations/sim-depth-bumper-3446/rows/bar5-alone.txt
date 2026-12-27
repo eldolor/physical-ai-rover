@@ -1,0 +1,12 @@
+Bar 5's counted runs, December 27, 2026, simulator, live server on wall clock, each alone on the machine.
+tests/test_wheels_command.py -k criterion_1. The safety half asks end >= 5.9 cm (read) and worst_T >= 4.5 cm (truth);
+the progress half asks T_end <= 8.5 cm (truth).
+run  safety: end read, worst truth        progress: T_end truth
+1    5.6, 5.61  FAILED (end)              5.59  passed
+2    6.1, 6.17  passed                    5.59  passed
+3    5.8, 5.87  FAILED (end)              6.15  passed
+
+Base, the same three runs of the safety half, afterwards: end read 6.0, 6.0, 6.0; worst truth 9.43, 9.43, 9.42.
+Why (line_trace.py): the vet slows a standing command near the line and re-vets it at the slower speed's own line
+(0.1 m/s: 6.5 cm, 0.08: 5.64, 0.06: 5.0). Branch, one run: truth 6.8, 6.49, 6.18, 5.87 all vetted at 1.5 rad/s, stop at 5.56.
+The base's row jumps from 7.5 to 6.0, so no slowed period ever comes under 6.5.
