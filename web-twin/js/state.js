@@ -46,6 +46,8 @@ export const state = {
   // server's watchdog lapse from /health.
   dpadInFlight: 0,
   dpadDoneAt: 0,
+  robotLatch: null,         // 3.399.R: the robot's /health autonomy_latch, as last read
+  brainKnowsMark: false,    // 3.399.R: its /health says it takes a Stop mark with a Start
   personStops: 0,
   watchdogTimeoutS: null,
   firstRun: false,       // 3.132 Stage 3B: the first-run card is up
