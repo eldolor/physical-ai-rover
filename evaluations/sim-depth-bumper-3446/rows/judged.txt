@@ -1,0 +1,43 @@
+base 3062dbfef0c1266a669209b1cc8e1fae5f85a355 branch 062dcf52fa3f138c02df61d3c4fe23947dc7a362
+bar 1: met: row: 0 of 115250 over 0.05 above, worst -0.000
+bar 2: met: row: nearest -0.100 (bar -0.15)
+bar 1: met: scalar: 0 of 14406 over 0.05 above, worst +0.000
+bar 2: met: scalar: nearest -32.348 (bar -32.5)
+bar 3: met: veto: worst +0.345 over 1815 poses to 40 cm
+bar 3: met: line 5: newly allowed 31, true room at or under it 0; newly refused 0
+bar 3: met: line 6.5: newly allowed 28, true room at or under it 0; newly refused 0
+bar 3: met: line 19.5: newly allowed 30, true room at or under it 0; newly refused 0
+bar 3: met: line 20: newly allowed 22, true room at or under it 0; newly refused 0
+bar 3: met: line 34.5: newly allowed 47, true room at or under it 0; newly refused 0
+bar 3: met: disc: row +0.80, scalar -2.00
+bar 4: met: truth-5cm-0.1ms-lag0-3446: 1440 runs, contacts 0, least room 6.31 (bar 4.5)
+bar 6: met: truth-5cm-0.1ms-lag0-3446: mean travel 62.472 to 62.850, median room at the stop 8.95 to 8.05
+bar 4: met: truth-5cm-0.3ms-lag0-3446: 1440 runs, contacts 0, least room 19.28 (bar 4.5)
+bar 6: met: truth-5cm-0.3ms-lag0-3446: mean travel 54.290 to 54.681, median room at the stop 21.81 to 21.09
+bar 4: met: truth-5cm-0.1ms-lag2-3446: 1440 runs, contacts 0, least room 5.85 (bar 4.5)
+bar 4: met: astern at 5: 0 of 1440 runs differ
+bar 4: met: truth-20cm-0.1ms-lag0-3446: 1440 runs, contacts 0, least room 19.86 (bar 18.0)
+bar 6: met: truth-20cm-0.1ms-lag0-3446: mean travel 53.995 to 54.387, median room at the stop 22.30 to 21.54
+bar 4: met: truth-20cm-0.3ms-lag0-3446: 1440 runs, contacts 0, least room 19.82 (bar 18.0)
+bar 6: met: truth-20cm-0.3ms-lag0-3446: mean travel 54.073 to 54.386, median room at the stop 21.95 to 21.54
+bar 4: met: truth-20cm-0.1ms-lag2-3446: 1440 runs, contacts 0, least room 19.40 (bar 18.0)
+bar 4: met: astern at 20: 0 of 1440 runs differ
+bar 7: met: stop 5: cells 37.70 to 35.96 (0.954), least gap 0.08 to 0.08, FORWARDs refused 1276 to 1148
+bar 7: met: stop 20: cells 39.08 to 35.88 (0.918), least gap 0.08 to 0.08, FORWARDs refused 1140 to 1114
+bar 7: met: finds of 240: 34 to 39; gained 15, lost 10
+bar 7: met: explore: found 57 to 57 of 60
+bar 8: met: 0 of 40 digests differ
+bar 8: met: its own check: another FPV_STEP changes every picture's hash
+bar 10: met: 0 of 800 poses drop other readings
+bar 13: met: median 0.345 to 0.220 ms, 0.64 times
+bar 14: met: base
+    {'stop_cm': 5.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.051}
+    {'stop_cm': 5.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.805, 'least_gap_cm': 1.241, 'reads_per_s': 19.8, 'longest_wait_s': 0.05}
+    {'stop_cm': 20.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.05}
+    {'stop_cm': 20.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.8, 'least_gap_cm': 1.231, 'reads_per_s': 19.8, 'longest_wait_s': 0.051}
+bar 14: met: branch
+    {'stop_cm': 5.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.05}
+    {'stop_cm': 5.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.809, 'least_gap_cm': 1.198, 'reads_per_s': 19.8, 'longest_wait_s': 0.05}
+    {'stop_cm': 20.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.05}
+    {'stop_cm': 20.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.804, 'least_gap_cm': 1.195, 'reads_per_s': 19.8, 'longest_wait_s': 0.05}
+every bar judged here is met
