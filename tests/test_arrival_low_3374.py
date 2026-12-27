@@ -657,14 +657,18 @@ def test_c_a_tick_is_put_in_its_group():
 
 
 def test_c_the_fix_arms_as_recorded():
-    """Blocks 6 and 7 (2026-12-26): the plan file's verdicts on the fix."""
-    for name in ("A3-graze", "A3-low", "rerun-c/A2-graze", "rerun-c/A2-low",
-                 "rerun-c/A0-tall"):
+    """Blocks 6 to 9 (2026-12-26 and 27): the plan file's verdicts on the fix.
+    G2 FAILED: 16 missions with a wrong arrival, at most 9."""
+    for name in ("A3-graze", "A3-low", "A3-tall", "A3-graze-look", "rerun-c/A2-graze",
+                 "rerun-c/A2-low", "rerun-c/A0-tall", "rerun-c/A2-graze-look"):
         _rows(name)                      # skips when a recorded file is missing
     v = _sweep().judge()[1]["C"]
     assert {k: v[k] for k in ("F1", "C4", "C2", "C5", "G1", "G3", "G4", "C7", "G2")} == {
         "F1": True, "C4": True, "C2": True, "C5": True, "G1": True, "G3": True,
-        "G4": True, "C7": None, "G2": None}
+        "G4": True, "C7": True, "G2": False}
+    assert _arm("A3-tall")["found"] == 19
+    assert (_arm("A3-graze-look")["wrong_arrival_missions"],
+            v["rerun"]["A2-graze-look"]["wrong_arrival_missions"]) == (16, 10)
     assert (v["C4_median_s"], v["C4_n"], v["within_15_s"], v["rerun_within_15_s"]) == (
         1.9, 37, 32, 15)
     assert [(s["judged_of_near"], s["centred_near"], s["found"], s["target_contacts"])
