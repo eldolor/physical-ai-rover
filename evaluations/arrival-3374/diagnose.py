@@ -176,10 +176,10 @@ class Trace:
             if e is self.event:
                 break
             new.insert(0, e)
+        if not self.traced or self.stood > STAND_TICKS:
+            return                      # its events go out with the next line written
         if events:
             self.event = events[-1]
-        if not self.traced or self.stood > STAND_TICKS:
-            return
         arrival = scene.get("_arrival") or {}
         labeller = getattr(self.runner, "room_labeller", None)
         line = {"tick": self.tick_n, **before, "action": out[0], "done": bool(out[1]),
