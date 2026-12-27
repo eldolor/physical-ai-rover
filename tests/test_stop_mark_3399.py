@@ -13,7 +13,8 @@ import pytest
 
 from control.mission_runner import CANCELLED
 from robot import server
-from tests import test_schedule as ts
+from tests import test_goal_lease as goal_lease, test_schedule as ts
+from tests.test_goal_lease import live  # noqa: F401
 from tests.test_person_stop import quiet_robot_client
 
 BRAIN = {"x-driver": "brain"}
@@ -145,6 +146,21 @@ def test_a_start_with_no_mark_lifts_no_persons_stop(robot):
 
 # ---------- A5: a tap, not a request ----------
 
+@pytest.mark.parametrize("marked", [True, False])
+def test_a_lapse_is_no_persons_stop(live, marked):  # noqa: F811
+    """Bar 7: a silent brain's latch adds nothing to the count, and a Start
+    lifts it with a mark or without."""
+    client, bridge = live
+    seen = mark(client)
+    goal_lease._beat(client)
+    goal_lease._goal(client, bridge, BRAIN)
+    assert goal_lease._watch(client, bridge, 3.0) is not None
+    wait(lambda: latch(client) is not None)
+    assert latch(client)["lapsed"] is True and mark(client) == seen
+    r = resume(client, **({"mark": seen, "stops": []} if marked else {}))
+    assert r["resumed"] is True and not r.get("refused") and latch(client) is None, r
+
+
 def test_one_tap_counts_once_however_many_requests_carry_it(robot):
     held = mark(robot)
     for _ in range(3):
@@ -256,7 +272,7 @@ class Link:
     status some proxy answered instead. It holds until `mend()`."""
 
     def __init__(self, client):
-        self.client, self.lose, self.held, self.sent = client, {}, [], []
+        self.client, self.lose, self.held, self.sent, self.met = client, {}, [], [], []
 
     def request(self, method, url, **kw):
         path = httpx.URL(url).path
@@ -265,6 +281,7 @@ class Link:
         kw.pop("timeout", None)
         if how in (None, "answer"):
             r = self.client.request(method, url, **kw)
+            self.met.append(path)                  # the server has run it
             if how is None:
                 return r
         elif how == "late":
@@ -397,7 +414,7 @@ def test_a_resume_that_lands_after_its_void_is_refused(brain, robot, link):
     stop(robot, tap(1))
     link.lose = {"/autonomy/resume": "late"}
     assert start(brain, mark(robot)).status_code == 503
-    wait(lambda: link.bodies("/autonomy/void"))
+    wait(lambda: "/autonomy/void" in link.met)
     [late] = link.deliver()
     assert late["refused"] == "voided" and latch(robot)["by"] == "twin-dpad"
 
