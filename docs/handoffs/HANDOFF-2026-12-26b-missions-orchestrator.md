@@ -8,8 +8,8 @@ From `local_2408d715-d266-4dbc-8d61-c39d58e340e2` (desktop), over its context li
   go there by `SendMessage`; nothing goes to the user (M76). They are away until January 1 (M67).
 * One worker (M77). No paid call before the user's yes on its cost.
 * No run beside anyone's `ready`. Runs stop by 12:45 AM Central.
-* twin-ux (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`) has the desktop from 6:40 PM Central for
-  about 70 minutes: 3.399.Q's counted runs, then its `ready`. Write to it first; it answers when that ends.
+* twin-ux (`local_6132fa8b-b561-4bc2-b09b-da8b6679f646`) shares the desktop: write to it before
+  the first run (3.399.Q still needs its counted runs and a `ready`).
 
 ## 3.374.C: blocks 1 to 5 ran, F2 and F3 FAILED
 
@@ -29,16 +29,24 @@ Branch `plan/3.374-centre-band` at `8588ce00f`, no worker, claim released. Deskt
   room: 98.8% to 93.8%, bar 95%. Each had held turns on the base, so the fix may have cost them.
 * The rows: `evaluations/arrival-3374/results/pair/failed-block5.jsonl`, `compare-block5.json`.
 
-**Next, my recommendation to session management (its answer goes to you):** both stay FAILED as
-written. Blocks 6 to 10 wait. One fresh Sonnet worker diagnoses, with uncounted rows in a folder of
-their own, never over the counted ones:
+**Next: the diagnosis (session management said yes, 2026-12-26 evening).** F2 and F3 stay FAILED as
+written, blocks 6 to 10 wait, and 3.374.C does not land yet. All of it is uncounted, in a folder of
+its own, never over the counted rows, with one fresh Sonnet worker and no new fix code:
 
-1. A2-graze a second time on the base (about 12 min): do the same fields move with no fix?
-2. The two lost finds, three times on each side, with the trace: which held turn ends the approach,
+1. A2-graze base against base first (about 12 min). Before it runs, write down what each answer
+   means. If the base differs from itself in the same 7 missions or as many, F2 there measured the
+   harness's noise. If it is identical, the fix changed missions that have no held turn, and the
+   cause is found by trace before anything else.
+2. The two lost finds, three times on each side, with traces: which held turn ends the approach,
    and what the base did next that found the target.
-3. Survey 431: which labels change, read from the rows first.
-4. Write what would refute each reading before running it. Then a second opinion. A changed fix
-   needs new rows on the fix side only; the base side stays good if `pair.py` does not change.
+3. Survey 431's living room, once on each side, with the first step where the two sides part. The
+   base run takes about 25 min of one core.
+4. A second opinion, then the finding with your proposal to session management. A changed fix gets
+   bars of its own; it is not judged on a softened F2 or F3. It needs new rows on the fix side
+   only: the base side stays good if `pair.py` does not change.
+
+Desktop turns: ask twin-ux first. At 6:45 PM Central it had 3.399.Q in fixes and offered the
+desktop for short diagnostics; Q then needs about 70 minutes, `ready` included.
 
 Keep as they are: worktrees `pair-base-3374`, `pair-fix-3374`, `pair-f4-3374` (`528d78772`, F4's), and
 `agent-a5d1f8369fe78c747`, which holds the untracked void rows of block 1's first attempt.
@@ -57,7 +65,7 @@ Whichever of 3.374.C and 3.413.A lands second runs `test_the_5_cm_numbers_are_th
 
 ## Questions open
 
-One, with session management: the diagnosis above before any more blocks.
+None. Session management answered the one about the diagnosis (above).
 
 ## Quota
 
