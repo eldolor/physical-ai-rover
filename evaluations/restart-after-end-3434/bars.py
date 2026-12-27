@@ -25,8 +25,12 @@ COUNTS = {"mid": 60, "mid-sim": 20, "mid-gate": 10, "mid-gate-open": 1, "mid-wir
           "mid-wire-hung": 5, "mid-person": 5, "mid-conn": 10, "mid-conn-nolimit": 5,
           "mid-start": 5, "mid-dead": 5, "mid-slow": 5, "mid-hung": 5, "mid-write": 5,
           "mid-both": 10, "mid-int": 5, "mid-int2": 5}
-# The end's own words are not judged where no mission ran or no hook did.
-END_NOT_JUDGED = {"mid-start", "mid-int2", "mid-write", "mid-both"}
+# The end's own words are not judged where no mission ran or no hook did;
+# mid-both has a line of its own.
+END_NOT_JUDGED = {"mid-start", "mid-int2", "mid-both"}
+# What the log says for each file a shutdown gave up on (brain_server.py's `lost`).
+NAMED = {"saw": ("the saw report", "its saw and debrief", "a saw report or debrief"),
+         "debrief": ("the debrief", "its saw and debrief", "a saw report or debrief")}
 CONTROL = "mid-gate-open"           # must break bar 3
 # Here the held move is the mission's first of the wheels, and it is never handled.
 NO_WHEEL_MOVE = {"mid-start", "mid-sim", "mid-gate", "mid-wire-hung"}
@@ -43,6 +47,7 @@ def by_cell(rows):
 def misses(r):
     """Which bars this one after-run misses, worded."""
     k, out = r["kind"], []
+    gave_up = [g for ln in r.get("gave_up", ()) for g in ln.split("; ")]
     if "error" in r:
         return [f"error {r['error']}"]
     if k not in NO_WHEEL_MOVE and not r["wheels_seen"]:
@@ -69,21 +74,32 @@ def misses(r):
         cut = [f for f in FILES + (("map",) if k == "mid-sim" else ()) if r[f] != "whole"]
         if cut:
             out.append(f"4: {', '.join(cut)} not whole")
-    if k in FINISHED and (r["meta"] != "whole" or r["trace"] != "whole"):
-        out.append("4: the record is not finished")
-    if k in FINISHED and "missing" in (r["saw"], r["debrief"]) and not r["gave_up"]:
-        out.append("4: a lost saw or debrief is not named")
-    if k == "mid-write" and (r["meta"] != "cut" or not any("record" in g for g in r["gave_up"])):
-        out.append("4: a record that could not finish is not named")
-    if k not in END_NOT_JUDGED and (r["outcome"], r["via"], r["interventions"]) != (
-            "cancelled", "loop_cancelled", 0):
-        out.append(f"4: ended {r['outcome']} via {r['via']}, {r['interventions']} interventions")
+    if k in FINISHED:
+        cut = [f for f in ("meta", "walk", "trace") if r[f] != "whole"]
+        if cut:
+            out.append(f"4: the record is not finished: {', '.join(cut)}")
+        for f, words in NAMED.items():
+            # May be lost there, never cut, and the log then names that one.
+            if r[f] != "whole" and not (r[f] == "missing" and any(w in g for g in gave_up for w in words)):
+                out.append(f"4: the {f} {r[f]}, and the log gave up on {gave_up}")
+    if r.get("report") == "cut":                    # debrief.json, unreadable
+        out.append("4: the debrief is cut")
+    if k == "mid-write" and (r["meta"] != "cut" or not any(g.startswith("the record ") for g in gave_up)):
+        out.append(f"4: a record that could not finish reads {r['meta']}, and the log gave up on {gave_up}")
+    if k == "mid-int2" and r["meta"] == "whole" and r["trace"] != "whole":
+        out.append("4: a cut record says it finished")
+    if r["interventions"] or r["record_interventions"]:
+        out.append(f"4: {r['interventions']} interventions, {r['record_interventions']} in the record")
+    # 3.99's line was counted from `mid-both`'s runs on; earlier rows do not say.
+    if k != "mid-start" and k != "mid-int2" and r.get("end_lines", 1) != 1:
+        out.append(f"4: {r['end_lines']} end lines")
+    if k not in END_NOT_JUDGED and (r["outcome"], r["via"]) != ("cancelled", "loop_cancelled"):
+        out.append(f"4: ended {r['outcome']} via {r['via']}")
     if k == "mid-both" and not (                    # M80's line
-            r["outcome"] == "cancelled" and r["end_lines"] == 1 and not r["interventions"] and not r["record_interventions"]
+            r["outcome"] == "cancelled" and "end_lines" in r
             and (r["via"] == "loop_cancelled"
                  or (r["via"] == "robot_stop" and "server-shutdown" in (r["end_reason"] or "")))):
-        out.append(f"4: ended {r['outcome']} via {r['via']} ({r['end_reason']}), "
-                   f"{r['interventions']} interventions, {r['record_interventions']} in the record")
+        out.append(f"4: ended {r['outcome']} via {r['via']} ({r['end_reason']})")
     if k != "mid-conn-nolimit" and (r["exit_s"] is None or r["exit_s"] > 7.5):
         out.append(f"5: exit {r['exit_s']}")
     if r["port_closed_s"] is None or r["port_closed_s"] > 0.5:

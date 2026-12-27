@@ -8,6 +8,9 @@ import json
 import os
 import re
 import signal
+import socket
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -18,6 +21,7 @@ from fastapi.testclient import TestClient
 
 import control.brain_server as bs
 from control import shutdown_stop
+from control.ports import free_port
 from control.mission_runner import CANCELLED, MissionRunner
 from control.remote_navigator import RemoteNavigator
 from control.remote_robot import MissionHalted, MoveDoor, RemoteRobot
@@ -133,7 +137,94 @@ def test_the_stop_comes_before_every_wait_and_no_move_after_it(record_config, mo
     assert moved == []
 
 
-def test_a_held_stop_holds_no_wait_and_no_thread_outlives_the_brain(record_config, monkeypatch):  # noqa: F811
+# A brain under a real uvicorn, its robot in process; what the robot is told, on stdout.
+BRAIN = """
+import sys, threading, uvicorn
+from tests.test_restart_mid_mission_3434 import MOVES, _app, mock_world_for
+config, port, limit, held_start = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] == "held"
+app, robot = _app(config)
+def say(*words): print(*words, flush=True)
+robot.at_stop = lambda: say("stop", app.state.stopping.began)
+robot.relatch_autonomy = lambda by: say("relatched", by)
+if held_start:
+    robot.lifted_by = "twin-dpad"
+    type(mock_world_for(robot.delegate)).get_pose = lambda self: (say("held"), threading.Event().wait())
+uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning",
+            timeout_graceful_shutdown=int(limit) or None)
+"""
+
+
+@pytest.fixture
+def real_brain(record_config, tmp_path):  # noqa: F811
+    """start(limit_s, held) -> (process, port, what it has said)."""
+    running = []
+
+    def start(limit_s, held=""):
+        port, said = free_port(), tmp_path / "said"
+        out = open(said, "w")
+        dirs = {f"{n}_DIR": str(tmp_path / n.lower())
+                for n in ("INTERVENTION", "INVENTORY", "WHAT_I_SAW", "SCHEDULE", "EXPLORE_CHOICE")}
+        proc = subprocess.Popen([sys.executable, "-c", BRAIN, record_config, str(port), str(limit_s), held],
+                                cwd=ROOT, stdout=out, stderr=subprocess.STDOUT,
+                                env={**os.environ, **dirs, "INVENTORY_BUCKET": "", "METRICS_URL": ""})
+        running.append((proc, out))
+
+        def up():
+            assert proc.poll() is None, said.read_text()
+            try:
+                return httpx.get(f"http://127.0.0.1:{port}/health", timeout=2).status_code == 200
+            except httpx.HTTPError:
+                return False
+        assert _until(up, 60), said.read_text()
+        return proc, port, lambda: said.read_text().splitlines()
+    yield start
+    for proc, out in running:
+        proc.kill()
+        proc.wait(10)
+        out.close()
+
+
+def test_a_real_sigterm_stops_the_robot_while_a_request_is_still_open(real_brain, tmp_path):
+    """The wiring itself: with a request half sent and no limit on the wait,
+    uvicorn runs no hook, so only the handler `install()` chained can stop the
+    robot."""
+    proc, port, said = real_brain(0)
+    r = httpx.post(f"http://127.0.0.1:{port}/mission/start", json=START, timeout=30)
+    assert r.status_code == 200, r.text
+    record = httpx.get(f"http://127.0.0.1:{port}/mission/status", timeout=30).json()["record"]["dir"]
+    trace = Path(record) / "trace.jsonl"
+    assert _until(lambda: trace.exists() and any(x["kind"] == "step" for x in _lines(trace)), 30)
+    with socket.create_connection(("127.0.0.1", port)) as half:
+        half.sendall(b"POST /mission/start HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n\r\n{")
+        time.sleep(0.2)                     # read by the server before the signal
+        proc.send_signal(signal.SIGTERM)
+        assert _until(lambda: "stop True" in said(), 10), said()
+        assert proc.poll() is None          # the request is still open: no hook has run
+    assert proc.wait(20) == -signal.SIGTERM
+    assert _lines(trace)[-1]["kind"] == "end"
+
+
+def test_a_start_uvicorn_cancels_has_its_persons_stop_put_back_by_the_hook(real_brain):
+    """A start past `/autonomy/resume`, held; uvicorn cancels it at its limit,
+    so its own `put_back()` never runs."""
+    proc, port, said = real_brain(1, "held")
+
+    def start():
+        try:
+            httpx.post(f"http://127.0.0.1:{port}/mission/start", json=START, timeout=30)
+        except httpx.HTTPError:
+            pass                            # cut by the shutdown
+    t = threading.Thread(target=start)
+    t.start()
+    assert _until(lambda: "held" in said(), 30), said()
+    proc.send_signal(signal.SIGTERM)
+    assert proc.wait(20) == -signal.SIGTERM
+    t.join(20)
+    assert said().count("relatched twin-dpad") == 1, said()
+
+
+def test_a_held_stop_holds_no_wait_and_no_thread_outlives_the_brain(record_config, monkeypatch,  # noqa: F811
+                                                                    caplog):
     """The robot server hung: every `/stop` held. The hooks still end at their
     deadline, every thread this started is a daemon, and none of them sends a
     `/stop` once the hooks are done."""
@@ -152,6 +243,7 @@ def test_a_held_stop_holds_no_wait_and_no_thread_outlives_the_brain(record_confi
             robot.at_stop = held
             t0 = time.monotonic()
         assert time.monotonic() - t0 < 4.0
+        assert "a /stop or a move still unanswered" in caplog.text      # and it was waited for
         stopping, n = app.state.stopping, len(asked)
         assert n >= 2 and stopping.over.is_set()
         assert {t.name for t in stopping._threads} == {"shutdown-stop", "shutdown-end",
@@ -167,6 +259,50 @@ def test_no_new_thread_is_one_the_interpreter_waits_for():
     """Every thread the module starts, the waiter included."""
     src = Path(shutdown_stop.__file__).read_text()
     assert src.count("threading.Thread(") == src.count("daemon=True") == 2
+
+
+def test_a_goal_not_seen_canceled_is_waited_for_and_named(record_config, monkeypatch, caplog):  # noqa: F811
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 1.5)
+    waited = []
+
+    class Never(threading.Event):
+        def wait(self, timeout=None):
+            waited.append(timeout)
+            return super().wait(timeout)
+    monkeypatch.setattr(MissionRunner, "goal_done", property(lambda self, e=Never(): e))
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        _running(client, app, robot)
+    assert waited and "the mission's nav2 goal (its lease ends it)" in caplog.text
+
+
+@pytest.mark.parametrize("stopping", [False, True])
+def test_no_late_confirmation_begins_once_the_brain_is_stopping(tmp_path, monkeypatch, stopping):
+    """3.53's, which would ask the paid cloud: begun by a mission's own end."""
+    config, asked = tmp_path / "robot.yaml", []
+    config.write_text("brain:\n  tick_interval_s: 0.0\n  vision_url: http://127.0.0.1:9\n"
+                      "  reconfirm_window_s: 60\n  reconfirm_probe_s: 5\n"
+                      f"  mission_record_dir: {tmp_path / 'missions'}\n")
+
+    class Asks:
+        def __init__(self, runner, *_a, **_k):
+            asked.append(runner)
+
+        def start(self):
+            return self
+
+        def cancel(self, _reason):
+            pass
+    monkeypatch.setattr(bs, "Reconfirmer", Asks)
+    monkeypatch.setattr(MissionRunner, "late_confirmation_pending", lambda self: True)
+    app, robot = _app(str(config))
+    with TestClient(app) as client:
+        client.post("/mission/start", json={**START, **({} if stopping else {"max_steps": 1})})
+        task = app.state.brain_state["task"]
+        if stopping:
+            app.state.stopping.begin("a test")
+        assert _until(task.done, 20)
+    assert len(asked) == (0 if stopping else 1)
 
 
 def test_an_idle_brain_sends_no_stop_and_refuses_a_start(record_config):  # noqa: F811
@@ -265,8 +401,10 @@ def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, 
             go.wait(20)
             return real(*args, **kwargs)
         return held
-    started = []
+    started, opened = [], []
     monkeypatch.setattr(MissionRunner, "start", lambda self: started.append(self))
+    real_open = MissionRecorder.open
+    monkeypatch.setattr(MissionRecorder, "open", lambda self: (opened.append(self), real_open(self))[1])
     with TestClient(app) as client:
         if held_at == "record":
             monkeypatch.setattr(MissionRecorder, "open", hold(MissionRecorder.open))
@@ -282,6 +420,7 @@ def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, 
         go.set()
         t.join(20)
     assert got["r"].status_code == 503 and started == []
+    assert len(opened) == (held_at == "record")         # refused at the pose: no record is begun
     assert robot.calls.count("stop") >= 1 and not MOVES & set(robot.calls)
 
 
@@ -470,7 +609,7 @@ def test_no_stop_is_repeated_once_a_person_drives():
         assert _repeats(lambda: {"authority_holder": who}) == (0, 0)
 
 
-def test_no_stop_is_repeated_once_the_hooks_are_done():
+def test_no_stop_is_repeated_once_the_hooks_are_done(monkeypatch):
     robot = Robot()
     s = _stopping(robot, Runner(robot, running=False))
     with robot.door.passing("drive_forward"):
@@ -481,6 +620,20 @@ def test_no_stop_is_repeated_once_the_hooks_are_done():
         n = len(robot.stops)
         time.sleep(3 * shutdown_stop.REPEAT_S)
     assert len(robot.stops) == n
+    # Nor by a repeat that was reading who drives as they ended.
+    reading, go = threading.Event(), threading.Event()
+    monkeypatch.setattr(shutdown_stop, "HOLDER_READ_S", 10.0)
+    robot = Robot()
+    robot.health = lambda: (reading.set(), go.wait(10), {"authority_holder": None})[-1]
+    s = _stopping(robot, Runner(robot, running=False))
+    with robot.door.passing("drive_forward"):
+        s.begin("a test")
+        assert reading.wait(5) and _until(lambda: len(robot.stops) == 1)
+        s.over.set()
+        go.set()
+        assert s.settle(5)
+    assert len(robot.stops) == 1
+    n = 1
     # A thread that only gets to run then sends none either.
     runner = Runner(robot)
     s._stop_once(robot)
@@ -623,6 +776,13 @@ def test_the_recorded_runs_meet_the_bars():
     spec.loader.exec_module(bars)
     before, after = (json.loads((here / f"{n}-mid.json").read_text()) for n in ("before", "after"))
     assert bars.judge(after, before) == []
+    # The judge itself: one word changed in a good row is a miss.
+    row = {r["kind"]: r for r in after if not r.get("replaced")}
+    assert row["mid-hung"]["saw"] == "missing" and bars.misses(row["mid-hung"]) == []
+    for kind, wrong in (("mid", {"record_interventions": 1}), ("mid-hung", {"gave_up": ["the debrief"]}),
+                        ("mid-slow", {"saw": "cut"}), ("mid-dead", {"walk": "cut"}),
+                        ("mid-write", {"outcome": "failed"})):
+        assert len(bars.misses({**row[kind], **wrong})) == 1, (kind, wrong)
     # What the change is for: a request held open. On dev the brain drove on.
     held = [r for r in before if r["kind"] in ("mid-conn", "mid-conn-nolimit")]
     assert len(held) == 15 and min(r["last_motion_s"] for r in held) > 12
