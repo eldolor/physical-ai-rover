@@ -11,6 +11,10 @@ on `dev` at 2d54e78, before any 3.74 code. A change that moves one is a
 change to how the simulator senses its world, which must be deliberate:
 re-pin it in the commit that makes it, and say why.
 
+3.446 re-pinned all four: the level row and the scalar are measured to the
+bumper. Nothing else the digest covers moved (its bar 8: 40 digests of the
+other sensors, 0 differ).
+
 In SLOW_FILES (~20 s): it guards the simulator, not a hot path.
 """
 import pytest
@@ -18,10 +22,10 @@ import pytest
 from tests.sim_fingerprint import fingerprint
 
 PINNED = {
-    "starter_house": "2abc39351fd2346626c8f6bd575d13079e1a443cd01cb20b6086d9fb45a23947",
-    "scaled_house": "15cf233091d482afd617c7b79f8121529708e7fe7b96cf2c7192f08adaff05f2",
-    "home_first_floor": "89a73bcb386f63d4cd972b5ff62d8576eae1f533d9280e0555deffe362bdaa0a",
-    "complex_house": "299d40cbec0e7bb82be94e0e7fc8e56f59b2bc5dabdc54b77e5e86eb8adaef5a",
+    "starter_house": "516ec065c49de82649c005cbc4d2b97fa71b6c029afb53fc3a6079d7d5f967a8",
+    "scaled_house": "c08e9797d987553cfd5b069b4fb30ff66c0831e2d4cd88527e885e32fbc7351e",
+    "home_first_floor": "5fed303a234d1233f866a7ba12ee2e20b0dc06d6df509ed89d811039f4a03f2b",
+    "complex_house": "eb6dd6f87e598239a8a426d801f8a55339893c73b9bc724d03a001ba64fc72ac",
 }
 
 
