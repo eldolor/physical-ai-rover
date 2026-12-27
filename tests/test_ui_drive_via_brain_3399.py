@@ -188,6 +188,9 @@ def test_a_start_never_answered_gives_records_start_back(home, servers):  # noqa
     assert not NOTHING_STARTED.search(text) and jargon_hits(text) == [], text
     late.rec.put_back()
     # Taken after all: a search runs, and only the line says so.
+    # The page's own status read, every 5 s, is held: once it sees that search,
+    # the line goes (3.399.T), and this test reads the line before that.
+    status = Held(page, late.brain + "/mission/status", ask=False)
     before = page.locator("#tab-record").inner_text().replace(text, "")
     late.start._end(_real_search)
     expect(line).to_contain_text("answered late and took the start")
@@ -203,6 +206,7 @@ def test_a_start_never_answered_gives_records_start_back(home, servers):  # noqa
     page.click(RECORD)
     expect(line).to_contain_text("already running", timeout=10000)
     assert len(late.sent(late.brain + "/mission/start")) == 2
+    status._end(lambda route: route.continue_())
     after = _status(late.brain)
     assert after["running"] is True and after["mission_id"] == mission["mission_id"]
     late.rec.put_back()
