@@ -1107,8 +1107,8 @@ class MockRobot(RobotInterface):
         return frame
 
     def get_depth_grid(self) -> dict:
-        """Depth zones across the field of view, phase M2 -- cast from the
-        same raycaster that draws the camera frame.
+        """Depth zones across the field of view, phase M2 -- cast over the
+        same cells the camera frame is drawn from.
 
         Two things make this worth having before any sensor is bought.
         It is the seam M1 argued for (`PLAN-microduck-transplants.md`
@@ -1117,7 +1117,7 @@ class MockRobot(RobotInterface):
         where its walls are, so the sim can stand in for a ToF while the
         consumer that will read it (`robot/safety.py`, M3) is written.
 
-        **`rows: 1`, and that is the honest number.** `cast_ray()` has no
+        **`rows: 1`, and that is the honest number.** The raycaster has no
         elevation and the grid world has no floor or ceiling geometry, so
         there is no second row to report. Publishing eight identical copies
         of one row would look like a matrix and be a fiction; the shape
@@ -1135,10 +1135,9 @@ class MockRobot(RobotInterface):
           With an even `cols` no ray points exactly ahead; the two centre
           zones straddle the axis by half a slice, which is what M3's
           "reduce the centre zones to one scalar" is for.
-        * **Half a cell and one ray-march step are subtracted**, so a zone
-          reports clearance ahead of the robot's own cell and never more
-          than it has. `cast_ray()` measures from the cell *centre* to the
-          wall face, and overshoots by up to `FPV_STEP`; `get_distance()`
+        * **Half a cell is subtracted** from an exact cast, so a zone
+          reports clearance ahead of the robot's own cell. The cast
+          measures from the robot's centre to the wall face; `get_distance()`
           counts free cells ahead of the robot. Left uncorrected the grid
           would read ~16cm further than the scalar on the same wall -- a
           silent disagreement between the two numbers M3's veto has to
@@ -1175,15 +1174,12 @@ class MockRobot(RobotInterface):
         for i in range(cols):
             t = (i + 0.5) / cols
             angle = base_angle - renderer.FPV_FOV / 2 + renderer.FPV_FOV * t
-            dist_cells = renderer.cast_ray(self.world.layout, px, py, angle,
-                                           solid=level)
+            # Exact (3.446, fault b): the march read far where it slipped
+            # between two diagonal cells.
+            dist_cells = renderer.cast_ray_exact(self.world.layout, px, py, angle,
+                                                 solid=level)
             beyond_range = dist_cells >= renderer.FPV_MAX_DIST
-            # cast_ray() overshoots: it marches in FPV_STEP increments and
-            # returns the first step already inside the wall, so the true
-            # crossing lies in (dist - FPV_STEP, dist]. Report the lower
-            # end. Overstating clearance in a number a safety veto will
-            # read is the one direction this must not round.
-            free_cells = dist_cells - renderer.FPV_STEP - ROBOT_HALF_CELL
+            free_cells = dist_cells - ROBOT_HALF_CELL
             clearance = max(0.0, free_cells) * cell_cm
 
             if self.sensor is None:
