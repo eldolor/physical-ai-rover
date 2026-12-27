@@ -804,3 +804,19 @@ def test_judge_reads_rows_alone(study):
           [{"key": x, "error": "x"} for x in u.survey_keys(data)], u.BASE)
     said = u.judge(out)
     assert said["N1"] is not None and said["N3"]["errored_on_base"] == u.survey_keys(data)
+
+
+def test_the_recorded_verdict_is_what_the_rows_give():
+    """The counted runs of 2026-12-27 (desktop simulator), judged again from
+    the committed rows."""
+    said = u.judge()
+    assert json.loads(json.dumps(said)) == json.loads((u.OUT / "judge.json").read_text())
+    n1, n2, n3 = said["N1"], said["N2"], said["N3"]
+    assert (n1["n"], n1["houses"], n1["found_base"], n1["found_fix"]) == (100, 100, 31, 29)
+    assert (len(n1["lost"]), len(n1["gained"]), n1["d"], n1["upper"]) == (7, 5, 0.02, 0.0878)
+    assert n1["met"] and n2 == {"n": 55, "differ": {}, "met": True}
+    assert (n3["surveys"], n3["held"], n3["judged"]) == (100, 32, 18)
+    assert not (n3["ends_other"] or n3["coverage_lost"] or n3["rooms_lost"] or n3["fix_capped"])
+    assert n3["met"] and len(n3["capped_on_base"]) == 14
+    assert {c["fix"]["outcome"] for c in n3["capped_on_base"]} == {"exhausted"}
+    assert not (said["errored_once"] or said["errored_twice"] or said["errored_base"])

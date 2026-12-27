@@ -1,0 +1,592 @@
+{
+ "N1": {
+  "n": 100,
+  "found_base": 31,
+  "found_fix": 29,
+  "lost": [
+   "A2 graze procthor:val:352 13.5 27.5 60 False",
+   "A2 graze procthor:val:814 27.5 4.5 270 False",
+   "A2 graze procthor:val:837 16.5 24.5 15 False",
+   "A2 graze procthor:val:533 6.5 8.5 240 False",
+   "A2 graze procthor:val:938 9.5 30.5 150 False",
+   "A2 graze procthor:val:729 13.5 37.5 195 False",
+   "A2 graze procthor:val:297 8.5 16.5 210 False"
+  ],
+  "gained": [
+   "A2 graze procthor:val:680 22.5 6.5 225 False",
+   "A2 graze procthor:val:270 21.5 17.5 240 False",
+   "A2 graze procthor:val:381 21.5 17.5 255 False",
+   "A2 graze procthor:val:844 37.5 13.5 300 False",
+   "A2 graze procthor:val:609 23.5 19.5 135 False"
+  ],
+  "d": 0.02,
+  "se": 0.0346,
+  "upper": 0.0878,
+  "by_charge": {
+   "charged": {
+    "lost": 1,
+    "gained": 0
+   },
+   "not_charged": {
+    "lost": 6,
+    "gained": 5
+   }
+  },
+  "houses": 100,
+  "by_house": {
+   "procthor:val:352": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:814": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:837": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:533": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:938": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:729": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:297": {
+    "lost": 1,
+    "gained": 0
+   },
+   "procthor:val:680": {
+    "lost": 0,
+    "gained": 1
+   },
+   "procthor:val:270": {
+    "lost": 0,
+    "gained": 1
+   },
+   "procthor:val:381": {
+    "lost": 0,
+    "gained": 1
+   },
+   "procthor:val:844": {
+    "lost": 0,
+    "gained": 1
+   },
+   "procthor:val:609": {
+    "lost": 0,
+    "gained": 1
+   }
+  },
+  "fix_capped_base_not_found": [],
+  "met": true
+ },
+ "N2": {
+  "n": 55,
+  "differ": {},
+  "met": true
+ },
+ "N3": {
+  "surveys": 100,
+  "held": 32,
+  "judged": 18,
+  "errored_on_base": [],
+  "ends_other": [],
+  "coverage_lost": [],
+  "rooms_lost": [],
+  "rooms_gained": [],
+  "fix_capped": [],
+  "capped_on_base": [
+   {
+    "key": "survey procthor:val:531  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39883,
+     "per_room": {
+      "kitchen": 0.983,
+      "bathroom": 0.721,
+      "living room": 0.964,
+      "bedroom": 0.936,
+      "bedroom 2": 0.979
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 14,
+     "per_room": {
+      "kitchen": 0.983,
+      "bathroom": 0.353,
+      "living room": 0.988,
+      "bedroom": 1.0,
+      "bedroom 2": 0.979
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:540  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39921,
+     "per_room": {
+      "kitchen": 0.977,
+      "bathroom": 1.0,
+      "living room": 0.82,
+      "bedroom": 0.0,
+      "bedroom 2": 0.973
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.818,
+      "bathroom": 1.0,
+      "living room": 0.82,
+      "bedroom": 0.735,
+      "bedroom 2": 1.0
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:543  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39890,
+     "per_room": {
+      "bedroom": 0.981,
+      "bathroom": 1.0,
+      "bedroom 2": 0.942,
+      "kitchen": 0.831,
+      "living room": 0.991
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "bedroom": 0.992,
+      "bathroom": 1.0,
+      "bedroom 2": 1.0,
+      "kitchen": 0.831,
+      "living room": 0.991
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:550  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39847,
+     "per_room": {
+      "kitchen": 1.0,
+      "bathroom": 0.969,
+      "living room": 0.934,
+      "bedroom": 1.0,
+      "bedroom 2": 0.987
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 1.0,
+      "bathroom": 0.99,
+      "living room": 0.93,
+      "bedroom": 1.0,
+      "bedroom 2": 0.987
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:559  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39852,
+     "per_room": {
+      "kitchen": 0.482,
+      "living room": 1.0,
+      "living room 2": 0.654,
+      "living room 3": 0.966,
+      "bedroom": 0.98,
+      "bathroom": 1.0,
+      "bedroom 2": 1.0,
+      "bathroom 2": 0.0,
+      "bedroom 3": 0.874,
+      "bathroom 3": 1.0
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.892,
+      "living room": 0.978,
+      "living room 2": 0.864,
+      "living room 3": 0.83,
+      "bedroom": 1.0,
+      "bathroom": 1.0,
+      "bedroom 2": 1.0,
+      "bathroom 2": 1.0,
+      "bedroom 3": 0.874,
+      "bathroom 3": 1.0
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:572  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39900,
+     "per_room": {
+      "bedroom": 1.0,
+      "bathroom": 1.0,
+      "kitchen": 0.94,
+      "living room": 0.676
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "bedroom": 1.0,
+      "bathroom": 1.0,
+      "kitchen": 0.94,
+      "living room": 0.818
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:573  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39724,
+     "per_room": {
+      "kitchen": 0.669,
+      "living room": 0.855,
+      "living room 2": 1.0,
+      "living room 3": 0.981,
+      "bedroom": 0.852,
+      "bathroom": 1.0,
+      "bedroom 2": 0.815,
+      "bathroom 2": 0.98,
+      "bedroom 3": 0.957,
+      "bathroom 3": 0.981
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.866,
+      "living room": 0.978,
+      "living room 2": 1.0,
+      "living room 3": 0.981,
+      "bedroom": 1.0,
+      "bathroom": 0.982,
+      "bedroom 2": 0.944,
+      "bathroom 2": 1.0,
+      "bedroom 3": 0.967,
+      "bathroom 3": 0.987
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:586  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39890,
+     "per_room": {
+      "bedroom": 0.958,
+      "bathroom": 1.0,
+      "bedroom 2": 0.552,
+      "bathroom 2": 1.0,
+      "kitchen": 0.908,
+      "living room": 1.0
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 14,
+     "per_room": {
+      "bedroom": 0.989,
+      "bathroom": 1.0,
+      "bedroom 2": 0.94,
+      "bathroom 2": 1.0,
+      "kitchen": 0.962,
+      "living room": 1.0
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:597  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39917,
+     "per_room": {
+      "kitchen": 1.0,
+      "bathroom": 0.587,
+      "living room": 1.0,
+      "bedroom": 0.952,
+      "bedroom 2": 1.0
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 1.0,
+      "bathroom": 0.587,
+      "living room": 1.0,
+      "bedroom": 1.0,
+      "bedroom 2": 1.0
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:615  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39693,
+     "per_room": {
+      "kitchen": 0.992,
+      "living room": 0.994,
+      "living room 2": 0.987,
+      "living room 3": 0.915,
+      "bedroom": 0.972,
+      "bathroom": 1.0,
+      "bedroom 2": 0.842,
+      "bathroom 2": 1.0,
+      "bedroom 3": 1.0,
+      "bathroom 3": 0.918
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.992,
+      "living room": 0.994,
+      "living room 2": 0.987,
+      "living room 3": 0.915,
+      "bedroom": 0.972,
+      "bathroom": 1.0,
+      "bedroom 2": 0.931,
+      "bathroom 2": 1.0,
+      "bedroom 3": 1.0,
+      "bathroom 3": 0.918
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:616  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39865,
+     "per_room": {
+      "bedroom": 0.99,
+      "bathroom": 1.0,
+      "kitchen": 1.0,
+      "living room": 0.644
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "bedroom": 0.99,
+      "bathroom": 1.0,
+      "kitchen": 1.0,
+      "living room": 0.69
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:676  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39819,
+     "per_room": {
+      "kitchen": 0.797,
+      "living room": 1.0,
+      "living room 2": 0.831,
+      "bathroom": 1.0,
+      "bedroom": 1.0,
+      "bedroom 2": 0.0,
+      "bedroom 3": 0.98
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.861,
+      "living room": 0.936,
+      "living room 2": 0.831,
+      "bathroom": 1.0,
+      "bedroom": 1.0,
+      "bedroom 2": 0.0,
+      "bedroom 3": 0.98
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:692  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39867,
+     "per_room": {
+      "kitchen": 0.912,
+      "living room": 0.859,
+      "living room 2": 0.749,
+      "bathroom": 1.0,
+      "bedroom": 0.667,
+      "bedroom 2": 1.0,
+      "bedroom 3": 1.0
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "kitchen": 0.912,
+      "living room": 0.846,
+      "living room 2": 0.882,
+      "bathroom": 1.0,
+      "bedroom": 0.667,
+      "bedroom 2": 1.0,
+      "bedroom 3": 1.0
+     },
+     "error": null
+    }
+   },
+   {
+    "key": "survey procthor:val:693  spacing",
+    "base": {
+     "outcome": "running",
+     "coverage": 1.0,
+     "capped": true,
+     "held_turns": 39868,
+     "per_room": {
+      "bedroom": 1.0,
+      "bathroom": 0.973,
+      "kitchen": 0.99,
+      "living room": 0.973
+     },
+     "error": null
+    },
+    "fix": {
+     "outcome": "exhausted",
+     "coverage": 1.0,
+     "capped": false,
+     "held_turns": 7,
+     "per_room": {
+      "bedroom": 0.958,
+      "bathroom": 0.991,
+      "kitchen": 0.99,
+      "living room": 0.973
+     },
+     "error": null
+    }
+   }
+  ],
+  "met": true
+ },
+ "errored_twice": {},
+ "errored_once": {},
+ "capped_base": [
+  "A2 graze procthor:val:233 15.5 17.5 270 False",
+  "A2 graze procthor:val:4 10.5 4.5 240 False",
+  "A2 graze procthor:val:715 19.5 24.5 225 False"
+ ],
+ "errored_base": [],
+ "past_100th": [
+  "A2 graze procthor:val:538 25.5 15.5 285 False",
+  "A2 graze procthor:val:45 7.5 7.5 270 False",
+  "A2 graze procthor:val:896 22.5 26.5 120 False",
+  "A2 graze procthor:val:891 19.5 10.5 210 False",
+  "A2 graze procthor:val:396 9.5 29.5 300 False"
+ ],
+ "N2_repeat_differs": {}
+}
