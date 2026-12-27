@@ -3,7 +3,7 @@ the module beside them. A round waits (at most 60 min in all) for no `ready` or
 fast tier; past that it runs one at a time, without a copy, and says so.
     count.py <dir for logs> <result file>"""
 import os, re, signal, subprocess, sys, time, shutil
-R = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 4))
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 3))
 PY = "/home/anshu/vision-picar/.venv/bin/python"
 logs, out = sys.argv[1], sys.argv[2]
 def cmd(why, t, *a):
