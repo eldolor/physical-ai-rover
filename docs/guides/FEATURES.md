@@ -34,7 +34,8 @@ brain/control loop against real pixels.
 **On every tab (3.132 Stage 3):**
 - **The STOP bar** sits above the tab bar while anything moves: a mission,
   Drive via brain, or anyone holding the robot by the robot server's
-  `/health` (`authority_holder`). One tap sends the robot's `/stop`, as the
+  `/health` (`authority_holder`). It also shows while the line under a Start
+  says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs; with no robot connected, only the
   mission's stop. `/health` is read while the robot is connected and the
@@ -523,7 +524,11 @@ meanwhile, the page stops the search on the autopilot that took the start.
 If that stop fails, the page says the search may still be running there. If the
 page is on another autopilot by then, it says where the search started, and the
 walk does not begin. With no answer in 65 s, Start comes back and the line
-under it says that a search may be running and that STOP stops the robot.
+under it says that a search may be running and that STOP stops the robot. The
+line says the same when the connection drops while the start is out (3.399.T).
+If only the robot's address changed meanwhile, the page stops that search, says
+why, and the walk does not begin. After Close, Start says that it waits for the
+autopilot's answer.
 
 **Topology (before vs. after):**
 
@@ -734,7 +739,9 @@ connected to another autopilot before the Start is sent, the Start is
 canceled and the page says so ("Start canceled."); it goes to neither
 autopilot (3.399.M). If you tap STOP after the Start is sent and the autopilot
 takes it later, the page stops that search again (3.399.Q). The robot may move
-for a moment before that stop lands. The line under Start that said the same
+for a moment before that stop lands. With no answer in 65 s, or if the
+connection drops, Start comes back and a line under it says that a search may be
+running and that STOP stops the robot (3.399.T). The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
 error words ("Failed to fetch", a header name, a route, an environment
 variable) are put in plain words by `strings.js`'s `plain()` ("no answer

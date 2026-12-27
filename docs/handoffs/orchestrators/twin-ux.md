@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: desktop
 session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
-handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 3.399.T (claimed, `plan/3.399-T-late-start-rest`); its counted runs and `ready` wait for a turn on the desktop
+running: none; 3.399.R is next, once session management says that depth-camera's changes to the start path are on `dev`
 paused: no
-updated: 2026-12-27 02:25 (3.399.Q on `dev` `eae9b7525`; the cloud page runs it)
+updated: 2026-12-27 05:55 (3.399.T on `dev` `07676b5d5`; the cloud page runs it)
 ---
 
 # twin-ux
@@ -34,7 +34,7 @@ screen, and an Engineer mode that says what went wrong.
    `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
    `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
    the same. Next 3.399.R (a start tapped before a Stop is refused; its code waits for depth-camera's 3.443.A and the
-   step after it), and until then 3.399.T, then J, then
+   step after it), then J (3.399.T done, on `dev` `07676b5d5`), then
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
