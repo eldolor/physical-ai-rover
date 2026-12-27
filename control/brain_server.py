@@ -2209,11 +2209,10 @@ def create_app(
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
             rec = state.get("mission_recorder")
-            if rec is None or rec.runner is runner:
-                # 3.434.F (Thermos): the mission before it may still be writing
-                # its record, and only the one in `state` is waited for. After
-                # any failed start (3.443), not only a shutdown's.
-                state["mission_recorder"] = previous_rec
+            # 3.434.F (Thermos): the mission before it may still be writing its
+            # record, and only the one in `state` is waited for. After any
+            # failed start (3.443), not only a shutdown's.
+            state["mission_recorder"] = previous_rec
             if rec is not None and rec.runner is runner:
                 # 3.373.B: its record says the start failed, or who refused
                 # it (3.443, Thermos), never a kill.

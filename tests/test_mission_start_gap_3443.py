@@ -198,6 +198,29 @@ def test_a_schedules_start_refused_in_the_gap_closes_the_mission_it_opened(recor
     assert not MOVES & set(robot.calls)
 
 
+def test_a_start_that_fails_before_its_record_leaves_the_last_one_and_its_mission_id(record_config, monkeypatch):  # noqa: F811
+    app, robot = _app(record_config)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        client.post("/mission/start", json={**START, "max_steps": 1})
+        state, last = app.state.brain_state, bs.current_mission_id()
+        rec = state["mission_recorder"]
+        assert rec.finished.wait(HELD_S)
+        monkeypatch.setattr(MissionRunner, "read_dock", lambda self, *_a: 1 / 0)
+        assert client.post("/mission/start", json=START).status_code == 500
+        assert state["mission_recorder"] is rec and bs.current_mission_id() == last
+        assert "start_failed" not in json.loads((rec.store.root / rec.walk / "meta.json").read_text())
+
+
+def test_a_relatch_that_failed_is_not_kept_for_a_later_shutdown(record_config, monkeypatch):  # noqa: F811
+    """It would latch out a mission begun since."""
+    app, robot = _app(record_config)
+    robot.lifted_by, robot.relatch_autonomy = "twin-dpad", lambda _by: 1 / 0
+    monkeypatch.setattr(MissionRunner, "read_dock", lambda self, *_a: 1 / 0)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.post("/mission/start", json=START).status_code == 500
+        assert app.state.stopping._lifted is None
+
+
 @pytest.mark.parametrize("stopped", [True, False])
 def test_only_a_mission_that_runs_drops_the_last_ones_late_confirmation(record_config, monkeypatch, stopped):  # noqa: F811
     """Thermos: `cancel()` is final, so a refused start must not call it (3.53)."""
