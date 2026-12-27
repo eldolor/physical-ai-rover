@@ -1297,7 +1297,7 @@ def test_a_start_never_answered_leaves_the_next_autopilots_button_working(home, 
         expect(page.locator(".toast", has_text="connected to before")).to_be_visible(timeout=2000)
     else:
         old.drop()
-        expect(page.locator(".toast", has_text="Couldn't start")).to_be_visible(timeout=2000)
+        expect(page.locator(".toast", has_text="didn't answer")).to_be_visible(timeout=2000)
     expect(page.locator(START)).to_have_class(BUSY)
     expect(page.locator(START)).to_contain_text("Starting")
     new._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
