@@ -4652,7 +4652,10 @@ import { createReading, readingView } from "./js/reading.js";
   function brainAuthHeaders(extra, to) {
     const at = to || brainNow();
     const headers = Object.assign({}, extra);
-    if (at.secret) headers["x-app-secret"] = at.secret;
+    // 3.399.Q: `to` holds the code of a start's tap. A code changed since for
+    // that same address is the present one; another address keeps the tap's.
+    const secret = at.url === state.brainUrl ? state.brainSecret : at.secret;
+    if (secret) headers["x-app-secret"] = secret;
     return tunnelHeaders(at.url, headers);
   }
   // The autopilot of this moment. 3.399.Q: a start's own stop goes to the one
@@ -6955,6 +6958,8 @@ import { createReading, readingView } from "./js/reading.js";
   // robot, and the autopilot's own resume lifts it, so the page stops the
   // search again once it hears that the start was taken.
   const LATE_STOP_WAIT_MS = 8000;
+  // The status read before a late stop: short, so the stop still leaves within 1 s.
+  const LATE_STATUS_WAIT_MS = 500;
   let startSeq = 0;
   const lastTaken = {};              // address -> the newest start it took from this page
   function postStart(body) {
@@ -6982,13 +6987,16 @@ import { createReading, readingView } from "./js/reading.js";
       const answer = await start.out;
       const id = ((answer && answer.status) || {}).mission_id;
       const ctl = new AbortController();
-      const limit = setTimeout(function () { ctl.abort(); }, LATE_STOP_WAIT_MS);
+      const limit = setTimeout(function () { ctl.abort(); }, LATE_STATUS_WAIT_MS);
       const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to)
         .catch(function () { return null; });
       clearTimeout(limit);
       if (id && now && now.mission_id && now.mission_id !== id) return true;
     }
+    let told = false;                // once: the limit, then the stop's own failure
     const failed = function (why) {
+      if (told) return;
+      told = true;
       showToast(t("mission.lateStopFailed", {why: why, stop: start.stopWords()}), "err");
     };
     let timer = null;

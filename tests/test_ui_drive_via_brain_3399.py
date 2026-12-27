@@ -247,6 +247,29 @@ def test_a_late_starts_stop_meets_its_own_search_only(home, servers, running):  
     assert len(late.sent(late.brain + "/mission/stop", at)) == (1 if running == "first" else 0)
 
 
+def test_a_late_stop_leaves_when_the_status_read_before_it_hangs(home, servers):  # noqa: F811
+    """A later start was taken, so the page reads the status first. No answer
+    to that read: the stop still leaves within 1 s of the late one (review)."""
+    late = Late(home, servers)
+    shorten(late.page, START_LIMIT_MS, 6000)
+    late.tap_start()
+    late.tap_stop()
+    expect(late.page.locator(LINE)).to_be_visible(timeout=10000)
+    first = late.start.kept.pop()
+    late.page.click(RECORD)
+    late.start.wait()
+    late.start._end(lambda route: route.fulfill(json={"started": True,
+                                                     "status": {"mission_id": "second", "running": True}}))
+    expect(late.page.locator(RECORD)).to_have_text("Stop", timeout=5000)
+    status = Held(late.page, late.brain + "/mission/status", ask=False)
+    at = time.monotonic()
+    first[0].fulfill(json={"started": True, "status": {"mission_id": "first", "running": True}})
+    late.wait_for(late.brain + "/mission/stop", at, timeout=12)
+    took = late.sent(late.brain + "/mission/stop", at)[0] - at
+    assert took < 1 and status.kept, took
+    status.drop()
+
+
 # ---------- criterion 7: a STOP while the start is out ----------
 
 @pytest.mark.parametrize("moved", [False, True], ids=["same autopilot", "another autopilot"])
@@ -279,6 +302,45 @@ def test_close_stops_the_autopilot_that_took_the_start(home, servers):  # noqa: 
     late.shows_no_search()
 
 
+def test_a_late_stop_carries_the_code_for_its_address(home, servers):  # noqa: F811
+    """The code changed for the autopilot that took the start: Close's stop and
+    the late one carry the present code. Changed with another address: both
+    carry the tap's, and that code goes nowhere else (review)."""
+    late = Late(home, servers)
+    new, codes = "dummy-changed-0000", []
+
+    @quiet
+    def stopped(route):
+        codes.append(route.request.headers.get("x-app-secret"))
+        route.fulfill(json={}, headers={"access-control-allow-origin": "*"})
+    late.page.route(late.brain + "/mission/stop", stopped)
+
+    def connect(url, code):
+        late.page.evaluate("([url, code]) => { document.getElementById('cfg-brain-url').value = url;"
+                           " const field = document.getElementById('cfg-brain-secret'); field.value = code;"
+                           " field.dispatchEvent(new Event('input'));"     # typed: not the robot's copy
+                           " document.getElementById('btn-brain-connect').click(); }", [url, code])
+
+    def close_then_take(change):
+        del codes[:]
+        late.start.on = True                       # a release lets later ones through
+        late.tap_start()
+        change()
+        late.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
+        late.wait_for(late.brain + "/mission/stop")
+        late.take()
+        said(late.page, "^Stopped")
+        expect(late.page.locator(RECORD)).to_have_text("Start", timeout=5000)
+        return list(codes)
+
+    assert close_then_take(lambda: connect(late.brain, new)) == [new, new]
+    connect(late.brain, CODE)
+    _connected_to(late.page, late.brain)
+    other = late.rec.other("brain")
+    assert close_then_take(lambda: connect(other, new)) == [CODE, CODE]
+    assert late.sent(other + "/mission/stop") == []
+
+
 @pytest.mark.parametrize("answer", ["refused", "none"])
 @pytest.mark.parametrize("via", ["home", "drive"])
 def test_a_late_starts_stop_that_fails_is_said(home, servers, via, answer):  # noqa: F811
@@ -287,6 +349,10 @@ def test_a_late_starts_stop_that_fails_is_said(home, servers, via, answer):  # n
     shorten(late.page, STOP_LIMIT_MS)
     late.tap_start()
     late.tap_stop()
+    # Every failure toast as it is added: the same words again replace the last.
+    late.page.evaluate("() => { window.__said = 0; new MutationObserver(all => { for (const m of all)"
+                       " for (const n of m.addedNodes) if (/may still be running there/.test(n.textContent))"
+                       " window.__said++; }).observe(document.getElementById('toast-stack'), {childList: true}); }")
     late.take()
     stop.wait()
     # A start sent now could meet this stop, so the button waits for it.
@@ -299,7 +365,8 @@ def test_a_late_starts_stop_that_fails_is_said(home, servers, via, answer):  # n
     expect(late.page.locator(".toast", has_text=re.compile("^Stopped"))).to_have_count(0)
     late.shows_no_search()
     if answer == "none":
-        stop.drop()
+        stop.drop()                                # it fails after its limit was said
+    assert late.page.evaluate("() => window.__said") == 1
 
 
 def test_record_shows_no_search_once_a_stop_ended_it_before_the_answer(home, servers):  # noqa: F811
