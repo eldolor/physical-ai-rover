@@ -82,13 +82,18 @@ def test_no_policy_is_handed_the_inventory():
 
 
 def _pinned(edge_gate):
-    """Sweep 3's fresh missions 1-4 (seed 3462, amendment 2's judged set),
-    as the sweep runs them. The full sweep is
-    `python -m tests.inventory_sweep --seed 3462`."""
-    starts = sweep.starts(seed=3462)
+    """Sweep 3's missions 0-2 (seed 3462, amendment 2's judged set) and mission
+    3 of seed 3463, as the sweeps run them. The full sweep is
+    `python -m tests.inventory_sweep --seed 3462`.
+
+    The last one was seed 3462's mission 3 until 3.446. With the simulator's
+    scalar rounded down it takes another route and never sees the bed through
+    the doorway. 3.204.D's fault is still there: this mission shows it, the same
+    bed at the same doorway."""
+    missions = [(3462, 0), (3462, 1), (3462, 2), (3463, 3)]
     logging.disable(logging.WARNING)
     try:
-        return [sweep.run_one(starts[k], seed=3462 * 100 + k, edge_gate=edge_gate) for k in range(4)]
+        return [sweep.run_one(sweep.starts(seed=s)[k], seed=s * 100 + k, edge_gate=edge_gate) for s, k in missions]
     finally:
         logging.disable(logging.NOTSET)
 
@@ -115,7 +120,7 @@ def _wrong(runs):
 def _only_the_known_wrong_bed(runs):
     [(mission, lm)] = _wrong(runs)
     assert (mission, lm["label"]) == (3, "bed")
-    assert math.hypot(lm["x_m"] - 4.767, lm["y_m"] - 11.117) <= 0.10
+    assert math.hypot(lm["x_m"] - 4.728, lm["y_m"] - 11.687) <= 0.10
 
 
 def test_criteria_3_to_5_hold_on_a_pinned_subset(pinned_runs):
@@ -123,7 +128,8 @@ def test_criteria_3_to_5_hold_on_a_pinned_subset(pinned_runs):
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "3.204.D: FAILED since 3.425 (5fb5b7874), 14 of 15 reported objects are right, 0.933, bar 0.95: "
+    "3.204.D: FAILED since 3.425 (5fb5b7874), 14 of 15 reported objects were right, 0.933, bar 0.95; "
+    "15 of 16, 0.938, on the missions pinned since 3.446: "
     "a bed seen through a doorway is placed at the jamb; waits on 3.204.C, `inventory_edge_gate`"))
 def test_criterion_4_precision_holds_on_a_pinned_subset(pinned_runs):
     assert sweep.score(pinned_runs)["precision_reported"] >= 0.95
