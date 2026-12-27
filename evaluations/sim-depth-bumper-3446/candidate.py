@@ -1,0 +1,98 @@
+"""3.446.A design probe: the candidate distances, patched over the grid house at run
+time. No product code. Simulator, in process.
+
+`PICAR_3446` names the parts, any of:
+  a  the row's zero is the body's front (half its described length), not half a cell
+  b  the row's rays are `cast_ray_exact()`, and no march step is taken off
+  p  a zone's range is projected before the body is taken off: on the body's nose for
+     a zone within 30 deg of it (where a straight move meets it), else on the camera's
+     axis (a peek: the room after facing there)
+  c  the scalar is the exact ray on the camera's axis, less half the length, in cm,
+     capped at 300 as today; not rounded to cells
+  f  (instead of c) the scalar stays a whole number of 30 cm cells, rounded DOWN from
+     the exact ray less half a cell
+Rounding is down, to 0.1 cm. Unset or empty: nothing is patched.
+
+As a pytest plugin:
+  PICAR_3446=abpc PYTHONPATH=evaluations/sim-depth-bumper-3446 pytest -p candidate tests/...
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+
+from robot import interface  # noqa: E402
+from sim import mock_robot, renderer  # noqa: E402
+
+CAP_CELLS = 10                       # distance_ahead()'s max_range
+
+
+def floor01(cm):
+    return math.floor(cm * 10.0 + 1e-6) / 10.0
+
+
+def half_cm(robot):
+    return robot.describe().footprint.length_m * 50.0
+
+
+def install(parts):
+    M = mock_robot.MockRobot
+    old_grid, old_distance = M.get_depth_grid, M.get_distance
+
+    def get_depth_grid(self):
+        sensor, self.sensor = self.sensor, None      # the rest of the grid, without a draw
+        try:
+            grid = old_grid(self)
+        finally:
+            self.sensor = sensor
+        if sensor is not None:
+            # noisy bodies: the floor and drop blocks draw from their own streams
+            cell = sensor.cell_cm
+            if "floor" in grid:
+                grid["floor"] = self._floor_band(mock_robot.FLOOR_BAND_COLS, cell)
+            if "drop" in grid:
+                grid["drop"] = self._drop_block(cell)
+        cell = sensor.cell_cm if sensor else mock_robot.DEFAULT_CELL_CM
+        w, cols = self.world, grid["cols"]
+        zero = half_cm(self) if "a" in parts else mock_robot.ROBOT_HALF_CELL * cell
+        zones = []
+        for i in range(cols):
+            rel = -renderer.FPV_FOV / 2 + renderer.FPV_FOV * (i + 0.5) / cols
+            cast = renderer.cast_ray_exact if "b" in parts else renderer.cast_ray
+            d = cast(w.layout, w.x, w.y, w.view_angle() + rel, solid=w.camera_level_cells)
+            far = d >= renderer.FPV_MAX_DIST
+            if "b" not in parts:
+                d -= renderer.FPV_STEP
+            nose = renderer.normalize_angle(w.view_angle() + rel - w.theta)
+            along = nose if abs(nose) <= renderer.FPV_FOV / 2 else rel
+            room = max(0.0, d * cell * (math.cos(along) if "p" in parts else 1.0) - zero)
+            reading = floor01(room) if sensor is None else sensor.read_zone_cm(room)
+            zones.append({"status": interface.ZONE_UNUSABLE, "distance_cm": None} if reading is None
+                         else {"status": interface.ZONE_NO_TARGET, "distance_cm": None} if far
+                         else {"status": interface.ZONE_RANGE, "distance_cm": reading})
+        grid["zones"] = zones
+        return grid
+
+    def get_distance(self):
+        w = self.world
+        cell = self.sensor.cell_cm if self.sensor else mock_robot.DEFAULT_CELL_CM
+        d = renderer.cast_ray_exact(w.layout, w.x, w.y, w.view_angle(), solid=w.camera_level_cells)
+        if "f" in parts:
+            free = max(0, min(CAP_CELLS, math.floor(d - mock_robot.ROBOT_HALF_CELL + 1e-9)))
+            return round(free * cell, 1) if self.sensor is None else self.sensor.read(free)
+        room = min(CAP_CELLS * cell, max(0.0, d * cell - half_cm(self)))
+        if self.sensor is None:
+            return floor01(room)
+        return self.sensor.read(room / cell)
+
+    if set(parts) & set("abp"):
+        M.get_depth_grid = get_depth_grid
+    if set(parts) & set("cf"):
+        M.get_distance = get_distance
+    return old_grid, old_distance
+
+
+PARTS = os.environ.get("PICAR_3446", "")
+if PARTS:
+    install(PARTS)
