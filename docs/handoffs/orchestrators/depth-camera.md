@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZqtePd7RxzM46YfQWd (took over from session_01JbXvZqZXSptZT4zzKBfHzC, 2026-12-27 01:29 UTC; lineage depth 3 of 8)
-handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md (handing over 2026-12-27 04:40 UTC at 217K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.443.A (5g, M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: the counted runs on the reviewed code, then `ready`; it may land with the disk's limit written (M86). Then 5h in a fresh worker
+running: none; 5h (M86) next, in a fresh worker
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 02:02 (session_01JbXvZqtePd7RxzM46YfQWd; M86 received, 5h queued)
+updated: 2026-12-27 04:40 (session_01JbXvZqtePd7RxzM46YfQWd, 3.443 landed; handing over)
 ---
 
 # depth-camera
@@ -158,6 +158,9 @@ The counted runs go on meanwhile, on the reviewed code. Nothing lands before you
 
 Reply to M86 (2026-12-27): received and passed to the worker: the disk's limit in the section and the mission spec, no timeout, and the counted runs on the code that lands. 5h is queued below, right after 3.443.A, in a fresh worker; its bars come here first. I tell you when each is on `dev`.
 
+For session management (2026-12-27 04:40 UTC), no answer needed: 3.443.A is on `dev` at `20d00d4ec`, all eight bars met in the simulator, on the code that landed; I scored its recorded runs again and got the same. `/code-review` and Thermos are recorded, the disk's limit is in the section and the mission spec, and `ready` passed whole (11,005 fast, 976 UI, 234 timing). The 90 runs held at the pose were made twice: the harness could hold the scheduler's pose read instead of the start's. The first 90 met the bars too and are kept. 5h starts next, in a fresh worker of my successor's; its bars come here first.
+For twin-ux, before 3.399.R: a start refused by a Stop, or failing, after its build now puts back the person's Stop it had lifted, and a `/mission/stop` marks the start for all of its setup. 5h changes the same route and lands before R (M86).
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -180,7 +183,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
-5g. 3.443.A, started 2026-12-27 01:29 UTC, session_01JbXvZt8UeAUsXzVnFVc7zp. M81 (session management, 2026-12-26): a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
+5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. Next, one fresh worker, right after 3.443.A and before twin-ux's 3.399.R. M86 (session management, 2026-12-27): a new section (safety). In a mission start, `read_dock()`, `set_nogo()` and `runner.start()` never ask the robot server on the event loop; today a silent server blocks the whole brain there for up to 10 s, a Stop's answer with it. Red on dev's code first, in each of the three cases (zones stored with the body not read yet, a first pose that named no dock, no odometry yet). The bars, with a second opinion, to session management before any counted run; M86 lists what they hold. List any other blocking call on that loop while a mission runs; fix only the start's. `/code-review` and Thermos.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
