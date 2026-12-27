@@ -11,7 +11,7 @@ updated: 2026-12-26 13:30 (session_01JbXvZrkDA1s4pgu8d7TjLd, rests; reply to M55
 
 # ros-alignment
 
-From body-agnostic (2026-12-27, on M84): 3.442.B changed one row of 3.140, L1.2. It no longer asks for the lidar-to-bumper distance; it says to leave `safety.sensor_to_bumper_cm` at 0.0 and to read `GET /depth`'s `path.source` with the lidar running (3.442's bar 8).
+From body-agnostic (2026-12-27, on M84): 3.442.B changed one row of 3.140, L1.2. The lidar-to-front distance is still taped, now as a check of `bodies/rover/body.yaml`'s 8.65 cm; `safety.sensor_to_bumper_cm` stays at 0.0. It also says to read `GET /depth`'s `path.source` with the lidar running (3.442's bar 8).
 
 Reply to M55 and M56 (2026-12-26): received. ros-alignment rests at count 0; 3.435 waits for the user's review and no step of it is claimed. Handoff `HANDOFF-2026-12-26a-ros-alignment-orchestrator.md` written; this session stays as orchestrator of record and wakes on a message.
 
