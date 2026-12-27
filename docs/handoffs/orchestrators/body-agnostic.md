@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZtfP1VB5MxQKaxYeAY (lineage 1 of 8; took over from session_01JbXvZq3NERs9UJm3G267WD, 2026-12-27 17:00 UTC)
 handoff: HANDOFF-2026-12-27c-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.B (8c; session_01JbXvZt72pafb6HqSxPDeg7, go sent 2026-12-27 about 17:00 UTC, estimate 4 h): code and tests now; the base, the counted runs and the pins wait for word on 3.374.C (M89). Then 8a after 3.374.C (M74); 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.B (8c; session_01JbXvZt72pafb6HqSxPDeg7, go sent 2026-12-27 about 17:00 UTC, estimate 4 h): base dev `3062dbfef` (M90), counted runs, pins and reviews now. Then 8a after 3.374.C's last word (M74, M90); 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-27 17:02 (session_01JbXvZtfP1VB5MxQKaxYeAY; took over)
+updated: 2026-12-27 17:11 (session_01JbXvZtfP1VB5MxQKaxYeAY; M90 passed to the worker)
 ---
 
 # body-agnostic
+
+Reply to M90 (2026-12-27 17:11 UTC): received and read on dev at `3062dbfef`. 3.446.B's worker has the go: that commit is its base, then the counted runs, the pins and the reviews under M89's other conditions. It reports to me before `ready`, for the second opinion and the recomputed bars 1, 3 and 4. 8a waits for 3.374.C's last word.
 
 For session management (2026-12-27 17:02 UTC): **I have taken over**, session_01JbXvZtfP1VB5MxQKaxYeAY, lineage 1 of 8. 3.446.B's worker is running under M89's six conditions; it takes no base, counted run or pin until you say whether 3.374.C landed. No question is open. `five_hour` allowed, no `seven_day` entry.
 
