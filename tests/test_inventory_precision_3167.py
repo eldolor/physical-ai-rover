@@ -92,9 +92,12 @@ def _moved(steps, i):
 def test_the_floor_band_shortens_a_forward_in_the_sweeps_first_mission(monkeypatch):
     """Mission 1 takes the same actions with the band on and off, but a
     FORWARD the band clamps ends shorter, and the poses part from there. At the
-    20 cm stop distance 3.167 was made at, by name (3.427): no 5 cm measurement."""
+    20 cm stop distance 3.167 was made at, by name (3.427): no 5 cm measurement.
+    3.446: step 26, where it was within the first 16. The scalar rounds down
+    since, so the mission takes another route."""
     from tests.stop_distance import RECORDED_CM
-    on, off, parted = _band_on_and_off(monkeypatch, 16, RECORDED_CM)
+    on, off, parted = _band_on_and_off(monkeypatch, 28, RECORDED_CM)
+    assert parted == 26
     assert on[parted][0] == "FORWARD"
     assert _moved(on, parted) < _moved(off, parted)
 
@@ -113,8 +116,9 @@ def test_the_floor_band_shortens_a_forward_within_16_ticks_at_the_shipped_stop(m
 
 def test_the_floor_band_still_acts_at_the_shipped_stop_distance(monkeypatch):
     """Not 3.427's bar, which stays missed above: a regression pin of what the
-    longer run showed. The band first shortens a FORWARD at step 27, by 1 mm."""
+    longer run showed. The band first shortens a FORWARD at step 26, by 3 mm
+    (27, by 1 mm, before 3.446)."""
     from tests.stop_distance import SHIPPED_CM
     on, off, parted = _band_on_and_off(monkeypatch, 30, SHIPPED_CM)
-    assert parted == 27 and on[parted][0] == "FORWARD"
+    assert parted == 26 and on[parted][0] == "FORWARD"
     assert _moved(on, parted) < _moved(off, parted)

@@ -236,7 +236,7 @@ def hazard_fingerprint(steps: int = 300, seed: int = 3237) -> str:
     return digest.hexdigest()
 
 
-HAZARD_PINNED = "d4be857d0a0f68edcc485b7d8996b1d1be1b12cb2c0f9069b3923f938dd51967"   # dev, before A
+HAZARD_PINNED = "781036b69e936b437e601ce1eea653258b13ef15d75382723548afb0282437dd"   # `dev` before A, its level row and scalar as 3.446 made them
 SCATTERED = [f"procthor:val:{i}" for i in (0, 2, 3, 4, 5)]
 # A2's recorded run is 500 poses a house (3,000 in all, the plan's table);
 # the fast tier runs 100 a house (~15 s). PICAR_A2_POSES=500 repeats the
