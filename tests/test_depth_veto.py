@@ -507,7 +507,7 @@ def test_nothing_within_range_is_left_alone_by_the_offset():
 OFFSET_CM = 8.65
 # Starter house, a wall ahead: the level row reads 12.0 cm, the nearest thing
 # the veto reads, so 0.0 allows a slow FORWARD at the 5 cm stop and 8.65 does not.
-NEAR_A_WALL = (7.096, 6.119, 0.0)
+NEAR_A_WALL = (7.177, 6.119, 0.0)     # 2.35 cm nearer since 3.446, for the same reading
 
 
 def _config_with(tmp_path, offset_cm):

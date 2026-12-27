@@ -306,12 +306,18 @@ def test_the_reserve_counts_the_escape_only_when_wedged_and_close():
 # ---- the sweep, one seed each way (B1's numbers are in the section file) -----
 
 def test_the_sweep_one_nook_before_and_after(monkeypatch):
-    from tests import tight_home_sweep as sweep
-    monkeypatch.setattr(docking, "ESCAPE_BACKS", docking.ESCAPE_BACKS)   # run_one sets it per arm
-    nook = sweep.nooks(1)[0]
-    before = sweep.run_one(("before", 0, nook))
-    after = sweep.run_one(("after", 0, nook))
+    """3.418's nook trip, 3.228's own harness until 3.446. That one drives in by
+    whole FORWARDs and, with the simulator's row measured to the bumper, parks at
+    20.0 cm ahead, where `wedged()` asks for under 20: no trip of its 40 begins
+    with an escape. This one parks at a seeded 13 to 19 cm."""
+    from tests import tight_home_sweep, wedged_bar_sweep
+    monkeypatch.setattr(docking, "WEDGED_AHEAD_CM", docking.WEDGED_AHEAD_CM)     # nook_trip sets it per arm
+    args = ("fix", 40, 2, "long", tight_home_sweep.nooks(41)[40])
+    after = wedged_bar_sweep.nook_trip(args)
+    monkeypatch.setattr(docking, "ESCAPE_BACKS", 0)
+    before = wedged_bar_sweep.nook_trip(args)
+    assert before["in_nook"] and 13.0 <= before["forward_cm"] < 19.0
     assert not before["can_spin"] and before["return"] == "failed"
     assert before["reason"] == "nav2_aborted" and before["plan_failures"] >= 2
     assert after["return"] == "docked" and after["escapes"] >= 1
-    assert min(before["min_gap_cm_trip"], after["min_gap_cm_trip"]) > 0.0
+    assert min(before["min_gap_cm"], after["min_gap_cm"]) > 0.0

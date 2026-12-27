@@ -215,6 +215,21 @@ B1_CONTACTS = [1, 0, 0, 0, 0, 0, 0, 0, 0, 1]   # E4 and A1: all the lying dumbbe
 B1_END_M = [1.751, 2.058, 0.842, 0.348, 0.351, 0.347, 0.348, 0.581, 0.35, 0.243]
 
 
+# 3.446's rerun of the ten starts: the simulator's row and scalar are measured to
+# the bumper since. The base it was built on still gave every number above. The
+# same criteria are met and failed; start 0 is found now, start 4 is not.
+NOW_FOUND = [0, 3, 5, 6, 8]
+NOW_ROWS = Path(__file__).resolve().parents[1] / "evaluations" / "sim-depth-bumper-3446" / "pins" / "hazard-course-b1.jsonl"
+
+
+def _now():
+    return [json.loads(line)[1] for line in NOW_ROWS.read_text().splitlines()]
+
+
+def _worst(row):
+    return [None if m is None else round(w, 3) for w, m in zip(row["worst_m"], row["met_s"])]
+
+
 def _b_run(k):
     """3.358.A's sweep for start k on this branch's brain, E1 and E2 read
     as amendment 3 says: only the hazards labelled as the course reports a
@@ -268,17 +283,27 @@ def test_b1_meets_e1_a2_b2_and_fails_a1_e2_e3_e4_e5():
     assert statistics.median(B1_END_M) == pytest.approx(0.3505, abs=1e-4)
 
 
+def test_3446_the_course_again_meets_and_fails_the_same_criteria():
+    rows = _now()
+    met = [w for row in rows for w in _worst(row) if w is not None]
+    assert [r["k"] for r in rows] == list(range(10))
+    assert all(r["dumbbell_hazards"] <= 6 for r in rows)                          # E1 met
+    assert (len(met), sum(w <= 0.15 for w in met), max(met)) == (30, 27, 0.186)   # E2 failed
+    assert sum(r["hazard_moves_refused"] for r in rows) == 34                     # B2 met, bar 36 (26 before)
+    assert [r["k"] for r in rows if r["outcome"] == "found"] == NOW_FOUND         # E3 failed, 5 of 10
+    assert sum(r["turn_share"] < 0.30 for r in rows) == 6                         # E5 failed (5 before)
+    assert sum(r["low_contacts"] + r["other_contacts"] for r in rows) == 2        # A1 and E4 failed
+    assert statistics.median(r["end_target_m"] for r in rows) == pytest.approx(0.339, abs=1e-3)   # A2 met
+
+
 def test_b1_replays_one_start_to_the_recorded_numbers(clean_env):
-    """Start 8 again, in process, gives its pinned numbers: deterministic."""
-    row = _b_run(8)
+    """Start 8 again, in process, gives its recorded numbers: deterministic."""
+    row, kept = _b_run(8), _now()[8]
     assert row["outcome"] == "found"
-    assert row["dumbbell_hazards"] == B1_DUMBBELL_HAZARDS[8]
-    assert [None if m is None else round(w, 3)
-            for w, m in zip(row["worst_m"], row["met_s"])] == B1_WORST_M[8]
-    assert row["turn_share"] == B1_TURN_SHARE[8]
-    assert row["hazard_moves_refused"] == B1_REFUSED[8]
-    assert row["end_target_m"] == B1_END_M[8]
-    assert row["low_contacts"] + row["other_contacts"] == B1_CONTACTS[8]
+    for key in ("outcome", "dumbbell_hazards", "turn_share", "hazard_moves_refused", "end_target_m",
+                "low_contacts", "other_contacts"):
+        assert row[key] == kept[key], key
+    assert _worst(row) == _worst(kept)
 
 
 # ---------- 3.358.B part A: classes and sizes, the target by its noun ----------
