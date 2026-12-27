@@ -667,6 +667,10 @@ def test_c_the_fix_arms_as_recorded():
         "G4": True, "C7": None, "G2": None}
     assert (v["C4_median_s"], v["C4_n"], v["within_15_s"], v["rerun_within_15_s"]) == (
         1.9, 37, 32, 15)
+    assert [(s["judged_of_near"], s["centred_near"], s["found"], s["target_contacts"])
+            for s in (_arm("A3-graze"), _arm("A3-low"))] == [(21, 22, 21, 10), (16, 16, 16, 1)]
+    assert [(v["rerun"][n]["found"], v["rerun"][n]["target_contacts"])
+            for n in ("A2-graze", "A2-low", "A0-tall")] == [(17, 102), (14, 20), (18, 0)]
 
 
 def test_c_f2_and_f3_as_recorded():
@@ -678,6 +682,10 @@ def test_c_f2_and_f3_as_recorded():
     out = pair.compare(pair.rows(RESULTS / "pair" / "base"), pair.rows(RESULTS / "pair" / "fix"))
     assert (out["whole"], out["F2"], out["F3"]) == (True, False, False)
     assert (len(out["clean_differ"]), len(out["finds_lost"]), len(out["rooms_lost"])) == (16, 2, 1)
+    said = json.loads((RESULTS / "pair" / "compare-block7.json").read_text())
+    for key in ("clean_differ", "finds_lost", "rooms_lost"):
+        assert out[key] == said[key]     # which missions, not only how many
+    assert all(k.startswith("A2 graze ") for k in out["finds_lost"])
     assert sum(s["held_missions"] for s in out["sets"].values()) == 83
 
 
