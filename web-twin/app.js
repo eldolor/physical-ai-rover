@@ -255,9 +255,9 @@ import { createReading, readingView } from "./js/reading.js";
   // request waits for the other.
   function stopRobotToo() {
     sendStop(stopTap(), true).catch(function (e) {
-      const answered = typeof e.status === "number";
-      showToast(t(answered ? "drive.refused" : "drive.stopLost",
-                  {action: actionWords("STOP"), status: e.status, why: e.message || e}), "err");
+      const key = typeof e.status === "number" ? "drive.refused" : "drive.stopLost";
+      const words = { action: actionWords("STOP"), status: e.status, why: e.message || e };
+      showToast(t(key, words), "err");
     });
   }
 

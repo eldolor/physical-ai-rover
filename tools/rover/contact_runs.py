@@ -854,15 +854,26 @@ class Driver:
 
     def wait_person_stop(self) -> bool:
         """After a person's stop: refuse to go on until the user types `yes`
-        (POST /autonomy/resume). False: the user ended the block."""
+        (POST /autonomy/resume). False: the user ended the block. 3.399.R:
+        the Stop mark is read before the question, so a Stop pressed while it
+        is up is not lifted by its answer: the user is asked again."""
         while True:
+            health = self.s.get("/health")
             a = self.ask("A person's STOP is latched. Type yes to resume (POST /autonomy/resume), "
                          "q to end the block: ").strip().lower()
             if a == "q":
                 return False
             if a == "yes":
-                ans = self.s.post("/autonomy/resume")
-                self.log.write({"type": "resume", "t": self.clock(), "answer": ans})
+                if health is None:
+                    self.say("   the robot server did not answer before the question: not resumed")
+                    continue
+                mark = health.get("stop_mark")      # none: a server older than it
+                ans = self.s.post("/autonomy/resume", {"mark": mark} if mark else None)
+                self.log.write({"type": "resume", "t": self.clock(), "mark": mark, "answer": ans})
+                if not ans or ans.get("refused") or ans.get("executed") is False:
+                    why = (ans or {}).get("refused") or (ans or {}).get("reason") or "no answer"
+                    self.say(f"   not resumed ({why}): look at the robot, then answer again")
+                    continue
                 return True
 
     def wait_tilt_clear(self) -> bool:
