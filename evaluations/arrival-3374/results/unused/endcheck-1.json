@@ -1,0 +1,97 @@
+{
+ "passed": false,
+ "as_is_moved": 6,
+ "mark": {
+  "commit": "6e651461f1d9210ab099f7a1acb0d54188900da5",
+  "pair": "fa849fb80a3f19ec",
+  "diagnose": "5da6c9fc6070c6b2",
+  "unused": "8e18f4d22a7784e2",
+  "list": "884f08456e4278f5"
+ },
+ "missions": [
+  {
+   "key": "A2 graze procthor:val:4 21.5 15.5 210 False",
+   "same": false,
+   "ticks": 295,
+   "held_turns": 1,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  },
+  {
+   "key": "A2 graze procthor:val:5 3.5 15.5 240 False",
+   "same": false,
+   "ticks": 167,
+   "held_turns": 6,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  },
+  {
+   "key": "A2 graze complex_house_hazards 25.5 6.5 75 False",
+   "same": false,
+   "ticks": 312,
+   "held_turns": 1,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  },
+  {
+   "key": "A2 graze procthor:val:4 4.5 13.5 240 False",
+   "same": false,
+   "ticks": 26,
+   "held_turns": 0,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  },
+  {
+   "key": "A2 graze procthor:val:4 23.5 16.5 225 False",
+   "same": false,
+   "ticks": 133,
+   "held_turns": 0,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  },
+  {
+   "key": "A2 graze procthor:val:5 12.5 21.5 120 False",
+   "same": false,
+   "ticks": 36,
+   "held_turns": 0,
+   "error": [
+    null,
+    null
+   ],
+   "end_thread_steps": [
+    0,
+    20
+   ]
+  }
+ ]
+}
