@@ -29,6 +29,12 @@ to M63.
   At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
   here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
   3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 27, 10:45 AM:** both sessions asked of the user run: twin-ux is `local_0aee4420-38ac-4b05-85f5-e22653e42473`
+  (desktop), body-agnostic is `session_01JbXvZq3NERs9UJm3G267WD` (cloud, lineage 0 of 8; 8c's bars come here). 3.396.J is on
+  `dev` (`4caa52553`); its bar 4 reads the nights of December 28 to 30. 3.444's N1, N2 and N3 are met (`3df226d95`): 3.374.C
+  may land, F2 and F3 FAILED, once C7, G2, C9, a fresh reader and `ready` agree; then release 8a to body-agnostic. 3.399.R:
+  seven changes to its bars approved with five conditions; its diff comes here before it lands. 5i also gets: a hung robot
+  server, a dead brain, then a schedule after its restart. Week 27%.
 * **State, December 27, 1:00 AM:** 3.445.A is on `dev` (`c514cb972`), so **3.399.R's code may start**; 5i after it. 3.399.T is on
   `dev` and deployed. **Two sessions were asked of the user and not answered yet:** Cloud, body-agnostic (they start it;
   `HANDOFF-2026-12-27b-body-agnostic-orchestrator.md`), and Desktop, twin-ux (start it on their yes, or they do;
