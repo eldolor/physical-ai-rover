@@ -249,7 +249,7 @@ def _g4():
     spec = importlib.util.spec_from_file_location("g4_off_3156e", evals / "dock-3156e/g4_off.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod, json.loads((evals / "policy-move-line-3425/g4-ref-5cm.json").read_text())
+    return mod, json.loads((evals / "sim-depth-bumper-3446/pins/g4-ref-5cm.json").read_text())
 
 
 @pytest.mark.parametrize("row", [1, 8, 12, 18])
@@ -268,7 +268,12 @@ def test_g4_off_ends_as_dev_did(row):
 
     3.425 changed the rule-based scene, and with it 11 of the 20 rows (12 of
     these four). The reference is the same code with that one comparison
-    ported, 20 of 20 rows equal (3.425, amendment 1)."""
+    ported, 20 of 20 rows equal (3.425, amendment 1).
+
+    3.446 measured the simulator's row and scalar to the bumper, which moves
+    12 of the 20 rows. The reference is 3.425's code with that one change
+    ported to its simulator. Without it that code still gives 3.425's file;
+    with it, today's code equals it on 20 of 20 rows."""
     g4, ref = _g4()
     house, start = g4.starts()[row]
     got = g4.one(house, start)
