@@ -420,8 +420,8 @@ toast; a brain already connected at the same address and code is left alone.
     marks no start could go, so the page asks that brain's `/health` once more
     and then says `mission.autopilotOld`, with nothing sent
     (`autopilotTooOld()`, 3 s at most for that read). A 422 to a Start that
-    carried the mark means an autopilot put back to an older version: the next
-    tap goes without it.
+    carried the mark may mean an autopilot put back to an older version, so the
+    page reads its `/health` again. The next tap then goes without the mark.
   * A Close that comes after the walk's search ended, before the page has read
     that, still sends the robot's `/stop`. It latches then.
   * Known limit: with the page and the autopilot set to two different robots,
