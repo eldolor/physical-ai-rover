@@ -22,6 +22,7 @@ import time
 from typing import Callable, Optional
 
 from control.mission_runner import call_with_timeout
+from control.remote_robot import StartUnanswered
 from robot.interface import DRIVER_MANUAL, driver_priority
 
 logger = logging.getLogger("shutdown_stop")
@@ -33,6 +34,8 @@ REPEAT_S = 0.1
 REPEAT_STOP_S = 1.0
 # The read of who drives, before each repeat.
 HOLDER_READ_S = 0.5
+# 3.399.R: a start whose resume got no answer is voided again this often.
+VOID_EVERY_S = 1.0
 END_REASON = "the brain is shutting down"
 
 
@@ -51,6 +54,14 @@ class ShutdownStop:
         self._lifted: Optional[str] = None
         self._no_lift_in_flight = threading.Event()
         self._no_lift_in_flight.set()
+        # 3.399.R: the ID of a start with no answer, until its void has one.
+        self._voiding: Optional[str] = None
+
+    @property
+    def waiting(self) -> bool:
+        """3.399.R: a start may have lifted a person's Stop and the robot
+        server has not said. No other start until its void is answered."""
+        return self._voiding is not None
 
     @property
     def began(self) -> bool:
@@ -214,10 +225,36 @@ class ShutdownStop:
                 return None
             self._no_lift_in_flight.clear()
         try:
-            self._lifted = resume()
+            self._lifted = self.ask(resume)
             return self._lifted
         finally:
             self._no_lift_in_flight.set()
+
+    def ask(self, start: Callable):
+        """3.399.R: a start's one call to the robot server. With no answer its
+        ID is held here before anyone hears of the failure, and voided until
+        the robot server answers or this process ends (then it is lost: the
+        safety spec's "Not covered")."""
+        try:
+            return start()
+        except StartUnanswered as e:
+            if getattr(self._state.get("robot"), "void_start", None) is not None:
+                self._voiding = e.start_id
+                self._run(self._void, e.start_id, name="void-start")
+            raise
+
+    def _void(self, start_id: str) -> None:
+        while not self._void_once(start_id):
+            if self.over.wait(VOID_EVERY_S):
+                return
+        logger.info("the start with no answer is undone on the robot server")
+
+    def _void_once(self, start_id: str) -> bool:
+        if not self._state["robot"].void_start(start_id):
+            return False
+        if self._voiding == start_id:
+            self._voiding = None
+        return True
 
     def lift_settled(self) -> None:
         """Its mission runs, or the Stop was put back."""
@@ -227,10 +264,23 @@ class ShutdownStop:
         """The hook's: a start uvicorn canceled never reached its own
         `put_back()`, and the event loop is held. False: not known put back."""
         by = time.monotonic() + within_s
-        if not self._no_lift_in_flight.wait(within_s):
+        robot = self._state.get("robot")
+        start_id = getattr(robot, "start_id", None)
+        can_void = start_id is not None and hasattr(robot, "void_start")
+        settled = self._no_lift_in_flight.wait(within_s / 2 if can_void else within_s)
+        if can_void and (not settled or self.waiting):
+            # 3.399.R: its resume is still out, or got no answer. Voided first,
+            # it lifts nothing when it lands; voided after, it is undone.
+            try:
+                return bool(call_with_timeout(self._void_once, start_id,
+                                              timeout_s=max(0.01, by - time.monotonic())))
+            except Exception as e:  # noqa: BLE001 -- named by the hook
+                logger.warning("a start could not be voided at shutdown: %s", e)
+                return False
+        if not settled:
             return False
         lifted = self._lifted
-        relatch = getattr(self._state.get("robot"), "relatch_autonomy", None)
+        relatch = getattr(robot, "relatch_autonomy", None)
         if not lifted or relatch is None:
             return True
         try:

@@ -105,10 +105,12 @@ import threading
 import math
 import numbers
 import time
+import uuid
 
 import httpx
 import asyncio
 import logging
+from collections import OrderedDict, deque
 from contextlib import asynccontextmanager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Annotated, List, Literal, Optional
@@ -252,6 +254,26 @@ async def require_secret_on_loop(x_app_secret: str = Header(default="")):
 # previous setpoint.
 Finite = Annotated[float, Field(allow_inf_nan=False)]
 
+# 3.399.R: the ID a page gives one tap of a Stop, or a brain gives one start.
+# `none` (too short to be one) is a stop no person tapped, such as the page's
+# own when it goes to the background: it latches as ever and is not counted.
+ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+TapId = Annotated[str, Field(pattern=ID_PATTERN)]
+NO_TAP = "none"
+# How many Stops and starts are kept, and how many of its own Stops a start may
+# list. A Stop no longer kept counts as one the start does not know.
+STOPS_KEPT, STARTS_KEPT, OWN_STOPS_MAX = 1000, 200, 64
+# Why `/autonomy/resume` refuses a start, beside `person_stop` (a schedule's).
+STOPPED_SINCE, RESTARTED = "stopped_since", "restarted"
+NO_MARK, VOIDED = "no_mark", "voided"
+
+
+def clean_tap(header: str) -> str:
+    """The tap ID in a header: `NO_TAP`, an ID, or "" for none or a bad one.
+    A bad one never refuses the Stop, and counts as a person's."""
+    tap = (header or "").strip()
+    return tap if tap == NO_TAP or re.match(ID_PATTERN, tap) else ""
+
 
 # The verbs that move the body (`robot/safety.py`'s), as against LOOK_* (the
 # camera only) and STOP: a person's move ends a nav2 goal (3.97).
@@ -281,14 +303,33 @@ class WheelsRequest(BaseModel):
 
 
 class RelatchRequest(BaseModel):
-    """3.76 K2: who set the latch `/autonomy/resume` lifted."""
+    """3.76 K2: who set the latch `/autonomy/resume` lifted. 3.399.R: and the
+    start that lifted it (a brain older than that sends none)."""
     by: str
+    start_id: Optional[TapId] = None
+
+
+class StopMark(BaseModel):
+    """3.399.R: the persons' Stops counted, and the run of this server that
+    counted them, as a page held them when Start was tapped."""
+    run: str = Field(max_length=64)
+    count: int = Field(ge=0)
 
 
 class ResumeRequest(BaseModel):
     """3.163.B: `lift: false` opens a mission only when no Stop is latched
-    (a schedule never lifts a person's Stop)."""
+    (a schedule never lifts a person's Stop). 3.399.R: `mark` and `stops` are
+    the page's at its tap (its Stop mark, and the ids of its own Stops tapped
+    before it); `start_id` names this start, so a void or a relatch can undo it."""
     lift: bool = True
+    mark: Optional[StopMark] = None
+    stops: list[TapId] = Field(default_factory=list, max_length=OWN_STOPS_MAX)
+    start_id: Optional[TapId] = None
+
+
+class VoidRequest(BaseModel):
+    """3.399.R: a start whose resume got no answer."""
+    start_id: TapId
 
 
 class LightsRequest(BaseModel):
@@ -334,6 +375,54 @@ class TeleopFrameRequest(BaseModel):
     # recording routes' own 4 MB a frame, as base64.
     image_base64: str = Field(max_length=4 * 1024 * 1024 * 4 // 3 + 4)
     media_type: str = "image/jpeg"
+
+
+class StopMarks:
+    """3.399.R: which persons' Stops this run of the server has counted, and
+    what each start lifted. No clock is read. It has no lock of its own: every
+    call is made under `goal_gen_lock`, in the same hold as the latch's own
+    read or write."""
+
+    def __init__(self):
+        self.run = uuid.uuid4().hex         # another run's marks mean nothing here
+        self.count = 0
+        self._stops = deque(maxlen=STOPS_KEPT)      # (its number, its tap's id or None)
+        self._starts = OrderedDict()        # start id -> its record
+        self.last = None                    # the record of the last start accepted
+
+    def mark(self) -> dict:
+        return {"run": self.run, "count": self.count}
+
+    def count_stop(self, tap: str) -> None:
+        """A person's Stop. One tap counts once, however many requests carry
+        its id. With no id it counts, and no start can list it."""
+        if tap == NO_TAP or (tap and any(i == tap for _, i in self._stops)):
+            return
+        self.count += 1
+        self._stops.append((self.count, tap or None))
+
+    def refusal(self, mark: StopMark, own: list) -> Optional[str]:
+        """Why a start tapped at `mark`, after its page's `own` Stops, may not
+        go: a Stop counted since that is not one of those. All of them are
+        read, not the newest alone, and one no longer kept is not listed."""
+        if mark.run != self.run or mark.count > self.count:
+            return RESTARTED
+        since = [i for n, i in self._stops if n > mark.count]
+        if len(since) < self.count - mark.count or any(i is None or i not in own for i in since):
+            return STOPPED_SINCE
+        return None
+
+    def record(self, start_id: Optional[str]) -> Optional[dict]:
+        return self._starts.get(start_id) if start_id else None
+
+    def keep(self, start_id: Optional[str], **fields) -> dict:
+        rec = {"was": None, "mission": None, "count": self.count, "undone": False, "answer": None,
+               **fields}
+        if start_id:
+            self._starts[start_id] = rec
+            while len(self._starts) > STARTS_KEPT:
+                self._starts.popitem(last=False)
+        return rec
 
 
 # How often the watchdog loop wakes. Named (phase M5) because /health now
@@ -1565,6 +1654,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
                  "over": None, "counted": None}
+    stop_marks = StopMarks()            # 3.399.R: guarded by `goal_gen_lock`, as the latch is
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
     # by (driver, its `x-lease-id`): one per process, so a restarted brain
@@ -1685,7 +1775,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if latch is None or not is_autonomy(driver):
             return None
         reason = PERSON_STOP
-        detail = (f"{latch['by']} pressed Stop -- autonomy stays stopped until a new "
+        # 3.399.R: "on the search": that tap also ends the search at the brain,
+        # whose runner reads this (control/mission_runner.py `_stopped_by`).
+        on = " on the search" if latch.get("search") else ""
+        detail = (f"{latch['by']} pressed Stop{on} -- autonomy stays stopped until a new "
                   f"mission starts, so {driver} was refused")
         if latch.get("lapsed"):
             # 3.145: no person -- the goal's owner fell silent past its lease.
@@ -2233,7 +2326,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             with poweroff_lock:
                 if batt["requested"] is None:
                     batt["requested"] = {"by": DRIVER_SHUTDOWN, "at": time.monotonic()}
-            stop(x_driver=DRIVER_SHUTDOWN)
+            stop(x_driver=DRIVER_SHUTDOWN, x_stop_tap=NO_TAP, x_stop_ends="")
             # Why it stopped, as /health says it: the server, not a person's
             # press (the Stop's own record reads "... pressed Stop"; review).
             why = state["last_stop_reason"]
@@ -2557,7 +2650,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # autonomy off and ends a nav2 goal; the brain's spares the goal --
             # all as POST /stop. Through the verb path a person's only zeroed
             # the wheels, and the brain's could be refused.
-            return stop(x_driver)
+            return stop(x_driver=x_driver, x_stop_tap="", x_stop_ends="")
         # 3.137: the battery ladder, before anything else may move. Power-off
         # refuses everyone; at Reserve a person drives on, slowly.
         route_poll()
@@ -3085,9 +3178,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     @app.post(prefix + "/stop", dependencies=[Depends(require_secret)])
     @demo_watch("stop")
-    def stop(x_driver: str = Header(default="")):
+    def stop(x_driver: str = Header(default=""), x_stop_tap: str = Header(default=""),
+             x_stop_ends: str = Header(default="")):
         """Always allowed, from anyone, and it neither claims authority nor
         releases it -- phase M4.
+
+        3.399.R: `x-stop-tap` is the id of the tap this Stop is (`none`: no
+        person's tap), which decides only how it is counted. `x-stop-ends:
+        search`: the same tap also goes to the brain's `/mission/stop`.
+        Neither ever changes the stop itself.
 
         Top of the order in AGENT-HARNESS.md, and the one command that must
         never be arbitrated: a stop that could be refused because someone
@@ -3120,7 +3219,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # wheels stop, and read again as each brain command executes,
                 # so one arbitrated before it does not move after it; lifted
                 # only when a mission starts (POST /autonomy/resume).
-                goal_stop["autonomy_stopped"] = {"by": driver, "at": time.monotonic()}
+                was = goal_stop["autonomy_stopped"]
+                goal_stop["autonomy_stopped"] = {"by": driver, "at": time.monotonic(),
+                                                 # The first Stop is the one that ended the search.
+                                                 "search": (was["search"] if was and "search" in was
+                                                            else x_stop_ends == "search")}
+                stop_marks.count_stop(clean_tap(x_stop_tap))
                 # 3.164: why it stopped, and a mission a person ended is no hang.
                 state["last_stop_reason"] = {"reason": PERSON_STOP,
                                              "detail": f"{driver} pressed Stop",
@@ -3143,6 +3247,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # counted after robot.stop(), one in between was accepted (a
                 # brain goal under the latch, a tap the Stop then cancelled).
                 gen = _count_goal_end()
+            mark = stop_marks.mark()
         if driver_priority(driver) == DRIVER_MANUAL:
             # 3.247: a person's Stop ends the tilt guard's back-off: it holds.
             tilt_guard.stop_backoff(f"{driver} pressed Stop during the back-off")
@@ -3152,7 +3257,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if gen is not None:
                 # Even if robot.stop() raised (3.76 K1): the goal still ends.
                 _start_goal_end(gen)
-        return {"executed": True, "result": result, "driver": driver}
+        return {"executed": True, "result": result, "driver": driver, "stop_mark": mark}
 
     @app.post(prefix + "/lights", dependencies=[Depends(require_secret)])
     def lights(req: LightsRequest):
@@ -3228,7 +3333,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 batt["requested"] = {"by": driver, "at": time.monotonic()}
         if first:
             try:
-                stop(x_driver=driver)
+                stop(x_driver=driver, x_stop_tap="", x_stop_ends="")
             except Exception as e:  # noqa: BLE001 -- as in power_off, which stops the wheels again
                 logger.warning(f"shutdown: the Stop raised: {e}")
             threading.Thread(target=power_off, daemon=True, name="battery-poweroff").start()
@@ -3450,43 +3555,103 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         mission the Stop interrupted must end, not resume when the person
         next drives. 3.163.B: `{"lift": false}` (a schedule's start) lifts
         nothing: under a latch it opens no mission and says so, in the same
-        locked step as the read, so a Stop pressed just before is kept."""
+        locked step as the read, so a Stop pressed just before is kept.
+
+        3.399.R: a start's mark is checked in that same step. A Stop its page
+        did not know of at the tap, a mark of an earlier run, a voided start,
+        or no mark under a person's Stop: `refused` says which, with the mark
+        as it is now, and nothing else changes."""
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
         if batt["requested"]:      # 3.170: a Start cannot undo a shutdown's Stop
             return {"resumed": False, "driver": driver, "stopped_by": None, "mission_id": None}
-        lift = req is None or req.lift
+        req = req or ResumeRequest()
         mission_id = None
         with goal_gen_lock:
             was = goal_stop["autonomy_stopped"]
-            if not lift and was is not None:
-                return {"resumed": False, "driver": driver, "stopped_by": was["by"],
-                        "mission_id": None, "refused": PERSON_STOP}
-            goal_stop["autonomy_stopped"] = None
-            # 3.145: what a relatch for a start that then fails puts back,
-            # a lapse as a lapse (not as a person's Stop by `brain`).
-            goal_stop["resumed_from"] = was
-            if is_autonomy(driver):     # 3.164: a Start: the last trip was the last mission's
-                state["mission_starts"] += 1
-                mission_id = state["mission_starts"]
-                # Y18 (3.309): this Start's counter joined to the brain's
-                # mission ID -- this request's own `x-mission-id`, never one
-                # heard earlier -- kept for the close, and stamped on the
-                # server's background lines until then (none sent: none).
-                trace = request_mission_id()
-                set_mission_id(trace)
-                mission_files.mission_opened()       # 3.373.B
-                state["mission"] = {"by": driver, "open": True, "moved_at": None,
-                                    "stopped_at": None, "heard_at": 0.0, "id": mission_id,
-                                    "trace": trace}
-                state["watchdog_trip"] = None
+            seen = stop_marks.record(req.start_id)
+            if seen and not seen["undone"]:
+                return seen["answer"]           # the same request, delivered twice
+            why = (VOIDED if seen
+                   else PERSON_STOP if not req.lift and was is not None
+                   else stop_marks.refusal(req.mark, req.stops) if req.mark
+                   else NO_MARK if was is not None and not was.get("lapsed")
+                   else None)
+            if why:
+                answer = {"resumed": False, "driver": driver,
+                          "stopped_by": was["by"] if was is not None else None,
+                          "mission_id": None, "refused": why, "stop_mark": stop_marks.mark()}
+            else:                           # the lift, in the check's own hold of the lock
+                goal_stop["autonomy_stopped"] = None
+                # 3.145: what a relatch for a start that then fails puts back,
+                # a lapse as a lapse (not as a person's Stop by `brain`).
+                goal_stop["resumed_from"] = was
+                if is_autonomy(driver):     # 3.164: a Start: the last trip was the last mission's
+                    state["mission_starts"] += 1
+                    mission_id = state["mission_starts"]
+                    # Y18 (3.309): this Start's counter joined to the brain's
+                    # mission ID -- this request's own `x-mission-id`, never one
+                    # heard earlier -- kept for the close, and stamped on the
+                    # server's background lines until then (none sent: none).
+                    trace = request_mission_id()
+                    set_mission_id(trace)
+                    mission_files.mission_opened()       # 3.373.B
+                    state["mission"] = {"by": driver, "open": True, "moved_at": None,
+                                        "stopped_at": None, "heard_at": 0.0, "id": mission_id,
+                                        "trace": trace}
+                    state["watchdog_trip"] = None
+                answer = {"resumed": was is not None, "driver": driver,
+                          "stopped_by": was["by"] if was is not None else None,
+                          "mission_id": mission_id, "stop_mark": stop_marks.mark()}
+                stop_marks.last = stop_marks.keep(req.start_id, was=was, mission=mission_id,
+                                                  answer=answer)
+        if why:
+            logger.info(f"a start by {driver} was refused ({why}); it lifted nothing")
+            return answer
         if mission_id is not None:
             logger.info("robot mission %d opened by %s is brain mission %s",
                         mission_id, driver, trace or "(none sent)")
         if was is not None:
             logger.info(f"autonomy resumed by {driver} (stopped by {was['by']})")
-        return {"resumed": was is not None, "driver": driver,
-                "stopped_by": was["by"] if was is not None else None,
-                "mission_id": mission_id}
+        return answer
+
+    def undo_start(start_id: str) -> dict:
+        """3.399.R: put back what this start lifted, and that alone. Its latch
+        goes back only if no start was accepted since and no person's Stop was
+        counted since; a lapse set since gives way to the person's Stop. An ID
+        not known here is kept as undone, so its resume, if it comes late, is
+        refused. A second undo changes nothing."""
+        with goal_gen_lock:
+            rec = stop_marks.record(start_id)
+            if rec is None:
+                stop_marks.keep(start_id, undone=True)
+                return {"undone": False, "latched": False}
+            if rec["undone"]:
+                return {"undone": False, "latched": False}
+            rec["undone"] = True
+            m = state["mission"]
+            trace = m.get("trace") if m and rec["mission"] and m["id"] == rec["mission"] else None
+            if m and rec["mission"] and m["id"] == rec["mission"]:
+                m["open"] = False           # it never became a mission
+            now = goal_stop["autonomy_stopped"]
+            latched = bool(rec["was"] and stop_marks.last is rec and rec["count"] == stop_marks.count
+                           and (now is None or (now.get("lapsed") and not rec["was"].get("lapsed"))))
+            if latched:
+                goal_stop["autonomy_stopped"] = dict(rec["was"])
+            by = rec["was"]["by"] if rec["was"] else None
+        if trace:
+            clear_mission_id(only=trace)
+        if latched:
+            logger.info(f"autonomy latched again (stopped by {by}): "
+                        f"the mission that lifted it never started")
+        return {"undone": True, "latched": latched}
+
+    @app.post(prefix + "/autonomy/void", dependencies=[Depends(require_secret)])
+    def autonomy_void(req: VoidRequest, x_driver: str = Header(default="")):
+        """3.399.R: the brain got no answer to this start's resume, so the
+        start failed there. Undo it, whether it was met, is still on its way,
+        or was lost. Only ever latches or refuses; it lets nothing drive."""
+        driver = (x_driver or "").strip() or DRIVER_UNKNOWN
+        return {**undo_start(req.start_id), "driver": driver}
 
     @app.post(prefix + "/autonomy/mission-closed", dependencies=[Depends(require_secret_on_loop)])
     async def autonomy_mission_closed(req: MissionClosedRequest, x_driver: str = Header(default="")):
@@ -3554,8 +3719,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         """Put back a latch `/autonomy/resume` lifted for a mission that then
         never started (3.76 K2: a refused or stopped start). Only ever
         latches -- it can refuse autonomy, never let it drive -- and a latch
-        set since (a Stop during the build) is kept as it is."""
+        set since (a Stop during the build) is kept as it is. 3.399.R: with
+        `start_id` it undoes that start alone (`undo_start`)."""
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
+        if req.start_id:
+            return {"latched": undo_start(req.start_id)["latched"], "driver": driver}
         with goal_gen_lock:
             if state["mission"]:        # 3.164: that Start never became a mission
                 state["mission"]["open"] = False
@@ -4461,6 +4629,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
 
     def _health_body() -> dict:
         age = time.monotonic() - state["last_command_at"]
+        with goal_gen_lock:
+            latch, mark = goal_stop["autonomy_stopped"], stop_marks.mark()
         return {
             "status": "ok",
             "seconds_since_last_command": round(age, 2),
@@ -4561,7 +4731,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "authority_holder": authority_holder(time.monotonic()),
             # 3.163.B: who latched autonomy out (a person's Stop, a lapse),
             # or None. A schedule reads it to skip, and never lifts it.
-            "autonomy_latch": _latch_view(autonomy_latch()),
+            "autonomy_latch": _latch_view(latch),
+            "stop_mark": mark,          # 3.399.R: read in one hold with the latch
             "refusal_counts": dict(state["refusal_counts"]),
             "wheel_hold": wheel_hold.status(),             # 3.230.C
             "last_refusal": aged(state["last_refusal"]),
