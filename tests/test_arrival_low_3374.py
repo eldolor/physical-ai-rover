@@ -656,6 +656,31 @@ def test_c_a_tick_is_put_in_its_group():
     assert s._off(None, [(1, 1)]) is None
 
 
+def test_c_the_fix_arms_as_recorded():
+    """Blocks 6 and 7 (2026-12-26): the plan file's verdicts on the fix."""
+    for name in ("A3-graze", "A3-low", "rerun-c/A2-graze", "rerun-c/A2-low",
+                 "rerun-c/A0-tall"):
+        _rows(name)                      # skips when a recorded file is missing
+    v = _sweep().judge()[1]["C"]
+    assert {k: v[k] for k in ("F1", "C4", "C2", "C5", "G1", "G3", "G4", "C7", "G2")} == {
+        "F1": True, "C4": True, "C2": True, "C5": True, "G1": True, "G3": True,
+        "G4": True, "C7": None, "G2": None}
+    assert (v["C4_median_s"], v["C4_n"], v["within_15_s"], v["rerun_within_15_s"]) == (
+        1.9, 37, 32, 15)
+
+
+def test_c_f2_and_f3_as_recorded():
+    """All seven sets, base against fix: both bars FAILED (blocks 5 to 7)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pair3374_rows", RESULTS.parent / "pair.py")
+    pair = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pair)
+    out = pair.compare(pair.rows(RESULTS / "pair" / "base"), pair.rows(RESULTS / "pair" / "fix"))
+    assert (out["whole"], out["F2"], out["F3"]) == (True, False, False)
+    assert (len(out["clean_differ"]), len(out["finds_lost"]), len(out["rooms_lost"])) == (16, 2, 1)
+    assert sum(s["held_missions"] for s in out["sets"].values()) == 83
+
+
 def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True, again=None, tall=None, wrong=None):
     """`judge_c` over a made-up A3 beside B's recorded A2 and A0. `tall`: A3's
     tall finds; `wrong`: its look-alike round's wrong arrivals; `again`: the
@@ -815,10 +840,20 @@ def test_c_a_turn_held_by_a_low_thing_ends_stalled_and_is_not_refused():
         assert w.sim_time - t == pytest.approx(0.0125, abs=0.0002)
 
 
-def test_c_a3_graze_and_low_as_recorded():
-    """The two A3 arms run on 2026-12-26: C4, C2 and C5 on them."""
-    out = {n: _arm(n) for n in ("A3-graze", "A3-low", "A0-graze", "A0-low")}
-    v = _sweep().judge_c(out)
+def test_c_a3_graze_and_low_as_recorded(monkeypatch):
+    """The two A3 arms run on 2026-12-26, before the held-turn fix: C4, C2
+    and C5 on them. Their rows are in `results/A3-before-fix/`."""
+    sw = _sweep()
+    real = sw.rows_of
+
+    def rows_of(arm, kind, look=False, base=sw.RESULTS):
+        if arm == "A3":
+            return _rows(f"A3-before-fix/A3-{kind}")
+        return real(arm, kind, look, base)
+    monkeypatch.setattr(sw, "rows_of", rows_of)
+    out = {f"A3-{k}": _arm(f"A3-before-fix/A3-{k}") for k in ("graze", "low")}
+    out.update({f"A0-{k}": _arm(f"A0-{k}") for k in ("graze", "low")})
+    v = sw.judge_c(out)
     assert (v["C4"], v["C4_median_s"], v["C4_n"], v["within_15_s"]) == (True, 1.9, 34, 32)
     assert v["C2"] is True and v["C5"] is True and v["F1"] is False
     assert [(out[n]["judged_of_near"], out[n]["centred_near"], out[n]["found"],
@@ -827,7 +862,8 @@ def test_c_a3_graze_and_low_as_recorded():
     # The two missions that stand still (one start, both kinds): the only
     # capped ones, and in A3's rows.
     sw = _sweep()
-    a2, a3 = ([r for k in ("graze", "low") for r in _rows(f"{a}-{k}")] for a in ("A2", "A3"))
+    a2, a3 = ([r for k in ("graze", "low") for r in _rows(f"{a}{k}")]
+              for a in ("A2-", "A3-before-fix/A3-"))
     assert [(r["house"], r["x"], r["y"], r["ticks"]) for r in a3 if r["capped"]] == [
         ("procthor:val:0", 10.5, 25.5, 5000)] * 2
     assert not any(r["capped"] for r in a2)

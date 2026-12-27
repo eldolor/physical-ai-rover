@@ -1,0 +1,123 @@
+{
+ "commits": [
+  "6e651461f1d9210ab099f7a1acb0d54188900da5",
+  "44dfed1cab68a54a5b9336437ec2d234aa07e19b"
+ ],
+ "dropped": {},
+ "sets": {
+  "A0-tall": {
+   "n": [
+    55,
+    55
+   ],
+   "held_missions": 7,
+   "clean": 48,
+   "found": [
+    18,
+    18
+   ]
+  },
+  "A2-graze": {
+   "n": [
+    55,
+    55
+   ],
+   "held_missions": 17,
+   "clean": 38,
+   "found": [
+    19,
+    17
+   ]
+  },
+  "A2-low": {
+   "n": [
+    55,
+    55
+   ],
+   "held_missions": 12,
+   "clean": 43,
+   "found": [
+    14,
+    14
+   ]
+  },
+  "A3-graze": {
+   "n": [
+    55,
+    55
+   ],
+   "held_missions": 9,
+   "clean": 46,
+   "found": [
+    20,
+    21
+   ]
+  },
+  "A3-low": {
+   "n": [
+    55,
+    55
+   ],
+   "held_missions": 13,
+   "clean": 42,
+   "found": [
+    14,
+    16
+   ]
+  },
+  "houses": {
+   "n": [
+    200,
+    200
+   ],
+   "held_missions": 3,
+   "clean": 197,
+   "found": [
+    192,
+    192
+   ]
+  },
+  "surveys": {
+   "n": [
+    118,
+    118
+   ],
+   "held_missions": 22,
+   "clean": 96,
+   "found": [
+    0,
+    0
+   ]
+  }
+ },
+ "whole": true,
+ "F2": false,
+ "F3": false,
+ "clean_differ": [
+  "A0 tall complex_house_hazards 25.5 6.5 75 False",
+  "A0 tall procthor:val:12 16.5 19.5 345 False",
+  "A0 tall procthor:val:12 27.5 15.5 195 False",
+  "A2 graze procthor:val:0 10.5 25.5 180 False",
+  "A2 graze procthor:val:11 40.5 23.5 135 False",
+  "A2 graze procthor:val:12 16.5 19.5 345 False",
+  "A2 graze procthor:val:4 19.5 13.5 60 False",
+  "A2 graze procthor:val:4 23.5 16.5 225 False",
+  "A2 graze procthor:val:4 4.5 13.5 240 False",
+  "A2 graze procthor:val:5 12.5 21.5 120 False",
+  "A2 low procthor:val:12 16.5 19.5 345 False",
+  "A3 graze procthor:val:10 22.5 20.5 255 False",
+  "A3 graze procthor:val:12 16.5 19.5 345 False",
+  "A3 graze procthor:val:4 23.5 16.5 225 False",
+  "A3 low procthor:val:10 22.5 20.5 255 False",
+  "A3 low procthor:val:12 16.5 19.5 345 False"
+ ],
+ "finds_lost": [
+  "A2 graze procthor:val:4 21.5 15.5 210 False",
+  "A2 graze procthor:val:5 3.5 15.5 240 False"
+ ],
+ "rooms_lost": [
+  "survey procthor:val:431  spacing: living room"
+ ],
+ "surveys_not_exhausted": [],
+ "capped_after": []
+}
