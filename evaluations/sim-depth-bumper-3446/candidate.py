@@ -13,22 +13,35 @@ time. No product code. Simulator, in process.
      the exact ray less half a cell (or half the body's length, if that is more)
   s  (with b and p) a zone is the least room over SLICE_RAYS rays across its slice, its
      two edges included, not its center ray alone (the second opinion's corner)
-Rounding is down, to 0.1 cm. Unset or empty: nothing is patched.
+Rounding is down, to 0.1 cm. Unset or empty: nothing is patched, and the tree's own code
+is measured. Run every script here from the root of the tree to measure.
+`PICAR_3446_ROWS=<dir>`: each script also keeps its rows there, for `judge.py`.
 
 As a pytest plugin:
   PICAR_3446=abpc PYTHONPATH=evaluations/sim-depth-bumper-3446 pytest -p candidate tests/...
 """
+import gzip
+import json
 import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.getcwd())      # the tree under test is the one it is run from
 
 from robot import interface  # noqa: E402
 from sim import mock_robot, renderer  # noqa: E402
 
 SLICE_RAYS = int(os.environ.get("PICAR_3446_RAYS", "5"))
 CAP_CELLS = 10                       # distance_ahead()'s max_range
+
+
+def keep(name, rows):
+    """Write a script's rows to `$PICAR_3446_ROWS/<name>.jsonl.gz`, if it is set."""
+    out = os.environ.get("PICAR_3446_ROWS")
+    if out:
+        os.makedirs(out, exist_ok=True)
+        with gzip.GzipFile(os.path.join(out, name + ".jsonl.gz"), "wb", mtime=0) as f:
+            f.write("".join(json.dumps(r) + "\n" for r in rows).encode())
 
 
 def floor01(cm):
