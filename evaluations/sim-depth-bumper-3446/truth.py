@@ -9,6 +9,7 @@ periods old, aged as the split simulator's is (3.36). Prints contacts, the least
 the runs that stopped on a clamp.
 """
 import logging
+import math
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -43,7 +44,6 @@ def one(job):
     last.clear()
     r = fs.run(*job, speed_m_s=speed, lag=LAG)
     w = fs.build_world(job[0])
-    import math
     a = math.radians(job[3])
     w.x, w.y, w.theta = (job[1] + math.cos(a) * r["travel"] / 30, job[2] + math.sin(a) * r["travel"] / 30, a)
     r["last_T"] = fs.truth(w)[0]
@@ -56,6 +56,8 @@ if __name__ == "__main__":
     jobs = [(h, x, y, k * 15) for h in HOUSES for x, y in fs.starts(h, n, seed) for k in range(24)]
     with ProcessPoolExecutor(4) as pool:
         rs = list(pool.map(one, jobs, chunksize=16))
+    candidate.keep(f"truth-{stop:g}cm-{speed:g}ms-lag{LAG}-{seed}",
+                   [{"job": j, **{k: v for k, v in r.items() if v != math.inf}} for j, r in zip(jobs, rs)])
     moved = [r for r in rs if r["T_after_move"] < 1e9]
     held = sorted(r["last_T"] for r in moved if r["why"])
     touch = [r for r in rs if r["min_G"] < min(r["G0"], fs.G_BAR_CM) - 1e-6]
