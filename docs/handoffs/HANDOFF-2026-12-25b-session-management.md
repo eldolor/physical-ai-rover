@@ -29,6 +29,12 @@ to M63.
   At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
   here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
   3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 27, 1:00 AM:** 3.445.A is on `dev` (`c514cb972`), so **3.399.R's code may start**; 5i after it. 3.399.T is on
+  `dev` and deployed. **Two sessions were asked of the user and not answered yet:** Cloud, body-agnostic (they start it;
+  `HANDOFF-2026-12-27b-body-agnostic-orchestrator.md`), and Desktop, twin-ux (start it on their yes, or they do;
+  `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`). Both scopes rest until then, and so does depth-camera. missions' 3.444: its
+  end-thread check failed on a wall time (`choice_ms`), was amended with a reader's yes, and passed 12 of 12; the base runs
+  after Desktop says the nightly has ended. One Jetson update after R, on a yes of its own. Week 26%.
 * **State, December 26, 11:05 PM:** 3.443.A is on `dev` (`20d00d4ec`); 3.445.A (5h) runs its bars (M88). When it is on `dev`, tell
   twin-ux to start 3.399.R; then 5i. missions is `local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2` (the user's yes); its new step is
   3.444, whose sha comes here before any counted run, after the nightly. Keep the worktree `agent-a84b49fe9beadbf9f` (the
