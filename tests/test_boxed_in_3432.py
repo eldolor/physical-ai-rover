@@ -444,8 +444,11 @@ def test_the_recorded_missions_behind_term_4_lose_nothing():
 
 @pytest.mark.parametrize("which, row, headings", [("g4", 10, 1), ("3425", 23, 3), ("3425", 1, None)])
 def test_three_known_missions_run_as_recorded(which, row, headings):
-    """One that stands still, one that turns in place, one that finds."""
-    kept = next(r for r in _module("bars").load("on-known-frontier")
+    """One that stands still, one that turns in place, one that finds. The rows
+    are 3.446's rerun of 3.432's known set: the simulator's distances are measured
+    to the bumper since. 3.432's own rows stay as its bars above read them."""
+    rows = EVAL.parent / "sim-depth-bumper-3446" / "pins" / "on-known-frontier.jsonl"
+    kept = next(r for r in map(json.loads, rows.read_text().splitlines())
                 if (r["set"], r["row"], r["cm"]) == (which, row, 5))
     got = _module("missions").mission("frontier", which, row, kept["house"], kept["start"], 5, BOXED_S)
     assert json.loads(json.dumps(got)) == kept
