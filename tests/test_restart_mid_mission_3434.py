@@ -139,11 +139,11 @@ def test_the_stop_comes_before_every_wait_and_no_move_after_it(record_config, mo
 
 # A brain under a real uvicorn, its robot in process; what the robot is told, on stdout.
 BRAIN = """
-import sys, threading, uvicorn
+import os, sys, threading, uvicorn
 from tests.test_restart_mid_mission_3434 import MOVES, _app, mock_world_for
 config, port, limit, held_start = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] == "held"
 app, robot = _app(config)
-def say(*words): print(*words, flush=True)
+def say(*words): os.write(1, (" ".join(map(str, words)) + "\\n").encode())      # a line whole, from any thread
 robot.at_stop = lambda: say("stop", app.state.stopping.began)
 robot.relatch_autonomy = lambda by: say("relatched", by)
 if held_start:
@@ -160,6 +160,9 @@ def real_brain(record_config, tmp_path):  # noqa: F811
     running = []
 
     def start(limit_s, held=""):
+        # A tick paced, so the mission (some 60 steps in this house) outlasts the test.
+        config = Path(record_config)
+        config.write_text(config.read_text().replace("tick_interval_s: 0.0", "tick_interval_s: 0.25"))
         port, said = free_port(), tmp_path / "said"
         out = open(said, "w")
         dirs = {f"{n}_DIR": str(tmp_path / n.lower())
@@ -197,6 +200,7 @@ def test_a_real_sigterm_stops_the_robot_while_a_request_is_still_open(real_brain
     with socket.create_connection(("127.0.0.1", port)) as half:
         half.sendall(b"POST /mission/start HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n\r\n{")
         time.sleep(0.2)                     # read by the server before the signal
+        assert httpx.get(f"http://127.0.0.1:{port}/mission/status", timeout=30).json()["running"]
         proc.send_signal(signal.SIGTERM)
         assert _until(lambda: "stop True" in said(), 10), said()
         assert proc.poll() is None          # the request is still open: no hook has run
@@ -262,7 +266,7 @@ def test_no_new_thread_is_one_the_interpreter_waits_for():
 
 
 def test_a_goal_not_seen_canceled_is_waited_for_and_named(record_config, monkeypatch, caplog):  # noqa: F811
-    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 1.5)
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 4.0)
     waited = []
 
     class Never(threading.Event):

@@ -1363,7 +1363,10 @@ its queue, and it handles it when it wakes, after the brain is gone: several
 `/stop`s (with a move in flight a repeat is given up on about every 1.6 s) and a
 person's Stop being put back. Such a `/stop` ends the verb in hand, a person's or
 a restarted brain's, and latches nothing. The Stop put back ends a restarted
-brain's mission `cancelled`, by that person's Stop. Neither moves the robot.
+brain's mission `cancelled`, by that person's Stop, at its next command; a nav2
+goal already driving goes on until then. A start's `/autonomy/resume` that was
+unanswered lifts the Stop when the server wakes, and nothing puts it back. None
+of these moves the robot.
 
 **Both servers going down.** `run.sh` signals the robot server first, whose own
 stop (3.268) latches autonomy as a person's does, under the name

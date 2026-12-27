@@ -80,18 +80,21 @@ def misses(r):
             out.append(f"4: the record is not finished: {', '.join(cut)}")
         for f, words in NAMED.items():
             # May be lost there, never cut, and the log then names that one.
+            # (`run.py` sees the saw as there or not: its folder is renamed into place whole.)
             if r[f] != "whole" and not (r[f] == "missing" and any(w in g for g in gave_up for w in words)):
                 out.append(f"4: the {f} {r[f]}, and the log gave up on {gave_up}")
     if r.get("report") == "cut":                    # debrief.json, unreadable
         out.append("4: the debrief is cut")
     if k == "mid-write" and (r["meta"] != "cut" or not any(g.startswith("the record ") for g in gave_up)):
         out.append(f"4: a record that could not finish reads {r['meta']}, and the log gave up on {gave_up}")
-    if k == "mid-int2" and r["meta"] == "whole" and r["trace"] != "whole":
+    if k == "mid-int2" and r["meta"] == "whole" and (r["trace"], r["walk"]) != ("whole", "whole"):
         out.append("4: a cut record says it finished")
     if r["interventions"] or r["record_interventions"]:
         out.append(f"4: {r['interventions']} interventions, {r['record_interventions']} in the record")
     # 3.99's line was counted from `mid-both`'s runs on; earlier rows do not say.
-    if k != "mid-start" and k != "mid-int2" and r.get("end_lines", 1) != 1:
+    # None where no mission ran, no hook did, or the end itself was given up on (and named).
+    lines = {0, 1} if k in ("mid-start", "mid-int2") or any("the end itself" in g for g in gave_up) else {1}
+    if r.get("end_lines", 1) not in lines:
         out.append(f"4: {r['end_lines']} end lines")
     if k not in END_NOT_JUDGED and (r["outcome"], r["via"]) != ("cancelled", "loop_cancelled"):
         out.append(f"4: ended {r['outcome']} via {r['via']}")
