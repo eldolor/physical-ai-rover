@@ -462,8 +462,10 @@ board, section 6 for power) and `PLAN-ros-alignment.md` 3.16.
 - **Leave `safety.sensor_to_bumper_cm` at 0.0** (`config/robot.yaml`; 3.442).
   Neither the lidar nor the OAK-D uses it. Safety takes the lidar's distance
   to the bumper from `bodies/rover/body.yaml`: half of `length_m` less the
-  mount's `x_m`, 8.65 cm. Tape that distance directly to check the two; a
-  difference is corrected there, never here.
+  mount's `x_m`, 8.65 cm. Tape that distance directly to check the two. A
+  difference over 2 mm is reported before the car moves: the footprint is
+  symmetric about the center and has copies, so the fix is a decision, and
+  it is never made in this setting.
 - **Measure the xacro's `[PLACEHOLDER]` block** in
   `service/slam/src/picar_description/urdf/picar.urdf.xacro`:
   `wheel_separation` (track width, 0.172 m, also in `sim/mock_robot.py`,

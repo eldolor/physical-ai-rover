@@ -290,7 +290,7 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
   camera's floor and drop blocks do this, and the lidar's place is its mount
   in the body's description. The one sensor-to-bumper offset stays at zero:
   every backend that fills the level row or the scalar reports from the
-  body's front. A driver that gives the car a level row does the same, or
+  body's front, or a little nearer, which is the safe side. A driver that gives the car a level row does the same, or
   publishes its origin.
 - **The stop race inside the shared verb loop** (`docs-review/SPEC-REVIEW.md`
   fix-list 7) is closed: the loop re-checks after commanding (handoff 2c,

@@ -294,14 +294,14 @@ admits only the user's own devices to it.
 
 **Update to a new `dev`:**
 
+First check that `safety.sensor_to_bumper_cm` in the board's own `config/robot.yaml` is not under 0: the block below restarts the server, and it refuses to start on a negative one (3.442).
+
 ```bash
 git push jetson origin/dev:refs/heads/dev                     # on the Mac
 ssh picar-jetson 'cd ~/vision-picar-service && git checkout -q --detach dev \
   && .venv/bin/pip install -q -r requirements.txt && bash tools/jetson/install_services.sh'
 curl -s https://<domain>/brain/health    # git_revision is the new commit
 ```
-
-Before the restart, check that `safety.sensor_to_bumper_cm` in the board's own `config/robot.yaml` is not under 0: the server refuses to start on a negative one (3.442).
 
 Push to `refs/heads/board-dev` (`git push jetson origin/dev:refs/heads/board-dev`, then
 `git checkout -q --detach <sha>` in the service worktree): the pre-push hook gates

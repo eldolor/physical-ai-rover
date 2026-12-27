@@ -262,9 +262,10 @@ SETTLE_PASSES = 3
 # `get_distance()`, so `min_distance_cm` means room ahead of the bumper.
 #
 # **0.0 is right for every body today; leave it there (3.442).**
-# * The simulators report from the body's front already.
-# * The real Rover has no level row and no scalar sensor, so nothing here
-#   reaches it.
+# * The simulators report from the body's front already, or up to 3.85 cm
+#   nearer (the grid house, 3.442 evidence 2): the safe side.
+# * The real Rover has no level row, and its scalar is a constant 0.0 (no
+#   sensor), which stays 0.0 whatever is subtracted.
 # * The lidar does not use it: `Geometry` takes its place from
 #   bodies/<name>/body.yaml (the mount's `x_m`). Do not write the lidar's
 #   distance to the bumper here; it would be counted for a sensor that is

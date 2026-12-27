@@ -1485,7 +1485,7 @@ order; record the table in the plan entry.
 - **`sensor_to_bumper_cm` is 0.0 and stays there** (3.442). It applies to the
   depth grid's level row and the scalar; the scan's checks place returns with
   the body's lidar offset, and the floor and drop blocks with their own
-  origin. On the real Rover nothing reads it.
+  origin. On the real Rover it has no effect: no level row, and a scalar of 0.0.
 - **Closed 2026-10-05 (handoff 3a):** unnamed, `teleop` and
   `teleop-operator` drivers under ROS drive used to be refused
   `ros_unavailable` (`docs-review/REPORT.md` V10); `robot/ros_drive.py`'s

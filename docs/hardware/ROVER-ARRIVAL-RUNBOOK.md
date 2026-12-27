@@ -690,7 +690,7 @@ pack fitted. Do not rest on the stand for heights.
 | `laser_x` (lidar ahead of R) | 40 | Horizontal, R to the lidar's spin axis. Safety depends on this one. | ___ | ___ | ___ |
 | `laser_z` (lidar height) | 120 from floor | Floor to the lidar's window centre. | ___ | ___ | ___ |
 | lidar zero direction | turned 90 deg, facing left | The mark on the housing. Say which way, in words. | ___ | | |
-| lidar axis to the car's front | 86.5 (half the 253 length less `laser_x`) | Horizontal, the lidar's spin axis to the frontmost point of the car. It checks `body_length` and `laser_x` together: safety uses 86.5. Longer means the footprint is short in front. Do not write it into `safety.sensor_to_bumper_cm`, which stays at 0.0 (3.442). | ___ | ___ | ___ |
+| lidar axis to the car's front | 86.5 (half the 253 length less `laser_x`) | Horizontal, the lidar's spin axis to the frontmost point of the car. It checks `body_length` and `laser_x` together: safety uses 86.5. Over 2 mm off: say so before the car moves, change nothing. Longer means the footprint is short in front. Do not write it into `safety.sensor_to_bumper_cm`, which stays at 0.0 (3.442). | ___ | ___ | ___ |
 | `pan_x` (pan axis ahead of R) | -9 | Horizontal, R to the pan axis. Behind is negative. | ___ | ___ | ___ |
 | `pan_z` (pan joint height) | 168 from floor | Floor to the pan joint. | ___ | ___ | ___ |
 | `camera_x` (lens ahead of the pan axis) | 48 | Horizontal, pan axis to the lens front, camera centred. | ___ | ___ | ___ |
