@@ -443,8 +443,8 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
-| [3.442](3.442-sensor-to-bumper-home.md) | Where the depth sensor's distance to the bumper lives |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
+| [3.442](3.442-sensor-to-bumper-home.md) | Where the depth sensor's distance to the bumper lives |
 <!-- /sections -->
 
 ## By category
