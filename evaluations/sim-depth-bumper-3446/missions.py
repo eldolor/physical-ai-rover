@@ -63,6 +63,7 @@ def main():
         rng = random.Random(seed)
         jobs = [(h, x, y, rng.randrange(0, 360, 15), stop) for h in HOUSES for x, y in fs.starts(h, n, seed)]
         rs = list(pool.map(rule, jobs, chunksize=2))
+        print("finds", "".join("1" if r["found"] else "0" for r in rs))    # by start: pair the arms
     for h in HOUSES + ("all",):
         r = [v for v in rs if h in (v["house"], "all")]
         k = len(r)
