@@ -406,17 +406,24 @@ toast; a brain already connected at the same address and code is left alone.
     also send the robot's `/stop` (`stopRobotToo()`), at once and beside
     `/mission/stop`. Neither waits for the other. The page's own calls of
     `stopBrainMission()` and `stopGuidance()` send the robot nothing.
-  * `startTap()` copies the mark and the IDs before the Start's first wait.
+  * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
+    Start and "Go check" (`startBrainMissionWith()`), and Drive via brain's.
   * The Start then waits for the answers to those Stops (`ownStopsAnswered()`),
     `OWN_STOP_WAIT_MS` (4 s) from the tap at most, and is canceled with
-    `mission.stopNotHeard` after that. A failed request counts as answered.
+    `mission.stopNotHeard` after that. A failed request counts as answered. Home's
+    button says `mission.waitStop` meanwhile, and its tap cancels. A request that
+    hangs holds up each Start until the browser ends it, or a reload.
   * A refusal is worded by its `refused` (`mission.refused.*`,
     `startRefusedWords()`). The page takes the mark in it and reads `/health` at
     once, so the next tap goes.
   * An older brain takes no mark. Under a person's Stop on a robot that keeps
     marks no start could go, so the page asks that brain's `/health` once more
     and then says `mission.autopilotOld`, with nothing sent
-    (`autopilotTooOld()`).
+    (`autopilotTooOld()`, 3 s at most for that read). A 422 to a Start that
+    carried the mark means an autopilot put back to an older version: the next
+    tap goes without it.
+  * A Close that comes after the walk's search ended, before the page has read
+    that, still sends the robot's `/stop`. It latches then.
   * Known limit: with the page and the autopilot set to two different robots,
     every Start is refused as `restarted`.
 - **After an ending (3.399.M).** Home's Start, and Drive via brain's since

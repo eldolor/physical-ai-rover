@@ -368,6 +368,31 @@ def test_a_resume_with_no_answer_starts_nothing_and_the_stop_holds(brain, robot,
     wait(lambda: start(brain, seen).status_code == 200)
 
 
+def test_a_resume_the_robot_server_refused_outright_says_so_and_holds_nothing_up(brain, robot, link):
+    """Review: a wrong access code read as "did not answer, tap again" for ever."""
+    stop(robot, tap(1))
+    link.lose = {"/autonomy/resume": 401}
+    r = start(brain, mark(robot), [tap(1)])
+    assert r.status_code == 503 and "refused" not in r.json(), r.text
+    assert "HTTP 401" in r.json()["detail"], r.text
+    nothing_runs(brain)
+    assert latch(robot)["by"] == "twin-dpad" and link.bodies("/autonomy/void") == []
+    link.mend()
+    assert start(brain, mark(robot), [tap(1)]).status_code == 200
+
+
+def test_a_schedule_stays_held_after_a_stop_on_the_search_until_the_next_start(brain, robot):
+    """A3: Home's Stop, and Record's Stop and Close, latch as the STOP bar does."""
+    assert start(brain).status_code == 200
+    stop(robot, tap(1), ends="search")
+    wait(lambda: brain.status().get("running") is False)
+    assert robot.post("/autonomy/resume", json={"lift": False}).json()["refused"] == "person_stop"
+    assert start(brain, mark(robot)).status_code == 200
+    brain.client.post("/mission/stop")
+    wait(lambda: brain.status().get("running") is False)
+    assert robot.post("/autonomy/resume", json={"lift": False}).json().get("refused") is None
+
+
 def test_a_resume_that_lands_after_its_void_is_refused(brain, robot, link):
     stop(robot, tap(1))
     link.lose = {"/autonomy/resume": "late"}
