@@ -399,10 +399,10 @@ def test_a_start_tapped_before_a_restart_is_refused_and_the_next_goes(home, rest
     another_phone_stops(s.robot)                   # counts 1; the new run's count is lower
     s.page.wait_for_timeout(3000)                  # the page has read it
     s.tap_start()
-    old = json.loads(s.start.kept[0][0].request.post_data)["stop_mark"]
-    assert old["count"] == 1
+    old = json.loads(s.start.kept[0][0].request.post_data).get("stop_mark")
     restartable.restart()
     s.refused(s.let_go(), models)
+    assert old["count"] == 1
     assert s.answers[-1][1]["refused"] == "restarted"
     assert "robot restarted" in s.words("restarted")
     s.page.route(s.brain + "/mission/start", quiet(s._pass))
@@ -586,17 +586,22 @@ def test_go_check_carries_the_mark_of_its_tap(home, servers):  # noqa: F811
     stays_still(s.page, s.robot, at, for_s=5)
 
 
-def test_an_autopilot_put_back_to_an_older_version_gets_the_next_start_without_the_mark(home, servers):  # noqa: F811
-    """Review: the older one refuses the mark's fields with a 422."""
+@pytest.mark.parametrize("older", [True, False])
+def test_a_422_drops_the_mark_only_if_the_autopilot_is_older(home, servers, older):  # noqa: F811
+    """Review: one put back to an older version refuses the mark's fields so."""
     s = Scene(home, servers, "find")
     s.tap_start()
+    if older:
+        s.page.route(s.brain + "/health", quiet(lambda route: route.fulfill(json={
+            k: v for k, v in route.fetch().json().items() if k != "stop_mark"})))
     s.start._end(lambda route: route.fulfill(status=422, json={"detail": "Extra inputs are not permitted"}))
     expect(s.page.locator(START)).to_be_enabled(timeout=10000)
+    s.page.wait_for_timeout(1000)
     s.start.on = True
     s.tap_start()
-    bodies = [json.loads(route.request.post_data) for route, _ in s.start.kept]
+    [body] = [json.loads(route.request.post_data) for route, _ in s.start.kept]
     s.start.drop()
-    assert len(bodies) == 1 and "stop_mark" not in bodies[0] and "own_stops" not in bodies[0], bodies
+    assert ("stop_mark" in body, "own_stops" in body) == (not older, not older), body
 
 
 @pytest.mark.parametrize("first", ["answered", "lost"])
@@ -649,7 +654,7 @@ def test_a_stop_this_page_has_not_heard_of_refuses_the_first_tap_only(home, serv
     s = Scene(home, servers, via)
     seen = Marks(s.page, s.robot) if via == "find" else None
     if seen:                                       # the page's reads stand still at what it knew
-        m = mark(s.robot)
+        m = mark(s.robot) or {"run": None, "count": 0}
         seen.say(m["run"], m["count"])
     s.tap_start()
     another_phone_stops(s.robot)
