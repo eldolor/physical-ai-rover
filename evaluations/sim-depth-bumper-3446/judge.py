@@ -29,8 +29,14 @@ def bar(n, ok, text):
     print(f"bar {n}: {'met' if ok else 'MISSED'}: {text}")
 
 
+commits = [(ROOT / arm / "commit").read_text().split() for arm in ("base", "branch")]
+assert all(len(c) == 1 for c in commits), f"an arm was not a clean commit: {commits}"
+assert commits[0] != commits[1], "both arms are the same commit"
+print("base", *commits[0], "branch", *commits[1])
+
 # 1, 2: kind, pan, zone, reading less truth, truth, heading
 e = load("branch", "errors-3446")
+assert len(e) > 100_000, len(e)
 for kind, near in (("row", 0.15), ("scalar", 32.5)):
     d = [r[3] for r in e if r[0] == kind]
     bar(1, sum(v > 0.05 for v in d) == 0, f"{kind}: {sum(v > 0.05 for v in d)} of {len(d)} over 0.05 above, worst {max(d):+.3f}")
@@ -39,6 +45,7 @@ for kind, near in (("row", 0.15), ("scalar", 32.5)):
 # 3: true room, forward_clearance (None: nothing in range), source, scalar
 old, new = load("base", "veto-3446"), load("branch", "veto-3446")
 assert [r[0] for r in old] == [r[0] for r in new], "the two arms saw other poses"
+assert len(new) == 4 * 60 * 24, len(new)
 inf = float("inf")
 close = [(r[0], inf if r[1] is None else r[1]) for r in new if r[0] <= 40.0]
 bar(3, max(v - t for t, v in close) <= 0.6, f"veto: worst {max(v - t for t, v in close):+.3f} over {len(close)} poses to 40 cm")
@@ -56,7 +63,7 @@ for stop, floor in (("5", 4.5), ("20", 18.0)):
     for speed, lag in (("0.1", 0), ("0.3", 0), ("0.1", 2)):
         name = f"truth-{stop}cm-{speed}ms-lag{lag}-3446"
         b, a = load("base", name), load("branch", name)
-        assert [r["job"] for r in b] == [r["job"] for r in a]
+        assert [r["job"] for r in b] == [r["job"] for r in a] and len(a) == 1440
         touch = sum(r["min_G"] < min(r["G0"], fs.G_BAR_CM) - 1e-6 for r in a)
         moved = [r["T_after_move"] for r in a if "T_after_move" in r]
         bar(4, touch == 0 and min(moved) >= floor, f"{name}: {len(a)} runs, contacts {touch}, least room {min(moved):.2f} (bar {floor})")
@@ -83,11 +90,11 @@ found = [sum(p[k] for p in pairs) for k in (0, 1)]
 bar(7, len(pairs) == 240 and found[1] >= found[0] - 8, f"finds of {len(pairs)}: {found[0]} to {found[1]}; gained "
     f"{sum(y > x for x, y in pairs)}, lost {sum(x > y for x, y in pairs)}")
 b, a = ([r["outcome"] for r in load(arm, "explore-300-360")] for arm in ("base", "branch"))
-bar(7, len(a) == len(b) and a.count("found") >= b.count("found"), f"explore: found {b.count('found')} to {a.count('found')} of {len(a)}")
+bar(7, len(a) == len(b) == 60 and a.count("found") >= b.count("found"), f"explore: found {b.count('found')} to {a.count('found')} of {len(a)}")
 
 # 8, 10
 b, a = load("base", "digest-3446"), load("branch", "digest-3446")
-bar(8, a == b and len(a) == 4, f"{sum(x[k] != y[k] for x, y in zip(a, b) for k in x)} of {sum(len(x) - 2 for x in a)} digests differ")
+bar(8, a == b and len(a) == 4 and all(r["poses"] == 500 for r in a), f"{sum(x[k] != y[k] for x, y in zip(a, b) for k in x)} of {sum(len(x) - 2 for x in a)} digests differ")
 step = load("step", "digest-3446")
 bar(8, all(x["jpeg"] != y["jpeg"] for x, y in zip(step, a)), "its own check: another FPV_STEP changes every picture's hash")
 b, a = load("base", "noise-3446"), load("branch", "noise-3446")
@@ -101,9 +108,9 @@ bar(13, ratio <= 1.25, f"median {statistics.median(cost['base']):.3f} to {statis
 # 14
 for arm in ("base", "branch"):
     rows = load(arm, "live-scaled_house")
-    bar(14, len(rows) == 4 and all(r["clean"] and not r["contact"] and r["reads_per_s"] >= 10 for r in rows), arm)
+    bar(14, len(rows) == 4 and all(r["clean"] and not r["contact"] and r["reads_per_s"] >= 10 and r["longest_wait_s"] <= 0.5 for r in rows), arm)
     for r in rows:
-        print("   ", {k: r[k] for k in ("stop_cm", "turn_deg", "outcome", "path_m", "least_gap_cm", "reads_per_s")})
+        print("   ", {k: r[k] for k in ("stop_cm", "turn_deg", "outcome", "path_m", "least_gap_cm", "reads_per_s", "longest_wait_s")})
 
 print("MISSED: bars " + ", ".join(map(str, sorted(set(missed)))) if missed else "every bar judged here is met")
 sys.exit(bool(missed))
