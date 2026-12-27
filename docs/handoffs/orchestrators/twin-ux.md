@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtSAku1nxoPmdydJ9U (lineage 1 of 8; took over from local_0aee4420-38ac-4b05-85f5-e22653e42473, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.R's fresh worker is next, from `plan/3.399-R-stop-mark-r3` `76e3e6010` (M94)
+running: 1: 3.399.R (session_01JbXvZqSYVhkfefhmDFLkTn, started 2026-12-27 23:59 UTC, estimate 7 h with the counts), on `plan/3.399-R-stop-mark-r3` from `76e3e6010` (M94)
 paused: no
-updated: 2026-12-27 23:59 (session_01JbXvZtSAku1nxoPmdydJ9U, scope taken over)
+updated: 2026-12-27 23:59 (session_01JbXvZtSAku1nxoPmdydJ9U, 3.399.R's worker started)
 ---
 
 # twin-ux
