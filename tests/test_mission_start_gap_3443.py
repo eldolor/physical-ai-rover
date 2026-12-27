@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.443 (M81): a mission start holds its build slot until its runner is in.
+Between the build and `state["runner"] = runner` the start awaits the pose, the
+no-go zones and the record. The real two-process runs are
+evaluations/mission-start-gap-3443/run.py's.
+"""
+import json
+import linecache
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import control.brain_server as bs
+from control.mission_runner import MissionRunner
+from control.shutdown_stop import ShutdownStop
+from control.stream_recorder import MissionRecorder
+from tests.test_mission_record_3373 import record_config  # noqa: F401
+from tests.test_restart_mid_mission_3434 import MOVES, START, Robot, _app, _until, mock_world_for
+from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
+
+AWAITS = ("pose", "zones", "record")
+HELD_S = 20
+
+
+class Held:
+    """The first start through one of the gap's awaits, held there; `fail` raises after it."""
+
+    def __init__(self, monkeypatch, robot, at):
+        self.here, self.go, self.at = threading.Event(), threading.Event(), at
+        world = type(mock_world_for(robot.delegate))
+        if at == "zones":                   # sent only when the pose names a saved map
+            real = world.get_pose
+            monkeypatch.setattr(world, "get_pose",
+                                lambda s: {**real(s), "usable": True, "frame_id": "a-saved-map"})
+            monkeypatch.setattr(robot, "base_url", "http://127.0.0.1:9", raising=False)
+        owner, name = {"pose": (world, "get_pose"), "zones": (bs.nogo_store_mod, "push"),
+                       "record": (MissionRecorder, "open")}[at]
+        real_call = getattr(owner, name)
+
+        def held(*args, **kwargs):
+            # The keeper reads the pose and sends zones on a thread of its own.
+            if threading.current_thread().name != "nogo-keeper" and not self.here.is_set():
+                self.here.set()
+                self.go.wait(HELD_S)
+            return real_call(*args, **kwargs)
+        monkeypatch.setattr(owner, name, held)
+
+
+def _start_held(client, held):
+    """A start in a thread of its own, now held: (thread, its answer to come)."""
+    got = {}
+    t = threading.Thread(target=lambda: got.update(r=client.post("/mission/start", json=START)))
+    t.start()
+    assert held.here.wait(HELD_S), "the start never got there"
+    return t, got
+
+
+@pytest.mark.parametrize("at", AWAITS)
+def test_a_second_start_in_the_gap_gets_the_409(record_config, monkeypatch, at):  # noqa: F811
+    app, robot = _app(record_config)
+    started, real = [], MissionRunner.start
+    monkeypatch.setattr(MissionRunner, "start", lambda self: (started.append(self), real(self))[1])
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, at)
+        t, got = _start_held(client, held)
+        second = client.post("/mission/start", json=START)
+        held.go.set()
+        t.join(HELD_S)
+        assert (got["r"].status_code, second.status_code) == (200, 409), second.text
+        assert second.json()["detail"] == "A mission is already running."
+        assert started == [app.state.brain_state["runner"]]
+        client.post("/mission/stop")
+
+
+@pytest.mark.parametrize("at", AWAITS)
+def test_a_stop_in_the_gap_refuses_the_mission_and_frees_the_slot(record_config, monkeypatch, at):  # noqa: F811
+    app, robot = _app(record_config)
+    robot.lifted_by = "twin-dpad"
+    discarded, real = [], MissionRunner.discard
+    monkeypatch.setattr(MissionRunner, "discard", lambda self: (discarded.append(self), real(self))[1])
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, at)
+        t, got = _start_held(client, held)
+        assert client.post("/mission/stop").status_code == 200
+        held.go.set()
+        t.join(HELD_S)
+        assert got["r"].status_code == 409, got["r"].text
+        assert got["r"].json()["detail"] == "Stopped while the mission was being set up."
+        state = app.state.brain_state
+        assert state["runner"] is None and state["building"] is None and state["nogo_starting"] == 0
+        assert not MOVES & set(robot.calls)
+        assert len(discarded) == 1
+        assert robot.relatched == ["twin-dpad"]     # 3.76 K2: no mission began, so the Stop stands
+        assert client.post("/mission/start", json=START).status_code == 200
+        assert _until(lambda: MOVES & set(robot.calls))
+        client.post("/mission/stop")
+
+
+def test_a_stop_in_the_gap_leaves_the_last_missions_record_in_place(record_config, monkeypatch):  # noqa: F811
+    """The one the shutdown hook waits for and the status shows; the refused
+    start's own is closed as failed."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        client.post("/mission/start", json={**START, "max_steps": 1})
+        state = app.state.brain_state
+        last, before = state["runner"], state["mission_recorder"]
+        assert last.finished.wait(HELD_S)
+        missions = Path(client.get("/mission/status").json()["record"]["dir"]).parent
+        earlier = set(missions.iterdir()) - {missions / before.walk}
+        held = Held(monkeypatch, robot, "record")
+        t, got = _start_held(client, held)
+        client.post("/mission/stop")
+        held.go.set()
+        t.join(HELD_S)
+        assert got["r"].status_code == 409, got["r"].text
+        assert state["runner"] is last and state["mission_recorder"] is before
+        assert client.get("/mission/status").json()["record"]["walk"] == before.walk
+    metas = [json.loads((d / "meta.json").read_text()) for d in set(missions.iterdir()) - earlier]
+    assert sorted(m.get("start_failed") is not None for m in metas) == [False, True]
+    assert not any(m["unfinished"] for m in metas)
+
+
+@pytest.mark.parametrize("where", ["dock", "start"])
+def test_a_start_that_fails_in_the_gap_frees_the_slot(record_config, monkeypatch, where):  # noqa: F811
+    app, robot = _app(record_config)
+    robot.lifted_by = "twin-dpad"
+    discarded, real = [], MissionRunner.discard
+    monkeypatch.setattr(MissionRunner, "discard", lambda self: (discarded.append(self), real(self))[1])
+    name = {"dock": "read_dock", "start": "start"}[where]
+
+    def fails(self, *_a, **_k):
+        raise RuntimeError("a fault in the gap")
+    with TestClient(app, raise_server_exceptions=False) as client:
+        with monkeypatch.context() as m:
+            m.setattr(MissionRunner, name, fails)
+            assert client.post("/mission/start", json=START).status_code == 500
+        state = app.state.brain_state
+        assert state["building"] is None and state["nogo_starting"] == 0 and state["runner"] is None
+        assert not MOVES & set(robot.calls)
+        assert len(discarded) == 1 and robot.relatched == ["twin-dpad"]
+        assert client.post("/mission/start", json=START).status_code == 200
+        client.post("/mission/stop")
+
+
+@pytest.mark.parametrize("ends", ["stop", "fail"])
+def test_a_schedules_start_refused_in_the_gap_closes_the_mission_it_opened(record_config, monkeypatch, ends):  # noqa: F811
+    """3.163.B: it lifts no Stop, and opened a mission on the robot server."""
+    app, robot = _app(record_config)
+    closed = []
+    robot.open_mission = lambda: setattr(robot, "mission_id", 7)
+    robot.close_mission = closed.append
+    launch = next(c.cell_contents for r in app.routes if getattr(r, "path", "") == "/mission/start"
+                  for c in r.endpoint.__closure__ if getattr(c.cell_contents, "__name__", "") == "launch")
+    if ends == "fail":
+        monkeypatch.setattr(MissionRunner, "start", lambda self: 1 / 0)
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, "record")
+        going = client.portal.start_task_soon(
+            lambda: launch(bs.MissionStartRequest(**START), lift=False, started_by="schedule:s1"))
+        assert held.here.wait(HELD_S)
+        if ends == "stop":
+            client.post("/mission/stop")
+        held.go.set()
+        with pytest.raises(ZeroDivisionError if ends == "fail" else bs.HTTPException):
+            going.result(HELD_S)
+        assert closed == [7] and robot.relatched == []
+        assert app.state.brain_state["building"] is None
+    assert not MOVES & set(robot.calls)
+
+
+def test_a_signal_at_any_line_of_a_start_finds_it_in_flight(record_config):  # noqa: F811
+    """3.434's "Open": what a `ShutdownStop` begun at each line would do, from
+    the slot's taking to the runner's being in. Every one sends its `/stop`."""
+    app, robot = _app(record_config)
+    state, seen = app.state.brain_state, []
+
+    def at_line(frame, event, _arg):
+        runner = state["runner"]
+        in_place = runner is not None and runner.is_running()
+        if event == "line" and (state["building"] is not None or seen) and not in_place:
+            probe = Robot()
+            stopping = ShutdownStop({**state, "robot": probe})
+            stopping.begin("a test")
+            stopping.settle(5.0)
+            seen.append((linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip(),
+                         len(probe.stops)))
+        return at_line
+
+    def on_call(frame, event, _arg):
+        return at_line if frame.f_code.co_name == "launch" else None
+    with TestClient(app) as client:
+        client.portal.call(sys.settrace, on_call)
+        try:
+            assert client.post("/mission/start", json=START).status_code == 200
+        finally:
+            client.portal.call(sys.settrace, None)
+        client.post("/mission/stop")
+    assert len(seen) > 40, seen                 # the tracer saw the start
+    assert [line for line, stops in seen if stops != 1] == []
