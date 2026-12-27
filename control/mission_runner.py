@@ -352,6 +352,12 @@ _PREEMPTED_BY = re.compile(r"^(\S+) (?:is driving|took over)\b")
 # as a person's Stop does (3.268), under this name (its DRIVER_SHUTDOWN).
 SERVER_SHUTDOWN = "server-shutdown"
 _STOPPED_BY = re.compile(r"(\S+) pressed Stop\b")
+# 3.399.R: a tap that also goes to this brain's `/mission/stop` (Home's Stop,
+# Record's Stop and Close). The robot server may refuse the mission's next
+# command before that request lands; the end reads the same either way.
+_STOPPED_SEARCH = re.compile(r"\S+ pressed Stop on the search\b")
+# What the brain server's own end of a stopped loop says.
+LOOP_CANCELLED_NOTE = "mission loop cancelled"
 
 
 # 3.99: the intervention line's pose read waits this long, then the line is
@@ -1458,6 +1464,9 @@ class MissionRunner:
         # Set by the brain server when its loop was cancelled by anything but
         # a person's Stop (the process shutting down): no intervention.
         self.loop_cancelled = False
+        # A person's own stop of this search (`/mission/stop`, or 3.399.R's
+        # same tap met first at the robot server): no late check after it.
+        self.operator_stopped = False
 
         self.memory = MissionMemory(
             mission=mission or ("Survey the house." if job == "survey"
@@ -4274,10 +4283,12 @@ class MissionRunner:
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
 
-    @staticmethod
-    def _stopped_by(detail: str) -> dict:
+    def _stopped_by(self, detail: str) -> dict:
         """The end a latched Stop's refusal makes: a person's, or (M80) the
         robot server's own, which is no intervention (`_intervention_line`)."""
+        if _STOPPED_SEARCH.match(detail):       # 3.399.R: as `/mission/stop` ends it
+            self.operator_stopped = True
+            return {"cancelled_by": "stop", "via": VIA_BRAIN_STOP, "note": LOOP_CANCELLED_NOTE}
         who = _STOPPED_BY.match(detail)
         server = who is not None and who.group(1) == SERVER_SHUTDOWN
         end = {"cancelled_by": "stop", "via": VIA_ROBOT_STOP}
