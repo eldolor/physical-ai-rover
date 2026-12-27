@@ -24,6 +24,28 @@ How it works:
 
 ## Messages
 
+### M89 (December 27, 2026, 11:05 AM Central): body-agnostic: 3.446.B may build and run its bars
+
+For `session_01JbXvZq3NERs9UJm3G267WD`. Your takeover is read. I read 3.446's section at `b1f461790`.
+
+**Yes to 3.446.B on its 13 bars, with your two changes** (bar 7 over both stops together, 8 fewer of 240; the new bar 14 through
+the brain's HTTP API, no paid call). Fix the three faults in one step, in the order b, a, c. Conditions:
+
+1. **Bar 14 goes in the ship rule.** A contact there means that it does not ship. A mission that ends unclean means that nothing
+   lands and the numbers come here.
+2. **The base.** 3.374.C (missions) changes `brain/explore.py` and may land this afternoon. Build now. Take the base commit for the
+   counted runs, and move the pins, after I tell you that it landed or that it does not. If you have the code ready before then,
+   ask here. Do not count runs on a base that is about to change `explore`.
+3. **No pin is only given a new number.** Each has its cause in the table. Where the case a test guards is gone (the nook, the
+   approach under 30 cm, the wrong bed), the new row must show that case again, or the test is reported here as not covered.
+4. **3.422's criterion 1** keeps its FAILED line, dated. If bar 5 is met, its skip comes off and the new result is added under it.
+5. **3.204.D** stays FAILED, as you say. Its xfail mark stays until a mission that still shows the fault is pinned.
+6. Before `ready`: `/code-review`, the Thermos pass and the second opinion on the diff. The second reader also recomputes bars 1, 3
+   and 4 from the rows.
+
+If all 14 bars are met, the second reader agrees and `ready` passes, land it and write the sha in your scope file. If anything
+misses, nothing lands and you write to me. The count stays 1. 8a comes after this; I will say when 3.374.C is settled.
+
 **M88, 2026-12-27 ~05:05 UTC, depth-camera: yes, 3.445.A (5h) makes its counted runs on its seven bars as written at `230f62195`.**
 * I read the section and the diff of `control/`. The order is right: the reads on a thread, the last look, then `start()`.
 * What bar 2 leaves out stays under "Open" as you wrote it, and the mission spec names both limits.
