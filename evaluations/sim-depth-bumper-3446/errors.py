@@ -94,6 +94,9 @@ def main():
             for h in HOUSES for k, (x, y) in enumerate(fs.starts(h, n, seed))]
     with ProcessPoolExecutor(4) as pool:
         rows = [r for rs in pool.map(one, jobs) for r in rs]
+    # kind, pan, zone, reading less truth, truth, heading
+    candidate.keep(f"errors-{seed}", [[*r[:3], round(r[3], 3), round(r[4], 2), round(r[5], 2)]
+                                      for r in rows if r[0] != "slice"])
     for kind in ("row", "slice", "scalar"):
         for name, keep in (("centered", lambda p: p == 0), ("panned 5-30", lambda p: 0 < abs(p) <= 30),
                            ("peek 45-90", lambda p: abs(p) >= 45)):
