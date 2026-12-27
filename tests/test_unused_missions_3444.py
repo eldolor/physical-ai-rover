@@ -806,9 +806,13 @@ def test_judge_reads_rows_alone(study):
     assert said["N1"] is not None and said["N3"]["errored_on_base"] == u.survey_keys(data)
 
 
-def test_the_recorded_verdict_is_what_the_rows_give():
+def test_the_recorded_verdict_is_what_the_rows_give(monkeypatch):
     """The counted runs of 2026-12-27 (desktop simulator), judged again from
-    the committed rows."""
+    the committed rows. By the marks they were written with: a later edit of
+    the harness must not fail this unless it changes the verdict."""
+    ran = {"pair": "fa849fb80a3f19ec", "diagnose": "5da6c9fc6070c6b2",
+           "unused": "5b54941b533043be", "list": u.LIST_SHA}
+    monkeypatch.setattr(u, "harness", lambda: ran)
     said = u.judge()
     assert json.loads(json.dumps(said)) == json.loads((u.OUT / "judge.json").read_text())
     n1, n2, n3 = said["N1"], said["N2"], said["N3"]
