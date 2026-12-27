@@ -1,0 +1,244 @@
+[
+ {
+  "key": "A2 graze procthor:val:0 10.5 25.5 180 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    234,
+    234
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:11 40.5 23.5 135 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    873,
+    873
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:12 16.5 19.5 345 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    1074,
+    1074
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:4 19.5 13.5 60 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    60,
+    60
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:4 23.5 16.5 225 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    133,
+    133
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:4 4.5 13.5 240 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    26,
+    26
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:5 12.5 21.5 120 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "other_contacts",
+    "sim_s",
+    "target_contacts"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    36,
+    36
+   ],
+   "moved": null,
+   "any": null
+  }
+ },
+ {
+  "key": "A2 low procthor:val:12 16.5 19.5 345 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    1074,
+    1074
+   ],
+   "moved": null,
+   "any": null
+  }
+ }
+]
