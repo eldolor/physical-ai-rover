@@ -1383,6 +1383,7 @@ def test_a_late_stop_answer_after_away_and_back_leaves_the_button_true(home, ser
     start_search(page, "unicorn")
     url = _another(page, brain, running=False)
     old = Held(page, brain + "/mission/stop", ask=False)
+    robots = Held(page, robot + "/stop", ask=False)      # 3.399.R: it would end the search too
     page.click(START)                              # Stop
     old.wait()
     _settings_connect(page, "brain", url)
@@ -1402,6 +1403,7 @@ def test_a_late_stop_answer_after_away_and_back_leaves_the_button_true(home, ser
     page.wait_for_timeout(1000)
     assert brain + "/mission/stop" in posts and brain + "/mission/start" not in posts, posts
     status.drop()
+    robots.drop()
 
 
 def test_a_start_taken_after_away_and_back_is_said_and_watched(home, servers):

@@ -434,32 +434,38 @@ def test_a_taken_start_still_checking_the_recording_is_let_go(home, servers, the
 
 
 def test_the_body_stands_still_after_a_late_home_start(home, servers):  # noqa: F811
-    """End to end, on the simulator's true pose. The bar was written before the
-    run: the page's stop leaves within 1 s of the acceptance, and the body moves
-    under 2 cm from 2 s after it. The robot may move before that (3.399.R)."""
+    """End to end, on the simulator's true pose. Until December 27, 2026 the
+    autopilot took this start and the page stopped it again. Since 3.399.R the
+    robot refuses it: no mission is made, the page sends no stop for it, and the
+    body moves under 2 cm from the STOP on, the whole time. A start taken before
+    the STOP is tests/test_ui_stop_mark_3399.py's."""
     late = Late(home, servers, "home")
-    answered = []
-    late.page.on("requestfinished", lambda r: r.url.endswith("/mission/start") and answered.append(time.monotonic()))
-    late.tap_start()
-    late.tap_stop()
-    late.page.wait_for_timeout(1000)
-    late.start._end(lambda route: route.continue_())          # to the real autopilot, which takes it
-    said(late.page, "^Stopped", timeout=10000)
-    assert late.sent(late.brain + "/mission/stop")[0] - answered[0] < 1
+    answers = []
+    late.page.on("response", lambda r: r.url.endswith("/mission/start") and answers.append(r.status))
 
     def body():
         pose = httpx.get(late.robot + "/world/pose", headers=HDR, timeout=5).json()
         path = httpx.get(late.robot + "/odometry", headers=HDR, timeout=5).json()["distance_m"]
         return pose["x_m"], pose["y_m"], path
-    while time.monotonic() < answered[0] + 2:
-        late.page.wait_for_timeout(20)
-    first, end = body(), time.monotonic() + 10
-    while time.monotonic() < end:
-        x, y, path = body()
-        assert ((x - first[0]) ** 2 + (y - first[1]) ** 2) ** 0.5 < 0.02 and path - first[2] < 0.02
-        late.page.wait_for_timeout(200)
+
+    def still(for_s):
+        end = time.monotonic() + for_s
+        while time.monotonic() < end:
+            x, y, path = body()
+            assert ((x - first[0]) ** 2 + (y - first[1]) ** 2) ** 0.5 < 0.02 and path - first[2] < 0.02
+            late.page.wait_for_timeout(100)
+    late.tap_start()
+    first = body()
+    late.tap_stop()
+    still(1)
+    late.start._end(lambda route: route.continue_())          # to the real autopilot, which asks the robot
+    still(2)
+    said(late.page, "^Stop came after", timeout=10000)
+    assert answers == [409]
+    still(10)
     after = _status(late.brain)
-    assert after["running"] is False and after["mission_id"], after       # it did start, and is over
+    assert after["running"] is False and not after.get("mission_id"), after
+    assert late.sent(late.brain + "/mission/stop") == []
     late.shows_no_search()
 
 

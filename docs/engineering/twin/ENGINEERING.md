@@ -422,8 +422,10 @@ toast; a brain already connected at the same address and code is left alone.
     (`autopilotTooOld()`, 3 s at most for that read). A 422 to a Start that
     carried the mark may mean an autopilot put back to an older version, so the
     page reads its `/health` again. The next tap then goes without the mark.
-  * A Close that comes after the walk's search ended, before the page has read
-    that, still sends the robot's `/stop`. It latches then.
+  * A Close latches nothing once the page has read that the walk's search ended
+    (`walkSearchOver`). Tapped after the end and before that read, it still sends
+    the robot's `/stop` and latches, so schedules wait for the next Start. Asking
+    first would delay a real Stop.
   * Known limit: with the page and the autopilot set to two different robots,
     every Start is refused as `restarted`.
 - **After an ending (3.399.M).** Home's Start, and Drive via brain's since
