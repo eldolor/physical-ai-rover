@@ -1242,7 +1242,7 @@ locked step from the record as it is then, so a row queued later is never
 staler than one queued before it. A `POST /mission/start` whose
 runner was built bumps `state["generation"]`, and once that runner has
 started calls `cancel_reconfirm()` (3.443: a start refused or failing before
-that leaves the check waiting), which records `dropped` before setting the cancel flag, so `late_ask()` refuses from that
+that leaves a check already waiting as it is), which records `dropped` before setting the cancel flag, so `late_ask()` refuses from that
 moment. `POST /mission/stop` decides on the runner: it bumps the generation
 only when the runner is still running; when the mission had already ended
 it leaves a waiting check alone, and starts it itself if the loop was
