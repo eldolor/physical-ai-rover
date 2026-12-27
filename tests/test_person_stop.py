@@ -249,10 +249,21 @@ def test_a_persons_goal_or_a_scripts_after_a_stop_is_accepted_and_drives(monkeyp
 def test_resume_lifts_the_latch(plain):
     client = plain
     client.post("/stop", headers={"x-driver": "twin-dpad"})
-    assert client.post("/autonomy/resume", headers={"x-driver": "brain"}).json()["resumed"]
+    mark = client.get("/health").json()["stop_mark"]
+    assert client.post("/autonomy/resume", json={"mark": mark},
+                       headers={"x-driver": "brain"}).json()["resumed"]
     r = client.post("/action", json={"action": "LOOK_LEFT"}, headers={"x-driver": "brain"}).json()
     assert r["executed"] is True, r
     assert client.post("/autonomy/resume").json()["resumed"] is False
+
+
+def test_a_resume_with_no_mark_lifts_no_persons_stop(plain):
+    """3.399.R bar 7, beside the test above."""
+    plain.post("/stop", headers={"x-driver": "twin-dpad"})
+    r = plain.post("/autonomy/resume", headers={"x-driver": "brain"}).json()
+    assert r["resumed"] is False and r["refused"] == "no_mark", r
+    r = plain.post("/action", json={"action": "LOOK_LEFT"}, headers={"x-driver": "brain"}).json()
+    assert r["reason"] == "person_stop", r
 
 
 @pytest.fixture
@@ -277,6 +288,7 @@ def test_a_new_mission_lifts_a_persons_stop(plain, unpaced_config):
 
     robot_client = plain
     robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+    mark = robot_client.get("/health").json()["stop_mark"]
     # The world over the same in-process server (3.208: a world client left
     # on the default, unreachable socket loses every pose read, and the link
     # gate then refuses every move -- before 3.208 those reads were swallowed).
@@ -289,7 +301,7 @@ def test_a_new_mission_lifts_a_persons_stop(plain, unpaced_config):
         # BUDGET's 400 steps outlast the 60 s wait on a loaded machine
         # (5.6 ticks/s at load 14).
         r = brain.post("/mission/start", json={"target_object": "red backpack",
-                                                "max_steps": 40})
+                                                "max_steps": 40, "stop_mark": mark})
         assert r.status_code == 200, r.text
         status = _wait_finished(brain)
     # It ran: never refused by the Stop pressed before it started.

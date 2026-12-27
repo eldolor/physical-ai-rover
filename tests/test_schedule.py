@@ -222,10 +222,21 @@ def test_a_resume_that_may_not_lift_keeps_a_persons_stop(robot_client):
     moved = robot_client.post("/action", json={"action": "LOOK_LEFT"}, headers={"x-driver": "brain"}).json()
     assert moved["reason"] == "person_stop", moved
     # With nothing latched it opens the mission, as a person's start does.
-    assert robot_client.post("/autonomy/resume", headers={"x-driver": "brain"}).json()["resumed"]
+    mark = robot_client.get("/health").json()["stop_mark"]
+    assert robot_client.post("/autonomy/resume", json={"mark": mark},
+                             headers={"x-driver": "brain"}).json()["resumed"]
     r = robot_client.post("/autonomy/resume", json={"lift": False}, headers={"x-driver": "brain"}).json()
     assert r["mission_id"] is not None and "refused" not in r
     assert robot_client.get("/health").json()["autonomy_latch"] is None
+
+
+def test_neither_kind_of_resume_lifts_a_persons_stop_with_no_mark(robot_client):
+    """3.399.R bar 7, beside the test above."""
+    robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+    for body, why in (({}, "no_mark"), ({"lift": False}, "person_stop")):
+        r = robot_client.post("/autonomy/resume", json=body, headers={"x-driver": "brain"}).json()
+        assert r["refused"] == why and r["mission_id"] is None, r
+    assert robot_client.get("/health").json()["autonomy_latch"]["by"] == "twin-dpad"
 
 
 def test_the_sim_pack_is_set_only_in_the_simulator(robot_client, monkeypatch):
@@ -447,7 +458,17 @@ def test_a_persons_stop_ends_a_scheduled_run_cancelled_10_of_10(brain, robot_cli
         end = brain.wait_end()
         assert end["outcome"] == "cancelled", (i, end)
         assert robot_client.get("/health").json()["autonomy_latch"]["by"] == "twin-dpad"
-        robot_client.post("/autonomy/resume", headers={"x-driver": "brain"})   # a person's next start
+        mark = robot_client.get("/health").json()["stop_mark"]
+        robot_client.post("/autonomy/resume", json={"mark": mark}, headers={"x-driver": "brain"})   # a person's next start
+
+
+def test_a_schedule_stays_held_after_a_resume_with_no_mark(brain, robot_client):
+    """3.399.R bar 7, beside the test above."""
+    brain.set(one(sid="keys", job="find", target="purple unicorn"))
+    robot_client.post("/stop", headers={"x-driver": "twin-dpad"})
+    r = robot_client.post("/autonomy/resume", headers={"x-driver": "brain"}).json()
+    assert r["refused"] == "no_mark", r
+    skipped_with(brain, sch.PERSON_STOP_LATCHED)
 
 
 def test_schedules_and_their_record_survive_a_restart(tmp_path, robot_client):

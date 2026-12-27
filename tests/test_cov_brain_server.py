@@ -89,6 +89,6 @@ def test_a_stop_that_cannot_be_lifted_does_not_refuse_the_start(tmp_path):      
     robot.resume_autonomy = resume
     with TestClient(_app(tmp_path, robot)) as client:
         r = _start(client)
-        assert r.status_code == 200, r.text      # never a refusal: the latch just stays
+        assert r.status_code == 503, r.text      # 3.399.R: refused; the latch just stays
         assert lifted["n"] == 1
         _stop(client)
