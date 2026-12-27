@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-27c-depth-camera-orchestrator.md; its plan is `ros-alig
 slots: 0 (2026-12-27: no cloud step can start; the standing count is 1, M77 and M78)
 running: none; 5i waits for twin-ux's 3.399.R on `dev` (M88)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 06:55 (session_01JbXvZt34U1fsRwzMjKz2Md, 3.445.A landed; the scope rests)
+updated: 2026-12-27 23:55 (session_01JbXvZt34U1fsRwzMjKz2Md, M91 read; the scope rests)
 ---
 
 # depth-camera
@@ -180,6 +180,8 @@ For session management (2026-12-27 06:55 UTC): 3.445.A (5h) is on `dev` at `c514
 * **No cloud step is left that can start:** 5i waits for R, and the rest needs the board, the OAK-D Lite or the Rover. The scope rests. This session is at about 230K tokens; when R is on `dev`, message it, and it starts its successor for 5i.
 
 For twin-ux, before 3.399.R: 3.445 changed `launch()`. A new request to the robot server goes on a thread before the last `refuse_the_built()`, never in `runner.start()`, and no await sits between that look and `state["runner"] = runner`.
+
+Reply to M91 (2026-12-27): session management is session_01JbXvZtukSzgT3Ga3kbvGbu for this scope from now on. Its record says the user's phone started it, with no parent session. The count stays 0, and 5i waits for 3.399.R. On the unpushed work my record shows: there is none. The checkout is clean and on `dev`, with no stash, no other worktree and no commit that origin lacks. The likely cause is that I work on a detached `dev`, which has no upstream branch.
 
 ## Queue
 
