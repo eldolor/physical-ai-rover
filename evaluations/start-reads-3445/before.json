@@ -34,5 +34,9 @@
 {"cell": "signal", "case": "dock", "mode": "reads", "first": 200, "moves": 0, "latch": null, "missions": 1, "exit_s": 15.18, "stop_sent_s": 0.002},
 {"cell": "signal", "case": "dock", "mode": "all", "first": 200, "moves": 0, "latch": null, "missions": 1, "exit_s": 15.17, "stop_sent_s": 0.002},
 {"cell": "signal", "case": "odometry", "mode": "reads", "first": 200, "moves": 0, "latch": null, "missions": 1, "exit_s": 15.18, "stop_sent_s": 0.003},
-{"cell": "signal", "case": "odometry", "mode": "all", "first": 200, "moves": 0, "latch": null, "missions": 1, "exit_s": 15.17, "stop_sent_s": 0.002}
+{"cell": "signal", "case": "odometry", "mode": "all", "first": 200, "moves": 0, "latch": null, "missions": 1, "exit_s": 15.17, "stop_sent_s": 0.002},
+{"cell": "through", "case": "dock", "mode": "reads", "code": "0014aa4df158", "first": 200, "start_s": 10.32, "worst_status_s": 10.025, "on_loop": ["GET /world/pose"], "unanswered": ["/world/pose", "/world/pose", "/world/map", "/health", "/battery"], "moved": true},
+{"cell": "through", "case": "odometry", "mode": "reads", "code": "0014aa4df158", "first": 200, "start_s": 10.26, "worst_status_s": 10.018, "on_loop": ["GET /world/pose", "GET /odometry"], "unanswered": ["/odometry", "/world/pose", "/world/map", "/health", "/battery"], "moved": true},
+{"cell": "through", "case": "both", "mode": "reads", "code": "0014aa4df158", "first": 200, "start_s": 20.32, "worst_status_s": 20.021, "on_loop": ["GET /world/pose", "GET /odometry"], "unanswered": ["/world/pose", "/world/pose", "/odometry", "/world/pose", "/world/map", "/health", "/battery"], "moved": true},
+{"cell": "through", "case": "body", "mode": "reads", "code": "0014aa4df158", "first": 200, "start_s": 30.25, "worst_status_s": 10.005, "on_loop": ["GET /body", "GET /body"], "unanswered": ["/body", "/world/pose", "/health", "/world/pose", "/body", "/world/pose", "/world/map", "/battery"], "moved": true}
 ]
