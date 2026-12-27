@@ -53,7 +53,7 @@ def test_shot(home, servers, monkeypatch, name, engineer, scheme):  # noqa: F811
         search(page, s.brain, False)
         page.wait_for_timeout(6000)            # the toasts have gone; what stays is the page
         assert latch(s.robot)["by"] == "twin-dpad"
-        on = page.locator("#mission-card")
+        on = page.locator("#brain-target-row" if engineer else "#mission-card")
     expect(on).to_be_visible(timeout=8000)
     on.scroll_into_view_if_needed()
     page.wait_for_timeout(400)
