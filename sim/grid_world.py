@@ -1079,9 +1079,15 @@ class GridWorld:
 
     # ---------- sensing ----------
 
-    def distance_ahead(self, max_range: int = 10) -> int:
+    def distance_ahead(self, max_range: int = 10, front_cells: float = ROBOT_HALF_CELL) -> int:
         """Cells of free space in the direction the camera/sensor is
-        currently facing (`view_angle()`), capped at max_range.
+        currently facing (`view_angle()`), capped at max_range and rounded
+        DOWN: never more room than there is (3.446, fault c; it was rounded
+        to the nearest, and read up to 30 cm far).
+
+        `front_cells` is how far ahead of the robot's centre the count
+        starts: its own half cell, or half the body's length if that is more
+        (`MockRobot.get_distance()`).
 
         A ray now, not a cell walk -- otherwise a robot standing at 47
         degrees would be answered about a cardinal direction it is not
@@ -1090,16 +1096,16 @@ class GridWorld:
         because `get_distance()` has always spoken in cells x 30cm and the
         safety collar's thresholds were measured against that.
 
-        The reduction is `get_depth_grid()`'s, for the reason that matters
-        most about these two numbers: they are the two candidates
-        `robot/safety.py`'s veto chooses between (M3), so they must not
-        drift apart. On an axis-aligned wall from a cell centre this
-        returns exactly the free-cell count the old walk did.
+        The cast is `get_depth_grid()`'s, for the reason that matters most
+        about these two numbers: they are the two candidates
+        `robot/safety.py`'s veto chooses between (M3). That docstring says
+        how far apart they may be. On an axis-aligned wall from a cell
+        centre this returns exactly the free-cell count the old walk did.
         """
-        raw = renderer.cast_ray(self.layout, self.x, self.y, self.view_angle(),
-                                solid=self.camera_level_cells)
-        free = raw - renderer.FPV_STEP - ROBOT_HALF_CELL
-        dist = max(0, min(int(max_range), int(round(free))))
+        raw = renderer.cast_ray_exact(self.layout, self.x, self.y, self.view_angle(),
+                                      solid=self.camera_level_cells)
+        # 1e-9: a wall exactly n cells off stays n, whatever the last float bit.
+        dist = max(0, min(int(max_range), math.floor(raw - front_cells + 1e-9)))
         view_deg = math.degrees(self.view_angle() + math.pi / 2) % 360.0
         self._record(f"DISTANCE view_deg={view_deg:.1f} dist={dist}")
         return dist
