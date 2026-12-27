@@ -6,6 +6,7 @@ unchanged fix on unused missions. Made-up rows only; no mission runs here.
 import importlib.util
 import json
 import math
+import os
 import signal
 import subprocess
 import sys
@@ -31,29 +32,43 @@ def keys(n):
 
 # ---------- the list ----------
 
-def test_the_list_is_salts_then_houses_then_the_pickers_order_without_used_starts():
+def test_a_round_takes_each_house_its_first_unused_start():
     def picker(house, salt):
-        return [(1.5, 1.5, 0), (2.5, 2.5, 15)] if salt == "a" else [(1.5, 1.5, 0), (3.5, 3.5, 30)]
-    used = {("h1", 2.5, 2.5, 15)}
-    got = u.build_starts(picker, ["h1", "h2"], used, salts=["a", "b"], n=5)
-    assert got == [["h1", 1.5, 1.5, 0], ["h2", 1.5, 1.5, 0], ["h2", 2.5, 2.5, 15],
-                   ["h1", 3.5, 3.5, 30], ["h2", 3.5, 3.5, 30]]
+        if house == "bad":
+            raise RuntimeError("only 2 starts qualify")
+        x = 1.5 if salt == "a" else 4.5
+        return [(x, x, 0), (x + 1, x + 1, 15)]
+    used = {("h1", 1.5, 1.5, 0), ("full", 1.5, 1.5, 0), ("full", 2.5, 2.5, 15)}
+    got, passed = u.build_starts(picker, ["h1", "bad", "full", "h2"], used, salts=["a", "b"], n=5)
+    assert got == [["h1", 2.5, 2.5, 15], ["h2", 1.5, 1.5, 0],
+                   ["h1", 4.5, 4.5, 0], ["full", 4.5, 4.5, 0], ["h2", 4.5, 4.5, 0]]
+    assert passed == [["bad", "a", "RuntimeError: only 2 starts qualify"],
+                      ["full", "a", "no unused start"],
+                      ["bad", "b", "RuntimeError: only 2 starts qualify"]]
     with pytest.raises(SystemExit):
         u.build_starts(picker, ["h1"], used, salts=["a"], n=5)
 
 
 def test_the_committed_list_is_the_pinned_one_and_holds_no_used_start():
+    from sim.maps.procthor import usable
     data = u.listed()
     starts = {(h, float(x), float(y), int(d)) for h, x, y, d in data["finds"]}
-    assert len(data["finds"]) == len(starts) == u.CEILING
+    assert len(data["finds"]) == len(starts) == u.CEILING == 900
     used = u.used_starts()
     assert len(used) >= 55 and not starts & used
+    order = u.house_order(usable())
+    assert len(order) == len(set(order)) == 571 and order != sorted(order)
+    got = [s[0] for s in data["finds"]]
+    out = {p[0] for p in data["passed_over"]}
+    one = [h for h in order if h not in out]
+    assert got[:len(one)] == one                        # round 1: a start a house
+    assert got[len(one):] == one[:u.CEILING - len(one)]     # round 2
+    assert max(got.count(h) for h in set(got)) == 2
     houses = [i for i, _ in data["surveys"]]
     assert len(set(houses)) == u.SURVEYS and all(n for _, n in data["surveys"])
-    from sim.maps.procthor import usable
     assert set(houses) <= set(usable()[u.SURVEY_FROM:])
     section = (HERE.parents[1] / "docs/plans/ros-alignment/3.444-held-turn-unused.md").read_text()
-    assert u.LIST_SHA in section
+    assert u.LIST_SHA in section and u.HOUSE_SEED in section
 
 
 def test_a_changed_list_is_refused(tmp_path):
@@ -147,14 +162,28 @@ def test_n1_is_the_upper_end_under_ten_points(lost, gained, met):
     assert said["met"] is met is (d + 1.96 * se < 0.10)
 
 
-def test_an_errored_row_on_either_side_leaves_n1_unjudged():
-    k, base, fix = sides({"k0": ({}, {"outcome": "failed"})})
-    assert u.n1(k, base, fix) is None
-    k, base, fix = sides({"k0": ({"error": "x"}, {})})
-    assert u.n1(k, base, fix) is None
-    k, base, fix = sides({})
+def test_a_mission_errored_twice_on_the_fix_is_lost_if_the_base_found():
+    yes = {"outcome": "found"}
+    k, base, fix = sides({"k0": (yes, {"outcome": "failed"}), "k1": (yes, {**yes, "error": "x"}),
+                          "k2": ({}, {"outcome": "found", "error": "x"}),
+                          "k3": ({}, {"outcome": "failed"})})
+    said = u.n1(k, base, fix)
+    assert said["lost"] == ["k0", "k1"] and said["gained"] == [] and said["found_fix"] == 0
     del fix["k9"]
     assert u.n1(k, base, fix) is None
+
+
+def test_beside_n1_the_houses_and_the_fixs_new_caps():
+    yes = {"outcome": "found"}
+    k, base, fix = sides({"k0": (yes, {}), "k1": ({}, yes),
+                          "k2": ({}, {"capped": True, "outcome": "running"}),
+                          "k3": (yes, {"capped": True, "outcome": "running"})})
+    for i, x in enumerate(k):
+        base[x]["house"] = f"h{i // 2}"
+    said = u.n1(k, base, fix)
+    assert said["houses"] == 50
+    assert said["by_house"] == {"h0": {"lost": 1, "gained": 1}, "h1": {"lost": 1, "gained": 0}}
+    assert said["fix_capped_base_not_found"] == ["k2"]
 
 
 def chance(flip, loss):
@@ -211,6 +240,14 @@ def test_n3_lists_a_capped_base_survey_and_judges_it_nowhere():
     said = n3_of(survey("s0", capped=True, outcome="running", a=0.99),
                  survey("s0", coverage=0.2, a=0.1))
     assert said["met"] and said["judged"] == 0 and said["capped_on_base"][0]["key"] == "s0"
+
+
+def test_n3_a_survey_errored_twice():
+    bad = {"key": "s0", "outcome": "exception", "error": "x"}
+    on_fix = n3_of(survey("s0", a=0.99), bad)
+    assert not on_fix["met"] and on_fix["ends_other"] == ["s0"] and not on_fix["rooms_lost"]
+    on_base = u.n3(["s0", "s1"], {"s0": bad, "s1": survey("s1")}, {"s1": survey("s1")})
+    assert on_base["met"] and on_base["errored_on_base"] == ["s0"] and on_base["held"] == 1
 
 
 def test_n3_needs_the_fix_only_where_the_base_held_a_turn():
@@ -286,10 +323,34 @@ def test_the_surveys_fix_runs_only_the_held_ones_and_only_after_the_pick(study):
     names = u.survey_keys(data)
     with pytest.raises(SystemExit, match="not committed"):
         u.plan("surveys-fix", out, lambda p: Path(p).exists())
-    (out / "pick.json").write_text(json.dumps(u.picked(k, rows)))
+    pick = u.picked(k, rows)
+    (out / "pick.json").write_text(json.dumps(pick))
     write(out, "surveys-base", "surveys",
           [survey(names[0], held=0), survey(names[1], held=4)], u.BASE)
+    with pytest.raises(SystemExit, match="code mark"):          # no repeat yet
+        u.plan("surveys-fix", out, lambda p: True)
+    two = [rows[x] for x in pick["n2"]]
+    write(out, "again", u.ARM, [{**two[0], "path": "other"}, *two[1:]], u.BASE)
+    with pytest.raises(SystemExit, match="repeat differs"):
+        u.plan("surveys-fix", out, lambda p: True)
+    write(out, "again", u.ARM, two, u.BASE)
     assert [u.pair.key_of(t) for t in u.plan("surveys-fix", out, lambda p: True)] == names[1:]
+
+
+def test_a_repeat_that_differs_exits_with_its_own_code(study):
+    out, data, k, rows = study
+    pick = u.picked(k, rows)
+    (out / "pick.json").write_text(json.dumps(pick))
+    tasks = [u.find_task(s) for s in data["finds"] if u.key_of_start(s) in pick["n2"]]
+    again = {x: rows[x] for x in pick["n2"]}
+    assert u.finish("repeat", again, tasks, out=out) == 0
+    again[pick["n2"][0]] = {**rows[pick["n2"][0]], "path": "other"}
+    assert u.finish("repeat", again, tasks, out=out) == u.NOT_IDENTICAL == 5
+    del again[pick["n2"][1]]
+    assert u.finish("repeat", again, tasks, out=out) == 3
+    assert u.finish("base", rows, tasks, keys=k, out=out) == 0
+    assert u.finish("base", {}, tasks, keys=k, out=out) == 3
+    assert u.finish("base", {x: row(x) for x in k}, tasks, keys=k, out=out) == 4
 
 
 def test_committed_means_tracked_unchanged_and_pushed(tmp_path):
@@ -392,13 +453,102 @@ t.u.run_set(t.Path({str(tmp_path)!r}), t.u.ARM, tasks, {{"commit": "c"}}, keys=k
     assert 1 <= len(kept) < 40 and all(r["outcome"] == "exhausted" for r in kept.values())
 
 
-def test_an_errored_row_stops_the_run_and_it_does_not_go_on(tmp_path, keyed):
-    tasks, k = fake_tasks([row(), row(error="boom"), *[row()] * 8])
-    with pytest.raises(SystemExit, match="errored"):
-        go(tmp_path, tasks, k)
-    with pytest.raises(SystemExit, match="errored"):
-        go(tmp_path, tasks, k)
-    assert len((tmp_path / f"{u.ARM}.jsonl").read_text().splitlines()) == 2
+def flaky(task):
+    """Errors until its marker file exists, then runs clean."""
+    r = dict(task[1][-1])
+    marker = r.pop("marker", None)
+    if marker and not Path(marker).exists():
+        Path(marker).write_text("")
+        return {**r, "error": "boom"}
+    return fake((task[0], (r,)))
+
+
+def lines_of(path):
+    return [json.loads(x) for x in path.read_text().splitlines()]
+
+
+def test_an_errored_mission_runs_once_more_alone_and_the_clean_row_stands(tmp_path, keyed):
+    tasks, k = fake_tasks([row(), row(marker=str(tmp_path / "once")), *[row()] * 3])
+    ran = u.run_set(tmp_path, u.ARM, tasks, {"commit": "c"}, keys=k, mission=flaky, workers=2)
+    assert not u.pair.errored(ran["m 1"]) and len(ran) == 5
+    kept = lines_of(tmp_path / f"{u.ARM}.jsonl")
+    assert [r["key"] for r in kept][-1] == "m 1"        # after all the others
+    assert [(r["key"], r["error"]) for r in lines_of(tmp_path / f"{u.ARM}.errored.jsonl")] \
+        == [("m 1", "boom")]
+
+
+def test_an_errored_mission_twice_stands_errored_and_the_run_goes_on(tmp_path, keyed):
+    tasks, k = fake_tasks([row(), row(error="boom"), *[row()] * 3])
+    ran = go(tmp_path, tasks, k)
+    assert len(ran) == 5 and u.pair.errored(ran["m 1"])
+    assert len(lines_of(tmp_path / f"{u.ARM}.errored.jsonl")) == 1
+    assert len(go(tmp_path, tasks, k)) == 5             # not run a third time
+    assert len(lines_of(tmp_path / f"{u.ARM}.jsonl")) == 5
+
+
+def test_a_stopped_run_still_owes_the_second_try(tmp_path, keyed):
+    tasks, k = fake_tasks([row(), row()])
+    (tmp_path / f"{u.ARM}.code").write_text(json.dumps({"commit": "c"}) + "\n")
+    (tmp_path / f"{u.ARM}.errored.jsonl").write_text(json.dumps(row("m 1", error="x")) + "\n")
+    ran = go(tmp_path, tasks, k)
+    assert not u.pair.errored(ran["m 1"]) and [*ran] == ["m 1", "m 0"]
+    assert len(lines_of(tmp_path / f"{u.ARM}.errored.jsonl")) == 1
+
+
+@pytest.mark.parametrize("dirty", [False, True])
+def test_code_that_changed_while_rows_were_written_spoils_the_mark(tmp_path, keyed, dirty):
+    tasks, k = fake_tasks([row()] * 2)
+
+    def now():
+        if dirty:
+            raise SystemExit("the tree has uncommitted changes")
+        return {"commit": "d"}
+    with pytest.raises(SystemExit, match="changed while"):
+        go(tmp_path, tasks, k, still_now=now)
+    assert json.loads((tmp_path / f"{u.ARM}.code").read_text()) == {"mixed": {"commit": "c"}}
+
+
+def test_an_exception_out_of_the_job_is_an_errored_row(monkeypatch):
+    def boom(task):
+        raise ValueError("no")
+    monkeypatch.setattr(u.pair, "ROOT", HERE.parents[1])
+    monkeypatch.setattr(u.diagnose.Trace, "install", lambda *a: None)
+    monkeypatch.setattr(u.pair.Watch, "install", lambda watch: watch)
+    monkeypatch.setattr(u.pair, "job", boom)
+    said = u.job(u.find_task(["h", 1.5, 1.5, 0]))
+    assert said == {"key": "A2 graze h 1.5 1.5 0 False", "outcome": "exception",
+                    "error": "ValueError: no"}
+    assert u.pair.errored(said)
+
+
+@pytest.mark.parametrize("method", ["spawn", "forkserver"])     # forkserver: 3.14's default
+def test_the_real_job_goes_through_a_real_pool_with_the_harness_as_main(tmp_path, method):
+    """`unused.py` as `__main__`, its own `job`, workers that import it afresh.
+    The house does not exist, so no world is built and no mission runs: the
+    real job returns an errored row, twice."""
+    driver = f"""
+import importlib.util, multiprocessing, sys
+from pathlib import Path
+multiprocessing.set_start_method({method!r})
+spec = importlib.util.spec_from_file_location("__main__", {str(HERE / "unused.py")!r})
+harness = importlib.util.module_from_spec(spec)
+sys.modules["__main__"] = harness
+try:
+    spec.loader.exec_module(harness)        # no argument: it prints its usage and leaves
+except SystemExit:
+    pass
+harness.__spec__ = None                     # as `python unused.py` has it
+assert harness.job.__module__ == "__main__"
+task = harness.find_task(["procthor:val:999999", 1.5, 1.5, 0])
+harness.run_set(Path({str(tmp_path)!r}), harness.ARM, [task], {{"commit": "c"}}, workers=2)
+"""
+    env = {x: v for x, v in os.environ.items() if not x.startswith("SIM_") and x != "PAIR_ROOT"}
+    subprocess.run([sys.executable, "-c", driver], check=True, env=env, timeout=120)
+    (stands,) = lines_of(tmp_path / f"{u.ARM}.jsonl")
+    (first,) = lines_of(tmp_path / f"{u.ARM}.errored.jsonl")
+    for r in (stands, first):
+        assert r["key"] == "A2 graze procthor:val:999999 1.5 1.5 0 False"
+        assert r["error"] and r["held_turns"] == 0 and r["charged_held"] == 0
 
 
 def test_rows_of_another_code_are_refused(tmp_path, keyed):
@@ -452,6 +602,17 @@ def test_the_end_thread_check_compares_every_traced_tick(tmp_path):
     assert not u.same_before_end(trace("e", []), trace("f", []))
 
 
+def test_the_end_thread_check_needs_a_thread_that_moved():
+    def six(as_is=20, still=0, same=True, error=None):
+        return [{"same": same, "error": [error, None], "held_turns": int(i < 3),
+                 "end_thread_steps": [still, as_is if i == 4 else 0]} for i in range(6)]
+    assert u.endcheck_passed(six())
+    assert not u.endcheck_passed(six(as_is=0))
+    assert not u.endcheck_passed(six(still=1))
+    assert not u.endcheck_passed(six(same=False))
+    assert not u.endcheck_passed(six(error="x"))
+
+
 def test_the_six_of_the_end_thread_check_are_used_missions_three_with_a_held_turn():
     rows = u.rows_in(HERE / "results/pair/base", u.ARM)
     assert [rows[k]["outcome"] for k in u.ENDCHECK] == ["found"] * 6
@@ -468,5 +629,15 @@ def test_judge_reads_rows_alone(study):
           [rows[x] for x in sorted({*pick["first100"], *pick["n2"]})], u.FIX)
     said = u.judge(out)
     assert said["N1"]["met"] and said["N2"]["met"] and said["past_100th"] == pick["past_100th"]
-    write(out, "fix", u.ARM, [{**rows[x], "outcome": "failed"} for x in pick["n2"]], u.FIX)
-    assert u.judge(out)["N2"] is None
+    ran = sorted({*pick["first100"], *pick["n2"]})
+    write(out, "fix", u.ARM,
+          [{**rows[x], "outcome": "failed"} if x == pick["n2"][0] else rows[x] for x in ran], u.FIX)
+    write(out, "fix", f"{u.ARM}.errored", [row(pick["n2"][0], error="x")], u.FIX)
+    said = u.judge(out)
+    assert said["N2"]["differ"] == {pick["n2"][0]: ["errored"]} and not said["N2"]["met"]
+    assert said["errored_twice"] == {"fix": [pick["n2"][0]]}
+    # an errored survey leaves N1 and N2 judged
+    write(out, "surveys-base", "surveys",
+          [{"key": x, "error": "x"} for x in u.survey_keys(data)], u.BASE)
+    said = u.judge(out)
+    assert said["N1"] is not None and said["N3"]["errored_on_base"] == u.survey_keys(data)

@@ -20,9 +20,10 @@ definitions are in `docs/plans/ros-alignment/3.444-held-turn-unused.md`.
 
 A run goes on from its rows, starts no mission after M minutes, keeps every
 finished row on SIGTERM to the pid in the folder's run.pid, and exits 3 while
-missions are left, 4 when the list ran out short of 100 (N1 is not judged).
-An errored row stops it, and it does not go on past one. Rows are in
-`results/unused/`. Records only.
+missions are left, 4 when the list ran out short of 100 (N1 is not judged), 5
+when N2's repeat differs; a refusal or a crash is 1. An errored mission is run
+once more, alone: its first row goes to <set>.errored.jsonl, the second
+stands. Rows are in `results/unused/`. Records only.
 """
 
 import fcntl
@@ -51,8 +52,9 @@ OUT = RESULTS / "unused"
 BASE = "6e651461f1d9210ab099f7a1acb0d54188900da5"
 FIX = "44dfed1cab68a54a5b9336437ec2d234aa07e19b"
 ARM = "A2-graze"
-SALTS = [f"u{i}-" for i in range(1, 13)]
-CEILING = 600                   # base missions, and the length of the list
+SALTS = ["u1-", "u2-"]          # round 1 and round 2: one start a house each
+HOUSE_SEED = "3444-houses"      # the houses' one shuffle
+CEILING = 900                   # base missions, and the length of the list
 NEED = 100                      # held, uncapped base missions for N1
 N2_N = 55
 N2_SEED = "3374-unused-n2"
@@ -61,9 +63,10 @@ SURVEY_FROM = 300
 ROOM_GOOD = pair.ROOM_GOOD      # 0.95, 3.70 S2's bar, as F3 counted rooms
 COVERAGE_LOSS = 0.01
 N1_LIMIT = 0.10
+NOT_IDENTICAL = 5               # exit code: N2's repeat differs
 LOST_S = 3600                   # no row for this long: a worker died without one
 # The committed list's hash (`starts`); the section file names the same.
-LIST_SHA = "ff28c71a78e7510c"
+LIST_SHA = "884f08456e4278f5"
 # Six used missions of results/pair/base/A2-graze.jsonl, all `found`, so the
 # end thread has a live arrival to end: three with a held turn, three without.
 ENDCHECK = [f"A2 graze {m} False" for m in (
@@ -125,19 +128,36 @@ def used_starts(results=RESULTS):
 
 
 def build_starts(picker, houses, used, salts=SALTS, n=CEILING):
-    """The first `n` unused starts: salts in order, within a salt the houses
-    in the given order, within a house the picker's order."""
-    out, seen = [], set(used)
+    """(the first `n` starts, the houses passed over). One round a salt: each
+    house in the given order gives the first unused start the picker has for
+    that salt, so a house gives one start a round. A house whose picker raises,
+    or has none unused, is passed over."""
+    out, seen, passed = [], set(used), []
     for salt in salts:
         for house in houses:
-            for x, y, heading in picker(house, salt):
+            try:
+                got = picker(house, salt)
+            except Exception as e:  # noqa: BLE001 -- counted, with why
+                passed.append([house, salt, f"{type(e).__name__}: {e}"[:200]])
+                continue
+            for x, y, heading in got:
                 key = (house, float(x), float(y), int(heading))
                 if key not in seen:
                     seen.add(key)
                     out.append([house, x, y, heading])
-                    if len(out) == n:
-                        return out
+                    break
+            else:
+                passed.append([house, salt, "no unused start"])
+            if len(out) == n:
+                return out, passed
     raise Refused(f"the salts give only {len(out)} unused starts of {n}")
+
+
+def house_order(usable):
+    """Every house, shuffled once."""
+    houses = ["complex_house_hazards"] + [f"procthor:val:{i}" for i in usable]
+    random.Random(HOUSE_SEED).shuffle(houses)
+    return houses
 
 
 def make_list(root_out):
@@ -150,9 +170,9 @@ def make_list(root_out):
         s37.TARGET = sweep.target_of(house, "graze")
         sweep._env("graze", s37.TARGET)
         return s37.starts(house, False, salt=salt)
-    finds = build_starts(picker, s37.HOUSES, used_starts())
-    os.environ.pop("SIM_LIDAR_GRAZE", None)
     from sim.maps.procthor import usable
+    finds, passed = build_starts(picker, house_order(usable()), used_starts())
+    os.environ.pop("SIM_LIDAR_GRAZE", None)
     surveys = []
     for i in usable()[SURVEY_FROM:]:
         n = pair.scatter(f"procthor:val:{i}", True)
@@ -161,9 +181,10 @@ def make_list(root_out):
             surveys.append([i, n])
         if len(surveys) == SURVEYS:
             break
-    root_out.write_text(json.dumps({"finds": finds, "surveys": surveys}, separators=(",", ":"))
-                        + "\n")
-    print(f"{root_out}: {len(finds)} finds, {len(surveys)} surveys, sha {sha(root_out)}")
+    root_out.write_text(json.dumps({"finds": finds, "passed_over": passed, "surveys": surveys},
+                                   separators=(",", ":")) + "\n")
+    print(f"{root_out}: {len(finds)} finds, {len({p[0] for p in passed})} houses passed over, "
+          f"{len(surveys)} surveys, sha {sha(root_out)}")
 
 
 def find_task(start):
@@ -241,26 +262,36 @@ def picked(keys, rows):
     last = at[hundred[-1]]
     return {"first100": hundred, "n2": two, "n2_pool": len(pool), "last_index": last,
             "capped": [k for k in keys[:last + 1] if rows[k].get("capped")],
+            "errored": [k for k in keys[:last + 1] if pair.errored(rows[k])],
             "past_100th": [k for k in keys[last + 1:] if k in rows]}
 
 
 def n1(hundred, base, fix):
-    """None for a mission missing or errored on either side."""
-    if any(k not in fix or k not in base or pair.errored(fix[k]) or pair.errored(base[k])
-           for k in hundred):
+    """None until the fix has all 100. A base row here is never errored; an
+    errored fix row (errored twice) is a mission without a find."""
+    if any(k not in fix or k not in base or pair.errored(base[k]) for k in hundred):
         return None
-    lost = [k for k in hundred if found(base[k]) and not found(fix[k])]
-    gained = [k for k in hundred if found(fix[k]) and not found(base[k])]
+    wins = {k for k in hundred if not pair.errored(fix[k]) and found(fix[k])}
+    lost = [k for k in hundred if found(base[k]) and k not in wins]
+    gained = [k for k in hundred if k in wins and not found(base[k])]
     n = len(hundred)
     d = (len(lost) - len(gained)) / n
     se = math.sqrt(max((len(lost) + len(gained)) / n - d * d, 0.0) / n)
     split = {name: {way: sum((fix[k].get("charged_held", 0) > 0) == charged for k in ks)
                     for way, ks in (("lost", lost), ("gained", gained))}
              for name, charged in (("charged", True), ("not_charged", False))}
+    house = lambda k: base[k].get("house", k)  # noqa: E731
+    by_house = {}
+    for way, ks in (("lost", lost), ("gained", gained)):
+        for k in ks:
+            by_house.setdefault(house(k), {"lost": 0, "gained": 0})[way] += 1
     return {"n": n, "found_base": sum(found(base[k]) for k in hundred),
-            "found_fix": sum(found(fix[k]) for k in hundred), "lost": lost, "gained": gained,
+            "found_fix": len(wins), "lost": lost, "gained": gained,
             "d": round(d, 4), "se": round(se, 4), "upper": round(d + 1.96 * se, 4),
-            "by_charge": split, "met": d + 1.96 * se < N1_LIMIT}
+            "by_charge": split, "houses": len({house(k) for k in hundred}), "by_house": by_house,
+            "fix_capped_base_not_found": [k for k in hundred
+                                          if fix[k].get("capped") and not found(base[k])],
+            "met": d + 1.96 * se < N1_LIMIT}
 
 
 def identical(keys, a, b):
@@ -288,21 +319,25 @@ def rooms(base, fix):
 
 
 def held_surveys(keys, base):
-    return [k for k in keys if base[k]["held_turns"] >= 1]
+    return [k for k in keys if not pair.errored(base[k]) and base[k]["held_turns"] >= 1]
 
 
 def n3(keys, base, fix):
-    if any(k not in base or pair.errored(base[k]) for k in keys):
+    """A survey errored twice on the base is listed apart; on the fix it ends
+    other than it did."""
+    if any(k not in base for k in keys):
         return None
     held = held_surveys(keys, base)
-    if any(k not in fix or pair.errored(fix[k]) for k in held):
+    if any(k not in fix for k in held):
         return None
     ends, coverage, lost, gained, caps, capped = [], [], [], [], [], []
     judged = [k for k in held if not base[k]["capped"]]
     for k in judged:
         a, b = base[k], fix[k]
-        if a.get("outcome") != b.get("outcome"):
+        if pair.errored(b) or a.get("outcome") != b.get("outcome"):
             ends.append(k)
+        if pair.errored(b):
+            continue
         if a["coverage"] - b["coverage"] > COVERAGE_LOSS + 1e-9:
             coverage.append(k)
         down, up = rooms(a, b)
@@ -313,9 +348,11 @@ def n3(keys, base, fix):
     for k in held:
         if base[k]["capped"]:
             capped.append({"key": k, **{side: {f: r.get(f) for f in
-                                               ("outcome", "coverage", "capped", "held_turns", "per_room")}
+                                               ("outcome", "coverage", "capped", "held_turns",
+                                                "per_room", "error")}
                                         for side, r in (("base", base[k]), ("fix", fix[k]))}})
     return {"surveys": len(keys), "held": len(held), "judged": len(judged),
+            "errored_on_base": [k for k in keys if pair.errored(base[k])],
             "ends_other": ends, "coverage_lost": coverage, "rooms_lost": lost,
             "rooms_gained": gained, "fix_capped": caps, "capped_on_base": capped,
             "met": not (ends or coverage or caps) and len(lost) - len(gained) <= 1}
@@ -336,18 +373,16 @@ def mark_of(folder, name):
 
 
 def open_set(folder, name, now):
-    """The finished rows of a set, or a refusal: other code, or an error."""
-    path, mark = folder / f"{name}.jsonl", folder / f"{name}.code"
-    if path.exists():
+    """(the standing rows, the first rows of errored missions), or a refusal:
+    other code."""
+    paths = [folder / f"{name}.jsonl", folder / f"{name}.errored.jsonl"]
+    mark = folder / f"{name}.code"
+    if any(p.exists() for p in paths):
         if mark_of(folder, name) != now:
-            raise Refused(f"{path} holds rows of other code; move it first")
+            raise Refused(f"{paths[0]} holds rows of other code; move it first")
     else:
         mark.write_text(json.dumps(now) + "\n")
-    done = pair.kept(path)
-    bad = [r["key"] for r in done if pair.errored(r)]
-    if bad:
-        raise Refused(f"{path} holds errored rows, so the run stopped: {', '.join(bad)}")
-    return {r["key"]: r for r in done}
+    return tuple({r["key"]: r for r in pair.kept(p)} for p in paths)
 
 
 def check_mark(folder, name, commit):
@@ -395,6 +430,13 @@ def need_pick(out, data, is_committed):
     return pick
 
 
+def need_repeat(out, pick):
+    check_mark(out / "again", ARM, BASE)
+    differs = identical(pick["n2"], rows_in(out / "base", ARM), rows_in(out / "again", ARM))
+    if differs:
+        raise Refused(f"N2 is not readable: the base's repeat differs: {differs}")
+
+
 def plan(phase, out=OUT, is_committed=committed):
     """The phase's missions in order, or a refusal. Reads no fix row."""
     data = listed(out)
@@ -408,20 +450,17 @@ def plan(phase, out=OUT, is_committed=committed):
         pick = need_pick(out, data, is_committed)
         want = set(pick["n2"])
         if phase == "fix":
-            check_mark(out / "again", ARM, BASE)
-            differs = identical(pick["n2"], rows_in(out / "base", ARM), rows_in(out / "again", ARM))
-            if differs:
-                raise Refused(f"N2 is not readable: the base's repeat differs: {differs}")
+            need_repeat(out, pick)
             want |= set(pick["first100"])
         return [find_task(s) for s in data["finds"] if key_of_start(s) in want]
     if phase == "surveys-fix":
-        need_pick(out, data, is_committed)
+        need_repeat(out, need_pick(out, data, is_committed))
         check_mark(out / "surveys-base", "surveys", BASE)
         need_committed(is_committed, out / "surveys-base" / "surveys.jsonl",
                        out / "surveys-base" / "surveys.code")
         base = rows_in(out / "surveys-base", "surveys")
         keys = survey_keys(data)
-        if any(k not in base or pair.errored(base[k]) for k in keys):
+        if any(k not in base for k in keys):
             raise Refused("the base's surveys are not all in")
         want = set(held_surveys(keys, base))
         return [survey_task(e) for e in data["surveys"] if pair.key_of(survey_task(e)) in want]
@@ -461,72 +500,117 @@ def count_charged(tally):
 
 
 def job(task):
-    """`pair.job` with `diagnose.py`'s end-thread hold, one mission a process."""
+    """`pair.job` with `diagnose.py`'s end-thread hold, one mission a process.
+    An exception out of the mission is an errored row."""
     import brain.explore
+    # A harness fault, never a mission's: the run fails and writes no row.
     if not Path(brain.explore.__file__).resolve().is_relative_to(pair.ROOT):
         raise RuntimeError(f"brain was imported from {brain.explore.__file__}, not {pair.ROOT}")
-    trace = diagnose.Trace(io.StringIO(), False)
-    trace.install(pair, task[0], task[1], True)
-    # Nothing is written untraced, but `tick` still walks every one of explore's
-    # events on every tick: a capped survey's 40,000 ticks would take hours.
-    trace.tick = lambda *a: None
-    tally = {"charged_held": 0}
-    count_charged(tally)
-    return {**pair.job(task), **tally}
+    try:
+        trace = diagnose.Trace(io.StringIO(), False)
+        trace.install(pair, task[0], task[1], True)
+        # Nothing is written untraced, but `tick` still walks every one of
+        # explore's events on every tick: a capped survey would take hours.
+        trace.tick = lambda *a: None
+        tally = {"charged_held": 0}
+        count_charged(tally)
+        return {**pair.job(task), **tally}
+    except Exception as e:  # noqa: BLE001 -- the row says so, and it runs once more
+        return {"key": pair.key_of(task), "outcome": "exception",
+                "error": f"{type(e).__name__}: {e}"[:600]}
 
 
 def run_set(folder, name, tasks, now, until=math.inf, find_stop=False, keys=None,
             workers=4, mission=job, still_now=None):
     """Missions in list order, going on from the rows there. `find_stop`: hand
-    out none once NEED qualifying ones sit before it. Returns the rows."""
+    out none once NEED qualifying ones sit before it. An errored mission's
+    first row is set aside and it runs once more, alone; the second stands.
+    Returns the standing rows."""
     folder.mkdir(parents=True, exist_ok=True)
-    rows = open_set(folder, name, now)
+    rows, firsts = open_set(folder, name, now)
+    path, aside = folder / f"{name}.jsonl", folder / f"{name}.errored.jsonl"
     at = {k: i for i, k in enumerate(keys or [])}
     good = [at[k] for k, r in rows.items() if find_stop and qualifies(r)]
-    todo = [t for t in tasks if pair.key_of(t) not in rows]
-    room, stop = threading.Semaphore(workers), threading.Event()
 
-    def handed_out():
-        for t in todo:
-            while not room.acquire(timeout=0.5):
-                if stop.is_set():
+    def needed(task):
+        return not (find_stop and enough(at[pair.key_of(task)], good))
+
+    def take(row):
+        key = row["key"]
+        again = pair.errored(row) and key not in firsts
+        with (aside if again else path).open("a") as f:
+            f.write(json.dumps(row) + "\n")
+        print(folder.name, key, row.get("outcome"), "held", row.get("held_turns"),
+              row.get("error") or "", file=sys.stderr, flush=True)
+        if again:
+            firsts[key] = row
+            return
+        rows[key] = row
+        if find_stop and qualifies(row):
+            good.append(at[key])
+
+    def pooled(these, n):
+        if not these or time.time() >= until:
+            return
+        room, stop = threading.Semaphore(n), threading.Event()
+
+        def handed_out():
+            for t in these:
+                while not room.acquire(timeout=0.5):
+                    if stop.is_set():
+                        return
+                if stop.is_set() or time.time() >= until or not needed(t):
                     return
-            if stop.is_set() or time.time() >= until:
-                return
-            if find_stop and enough(at[pair.key_of(t)], good):
-                return
-            yield t
-    bad = None
-    if todo and time.time() < until:
-        path = folder / f"{name}.jsonl"
-        with Pool(workers, signal.signal, (signal.SIGTERM, signal.SIG_DFL), 1) as pool, \
-                path.open("a") as f:
+                yield t
+        with Pool(n, signal.signal, (signal.SIGTERM, signal.SIG_DFL), 1) as pool:
             try:
                 coming = pool.imap_unordered(mission, handed_out())
-                while bad is None:
+                while True:
                     try:
                         row = coming.next(timeout=LOST_S)
                     except StopIteration:
                         break
-                    f.write(json.dumps(row) + "\n")
-                    f.flush()
-                    rows[row["key"]] = row
-                    print(folder.name, row["key"], row.get("outcome"), "held", row.get("held_turns"),
-                          row.get("error") or "", file=sys.stderr, flush=True)
-                    if pair.errored(row):
-                        bad = row["key"]
-                    else:
-                        if find_stop and qualifies(row):
-                            good.append(at[row["key"]])
-                        room.release()      # not after an error: nothing more starts
+                    take(row)
+                    room.release()
             finally:
                 stop.set()
-                if still_now is not None and still_now() != now:
-                    (folder / f"{name}.code").write_text(json.dumps({"mixed": now}) + "\n")
-                    raise Refused(f"the code changed while {path} was written: move it")
-    if bad is not None:
-        raise Refused(f"errored row, the run stops: {bad}")
+                if still_now is not None:
+                    try:
+                        same = still_now() == now
+                    except SystemExit:          # `pair.code()`: the tree is dirty
+                        same = False
+                    if not same:
+                        (folder / f"{name}.code").write_text(json.dumps({"mixed": now}) + "\n")
+                        raise Refused(f"the code changed while {path} was written: move it")
+
+    def run_again():
+        for t in tasks:
+            key = pair.key_of(t)
+            if key in firsts and key not in rows and needed(t):
+                pooled([t], 1)
+    run_again()                 # left by a stopped run
+    pooled([t for t in tasks if pair.key_of(t) not in rows and pair.key_of(t) not in firsts],
+           workers)
+    run_again()
     return rows
+
+
+def finish(phase, rows, tasks, keys=None, out=OUT):
+    """The exit code of a run that ended on its own."""
+    if phase == "base":
+        n = sum(qualifies(r) for r in rows.values())
+        print(f"{phase}: {len(rows)} rows, {n} held and uncapped", file=sys.stderr, flush=True)
+        if first_hundred(keys, rows) is not None:
+            return 0
+        return 4 if len(rows) == len(keys) else 3
+    left = [t for t in tasks if pair.key_of(t) not in rows]
+    print(f"{phase}: {len(rows)} rows, {len(left)} left", file=sys.stderr, flush=True)
+    if phase == "repeat" and not left:
+        pick = json.loads((out / "pick.json").read_text())
+        differs = identical(pick["n2"], rows_in(out / "base", ARM), rows)
+        print(f"N2 repeat: {'identical' if not differs else f'DIFFERS: {differs}'}", file=sys.stderr)
+        return NOT_IDENTICAL if differs else 0
+    return 3 if left else 0
 
 
 def child(phase, until):
@@ -545,20 +629,7 @@ def child(phase, until):
     keys = all_keys(data) if finds else None
     workers = int(os.environ.get("SWEEP_WORKERS", "4"))
     rows = run_set(OUT / folder, name, tasks, mark, until, finds, keys, workers, still_now=now)
-    if finds:
-        n = sum(qualifies(r) for r in rows.values())
-        print(f"{phase}: {len(rows)} rows, {n} held and uncapped", file=sys.stderr, flush=True)
-        if first_hundred(keys, rows) is not None:
-            raise SystemExit(0)
-        raise SystemExit(4 if len(rows) == len(keys) else 3)
-    left = [t for t in tasks if pair.key_of(t) not in rows]
-    print(f"{phase}: {len(rows)} rows, {len(left)} left", file=sys.stderr, flush=True)
-    if phase == "repeat" and not left:
-        pick = json.loads((OUT / "pick.json").read_text())
-        differs = identical(pick["n2"], rows_in(OUT / "base", ARM), rows)
-        print(f"N2 repeat: {'identical' if not differs else f'DIFFERS: {differs}'}", file=sys.stderr)
-        raise SystemExit(1 if differs else 0)
-    raise SystemExit(3 if left else 0)
+    raise SystemExit(finish(phase, rows, tasks, keys))
 
 
 def spawn(root, *words, lock_in=None):
@@ -597,6 +668,15 @@ def same_before_end(still, as_is):
     return bool(ticks[0]) and ticks[0] == ticks[1]
 
 
+def endcheck_passed(said):
+    """Every mission alike before its end, none errored, the held side's end
+    thread takes no step, three had a held turn -- and on the other side it did
+    step at least once, or the check compared nothing."""
+    return (all(s["same"] and not any(s["error"]) and s["end_thread_steps"][0] == 0 for s in said)
+            and sum(s["held_turns"] > 0 for s in said) == 3
+            and any(s["end_thread_steps"][1] > 0 for s in said))
+
+
 def endcheck(root, out=OUT, workers=4):
     from concurrent.futures import ThreadPoolExecutor
     listed(out)
@@ -628,9 +708,9 @@ def endcheck(root, out=OUT, workers=4):
                      "held_turns": rows[0][-1]["row"]["held_turns"],
                      "error": [r[-1]["row"].get("error") for r in rows],
                      "end_thread_steps": [r[-2]["end_thread_steps"] for r in rows]})
-    passed = all(s["same"] and not any(s["error"]) and s["end_thread_steps"][0] == 0
-                 for s in said) and sum(s["held_turns"] > 0 for s in said) == 3
-    result = {"passed": passed, "mark": {"commit": code, **harness()}, "missions": said}
+    passed = endcheck_passed(said)
+    result = {"passed": passed, "as_is_moved": sum(s["end_thread_steps"][1] > 0 for s in said),
+              "mark": {"commit": code, **harness()}, "missions": said}
     (out / "endcheck.json").write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps(result, indent=1))
     return 0 if passed else 1
@@ -645,16 +725,21 @@ def judge(out=OUT):
         if (out / folder / f"{name}.jsonl").exists():
             check_mark(out / folder, name, commit)
     base = rows_in(out / "base", ARM)
-    said = {"N1": None, "N2": None, "N3": None}
-    bad = [k for folder, name, _ in PHASES.values()
-           for k, r in rows_in(out / folder, name).items() if pair.errored(r)]
-    said["errored"] = bad
+    said = {"N1": None, "N2": None, "N3": None, "errored_twice": {}, "errored_once": {}}
+    for folder, name, _ in PHASES.values():
+        twice = [k for k, r in rows_in(out / folder, name).items() if pair.errored(r)]
+        first = list(rows_in(out / folder, f"{name}.errored"))
+        if twice:
+            said["errored_twice"][folder] = twice
+        if first:
+            said["errored_once"][folder] = [k for k in first if k not in twice]
     hundred = first_hundred(keys, base)
     if hundred is None:
         said["note"] = f"the base's first {NEED} are not in: N1 and N2 are not judged"
     else:
         pick = picked(keys, base)
         said["capped_base"] = pick["capped"]
+        said["errored_base"] = pick["errored"]
         said["past_100th"] = pick["past_100th"]
         said["N1"] = n1(hundred, base, rows_in(out / "fix", ARM))
         again, fix = rows_in(out / "again", ARM), rows_in(out / "fix", ARM)
@@ -666,8 +751,6 @@ def judge(out=OUT):
         said["N2_repeat_differs"] = repeat
     said["N3"] = n3(survey_keys(data), rows_in(out / "surveys-base", "surveys"),
                     rows_in(out / "surveys-fix", "surveys"))
-    if bad:
-        said.update(N1=None, N2=None, N3=None, note="an errored row: the run is stopped")
     return said
 
 
