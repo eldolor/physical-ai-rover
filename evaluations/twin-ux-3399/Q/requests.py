@@ -14,7 +14,7 @@ import pytest
 
 from tests.test_ui import browser, twin_server  # noqa: F401
 from tests.test_ui_twin_stuck_3399 import (  # noqa: F401
-    Held, Record, _another, _connected_to, _settings_connect, home, servers)
+    Held, Record, _another, _connected_to, _settings_connect, _status, home, servers)
 
 CASES = ["walk, Close", "walk, Record's Stop", "walk, STOP bar", "Close while out", "STOP while out, refused",
          "refused", "away and back while out", "Home, Stop", "Home, STOP bar"]
@@ -66,8 +66,11 @@ def test_requests(home, servers, case):  # noqa: F811
         if case.endswith("refused"):
             held._end(lambda r: r.fulfill(status=409, json={"detail": "the robot is busy"}))
         else:
+            # A search that runs, so the walk goes on and sends its frames.
+            runs = {**_status(brain), "running": True, "outcome": "running"}
+            page.route(brain + "/mission/status", lambda r: r.fulfill(json=runs))
             held._end(lambda r: r.fulfill(json={"started": True, "status": {"running": True}}))
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(3000)
         if case in ("walk, Close", "away and back while out"):
             page.evaluate(close)
         elif case == "walk, Record's Stop":
