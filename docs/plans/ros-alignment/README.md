@@ -445,6 +445,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
+| [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 <!-- /sections -->
 
 ## By category
@@ -656,6 +657,7 @@ board --category <name>` lists one category's open steps.
 | [3.432](3.432-boxed-in-search.md) | A boxed-in search ends early and says why |
 | [3.436](3.436-boxed-in-longer-line.md) | A longer line for the boxed-in search rule |
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
+| [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
