@@ -128,7 +128,7 @@ from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     RecordFrameRequest,
     mount_recording_routes,
 )
-from control.remote_robot import DEFAULT_DRIVER, MoveDoor, RemoteRobot
+from control.remote_robot import DEFAULT_DRIVER, MoveDoor, RemoteRobot, StartRefused
 from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MISSION_RUNNING, NOT_ALLOWED_HERE,
                                NOT_DOCKED, PERSON_HOLDING, PERSON_STOP_LATCHED, ROBOT_UNREACHABLE,
                                ROS_NOT_READY, START_REFUSED, Scheduler, ScheduleStore, SkipStart,
@@ -321,6 +321,38 @@ def refuse_open_lan(argv=None, environ=None) -> None:
 # same code -- see that module's docstring for why the write path follows
 # the storage rather than the brain. Re-exported here because this module
 # was their home and both tests and callers still import them from it.
+# 3.399.R: why a person's start began nothing, for the page to say in its own
+# words: the robot server's four, and this brain's two. Its `voided` can only
+# mean that the answer was given up on, so it is told as `no_answer`.
+NO_ANSWER, WAITING = "no_answer", "waiting"
+START_REFUSALS = {
+    "stopped_since": "A Stop came after this Start. Tap Start again.",
+    "restarted": "The robot restarted after this page last heard from it. Tap Start again.",
+    "no_mark": "A person's Stop holds, and this page cannot say it saw it. Reload the page, "
+               "then tap Start again.",
+    NO_ANSWER: "The robot did not answer the Start, so nothing was started. Tap Start again.",
+    WAITING: "The robot has not answered about the last Start yet, so nothing was started. "
+             "Try again in a moment.",
+}
+
+
+class StartNotMade(HTTPException):
+    """3.399.R: a start refused with nothing begun and nothing lifted. An old
+    page reads `detail`; a new one reads `refused` and `stop_mark`."""
+
+    def __init__(self, refused: str, mark: Optional[dict] = None):
+        super().__init__(status_code=503 if refused in (NO_ANSWER, WAITING) else 409,
+                         detail=START_REFUSALS[refused])
+        self.refused, self.mark = refused, mark
+
+
+class PageStopMark(BaseModel):
+    """3.399.R: the robot server's count of persons' Stops, and its run, as
+    the page held them when Start was tapped."""
+    run: str = Field(max_length=64)
+    count: int = Field(ge=0)
+
+
 class MissionStartRequest(BaseModel):
     target_object: Optional[str] = None
     target_room: Optional[str] = None
@@ -359,6 +391,10 @@ class MissionStartRequest(BaseModel):
     # 3.88 A: ask mode for this mission (explore's search only), over the
     # config's `explore_ask`. Omitted follows the config.
     explore_ask: Optional[bool] = None
+    # 3.399.R: the page's Stop mark at its tap, and the IDs of its own Stops
+    # tapped before it. Passed to the robot server, which decides.
+    stop_mark: Optional[PageStopMark] = None
+    own_stops: list[str] = Field(default_factory=list, max_length=64)
     # 3.90 E: "combine frames" for this mission (policy: tiered only): "off",
     # "2of3" or "3of5", over the config's `tier_frame_vote`.
     frame_vote: Optional[str] = None
@@ -1978,6 +2014,11 @@ def create_app(
         off = getattr(runner, "record_off", None)
         return {"off": off} if off else None
 
+    @app.exception_handler(StartNotMade)
+    async def start_not_made(_request, exc: StartNotMade):
+        return JSONResponse(status_code=exc.status_code, content={
+            "detail": exc.detail, "refused": exc.refused, "stop_mark": exc.mark})
+
     async def put_back(lifted: Optional[str]) -> None:
         """3.76 K2: a start refused after `resume_autonomy()` began no
         mission, so the person's Stop it lifted still stands. Only ever
@@ -2023,6 +2064,11 @@ def create_app(
             # still being BUILT counts (3.76 C2): the build is awaited, and
             # a second start in that window used to pass this check too.
             raise HTTPException(status_code=409, detail="A mission is already running.")
+        if stopping.waiting:
+            # 3.399.R: the last start may have lifted a person's Stop, and the
+            # robot server has not said yet. A person's start or a schedule's
+            # would run over it.
+            raise StartNotMade(WAITING)
         build = state["building"] = {"stopped": False}
         lifted = None
         opened = None       # 3.163.B: the mission this schedule's start opened, if it did
@@ -2058,18 +2104,25 @@ def create_app(
             if not lift:
                 # 3.163.B: a schedule opens the mission only if no Stop is
                 # latched, read and opened in one step on the robot server.
-                refused = await asyncio.to_thread(robot().open_mission)
+                refused = await asyncio.to_thread(stopping.ask, robot().open_mission)
                 if refused:
                     raise SkipStart(PERSON_STOP_LATCHED, f"latched by {refused.get('by')}")
                 opened = getattr(robot(), "mission_id", None)
             elif resume is not None:
+                if req.stop_mark is not None:
+                    resume = functools.partial(resume, mark=req.stop_mark.model_dump(),
+                                               stops=list(req.own_stops))
                 try:
                     lifted = await asyncio.to_thread(stopping.lift, resume)
-                except Exception as e:  # noqa: BLE001 -- never unsafe: the latch stays
-                    # Not a refusal to start: an unreachable robot server fails
-                    # the mission on its own, and a latch left set only ends
-                    # it `cancelled` by the Stop that set it.
-                    logger.warning("could not lift a person's Stop at mission start: %s", e)
+                except StartRefused as e:
+                    # 3.399.R: a person's Stop stands, and this start with its
+                    # mark does not cover it. Nothing was lifted.
+                    raise StartNotMade(e.reason if e.reason in START_REFUSALS else NO_ANSWER, e.mark)
+                except Exception as e:  # noqa: BLE001 -- 3.399.R: never a mission on an unknown latch
+                    # It may have lifted a Stop, or may do so when it lands
+                    # late: `stopping` voids it, and nothing starts until then.
+                    logger.warning("the robot server did not take the start: %s", e)
+                    raise StartNotMade(NO_ANSWER)
             # 3.81.E: a runner reads as not running before `_finish` has
             # closed its policy (the car's stop comes first), and the close
             # is what frees its perception models. Building now would hold
@@ -3061,6 +3114,8 @@ def create_app(
         get_health = getattr(robot(), "get_health", None)
         if get_health is None:
             return ROBOT_UNREACHABLE, "this robot client cannot read /health"
+        if stopping.waiting:            # 3.399.R
+            return ROBOT_UNREACHABLE, START_REFUSALS[WAITING]
         try:
             health = get_health()
         except Exception as e:  # noqa: BLE001
@@ -3118,6 +3173,8 @@ def create_app(
             reply = await launch(req, lift=False, started_by=f"schedule:{s['id']}")
         except HTTPException as e:
             detail = str(e.detail)
+            if isinstance(e, StartNotMade) and e.refused == WAITING:
+                raise SkipStart(ROBOT_UNREACHABLE, detail)
             if e.status_code == 409 and detail.startswith("battery_low"):
                 raise SkipStart(BATTERY_NOT_NORMAL, detail)
             if e.status_code == 409 and "already running" in detail:
@@ -3313,6 +3370,9 @@ def create_app(
             # for why a rate has no knowable target here.
             "tick_rate_hz": status["tick_rate_hz"] if running and status else None,
             "drills_allowed": bool(config["allow_drills"]),
+            # 3.399.R: `/mission/start` takes a page's Stop mark. A page sends
+            # it only to a brain that says so (an older one refuses the field).
+            "stop_mark": True,
             # Which model this brain pins for policy: "vision", or null for
             # "whatever the vision service defaults to". Reported so the twin
             # can SHOW the model a mission would run rather than leaving it
