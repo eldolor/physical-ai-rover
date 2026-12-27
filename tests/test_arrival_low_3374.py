@@ -15,6 +15,7 @@ sweep (`evaluations/arrival-3374/results/`).
 
 import json
 import math
+import statistics
 from pathlib import Path
 
 import pytest
@@ -602,3 +603,1023 @@ def test_brain_server_builds_no_floor_camera_while_its_switches_are_off():
     for key in ("explore_floor_range", "arrival_low_target"):
         cam = brain_server._floor_camera_for({**off, key: "on"})
         assert cam is not None and cam == floor_camera_of(DEFAULTS)
+
+
+# ---------- 3.374.C: where C4's seconds go (the diagnosis, 2026-12-26) ----------
+
+def _seconds():
+    import importlib.util
+    import sys
+    if "seconds3374" not in sys.modules:
+        path = Path(__file__).resolve().parent.parent / "evaluations" / "arrival-3374" / "seconds.py"
+        spec = importlib.util.spec_from_file_location("seconds3374", path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["seconds3374"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["seconds3374"]
+
+
+def test_c_the_diagnosis_as_recorded():
+    """The numbers in the plan file: most of the seconds are goals, few are
+    close-in turns; the sighting explore uses is the wall behind, the floor
+    range on the same frames is the target."""
+    path = (Path(__file__).resolve().parent.parent / "evaluations" / "arrival-3374"
+            / "results" / "seconds-A2.jsonl")
+    traces = [json.loads(line) for line in path.open()]
+    assert len(traces) == 33 and all(t["rows_match"] for t in traces)
+    s = _seconds()
+    out = s.split(traces)
+    assert (out["arrived"], out["median_s"], out["over_15_s"]) == (33, 17.6, 18)
+    goals = sum(out["spent_s"][k] for k in s.GROUPS[:3])
+    assert (round(goals, 1), out["spent_s"]["close-in turns"], out["sum_s"]) == (1769.8, 93.3, 2120.1)
+    assert (out["seen_err_median_m"], out["floor_err_median_m"]) == (0.67, 0.02)
+    assert (out["approach_goals"], out["approach_goal_err_median_m"]) == (151, 1.2)
+    # The band, read again over the same record: the cause stays.
+    assert s.band(traces, 6) == {"deg": 6, "median_s": 11.3, "over_15_s": 15, "sum_s": 1697}
+    assert s.band(traces, 3)["median_s"] == 15.3      # optimistic: 17.6 as run
+
+
+def test_c_a_tick_is_put_in_its_group():
+    s = _seconds()
+    tick = {"detected": True, "range_m": 0.2, "goal": None, "executed": True}
+    live = {**tick, "action": "WAIT", "detail": "nav2 active: approach", "goal": "approach"}
+    assert s.group_of(live) == s.GROUPS[0]
+    assert s.group_of({**live, "range_m": 0.9}) == s.GROUPS[1]
+    assert s.group_of({**live, "detected": False}) == s.GROUPS[2]
+    assert s.group_of({**tick, "action": "LEFT", "detail": "closing in: x"}) == s.GROUPS[3]
+    assert s.group_of({**tick, "action": "WAIT",
+                       "detail": "holding for the arrival's next frame"}) == s.GROUPS[4]
+    assert s.group_of({**tick, "action": "REVERSE", "detail": "x"}) == s.GROUPS[5]
+    # Metres to the nearest point of the target's cell, 0 on it.
+    assert s._off((0.45, 0.45), [(1, 1)]) == 0.0
+    assert s._off((0.0, 0.45), [(1, 1)]) == pytest.approx(0.3)
+    assert s._off(None, [(1, 1)]) is None
+
+
+def test_c_the_fix_arms_as_recorded():
+    """Blocks 6 and 7 (2026-12-26): the plan file's verdicts on the fix."""
+    for name in ("A3-graze", "A3-low", "rerun-c/A2-graze", "rerun-c/A2-low",
+                 "rerun-c/A0-tall"):
+        _rows(name)                      # skips when a recorded file is missing
+    v = _sweep().judge()[1]["C"]
+    assert {k: v[k] for k in ("F1", "C4", "C2", "C5", "G1", "G3", "G4", "C7", "G2")} == {
+        "F1": True, "C4": True, "C2": True, "C5": True, "G1": True, "G3": True,
+        "G4": True, "C7": None, "G2": None}
+    assert (v["C4_median_s"], v["C4_n"], v["within_15_s"], v["rerun_within_15_s"]) == (
+        1.9, 37, 32, 15)
+    assert [(s["judged_of_near"], s["centred_near"], s["found"], s["target_contacts"])
+            for s in (_arm("A3-graze"), _arm("A3-low"))] == [(21, 22, 21, 10), (16, 16, 16, 1)]
+    assert [(v["rerun"][n]["found"], v["rerun"][n]["target_contacts"])
+            for n in ("A2-graze", "A2-low", "A0-tall")] == [(17, 102), (14, 20), (18, 0)]
+
+
+def test_c_f2_and_f3_as_recorded():
+    """All seven sets, base against fix: both bars FAILED (blocks 5 to 7)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pair3374_rows", RESULTS.parent / "pair.py")
+    pair = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pair)
+    out = pair.compare(pair.rows(RESULTS / "pair" / "base"), pair.rows(RESULTS / "pair" / "fix"))
+    assert (out["whole"], out["F2"], out["F3"]) == (True, False, False)
+    assert (len(out["clean_differ"]), len(out["finds_lost"]), len(out["rooms_lost"])) == (16, 2, 1)
+    said = json.loads((RESULTS / "pair" / "compare-block7.json").read_text())
+    for key in ("clean_differ", "finds_lost", "rooms_lost"):
+        assert out[key] == said[key]     # which missions, not only how many
+    assert all(k.startswith("A2 graze ") for k in out["finds_lost"])
+    assert sum(s["held_missions"] for s in out["sets"].values()) == 83
+
+
+def _a3_arm(monkeypatch, seconds, contacts=(0, 0), rerun=True, again=None, tall=None, wrong=None):
+    """`judge_c` over a made-up A3 beside B's recorded A2 and A0. `tall`: A3's
+    tall finds; `wrong`: its look-alike round's wrong arrivals; `again`: the
+    rerun's rows that differ from B's, by (arm, kind, look)."""
+    sw = _sweep()
+    real = sw.rows_of
+    made = {}
+    for kind, secs, hits in zip(("graze", "low"), seconds, contacts):
+        rows = [dict(r) for r in real("A2", kind)]
+        for i, r in enumerate(rows):
+            on = i < len(secs)
+            r.update(arm="A3", target_contacts=hits if i == 0 else 0, error=None,
+                     frames_near=1 if on else 0, arrivals_judged=int(on),
+                     outcome="found" if on else "exhausted",
+                     first_gate_near_s=100.0 if on else None,
+                     first_near_s=100.0 if on else None,
+                     first_arrived_s=100.0 + secs[i] if on else None)
+        made[("A3", kind, False)] = rows
+    if tall is not None:
+        made[("A3", "tall", False)] = _found(real("A0", "tall"), tall)
+    if wrong is not None:
+        made[("A3", "graze", True)] = _wrong(real("A2", "graze", True), wrong)
+
+    def rows_of(arm, kind, look=False, base=sw.RESULTS):
+        if arm == "A3":
+            return made.get((arm, kind, look))
+        if base == sw.RERUN:        # B's own rows, but for what `again` names
+            return (again or {}).get((arm, kind, look), real(arm, kind, look)) if rerun else None
+        return real(arm, kind, look)
+    monkeypatch.setattr(sw, "rows_of", rows_of)
+    out = {}
+    for arm, kind, look in (("A2", "graze", False), ("A2", "low", False), ("A3", "graze", False),
+                            ("A3", "low", False), ("A3", "tall", False), ("A3", "graze", True),
+                            ("A0", "tall", False), ("A2", "graze", True)):
+        rows = rows_of(arm, kind, look)
+        if rows is not None:
+            out[sw.name_of(arm, kind, look)] = sw.stats(rows)
+    return sw.judge_c(out)
+
+
+def _found(rows, n):
+    return [{**r, "outcome": "found" if i < n else "exhausted"} for i, r in enumerate(rows)]
+
+
+def _wrong(rows, n):
+    return [{**r, "arrived_wrong": int(i < n)} for i, r in enumerate(rows)]
+
+
+def test_c_the_guards_catch_a_median_that_fell_by_losing_missions(monkeypatch):
+    v = _a3_arm(monkeypatch, ([2.0] * 10 + [90.0] * 5, [2.0] * 5), contacts=(97, 17))
+    assert v["C4"] is True and v["C4_n"] == 20          # the speed alone passes
+    assert v["G1"] is False and v["G4"] is False and v["within_15_s"] == 15
+    assert v["G3"] is True
+    assert v["C7"] is None and v["G2"] is None          # arms not run: not met
+
+
+def test_c_the_guards_pass_an_arm_that_is_faster_and_loses_nothing(monkeypatch):
+    v = _a3_arm(monkeypatch, ([2.0] * 17, [15.0] * 12), contacts=(98, 0))
+    assert all(v[k] is True for k in ("C4", "C2", "G1", "G4"))
+    assert v["G3"] is False                              # 98 contacts, A2's 97
+    # Amendment 4: without the rerun of B's arms no guard against A2 is met.
+    v = _a3_arm(monkeypatch, ([2.0] * 17, [15.0] * 12), rerun=False)
+    assert v["C4"] is True and [v[k] for k in ("G1", "G3", "G4")] == [None] * 3
+
+
+def test_c_the_guards_hold_against_the_rerun_too(monkeypatch):
+    """Amendment 4: a guard met on B's rows and not on the rerun is not met."""
+    fast = ([2.0] * 17, [2.0] * 12)
+    real = _sweep().rows_of
+    low = [dict(r) for r in real("A2", "low")]
+    # Found: 18 low in the rerun, so A3's 12 is under it less 5 points.
+    v = _a3_arm(monkeypatch, fast, again={("A2", "low", False): _found(low, 18)})
+    assert v["G1"] is False and v["G3"] is True
+    assert v["rerun"]["A2-low"]["found"] == 18           # printed beside the verdict
+    # Contacts: none in the rerun, one in A3 (B's A2 has 17).
+    clean = [{**r, "target_contacts": 0} for r in low]
+    v = _a3_arm(monkeypatch, fast, contacts=(0, 1), again={("A2", "low", False): clean})
+    assert v["G3"] is False and v["G1"] is True
+
+
+def test_c_g4_needs_two_more_than_the_rerun(monkeypatch):
+    real = _sweep().rows_of
+    low = [dict(r) for r in real("A2", "low")]
+    slow = [r for r in low if r["first_arrived_s"] is not None
+            and r["first_gate_near_s"] is not None
+            and r["first_arrived_s"] - r["first_gate_near_s"] > 15.0]
+    for r in slow[:2]:
+        r["first_arrived_s"] = r["first_gate_near_s"] + 5.0     # 15 -> 17 within 15 s
+    again = {("A2", "low", False): low}
+    for n, met in ((18, False), (19, True)):
+        v = _a3_arm(monkeypatch, ([2.0] * 17, [2.0] * (n - 17)), again=again)
+        assert (v["within_15_s"], v["rerun_within_15_s"], v["G4"]) == (n, 17, met)
+
+
+def test_c_c7_and_g2_on_made_up_arms(monkeypatch):
+    """A3's tall and look-alike arms are not run yet: the bars' two sides."""
+    fast = ([2.0] * 17, [2.0] * 12)
+    for tall, c7 in ((15, False), (16, True), (20, True), (21, False)):
+        assert _a3_arm(monkeypatch, fast, tall=tall)["C7"] is c7, tall
+    for wrong, g2 in ((9, True), (10, False)):
+        assert _a3_arm(monkeypatch, fast, wrong=wrong)["G2"] is g2, wrong
+    real = _sweep().rows_of
+    v = _a3_arm(monkeypatch, fast, tall=16, wrong=9, again={
+        ("A0", "tall", False): _found(real("A0", "tall"), 20),
+        ("A2", "graze", True): _wrong(real("A2", "graze", True), 8)})
+    assert v["C7"] is False and v["G2"] is False
+
+
+def test_c_a_misspelt_flag_runs_nothing(monkeypatch):
+    """`--re-run` once meant: write over B's committed rows."""
+    sw = _sweep()
+    monkeypatch.setattr(sw, "run_arm", lambda *a: pytest.fail("ran"))
+    for argv in (["A2", "--re-run"], ["A9"], ["A2", "--kind"], ["A2", "--kind", "lo"]):
+        with pytest.raises(SystemExit):
+            sw.main(argv)
+    ran = []
+    monkeypatch.setattr(sw, "run_arm", lambda *a: ran.append(a))
+    sw.main(["A2", "--kind", "low", "--look", "--rerun"])
+    assert ran == [("A2", "low", True, sw.RERUN)]
+
+
+def test_c_an_arm_never_writes_over_recorded_rows(monkeypatch, tmp_path):
+    """A plain `A2 --kind graze` (the `--rerun` forgotten) stops at once."""
+    sw = _sweep()
+    monkeypatch.setattr(sw, "Pool", lambda *a, **k: pytest.fail("ran"))
+    path = tmp_path / "A2-graze.jsonl"
+    path.write_text("kept")
+    with pytest.raises(SystemExit):
+        sw.run_arm("A2", "graze", base=tmp_path)
+    assert path.read_text() == "kept"
+
+
+def test_c_the_band_skips_a_run_that_never_arrived():
+    s = _seconds()
+    traces = [json.loads(line) for line in (RESULTS / "seconds-A2.jsonl").open()]
+    lost = {**traces[0], "row": {**traces[0]["row"], "first_arrived_s": None}}
+    assert s.band(traces + [lost], 6) == s.band(traces, 6)
+    assert s.split(traces + [lost])["arrived"] == 33
+    assert s.band([lost], 6)["median_s"] is None
+
+
+def test_c_a_turn_held_by_a_low_thing_ends_stalled_and_is_not_refused():
+    """The body's half of A3's stand at val:0 (10.5, 25.5): the lidar does
+    not see what holds the corner, so nothing clamps the turn. It comes back
+    `stalled`, not refused, at 0 deg and 0.0125 s, however often it is asked."""
+    from robot.safety import SafetyController
+    w, r = _room()
+    w.x = 7.5
+    safety = SafetyController(r)
+    first = safety.check_and_execute("RIGHT", angle=20)
+    assert first["stopped_short"] == "stalled" and 10.0 < w.heading_deg - 90.0 < 20.0
+    safety.check_and_execute("RIGHT", angle=20)
+    for _ in range(5):
+        t, heading = w.sim_time, w.heading_deg
+        out = safety.check_and_execute("RIGHT", angle=20)
+        assert out["stopped_short"] == "stalled" and w.heading_deg == heading
+        assert w.sim_time - t == pytest.approx(0.0125, abs=0.0002)
+
+
+def test_c_a3_graze_and_low_as_recorded(monkeypatch):
+    """The two A3 arms run on 2026-12-26, before the held-turn fix: C4, C2
+    and C5 on them. Their rows are in `results/A3-before-fix/`."""
+    sw = _sweep()
+    real = sw.rows_of
+
+    def rows_of(arm, kind, look=False, base=sw.RESULTS):
+        if arm == "A3":
+            return _rows(f"A3-before-fix/A3-{kind}")
+        return real(arm, kind, look, base)
+    monkeypatch.setattr(sw, "rows_of", rows_of)
+    out = {f"A3-{k}": _arm(f"A3-before-fix/A3-{k}") for k in ("graze", "low")}
+    out.update({f"A0-{k}": _arm(f"A0-{k}") for k in ("graze", "low")})
+    v = sw.judge_c(out)
+    assert (v["C4"], v["C4_median_s"], v["C4_n"], v["within_15_s"]) == (True, 1.9, 34, 32)
+    assert v["C2"] is True and v["C5"] is True and v["F1"] is False
+    assert [(out[n]["judged_of_near"], out[n]["centred_near"], out[n]["found"],
+             out[n]["target_contacts"]) for n in ("A3-graze", "A3-low")] == [
+        (20, 21, 20, 8), (14, 14, 14, 0)]
+    # The two missions that stand still (one start, both kinds): the only
+    # capped ones, and in A3's rows.
+    sw = _sweep()
+    a2, a3 = ([r for k in ("graze", "low") for r in _rows(f"{a}{k}")]
+              for a in ("A2-", "A3-before-fix/A3-"))
+    assert [(r["house"], r["x"], r["y"], r["ticks"]) for r in a3 if r["capped"]] == [
+        ("procthor:val:0", 10.5, 25.5, 5000)] * 2
+    assert not any(r["capped"] for r in a2)
+    # Within 0.6 m and never arrived, graze then low.
+    assert [sum(r["first_gate_near_s"] is not None and r["first_arrived_s"] is None
+                for r in rows if r["kind"] == k)
+            for rows in (a2, a3) for k in ("graze", "low")] == [7, 3, 2, 2]
+    # The starts that arrive in both arms, against B's rows.
+    old, new = sw.gate_seconds(a2), sw.gate_seconds(a3)
+    pairs = old.keys() & new.keys()
+    assert (len(pairs), len(old.keys() - pairs), len(new.keys() - pairs)) == (27, 6, 7)
+    assert [round(statistics.median(d[k] for k in pairs), 1) for d in (old, new)] == [15.3, 2.0]
+
+
+# ---------- 3.374.C: a turn that is held (the stand at val:0), and its fix's tests ----------
+
+def _script(name):
+    import importlib.util
+    import sys
+    key = f"{name}3374"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, RESULTS.parent / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[key] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[key]
+
+
+def _facing(off_deg, held=(), refused=()):
+    """Explore 0.4 m from a sighting `off_deg` to the right, close-in's ground.
+    A verb in `held` comes back `stalled` with nothing moved, one in `refused`
+    raises, for as long as `agent.holding` is true; the rest are carried out."""
+    from robot.safety import SafetyViolation
+    from tests.test_explore import _kitchen_door
+    agent, _, _ = _kitchen_door(5)
+    p = agent._pose()
+    h = math.radians(p["heading_deg"] + off_deg)
+    point = (p["x_m"] + 0.4 * math.sin(h), p["y_m"] - 0.4 * math.cos(h))
+    agent.sight_from, agent._approach, agent.holding = "perception", point, True
+    agent._sighting = lambda frame: point
+    real, sent = agent.safety.check_and_execute, []
+
+    def verb(action, **kw):
+        sent.append(action)
+        if agent.holding and action in held:
+            return {"action": action, "stopped_short": "stalled", "reason": "the body did not move"}
+        if agent.holding and action in refused:
+            raise SafetyViolation("refused")
+        return real(action, **kw)
+    agent.safety.check_and_execute = verb
+    return agent, point, sent
+
+
+def _bearing(agent, point):
+    p = agent._pose()
+    want = math.degrees(math.atan2(point[0] - p["x_m"], -(point[1] - p["y_m"])))
+    return (want - p["heading_deg"] + 180.0) % 360.0 - 180.0
+
+
+def _look(agent, point):
+    return agent._choose(agent.robot.get_camera_frame(), {
+        "_perception": {"status": "detected", "bearing_deg": _bearing(agent, point)}})
+
+
+def _tries_before_it_gives_way(agent, point, sent, ticks=12):
+    """Verbs sent before the approach is given up or the robot backs off."""
+    for _ in range(ticks):
+        _look(agent, point)
+        if agent.retry.failures_near(*point) or "REVERSE" in sent or "REVERSE" in agent._pending:
+            return len([v for v in sent if v != "REVERSE"])
+    return None
+
+
+def test_c_a_refused_forward_gives_way_at_the_third():
+    """The measure the held turn is held to."""
+    agent, point, sent = _facing(0.0, refused=("FORWARD",))
+    assert _tries_before_it_gives_way(agent, point, sent) == 3
+    assert sent[:3] == ["FORWARD"] * 3
+
+
+@pytest.mark.parametrize("off_deg", [4.0, 7.0, 12.0, 20.0, 80.0])
+def test_c_a_held_turn_gives_way_when_a_refused_forward_does(off_deg):
+    """No sooner (a person's foot or a pet may be gone the next second), and
+    no later (today never). Small and large turns alike: the smaller FACE
+    turns a REFUSED turn tries would back off after two."""
+    agent, point, sent = _facing(off_deg, held=("LEFT", "RIGHT"))
+    assert _tries_before_it_gives_way(agent, point, sent) == 3
+    assert set(sent[:3]) == {"RIGHT"}
+
+
+def test_c_a_held_face_turn_ends():
+    """A FACE past its cap goes back in the queue after every held turn."""
+    agent, point, sent = _facing(120.0, held=("LEFT", "RIGHT"))
+    agent._pending = [("FACE", point, 90, False, True)]
+    for _ in range(12):
+        if not agent._pending:
+            break
+        agent._do_pending()
+    assert "REVERSE" in sent and sent.index("REVERSE") >= 3
+
+
+@pytest.mark.parametrize("backed", [False, True])
+def test_c_a_small_held_face_turn_gives_way_at_the_third(backed):
+    """The smallest FACE turn has no smaller one to try: before its back-off
+    and after it, three held turns, not one, end it. And three again the next
+    time it faces the same place: giving up starts the count again."""
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    for _ in range(2):
+        agent._pending = [("FACE", point, 90, backed, True)]
+        sent.clear()
+        while agent._pending and "REVERSE" not in agent._pending and len(sent) < 7:
+            agent._do_pending()
+        assert sent == ["RIGHT"] * 3
+        assert not backed or agent.retry.failures_near(*point) >= 1
+
+
+@pytest.mark.parametrize("face", [False, True])
+def test_c_a_turn_held_twice_and_let_go_costs_the_approach_nothing(face):
+    """Twice, let go, twice again: never three in a row."""
+    agent, point, sent = _facing(120.0 if face else 20.0, held=("LEFT", "RIGHT"))
+    if face:
+        agent._pending = [("FACE", point, 90, False, True)]
+    step = agent._do_pending if face else lambda: _look(agent, point)
+    for holding in (True, True, False, True, True):
+        agent.holding = holding
+        if face and not agent._pending:
+            break
+        step()
+        if not holding and not face:
+            agent.robot.world.theta -= math.radians(20.0)       # off center again
+    assert agent.retry.failures_near(*point) == 0
+    assert "REVERSE" not in sent and "REVERSE" not in agent._pending
+
+
+def test_c_after_the_third_held_face_turn_each_smaller_one_is_tried_once():
+    """On as for a refused turn: 90, 90, 90, then 45, 22 and 11 deg."""
+    agent, point, sent = _facing(120.0, held=("LEFT", "RIGHT"))
+    asked, verb = [], agent.safety.check_and_execute
+    agent.safety.check_and_execute = lambda a, **kw: (asked.append(kw.get("angle")), verb(a, **kw))[1]
+    agent._pending = [("FACE", point, 90, False, True)]
+    while "REVERSE" not in agent._pending and len(asked) < 12:
+        agent._do_pending()
+    assert asked == [90, 90, 90, 45, 22, 11, 6]
+
+
+@pytest.mark.parametrize("end", ["dropped", "already facing it"])
+def test_c_a_face_that_ended_leaves_no_held_turns_to_the_next(end):
+    """Review: held twice, then gone without a third turn. The next FACE to
+    the same point still gets its three."""
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    agent._pending = [("FACE", point, 90, True, True)]
+    agent._do_pending(), agent._do_pending()
+    if end == "dropped":
+        agent._pending = []
+    else:
+        theta = agent.robot.world.theta
+        agent.robot.world.theta += math.radians(6.0)
+        assert agent._do_pending() == ("WAIT", True, "already facing it")
+        agent.robot.world.theta = theta
+    agent._pending = [("FACE", point, 90, True, True)]
+    sent.clear()
+    while agent._pending and len(sent) < 7:
+        assert agent.retry.failures_near(*point) == 0
+        agent._do_pending()
+    assert sent == ["RIGHT"] * 3 and agent.retry.failures_near(*point) == 1
+
+
+def test_c_a_refused_face_then_a_held_one_still_gets_three():
+    agent, point, sent = _facing(120.0, refused=("RIGHT",))
+    agent._pending = [("FACE", point, 90, False, True)]
+    agent._do_pending()                                     # refused: 45 deg is next
+    agent.holding = False
+    stalled = {"action": "RIGHT", "stopped_short": "stalled", "reason": "the body did not move"}
+    asked = []
+    agent.safety.check_and_execute = lambda a, **kw: (asked.append(kw["angle"]), stalled)[1]
+    for _ in range(4):
+        agent._do_pending()
+    assert asked == [45, 45, 45, 22]
+
+
+def test_c_a_goal_driven_between_starts_a_faces_count_again():
+    agent, point, sent = _facing(8.0, held=("LEFT", "RIGHT"))
+    face = ("FACE", point, 90, False, True)
+    agent._pending = [face]
+    agent._do_pending(), agent._do_pending()
+    assert agent._face_held == 2
+    agent._pending = []
+    assert agent._send(agent._pose()["x_m"], agent._pose()["y_m"], "view", agent.clock())[0] == "GOAL"
+    assert agent._face_held == 0
+
+
+def test_c_an_escape_goes_on_to_its_next_turn_after_a_held_one():
+    """`OPEN` is no approach: nothing is counted, the other side is next."""
+    agent, point, sent = _facing(0.0, held=("RIGHT",))
+    agent._pending = [("OPEN", [("RIGHT", 90), ("LEFT", 90)])]
+    out = agent._do_pending()
+    assert out[1] is False and out[2].startswith("RIGHT fell short (stalled)")
+    assert agent._pending == [("OPEN", [("LEFT", 90)], 0)]
+    assert agent._close_in_refused == 0 and agent.retry.failures_near(*point) == 0
+
+
+@pytest.mark.parametrize("odometry", ["unusable", "raises", "moved"])
+def test_c_a_stalled_turn_that_odometry_cannot_call_held_is_carried_out(odometry):
+    from robot.interface import unusable_odometry
+    agent, _, _ = _facing(20.0, held=("RIGHT",))
+    headings = iter([359.8, 0.4])                   # 0.6 deg, over the wrap
+
+    def read():
+        if odometry == "raises":
+            raise OSError("no answer")
+        return (unusable_odometry() if odometry == "unusable" else
+                {"usable": True, "distance_m": 0.0, "heading_deg": next(headings)})
+    agent.robot.get_odometry = read
+    out = agent._verb("RIGHT", angle=20)
+    assert out[1] is True and out[2]["stopped_short"] == "stalled" and not agent._turn_held
+
+
+def test_c_held_is_the_safety_layers_own_bar_and_only_the_last_verb():
+    from brain.explore import HELD_TURN_DEG
+    from robot.safety import VERB_MIN_TURN_DEG
+    assert HELD_TURN_DEG == VERB_MIN_TURN_DEG
+    agent, _, _ = _facing(20.0, held=("RIGHT",))
+    assert agent._verb("RIGHT", angle=20)[1] is False and agent._turn_held
+    assert agent._verb("LEFT", angle=5)[1] is True and not agent._turn_held
+
+
+def _beside_a_cat():
+    """The real body and safety layer: a cat lies at the chassis' corner,
+    under the lidar's plane, and holds a turn to the right at 15 deg."""
+    from tests.test_explore import _kitchen_door
+    agent, _, grid = _kitchen_door(0)
+    grid.object_heights = {**(grid.object_heights or {}), "cat": 0.08}
+    grid.objects = {**grid.objects, (17, 4): "cat"}
+    h = math.radians(90.0 + 20.0)
+    p = agent._pose()
+    point = (p["x_m"] + 0.4 * math.sin(h), p["y_m"] - 0.4 * math.cos(h))
+    agent.sight_from, agent._approach = "perception", point
+    agent._sighting = lambda frame: point
+    return agent, grid, point
+
+
+def test_c_a_cat_that_holds_a_turn_for_a_moment_costs_the_approach_nothing():
+    """By name, a pet: it holds two turns, walks off, and the third centers
+    the target. `SIM_MOVERS` cannot make this: the lidar sees every mover it
+    makes, so a turn beside one is refused, not held."""
+    agent, grid, point = _beside_a_cat()
+    assert (17, 4) in grid.low_cells
+    _look(agent, point)                                     # turns 15 of 20 deg, then held
+    stood = grid.theta
+    outs = [_look(agent, point) for _ in range(2)]
+    assert abs(math.degrees(grid.theta - stood)) < 0.01, outs       # held, twice
+    grid.objects = {c: n for c, n in grid.objects.items() if n != "cat"}
+    _look(agent, point)
+    assert abs(_bearing(agent, point)) <= 3.0
+    assert agent.retry.failures_near(*point) == 0 and "REVERSE" not in agent._pending
+
+
+def test_c_a_turn_held_partway_is_carried_out():
+    agent, grid, point = _beside_a_cat()
+    out = agent._verb("RIGHT", angle=20)
+    assert out[2]["stopped_short"] == "stalled" and out[1] is True
+    assert 10.0 < grid.heading_deg - 90.0 < 20.0
+
+
+def _recorder(monkeypatch, stand, grid, stop=lambda: None):
+    """`stand.Recorder`, installed on the classes and taken off after."""
+    import robot.safety as safety
+    from brain.explore import ExploreAgent
+    for owner, name in ((safety, "carry_out_verb"), (ExploreAgent, "_verb"),
+                        (safety.SafetyController, "check_and_execute"),
+                        (ExploreAgent, "_choose_tick")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
+    return stand.Recorder(lambda: grid, stop).install()
+
+
+def test_c_the_trace_records_a_held_turn(monkeypatch):
+    """`stand.py`'s recorder on the real body: what it writes for a held
+    turn, that it stops itself, and what it finds holding the body."""
+    stand = _script("stand")
+    monkeypatch.setattr(stand, "REPEATS", 2)
+    agent, grid, point = _beside_a_cat()
+    stopped = []
+    rec = _recorder(monkeypatch, stand, grid, lambda: stopped.append(1))
+    for _ in range(3):
+        _look(agent, point)
+    first, last = rec.ticks[0], rec.ticks[-1]
+    assert first["verbs"][0]["ended"] == "stalled" and not stand.is_held(first)     # 15 deg
+    v = last["verbs"][0]
+    assert (v["asked"], v["ended"], v["stopped_short"]) == ("RIGHT", "stalled", "stalled")
+    assert abs(v["moved_deg"]) < 0.5 and len(last["verbs"]) == 1 and v["violation"] is None
+    said = "carried out" if v["returned"] else "not carried out"
+    assert rec.zero_turns == {f"stalled, no SafetyViolation, {said}": 2}
+    if v["returned"]:               # today; after the fix the count moves, and this is not the loop
+        assert stand.is_held(last) and last["refused_after"] == 0
+        assert rec.ended == "repeats" and stopped == [1]
+    else:
+        assert last["refused_after"] > 0 and not stand.is_held(last)
+    held_by = stand.holders(grid, "RIGHT", "red backpack")
+    assert [h["what"] for h in held_by] == ["cat"] and held_by[0]["low"]
+
+
+def test_c_the_same_cat_seen_by_the_lidar_is_refused_not_held(monkeypatch):
+    """3.413.A's 297 turns that moved 0 deg: what is in the way is in the
+    scan, so the pivot guard ends the turn 1.3 cm short, `clamped`, and the
+    safety layer raises. Under the plane, the same cat gives `stalled`."""
+    stand = _script("stand")
+    agent, grid, _ = _beside_a_cat()
+    grid.object_heights = {**grid.object_heights, "cat": 0.30}
+    assert (17, 4) in grid.lidar_solid_cells
+    rec = _recorder(monkeypatch, stand, grid)
+    outs = [agent._verb("RIGHT", angle=20) for _ in range(4)]
+    v = rec.verbs[-1]
+    assert outs[-1][1] is False and (v["ended"], v["stopped_short"]) == ("clamped", None)
+    assert "a corner would come within" in v["violation"]
+    assert set(rec.zero_turns) == {"clamped, SafetyViolation, not carried out"}
+
+
+def _tick_row(**kw):
+    verb = {"asked": "RIGHT", "violation": None, "angle": 7, "ended": "stalled", "why": "the body did not move",
+            "stopped_short": "stalled", "moved_deg": 0.0, "returned": True, **kw.pop("verb", {})}
+    return {"x": 1.0, "y": 1.0, "heading": 90.0, "verbs": [verb], "detail": "closing in: {}",
+            "refused_after": 0, **kw}
+
+
+def test_c_the_traces_verdict_can_refute_the_reading():
+    stand = _script("stand")
+    bowl = [{"what": "pet bowl", "cell": [1, 1], "low": True, "target": False}]
+    run = [_tick_row() for _ in range(stand.REPEATS)]
+    assert all(map(stand.is_held, run))
+    assert stand.verdict("repeats", run, bowl, True)[:2] == ("holds", "holds")
+    for held_by in ([], [{**bowl[0], "low": False}], [{**bowl[0], "target": True}],
+                    bowl + [{"what": "wall", "low": False, "target": False}]):
+        assert stand.verdict("repeats", run, held_by, True)[:2] == ("holds", "refuted")
+    for bad in (dict(verb={"moved_deg": 5.0}), dict(verb={"ended": "clamped"}),
+                dict(verb={"violation": "Blocked RIGHT"}),
+                dict(verb={"returned": False}), dict(refused_after=1), dict(verbs=[]),
+                dict(detail="{'action': 'turn_right'}"), dict(verb={"asked": "FORWARD"})):
+        assert not stand.is_held(_tick_row(**bad)), bad
+    creep = [_tick_row(heading=90.0 + 0.1 * i) for i in range(stand.REPEATS)]
+    assert stand.verdict("repeats", creep, bowl, True)[0] == "refuted"
+    both = [_tick_row(verb={"asked": "LEFT" if i % 2 else "RIGHT"}) for i in range(stand.REPEATS)]
+    assert stand.verdict("repeats", both, bowl, True)[0] == "refuted"
+    assert stand.verdict("ticks", run, [], True)[0] == "refuted"
+    assert stand.verdict(None, run, [], True)[0] == "refuted"
+    assert stand.verdict("wall", run, [], True)[0] == "not shown"
+    assert stand.verdict("repeats", run, bowl, False)[0] == "not shown"
+
+
+def _pair_side(pair, **over):
+    """One side's made-up rows, whole; `over`: key -> fields."""
+    side = {}
+    for name, n in pair.COUNTS.items():
+        side[name] = [{"key": f"{name} {i}", "outcome": "exhausted" if name == "surveys" else "found",
+                       "held_turns": 0, "path": "p", "sim_s": 1.0, "wall_s": 1.0,
+                       **({"per_room": {"den": 1.0}, "coverage": 1.0} if name == "surveys" else {}),
+                       **over.get(f"{name} {i}", {})} for i in range(n)]
+    return side
+
+
+def test_c_the_pair_reads_f2_and_f3():
+    pair = _script("pair")
+    base = _pair_side(pair, **{"A3-low 3": {"held_turns": 9}})
+    same = pair.compare(base, _pair_side(pair, **{"A3-low 0": {"wall_s": 9.0, "sim_s": 1.4}}))
+    assert (same["whole"], same["F2"], same["F3"]) == (True, True, True)
+    # A path that moved: a mission with no held turn fails F2, one with held turns may.
+    for key, f2 in (("A3-low 0", False), ("A3-low 3", True), ("houses 5", False)):
+        assert pair.compare(base, _pair_side(pair, **{key: {"path": "q"}}))["F2"] is f2, key
+    assert pair.compare(base, _pair_side(pair, **{"surveys 0": {"sim_s": 1.4}}))["F2"] is False
+    for key, row in (("A3-low 3", {"outcome": "exhausted"}), ("surveys 2", {"per_room": {"den": 0.9}}),
+                     ("surveys 2", {"coverage": 0.9}), ("surveys 2", {"outcome": "out_of_budget"})):
+        assert pair.compare(base, _pair_side(pair, **{key: row}))["F3"] is False, row
+    short = _pair_side(pair)
+    short["houses"].pop()
+    assert pair.compare(base, short)["F2"] is None and pair.compare(base, short)["F3"] is None
+    bad = _pair_side(pair, **{"houses 1": {"outcome": "exception"}})
+    assert pair.compare(base, bad)["F3"] is None
+
+
+def test_c_the_pair_counts_held_turns_and_hashes_the_path(monkeypatch):
+    from brain.explore import ExploreAgent
+    from robot.safety import SafetyController
+    pair = _script("pair")
+    for owner, name in ((SafetyController, "check_and_execute"), (ExploreAgent, "_choose_tick")):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
+    agent, _, point = _beside_a_cat()
+    watch = pair.Watch().install()
+    empty = watch.hash.hexdigest()
+    for _ in range(3):
+        _look(agent, point)
+    assert watch.held == 2 and watch.ticks == 3 and watch.hash.hexdigest() != empty
+
+
+def test_c_the_pairs_sets_are_whole_and_the_scatter_lays_low_things(monkeypatch):
+    from sim.maps import build_world
+    pair = _script("pair")
+    monkeypatch.setenv("SIM_LOW_SCATTER", "")           # put back after
+    houses, surveys = pair.tasks("houses"), pair.tasks("surveys")
+    assert (len(houses), len(surveys)) == (pair.COUNTS["houses"], pair.COUNTS["surveys"])
+    assert sum(low for _, (_, low) in houses) == sum(t[1][3] for t in surveys) == 100
+    house = f"procthor:val:{houses[-1][1][0]}"
+    laid = pair.scatter(house, True)
+    assert laid in (2, 4, 8) and len(build_world(house).low_cells) == laid
+    assert pair.scatter(house, False) == 0 and not build_world(house).low_cells
+
+
+@pytest.fixture
+def small_pair(monkeypatch):
+    """`pair.py` with six made-up missions in place of a set, and no code check."""
+    pair = _script("pair")
+    monkeypatch.setattr(pair, "code", lambda: {"commit": "c1"})
+    monkeypatch.setattr(pair, "tasks", lambda name: [("houses", (i, False)) for i in range(6)])
+    monkeypatch.setattr(pair, "job", _made_up_mission)
+    return pair
+
+
+def _made_up_mission(task):
+    return {"key": f"house {task[1][0]}", "outcome": "found", "held_turns": 0, "path": "p"}
+
+
+def test_c_a_stopped_set_goes_on_from_its_rows(small_pair, tmp_path):
+    pair, path = small_pair, tmp_path / "houses.jsonl"
+    path.write_text('{"key": "house 0", "outcome": "mine"}\n{"key": "house 1"')      # killed mid-line
+    (tmp_path / "houses.code").write_text('{"commit": "c1"}\n')
+    assert pair.run_set("houses", tmp_path) is True
+    rows = pair.rows(tmp_path)["houses"]
+    assert sorted(r["key"] for r in rows) == [f"house {i}" for i in range(6)]
+    assert rows[0]["outcome"] == "mine"
+    before = path.read_text()
+    assert pair.run_set("houses", tmp_path) is True and path.read_text() == before     # nothing left
+
+
+def test_c_a_set_starts_nothing_after_its_time_and_says_what_is_left(small_pair, tmp_path):
+    assert small_pair.run_set("houses", tmp_path, until=0.0) is False
+    assert small_pair.run_set("houses", tmp_path) is True
+
+
+def test_c_rows_of_two_codes_never_share_a_file(small_pair, monkeypatch, tmp_path):
+    assert small_pair.run_set("houses", tmp_path)
+    monkeypatch.setattr(small_pair, "code", lambda: {"commit": "c2"})
+    with pytest.raises(SystemExit):
+        small_pair.run_set("houses", tmp_path)
+    (tmp_path / "surveys.jsonl").write_text('{"key": "x"}\n')          # rows of unknown code
+    with pytest.raises(SystemExit):
+        small_pair.run_set("surveys", tmp_path)
+
+
+def test_c_the_control_names_each_field_that_moved():
+    pair = _script("pair")
+    base = _pair_side(pair)
+    again = {n: _pair_side(pair, **{"houses 3": {"scan": 1}, "A2-low 1": {"sim_s": 1.3}})[n]
+             for n in ("houses", "surveys", "A2-low")}
+    out = pair.control(base, again)
+    assert out["readable"] is True and out["sets"]["houses"]["differ"] == {"scan": ["houses 3"]}
+    assert out["sets"]["A2-low"]["differ"] == {}
+    for spoil in (lambda a: a["surveys"][0].update(path="q"), lambda a: a["houses"][0].update(error="E"),
+                  lambda a: a["surveys"][0].update(held_turns=9),  # says which missions F2 compares
+                  lambda a: a.pop("A2-low"), lambda a: a["A2-low"].pop()):
+        side = {n: [dict(r) for r in rows] for n, rows in again.items()}
+        spoil(side)
+        assert pair.control(base, side)["readable"] is False
+
+
+def test_c_one_run_writes_to_a_folder_at_a_time(small_pair, monkeypatch, tmp_path):
+    """And the refused one leaves the live run's pid, which stops it."""
+    import fcntl
+    monkeypatch.setattr(small_pair.subprocess, "Popen", lambda *a, **k: pytest.fail("ran"))
+    (tmp_path / "run.pid").write_text("7")
+    with (tmp_path / "run.lock").open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        with pytest.raises(SystemExit, match="another run"):
+            small_pair.run("houses", tmp_path)
+    assert (tmp_path / "run.pid").read_text() == "7"
+
+
+@pytest.mark.parametrize("edited", [False, True])
+def test_c_code_that_changed_under_a_run_spoils_its_rows(small_pair, monkeypatch, tmp_path, edited):
+    """Another commit, or an edit; put back or not, the next run is refused."""
+    asked = []
+
+    def code():
+        asked.append(1)
+        if len(asked) == 2 and edited:
+            raise SystemExit("uncommitted changes")
+        return {"commit": "c2" if len(asked) == 2 else "c1"}
+    monkeypatch.setattr(small_pair, "code", code)
+    with pytest.raises(SystemExit, match="mix two codes"):
+        small_pair.run_set("houses", tmp_path)
+    with pytest.raises(SystemExit, match="other code"):
+        small_pair.run_set("houses", tmp_path)
+    with pytest.raises(SystemExit, match="mixed"):
+        small_pair.commit_of(tmp_path)
+
+
+@pytest.mark.parametrize("command, base, other, runs", [
+    ("compare", "c1", "c2", True), ("compare", "c1", "c1", False),
+    ("control", "c1", "c1", True), ("control", "c1", "c2", False)])
+def test_c_the_sides_commits_fit_the_command(tmp_path, capsys, command, base, other, runs):
+    """Base rows in the fix's folder would compare the same and prove nothing."""
+    pair = _script("pair")
+    for side, commit in (("a", base), ("b", other)):
+        (tmp_path / side).mkdir()
+        (tmp_path / side / "houses.jsonl").write_text(json.dumps({"key": "k", "held_turns": 0}) + "\n")
+        (tmp_path / side / "houses.code").write_text(json.dumps({"commit": commit}) + "\n")
+    argv = [command, str(tmp_path / "a"), str(tmp_path / "b")]
+    if not runs:
+        with pytest.raises(SystemExit, match="the sides ran"):
+            pair.main(argv)
+        return
+    pair.main(argv)
+    out = json.loads(capsys.readouterr().out)
+    (tmp_path / "b" / "houses.code").write_text(json.dumps({"commit": other, "pair": "edited"}))
+    with pytest.raises(SystemExit, match="two versions of pair.py"):
+        pair.main(argv)
+    assert out.get("F2") is None and out.get("readable") is not True      # one row is no set
+
+
+def test_c_sigterm_keeps_the_finished_rows_and_leaves_no_worker(tmp_path):
+    """The real processes, with one made-up mission that ends and one that does not."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+    (tmp_path / "go.py").write_text(f"""
+import importlib.util, os, sys, time
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("pair3374", {str(RESULTS.parent / "pair.py")!r})
+pair = importlib.util.module_from_spec(spec)
+sys.modules["pair3374"] = pair
+spec.loader.exec_module(pair)
+def job(task):
+    if task[1][0]:
+        (Path({str(tmp_path)!r}) / f"worker{{task[1][0]}}").write_text(str(os.getpid()))
+        time.sleep(60)
+    return {{"key": f"house {{task[1][0]}}", "outcome": "found", "held_turns": 0}}
+pair.job, pair.code = job, lambda: {{"commit": "c1"}}
+pair.tasks = lambda name: [("houses", (i, False)) for i in range(3)]
+if __name__ == "__main__":
+    pair.main(["run-set", "houses", {str(tmp_path)!r}, "inf"])
+""")
+    child = subprocess.Popen([sys.executable, str(tmp_path / "go.py")], stderr=subprocess.DEVNULL)
+    rows, workers = tmp_path / "houses.jsonl", [tmp_path / f"worker{i}" for i in (1, 2)]
+    for _ in range(600):
+        if rows.exists() and rows.read_text() and all(w.exists() and w.read_text() for w in workers):
+            break
+        time.sleep(0.05)
+    child.send_signal(signal.SIGTERM)
+    child.wait(timeout=20)
+    assert [json.loads(line)["key"] for line in rows.open()] == ["house 0"]
+    for w in workers:
+        with pytest.raises(ProcessLookupError):
+            os.kill(int(w.read_text()), 0)
+
+
+def test_c_a_missions_key_is_known_before_it_runs(monkeypatch):
+    """What a resumed set skips by; the sets' keys are all different."""
+    pair = _script("pair")
+    for name in ("houses", "surveys"):
+        keys = [pair.key_of(t) for t in pair.tasks(name)]
+        assert len(set(keys)) == pair.COUNTS[name]
+    assert pair.key_of(("A3-low", ("A3", "low", "h", 1.5, 2.5, 0, False))) == "A3 low h 1.5 2.5 0 False"
+
+
+@pytest.mark.parametrize("argv", [["run", "houses"], ["run", "houses", "d", "--minute", "3"],
+                                  ["run", "nothing", "d"], ["compare", "a"]])
+def test_c_a_misspelt_pair_command_runs_nothing(monkeypatch, argv):
+    pair = _script("pair")
+    monkeypatch.setattr(pair.subprocess, "Popen", lambda *a, **k: pytest.fail("ran"))
+    with pytest.raises(SystemExit):
+        pair.main(argv)
+
+
+def _sides(tmp_path, monkeypatch, fix_row):
+    """Two marked sides of one two-mission set; the fix side's second row is
+    the base's with `fix_row` over it."""
+    pair = _script("pair")
+    monkeypatch.setattr(pair, "COUNTS", {"houses": 2})
+    rows = [{"key": f"house {i}", "outcome": "found", "path": "p", "held_turns": 0, "goals": 3}
+            for i in range(2)]
+    dirs = []
+    for side, commit, got in (("base", "a" * 40, rows), ("fix", "b" * 40, [rows[0], {**rows[1], **fix_row}])):
+        d = tmp_path / side
+        d.mkdir()
+        (d / "houses.jsonl").write_text("".join(json.dumps(r) + "\n" for r in got))
+        (d / "houses.code").write_text(json.dumps({"commit": commit, "pair": "marked"}))
+        dirs.append(str(d))
+    return pair, dirs
+
+
+def test_c_a_dropped_field_leaves_f2_and_is_named(tmp_path, monkeypatch, capsys):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4})
+    pair.main(["compare", *dirs])
+    said = json.loads(capsys.readouterr().out)
+    assert (said["dropped"], said["F2"], said["clean_differ"]) == ({}, False, ["house 1"])
+    pair.main(["compare", *dirs, "--drop", "houses.goals"])
+    said = json.loads(capsys.readouterr().out)
+    assert (said["dropped"], said["F2"], said["clean_differ"]) == ({"houses": ["goals"]}, True, [])
+
+
+def test_c_nothing_dropped_is_the_same_verdict_and_a_drop_hides_no_other_field(tmp_path, monkeypatch):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4, "path": "q", "outcome": "exhausted"})
+    base, fix = (pair.rows(Path(d)) for d in dirs)
+    plain = pair.compare(base, fix)
+    assert pair.compare(base, fix, []) == plain
+    said = pair.compare(base, fix, ["houses.goals"])
+    assert (said["F2"], said["F3"], said["finds_lost"]) == (False, False, ["house 1"])
+    assert {**said, "dropped": {}} == plain
+
+
+@pytest.mark.parametrize("argv", [["--drop", "houses.path"], ["--drop", "houses.outcome"],
+                                  ["--drop", "houses.held_turns"],
+                                  ["--drop", "hovses.goals"], ["--drop", "surveys.goals"],
+                                  ["--drop", "houses.gaols"], ["--drop", "houses"],
+                                  ["--drop"], ["--skip", "houses.goals"]])
+def test_c_a_drop_that_may_not_be_is_refused(tmp_path, monkeypatch, capsys, argv):
+    pair, dirs = _sides(tmp_path, monkeypatch, {"goals": 4})
+    with pytest.raises(SystemExit):
+        pair.main(["compare", *dirs, *argv])
+    assert not capsys.readouterr().out
+
+
+def test_c_the_control_takes_no_drop(tmp_path, monkeypatch):
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    with pytest.raises(SystemExit) as refused:
+        pair.main(["control", dirs[0], dirs[0], "--drop", "houses.goals"])
+    assert refused.value.code == pair.__doc__
+
+
+@pytest.mark.parametrize("command", ["compare", "control"])
+def test_c_one_folder_is_not_two_sides(tmp_path, monkeypatch, capsys, command):
+    """A control of a run against itself would read readable with nothing run twice."""
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    with pytest.raises(SystemExit, match="one run is not two"):
+        pair.main([command, dirs[0], str(Path(dirs[0]) / ".." / "base")])
+    assert not capsys.readouterr().out
+
+
+def test_c_the_verdict_names_each_sides_commit_in_the_order_given(tmp_path, monkeypatch, capsys):
+    pair, dirs = _sides(tmp_path, monkeypatch, {})
+    for base, fix, commits in ((0, 1, ["a" * 40, "b" * 40]), (1, 0, ["b" * 40, "a" * 40])):
+        pair.main(["compare", dirs[base], dirs[fix]])
+        assert json.loads(capsys.readouterr().out)["commits"] == commits
+
+
+# -- pair.job on the real runner (block 1's first attempt: every mission failed
+# on the harness's own hook, and the rows read as whole) ---------------------
+
+def _job(task, cap=None, before=""):
+    """One `pair.job` as a worker runs it: a fresh process, the real runner."""
+    import os
+    import subprocess
+    import sys
+    code = (
+        "import importlib.util, json, sys\n"
+        f"s = importlib.util.spec_from_file_location('pair3374', {str(RESULTS.parent / 'pair.py')!r})\n"
+        "pair = importlib.util.module_from_spec(s); sys.modules['pair3374'] = pair; s.loader.exec_module(pair)\n"
+        + (f"pair._sweep()._load_3237().TICK_CAP = {cap}\n" if cap else "")
+        + before
+        + f"print('ROW ' + json.dumps(pair.job({task!r})))\n")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SIM_", "PAIR_"))}
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=240,
+                         cwd=RESULTS.parents[2], env={**env, "OMP_NUM_THREADS": "1"})
+    said = [line for line in out.stdout.splitlines() if line.startswith("ROW ")]
+    assert said, out.stderr[-2000:]
+    return json.loads(said[-1][4:])
+
+
+def test_c_a_real_mission_through_pair_job_runs_and_has_a_path():
+    pair, row = _script("pair"), _job(("houses", (353, True)))
+    assert (row["outcome"], row.get("error")) == ("found", None)
+    assert row["path_ticks"] > 10 and row["held_turns"] == 0 and not pair.errored(row)
+
+
+def test_c_a_turn_a_low_thing_holds_is_counted_end_to_end():
+    """A3's stuck graze start, cut off a little past where the pet bowl first
+    holds a turn (tick 222 of stand.py's trace)."""
+    row = _job(("A3-graze", ("A3", "graze", "procthor:val:0", 10.5, 25.5, 180, False)), cap=240)
+    assert row.get("error") is None and row["path_ticks"] > 200
+    assert row["held_turns"] > 0
+
+
+def test_c_a_hook_that_fails_once_is_in_the_rows_error():
+    """A caller that carries on past the step (made here; the runner itself
+    ends a mission on it) leaves the mission ending well."""
+    pair = _script("pair")
+    row = _job(("houses", (353, True)), before=(
+        "real, calls = pair.world_of, []\n"
+        "def once(robot):\n"
+        "    calls.append(1)\n"
+        "    if len(calls) == 3:\n"
+        "        raise RuntimeError('the hook broke')\n"
+        "    return real(robot)\n"
+        "pair.world_of = once\n"
+        "install = pair.Watch.install\n"
+        "def carrying_on(watch):\n"
+        "    install(watch)\n"
+        "    from brain.explore import ExploreAgent\n"
+        "    hooked = ExploreAgent._choose_tick\n"
+        "    def tick(agent, frame, scene):\n"
+        "        try:\n"
+        "            return hooked(agent, frame, scene)\n"
+        "        except RuntimeError:\n"
+        "            return 'WAIT', True, 'carried on'\n"
+        "    ExploreAgent._choose_tick = tick\n"
+        "    return watch\n"
+        "pair.Watch.install = carrying_on\n"))
+    assert row["outcome"] != "failed" and row["path_ticks"] > 10
+    assert "the hook broke" in row["error"] and pair.errored(row)
+
+
+def test_c_the_world_is_found_under_the_gate_and_its_absence_is_loud():
+    from types import SimpleNamespace as N
+    pair, world = _script("pair"), object()
+    assert pair.world_of(N(world=world)) is world
+    assert pair.world_of(N(_robot=N(world=world))) is world
+    for bare in (N(), N(_robot=N()), N(world=None)):
+        with pytest.raises(AttributeError, match="no world"):
+            pair.world_of(bare)
+
+
+@pytest.mark.parametrize("bad", [{"outcome": "failed"}, {"path_ticks": 0}, {"error": "x"},
+                                 {"outcome": "exception"}])
+def test_c_a_row_that_never_ran_is_no_verdict(tmp_path, monkeypatch, bad):
+    """Two sides that fail alike are identical: they must not read as met."""
+    pair, _ = _sides(tmp_path, monkeypatch, {})
+    monkeypatch.setattr(pair, "CONTROL", ("houses",))
+    rows = {"houses": [{"key": f"house {i}", "outcome": "found", "held_turns": 0, "path": "p",
+                        "path_ticks": 5} for i in range(2)]}
+    assert pair.control(rows, rows)["readable"] and pair.compare(rows, rows)["F2"]
+    rows["houses"][1].update(bad)
+    assert pair.control(rows, rows)["readable"] is False
+    out = pair.compare(rows, rows)
+    assert (out["whole"], out["F2"], out["F3"]) == (False, None, None)
+
+
+def test_c_the_shells_sim_variables_do_not_reach_a_set(tmp_path, monkeypatch):
+    """One would be another world on one side, with nothing in the mark."""
+    pair, handed = _script("pair"), []
+
+    class Child:
+        def __init__(self, argv, env, **kw):
+            handed.append(env)
+
+        def wait(self):
+            return 0
+    monkeypatch.setenv("SIM_LIDAR_GRAZE", "red backpack")
+    monkeypatch.setattr(pair.subprocess, "Popen", Child)
+    with pytest.raises(SystemExit):
+        pair.run("houses", tmp_path)
+    assert handed and not [k for k in handed[0] if k.startswith("SIM_")]
+    assert handed[0]["PAIR_ROOT"]

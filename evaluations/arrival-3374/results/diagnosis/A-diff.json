@@ -1,0 +1,130 @@
+{
+ "n": [
+  55,
+  55
+ ],
+ "only_one_side": [],
+ "errors": [],
+ "differ": {
+  "A2 graze complex_house_hazards 25.5 6.5 75 False": {
+   "sim_s": [
+    335.2,
+    335.3
+   ]
+  },
+  "A2 graze complex_house_hazards 5.5 40.5 60 False": {
+   "sim_s": [
+    1201.3,
+    1201.1
+   ]
+  },
+  "A2 graze procthor:val:0 10.5 25.5 180 False": {
+   "end_target_m": [
+    0.26,
+    0.234
+   ],
+   "sim_s": [
+    250.8,
+    250.9
+   ]
+  },
+  "A2 graze procthor:val:11 34.5 41.5 60 False": {
+   "sim_s": [
+    59.1,
+    58.9
+   ]
+  },
+  "A2 graze procthor:val:11 40.5 23.5 135 False": {
+   "end_target_m": [
+    0.252,
+    0.243
+   ],
+   "sim_s": [
+    982.3,
+    982.4
+   ]
+  },
+  "A2 graze procthor:val:12 16.5 19.5 345 False": {
+   "end_target_m": [
+    5.547,
+    5.508
+   ],
+   "sim_s": [
+    1201.0,
+    1200.8
+   ]
+  },
+  "A2 graze procthor:val:13 8.5 32.5 240 False": {
+   "end_target_m": [
+    0.259,
+    0.275
+   ],
+   "sim_s": [
+    199.9,
+    199.6
+   ]
+  },
+  "A2 graze procthor:val:4 19.5 13.5 60 False": {
+   "end_target_m": [
+    0.127,
+    0.128
+   ]
+  },
+  "A2 graze procthor:val:4 21.5 15.5 210 False": {
+   "end_target_m": [
+    0.208,
+    0.18
+   ],
+   "sim_s": [
+    305.2,
+    305.5
+   ]
+  },
+  "A2 graze procthor:val:4 23.5 16.5 225 False": {
+   "end_target_m": [
+    0.277,
+    0.252
+   ],
+   "sim_s": [
+    130.7,
+    130.8
+   ]
+  },
+  "A2 graze procthor:val:4 4.5 13.5 240 False": {
+   "end_target_m": [
+    0.219,
+    0.228
+   ],
+   "sim_s": [
+    22.0,
+    21.8
+   ]
+  },
+  "A2 graze procthor:val:5 12.5 21.5 120 False": {
+   "end_target_m": [
+    0.179,
+    0.171
+   ],
+   "sim_s": [
+    38.6,
+    38.7
+   ]
+  },
+  "A2 graze procthor:val:5 17.5 10.5 45 False": {
+   "sim_s": [
+    457.8,
+    457.9
+   ]
+  },
+  "A2 graze procthor:val:5 3.5 14.5 240 False": {
+   "end_target_m": [
+    0.13,
+    0.133
+   ],
+   "sim_s": [
+    101.8,
+    101.7
+   ]
+  }
+ }
+}

@@ -361,7 +361,12 @@ OWN_GOAL_TOLERANCE_M = 0.05
 # the tiers' identity verdict.
 SIGHT_FROM = ("frame", "perception")
 # Refused close-in FORWARDs in a row before the sighting counts a failure.
+# 3.374.C: held turns too, and a queued FACE's held turns.
 CLOSE_IN_REFUSED = 3
+# 3.374.C: a LEFT or RIGHT that ends `stalled` with the body's own heading
+# moved less than this is held: something the lidar does not see is against
+# the chassis. robot/safety.py's VERB_MIN_TURN_DEG, its bar for a clamped turn.
+HELD_TURN_DEG = 0.5
 # 3.374.B, B4 (`arrival_low_target`): inside CLOSE_IN_NEAR_M (the arrival
 # readout's lidar or floor range, the shorter) close-in's FORWARD is a
 # CLOSE_IN_STEP_M step, not the body's full step: a 30 cm step (about 3 s
@@ -762,6 +767,9 @@ class ExploreAgent(MissionAgent):
         self._local_track_fn = local_track_fn   # the tier's `set_local_track`
         self.close_ins = 0             # 3.80.G: last-approach verbs executed
         self._close_in_refused = 0
+        self._turn_held = False        # 3.374.C: the last verb was a held turn
+        self._face_held = 0            # held turns in a row of one queued FACE,
+        self._face_held_item: Optional[tuple] = None  # this one
         # 3.106: ticks in a row, at one place, in the band with the target in
         # sight, nothing to close in with, and still not found.
         self._in_sight_unfound = 0
@@ -1344,6 +1352,7 @@ class ExploreAgent(MissionAgent):
         # was (3.76 K3: a target reached by a frontier goal began at the
         # last one's count). Not by the target's estimate, which can flip.
         self._close_in_refused = 0
+        self._face_held = 0
         self._reset_in_sight()             # 3.106: as close-in's (a goal tick is never counted)
         # 3.136.G: the bridge names the goal it gave nav2 (an older bridge
         # does not: None). Numbered, and appended before the count rises, so
@@ -1899,7 +1908,9 @@ class ExploreAgent(MissionAgent):
         dropped, not queued: the next frame decides afresh, sized by its own
         bearing. A refused verb counts toward CLOSE_IN_REFUSED; a refused
         turn of more than FACE_MIN_TURN_DEG also becomes explore's FACE
-        toward the target (smaller turns, then back off once, 3.69 B). At
+        toward the target (smaller turns, then back off once, 3.69 B). A held
+        turn (3.374.C, `_verb`) counts as a refused FORWARD does and queues
+        no FACE: its smaller turns would back off sooner than the third. At
         CLOSE_IN_REFUSED in a row the sighting counts a failure and the
         robot backs off (the in-process sweep, 2026-10-16: a refused verb
         passes no time, and one house turned, refused, 7,894 times)."""
@@ -1951,7 +1962,7 @@ class ExploreAgent(MissionAgent):
         if self._close_in_refused >= CLOSE_IN_REFUSED:
             self._close_in_refused = 0
             self._give_up_sighting(target[0], target[1], self.clock())
-        elif action != "FORWARD" and kwargs["angle"] > FACE_MIN_TURN_DEG:
+        elif action != "FORWARD" and not self._turn_held and kwargs["angle"] > FACE_MIN_TURN_DEG:
             self._pending.insert(0, ("FACE", target, max(FACE_MIN_TURN_DEG, kwargs["angle"] / 2),
                                      False, True))
         return out[0], out[1], f"closing in: {out[2]}"
@@ -4081,7 +4092,22 @@ class ExploreAgent(MissionAgent):
             out = self._verb(action, gate=kind is None, angle=int(round(abs(turn))))
             if out[0] == "WAIT":
                 self._requeue(action, item)      # retry the look itself, not a bare turn
-            elif not out[1]:
+                return out
+            if not self._turn_held:
+                self._face_held = 0
+            else:
+                # 3.374.C: held, not refused. The same turn again (what holds
+                # it may walk off) until the third in a row; then on as for a
+                # refused turn, each smaller one tried once. Counted for this
+                # queued FACE, by identity (review): one that ended or was
+                # dropped in any way leaves nothing to the next, same point or not.
+                if self._face_held_item is not item:
+                    self._face_held, self._face_held_item = 0, item
+                self._face_held += 1
+                if self._face_held < CLOSE_IN_REFUSED:
+                    self._requeue(action, item)
+                    return out
+            if not out[1]:
                 # No room to turn here (3.19's pivot guard). 3.69 B: the
                 # target was often already inside the found radius, just not
                 # in view -- so try smaller turns, then (toward the target
@@ -4089,7 +4115,9 @@ class ExploreAgent(MissionAgent):
                 self._pending = [p for p in self._pending if p is not item]
                 tried = min(cap, abs(turn))
                 if tried > FACE_MIN_TURN_DEG:
-                    self._pending.insert(0, ("FACE", (tx, ty), tried / 2, backed, kind))
+                    # The same look, smaller: a held one's count goes with it.
+                    self._face_held_item = smaller = ("FACE", (tx, ty), tried / 2, backed, kind)
+                    self._pending.insert(0, smaller)
                 elif kind is None:
                     pass                          # an unseen patch: give up the look
                 elif kind == "glimpse":
@@ -4291,7 +4319,14 @@ class ExploreAgent(MissionAgent):
         holds it, and since 3.23 that refuses every autonomous move -- which
         ended one house run `preempted`. A refusal for the mission's OWN goal
         waits and tries again; one for anything else (a person at the D-pad)
-        still ends the mission."""
+        still ends the mission.
+
+        3.374.C: a held turn (`HELD_TURN_DEG`) comes back not carried out,
+        with `_turn_held` set. No refusal says so: the safety layer refuses
+        only a `clamped` turn, and what holds this one is not in the scan. A
+        turn held partway, or with no odometry to judge it by, stays carried
+        out."""
+        self._turn_held = False
         # 3.76: only the mission's OWN goal (the last one it sent). A goal
         # someone else set is theirs: cancelling it (DELETE is not
         # arbitrated) deleted a person's tap; it ends the mission instead.
@@ -4333,7 +4368,11 @@ class ExploreAgent(MissionAgent):
             before = self._odo_pose() if straight else None
             judged = getattr(self, "held_on", False) and gate and action in ("FORWARD", "REVERSE")
             open_before = self._held_way_open(action, kwargs.get("speed", 50)) if judged else None
+            heading = self._odo_heading() if action in ("LEFT", "RIGHT") else None
             out = action, True, self.safety.check_and_execute(action, **kwargs)
+            if heading is not None and self._is_held_turn(out[2], heading):
+                self._turn_held = True
+                out = action, False, f"{action} fell short (stalled): {out[2].get('reason')}"
             if straight:
                 self._verb_felt(action, before, self._odo_pose())
             if judged and open_before:
@@ -4351,6 +4390,22 @@ class ExploreAgent(MissionAgent):
         self._event("verb", action=action, **kwargs, executed=out[1],
                     waited=out[0] == "WAIT", detail=str(out[2])[:160])
         return out
+
+    def _odo_heading(self) -> Optional[float]:
+        """The body's own heading (odometry, never the world's pose, which
+        jumps on a loop closure), or None when it cannot be read."""
+        try:
+            odo = self.robot.get_odometry()
+            return float(odo["heading_deg"]) if odo.get("usable") else None
+        except Exception:  # noqa: BLE001 -- unknown: this turn is not judged
+            return None
+
+    def _is_held_turn(self, result, before: float) -> bool:
+        """3.374.C: the turn ended `stalled` with the heading where it was."""
+        if not (isinstance(result, dict) and result.get("stopped_short") == "stalled"):
+            return False
+        after = self._odo_heading()
+        return after is not None and abs((after - before + 180.0) % 360.0 - 180.0) < HELD_TURN_DEG
 
     def _odo_pose(self) -> tuple:
         """(the body's odometry, the world's pose), each through its own

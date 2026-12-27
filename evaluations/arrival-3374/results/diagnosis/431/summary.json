@@ -1,0 +1,100 @@
+[
+ {
+  "key": "survey procthor:val:431  spacing",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "held_turns",
+    "path",
+    "path_ticks",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [],
+   "error": null
+  },
+  "base_to_fix": {
+   "capped": [
+    true,
+    false
+   ],
+   "goals": [
+    35,
+    44
+   ],
+   "held_turns": [
+    1882,
+    7
+   ],
+   "label_calls": [
+    19,
+    20
+   ],
+   "outcome": [
+    "running",
+    "exhausted"
+   ],
+   "path": [
+    "1babbf570c32c46b",
+    "6e715f389139a5b0"
+   ],
+   "path_ticks": [
+    2001,
+    303
+   ],
+   "per_room": [
+    {
+     "bedroom": 1.0,
+     "bathroom": 0.935,
+     "kitchen": 0.796,
+     "living room": 0.988
+    },
+    {
+     "bedroom": 1.0,
+     "bathroom": 0.935,
+     "kitchen": 0.928,
+     "living room": 0.938
+    }
+   ],
+   "rooms_below_95": [
+    [
+     "bathroom",
+     "kitchen"
+    ],
+    [
+     "bathroom",
+     "kitchen",
+     "living room"
+    ]
+   ],
+   "sim_s": [
+    98.5,
+    132.6
+   ],
+   "wrong_deep": [
+    43,
+    20
+   ]
+  },
+  "parted": {
+   "ticks": [
+    320,
+    303
+   ],
+   "moved": 120,
+   "any": {
+    "tick": 120,
+    "fields": [
+     "detail",
+     "done",
+     "held"
+    ]
+   }
+  }
+ }
+]
