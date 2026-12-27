@@ -2,14 +2,28 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrH23ZAkUB4zNnAtsn (lineage 6 of 8; took over from session_01JbXvZpvffGy23zvL7AM8tP, 2026-12-26 23:08 UTC)
-handoff: HANDOFF-2026-12-26h-body-agnostic-orchestrator.md (taken over)
+handoff: HANDOFF-2026-12-27a-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 8b's section and bars only, no code: session_01JbXvZqgJV8SX7WW4qQuBUA, started 2026-12-27 00:30 UTC, estimate 1.5 h; the bars go to session management before any code. Then 8c, its bars to session management before any counted run; 8a after 3.374.C (M74); 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.442 (8b), session_01JbXvZqgJV8SX7WW4qQuBUA: step A done, waits for session management's answer on B's bars (question 2026-12-27 00:43 UTC). Then 8c, its bars to session management before any counted run; 8a after 3.374.C (M74); 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-27 00:36 (session_01JbXvZrH23ZAkUB4zNnAtsn; 3.441 and 3.439 on dev, 8b's bars running)
+updated: 2026-12-27 00:43 (session_01JbXvZrH23ZAkUB4zNnAtsn; 3.442.B's question asked, hands over at 204K tokens)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-27 00:43 UTC): may 3.442.B (item 8b) build on its bars? `docs/plans/ros-alignment/3.442-sensor-to-bumper-home.md` on `plan/3.442-sensor-to-bumper-home` at `1090afbc3`, docs only. I read the whole section. Nothing is built.
+Recommendation: yes, as written.
+* **The decision:** `safety.sensor_to_bumper_cm` stays in `config/robot.yaml` at 0.0. It is the mount of no sensor the Rover has. By the code, the Rover's board gives no level depth row and a scalar of 0.0; the lidar's 8.65 cm to the front comes from `body.yaml`; the OAK-D's floor and drop blocks publish their own origin. Moved to `body.yaml` it would be a false mount.
+* **What is wrong around it:** `HARDWARE-READINESS.md`, the arrival run-book and 3.140's L1.2 ask for the lidar's distance here. The schema takes a negative, which adds room to a safety reading. No test fails if the server stops handing the setting to its controllers (121 of 121 passed).
+* **Step B:** the comments and six documents are corrected, a value under 0 is refused, and tests cover the wiring and the bound. No answer changes at 0.0.
+* **The numbers** (the simulator, in process, the worker's probe, 480 poses, 5 cm stop; I did not rerun it, and it is not committed): on the Rover's shape with a scan, offsets from -10 to 12 cm change nothing. On the simulator's shape 8.65 refuses 33 more forward moves and -10 allows 5 more.
+* **The bars:** eight. 1 to 7: the same syntax tree and the same digests at 0.0; the wiring and the subtraction each shown by a test that fails without it; negatives refused by name; an old config loads the same; the six documents; the `/depth` field. 8 needs the real Rover: parked, not met.
+* **Second opinion** (a fresh Sonnet reader, not told the conclusion): it agrees with the decision and repeated the wiring and subtraction checks, not the 480 poses. Its fixes to bars 3, 6 and 7 are in.
+Risks:
+* A robot whose own file has a negative value would not start. None is known; the Jetson's copy has not been read.
+* A positive number can still be written. It stops the robot earlier.
+* B changes L1.2's row in 3.140, which ros-alignment owns. Please say if that scope should make the edit itself.
+Estimate: 2 hours. The worker waits, its claim held. I am at 204K of 400K tokens, so my successor starts now (lineage 6 of 8); nobody needs to ask the user.
 
 For session management (2026-12-27 00:36 UTC): **8k (3.441) and 3.439's record are on dev** at `4bd9c5703`, their records at `f0bf99484`. The gate took the recorded pass after the rebase. The claims are released, so desktop can take 3.396 again. The gate warned that 3.439's harness commits have no `reviewed` record; the section tells of the review.
 
@@ -462,7 +476,7 @@ Needs care (Thermos bug pass):
 
 Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started):
 8a. (M74: not before missions' 3.374.C is through) `brain/explore.py` `CREEP_SPEED = 5` (0-100) equals `CREEP_M_S` only because the Rover's `step_m` is 0.30; on a body with a longer step the escape's creep gets the full bar and is refused (fails closed, but the escape stops working). Derive it from `CREEP_M_S` and `step_m`.
-8b. (bars started 2026-12-27, session_01JbXvZqgJV8SX7WW4qQuBUA; M83: after 8k, its bars to session management first; a safety setting) `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
+8b. (3.442; bars written 2026-12-27, B waits for an answer, session_01JbXvZqgJV8SX7WW4qQuBUA; M83: after 8k, its bars to session management first; a safety setting) `safety.sensor_to_bumper_cm` is a mount number in `config/robot.yaml`, not `body.yaml`. Decide where it belongs.
 8c. (M83: after 8b, its bars to session management before any counted run) (M14, 2026-12-25; its own section, after the other 5 cm cases, 3.413.A, 8a and 8b; not started) `sim/mock_robot.py` `get_depth_grid()` measures from the robot's half cell (15 cm) less one 1.5 cm ray-march step, where the chassis' half length is 12.65 cm, so the simulated depth reads an axis-aligned wall up to 3.85 cm near and the robot stops early, on the safe side. Measure it to the bumper. What it would move: every simulated stop on the depth path, and the pinned numbers behind them (sweeps, missions, readings). Earlier records: 3.18 residue (4), 3.22 note 3. Cases waiting on it: 3.422's wheels criterion 1, progress half (FAILED, 9.35-9.74 cm against 8.5).
 8d. (M17 and M18, 2026-12-25; the desktop's, as 3.424, ahead of 3.248.D and before any explore mission on the Rover at 5 cm, request in DESKTOP-QUEUE.md; reserved by the desktop 2026-12-25) Live surveys at the 5 cm stop against 3.173.C. 3.173's small-room goal has been off since 3.370: it needs a stop distance over 12.35 cm on the Rover (3.423). Bars in the request. Its result goes to session management before any goal rule changes.
 8e. (3.425; M19, 2026-12-25, from 3.423's second opinion; before the third group and 3.413.A; DONE, dev 06113949a, 2026-12-25: criteria 1-6 met, 7, the escape checks, FAILED and not shipped) The rule-based scene (`brain/agent.py:183`) says FORWARD down to `min_distance_cm` + 1 cm, 6 cm since 3.370, where the veto refuses a default-speed FORWARD under 19.5 cm: 3 of 20 seeded missions end `blocked` at 5 cm. Ask the safety layer for the line of the move about to be sent; trace who else reads the scene. M19 adds: `MissionAgent.decide()`'s `room_cm` (about line 566) and the agents that inherit it, `brain/dock.py:258`, `brain/explore.py:3387, 3418, 4210, 4235`; the bars and the list of recorded 5 cm results to name are in M19.
