@@ -444,6 +444,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
+| [3.442](3.442-sensor-to-bumper-home.md) | Where the depth sensor's distance to the bumper lives |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 <!-- /sections -->
@@ -810,6 +811,7 @@ board --category <name>` lists one category's open steps.
 | [3.416](3.416-robot-origins-loader.md) | The robot server reads allowed_origins through the brain's loader |
 | [3.417](3.417-admin-origins-secret.md) | Admin server: configured origins, refuse to start without the secret |
 | [3.420](3.420-creep-into-body.md) | Creep speed and margin: into body.yaml or marked body-independent |
+| [3.442](3.442-sensor-to-bumper-home.md) | Where the depth sensor's distance to the bumper lives |
 
 ### `twin`: the twin and the consoles
 

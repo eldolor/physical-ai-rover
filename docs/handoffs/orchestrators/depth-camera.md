@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt34U1fsRwzMjKz2Md (took over from session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27 04:38 UTC; lineage depth 4 of 8)
 handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 5h (M86), a new section, in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC)
+running: 3.445.A (5h, M86) in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC); counted runs approved (M88), after its reviews
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 04:40 (session_01JbXvZt34U1fsRwzMjKz2Md, took over; 5h started)
+updated: 2026-12-27 04:57 (session_01JbXvZt34U1fsRwzMjKz2Md, M88: 3.445.A's counted runs; 5i queued)
 ---
 
 # depth-camera
@@ -161,6 +161,17 @@ Reply to M86 (2026-12-27): received and passed to the worker: the disk's limit i
 For session management (2026-12-27 04:40 UTC), no answer needed: 3.443.A is on `dev` at `20d00d4ec`, all eight bars met in the simulator, on the code that landed; I scored its recorded runs again and got the same. `/code-review` and Thermos are recorded, the disk's limit is in the section and the mission spec, and `ready` passed whole (11,005 fast, 976 UI, 234 timing). The 90 runs held at the pose were made twice: the harness could hold the scheduler's pose read instead of the start's. The first 90 met the bars too and are kept. 5h starts next, in a fresh worker of my successor's; its bars come here first.
 For twin-ux, before 3.399.R: a start refused by a Stop, or failing, after its build now puts back the person's Stop it had lifted, and a `/mission/stop` marks the start for all of its setup. 5h changes the same route and lands before R (M86).
 
+Question for session management (2026-12-27 04:55 UTC): may 3.445.A (5h) make its counted runs on its seven bars as written? I recommend yes. The bars, the red runs and the second opinion are in `docs/plans/ros-alignment/3.445-start-reads-off-loop.md` on `plan/3.445-start-reads-off-loop` at `230f62195`. No counted run is made. I read the section and the code diff.
+* **Red on dev** (`959db896c`, simulator, cloud container, 3 runs a cell, uncounted), in all three cases. With every read unanswered the brain's `/stop` left 9.96 to 9.97 s after the press, and the Stop was answered after 9.96 to 11.98 s. With nothing answered, 19.97 to 22.00 s. In two of the three cases a mission began after the Stop, with 0 commands to the body.
+* **The design:** the reads run on a thread, then the last look for a Stop or a shutdown, then `start()`, which asks nothing, also after a failed read. No await sits between the look and the runner's being in, as 3.443 left it.
+* **The bound you asked me to name:** the `/stop` reaches the robot server within 0.5 s of the press in every silent case. The Stop's answer comes within 0.5 s when only the reads are silent (bar 1), and within 10.5 s when nothing is answered (bar 2), because the Stop waits its own request's 10 s.
+* **The other bars:** SIGTERM in the silence, exit within 7.5 s (3); a start nobody stops, its reads all unanswered, with `/mission/status` answered within 0.5 s throughout (4); 25 pairs with dev equal in the answer, the dock, the zones and the first 8 commands (5); 200 timed pairs in each of 3 cases, median at most +3 ms, p90 at most dev's + 5 ms (6); 3.443's and 3.434's harnesses and tests unchanged (7).
+* **The second opinion** (Sonnet) found no hole in the design. Bar 4 and the zones' path in bar 6 come from it.
+* **The risk, and what bar 2 leaves out:** dev has both today, and 5h does not fix them. With no runner in place and nothing answered, a Stop gets a 500 after its 10 s and is not sent again. A refused start puts the person's earlier Stop back with one request, which a server still silent loses.
+* **The other blocking calls** are listed in the section. The nearest: a Stop on a running mission sends its `/stop` at once, but waits for the answer on the event loop, up to 10 s. After 5h lands I bring you these three as one possible step; nothing starts on them now.
+
+Reply to M88 (2026-12-27): received and passed to the worker: the reviews first, then the counted runs on the code that lands; both limits of bar 2 in the mission spec; a failed bar or `ready` to you first. 5i is queued below, behind 3.399.R. I tell you when 3.445.A is on `dev`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -185,6 +196,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. Next, one fresh worker, right after 3.443.A and before twin-ux's 3.399.R. M86 (session management, 2026-12-27): a new section (safety). In a mission start, `read_dock()`, `set_nogo()` and `runner.start()` never ask the robot server on the event loop; today a silent server blocks the whole brain there for up to 10 s, a Stop's answer with it. Red on dev's code first, in each of the three cases (zones stored with the body not read yet, a first pose that named no dock, no odometry yet). The bars, with a second opinion, to session management before any counted run; M86 lists what they hold. List any other blocking call on that loop while a mission runs; fix only the start's. `/code-review` and Thermos.
+5i. Later, one step (M88, session management, 2026-12-27): the three faults 3.445 leaves under "Open": a refused start's relatch lost to a silent robot server, a Stop's 500 that is not sent again, and a running mission's Stop that waits on the event loop. Nothing starts, its section neither, until twin-ux's 3.399.R is on `dev`.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

@@ -159,6 +159,27 @@ def test_b_the_bounds_are_the_ones_written_in_the_section_file():
     assert schema.WATCHDOG_TIMEOUT_S_BOUNDS == (0.0, 5.0)
 
 
+@pytest.mark.parametrize("value,ok", [
+    (-10, False), (-10.0, False), (-0.1, False), (0, True), (0.0, True), (8.65, True)])
+def test_3442_sensor_to_bumper_cm_is_not_under_zero(value, ok):
+    """3.442 bar 4: a negative one adds room to a safety reading."""
+    data = {"safety": {"sensor_to_bumper_cm": value}}
+    if ok:
+        assert schema.from_dict(data).safety.sensor_to_bumper_cm == value
+    else:
+        with pytest.raises(schema.ConfigError, match="`safety.sensor_to_bumper_cm` must be 0 cm or more"):
+            schema.from_dict(data)
+
+
+def test_3442_an_old_config_loads_the_same(tmp_path):
+    """3.442 bar 5: a file with the key at 0.0 and one without it agree."""
+    data = _shipped()
+    assert data["safety"]["sensor_to_bumper_cm"] == 0.0
+    with_key = schema.load(_write(tmp_path, data)).safety
+    del data["safety"]["sensor_to_bumper_cm"]
+    assert schema.load(_write(tmp_path, data)).safety == with_key == schema.load(SHIPPED).safety
+
+
 def test_b_the_robot_server_refuses_an_out_of_range_watchdog(tmp_path):
     from robot.server import create_app
 

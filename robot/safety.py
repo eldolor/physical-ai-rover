@@ -257,33 +257,27 @@ SETTLE_LINEAR_M_S = 0.02       # 10 ms late = 0.2 mm
 SETTLE_WAIT_S = 0.15           # wheels stopped, and three 50 ms feedback frames
 SETTLE_PASSES = 3
 
-# How far the range sensor sits BEHIND the leading edge of the chassis.
-# Subtracted from every measured clearance, so `min_distance_cm` means
-# what everyone reads it as: room between the *bumper* and the obstacle,
-# not between the sensor and the obstacle.
+# A correction, in cm, for a depth reading that does not start at the bumper:
+# subtracted from the depth grid's level row and from the scalar
+# `get_distance()`, so `min_distance_cm` means room ahead of the bumper.
 #
-# **0.0 is correct for every backend that exists today and will be wrong
-# the day a lidar is fitted.** The PiCar-X's ultrasonic points forward from
-# the front of the chassis, so sensor origin and bumper coincide and the
-# term vanishes; the sim's rays are cast from a robot that is a point and
-# has no bumper at all. A 360-degree lidar moves the origin to the middle
-# of a ~228 x 148mm deck -- roughly 11-14cm back -- at which point a
-# reading of "20cm" is 6-9cm of actual gap, inside the travel of the
-# compliant bumper that is supposed to be the last resort.
+# **0.0 is right for every body today; leave it there (3.442).**
+# * The simulators' level row and scalar have the body taken off already:
+#   their zero is the body's front, or up to 2.35 cm ahead of it (the grid
+#   house's half cell). How exact a reading is, near or far, is another
+#   matter, and no value here corrects it (3.442 evidence 2).
+# * The real Rover has no level row, and its scalar is a constant 0.0 (no
+#   sensor), which stays 0.0 for any value of 0 or more.
+# * The lidar does not use it: `Geometry` takes its place from
+#   bodies/<name>/body.yaml (the mount's `x_m`). Do not write the lidar's
+#   distance to the bumper here; it would be counted for a sensor that is
+#   not the one read.
+# * The OAK-D does not use it: its floor and drop blocks publish their own
+#   `origin_x_cm`.
 #
-# That is why this exists now rather than on hardware day: the number is
-# currently zero, so nothing changes, but the *meaning* of the comparison
-# at `check_and_execute()` is pinned before a sensor move can alter it
-# silently. Measure it on the real chassis and set
-# `safety.sensor_to_bumper_cm` -- a hardware-day pre-flight item alongside
-# the cone's width above.
-#
-# One offset, applied to both the grid and the scalar, because today one
-# sensor answers both. A robot carrying a deck-centre lidar AND a
-# front-mounted ToF has two different mounts and needs the offset to ride
-# on the grid the way `fov_deg` does (PLAN-onboard-perception.md 5.1 is
-# the precedent for exactly that move). Don't infer a second copy here --
-# publish it from the backend when that day comes.
+# A driver that one day gives the car a level row reports from the bumper, or
+# publishes its origin with the reading as those blocks do. Nobody sets this
+# number for it. `config/schema.py` refuses a value under 0: it would add room.
 SENSOR_TO_BUMPER_CM = 0.0
 
 
