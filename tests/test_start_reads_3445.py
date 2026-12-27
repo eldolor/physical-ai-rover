@@ -17,7 +17,7 @@ from control.mission_runner import MissionRunner
 from control.stream_recorder import MissionRecorder
 from tests.conftest import fresh_mock_robot, mock_world_for
 from tests.test_mission_record_3373 import record_config  # noqa: F401
-from tests.test_restart_mid_mission_3434 import MOVES, START, _app
+from tests.test_restart_mid_mission_3434 import MOVES, START, _app, _until
 from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
 
 CASES = ("body", "dock", "odometry")
@@ -172,6 +172,24 @@ def test_a_zone_drawn_while_the_body_is_read_is_in_the_set_sent(record_config, m
         s.join(HELD_S)
         assert [z["id"] for z in reads.sent[0]] == ["z1", "z2"]
         assert [z["id"] for z in app.state.brain_state["runner"].nogo_zones] == ["z1", "z2"]
+        client.post("/mission/stop")
+
+
+def test_a_zone_drawn_during_the_last_reads_reaches_the_mission(record_config, monkeypatch):  # noqa: F811
+    """`/code-review`: the edit's own route knows only the runner in place."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        reads = Reads(monkeypatch, robot, "body")
+        reads.go.set()
+        real = MissionRunner.read_for_start
+
+        def drawn(self):
+            real(self)
+            reads.stored = [ZONE, {**ZONE, "id": "z2"}]
+        monkeypatch.setattr(MissionRunner, "read_for_start", drawn)
+        assert client.post("/mission/start", json=START).status_code == 200
+        assert [z["id"] for z in app.state.brain_state["runner"].nogo_zones] == ["z1", "z2"]
+        assert _until(lambda: [[z["id"] for z in s] for s in reads.sent][:2] == [["z1"], ["z1", "z2"]])
         client.post("/mission/stop")
 
 

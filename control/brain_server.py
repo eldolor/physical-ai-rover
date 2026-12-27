@@ -2203,6 +2203,10 @@ def create_app(
                 refuse_the_built()          # no reads for a start already refused
                 await asyncio.to_thread(read_for_start)     # `start()` asks nothing (3.445)
             refuse_the_built()              # no await from here until the runner is in
+            if frame_id:
+                # A zone drawn in the awaits above went to the store, not to this
+                # runner (3.445, review); `start()` sends the set if it changed.
+                runner.set_nogo(frame_id, nogo_store_mod.default_store().zones(frame_id), ask=False)
             runner.start()
             # 3.53: a new mission drops the last one's late confirmation -- only
             # once it really exists (a refused start leaves the check alone,
