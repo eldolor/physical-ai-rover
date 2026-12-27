@@ -468,9 +468,6 @@ def marks(home, servers):  # noqa: F811
 
 def test_an_older_answer_never_lowers_the_mark(marks):
     s, m = marks
-    # The page's own reads are one at a time, so the late one is cut off by its
-    # 3 s limit; a Start's own read (no limit) is the one that can come late.
-    s.page.evaluate("() => { window.__late = null; }")
     m.say("r2", 0)                                 # the robot restarted
     assert sent_mark(s) == {"run": "r2", "count": 0}
     m.say("r2", 5)
@@ -535,6 +532,8 @@ def test_a_start_waits_for_the_answer_to_ones_own_stop(home, servers, via):  # n
     s.tap_start(wait=False)
     s.page.wait_for_timeout(1500)
     assert s.answers == [], "it did not wait for its own Stop"
+    if via == "find":
+        expect(s.page.locator(START)).to_contain_text("Waiting for your Stop")
     stop.release()
     runs_on(s.page, s.brain)
     assert [a[0] for a in s.answers] == [200] and len(s.bodies[0]["own_stops"]) == 1
@@ -559,26 +558,58 @@ def test_a_stop_with_no_answer_in_4_s_cancels_the_start(home, servers, via):  # 
     runs_on(s.page, s.brain)
 
 
+def test_go_check_carries_the_mark_of_its_tap(home, servers):  # noqa: F811
+    """The third way to start a search from this page, "Where did you last see
+    it?", lost its start altogether in this step's first version."""
+    s = Scene(home, servers, "find")
+    s.page.route(re.compile(re.escape(s.brain) + r"/mission/last-seen"), quiet(lambda route: route.fulfill(json={
+        "status": "seen", "name": "unicorn", "place": {"x_m": 1.0, "y_m": 1.0}, "doubtful": False,
+        "when": {"ended": time.time()}, "places": 1, "frame_id": "map-ui", "source": "report"})))
+    s.page.fill("#brain-target", "unicorn")
+    s.page.click("#btn-last-seen")
+    held = mark(s.robot)
+    s.page.click("#btn-last-seen-go", timeout=10000)
+    s.start.wait()
+    another_phone_stops(s.robot)
+    at = truth(s.robot)
+    assert s.let_go()[0] == 409, "the start was accepted"
+    assert s.bodies[0]["stop_mark"] == held
+    stays_still(s.page, s.robot, at, for_s=5)
+
+
+def test_an_autopilot_put_back_to_an_older_version_gets_the_next_start_without_the_mark(home, servers):  # noqa: F811
+    """Review: the older one refuses the mark's fields with a 422."""
+    s = Scene(home, servers, "find")
+    s.tap_start()
+    s.start._end(lambda route: route.fulfill(status=422, json={"detail": "Extra inputs are not permitted"}))
+    expect(s.page.locator(START)).to_be_enabled(timeout=10000)
+    s.start.on = True
+    s.tap_start()
+    bodies = [json.loads(route.request.post_data) for route, _ in s.start.kept]
+    s.start.drop()
+    assert len(bodies) == 1 and "stop_mark" not in bodies[0] and "own_stops" not in bodies[0], bodies
+
+
 @pytest.mark.parametrize("first", ["answered", "lost"])
 def test_a_start_after_the_stop_of_a_held_drive_goes(home, servers, first):  # noqa: F811
     """STOP with a drive post still out sends a second stop behind it. A5: both
     carry the tap's one ID, so they count once, also with the first one lost."""
     s = Scene(home, servers, hold=False)
     page = s.page
-    page.click("#tab-btn-drive")
     wheels = Held(page, s.robot + "/wheels", on=False)
-    page.route(s.robot + "/wheels", quiet(lambda r: r.fallback() if r.request.method == "POST" else r.fulfill(
-        status=404, json={"detail": "Not Found"})))        # the buttons view, as an older robot's
-    page.reload(wait_until="load")
-    _connected_to(page, s.brain)
+    page.route(s.robot + "/wheels", quiet(lambda r: r.fallback() if r.request.method == "POST" else r.continue_()))
     page.click("#tab-btn-drive")
+    page.wait_for_function("() => document.getElementById('joystick').getAttribute('aria-disabled') === 'false'",
+                           timeout=10000)
     held = mark(s.robot)
-    box = page.locator("#btn-forward").bounding_box()
-    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    wheels.on = True
+    box = page.locator("#joystick").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
     page.mouse.down()
+    wheels.on = True
+    page.mouse.move(x, y - box["height"] * 0.4, steps=4)
     wheels.wait()
-    ids, lost = [], []
+    ids = []
 
     def stop(route):
         ids.append(route.request.headers.get("x-stop-tap"))
@@ -589,16 +620,19 @@ def test_a_start_after_the_stop_of_a_held_drive_goes(home, servers, first):  # n
             route.continue_()
     page.route(s.robot + "/stop", quiet(stop))
     page.evaluate("() => document.getElementById('btn-stop').click()")
+    page.mouse.up()
     page.wait_for_timeout(300)
     s.back()
     page.fill("#brain-target", "unicorn")
-    wheels.release()
-    page.mouse.up()
+    t0 = time.monotonic()
     s.tap_start(wait=False)
+    page.wait_for_timeout(700)                     # the drive post is still out, so the second stop is too
+    assert s.sent(s.brain + "/mission/start", t0) == []
+    wheels.release()
     runs_on(page, s.brain)
     assert len(ids) == 2 and ids[0] == ids[1], ids
     assert mark(s.robot)["count"] == held["count"] + 1
-    assert [a[0] for a in s.answers] == [200], (s.answers, lost)
+    assert [a[0] for a in s.answers] == [200], s.answers
 
 
 @pytest.mark.parametrize("via", ["find", "drive"])
@@ -763,7 +797,7 @@ def test_neither_request_of_a_stop_waits_for_the_other(home, servers, control, s
         assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
         assert _status(s.brain)["end_via"] == "brain_stop"
     if how == "held":
-        stuck.release()
+        stuck._end(lambda route: route.continue_())
     assert len(s.sent(s.robot + "/stop", t0)) == 1
 
 

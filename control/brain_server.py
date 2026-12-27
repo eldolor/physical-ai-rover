@@ -128,7 +128,8 @@ from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     RecordFrameRequest,
     mount_recording_routes,
 )
-from control.remote_robot import DEFAULT_DRIVER, MoveDoor, RemoteRobot, StartRefused
+from control.remote_robot import (DEFAULT_DRIVER, MoveDoor, RemoteRobot, RobotTransportError, StartRefused,
+                                  StartUnanswered)
 from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MISSION_RUNNING, NOT_ALLOWED_HERE,
                                NOT_DOCKED, PERSON_HOLDING, PERSON_STOP_LATCHED, ROBOT_UNREACHABLE,
                                ROS_NOT_READY, START_REFUSED, Scheduler, ScheduleStore, SkipStart,
@@ -2118,10 +2119,18 @@ def create_app(
                     # 3.399.R: a person's Stop stands, and this start with its
                     # mark does not cover it. Nothing was lifted.
                     raise StartNotMade(e.reason if e.reason in START_REFUSALS else NO_ANSWER, e.mark)
-                except Exception as e:  # noqa: BLE001 -- 3.399.R: never a mission on an unknown latch
+                except StartUnanswered as e:
                     # It may have lifted a Stop, or may do so when it lands
                     # late: `stopping` voids it, and nothing starts until then.
                     logger.warning("the robot server did not take the start: %s", e)
+                    raise StartNotMade(NO_ANSWER)
+                except RobotTransportError as e:
+                    # A 4xx: it answered, and ran nothing. Its own words then
+                    # (a wrong access code, say): a second tap changes nothing.
+                    logger.warning("the robot server refused the start: %s", e)
+                    raise HTTPException(status_code=503, detail=f"the robot refused the Start: {e}")
+                except Exception as e:  # noqa: BLE001 -- 3.399.R: never a mission on an unknown latch
+                    logger.warning("the start failed at the robot server: %s", e)
                     raise StartNotMade(NO_ANSWER)
             # 3.81.E: a runner reads as not running before `_finish` has
             # closed its policy (the car's stop comes first), and the close
