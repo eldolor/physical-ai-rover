@@ -41,6 +41,7 @@ import logging
 import re
 import threading
 import time
+import uuid
 from typing import Optional
 
 import httpx
@@ -56,6 +57,8 @@ from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 logger = logging.getLogger("remote_robot")
 
 DEFAULT_TIMEOUT_S = 10.0
+# 3.399.R: one try at voiding a start (`void_start`); the next one follows.
+VOID_TIMEOUT_S = 3.0
 # 3.252.J: a spoken line's request, and each poll of what plays, have short
 # deadlines of their own: the start line waits on them before the first move.
 # The say's is 2 s: the server may spend up to 1 s ending a chirp or an old
@@ -147,6 +150,25 @@ class RobotUnreachable(RobotTransportError):
         super().__init__(message)
         self.method = method
         self.path = path
+
+
+class StartRefused(RobotTransportError):
+    """3.399.R: the robot server refused a person's start and lifted nothing.
+    `reason` is its word (`stopped_since`, `restarted`, `no_mark`, `voided`),
+    `mark` its Stop mark as it is now."""
+
+    def __init__(self, reason: str, mark: Optional[dict] = None):
+        super().__init__(f"the robot server refused the start: {reason}")
+        self.reason, self.mark = reason, mark
+
+
+class StartUnanswered(RobotTransportError):
+    """3.399.R: a start's `/autonomy/resume` got no answer to trust: whether
+    it lifted a Stop is unknown until `void_start(start_id)` is answered."""
+
+    def __init__(self, start_id: str, error: BaseException):
+        super().__init__(str(error))
+        self.start_id = start_id
 
 
 def is_unanswered(error: BaseException) -> bool:
@@ -245,6 +267,7 @@ class RemoteRobot(RobotInterface):
         self._owns_client = client is None
         self.door = MoveDoor()       # 3.434.F: shared with this robot's navigators
         self.mission_id: Optional[int] = None   # 3.171: the last Start's
+        self.start_id: Optional[str] = None     # 3.399.R: its ID, set before it is sent
         # 3.208: what this client's requests got back; RemoteWorld shares it
         # when the world is served by the same robot server.
         self.link = LinkHealth()
@@ -297,18 +320,36 @@ class RemoteRobot(RobotInterface):
                 return
             time.sleep(MISSION_CLOSE_EVERY_S)
 
-    def resume_autonomy(self) -> Optional[str]:
+    def _open(self, body: dict) -> dict:
+        """3.399.R: one start's `/autonomy/resume`, under an ID of its own, so
+        a start whose answer is lost can be undone by that ID."""
+        self.mission_id = None
+        self.start_id = start_id = uuid.uuid4().hex
+        try:
+            return self._request("POST", "/autonomy/resume", json={**body, "start_id": start_id})
+        except Exception as e:  # noqa: BLE001 -- a 4xx was not run; anything else may have been
+            if re.search(r"HTTP 4\d\d", str(e)):
+                raise
+            raise StartUnanswered(start_id, e) from e
+
+    def resume_autonomy(self, mark: Optional[dict] = None,
+                        stops: Optional[list] = None) -> Optional[str]:
         """3.84: lift a person's Stop's latch. The brain calls it when a
         mission STARTS, never otherwise. Who set the latch it lifted, else
         None; a robot server older than 3.84 has no such route and nothing
-        to lift. 3.171: keeps this Start's `mission_id`."""
-        self.mission_id = None
+        to lift. 3.171: keeps this Start's `mission_id`. 3.399.R: `mark` and
+        `stops` are the page's at its tap; `StartRefused` when the robot
+        server says a person's Stop stands, `StartUnanswered` with no answer."""
         try:
-            reply = self._request("POST", "/autonomy/resume")
+            reply = self._open({} if mark is None else {"mark": mark, "stops": list(stops or [])})
+        except StartUnanswered:
+            raise
         except RobotTransportError as e:
             if "HTTP 404" in str(e):
                 return None
             raise
+        if reply.get("refused"):
+            raise StartRefused(reply["refused"], reply.get("stop_mark"))
         self.mission_id = reply.get("mission_id")
         if not reply.get("resumed"):
             return None
@@ -320,8 +361,7 @@ class RemoteRobot(RobotInterface):
         opens nothing and this answers who set it. None when it opened. A
         server older than the `lift` field raises, so a schedule never starts
         on one that would lift a Stop."""
-        self.mission_id = None
-        reply = self._request("POST", "/autonomy/resume", json={"lift": False})
+        reply = self._open({"lift": False})
         if reply.get("refused"):
             return {"refused": reply["refused"], "by": reply.get("stopped_by")}
         if reply.get("mission_id") is None:
@@ -337,8 +377,28 @@ class RemoteRobot(RobotInterface):
 
     def relatch_autonomy(self, by: str) -> bool:
         """3.76 K2: put back a latch `resume_autonomy()` lifted for a mission
-        that never started. True if it latched (False: one was set since)."""
-        return bool(self._request("POST", "/autonomy/relatch", json={"by": by}).get("latched"))
+        that never started. True if it latched (False: one was set since).
+        3.399.R: names the start, so it puts back that start's lift alone."""
+        body = {"by": by} if self.start_id is None else {"by": by, "start_id": self.start_id}
+        return bool(self._request("POST", "/autonomy/relatch", json=body).get("latched"))
+
+    def void_start(self, start_id: str) -> bool:
+        """3.399.R: undo a start whose resume got no answer, met or not yet
+        met. True once the robot server has answered. A server older than the
+        route (its own 404) has nothing to undo by an ID. Never raises."""
+        try:
+            r = self._client.post(f"{self.base_url}/autonomy/void", json={"start_id": start_id},
+                                  headers={**self.headers, **mission_headers()},
+                                  timeout=VOID_TIMEOUT_S)
+            body = r.json()
+        except Exception as e:  # noqa: BLE001 -- no answer, or a proxy's page: asked again
+            logger.warning("a start could not be voided yet: %s", e)
+            return False
+        if not isinstance(body, dict):
+            return False
+        # A proxy's 404 is no answer: the robot server's own says exactly this.
+        old = r.status_code == 404 and body.get("detail") == "Not Found"
+        return old or (r.status_code == 200 and "undone" in body)
 
     def sim_map(self) -> Optional[str]:
         """3.88 A: the simulated house behind this robot server (its
