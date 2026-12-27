@@ -43,8 +43,10 @@ class Held:
         real_call = getattr(owner, name)
 
         def held(*args, **kwargs):
-            # The keeper reads the pose and sends zones on a thread of its own.
-            if threading.current_thread().name != "nogo-keeper" and not self.here.is_set():
+            # The keeper reads the pose and sends zones on a thread of its own, and
+            # the scheduler reads the pose, not through `_pose_and_frame()`.
+            starts = at != "pose" or sys._getframe(1).f_code.co_name == "_pose_and_frame"
+            if starts and threading.current_thread().name != "nogo-keeper" and not self.here.is_set():
                 self.here.set()
                 self.go.wait(HELD_S)
             return real_call(*args, **kwargs)

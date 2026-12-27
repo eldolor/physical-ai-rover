@@ -4,7 +4,7 @@
 through a real uvicorn brain over a real robot server (`mode: sim`).
 
     python evaluations/mission-start-gap-3443/run.py OUT.json --cells second,stop,fail,signal,race
-        [--n 20] [--fresh] [--repo TREE]          (the tree whose brain is judged; this one by default)
+        [--n 20] [--awaits pose] [--fresh] [--repo TREE]          (the tree whose brain is judged; this one by default)
     python evaluations/mission-start-gap-3443/run.py OUT.json --time DEV_TREE [--n 100]
 
 `second`: a second start while the first is held. `stop`: a Stop while it is held,
@@ -296,6 +296,7 @@ def main():
     ap.add_argument("--n", type=int, default=20)
     ap.add_argument("--cells", default="")
     ap.add_argument("--repo", default=str(REPO))
+    ap.add_argument("--awaits", default=",".join(AWAITS), help="the lanes to run")
     ap.add_argument("--fresh", action="store_true", help="two processes of its own for every run")
     ap.add_argument("--time", metavar="DEV_TREE")
     a = ap.parse_args()
@@ -311,7 +312,7 @@ def main():
     cells = [c for c in a.cells.split(",") if c]
     if cells:
         with concurrent.futures.ThreadPoolExecutor(len(AWAITS)) as pool:
-            for f in [pool.submit(lane, a.repo, at, cells, a.n, a.fresh, note) for at in AWAITS]:
+            for f in [pool.submit(lane, a.repo, at, cells, a.n, a.fresh, note) for at in a.awaits.split(",")]:
                 f.result()
     Path(a.out).write_text("[\n" + ",\n".join(json.dumps(r) for r in got) + "\n]\n")
 

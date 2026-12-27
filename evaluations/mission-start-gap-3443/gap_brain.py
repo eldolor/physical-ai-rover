@@ -6,6 +6,7 @@ is there, the first call through it touches RUN_DIR/held and waits for `hold`
 to go. RUN_DIR/fail: the start raises at that await, or just after it. RUN_DIR/taken
 is touched as a start takes its slot. No HOLD_AT: nothing is patched but that."""
 import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -21,8 +22,12 @@ AT = os.environ.get("HOLD_AT")
 
 def _held(real):
     def call(*args, **kwargs):
-        # The keeper reads the pose and sends zones on a thread of its own.
-        if (threading.current_thread().name != "nogo-keeper" and (RUN_DIR / "hold").exists()
+        # The keeper reads the pose and sends zones on a thread of its own; the
+        # scheduler reads the pose at a brain's first moments, not through
+        # `_pose_and_frame()` as the start does.
+        if ((AT != "pose" or sys._getframe(1).f_code.co_name == "_pose_and_frame")
+                and threading.current_thread().name != "nogo-keeper"
+                and (RUN_DIR / "hold").exists()
                 and not (RUN_DIR / "held").exists()):
             (RUN_DIR / "held").touch()
             while (RUN_DIR / "hold").exists():
