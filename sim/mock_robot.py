@@ -1520,13 +1520,15 @@ class MockRobot(RobotInterface):
         Grid cells are treated as ~30cm for rough realism.
 
         With no sensor model configured (the default), this is exactly
-        `cells * 30.0` -- unchanged from before Phase S5, and always an
-        exact multiple of 30. With one configured, the reading goes
+        `cells * 30.0`, always a multiple of 30 and never above the room to
+        the bumper (3.446). With one configured, the reading goes
         through `DistanceSensorModel.read()` instead -- see that class's
         docstring for the noise/dropout/range/latency it adds."""
-        cells = self.world.distance_ahead()
+        cell_cm = self.sensor.cell_cm if self.sensor else DEFAULT_CELL_CM
+        cells = self.world.distance_ahead(
+            front_cells=max(ROBOT_HALF_CELL, self._half_length_cm / cell_cm))
         if self.sensor is None:
-            return round(cells * 30.0, 1)
+            return round(cells * cell_cm, 1)
         if self.realtime and self.sensor.read_latency_s:
             time.sleep(self.sensor.read_latency_s)
         return self.sensor.read(cells)
