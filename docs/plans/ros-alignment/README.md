@@ -445,6 +445,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
+| [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 <!-- /sections -->
 
 ## By category
@@ -510,6 +511,7 @@ board --category <name>` lists one category's open steps.
 | [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
+| [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
