@@ -2205,17 +2205,8 @@ def create_app(
             if stopping.began:                  # between the check above and here (Thermos)
                 stopping.end_late(runner)
         except BaseException as e:
-            # Refused or failed (3.443), as one in the build is: its runner let
-            # go of, a person's Stop put back. A canceled start's is the
-            # shutdown hook's to put back (3.434.F).
-            if not isinstance(e, asyncio.CancelledError):
-                await _discard_quietly(runner)
-                await put_back(lifted)
-                await close_opened(opened)
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
-            if not stopping.began:
-                stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             rec = state.get("mission_recorder")
             if rec is None or rec.runner is runner:
                 # 3.434.F (Thermos): the mission before it may still be writing
@@ -2224,7 +2215,18 @@ def create_app(
                 state["mission_recorder"] = previous_rec
             if rec is not None and rec.runner is runner:
                 # 3.373.B: its record says the start failed, never a kill.
+                # Before the awaits below: a shutdown can cancel any of them
+                # (3.443, review), and a thread begun still finishes.
                 await asyncio.to_thread(rec.abandon, "the start failed")
+            # Refused or failed (3.443), as one in the build is: its runner let
+            # go of, a person's Stop put back. A canceled start's is the
+            # shutdown hook's to put back (3.434.F).
+            if not isinstance(e, asyncio.CancelledError):
+                await _discard_quietly(runner)
+                await put_back(lifted)
+                await close_opened(opened)
+            if not stopping.began:
+                stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)

@@ -59,6 +59,12 @@ def _start_held(client, held):
     return t, got
 
 
+def _launch(app):
+    """`launch()` itself: a schedule's start has no route."""
+    return next(c.cell_contents for r in app.routes if getattr(r, "path", "") == "/mission/start"
+                for c in r.endpoint.__closure__ if getattr(c.cell_contents, "__name__", "") == "launch")
+
+
 @pytest.mark.parametrize("at", AWAITS)
 def test_a_second_start_in_the_gap_gets_the_409(record_config, monkeypatch, at):  # noqa: F811
     app, robot = _app(record_config)
@@ -153,8 +159,7 @@ def test_a_schedules_start_refused_in_the_gap_closes_the_mission_it_opened(recor
     closed = []
     robot.open_mission = lambda: setattr(robot, "mission_id", 7)
     robot.close_mission = closed.append
-    launch = next(c.cell_contents for r in app.routes if getattr(r, "path", "") == "/mission/start"
-                  for c in r.endpoint.__closure__ if getattr(c.cell_contents, "__name__", "") == "launch")
+    launch = _launch(app)
     if ends == "fail":
         monkeypatch.setattr(MissionRunner, "start", lambda self: 1 / 0)
     with TestClient(app) as client:
@@ -170,6 +175,31 @@ def test_a_schedules_start_refused_in_the_gap_closes_the_mission_it_opened(recor
         assert closed == [7] and robot.relatched == []
         assert app.state.brain_state["building"] is None
     assert not MOVES & set(robot.calls)
+
+
+def test_a_start_canceled_in_its_cleanup_has_closed_its_record(record_config, monkeypatch):  # noqa: F811
+    """`/code-review`: uvicorn cancels a refused start at its limit, with the
+    models' close or the relatch still out. The record says the start failed."""
+    app, robot = _app(record_config)
+    discarding, go = threading.Event(), threading.Event()
+    monkeypatch.setattr(MissionRunner, "discard", lambda self: (discarding.set(), go.wait(HELD_S)))
+    opened, real = [], MissionRecorder.open
+    monkeypatch.setattr(MissionRecorder, "open", lambda self: (opened.append(self), real(self))[1])
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, "record")
+        going = client.portal.start_task_soon(_launch(app), bs.MissionStartRequest(**START))
+        assert held.here.wait(HELD_S)
+        client.post("/mission/stop")
+        held.go.set()
+        assert discarding.wait(HELD_S)
+        going.cancel()
+        go.set()
+        state = app.state.brain_state
+        assert _until(lambda: state["building"] is None and state["nogo_starting"] == 0)
+        assert state["mission_recorder"] is None
+        assert opened[0].finished.is_set()
+        meta = json.loads((Path(opened[0].store.root) / opened[0].walk / "meta.json").read_text())
+    assert meta["start_failed"] == "the start failed" and meta["unfinished"] is False
 
 
 def test_a_signal_at_any_line_of_a_start_finds_it_in_flight(record_config):  # noqa: F811
