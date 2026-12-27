@@ -20,4 +20,4 @@ arm=step tree=$branch; PICAR_3446_STEP=0.06 py same digest "$s" $((500 / n))
 rm -f "$out"/{base,branch}/cost.txt
 for _ in 1 2 3 4 5; do for arm in base branch; do tree=${!arm}; py same cost "$s" $((2000 / n)) >> "$out/$arm/cost.txt"; done; done
 eval "$(cd "$branch" && python tools/plan_section.py env)"
-for arm in base branch; do tree=${!arm}; py live; done
+[ -n "${NOLIVE:-}" ] || for arm in base branch; do tree=${!arm}; py live; done
