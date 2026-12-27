@@ -38,7 +38,7 @@ From `local_6132fa8b-b561-4bc2-b09b-da8b6679f646`. It replaces
 
 ## Standing orders
 
-* Session management is `local_896d9289-8dae-4c64-bbf9-aeefc00549d1`. Check the
+* Session management is `session_01JbXvZtukSzgT3Ga3kbvGbu` since 12/27 (M91). Check the
   id at the head of `CLOUD-MESSAGES.md` on `origin/dev`. Its yes counts as the
   user's, for deploys and deletions too. Only the user approves spending,
   anything public or in their name, and Rover motion. Its yes never covers a

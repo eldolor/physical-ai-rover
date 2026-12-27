@@ -21,8 +21,8 @@ tells of a pause or a lift writes it, dated: a whole-project pause on the
 line above, a scope's in that scope's `paused` field (`no` when it runs),
 in a docs-only push.
 
-**Messages to the cloud orchestrators** (the user, 2026-12-24): the desktop
-session that oversees the orchestrators writes to them in
+**Messages to the cloud orchestrators** (the user, 2026-12-24): the
+session that oversees the orchestrators (session management) writes to them in
 `docs/handoffs/CLOUD-MESSAGES.md`. Read your scope's messages there at every
 wake and reply in your own scope file; the rules are at its top.
 
