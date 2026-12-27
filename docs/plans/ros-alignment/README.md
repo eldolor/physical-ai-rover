@@ -444,6 +444,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
+| [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 <!-- /sections -->
 
 ## By category
@@ -508,6 +509,7 @@ board --category <name>` lists one category's open steps.
 | [3.430](3.430-dynamic-margin.md) | A safety margin that follows the room: 20 cm in the open, 10 and 5 cm slowly in tight spots |
 | [3.431](3.431-blind-strip-memory.md) | The veto remembers a low thing in the floor band's blind strip |
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
+| [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
