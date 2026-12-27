@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt34U1fsRwzMjKz2Md (took over from session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27 04:38 UTC; lineage depth 4 of 8)
 handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.445.A (5h, M86) in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC); its counted runs wait for session management's yes
+running: 3.445.A (5h, M86) in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC); counted runs approved (M88), after its reviews
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 04:55 (session_01JbXvZt34U1fsRwzMjKz2Md, 3.445.A's bars to session management)
+updated: 2026-12-27 04:57 (session_01JbXvZt34U1fsRwzMjKz2Md, M88: 3.445.A's counted runs; 5i queued)
 ---
 
 # depth-camera
@@ -170,6 +170,8 @@ Question for session management (2026-12-27 04:55 UTC): may 3.445.A (5h) make it
 * **The risk, and what bar 2 leaves out:** dev has both today, and 5h does not fix them. With no runner in place and nothing answered, a Stop gets a 500 after its 10 s and is not sent again. A refused start puts the person's earlier Stop back with one request, which a server still silent loses.
 * **The other blocking calls** are listed in the section. The nearest: a Stop on a running mission sends its `/stop` at once, but waits for the answer on the event loop, up to 10 s. After 5h lands I bring you these three as one possible step; nothing starts on them now.
 
+Reply to M88 (2026-12-27): received and passed to the worker: the reviews first, then the counted runs on the code that lands; both limits of bar 2 in the mission spec; a failed bar or `ready` to you first. 5i is queued below, behind 3.399.R. I tell you when 3.445.A is on `dev`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -194,6 +196,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. Next, one fresh worker, right after 3.443.A and before twin-ux's 3.399.R. M86 (session management, 2026-12-27): a new section (safety). In a mission start, `read_dock()`, `set_nogo()` and `runner.start()` never ask the robot server on the event loop; today a silent server blocks the whole brain there for up to 10 s, a Stop's answer with it. Red on dev's code first, in each of the three cases (zones stored with the body not read yet, a first pose that named no dock, no odometry yet). The bars, with a second opinion, to session management before any counted run; M86 lists what they hold. List any other blocking call on that loop while a mission runs; fix only the start's. `/code-review` and Thermos.
+5i. Later, one step (M88, session management, 2026-12-27): the three faults 3.445 leaves under "Open": a refused start's relatch lost to a silent robot server, a Stop's 500 that is not sent again, and a running mission's Stop that waits on the event loop. Nothing starts, its section neither, until twin-ux's 3.399.R is on `dev`.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
