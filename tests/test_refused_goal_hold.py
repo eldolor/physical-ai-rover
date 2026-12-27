@@ -622,6 +622,18 @@ def test_a_tap_taken_while_a_stop_was_pressed_gives_the_robot_back(rig):
     assert wait_until(lambda: bridge.goal is None, 2.0), "the Stop never ended the taken goal"
     # 3.84: the person's Stop latches the brain out until a mission starts;
     # lifted here, so what is left to refuse the brain is the tap's claim.
-    client.post("/autonomy/resume", headers={"x-driver": "brain"})
+    mark = client.get("/health").json()["stop_mark"]
+    client.post("/autonomy/resume", json={"mark": mark}, headers={"x-driver": "brain"})
     verb = client.post("/action", json={"action": "LOOK_RIGHT"}, headers={"x-driver": "brain"}).json()
     assert "twin-dpad" not in str(verb.get("detail", "")), f"the stopped tap kept the robot: {verb}"
+
+
+def test_a_stop_during_a_tapped_goal_holds_against_a_resume_with_no_mark(rig):
+    """3.399.R bar 7, beside the test above."""
+    client, bridge, world, nav2_tick, wheel_speeds, drive_for, wait_until = rig
+    client.post("/world/goal", json={"x_m": 1.0, "y_m": 2.0}, headers={"x-driver": "twin-dpad"})
+    client.post("/stop", headers={"x-driver": "twin-dpad"})
+    r = client.post("/autonomy/resume", headers={"x-driver": "brain"}).json()
+    assert r["refused"] == "no_mark", r
+    verb = client.post("/action", json={"action": "LOOK_RIGHT"}, headers={"x-driver": "brain"}).json()
+    assert verb["reason"] == "person_stop", verb
