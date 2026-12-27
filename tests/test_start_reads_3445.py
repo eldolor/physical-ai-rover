@@ -6,6 +6,7 @@ holds the start, never a Stop. The real two-process runs are
 evaluations/start-reads-3445/run.py's.
 """
 import asyncio
+import json
 import threading
 from unittest.mock import MagicMock
 
@@ -17,7 +18,8 @@ from control.mission_runner import MissionRunner
 from control.stream_recorder import MissionRecorder
 from tests.conftest import fresh_mock_robot, mock_world_for
 from tests.test_mission_record_3373 import record_config  # noqa: F401
-from tests.test_restart_mid_mission_3434 import MOVES, START, _app, _until
+from tests.test_mission_start_gap_3443 import _module
+from tests.test_restart_mid_mission_3434 import MOVES, ROOT, START, _app, _until
 from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
 
 CASES = ("body", "dock", "odometry")
@@ -252,3 +254,35 @@ def test_a_start_stopped_while_its_record_opens_makes_no_last_reads(record_confi
         go.set()
         s.join(HELD_S)
     assert start["r"].status_code == 409 and read == []
+
+
+def test_the_recorded_runs_meet_the_bars():
+    """The section's bars 1 to 6, and 7's two harnesses (the simulator, a cloud container)."""
+    here = ROOT / "evaluations/start-reads-3445"
+    rows = lambda name: json.loads((here / f"{name}.json").read_text())  # noqa: E731
+    bars, after, dev_same = _module(here / "bars.py"), rows("after"), rows("dev-same")
+    assert bars.judge(after, dev_same) == []
+    # The judge itself: one run gone, or one word changed in a good row, is a miss.
+    assert bars.judge(after[1:], dev_same)
+    assert bars.judge(after, [r for r in after if r["cell"] == "same"])     # the branch against itself
+    good = {(r["cell"], r["mode"] if "mode" in r else None): r for r in after}
+    for key, wrong in ((("stop", "reads"), {"stop_answered_s": 0.6}), (("stop", "all"), {"stop_sent_s": 9.96}),
+                       (("stop", "reads"), {"latch": None}), (("stop", "all"), {"on_loop": ["GET /body"]}),
+                       (("signal", "all"), {"exit_s": 11.8}), (("through", "reads"), {"worst_status_s": 10.0}),
+                       (("time", None), {"median_diff": 3.1})):
+        assert len(bars.misses({**good[key], **wrong})) == 1, (key, wrong)
+    same = next(r for r in after if r["cell"] == "same")
+    theirs = next(r for r in dev_same if r["case"] == same["case"])
+    assert bars.misses(same, theirs) == []
+    assert bars.misses({**same, "moves": same["moves"][1:]}, theirs) == ["moves is not dev's"]
+    # What the change is for: on dev's code no Stop met it, in any of the three cases.
+    stops = [r for r in rows("before") if r["cell"] == "stop"]
+    assert len(stops) == 18 and all(r["stop_sent_s"] > 9 for r in stops)
+    # Bar 7: 3.443's cells and 3.434's two, by their own judges.
+    gap, old = (_module(ROOT / f"evaluations/{d}/bars.py")
+                for d in ("mission-start-gap-3443", "restart-after-end-3434"))
+    time_row = [r for r in after if r["cell"] == "time" and r["case"] == "plain"]
+    assert gap.judge(rows("gap") + time_row) == []
+    mids = rows("gap-3434")
+    assert [r["kind"] for r in mids] == ["mid-start"] * 5 + ["mid"] * 10
+    assert [m for r in mids for m in old.misses(r)] == []
