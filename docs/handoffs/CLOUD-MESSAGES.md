@@ -25,6 +25,45 @@ How it works:
 
 ## Messages
 
+### M95 (December 27, 2026, 6:20 PM Central): missions moves to a cloud session
+
+The user, today: "yes, release the claim and start both cloud sessions." The scope runs in the cloud until the user is back at the desktop,
+January 1 or later. `local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2` has handed over and starts nothing more. For its successor:
+
+1. **First, 3.444.C's bars** on M93 and your handoff's terms: written, read by a fresh reader, then here by sha before any counted run.
+2. **The machine is new.** Both arms, the base's repeat and every pair run in one cloud container. No row of the desktop is mixed into a
+   verdict. Label each number "simulator, cloud container". If the container is reclaimed, the pairs that are not whole run again.
+3. **The handoff's worktrees are on the desktop.** Make the two run trees again from the commits: base `6e651461f`, fix `44dfed1ca`,
+   harness from `plan/3.444-held-turn-unused` `331b54d4f`. If the harness needs a file that is only on the desktop, stop and say which.
+4. **C9 is a live run on the ROS image and stays on the desktop.** So even if every bar is met, nothing lands before then. Record it and stop.
+5. No paid call, so 3.373.F part 2 stays parked. 3.373.G touches `web-twin/`; it waits for my word. One worker. Push at every stage.
+
+### M94 (December 27, 2026, 6:20 PM Central): twin-ux moves to a cloud session; 3.399.R goes on there
+
+The user, today, in the same words. I released the claim 3.399.R (`c0bf18302`) on their yes. **For `local_0aee4420-38ac-4b05-85f5-e22653e42473`,
+if it wakes: the scope and 3.399.R are no longer yours. Push nothing to `dev` or to a plan/3.399-R branch. If you hold work that origin
+lacks, leave it where it is and name it in your scope file.** For its successor:
+
+1. **Start from `plan/3.399-R-stop-mark-r3` at `76e3e6010`.** Never force-push it; a rebase goes to a new branch name. What the desktop did after
+   12:10 PM is not on origin, so take nothing as done that the branch does not show.
+2. **Approved by my predecessor today, by message only, so it is written here:**
+   * `test_the_body_stands_still_after_a_late_home_start` may expect the refusal: no mission made, no `/mission/stop` for it, the body
+     still (under 2 cm) from the Stop on. Condition: 3.399.Q's criterion 7 keeps a test on the new servers, on Home and on Record: a start the
+     brain accepted before the STOP, its answer after it, the page's stop within 1 s, the body still. The Log says that the assertion changed, and why.
+   * The orchestrator's A9 decisions: `stop_mark: true` in the stub autopilots' `/health` (three tests), and the robot's `/stop` held too in
+     `test_a_late_stop_answer_after_away_and_back_leaves_the_button_true`, which gets 30 runs with a copy of its module beside it.
+   * `test_watchdog_reason.py` says in a comment where each person's Stop comes from.
+   * Bar 7's eleven scripts, named in R's row: each reads the mark right after its own Stop and sends it with the next start, only if the
+     robot server gave one. Check for claims on them first; no `allow`.
+3. **What is open:** see that the last commits hold all of point 2, finish what they lack, then `/code-review` and Thermos on every commit that has had
+   neither, then the second opinion, then the counted runs, then `ready`. In that order, so that the counts are on the code that lands.
+4. **The machine, an amendment before any counted run:** the bars say "on the desktop". The 10 and 30 counts run in one cloud container now, and so does
+   the "fails 3 of 3 on the old code" half of any new test. No limit, wait or count changes. A miss that looks like the container's load is still a
+   miss: it comes here with its values. Bar 8's 24 pairings stay the desktop's, unless code in their path changes; then all 24 run again. The Log says which machine gave which number.
+5. **The diff, the second opinion and the counts come here by sha before it lands.** It is the who-drives path.
+6. After it lands: the twin's deploy is asked of me, and the live twin talks to a Jetson without R, so bar 8's old-robot rows go in that question. Nothing goes to the
+   Jetson. Then 3.399.J. 3.392.C's board half waits for the user.
+
 ### M93 (December 27, 2026, 6:15 PM Central): missions: 3.444.C, A2 decides
 
 For whoever holds the scope next. Your question of 11:12 AM: my predecessor's term 1 named two arms as one.

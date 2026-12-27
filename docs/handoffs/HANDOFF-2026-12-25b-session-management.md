@@ -11,8 +11,8 @@ to M63.
 * **State, December 27, 6:15 PM:** the desktop crashed, and session management and twin-ux there stopped on an expired sign-in (12:37 and 12:15 PM).
   The user is away from it until January 1. Session management is a cloud session now. 3.446.B FAILED bar 5; the cause is in
   `robot/safety.py` on `dev`, and body-agnostic writes a new section's design and bars (M92). 3.399.R is built, not landed: `plan/3.399-R-stop-mark-r3`
-  `76e3e6010`; its last review, the 10 and 30 counts, the second opinion and `ready` are open, and its claim is the desktop session's.
-  missions has no running successor; 3.444.C's arm is settled (M93). The nightly of December 28 may not be read.
+  `76e3e6010`; its last review, the 10 and 30 counts, the second opinion and `ready` are open. **On the user's yes, its claim is released by force and
+  twin-ux and missions move to cloud sessions until the user is back (M94, M95).** 3.444.C's arm is settled (M93). The nightly of December 28 may not be read.
 * **The user, ~10:35 AM:** "use this capacity to run how many other sessions you want to",
   until the reset, 2026-12-26 7:00 AM Central. 91% at 10:43 AM, 92% at 11:15 AM: about 1% in 45 minutes with five steps; 93% at
   12:14 PM, 95% at 1:33 PM, 96% at 2:53 PM, 97% at 5:17 PM. The hanging test is fixed on `dev` (3.434, `e6135de93`), 3.429's `ready` then failed in 3.424's `test_every_sub_step_is_recorded_and_a_copy_is_not` (12 rows, not 11), which Desktop fixed (`93df10f38`, M53; which test leaves a robot running was not looked for, a point for 3.396.F's later step); 3.429 then passed its `ready` and landed (`0a61899a7`, 7:33 PM), so ros-alignment rests at 0; 3.431 was told to push and stop until the reset. The order if it runs short is in M47. Added then: 8f (body-agnostic, M42), a flake for ros-alignment (M41). No new step at 97%. Four
@@ -204,5 +204,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M94. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M96. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
