@@ -595,7 +595,7 @@ def test_a_start_lost_after_close_is_said(home, servers):  # noqa: F811
     button = late.page.locator(RECORD)
     late.tap_start()
     late.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
-    expect(button).to_have_text("Waiting for the autopilot to answer the last start\u2026", timeout=1000)
+    expect(button).to_have_text("Waiting for the autopilot\u2026", timeout=1000)
     expect(button).to_have_attribute("aria-busy", "true")
     late.page.wait_for_timeout(1000)
     expect(button).to_contain_text("Waiting for the autopilot")
