@@ -465,7 +465,11 @@ def job(task):
     import brain.explore
     if not Path(brain.explore.__file__).resolve().is_relative_to(pair.ROOT):
         raise RuntimeError(f"brain was imported from {brain.explore.__file__}, not {pair.ROOT}")
-    diagnose.Trace(io.StringIO(), False).install(pair, task[0], task[1], True)
+    trace = diagnose.Trace(io.StringIO(), False)
+    trace.install(pair, task[0], task[1], True)
+    # Nothing is written untraced, but `tick` still walks every one of explore's
+    # events on every tick: a capped survey's 40,000 ticks would take hours.
+    trace.tick = lambda *a: None
     tally = {"charged_held": 0}
     count_charged(tally)
     return {**pair.job(task), **tally}

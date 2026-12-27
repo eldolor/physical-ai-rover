@@ -414,7 +414,7 @@ def test_the_hold_is_on_for_every_mission_and_a_charged_held_turn_is_counted(mon
     said = {}
     monkeypatch.setattr(u.pair, "ROOT", HERE.parents[1])
     monkeypatch.setattr(u.diagnose.Trace, "install",
-                        lambda self, pair, kind, args, still: said.update(still=still))
+                        lambda self, pair, kind, args, still: said.update(still=still, trace=self))
     monkeypatch.setattr(u.pair.Watch, "install", lambda watch: watch)
 
     class Agent:
@@ -437,7 +437,8 @@ def test_the_hold_is_on_for_every_mission_and_a_charged_held_turn_is_counted(mon
     watch = None
     monkeypatch.setattr(u.pair, "job", mission)
     assert u.job((u.ARM, ())) == {"held_turns": 3, "charged_held": 2}
-    assert said == {"still": True}
+    assert said["still"] is True
+    assert said["trace"].tick(None, None, None, None) is None      # no per-tick walk of events
 
 
 def test_the_end_thread_check_compares_every_traced_tick(tmp_path):
