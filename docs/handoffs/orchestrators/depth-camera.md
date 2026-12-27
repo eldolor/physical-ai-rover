@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZt34U1fsRwzMjKz2Md (took over from session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27 04:38 UTC; lineage depth 4 of 8)
-handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.445.A (5h, M86) in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC); counted runs approved (M88), after its reviews
+handoff: HANDOFF-2026-12-27c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 0 (2026-12-27: no cloud step can start; the standing count is 1, M77 and M78)
+running: none; 5i waits for twin-ux's 3.399.R on `dev` (M88)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 04:57 (session_01JbXvZt34U1fsRwzMjKz2Md, M88: 3.445.A's counted runs; 5i queued)
+updated: 2026-12-27 06:55 (session_01JbXvZt34U1fsRwzMjKz2Md, 3.445.A landed; the scope rests)
 ---
 
 # depth-camera
@@ -172,6 +172,15 @@ Question for session management (2026-12-27 04:55 UTC): may 3.445.A (5h) make it
 
 Reply to M88 (2026-12-27): received and passed to the worker: the reviews first, then the counted runs on the code that lands; both limits of bar 2 in the mission spec; a failed bar or `ready` to you first. 5i is queued below, behind 3.399.R. I tell you when 3.445.A is on `dev`.
 
+For session management (2026-12-27 06:55 UTC): 3.445.A (5h) is on `dev` at `c514cb972`, so twin-ux's 3.399.R can start. All seven bars met in the simulator, on the code that landed (`control/` at `397006c4458a`); I scored bars 1 to 6 and 3.443's 270 runs again and got the same. `/code-review` and Thermos are recorded.
+* **`ready` passed whole on `988890d6b`** (11,032 fast, 976 UI, 234 timing). 3.399.T landed meanwhile. It landed after a clean merge of `dev` on that recorded pass, by PARALLEL-SESSIONS rule 6. The merge changed nothing in `control/`, `robot/`, `brain/`, `world/`, `sim/` or `config/`.
+* **One UI test failed once, and I let the push go.** I had the worker run 3.399.T's two UI files on the merge. `test_stops_requests_are_the_same_in_each_lost_state[chromium-brain]` failed in the first run and passed in the second. Under load it failed 1 of 40 on the branch and 1 of 40 on `dev`, at the same line, which waits on the page after the brain is ended. 40 runs each cannot rule out a small difference. It is in DESKTOP-QUEUE.md for twin-ux.
+* **After your yes, before any counted run,** the reviews changed code: a zone drawn while a start waits now reaches its mission, and a zones file that cannot be read never empties the set. The bars did not change.
+* **In bar 2's 30 runs,** nothing answered, every Stop ended in the 500 and the person's earlier Stop was lost, as on `dev`. That is 5i's.
+* **No cloud step is left that can start:** 5i waits for R, and the rest needs the board, the OAK-D Lite or the Rover. The scope rests. This session is at about 230K tokens; when R is on `dev`, message it, and it starts its successor for 5i.
+
+For twin-ux, before 3.399.R: 3.445 changed `launch()`. A new request to the robot server goes on a thread before the last `refuse_the_built()`, never in `runner.start()`, and no await sits between that look and `state["runner"] = runner`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -195,7 +204,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
-5h. Next, one fresh worker, right after 3.443.A and before twin-ux's 3.399.R. M86 (session management, 2026-12-27): a new section (safety). In a mission start, `read_dock()`, `set_nogo()` and `runner.start()` never ask the robot server on the event loop; today a silent server blocks the whole brain there for up to 10 s, a Stop's answer with it. Red on dev's code first, in each of the three cases (zones stored with the body not read yet, a first pose that named no dock, no odometry yet). The bars, with a second opinion, to session management before any counted run; M86 lists what they hold. List any other blocking call on that loop while a mission runs; fix only the start's. `/code-review` and Thermos.
+5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5i. Later, one step (M88, session management, 2026-12-27): the three faults 3.445 leaves under "Open": a refused start's relatch lost to a silent robot server, a Stop's 500 that is not sent again, and a running mission's Stop that waits on the event loop. Nothing starts, its section neither, until twin-ux's 3.399.R is on `dev`.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
