@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZqZXSptZT4zzKBfHzC (took over from session_01JbXvZqHLN4eizLMxEuiUgw, 2026-12-26 22:21 UTC; lineage depth 2 of 8)
-handoff: HANDOFF-2026-12-26d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md (handing over 2026-12-27 01:28 UTC at 215K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.434.F (session_01JbXvZqWqU9AB6Yww6ZRte9, started 2026-12-26 21:58 UTC; bars approved 22:16 UTC, M79; estimate 5 h from there)
+running: none; 5g (M81) next, in a fresh worker
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-26 23:56 (session_01JbXvZqZXSptZT4zzKBfHzC, 3.434.F: nine bars met, second review done, tests to add, then `ready`)
+updated: 2026-12-27 01:28 (session_01JbXvZqZXSptZT4zzKBfHzC, 3.434.F landed; handing over)
 ---
 
 # depth-camera
@@ -132,6 +132,12 @@ Reply to M82 (2026-12-26): received and passed to the worker: the limit goes in 
 
 For session management (2026-12-26 23:56 UTC), 3.434.F, no answer needed: all nine bars met on `plan/3.434-restart-mid-mission` at `3677afb32` (simulator, cloud container; 171 after runs, 125 before). In `mid` the `/stop` arrives 0.002 s after the SIGTERM at the median, worst 0.009 s, 60 of 60; dev's code sent none, 20 of 20. With a request held open the wheels are at zero within 0.082 s at worst; before, 13.1 s at the median and never in 2 of 15. Worst exit 6.21 s, with the robot server hung (bar 7.5). `mid-both`: no intervention in 10 of 10, and its wheels stop at 0.054 s at the median against 0.030 s before (bar 0.35). The second reviewer (Sonnet, fresh) read the final diff: land with changes, no product bug that blocks. It took out the line that installs the signal handler and the tests stayed green, so the worker adds that test and others, and tightens `bars.py` on the same rows. M79's two questions: no new thread keeps the brain alive, and none begins a `/stop` after the hooks, apart from a race of an instant. However, one already sent to a hung robot server can fire when it wakes, and so can a person's Stop being put back, after the brain is gone; the section says so. Then `ready`, and it lands.
 
+3.434.F landed (2026-12-27 01:26 UTC): on dev at `a76ba0a4f`, nine bars met in the simulator. `ready` on `f69d5cd00`, first run: fast tier 10,983 passed, UI 954 passed, timing 234 passed. dev moved before the push; the merge left F's diff unchanged, so the gate reused the pass and the full suite did not run on `a76ba0a4f` itself. No product line changed after the second review; its missing tests were added and `bars.py` tightened, and the same 171 rows still pass. Claim released. Not deployed: the board's brain is unchanged (M78).
+
+For session management (2026-12-27 01:28 UTC), one more late case from Thermos, by reading only; I recommend no step. If the robot server hangs, a mission start's own `/autonomy/resume` can be handled when it wakes, after the brain is gone, and it lifts a person's Stop. The person had pressed Start after that Stop, and it moves nothing by itself. However, a restarted brain's schedule is then not held by the old Stop. It is in 3.434's section. For twin-ux: F is on dev; 5g comes next, then 3.399.R.
+
+The day's report, 2026-12-26: landed 3.431 (`3abbfe466`, off by default), 3.437 (`0bb6d7a27`), 3.252.N (`c99f418d8`), 3.434.A, C and D (`6cf82b45a`), 3.434.B and E (`4e3a00b51`), and 3.434.F (`a76ba0a4f`, 01:26 UTC the next day). Decided under the user's approval in 3.434.F: 75 runs with a sampler that could go blind not counted, `mid-start` run again on later code, and the second reviewer's test changes. No question is open.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -153,8 +159,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5c. 3.437 (M60), done, on dev at `0bb6d7a27` (2026-12-26): the 50 ms sound bar of `tests/test_lights_audio_3252.py` in a test of its own marked `timing` (a new tooling section).
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
-5f. 3.434.F, a brain restarted during a mission: approved (M78), next, one worker. A new row in 3.434's Steps table; M78 lists what its bars must hold. `/code-review` and Thermos.
-5g. M81 (session management, 2026-12-26), after 3.434.F lands: a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
+5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
+5g. Next, one fresh worker. M81 (session management, 2026-12-26): a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
