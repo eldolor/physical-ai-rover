@@ -41,7 +41,7 @@ def _open(browser, twin_server, *, engineer, saved=None, goals=True):
     def stub(route):
         path = route.request.url.split("/brain-stub", 1)[1].split("?")[0]
         if path == "/health":
-            body = TIERED_BRAIN_HEALTH
+            body = {**TIERED_BRAIN_HEALTH, "stop_mark": True}
         elif path == "/mission/status":
             body = box["status"]
         elif path == "/mission/start":
