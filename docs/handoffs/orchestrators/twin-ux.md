@@ -4,9 +4,9 @@ kind: desktop
 session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
 handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 3.399.Q (claimed, `plan/3.399-Q-late-start`): one smoke run in the simulator moved after a STOP; its counted measurement waits for 3.374.C's second block, then its page half
+running: 3.399.T (claimed, `plan/3.399-T-late-start-rest`); its counted runs and `ready` wait for a turn on the desktop
 paused: no
-updated: 2026-12-26 22:55 (3.399.P on `dev` `1c9d30b73`; the cloud page runs it)
+updated: 2026-12-27 02:25 (3.399.Q on `dev` `eae9b7525`; the cloud page runs it)
 ---
 
 # twin-ux
@@ -32,8 +32,9 @@ screen, and an Engineer mode that says what went wrong.
    `test_a_wiggle_posts_at_most_ten_a_second` fails under load on `dev` (12 of 18).
 5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. 3.399.M, N (FAILED) and O done, on `dev`
    `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
-   `1c9d30b73`; on the cloud page, not yet on the Jetson. Next 3.399.Q, then R (a start tapped
-   before a Stop is refused; its code waits for depth-camera's 3.434.F and the two-starts row after it), then J, then
+   `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
+   the same. Next 3.399.R (a start tapped before a Stop is refused; its code waits for depth-camera's 3.443.A and the
+   step after it), and until then 3.399.T, then J, then
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.

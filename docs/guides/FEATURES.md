@@ -518,6 +518,13 @@ already made for the robot side now holds for the brain side too.
 Drive via brain's start is canceled if the robot's or the autopilot's address
 changes, or on a STOP, before it is sent (3.399.P).
 
+A start can also be answered late (3.399.Q). If you tapped STOP or Close
+meanwhile, the page stops the search on the autopilot that took the start.
+If that stop fails, the page says the search may still be running there. If the
+page is on another autopilot by then, it says where the search started, and the
+walk does not begin. With no answer in 65 s, Start comes back and the line
+under it says that a search may be running and that STOP stops the robot.
+
 **Topology (before vs. after):**
 
 ```
@@ -725,7 +732,9 @@ Start waiting out a person's hold ("Waiting for your last move to finish")
 stays tappable to cancel, whatever else happens meanwhile. If the page is
 connected to another autopilot before the Start is sent, the Start is
 canceled and the page says so ("Start canceled."); it goes to neither
-autopilot (3.399.M). The line under Start that said the same
+autopilot (3.399.M). If you tap STOP after the Start is sent and the autopilot
+takes it later, the page stops that search again (3.399.Q). The robot may move
+for a moment before that stop lands. The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
 error words ("Failed to fetch", a header name, a route, an environment
 variable) are put in plain words by `strings.js`'s `plain()` ("no answer

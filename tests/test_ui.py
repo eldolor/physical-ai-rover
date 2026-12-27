@@ -2925,6 +2925,14 @@ def test_a_resume_made_stale_by_a_reconnect_owes_nothing_later(browser, twin_ser
         " localStorage.setItem('vp_drive_via_brain','1');"
         " localStorage.setItem('vp_drive_policy','tiered');"
         " } catch (e) {} })();")
+    # 3.399.Q: each status read says if the start's own code asked it: the
+    # resume does, the panel's polls and the liveness ping do not.
+    context.add_init_script(
+        "(() => { const real = window.fetch.bind(window);"
+        " window.fetch = (url, init) => {"
+        "  if (String(url).endsWith('/mission/status')) init = {...init, headers: {...(init || {}).headers,"
+        "   'x-asked-by': /startGuidanceInner/.test(new Error().stack) ? 'start' : 'panel'}};"
+        "  return real(url, init); }; })();")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -2976,6 +2984,7 @@ def test_a_resume_made_stale_by_a_reconnect_owes_nothing_later(browser, twin_ser
     while not held:
         assert time.time() < deadline, "the resume never asked"
         page.wait_for_timeout(100)
+    assert held[0].request.headers.get("x-asked-by") == "start", "held a panel's read, not the resume"
     current["hold"] = False
     # The check finishes, then a reconnect (not a Guide start) makes the
     # held resume stale.
