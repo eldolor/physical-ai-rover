@@ -54,7 +54,7 @@ def digest(job):
         world.observe()
         frame, grid = robot.get_camera_frame(), robot.get_depth_grid()
         seen = {"jpeg": frame["image_base64"], "detections": frame["detections"],
-                "wall_profile": renderer.wall_profile(w), "floor": grid["floor"], "drop": grid["drop"],
+                "wall_profile": renderer.wall_profile(w.layout, w.x, w.y, w.view_angle()), "floor": grid["floor"], "drop": grid["drop"],
                 "grid_shape": [grid[k] for k in ("rows", "cols", "pan_deg", "fov_deg")],
                 "scan": robot.get_scan(), "short_scan": robot.get_scan(max_range_m=0.6),
                 "fake_lidar": [lidar(a, 0.0) for a in range(0, 360, 5)]}
