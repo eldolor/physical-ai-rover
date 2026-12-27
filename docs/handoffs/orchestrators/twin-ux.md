@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: desktop
-session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
+session: local_0aee4420-38ac-4b05-85f5-e22653e42473 (desktop; took over from local_6132fa8b, 2026-12-27)
 handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: none; 3.399.R is next, once session management says that depth-camera's changes to the start path are on `dev`
+running: none; 3.399.R is next: its start path is free (3.443.A `20d00d4ec`, 3.445.A `c514cb972`), and the difference in its bars is with session management
 paused: no
-updated: 2026-12-27 05:55 (3.399.T on `dev` `07676b5d5`; the cloud page runs it)
+updated: 2026-12-27 15:00 (local_0aee4420, takeover)
 ---
 
 # twin-ux
