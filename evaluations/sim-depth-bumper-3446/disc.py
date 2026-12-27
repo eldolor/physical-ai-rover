@@ -26,3 +26,4 @@ type(w).camera_level_cells = property(real)
 print(f"parts {candidate.PARTS or 'none'}: free {best[0] * 30:.0f} cm; row less true "
       f"{min(o[0] for o in out):+.2f} to {max(o[0] for o in out):+.2f}; scalar less true "
       f"{min(o[1] for o in out):+.2f} to {max(o[1] for o in out):+.2f}")
+candidate.keep("disc", out)
