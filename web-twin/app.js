@@ -6738,7 +6738,12 @@ import { createReading, readingView } from "./js/reading.js";
       // 3.399.M (review): whether this page's own Start, still out, is taken
       // says which search is the newest. startBrainMissionWith() reads the
       // answer first, so `reportToken` is right below.
-      if (brainStartOut) await brainStartOut.catch(function () {});
+      // 3.399.T: it reads it a few promise turns after `brainStartOut` settles
+      // (answeredInTime()), and a timer runs after all of those.
+      if (brainStartOut) {
+        await brainStartOut.catch(function () {});
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
       // 3.399.L: the frame can take seconds. Once this page has turned to
       // another autopilot or started another search, this ending is an old
       // one, as its report is. Contact lost meanwhile is no reason to leave

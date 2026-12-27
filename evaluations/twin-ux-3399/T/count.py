@@ -1,11 +1,11 @@
 """3.399.T criterion 7: 10 rounds of 3 runs of the new module, a looping copy of
 the module beside them. A round waits (at most 60 min in all) for no `ready` or
 fast tier; past that it runs one at a time, without a copy, and says so.
-    count.py <dir for logs> <result file>"""
+    count.py <dir for logs> <result file> [try]      (`try`: one run, no copy, to see that it runs the tests)"""
 import os, re, signal, subprocess, sys, time, shutil
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), *[".."] * 3))
 PY = "/home/anshu/vision-picar/.venv/bin/python"
-logs, out = sys.argv[1], sys.argv[2]
+logs, out, TRY = sys.argv[1], sys.argv[2], sys.argv[3:] == ["try"]
 def cmd(why, t, *a):
     return [PY, "tools/desktop_lock.py", "shared", "--priority", "normal", "--why", why, "--",
             "timeout", "-k", "10", str(t), PY, "-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider", *a]
@@ -21,15 +21,15 @@ MOD = "tests/test_ui_drive_via_brain_3399.py"
 def copy(): return spawn(f"copy-{int(time.time())}", cmd("3.399.T copy", 1500, MOD))
 waited, c = 0, None
 say("sha " + subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=R, capture_output=True, text=True).stdout.strip())
-for n in range(1, 11):
+for n in range(1, 2 if TRY else 11):
     while busy() and waited < 3600:
         time.sleep(20); waited += 20
-    alone = busy()
+    alone = TRY or busy()
     if alone and c and c.poll() is None:
         c.wait()
     if not alone and (c is None or c.poll() is not None):
         c = copy(); time.sleep(8)
-    names = [f"r{n}-{i}" for i in (1, 2, 3)]
+    names = [f"r{n}-{i}" for i in ((1,) if TRY else (1, 2, 3))]
     load0, live0 = os.getloadavg()[0], bool(c and c.poll() is None)
     ps, restarts = [], 0
     for x in names:
