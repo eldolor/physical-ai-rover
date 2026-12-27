@@ -2134,16 +2134,17 @@ def create_app(
             await close_opened(opened)
             raise
         finally:
-            state["building"] = None
             state["naming"] = None
             if not built:
+                state["building"] = None
                 logger.info("mission start refused; mission ID back to %s", previous_id or "-")
                 set_mission_id(previous_id)
 
-        # 3.53: a new mission drops the last one's late confirmation -- only
-        # once it really exists (a refused start leaves the check alone) and
-        # before it can move -- and the generation bump stops an old loop
-        # still finishing from starting one for itself.
+        # 3.443: built, and the slot is kept until the runner is in (the
+        # `finally` below): a second start gets the 409, a Stop is seen, and
+        # a shutdown signal finds a start in flight.
+        # 3.53: the generation bump stops an old loop still finishing from
+        # starting a late confirmation for itself.
         # 3.161.B K2: from here until the runner is installed the start sends
         # its own (possibly reduced) set; the keeper holds off. A count, not a
         # time (review: a slow start outlasted a timed hold), dropped in a
@@ -2152,7 +2153,6 @@ def create_app(
         previous_rec = state["mission_recorder"]
         try:
             state["generation"] += 1
-            cancel_reconfirm("a new mission started")
             state["tick_timeout_s"] = getattr(runner, "tick_timeout_s", state["tick_timeout_s"])
             runner.started_by = started_by      # 3.163.B: None for a person's start
             # 3.161 (D2): the saved map's zones, to the mission and the robot
@@ -2180,19 +2180,24 @@ def create_app(
             if getattr(runner, "explore_held_keep", "off") == "on":
                 runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
 
-            async def refuse_the_built():
-                if stopping.began:
-                    await _discard_quietly(runner)
-                    await put_back(lifted)
-                    await close_opened(opened)
-                    refuse_if_stopping()
+            def refuse_the_built():
+                """The brain is shutting down (3.434.F), or a Stop landed in
+                the awaits above (3.443), as one during the build does."""
+                refuse_if_stopping()
+                if build["stopped"]:
+                    raise HTTPException(status_code=409,
+                                        detail="Stopped while the mission was being set up.")
 
-            await refuse_the_built()            # before a record is opened for it
+            refuse_the_built()                  # before a record is opened for it
             if previous_rec is not None:
                 previous_rec.stop()             # finishes once its runner has stopped
             state["mission_recorder"] = await _open_mission_record(req, runner)
-            await refuse_the_built()
+            refuse_the_built()              # no await from here until the runner is in
             runner.start()
+            # 3.53: a new mission drops the last one's late confirmation -- only
+            # once it really exists (a refused start leaves the check alone,
+            # 3.443) and before it can move (its loop is not begun yet).
+            cancel_reconfirm("a new mission started")
             stopping.lift_settled()         # its mission runs: the Stop stays lifted
             if state["mission_recorder"] is not None:
                 state["mission_recorder"].start()
@@ -2200,24 +2205,34 @@ def create_app(
             state["runner"] = runner
             if stopping.began:                  # between the check above and here (Thermos)
                 stopping.end_late(runner)
-        except BaseException:
+        except BaseException as e:
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
+            rec = state.get("mission_recorder")
+            # 3.434.F (Thermos): the mission before it may still be writing its
+            # record, and only the one in `state` is waited for. After any
+            # failed start (3.443), not only a shutdown's.
+            state["mission_recorder"] = previous_rec
+            if rec is not None and rec.runner is runner:
+                # 3.373.B: its record says the start failed, or who refused
+                # it (3.443, Thermos), never a kill.
+                # Before the awaits below: a shutdown can cancel any of them
+                # (3.443, review), and a thread begun still finishes.
+                await asyncio.to_thread(rec.abandon, e.detail if isinstance(e, HTTPException)
+                                        else "the start failed")
+            # Refused or failed (3.443), as one in the build is: its runner let
+            # go of, a person's Stop put back. A canceled start's is the
+            # shutdown hook's to put back (3.434.F).
+            if not isinstance(e, asyncio.CancelledError):
+                await _discard_quietly(runner)
+                await put_back(lifted)
+                await close_opened(opened)
             if not stopping.began:
                 stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
-            rec = state.get("mission_recorder")
-            if stopping.began and (rec is None or rec.runner is runner):
-                # 3.434.F (Thermos): the mission before it may still be writing
-                # its record, and only the one in `state` is waited for.
-                state["mission_recorder"] = previous_rec
-            if rec is not None and rec.runner is runner:
-                if not stopping.began:
-                    state["mission_recorder"] = None
-                # 3.373.B: its record says the start failed, never a kill.
-                await asyncio.to_thread(rec.abandon, "the start failed")
             raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)
+            state["building"] = None
         state["task"] = asyncio.create_task(mission_loop(runner, state["generation"]))
         if state["recorder"] is not None:
             state["recorder"].stop()       # finishes when its runner has stopped

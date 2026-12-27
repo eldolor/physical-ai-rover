@@ -393,9 +393,9 @@ def test_a_start_refused_as_its_record_opens_keeps_the_record_before_it(record_c
 
 @pytest.mark.parametrize("held_at", ["pose", "record"])
 def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, held_at):  # noqa: F811
-    """M81: the build slot is free before the runner is installed, with awaits
-    between (the pose, the zones, the record). A start held in one of them as
-    the signal lands never runs."""
+    """M81: awaits sit between the build and the runner's being in (the pose,
+    the zones, the record). A start held in one of them as the signal lands
+    never runs."""
     here, go, got = threading.Event(), threading.Event(), {}
     app, robot = _app(record_config)
 
@@ -419,7 +419,7 @@ def test_a_start_past_its_build_slot_is_refused_too(record_config, monkeypatch, 
         t.start()
         state = app.state.brain_state
         assert here.wait(20)
-        assert state["building"] is None and state["runner"] is None     # in the gap
+        assert state["building"] is not None and state["runner"] is None     # its slot held (3.443)
         app.state.stopping.begin("a test")
         go.set()
         t.join(20)

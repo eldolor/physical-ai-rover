@@ -29,6 +29,10 @@ to M63.
   At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
   here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
   3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 26, 11:05 PM:** 3.443.A is on `dev` (`20d00d4ec`); 3.445.A (5h) runs its bars (M88). When it is on `dev`, tell
+  twin-ux to start 3.399.R; then 5i. missions is `local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2` (the user's yes); its new step is
+  3.444, whose sha comes here before any counted run, after the nightly. Keep the worktree `agent-a84b49fe9beadbf9f` (the
+  diagnosis' traces). The older missions session's recordings are in `~/picar-traces-archived`. Week 25%.
 * **State, December 26, 9:15 PM:** 3.399.Q is on `dev` and deployed; 3.399.T runs until R can start (after 3.443.A and 5h).
   3.374.C: F2 was the harness's end thread, F3 not settled; blocks 6 and 7 run tonight, then a new step judges the same fix on
   unused missions (N1 to N3, proposal read and approved with conditions), its written bars come here by sha. **Ask the user for
@@ -181,5 +185,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M88. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M89. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
