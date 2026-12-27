@@ -270,11 +270,13 @@ import { createReading, readingView } from "./js/reading.js";
   // The page's own Stops tapped before this Start are answered first: one still
   // on its way would end the search it is meant to come before. False if one is
   // still out OWN_STOP_WAIT_MS after the tap; true at once if `off()`.
+  // `waiting()` is called if it has to wait at all.
   const OWN_STOP_WAIT_MS = 4000;
-  async function ownStopsAnswered(tap, off) {
+  async function ownStopsAnswered(tap, off, waiting) {
     const out = function () {
       return tap.stops.some(function (s) { return s.out > 0 && s.url === tap.url; });
     };
+    if (waiting && out() && !off()) waiting();
     while (out() && !off()) {
       if (performance.now() - tap.at > OWN_STOP_WAIT_MS) return false;
       await new Promise(function (r) { setTimeout(r, 50); });
@@ -284,15 +286,19 @@ import { createReading, readingView } from "./js/reading.js";
   // A person's Stop holds, the robot server keeps marks, and the autopilot
   // cannot carry one: no Start could go. Asked again first, since it may have
   // been updated under this page.
+  const BRAIN_KNOWS_MS = 3000;      // no answer by then: the Start itself will tell
   async function autopilotTooOld(to) {
     const holds = function () {
       return !!presentMark() && !state.brainKnowsMark && !!state.robotLatch && !state.robotLatch.lapsed;
     };
     if (!holds()) return false;
+    const ctl = new AbortController();
+    const limit = setTimeout(function () { ctl.abort(); }, BRAIN_KNOWS_MS);
     try {
-      const health = await brainApi("GET", "/health", undefined, undefined, to);
+      const health = await brainApi("GET", "/health", undefined, ctl.signal, to);
       if (to.url === state.brainUrl) state.brainKnowsMark = health.stop_mark === true;
     } catch (e) { return false; }          // the Start itself says what is wrong
+    finally { clearTimeout(limit); }
     return holds();
   }
   // The autopilot's answer to a refused Start, in this page's words, or null.
@@ -7101,6 +7107,9 @@ import { createReading, readingView } from "./js/reading.js";
     const ask = askMark();
     const out = brainStartOut = brainApi("POST", "/mission/start", body);
     out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function (e) {
+      // An autopilot put back to an older version under this page refuses the
+      // mark's fields: the next tap goes without them (review).
+      if (e.status === 422 && body.stop_mark && to.url === state.brainUrl) state.brainKnowsMark = false;
       if (!e.refused || robot !== state.serverUrl) return;
       // 3.399.R: the next tap goes with the mark as it is now.
       hearMark(ask, e.stopMark, false);
@@ -7547,7 +7556,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!survey && !fields) { updateBrainControls(); return; }
     findStarting = true;
     const turn = brainTurn;      // 3.399.P
-    try { await startBrainMissionWith(survey, typed, fields, startTap()); } finally {
+    try { await startBrainMissionWith(survey, typed, fields); } finally {
       if (turn === brainTurn) findStarting = false;
       renderFindBox();
     }
@@ -7577,7 +7586,10 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  async function startBrainMissionWith(survey, typed, fields, tap) {
+  // Start's, and "Where did you last see it?"'s Go check. No await may come
+  // before startTap(): it holds what this tap knew (3.399.R).
+  async function startBrainMissionWith(survey, typed, fields) {
+    const tap = startTap();
     const target = survey ? null : fields.target_object;
     // A survey sends no drill: its picker is hidden, and may still hold one.
     // 3.132: drills are Engineer mode's; a person's Start is never one (review).
@@ -7745,13 +7757,18 @@ import { createReading, readingView } from "./js/reading.js";
   // Stop this page sent before `tap` has no answer in time. Asked first, for a
   // robot that hangs answers /health no sooner.
   async function waitForPersonHold(btn, tap) {
+    // A tap on the button cancels, so it says what it waits for (review).
+    const waits = function (key) {
+      setButtonBusy(btn, true, t(key));
+      btn.classList.add("is-waiting");       // 3.399.B: busy, but its tap cancels
+    };
     const stops = state.personStops, turn = brainTurn, until = performance.now() + HOLD_WAIT_MAX_MS;
     const off = function () { return state.personStops !== stops || startWaitCancelled || turn !== brainTurn; };
     startWaiting = true;
     startWaitCancelled = false;
     let said = false;
     try {
-      const heard = await ownStopsAnswered(tap, off);
+      const heard = await ownStopsAnswered(tap, off, function () { waits("mission.waitStop"); });
       if (off()) return "cancelled";
       if (!heard) return "unheard";
       for (;;) {
@@ -7760,8 +7777,7 @@ import { createReading, readingView } from "./js/reading.js";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
         if (!said) {
-          setButtonBusy(btn, true, t("mission.waitDpad"));
-          btn.classList.add("is-waiting");   // 3.399.B: busy, but its tap cancels
+          waits("mission.waitDpad");
           said = true;
         }
         await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
@@ -10478,7 +10494,7 @@ import { createReading, readingView } from "./js/reading.js";
         const off = function () { return closed() || turned(); };
         const heard = await ownStopsAnswered(tap, off);
         const tooOld = heard && !off() && await autopilotTooOld(guidanceBrain);
-        if (closed()) return;
+        if (closed()) { resumeLateWatch(); return; }
         if (turned()) throw new Error("canceled");        // said below
         if (!heard || tooOld) {
           throw Object.assign(new Error("not started"),
