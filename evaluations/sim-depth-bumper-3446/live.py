@@ -15,6 +15,7 @@ import logging
 import math
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -64,7 +65,15 @@ def wait_up(client, procs):
     raise RuntimeError("a server did not come up")
 
 
+def ports_free():
+    for port in (ROBOT, BRAIN):
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("127.0.0.1", port))         # raises if another server still holds it
+
+
 def mission(stop, turn):
+    ports_free()
     w = build_world(HOUSE)
     with tempfile.TemporaryDirectory() as d:
         env = {k: v for k, v in os.environ.items()
