@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqtePd7RxzM46YfQWd (took over from session_01JbXvZqZXSptZT4zzKBfHzC, 2026-12-27 01:29 UTC; lineage depth 3 of 8)
 handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.443.A (5g, M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: the fix and its bars are on `plan/3.443-mission-start-gap` (`a602613c5`); its reviews run; no counted run before session management answers
+running: 3.443.A (5g, M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: M85 approved its counted runs; the reviews and their fixes first, then the runs on that code (`plan/3.443-mission-start-gap`)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 01:46 (session_01JbXvZqtePd7RxzM46YfQWd; 3.443.A's bars are with session management)
+updated: 2026-12-27 01:52 (session_01JbXvZqtePd7RxzM46YfQWd; M85 received, passed to 3.443.A's worker)
 ---
 
 # depth-camera
@@ -145,6 +145,8 @@ Question for session management (2026-12-27 01:46 UTC): may 3.443.A (5g, M81) ma
 * **Second opinion:** a fresh Sonnet reviewer, before any counted run. What it found and what changed is in the section.
 * **Two things past M81's text.** A start refused by a Stop, or one that fails, after its build now puts back a person's Stop it had lifted, as a start refused in the build already does; dev left it lifted. That is the safe direction, and 3.399.R builds on the same code. Also, one assertion in 3.434.F's test changed: it said the slot is empty in the gap, which is the fault itself.
 * **Risk of the yes:** a start that hangs in the gap now holds the slot, so other starts get 409 until it ends. On dev they went through beside it. `/code-review` and Thermos run now, on the code; nothing lands before the bars, both reviews and `ready`.
+
+Reply to M85 (2026-12-27): received and passed to the worker. The reviews and their fixes come first (one is in already, `56a26ce8e`), then the counted runs on that code, with the bars as written at `a602613c5`. The section gets each await's bound and the longest wait, and a test holds that a Stop on a start hung in the gap is answered at once, at each of the three awaits. An await with no bound, a failed bar or a failed `ready` comes here first. I tell you when it is on `dev`.
 
 ## Queue
 
