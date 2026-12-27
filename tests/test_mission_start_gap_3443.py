@@ -106,6 +106,27 @@ def test_a_stop_in_the_gap_refuses_the_mission_and_frees_the_slot(record_config,
         client.post("/mission/stop")
 
 
+@pytest.mark.parametrize("at", AWAITS)
+def test_a_stop_is_answered_while_the_start_it_ends_still_hangs(record_config, monkeypatch, at):  # noqa: F811
+    """M85: a hung start holds the slot, never the Stop. Let go only once the
+    Stop is answered, or 5 s have passed."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, at)
+        t, got = _start_held(client, held)
+        stop = {}
+        s = threading.Thread(target=lambda: stop.update(r=client.post("/mission/stop")))
+        s.start()
+        s.join(5)
+        answered, waiting = "r" in stop, t.is_alive() and not held.go.is_set()
+        stops = robot.calls.count("stop")
+        held.go.set()
+        t.join(HELD_S)
+        s.join(HELD_S)
+    assert answered and waiting and stops >= 1
+    assert stop["r"].status_code == 200 and got["r"].status_code == 409
+
+
 def test_a_stop_in_the_gap_leaves_the_last_missions_record_in_place(record_config, monkeypatch):  # noqa: F811
     """The one the shutdown hook waits for and the status shows; the refused
     start's own is closed as failed."""
