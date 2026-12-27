@@ -7062,20 +7062,25 @@ import { createReading, readingView } from "./js/reading.js";
     document.getElementById(line.id).style.display = words ? "" : "none";
     line.start = start || null;
     line.words = words;
-    drawStartLine(line);
+    drawStartLine(line, true);
   }
   // The one place a start's words go on their line, and where it is worked out
   // whether they tell the person that STOP on this page stops the robot: the
   // words for a search that may be running, on the robot of the tap. If so,
   // the STOP bar shows with them.
-  function drawStartLine(line) {
+  function drawStartLine(line, written) {
+    const was = line.text;
     line.text = line.words ? line.words() : "";
     document.getElementById(line.id).textContent = line.text;
     line.saysStop = !!line.start && line.text.indexOf(t("mission.stopHere")) >= 0;
     updateStopBar();
     // The bar takes the foot of the screen: the line is not left under it.
     const el = document.getElementById(line.id);
-    if (line.saysStop && el.offsetParent) el.scrollIntoView({ block: "nearest" });
+    // Not on a redraw in the same words (each connect attempt redraws): the
+    // person may have scrolled away.
+    if (line.saysStop && el.offsetParent && (written || line.text !== was)) {
+      el.scrollIntoView({ block: "nearest" });
+    }
   }
   // Does the line still say what `start` wrote there?
   function lineIsOf(line, start) {
@@ -7146,6 +7151,11 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.399.T: the page shows that autopilot's search and its Stop, so the line is done.
     if (state.brainMissionRunning && startLines.home.start && startLines.home.start.here()) {
       writeStartLine(startLines.home, null);
+    }
+    // Record's too, but not under its own start or walk, nor over another error.
+    const record = startLines.record;
+    if (state.brainMissionRunning && lineIsOf(record, record.start) && record.start.here() && !record.busy()) {
+      writeStartLine(record, null);
     }
     const btn = document.getElementById("btn-brain-mission");
     btn.disabled = !state.brainConnected;   // and a find's reading: renderFindBox()

@@ -784,3 +784,39 @@ def test_a_refused_start_shows_no_stop_bar(home, servers, via):  # noqa: F811
     told = late.line if via == "drive" else late.page.locator(".toast", has_text="robot is busy")
     expect(told).to_contain_text("robot is busy")
     expect(late.page.locator(BAR)).to_be_hidden()
+
+
+def test_retries_do_not_pull_the_page_back_to_the_line(home, servers):  # noqa: F811
+    """Each connect attempt redraws the line in the same words. A person who
+    scrolled away stays there (review)."""
+    late = unanswered(home, servers, "home", 400)
+    page, tries = late.page, []
+    page.on("request", lambda r: r.url == late.brain + "/health" and tries.append(r.url))
+    page.route(late.brain + "/**", lambda route: route.abort())
+
+    def retries(count):
+        end, upto = time.monotonic() + 60, len(tries) + count
+        while len(tries) < upto:
+            assert time.monotonic() < end, f"{len(tries)} connect attempts"
+            page.wait_for_timeout(100)
+
+    retries(1)                                     # the autopilot is given up: retries from here
+    page.wait_for_timeout(500)
+    page.evaluate("() => window.scrollTo(0, 0)")
+    assert late.line.bounding_box()["y"] + late.line.bounding_box()["height"] > \
+        page.locator("#stop-bar").bounding_box()["y"]          # a pull back would move the page
+    retries(2)
+    page.wait_for_timeout(500)
+    assert page.evaluate("() => window.scrollY") == 0
+
+
+def test_records_line_goes_once_its_search_is_seen(home, servers):  # noqa: F811
+    """A lost start's search, seen running and then ended: its words and the
+    bar do not outlive it (review)."""
+    late = unanswered(home, servers, "drive")
+    runs = {**_status(late.brain), "running": True, "outcome": "running"}
+    late.page.route(late.brain + "/mission/status", lambda route: route.fulfill(json=runs))
+    expect(late.line).to_be_hidden(timeout=15000)
+    runs.update(running=False, outcome="stopped")
+    expect(late.page.locator(BAR)).to_be_hidden(timeout=15000)
+    expect(late.line).to_be_hidden()
