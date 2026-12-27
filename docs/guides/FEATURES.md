@@ -532,6 +532,10 @@ If only the robot's address changed meanwhile, the page stops that search, says
 why, and the walk does not begin. After Close, Start says that it waits for the
 autopilot's answer.
 
+Close is a Stop while the walk's search starts or runs. If the search has just
+ended by itself and the page has not read that yet, Close still counts as a Stop.
+Scheduled runs then wait for the next Start (3.399.R). Later, Close only closes.
+
 If a Stop came after the Start, from this phone or another one, the robot
 refuses the Start when it arrives, and the page says so (3.399.R). Tap Start
 again to go. The page says the same if the robot restarted in between. A Start
