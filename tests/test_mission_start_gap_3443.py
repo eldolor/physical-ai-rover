@@ -5,6 +5,7 @@ Between the build and `state["runner"] = runner` the start awaits the pose, the
 no-go zones and the record. The real two-process runs are
 evaluations/mission-start-gap-3443/run.py's.
 """
+import importlib.util
 import json
 import linecache
 import sys
@@ -19,7 +20,7 @@ from control.mission_runner import MissionRunner
 from control.shutdown_stop import ShutdownStop
 from control.stream_recorder import MissionRecorder
 from tests.test_mission_record_3373 import record_config  # noqa: F401
-from tests.test_restart_mid_mission_3434 import MOVES, START, Robot, _app, _until, mock_world_for
+from tests.test_restart_mid_mission_3434 import MOVES, ROOT, START, Robot, _app, _until, mock_world_for
 from tests.test_trace_header import loggers_enabled  # noqa: F401 -- autouse: a sweep module's logging.disable()
 
 AWAITS = ("pose", "zones", "record")
@@ -300,3 +301,36 @@ def test_a_signal_at_any_line_of_a_start_finds_it_in_flight(record_config):  # n
         client.post("/mission/stop")
     assert len(seen) > 40, seen                 # the tracer saw the start
     assert [line for line, stops in seen if stops != 1] == []
+
+
+def _module(path):
+    spec = importlib.util.spec_from_file_location(path.stem + "_recorded", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_recorded_runs_meet_the_bars():
+    """The section's bars 1 to 5, 7 and 8's two cells: `before.json` on dev's
+    code, the others on this one (the simulator, a cloud container)."""
+    here = ROOT / "evaluations/mission-start-gap-3443"
+    bars, old = _module(here / "bars.py"), _module(ROOT / "evaluations/restart-after-end-3434/bars.py")
+    before, *after = ([*json.loads((here / f"{n}.json").read_text())]
+                      for n in ("before", "after", "after-signal", "time"))
+    rows = [r for part in after for r in part]
+    assert bars.judge(rows) == []
+    # The judge itself: one run gone, or one word changed in a good row, is a miss.
+    assert bars.judge(rows[1:])
+    row = {r["cell"]: r for r in rows if r.get("first") != 200 or r["cell"] == "second"}
+    for cell, wrong in (("second", {"second": 200}), ("stop", {"moves": 1}), ("race", {"latch": None}),
+                        ("stop", {"detail": "A mission is already running."}),
+                        ("fail", {"next": 409}), ("signal", {"stop_after_s": None})):
+        assert len(bars.misses({**row[cell], **wrong})) == 1, (cell, wrong)
+    # What the change is for, on dev's code at every one of the three awaits.
+    for cell, bad in (("second", lambda r: r["second"] == 200 and r["missions"] == 2),
+                      ("stop", lambda r: r["first"] == 200 and r["moves"] > 0 and r["running"])):
+        runs = [r for r in before if r["cell"] == cell]
+        assert len(runs) == 15 and all(bad(r) for r in runs), cell
+    for name, n in (("after-3434", 5), ("after-3434-mid", 10)):
+        mids = json.loads((here / f"{name}.json").read_text())
+        assert len(mids) == n and [m for r in mids for m in old.misses(r)] == []
