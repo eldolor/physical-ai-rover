@@ -1480,7 +1480,8 @@ files (`3.230-mat-edge-stuck.md`, D's results). Instrument:
 
 **A person's room names (3.160).** `brain/room_names.py` keeps the rooms a
 person named on the twin, one file per saved map (`<ROOM_NAMES_DIR>/<frame_id>.json`,
-default `recordings/room-names`, atomic and fsynced; local only), each room
+default `recordings/room-names`, atomic and fsynced; the board's backup copies
+it, 3.380), each room
 as its cells on a fixed 0.10 m grid in the saved map's frame. `RoomLabeller`
 reads them by the pose's `frame_id`: inside a named room it asks nothing
 (no paid `/room` call), and `layer()` gives every floor cell of a named room

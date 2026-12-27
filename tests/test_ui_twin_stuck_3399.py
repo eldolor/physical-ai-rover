@@ -579,9 +579,9 @@ class Held:
     def _answer(self, route, answer):
         quiet(self.last or (lambda r: r.fulfill(**answer)))(route)
 
-    def wait(self, timeout=15):
+    def wait(self, timeout=15, n=1):
         end = time.monotonic() + timeout
-        while not self.kept:
+        while len(self.kept) < n:
             assert time.monotonic() < end, "nothing to hold"
             self.page.wait_for_timeout(50)
 
@@ -841,6 +841,623 @@ def test_a_late_check_of_the_last_autopilot_is_not_said(home, servers):
     page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
     check.release()
     assert page.locator(".toast").all_inner_texts() == []
+
+
+# ---------- 3.399.M: a Start that still waits ----------
+
+def _starts(page):
+    """Every address a search's start is posted to, from now on."""
+    sent = []
+    page.on("request", lambda r: r.url.endswith("/mission/start") and sent.append(r.url))
+    return sent
+
+
+class Waits:
+    """A Start held in one of its two waits, by the robot's own answers at the
+    page's network: a person's hold on the robot, or the question which policy
+    to send. Planted at once; nothing waits until `on`. The page gives that
+    question up after 2 s (FIND_PROBE_MS); that limit is lifted here, so a slow
+    desktop cannot send the Start before the address changes."""
+
+    def __init__(self, page, robot, wait):
+        self.page, self.wait, self.on = page, wait, False
+        self.policy = Held(page, robot + "/world/goal", on=False)
+        if wait == "policy":
+            page.evaluate("() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) =>"
+                          " real.call(window, f, ms === 2000 ? 60000 : ms, ...a); }")
+        page.route(robot + "/health", quiet(self._health))
+
+    def _health(self, route):
+        r = route.fetch()
+        body = r.json()
+        if self.on and self.wait == "hold":
+            body["authority_holder"] = "twin-dpad"      # a person holds the robot
+        route.fulfill(response=r, json=body)
+
+    def tap(self):
+        """Start, tapped, and now in the wait."""
+        expect(self.page.locator(START)).to_be_enabled(timeout=15000)
+        self.on, self.policy.on = True, self.wait == "policy"
+        self.page.click(START)
+        if self.wait == "hold":
+            expect(self.page.locator(START)).to_contain_text("Waiting", timeout=5000)
+        else:
+            self.policy.wait()
+
+    def end(self):
+        self.on = False
+        if self.wait == "policy":
+            self.policy.release()                       # the simulator's 501
+
+
+def _start_page(home, servers, wait):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    waits = Waits(page, robot, wait)
+    _connected_to(page, brain)
+    page.fill("#brain-target", "unicorn")
+    return page, brain, waits
+
+
+def _said_canceled(page):
+    toast = page.locator(".toast", has_text="Start canceled")
+    expect(toast).to_be_visible(timeout=5000)
+    assert jargon_hits(toast.inner_text()) == []
+
+
+@pytest.mark.parametrize("wait", ["hold", "policy"])
+def test_a_waiting_start_goes_to_no_other_autopilot(home, servers, wait):
+    """The person tapped Start for the autopilot the page showed then."""
+    page, brain, waits = _start_page(home, servers, wait)
+    url = _another(page, brain)
+    sent = _starts(page)
+    waits.tap()
+    _settings_connect(page, "brain", url)
+    if wait == "hold":
+        _said_canceled(page)                       # at once, though the hold goes on
+    _connected_to(page, url)
+    waits.end()
+    page.click("#tab-btn-home")
+    if wait == "policy":
+        _said_canceled(page)
+    page.wait_for_timeout(1500)
+    assert sent == []
+    assert _status(brain)["running"] is False
+    expect(page.locator(START)).to_have_text("Start")
+    expect(page.locator(START)).to_be_enabled()
+
+
+@pytest.mark.parametrize("wait", ["hold", "policy"])
+def test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start(home, servers, wait):
+    """The same address again starts as before. Away and back again is a
+    change, though the address is the tap's own in the end."""
+    page, brain, waits = _start_page(home, servers, wait)
+    url = _another(page, brain)
+    sent = _starts(page)
+    waits.tap()
+    _settings_connect(page, "brain", brain)
+    waits.end()
+    page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Stop", timeout=10000)
+    assert sent == [brain + "/mission/start"]
+    page.click(START)                              # Stop
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    del sent[:]
+    waits.tap()
+    _settings_connect(page, "brain", url)
+    _settings_connect(page, "brain", brain)
+    waits.end()
+    page.click("#tab-btn-home")
+    _said_canceled(page)
+    page.wait_for_timeout(1500)
+    assert sent == []
+    assert _status(brain)["running"] is False
+
+
+def _just_after_a_ping(page, brain):
+    """The idle page asks for the status every 5 s, by one timer for the
+    page's life. `due()`: the seconds to that timer's next turn."""
+    pings = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and pings.append(time.monotonic()))
+    page.wait_for_timeout(1500)                    # the connect's own are over
+    del pings[:]
+    end = time.monotonic() + 8
+    while not pings:
+        assert time.monotonic() < end, "no ping from an idle page"
+        page.wait_for_timeout(50)
+    at = pings[0]
+    return lambda: 5 - (time.monotonic() - at) % 5
+
+
+@pytest.mark.parametrize("frame_in", ["after the refusal", "before it"])
+def test_a_refused_start_leaves_the_ending_it_met_said(home, servers, frame_in):
+    """An ending waits for the robot's frame, and a Start is refused meanwhile.
+    The ending is still told, and the page stops asking about it."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted",
+             "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    start = Held(page, brain + "/mission/start", ask=False)
+    page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.click(START)
+    start.wait()
+    if frame_in == "before it":
+        frame.release()
+    start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    expect(page.locator(".toast", has_text="Couldn't start")).to_be_visible(timeout=8000)
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    if frame_in == "after the refusal":
+        frame.release()
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=2000)
+    page.wait_for_timeout(1500)
+    del asked[:]
+    page.wait_for_timeout(4000)
+    assert len(asked) <= 1, f"an idle poll goes on: {len(asked)} in 4 s"     # one ping in 5 s
+
+
+def test_an_ending_waits_for_a_start_still_out(home, servers):
+    """M's review: the last search's ending is not told over a newer one the
+    autopilot has taken, whose Start is not yet answered."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
+    page.fill("#brain-target", "teapot")
+    start = Held(page, brain + "/mission/start")
+    expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.click(START)
+    start.wait()                                   # taken, and not yet answered
+    frame.release()
+    assert page.locator(".toast").all_inner_texts() == []
+    start.release()
+    expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+    said = page.locator(".toast").all_inner_texts()
+    assert len(said) == 1 and "earch started" in said[0], said
+
+
+def test_a_start_never_answered_keeps_no_ending_of_the_next_autopilot(home, servers):
+    """M's review: only the autopilot that owes the answer is waited for."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain, running=True, outcome=None, target_object="teapot")
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    _settings_connect(page, "brain", url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    ended = {**_status(brain), "running": False, "outcome": "exhausted", "target_object": "teapot"}
+    page.route(url + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=4000)
+    old.drop()
+
+
+def test_an_error_after_the_ending_is_told_leaves_it_be(home, servers):
+    """M's review: the one look after an ending is the page's own, so an error
+    there is not said over the ending, nor asked again and again."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted",
+             "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
+    told, failed = page.locator(".toast", has_text="Looked everywhere"), []     # the first failure is for good
+
+    @quiet
+    def answer(route):
+        if failed or told.count():
+            failed.append(1)
+            route.fulfill(status=500, json={"detail": "a gremlin got in"})
+        else:
+            route.fulfill(json=ended)
+    page.route(brain + "/mission/status", answer)
+    expect(told).to_be_visible(timeout=8000)
+    page.wait_for_timeout(4000)
+    assert 1 <= len(failed) <= 2, f"{len(failed)} looks in 4 s"      # the look, and a ping's turn
+    assert page.locator(".toast", has_text="error").count() == 0
+    assert "gremlin" not in page.evaluate("() => document.body.textContent")
+
+
+def test_a_search_started_elsewhere_while_an_ending_waits_is_watched(home, servers):
+    """The ending told late does not stop the page watching the search that
+    began since. Released just after a ping's turn, so the ping cannot help."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    due = _just_after_a_ping(page, brain)
+    start_search(page, "unicorn")
+    frame = Held(page, robot + "/frame")
+    frame.wait()
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    while not 4 < due() < 4.7:
+        page.wait_for_timeout(50)
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "teapot", "policy": "frontier"}).raise_for_status()
+    frame.release()                                # at least 0.5 s of it, waiting
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    page.wait_for_timeout(2000)
+    left = due()
+    assert len(asked) >= 2, f"{len(asked)} looks at the new search in 2 s, the ping {left:.1f} s off"
+    card_says(page, "teapot", timeout=1000)
+    expect(page.locator(START)).to_have_text("Stop")
+
+
+# ---------- 3.399.P: Drive via brain's start, and a button the last autopilot holds ----------
+
+# Planted before the page opens. `__hold(what)` keeps the answers of one kind
+# from the page until `__open()`: the camera, or a fetch whose address ends in
+# `what`. `__met` counts the answers kept.
+GATE = """(() => {
+  let what = null, gate = null, open = null;
+  window.__met = 0; window.__cams = [];
+  window.__hold = w => { what = w; window.__met = 0; gate = new Promise(r => { open = r; }); };
+  window.__open = () => { what = null; open(); };
+  const pass = async w => { if (what && w.endsWith(what)) { window.__met++; await gate; } };
+  const real = window.fetch.bind(window);
+  window.fetch = async (...a) => { const r = await real(...a); await pass(String(a[0])); return r; };
+  const md = navigator.mediaDevices, cam = md.getUserMedia.bind(md);
+  md.getUserMedia = async c => { const s = await cam(c); window.__cams.push(s); await pass("camera"); return s; };
+})()"""
+ON_RECORD = {"vp_drive_via_brain": "1", "vp_guide_onboarded": "1", "guidanceMode": "robot",
+             "vp_record_walk": "1", "vp_drive_policy": "vision"}
+WAITS_VIA_BRAIN = ["camera", "robot health", "first frame", "brain health"]
+
+
+class Record:
+    """The Record tab with Drive via brain on, against the live simulator and
+    autopilot. The robot says it is a phone-camera one and takes its frames; a
+    /mission/start is answered here, so no search runs unless a test asks."""
+
+    def __init__(self, home, servers, start=True):
+        self.robot, self.brain, _ = servers
+        self.start, self.holder, self.posts = start, None, []
+        self.page = home((self.robot, self.brain), seed=ON_RECORD, plant=self._plant)
+        _connected_to(self.page, self.brain)
+        expect(self.page.locator("#connection-status")).to_contain_text("Connected", timeout=10000)
+        self.page.click("#tab-btn-record")
+
+    def _plant(self, page):
+        page.context.grant_permissions(["camera"])
+        page.add_init_script(GATE)
+        page.on("request", lambda r: r.method == "POST" and self.posts.append(r.url))
+        self.serve(page, self.robot, self.robot, "robot")
+        self.serve(page, self.brain, self.brain, "brain")
+
+    def serve(self, page, url, real, which):
+        """`url` answers as `real` does, but for what Drive via brain needs."""
+        @quiet
+        def answer(route):
+            path, cors = route.request.url[len(url):], {"access-control-allow-origin": "*"}
+            if path == "/teleop/frame":
+                route.fulfill(json={"ok": True, "seq": 1}, headers=cors)
+            elif path == "/mission/start" and self.start:
+                route.fulfill(json={"started": True, "status": {"running": True}}, headers=cors)
+            elif path == "/health":
+                body = route.fetch(url=real + path).json()
+                body.update({"mode": "teleop", "authority_holder": self.holder} if which == "robot"
+                            else {"records_streams": True, "recording_allowed": True})
+                route.fulfill(json=body, headers=cors)
+            elif url == real:
+                route.fallback()                   # to a route planted before (evaluations' oldpage.py)
+            else:
+                route.fulfill(response=route.fetch(url=real + path))
+        page.route(url + "/**", answer)
+
+    def other(self, which):
+        url = f"http://127.0.0.1:{free_port()}"
+        self.serve(self.page, url, self.robot if which == "robot" else self.brain, which)
+        return url
+
+    def tap(self, wait):
+        """Start, tapped, and now in the wait."""
+        what = {"camera": "camera", "robot health": self.robot + "/health", "first frame": "/teleop/frame",
+                "brain health": self.brain + "/health"}[wait]
+        self.page.evaluate("w => window.__hold(w)", what)
+        self.page.click("#btn-guidance")
+        # The page reads the robot's /health all the time; the start's own read
+        # follows the camera's first picture.
+        if wait == "robot health":
+            self.page.wait_for_function("() => document.getElementById('guidance-video').videoWidth > 0", timeout=15000)
+            self.page.wait_for_timeout(500)
+        self.page.wait_for_function("() => window.__met > 0", timeout=10000)
+
+    def go_on(self):
+        self.page.evaluate("() => window.__open()")
+
+    def starts(self):
+        return [u for u in self.posts if u.endswith("/mission/start")]
+
+    def put_back(self):
+        """As Stop leaves it: no camera, no full screen, Start on the button."""
+        expect(self.page.locator("#guide-fullscreen")).not_to_have_class(re.compile("active"))
+        assert self.page.evaluate("() => window.__cams.flatMap(s => s.getTracks()).map(t => t.readyState)") == [
+            "ended"] * self.page.evaluate("() => window.__cams.length")
+        assert self.page.evaluate("() => document.getElementById('guidance-video').srcObject") is None
+        expect(self.page.locator("#btn-guidance")).to_have_text("Start")
+        frames = len([u for u in self.posts if u.endswith("/teleop/frame")])
+        self.page.wait_for_timeout(1500)
+        assert len([u for u in self.posts if u.endswith("/teleop/frame")]) == frames, "frames still go out"
+
+
+@pytest.mark.parametrize("which", ["brain", "robot"])
+@pytest.mark.parametrize("wait", WAITS_VIA_BRAIN)
+def test_drive_via_brain_starts_no_other_address(home, servers, wait, which):
+    """Tapped for the robot and the autopilot the page had then."""
+    rec = Record(home, servers)
+    url = rec.other(which)
+    rec.tap(wait)
+    _settings_connect(rec.page, which, url)
+    rec.go_on()
+    rec.page.wait_for_timeout(1000)
+    assert rec.starts() == []
+    _said_canceled(rec.page)
+    rec.put_back()
+    assert rec.starts() == []
+    assert url + "/teleop/frame" not in rec.posts                           # nor shows it the camera
+    assert [u for u in rec.posts if u.endswith("/mission/stop")] == []      # nor ends a search there
+
+
+@pytest.mark.parametrize("which", ["brain", "robot"])
+def test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain(home, servers, which):
+    rec = Record(home, servers)
+    url, own = rec.other(which), rec.brain if which == "brain" else rec.robot
+    rec.tap("first frame")
+    _settings_connect(rec.page, which, own)
+    rec.go_on()
+    expect(rec.page.locator("#btn-guidance")).to_have_text("Stop", timeout=10000)
+    assert rec.starts() == [rec.brain + "/mission/start"]
+    rec.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
+    expect(rec.page.locator("#btn-guidance")).to_have_text("Start")
+    del rec.posts[:]
+    rec.tap("first frame")
+    _settings_connect(rec.page, which, url)
+    _settings_connect(rec.page, which, own)
+    rec.go_on()
+    _said_canceled(rec.page)
+    rec.put_back()
+    assert rec.starts() == []
+
+
+@pytest.mark.parametrize("wait", WAITS_VIA_BRAIN)
+def test_a_stop_cancels_drive_via_brains_waiting_start(home, servers, wait):
+    """As it does Home's (3.132 F2). The STOP bar shows: a person holds the robot."""
+    rec = Record(home, servers)
+    rec.holder = "twin-dpad"
+    expect(rec.page.locator("#btn-stop-bar")).to_be_visible(timeout=10000)
+    rec.tap(wait)
+    rec.page.click("#btn-stop-bar")
+    rec.go_on()
+    _said_canceled(rec.page)
+    rec.put_back()
+    assert rec.starts() == []
+    assert rec.robot + "/stop" in rec.posts or rec.robot + "/action" in rec.posts, rec.posts
+
+
+@pytest.mark.parametrize("frame_in", ["after the refusal", "before it"])
+def test_drive_via_brains_refused_start_leaves_the_ending_it_met_said(home, servers, frame_in):
+    rec = Record(home, servers, start=False)
+    page, brain = rec.page, rec.brain
+    page.click("#tab-btn-home")
+    start_search(page, "unicorn")
+    ended = {**_status(brain), "running": False, "outcome": "exhausted",
+             "report": {"rooms_entered": ["the pantry"], "mapped_free_m2": 3}}
+    frame = Held(page, rec.robot + "/frame")
+    frame.wait()
+    start = Held(page, brain + "/mission/start", ask=False)
+    page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
+    expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    page.click("#tab-btn-record")
+    page.click("#btn-guidance")
+    start.wait()
+    if frame_in == "before it":
+        frame.release()
+    start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    expect(page.locator("#guide-start-error")).to_contain_text("the robot is busy", timeout=5000)
+    if frame_in == "after the refusal":
+        frame.release()
+    expect(page.locator(".toast", has_text="Looked everywhere")).to_be_visible(timeout=2000)
+
+
+BUSY = re.compile("is-busy")
+
+
+@pytest.mark.parametrize("answer", ["taken", "failed"])
+def test_a_start_never_answered_leaves_the_next_autopilots_button_working(home, servers, answer):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/start", ask=False)
+    new = Held(page, url + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    page.click("#tab-btn-home")
+    page.click(START, timeout=1000)
+    new.wait()                                     # that tap's own Start is out
+    if answer == "taken":
+        old._end(lambda route: route.fulfill(json={"started": True}))
+        expect(page.locator(".toast", has_text="connected to before")).to_be_visible(timeout=2000)
+    else:
+        old.drop()
+        expect(page.locator(".toast", has_text="didn't answer")).to_be_visible(timeout=2000)
+    expect(page.locator(START)).to_have_class(BUSY)
+    expect(page.locator(START)).to_contain_text("Starting")
+    new._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    expect(page.locator(START)).not_to_have_class(BUSY)
+    expect(page.locator(START)).to_have_text("Start")
+
+
+@pytest.mark.parametrize("answer", ["taken", "failed"])
+def test_a_stop_never_answered_leaves_the_next_autopilots_button_working(home, servers, answer):
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, target_object="teapot")
+    old = Held(page, brain + "/mission/stop", ask=False)
+    new = Held(page, url + "/mission/stop", ask=False)
+    page.click(START)                              # Stop
+    old.wait()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    page.click("#tab-btn-home")
+    card_says(page, "teapot", timeout=5000)
+    expect(page.locator(START)).to_have_text("Stop", timeout=1000)
+    page.click(START, timeout=1000)
+    new.wait()                                     # that tap's own Stop is out
+    if answer == "taken":
+        old._end(lambda route: route.fulfill(json={"stopped": True}))
+        expect(page.locator(".toast", has_text="topped")).to_be_visible(timeout=2000)      # read by the page
+    else:
+        old.drop()
+        expect(page.locator(".toast", has_text="Couldn't stop")).to_be_visible(timeout=2000)
+    expect(page.locator(START)).to_have_class(BUSY)
+    expect(page.locator(START)).to_contain_text("Stopping")
+    assert "teapot" in card(page), card(page)
+    new.drop()
+    expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+
+
+def test_a_canceled_start_frees_no_later_ones_button(home, servers):
+    """Two Starts overlap: the first waits for the policy question, the page
+    turns to another autopilot, and Enter starts there. The first one's cancel
+    must leave the second's button busy, or a tap would post it twice."""
+    page, brain, waits = _start_page(home, servers, "policy")
+    url = _another(page, brain)
+    new = Held(page, url + "/mission/start", ask=False)
+    waits.tap()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    page.click("#tab-btn-home")
+    page.locator(START).press("Enter")
+    waits.policy.wait(n=2)                         # both ask now, and the first is answered first
+    waits.end()
+    new.wait()
+    _said_canceled(page)
+    expect(page.locator(START)).to_have_class(BUSY)
+    new.drop()
+
+
+def test_a_start_a_silent_robot_holds_up_takes_no_tap_of_the_next_autopilots(home, servers):
+    """The first Start waits for the robot's /health, which does not come. On
+    the next autopilot the button's tap is a Start, not that one's cancel."""
+    robot, brain, _ = servers
+    page = home((robot, brain), plant=lambda p: p.add_init_script(GATE))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    new = Held(page, url + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.evaluate("w => window.__hold(w)", robot + "/health")
+    page.click(START)
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    page.click("#tab-btn-home")
+    page.click(START, timeout=1000)
+    page.evaluate("() => window.__open()")
+    new.wait()
+    new.drop()
+
+
+def test_a_late_stop_answer_after_away_and_back_leaves_the_button_true(home, servers):
+    """P's review: the button said Stop, and its tap would have started a search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    url = _another(page, brain, running=False)
+    old = Held(page, brain + "/mission/stop", ask=False)
+    page.click(START)                              # Stop
+    old.wait()
+    _settings_connect(page, "brain", url)
+    _connected_to(page, url)
+    _settings_connect(page, "brain", brain)
+    _connected_to(page, brain)
+    page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Stop", timeout=5000)
+    status = Held(page, brain + "/mission/status", ask=False)     # no later status puts it right
+    status.wait()
+    posts = []
+    page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
+    old._end(lambda route: route.fulfill(json={"stopped": True}))
+    expect(page.locator(".toast", has_text="topped")).to_be_visible(timeout=2000)          # read by the page
+    expect(page.locator(START)).to_have_text("Stop")
+    page.click(START, timeout=1000)
+    page.wait_for_timeout(1000)
+    assert brain + "/mission/stop" in posts and brain + "/mission/start" not in posts, posts
+    status.drop()
+
+
+def test_a_start_taken_after_away_and_back_is_said_and_watched(home, servers):
+    """P's review: until the next status the button said Start, and its tap
+    would have stopped the search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    for turn in (url, brain):
+        _settings_connect(page, "brain", turn)
+        _connected_to(page, turn)
+    page.click("#tab-btn-home")
+    expect(page.locator(START)).to_have_text("Start")
+    status = Held(page, brain + "/mission/status")               # before it runs: a ping would tell
+    httpx.post(brain + "/mission/start", headers=HDR, timeout=10,
+               json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
+    posts = []
+    page.on("request", lambda r: r.method == "POST" and posts.append(r.url))
+    old._end(lambda route: route.fulfill(json={"started": True}))
+    expect(page.locator(".toast", has_text="earch started")).to_be_visible(timeout=2000)
+    status.wait()
+    expect(page.locator(START)).to_have_text("Start")
+    page.click(START, timeout=1000)
+    page.wait_for_timeout(500)
+    assert brain + "/mission/stop" not in posts, posts
+    status.release()
+    card_says(page, "unicorn", timeout=3000)
+    expect(page.locator(START)).to_have_text("Stop", timeout=3000)
+
+
+def test_a_start_taken_after_away_and_back_leaves_no_idle_poll(home, servers):
+    """P's review: that search may be over before its answer comes."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    _connected_to(page, brain)
+    url = _another(page, brain)
+    old = Held(page, brain + "/mission/start", ask=False)
+    page.fill("#brain-target", "unicorn")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    old.wait()
+    for turn in (url, brain):
+        _settings_connect(page, "brain", turn)
+        _connected_to(page, turn)
+    old._end(lambda route: route.fulfill(json={"started": True}))
+    page.wait_for_timeout(2000)
+    asked = []
+    page.on("request", lambda r: r.url == brain + "/mission/status" and asked.append(1))
+    page.wait_for_timeout(4000)
+    assert len(asked) <= 1, f"an idle poll goes on: {len(asked)} in 4 s"     # one ping in 5 s
 
 
 def test_a_new_search_lost_at_once_names_its_own_target(home, servers):

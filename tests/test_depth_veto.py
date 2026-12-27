@@ -417,7 +417,7 @@ def test_a_wide_grid_without_a_field_of_view_warns_rather_than_guessing(caplog):
     """The silent-fallback class M7 exists to remove. Falling back is the
     right behaviour -- there is nothing else to do -- but doing it quietly
     on a lidar is how the hemisphere bug ships."""
-    import robot.safety as safety_module
+    import robot.safety_geometry as safety_module      # the flag's own module (3.438)
 
     safety_module._warned_missing_fov = False
     with caplog.at_level(logging.WARNING, logger="safety"):
@@ -437,16 +437,11 @@ def test_the_simulator_declares_the_field_of_view_it_actually_casts_on():
 #
 # Found 2026-09-06 by review (PLAN-onboard-perception.md 1.16 #12). The
 # collar compares a SENSOR-frame range to min_distance_cm and there has
-# never been a term for where the sensor sits on the robot. That is
-# correct today and only today: a front-mounted ultrasonic IS the bumper,
-# and the sim's rays leave a robot that is a point. A deck-centre lidar
-# moves the origin ~11-14cm back, and the same code then reads 20cm of
-# clearance when the real gap is 6-9cm.
+# never been a term for where the sensor sits on the robot.
 #
-# These pin the behaviour while the number is still zero, which is the
-# whole point of writing them now -- exactly S5's argument, where
-# min_distance_cm sat on a quantization boundary undiscovered for months
-# because nothing ever enabled the noise that would show it.
+# Every body today needs 0.0 (3.442): the simulators report from the body's
+# front, and the Rover's lidar and OAK-D carry their own places. These pin
+# what a sensor that reported from behind the bumper would get.
 
 
 def test_the_offset_is_load_bearing_and_defaults_to_a_no_op():
@@ -502,3 +497,74 @@ def test_nothing_within_range_is_left_alone_by_the_offset():
     zones = [rng(300), NO_TARGET, NO_TARGET, rng(300)]
     safety = SafetyController(GridRobot(zones), sensor_to_bumper_cm=12.0)
     assert safety.path_clearance() == (None, "depth_grid_no_target")
+
+
+# ---------- 3.442.B: the setting reaches the server's controllers ----------
+#
+# Bars 3 and 7. Until 3.442 no test noticed the argument missing at either
+# `SafetyController(...)` call in robot/server.py: the shipped value is 0.0.
+
+OFFSET_CM = 8.65
+# Starter house, a wall ahead: the level row reads 12.0 cm, the nearest thing
+# the veto reads, so 0.0 allows a slow FORWARD at the 5 cm stop and 8.65 does not.
+NEAR_A_WALL = (7.096, 6.119, 0.0)
+
+
+def _config_with(tmp_path, offset_cm):
+    import yaml
+    from config import schema
+
+    data = yaml.safe_load(schema.DEFAULT_PATH.read_text())
+    data["safety"]["min_distance_cm"] = 5
+    data["safety"]["sensor_to_bumper_cm"] = offset_cm
+    path = tmp_path / f"robot-{offset_cm}.yaml"
+    path.write_text(yaml.safe_dump(data))
+    return str(path)
+
+
+def _depth_path(config_path):
+    from robot.server import create_app
+    from tests.conftest import asgi_client
+
+    with asgi_client(create_app(config_path)) as client:
+        return client.get("/depth").json()["path"]
+
+
+def test_3442_the_setting_reaches_the_servers_controller_and_depth(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIM_MAP", "starter_house")
+    shipped, moved = (_depth_path(p) for p in (None, _config_with(tmp_path, OFFSET_CM)))
+    assert shipped["source"] == moved["source"] == "depth_grid"
+    assert moved["clearance_cm"] == pytest.approx(shipped["clearance_cm"] - OFFSET_CM)
+    # Bar 7: the field says what is subtracted, not a constant.
+    assert shipped["sensor_to_bumper_cm"] == 0.0
+    assert moved["sensor_to_bumper_cm"] == OFFSET_CM
+
+
+@pytest.mark.parametrize("offset_cm,allowed", [(0.0, True), (OFFSET_CM, False)])
+def test_3442_the_setting_reaches_the_ros_fallbacks_controller(
+        offset_cm, allowed, tmp_path, monkeypatch):
+    """`drive: ros` with the ROS side down: a person's verb runs on the
+    fallback's own controller."""
+    import functools
+    import robot.server as server
+    from tests.test_ros_fallback import Stack
+
+    monkeypatch.setattr(server, "create_app",
+                        functools.partial(server.create_app, _config_with(tmp_path, offset_cm)))
+    stack = Stack(monkeypatch)
+    try:
+        stack.bridge_up = False
+        stack.act("LEFT", angle=1)          # a send that finds the bridge dead
+        assert stack.client.get("/health").json()["drive"]["ros_up"] is False
+        world = stack.inner.world
+        world.x, world.y, world.theta = NEAR_A_WALL
+        reply = stack.act("FORWARD", speed=10)       # slow: the bar is the 5 cm stop, not 19.5
+        if allowed:
+            assert reply["executed"] is True, reply
+            assert reply["result"]["via"] == "direct-fallback", reply
+        else:
+            assert reply["executed"] is False, reply
+            assert "depth_grid" in str(reply), reply       # by the row the offset shortens
+            assert stack.pose() == NEAR_A_WALL
+    finally:
+        stack.close()

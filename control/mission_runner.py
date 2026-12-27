@@ -92,7 +92,7 @@ from brain import room_names
 from brain import room_labels as room_labels_mod
 from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
-from control.remote_robot import RobotUnreachable
+from control.remote_robot import MissionHalted, RobotUnreachable
 from control.remote_world import WorldUnreachable
 from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
@@ -271,6 +271,16 @@ OUT_OF_BUDGET = "out_of_budget"
 # the same way, which is why this is an outcome rather than a recovery.
 BLOCKED = "blocked"
 DEFAULT_STUCK_AFTER = 5
+# 3.432: the other way to be stuck. `stuck_after` counts refused FORWARDs in a
+# row, and any executed move between them, a STOP too, clears it: a robot
+# boxed in on every side that stops, tries a turn and is refused again reached
+# neither the back-off nor `blocked`, and stood there to its time limit. So:
+# `boxed_in_s` seconds of the mission's clock in which the body's own path
+# length grew under BOXED_IN_GAIN_M, with at least BOXED_IN_REFUSED moves
+# refused in them. Off unless `boxed_in_s` is given (the brain passes
+# `brain.boxed_in_s`), and only for a policy that says `ends_boxed_in`.
+BOXED_IN_GAIN_M = 0.05
+BOXED_IN_REFUSED = 10
 # 3.31. The `explore` policy ran out of places to look: no reachable frontier
 # left, nothing waiting out a cooldown and (3.70 E3) no labelled room left
 # unentered. Not `blocked` -- it is a finding about the house ("looked
@@ -338,6 +348,10 @@ def read_outcome(outcome: Optional[str],
 # "X is driving" (arbitration) or "X took over" (a verb cut off under
 # drive: ros, 3.76 T1): X is who holds the robot now.
 _PREEMPTED_BY = re.compile(r"^(\S+) (?:is driving|took over)\b")
+# 3.434.F (M80): the robot server's own stop as it goes down latches autonomy
+# as a person's Stop does (3.268), under this name (its DRIVER_SHUTDOWN).
+SERVER_SHUTDOWN = "server-shutdown"
+_STOPPED_BY = re.compile(r"(\S+) pressed Stop\b")
 
 
 # 3.99: the intervention line's pose read waits this long, then the line is
@@ -522,13 +536,6 @@ class LinkLost(RuntimeError):
     never_sent = True
 
 
-class MissionHalted(RuntimeError):
-    """Raised by _HaltGate when the agent tries to move a robot whose
-    mission has already ended. Expected, not exceptional."""
-
-
-
-
 # 3.136.B amendment 6: how many of the brain's own goal cancels status keeps.
 CANCELS_KEPT = 64
 
@@ -593,6 +600,7 @@ class _GatedNavigator:
         self._in_flight = 0
         self._ending = False
         self._closed = False
+        self.done = threading.Event()           # 3.434.F: `_close_if_done` is through
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
         if self._link_check is not None and self._is_running():
@@ -784,6 +792,7 @@ class _GatedNavigator:
                 closer()
             except Exception as e:  # noqa: BLE001
                 logger.warning("closing the navigator failed: %s", e)
+        self.done.set()
 
 
 class _HaltGate(RobotInterface):
@@ -1054,6 +1063,7 @@ class MissionRunner:
         link_max_failed_ticks: int = LINK_MAX_FAILED_TICKS,
         world: Optional[WorldInterface] = None,
         stuck_after: Optional[int] = DEFAULT_STUCK_AFTER,
+        boxed_in_s: Optional[float] = None,
         navigator=None,
         explore_goal_policy: str = "rule",
         tier_search: str = "cloud",
@@ -1185,6 +1195,7 @@ class MissionRunner:
         self._dock_clear: Optional[float] = None     # 3.312: the body's, once read
         self._dock_clear_retry_at = 0.0               # 3.312: a failed read is retried after
         self._dock_read: Optional[tuple] = None      # (dock, frame_id, saved) once `read_dock()` ran
+        self._start_read: Optional[dict] = None      # 3.445: once `read_for_start()` ran
         self._dock_frame: Optional[str] = None       # the saved map `_dock` was read on
         self._dock_saved: Optional[dict] = None      # that saved map's own dock, if it names one
         # Review: where a frame's zones come from (the brain's store) and
@@ -1262,6 +1273,15 @@ class MissionRunner:
         # See BLOCKED. 0 or None switches it off.
         self.stuck_after = stuck_after or 0
         self._refused_forwards = 0
+        # 3.432: see BOXED_IN_GAIN_M. `_still_mark` is the (clock, paused, call
+        # wait) the last judged step ended at, None after any tick that was no
+        # judged step: a wait's time is then never counted as standing still.
+        self.boxed_in_s = float(boxed_in_s or 0.0)
+        self._still_mark: Optional[tuple] = None
+        self._still_from_m: Optional[float] = None
+        self._still_s = 0.0
+        self._still_refused = 0
+        self._call_wait_s = 0.0
         # 3.31: being stuck is retried before it is believed. A wall stays a
         # wall; a person in a doorway moves on. The clock a wait is measured
         # on comes from the robot when it has one -- a simulated body offers
@@ -1892,7 +1912,7 @@ class MissionRunner:
                 return {"distance_m": float(odo["distance_m"]),
                         "heading_deg": float(odo["heading_deg"])}
         except Exception as e:  # noqa: BLE001 -- no odometry: a start pose is never read late
-            logger.warning("odometry not read for the late dock: %s", e)
+            logger.warning("odometry not read: %s", e)
         return None
 
     def _not_moved(self) -> bool:
@@ -1964,12 +1984,33 @@ class MissionRunner:
             if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
                 self.nogo_sink(self.nogo_frame, list(self.nogo_zones))
 
-    def start(self) -> None:
+    def read_for_start(self) -> None:
+        """3.445: everything `start()` still needs from the robot server, asked
+        here: the pose when none named a dock yet, the body when zones wait for
+        it, the odometry when the dock is still unknown. The brain calls it off
+        its event loop, and `start()` then asks nothing: a read that failed or
+        timed out stays unread (the ticks ask for the pose and the body again;
+        an odometry unread here leaves only a saved map's dock to be read
+        late). A caller without an event loop need not call it."""
         before = [z["id"] for z in self.nogo_zones]
         read = self._dock_read
         if (self.return_to_dock and (read is None or read[0] is None)) or (
                 read is None and self._nogo_all):
             self.read_dock()            # not read, or read unusable: once more
+        elif self._nogo_all:
+            self._dock_clear_m()        # `read_dock()` asks for it too
+        dock = (self._dock_read or (None,))[0]
+        self._start_read = {"before": before,
+                            "odometry": self._odometry() if self._dock_is_late(dock) else None}
+
+    def _dock_is_late(self, dock: Optional[dict]) -> bool:
+        """3.194: a trip home is wanted and can be driven, its dock unknown."""
+        return self.return_to_dock and dock is None and self._navigator is not None
+
+    def start(self) -> None:
+        if self._start_read is None:
+            self.read_for_start()
+        before = self._start_read["before"]
         dock, frame, saved = self._dock_read or (None, None, None)
         with self._lock:
             if self._running:
@@ -2001,15 +2042,13 @@ class MissionRunner:
             self._home = (docking.HomeBudget(dock, pass_m=self._pass_m)
                           if dock is not None else None)
             self._log_line(f"mission started: {self.memory.mission} ({', '.join(limits)})")
-            late = self.return_to_dock and dock is None and self._navigator is not None
-            if late:
+            if self._dock_is_late(dock):
+                self._dock_odom0 = self._start_read["odometry"]
                 self._dock_late_at = self.clock()
                 self._log_line("dock not known at the start (no usable pose): "
                                "read again while the search runs")
-        if late:
-            self._dock_odom0 = self._odometry()     # off the lock: an HTTP read
         if self._nogo_all:
-            self._apply_nogo()          # E4: the dock is known now
+            self._apply_nogo(ask=False)     # E4: the dock is known now
             if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
                 self.nogo_sink(self.nogo_frame, list(self.nogo_zones))   # the robot server too
 
@@ -2078,7 +2117,56 @@ class MissionRunner:
         self._finish(FOUND if self.memory.found else ROOM_REACHED, self.memory.summary())
         return False
 
+    def _still_reset(self) -> None:
+        self._still_mark = self._still_from_m = None
+        self._still_s, self._still_refused = 0.0, 0
+
+    def _boxed_in(self, result, mark: Optional[tuple]) -> Optional[str]:
+        """3.432: this step's part in the time the robot gained nothing, and
+        the end's words once that is `boxed_in_s`; None while it is not.
+
+        `mark` is where the last judged step ended, or None when a tick that
+        was a wait on purpose lay between (a cooldown, a person's hold, the
+        charger, a pick's question, a dead command route): that time is not
+        counted. Nor is a WAIT (explore's nav2 goal, or its own cooldowns), a
+        step with a cloud answer owed, one the server refused while it read
+        the battery at rest, or the time a model call took.
+
+        The odometry is read only on a refused step, which is the only one the
+        rule ends on: the path length only grows, so a gain made since is seen
+        there. A body with no odometry (a phone walk, a replay) is not judged:
+        "did not move" cannot be told from "cannot say"."""
+        if not self.boxed_in_s or not self.mission_policy.ends_boxed_in:
+            return None
+        detail = str(result.detail)
+        if (result.action == "WAIT" or (self._tier or {}).get("in_flight")
+                or detail.startswith(BATTERY_CHECK)):
+            return None
+        now, paused, calls = self.clock(), self._paused_s(), self._call_wait_s
+        self._still_mark = (now, paused, calls)
+        if mark is not None:
+            self._still_s += max(0.0, now - mark[0] - (paused - mark[1]) - (calls - mark[2]))
+        if result.executed:
+            return None
+        path = (self._odometry() or {}).get("distance_m")
+        if path is None or not math.isfinite(path):
+            return None             # one lost read is no gain: the next one tells
+        gained = None if self._still_from_m is None else path - self._still_from_m
+        if gained is None or not 0.0 <= gained < BOXED_IN_GAIN_M:
+            # The first refusal, a gain, or a path that shrank (the robot
+            # server restarted): the stretch begins here.
+            self._still_from_m, self._still_s, self._still_refused = path, 0.0, 1
+            return None
+        self._still_refused += 1
+        if self._still_s < self.boxed_in_s or self._still_refused < BOXED_IN_REFUSED:
+            return None
+        return (f"boxed in: nothing gained for {self._still_s:.0f} s (moved "
+                f"{gained * 100:.0f} cm) while {self._still_refused} moves were refused; "
+                f"the last was {result.action}: {detail}")
+
     def _step_tick(self) -> bool:
+        # 3.432: only a judged step puts the mark back.
+        still_mark, self._still_mark = self._still_mark, None
         if self._held is not None:
             # 3.288.B: before the budget, the dock and the cooldown -- a
             # paused mission is not timed (no limit on a hold) and sends the
@@ -2376,6 +2464,11 @@ class MissionRunner:
             self._back_off()
             if not self._running:
                 return False
+        elif not blind:
+            boxed = self._boxed_in(result, still_mark)
+            if boxed is not None:
+                self._finish(BLOCKED, boxed)
+                return False
         if result.action == "WAIT":
             self.idle(0.25)
         if self._out_of_budget():
@@ -2525,6 +2618,7 @@ class MissionRunner:
                 # The refusals that armed the gate were the route's, not the
                 # way ahead's (review): they never count toward `stuck_after`.
                 self._refused_forwards = 0
+                self._still_reset()             # 3.432: nor toward `boxed_in_s`
             self._log_line(f"holding: the motor board's command route has answered nothing "
                            f"for {age:.1f} s -- no step until it does (3.353.F)")
             return True
@@ -2736,6 +2830,8 @@ class MissionRunner:
             # one tick could reach B3.3's tick timeout. The next episode's
             # backs out from the heading this one left.
             self.agent.safety.check_and_execute("REVERSE")
+        except MissionHalted:
+            return          # 3.434.F: the door shut on it; the brain's stop ends the mission
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")
         except Preempted as e:
@@ -2811,8 +2907,7 @@ class MissionRunner:
         if isinstance(error, StoppedByPerson):
             # 3.84: the brain was refused because a person pressed Stop (the
             # D-pad's, not only the brain panel's): ended by that Stop.
-            self._finish(CANCELLED, f"stopped by a person: {detail}", cancelled_by="stop",
-                         via=VIA_ROBOT_STOP)
+            self._finish(CANCELLED, **self._stopped_by(detail))
             return
         holder = _PREEMPTED_BY.match(detail)
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
@@ -2830,6 +2925,8 @@ class MissionRunner:
                 return
             first = self._held is None
             if first:
+                # 3.432: the person may clear the way without driving it 5 cm.
+                self._still_reset()
                 self._reserve_hold = None       # 3.288.E: each hold's Reserve record its own
                 ask = self._ask()
                 # `ask0`: a pick's question open meanwhile counts the same
@@ -3035,6 +3132,17 @@ class MissionRunner:
 
     def is_running(self) -> bool:
         return self._running
+
+    @property
+    def paused(self) -> bool:
+        """3.288.B: a person's hand is on the robot and the mission waits."""
+        return self._held is not None
+
+    @property
+    def goal_done(self) -> Optional[threading.Event]:
+        """3.434.F: set once an ended mission's own nav2 goal is canceled, one
+        still on its way included; None for a mission with no navigator."""
+        return getattr(self._navigator, "done", None)
 
     # ---------- reporting ----------
 
@@ -3251,18 +3359,19 @@ class MissionRunner:
     def last_frame_seq(self) -> Optional[int]:
         return self._last_frame_seq
 
-    def set_nogo(self, frame_id: Optional[str], zones) -> None:
+    def set_nogo(self, frame_id: Optional[str], zones, ask: bool = True) -> None:
         """3.161 (D2, D3): a person's zones for the saved map `frame_id`, at
         the start and on each edit. Explore reads them for its goal choice;
         the report's coverage counts floor outside them. 3.161.B part 2 (E4):
         a zone covering this mission's dock is left out (`nogo_zones` holds
-        the ones in force) and reported."""
+        the ones in force) and reported. `ask=False`: `_apply_nogo()`'s."""
         with self._lock:
             self.nogo_frame, self._nogo_all = frame_id, list(zones or ())
-        self._apply_nogo()
+        self._apply_nogo(ask)
 
-    def _apply_nogo(self) -> None:
-        clear_m = self._dock_clear_m()
+    def _apply_nogo(self, ask: bool = True) -> None:
+        """`ask=False` (3.445): the body's clearance as read so far, no request."""
+        clear_m = self._dock_clear_m() if ask else self._dock_clear
         with self._lock:
             dock = self._nogo_dock() if clear_m is not None else None
             zones, refused = nogo_store.split_for_dock(self._nogo_all, dock, clear_m)
@@ -3525,7 +3634,7 @@ class MissionRunner:
         if self.mission_policy.paid_call_per_step:
             with self._lock:
                 self._cloud_calls += 1
-        began = time.monotonic()
+        began, called = time.monotonic(), self.clock()
         try:
             with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
                 return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
@@ -3535,6 +3644,7 @@ class MissionRunner:
             raise VisionUnavailable(f"vision call failed: {e}") from e
         finally:
             self._db_call("vision_wall", time.monotonic() - began)   # 3.359
+            self._call_wait_s += max(0.0, self.clock() - called)     # 3.432
 
     def confirm_timeout_s(self) -> float:
         """3.56: the arrival confirmation's own deadline, never longer than
@@ -3585,6 +3695,13 @@ class MissionRunner:
         """3.162: `_guarded_confirm`, remembering the frame a yes was given on.
         3.288.D: after a hold since a confirmation, the confirmed identity is
         reused (`_reused_identity`), never asked again."""
+        called = self.clock()
+        try:
+            return self._judge_identity(frame, local_ok)
+        finally:
+            self._call_wait_s += max(0.0, self.clock() - called)     # 3.432
+
+    def _judge_identity(self, frame: dict, local_ok: bool) -> dict:
         with self._lock:
             rejudge = self._rejudge
         if rejudge is not None:
@@ -4148,8 +4265,7 @@ class MissionRunner:
         if isinstance(e, AutonomyLapsed):
             return (docking.FAILED, f"autonomy_lapsed: {e}"), None
         if isinstance(e, StoppedByPerson):
-            return (docking.CANCELLED, f"stop: {e}"), {
-                "note": f"stopped by a person: {e}", "cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+            return (docking.CANCELLED, f"stop: {e}"), self._stopped_by(str(e))
         holder = _PREEMPTED_BY.match(str(e))
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
             # An autonomous holder took over: a fault, as _finish_preempted reads it.
@@ -4157,6 +4273,17 @@ class MissionRunner:
         return (docking.CANCELLED, f"preempted: {e}"), {
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
+
+    @staticmethod
+    def _stopped_by(detail: str) -> dict:
+        """The end a latched Stop's refusal makes: a person's, or (M80) the
+        robot server's own, which is no intervention (`_intervention_line`)."""
+        who = _STOPPED_BY.match(detail)
+        server = who is not None and who.group(1) == SERVER_SHUTDOWN
+        end = {"cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+        if server:
+            return {**end, "note": f"the robot server is shutting down: {detail}", "by": SERVER_SHUTDOWN}
+        return {**end, "note": f"stopped by a person: {detail}"}
 
     def _new_return_trip(self) -> docking.ReturnTrip:
         return docking.ReturnTrip(
@@ -4319,6 +4446,7 @@ class MissionRunner:
         else:
             self._charges += 1
         self._charge_from, self._charge_probed_at = now, None
+        self._still_reset()                 # 3.432: the search begins again after it
         self._charging = docking.Charge(self._dock, self.resume_v, now, self.charge_stall_s)
         self._charge = {**self._charge_record(), "state": "charging", "reason": None,
                         "cycles": self._charges}
@@ -4740,9 +4868,12 @@ class MissionRunner:
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:
-            # Not a daemon: the interpreter waits for it at exit, so a restart
-            # straight after a Stop still writes the line (review round 1) --
-            # at most POSE_READ_S, the pose read's own deadline (round 2).
+            # A restart straight after a Stop still writes the line (review
+            # round 1): the brain's shutdown waits for `intervention_done`
+            # (3.434.B), at most POSE_READ_S, the pose read's own deadline
+            # (round 2). Not being a daemon does not do it: uvicorn raises a
+            # SIGTERM again after its shutdown, and the process dies there. It
+            # holds only for an exit through the interpreter (a SIGINT).
             self._intervention_writer = threading.Thread(
                 target=self._log_intervention, args=(line,), daemon=False,
                 name="mission-intervention")
@@ -4780,8 +4911,10 @@ class MissionRunner:
         # 3.359: after the saw's save is queued, so the debrief lands in its
         # directory; on a thread: it waits on the report's map read.
         if self._db is not None:
-            # Not a daemon: a restart straight after an end still saves it
-            # (at most DEBRIEF_REPORT_WAIT_S and a build), as the saw's.
+            # A restart straight after an end still saves it (at most
+            # DEBRIEF_REPORT_WAIT_S and a build): the brain's shutdown waits
+            # for `debrief_done` (3.434.B). For a SIGTERM that wait is all
+            # there is; see `mission-intervention` above.
             threading.Thread(target=self._debrief_in_background, args=(outcome, note),
                              daemon=False, name="mission-debrief").start()
         else:
@@ -4803,7 +4936,8 @@ class MissionRunner:
         autonomous = max(0.0, elapsed - self._paused_s())
         ended_at = time.time()
         intervention = None
-        if outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED:
+        if (outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED
+                and by != SERVER_SHUTDOWN):
             intervention = {
                 "kind": cancelled_by, "via": via, "by": by, "detail": note,
                 "at_s": round(autonomous, 2), "step": len(self.agent.history),

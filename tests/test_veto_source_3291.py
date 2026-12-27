@@ -31,7 +31,8 @@ from robot.veto_run import (COUNTED_TAGS, GUARD_NAMES, VETO_GAP_S, VetoRun, coun
                             counts_as_halt, edge_tag, source_tag)
 
 ROOT = Path(__file__).resolve().parents[1]
-GUARD_FILES = ("robot/safety.py", "robot/tilt_guard.py", "robot/drop_guard.py",
+GUARD_FILES = ("robot/safety.py", "robot/safety_geometry.py", "robot/safety_hold.py",
+               "robot/tilt_guard.py", "robot/drop_guard.py",
                "robot/stairs_guard.py")
 # Placeholders filled with prose: a tag must come from the code's own text,
 # never from whatever a value interpolated into it says.

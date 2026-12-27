@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: local_e93a88b5-2b0a-4498-ba20-ac63b697e6e6 (desktop; took over from local_bb69a9bb, 2026-12-26 14:20 UTC)
-handoff: HANDOFF-2026-12-24b-missions-orchestrator.md
-slots: 3 (session management, M63, 2026-12-26, under the user's words of that day: "use it up faster")
-running: 3.369.A and 3.374.C (one desktop session each). 3.373.F part 2, the unpaid part, waits for the desktop scope to release its claim on 3.373 (two doc lines, claimed 2026-12-26 14:21 UTC); then 3.373.G
+session: local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2 (desktop; took over from local_80cda37a, 2026-12-27 04:33 UTC)
+handoff: HANDOFF-2026-12-26c-missions-orchestrator.md
+slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
+running: 1, a background agent of this session: a new section that judges 3.374.C's unchanged fix on unused missions, its bars and harness first, no run yet. 3.374.C itself stays FAILED on F2 and F3 (`plan/3.374-centre-band` at `e29a9cfa1`, not on `dev`). Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-26 14:30
+updated: 2026-12-27 04:34
 ---
 
 # missions
@@ -34,6 +34,16 @@ updated: 2026-12-26 14:30
 * One `ready` serves a batch of finished branches, each with its own commits and reviews; if it
   fails, none lands until the cause is known. The desktop's nightly guards go first.
 * The Jetson runs `dev` `6f37788e0` since 2026-12-26 14:25 UTC (twin-ux); its ROS image is older.
+* **3.369.A** (desktop simulator): G1 to G4 met, G5 FAILED. A second opinion and session
+  management agreed that it closes so. On dev `5ff625444`. B0 is `dev` as shipped, B0h runs beside it with no bar, and
+  3.369.J, a body that reads the layouts' real shapes, comes before B, C and G (amendment 3).
+* **3.374.C** (desktop simulator): C4 met so far, 17.6 s to 1.9 s, with `explore_floor_range` on
+  and no product code changed. The lidar read the wall behind a low target; centering was 4.4%
+  of the time. 2 of 110 missions stand still until the cap, because a held turn reads as
+  carried out in `ExploreAgent._verb`. The fix is designed and waits for the file; after it, A3
+  runs again, then C7, G2, the A2 and A0 reruns and C9.
+* Workers are background agents of this session: the app refuses `start_session` over Remote
+  Control. Their rules are in the session notes folder, `missions-worker-rules.md`.
 * No Bedrock call: 3.373.F's vision replay needs the user's yes on its expected cost first.
 
 ## Notes, 2026-12-24

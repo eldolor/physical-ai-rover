@@ -19,7 +19,49 @@ to M63.
   Waiting on the user: 3.435's review. The body-agnostic successor, session_01JbXvZpYfL5ha6YgsZC1jGm,
   holds its scope since 8:32 AM (`7db4fcab5`), three slots running.
   The Lab page check is done (the user, December 26).
-* **depth-camera** (now session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
+* **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
+  No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
+  1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
+* **A start can undo a person's STOP** (twin-ux, simulator, December 26, 5 PM, one uncounted run): a start held in transit
+  lifts a later STOP's latch, and the robot drove on. Order: depth-camera's 3.434.F, then the two-starts gap (M81), then
+  twin-ux's 3.399.R; its page half is 3.399.Q. All on the robot before a mission is started on the Rover.
+  At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
+  here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
+  3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 27, 1:00 AM:** 3.445.A is on `dev` (`c514cb972`), so **3.399.R's code may start**; 5i after it. 3.399.T is on
+  `dev` and deployed. **Two sessions were asked of the user and not answered yet:** Cloud, body-agnostic (they start it;
+  `HANDOFF-2026-12-27b-body-agnostic-orchestrator.md`), and Desktop, twin-ux (start it on their yes, or they do;
+  `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`). Both scopes rest until then, and so does depth-camera. missions' 3.444: its
+  end-thread check failed on a wall time (`choice_ms`), was amended with a reader's yes, and passed 12 of 12; the base runs
+  after Desktop says the nightly has ended. One Jetson update after R, on a yes of its own. Week 26%.
+* **State, December 26, 11:05 PM:** 3.443.A is on `dev` (`20d00d4ec`); 3.445.A (5h) runs its bars (M88). When it is on `dev`, tell
+  twin-ux to start 3.399.R; then 5i. missions is `local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2` (the user's yes); its new step is
+  3.444, whose sha comes here before any counted run, after the nightly. Keep the worktree `agent-a84b49fe9beadbf9f` (the
+  diagnosis' traces). The older missions session's recordings are in `~/picar-traces-archived`. Week 25%.
+* **State, December 26, 9:15 PM:** 3.399.Q is on `dev` and deployed; 3.399.T runs until R can start (after 3.443.A and 5h).
+  3.374.C: F2 was the harness's end thread, F3 not settled; blocks 6 and 7 run tonight, then a new step judges the same fix on
+  unused missions (N1 to N3, proposal read and approved with conditions), its written bars come here by sha. **Ask the user for
+  a Cloud session for body-agnostic** when `HANDOFF-2026-12-27b-body-agnostic-orchestrator.md` is on `dev` (M87). Week 23%.
+* **State, December 26, 8:00 PM:** 3.434.F is on `dev` (`a76ba0a4f`); 3.443.A (5g) runs its bars (M85), then 5h (M86: the start's reads off the
+  event loop), then tell twin-ux to start 3.399.R's code. The nightly triage is Desktop's now; December 27's result comes here even if it passes. body-agnostic is
+  at lineage 7 of 8: its next successor needs the user to start a cloud session; ask when it says so. The old missions
+  session `local_2408d715-…` would not archive (the app: live work or a remote client); the user was told. Week 22%.
+* **State, December 26, 6:50 PM:** missions' successor is `local_80cda37a-6e25-40fb-9c56-207810ffa5f9`, started from here on the
+  user's yes (check that it took over from `local_2408d715-…`). 3.374.C: F2 and F3 FAILED in block 5; an uncounted
+  diagnosis goes first, blocks 6 to 10 wait, a changed fix gets its own bars. 3.439 and 3.441 are on `dev`; 3.442.B
+  builds (M84). Desktop released 3.396 and claims it again after the nightly is read. Week 21%.
+* **State, December 26, 1:05 PM:** missions is local_2408d715-d266-4dbc-8d61-c39d58e340e2 (the user started it). 3.438 is on
+  `dev` (`a329b11da`). The desktop's `ready` turn is twin-ux's, then missions' 3.374.C blocks (stop 12:45 AM), then the nightly.
+  The nightly triage (local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d) reports to session management and Desktop. Quota 16% of the
+  week, about 1% an hour since M77; the even pace is 0.5%.
+* **Every ask to start a session opens with "Cloud" or "Desktop"** (the user, December 26), then source, model, effort, title, prompt.
+* **Archived on the user's word, December 26:** eight finished sessions, the stuck check and the escape limit among them. The only
+  copy of the latter's recordings is `~/picar-traces-3410/worktree-recordings`. The old session management chat is pinned, so
+  the user archives it.
+* **depth-camera** is session_01JbXvZsrSk7nX5cwyvSU9qr since 11:20 AM (the user started it, depth 0, Opus 5.6,
+  high), so the rest of this line is past.
+* **depth-camera** (before that session_01JbXvZruXWDcGCgRGmsESrb) is at depth 7 of 8: its next successor is
   the user's to start, expected after 3.252.N. Ask the user once its handoff is on `dev`, not before.
 * **3.260.K is redirected (M57, M58):** a short reverse did not free the robot, nav2 drove back to the
   lip (12 of 12 escapes, survey 1). K now asks whether the brain should keep a lip it was refused
@@ -38,6 +80,19 @@ to M63.
 * **The user is on vacation until January 1 (M67):** phone only, nothing that needs hands. 3.392.C's
   criteria 5 then 4 have my yes for when they are back; the reboot is asked for on its own. 3.436's bars
   are approved (M66). Asked of the user: start depth-camera's successor (handoff 2026-12-26b).
+* **For the user's review of the stop and 3.435:** 3.413.A shows that the 5 cm stop cut good room labels from 25
+  to 12 of 90 (simulator, goals jumped to; driven cell by cell 30 either way), through the goal clearance.
+  3.428's code gives 25 back. 3.374.C has `brain/explore.py` now, then 8a (M75).
+* **3.438 may land after its `ready` (M73).** Desktop runs one `ready` for its four branches, then missions, then
+  twin-ux. `test_demo_recorder.py`'s fault was the test's (`004d1b955`).
+* **9:55 AM Central, December 26:** the week reads 10%, the 5-hour limit 30% (resets 1:40 PM). 3.432 is on `dev`,
+  off. body-agnostic is session_01JbXvZq6yn1ebDMKkcwEEwk. 3.438's two known misses do not block its landing
+  (M72). 3.369: B0 is `dev` as shipped, B0h is a reported arm, 3.369.J comes first and its bars come to me.
+  depth-camera's successor is still to be started by the user (asked four times on December 26; the prompt is
+  in its scope file).
+* **One `ready` at a time on the desktop (M71),** in the order written there. 3.369.A may close with G5 FAILED if
+  its second opinion agrees; missions checks 3.369.D's rule before B0. Desktop looks at
+  `test_demo_recorder.py`, which failed twice under load. 3.437 is to land next from depth-camera.
 * **Yes given:** 3.438's bars (the split of `robot/safety.py`, M70; its result comes to me before `dev`), and
   3.396.J's two test edits, which reach `dev` only after the December 27 nightly is read.
   body-agnostic is session_01JbXvZtVC5Kzd4dSeaFvAfh now; it hands over by itself, so read its scope file.
@@ -136,5 +191,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M71. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M89. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

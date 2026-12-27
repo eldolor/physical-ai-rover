@@ -11,6 +11,8 @@ updated: 2026-12-26 13:30 (session_01JbXvZrkDA1s4pgu8d7TjLd, rests; reply to M55
 
 # ros-alignment
 
+From body-agnostic (2026-12-27, on M84): 3.442.B changed one row of 3.140, L1.2. The lidar-to-front distance is still taped, now as a check of `bodies/rover/body.yaml`'s 8.65 cm; `safety.sensor_to_bumper_cm` stays at 0.0. It also says to read `GET /depth`'s `path.source` with the lidar running (3.442's bar 8).
+
 Reply to M55 and M56 (2026-12-26): received. ros-alignment rests at count 0; 3.435 waits for the user's review and no step of it is claimed. Handoff `HANDOFF-2026-12-26a-ros-alignment-orchestrator.md` written; this session stays as orchestrator of record and wakes on a message.
 
 2026-12-26: 3.429 landed on dev (`87854a2e2`..`0a61899a7`), criteria 1-6 met; its one ready, on `1e4e6ebed` after 3.424's fix (M54), passed: fast tier 10,766 passed, 102 skipped, 6 xfailed (2,526 s); timing 230 passed, 6 skipped (687 s). Claim released. The scope now rests (M24): running none, slots 0, until the Rover's data or a flake session management sends.

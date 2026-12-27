@@ -405,7 +405,7 @@ flat pack.
 **Rejected.** Saying "safe" on silence alone. Silence before the
 power-off began proves nothing, and the page says it cannot tell.
 
-### What the robot keeps about a home is edited from the page and stays on the robot
+### What the robot keeps about a home is edited from the page and kept on the robot
 
 **Decision** (the user, 2026-11-06, from what a robot vacuum's app
 offers; `3.160-rooms-named-on-twin.md`, `3.161-no-go-zones-on-twin.md`,
@@ -413,8 +413,10 @@ offers; `3.160-rooms-named-on-twin.md`, `3.161-no-go-zones-on-twin.md`,
 a person names rooms, draws no-go zones, sets schedules, and looks at
 what a mission saw. The brain keeps all of it on the robot's own disk,
 with the saved map where it belongs to one. The page holds none of it and
-uploads none of it: a home's floor plan, routine and pictures reach only
-the person's own phone, over the brain's authenticated routes.
+uploads none of it: the page gets a home's floor plan, routine and pictures
+over the brain's authenticated routes, on the person's own phone. The one
+other copy of what is under `recordings/` is the robot's backup, in the
+user's own private bucket (3.380).
 
 - **Room names and zones need a saved map.** Without one the page says
   "Survey first" and offers no tools.

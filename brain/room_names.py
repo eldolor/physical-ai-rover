@@ -14,8 +14,9 @@ least MATCH_FRACTION of it (the largest share wins).
 
 * `RoomNames(dir)` -- the store: `load(frame_id)`, and the edits a person makes
   (`name`, `merge`, `split`, `clear`, `place`), each written whole, atomically
-  and fsynced. Local only: never in git (`recordings/` is ignored), never
-  uploaded -- a home's floor plan.
+  and fsynced. Never in git (`recordings/` is ignored) -- a home's floor
+  plan. The brain uploads none of them; the board's backup of recordings/
+  copies them to the user's own private bucket (3.380).
 * `name_cells(m, rooms)` -- the person's name for each map cell ("" where none):
   a cell inside a person's room carries its name whatever the cut does, so a
   re-cut that merges two rooms a person split never moves a name.

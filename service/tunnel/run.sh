@@ -207,8 +207,13 @@ fi
 # (picar-stack.service's LimitMEMLOCK=infinity); unlocked, and said so, elsewhere.
 python -m robot.locked_serve uvicorn robot.server:app --port 8000 --host 127.0.0.1 --log-level warning &
 pids+=($!)
+# 3.434.F: at most 1 s for open connections once told to stop. The brain stops
+# the robot at the signal, but uvicorn waits for every open connection before the
+# hooks that save the mission's record, with no limit unless given one, and
+# cleanup() above gives the brain 8 s: 0.2 s of uvicorn's own, this, and the
+# hooks' 6 s (END_SHUTDOWN_WAIT_S). uvicorn takes whole seconds; 2 leaves nothing.
 ROUTE_PREFIX=/brain python -m uvicorn control.brain_server:app \
-  --port 8001 --host 127.0.0.1 --log-level warning &
+  --port 8001 --host 127.0.0.1 --log-level warning --timeout-graceful-shutdown 1 &
 pids+=($!)
 python -m uvicorn service.tunnel.proxy:app --port 8080 --host 127.0.0.1 --log-level warning &
 pids+=($!)

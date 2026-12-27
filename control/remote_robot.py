@@ -35,6 +35,7 @@ Two details are load-bearing for that transparency:
    meant to pin down properly; until it does, the coercion lives here.
 """
 
+import contextlib
 import contextvars
 import logging
 import re
@@ -76,6 +77,54 @@ SCAN_EXPECTED_RETRY_S = 5.0
 # the autonomous rank: a person tapping the twin's D-pad outranks it and
 # takes the robot, which is the whole point -- see AGENT-HARNESS.md.
 DEFAULT_DRIVER = "brain"
+
+
+class MissionHalted(RuntimeError):
+    """Raised when something tries to move a robot whose mission has already
+    ended (`mission_runner._HaltGate`), or whose brain is shutting down
+    (`MoveDoor`). Expected, not exceptional."""
+
+
+class MoveDoor:
+    """3.434.F: the last thing a motion command passes in this process, right
+    before its request. Open until the brain shuts down; shut for good then.
+    Refusing and counting share one lock, so once `shut()` returns, every move
+    that can still reach the robot server is in its count."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._shut = False
+        self._in_flight = 0
+        self._quiet = threading.Event()
+        self._quiet.set()
+
+    @contextlib.contextmanager
+    def passing(self, what: str):
+        with self._lock:
+            refused = self._shut
+            if not refused:
+                self._in_flight += 1
+                self._quiet.clear()
+        if refused:
+            logger.info("%s refused at the door: the brain is shutting down", what)
+            raise MissionHalted(f"the brain is shutting down -- refusing {what}")
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._in_flight -= 1
+                if not self._in_flight:
+                    self._quiet.set()
+
+    def shut(self) -> int:
+        """How many moves had passed and are not answered yet."""
+        with self._lock:
+            self._shut = True
+            return self._in_flight
+
+    def wait_quiet(self, timeout_s: float) -> bool:
+        """Whether every move that passed has been answered (or given up)."""
+        return self._quiet.wait(timeout_s)
 
 
 class RobotTransportError(RuntimeError):
@@ -194,6 +243,7 @@ class RemoteRobot(RobotInterface):
         # nothing and gets a plain pooled client.
         self._client = client or httpx.Client(base_url=self.base_url, timeout=timeout)
         self._owns_client = client is None
+        self.door = MoveDoor()       # 3.434.F: shared with this robot's navigators
         self.mission_id: Optional[int] = None   # 3.171: the last Start's
         # 3.208: what this client's requests got back; RemoteWorld shares it
         # when the world is served by the same robot server.
@@ -499,7 +549,8 @@ class RemoteRobot(RobotInterface):
     # ---------- internal ----------
 
     def _action(self, action: str, **kwargs) -> dict:
-        body = self._request("POST", "/action", json={"action": action, **kwargs})
+        with self.door.passing(action):
+            body = self._request("POST", "/action", json={"action": action, **kwargs})
         if body.get("executed") is False:
             detail = body.get("detail", f"{action} blocked by robot server")
             # Phase M4: which refusal this is decides what the caller

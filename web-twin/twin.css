@@ -424,7 +424,7 @@ button.is-busy.is-waiting { pointer-events: auto; }
   border-radius: var(--radius-lg); background: var(--surface-raised); }
 .board-health[hidden] { display: none; }
 .board-health-summary { min-height: var(--target); display: flex; flex-wrap: wrap; align-items: center;
-  gap: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--fs-small); color: var(--text-dim);
+  gap: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--fs-small); line-height: var(--lh-tight); color: var(--text-dim);
   font-variant-numeric: tabular-nums; }
 .board-health-title { font-size: var(--fs-body); font-weight: 700; color: var(--text); }
 .board-health[data-state="stale"] .board-health-line { color: var(--accent-warn); }
@@ -1140,9 +1140,11 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 
 .tab-page { display: none; }
 /* Tab switching was an instant display swap, which reads as a page
-   reload rather than a move between sections of one app. */
+   reload rather than a move between sections of one app. A fade only
+   (3.399.O): the 6 px slide it had moved every control for 0.19 s, and put
+   Engineer mode's Start under the tab bar in WebKit. */
 .tab-page.active { display: block; animation: tab-in 0.19s ease-out; }
-@keyframes tab-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tab-in { from { opacity: 0; } }
 
 .tab-bar {
   position: fixed; left: 0; right: 0; bottom: 0;
@@ -1229,8 +1231,7 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 
 /* ---------- 3.398.B: the Drive tab on one screen ---------- */
 /* The header is one row on every tab (3.399.E). */
-/* No opening slide: the view is measured as the tab opens, and a transform
-   would carry the pinned column below. */
+/* No opening fade: the view is measured as the tab opens. */
 #tab-drive.active { animation: none; }
 /* Short of height (sizeFpvCanvas() sets these): one line of header, then none,
    with the banners' padding. A banner never loses a word. */
@@ -1288,6 +1289,12 @@ body.debug-readouts .op-only { display: none !important; }
   box-shadow: var(--shadow-2);
 }
 body.stop-bar-on .wrap { padding-bottom: 152px; }
+/* 3.399.O: what the bars cover, for the question that opens under Shut down. */
+#shutdown-confirm { scroll-margin-bottom: var(--tab-bar-h, calc(62px + env(safe-area-inset-bottom))); }
+body.stop-bar-on #shutdown-confirm { scroll-margin-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
+/* 3.399.T: and for a start's line, which brings the STOP bar up with it. */
+body.stop-bar-on #guide-start-error, body.stop-bar-on #brain-start-error {
+  scroll-margin-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
 /* Over Guide's fullscreen (z 200), where Robot view and Drive via brain run
    (review): there the tab bar is covered, so the bar sits at the bottom and
    the fullscreen's own bottom bar moves up above it. */

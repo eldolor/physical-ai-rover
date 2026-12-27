@@ -328,6 +328,7 @@ robot/        the robot server and the body contract
   interface.py      RobotInterface: the one body abstraction (honest "unusable" defaults)
   factory.py        picks the backend from config/robot.yaml
   safety.py         SafetyController: the veto on every path (cone, swept corridor, pivots, verbs)
+  safety_geometry.py, safety_hold.py   its geometry, its band hold
   server.py         FastAPI on :8000: /action arbitration, /wheels 20 Hz loop, watchdog, serves the twin
   hardware_robot.py R7: the ESP32 motor board over serial
   lidar_ld19.py     3.42: the D500 lidar (LD19 protocol), read here so safety keeps a scan when ROS hangs

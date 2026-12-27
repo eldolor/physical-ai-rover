@@ -252,8 +252,11 @@ def test_dl2_a_stop_after_a_light_reaches_the_board_first_50_of_50(monkeypatch):
     assert first == queued, f"the stop went first in {first} of {queued}"
 
 
-def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
-    """Reported, not judged: the stop waits behind a light that left."""
+def _stops_behind_a_light_on_the_wire(left_s=0.05):
+    """Ten stops, each sent once a light has left: how long each took.
+    `left_s`, the wait for the light to leave: the timing test keeps 50 ms,
+    since a light seen late has landed (30 ms) and its stop would measure
+    nothing; the fast test only needs the stops to land (3.434.C)."""
     robot, board, face = _car("http", delay_s=0.03)
     waits = []
     try:
@@ -261,7 +264,7 @@ def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
             assert robot._http.flush(1.0)
             asked = face.requests
             robot.set_lights(i, i)
-            assert _wait(lambda: face.requests > asked, timeout=0.05)
+            assert _wait(lambda: face.requests > asked, timeout=left_s)
             t0 = time.monotonic()
             robot.stop()
             assert _wait(lambda: any(_is_stop(c) for t, c in face.received if t >= t0
@@ -271,6 +274,19 @@ def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
             waits.append(landed - t0)
     finally:
         _close(robot, board, face)
+    return waits
+
+
+def test_dl2_a_light_already_on_the_wire_still_lets_the_stop_land():
+    """The stop waits behind a light that left, and lands."""
+    assert len(_stops_behind_a_light_on_the_wire(left_s=2.0)) == 10   # 3.434.C: 50 ms missed under load
+
+
+@pytest.mark.timing
+def test_dl2_a_light_already_on_the_wire_delays_a_stop_by_one_request_at_most():
+    """The stop waits behind a light that left: 3.252.D's reported figure,
+    bounded at 150 ms. 3.437: the wall-clock bar, run alone."""
+    waits = _stops_behind_a_light_on_the_wire()
     print(f"DL2 (reported): a stop behind a light on the wire landed in "
           f"max {max(waits) * 1000:.0f} ms over {len(waits)}")
     assert max(waits) < 0.15
@@ -295,7 +311,7 @@ def test_a_flood_of_lights_keeps_one_queued_and_drops_no_set_up():
         gate.clear()
         asked = face.requests
         robot.set_lights(1, 1)                      # on the wire, held
-        assert _wait(lambda: face.requests > asked, timeout=0.05)
+        assert _wait(lambda: face.requests > asked, timeout=2.0)   # 3.434.C: setup only; 50 ms missed under load
         robot._send({"T": 136, "cmd": 200})         # the heartbeat's set-up
         for i in range(100):
             robot.set_lights(i % 256, 255 - i % 256)
@@ -722,7 +738,9 @@ def _fake_player(tmp_path, seconds=2.0):
     return script, log
 
 
-def test_ds1_a_sound_returns_at_once_and_a_second_reads_busy(monkeypatch, tmp_path):
+def _play_then_ask_ten_times(monkeypatch, tmp_path):
+    """One sound, then ten more while it plays: each answer checked, and
+    how long each took."""
     player, log = _fake_player(tmp_path, 2.0)
     monkeypatch.setenv("ROBOT_AUDIO", "plughw:CARD=Device,DEV=0")
     monkeypatch.setenv("ROBOT_AUDIO_PLAYER", str(player))
@@ -742,17 +760,29 @@ def test_ds1_a_sound_returns_at_once_and_a_second_reads_busy(monkeypatch, tmp_pa
         audio = client.get("/health").json()["audio"]
         assert audio["enabled"] and audio["playing"] == "test_tone"
         assert audio["played"] == 1 and audio["busy"] == 10
-        assert _wait(lambda: log.exists())
+        assert _wait(lambda: log.exists() and log.read_text().endswith("\n"))
         args = log.read_text().split()
         assert args[:3] == ["-q", "-D", "plughw:CARD=Device,DEV=0"]
         assert args[3].endswith("robot/sounds/test_tone.wav") and os.path.exists(args[3])
         assert client.post("/sound", json={"sound": "/etc/passwd"}).status_code == 422
         assert client.post("/sound", json={"sound": "test_tone", "x": 1}).status_code == 422
+    # The shutdown ended the sound still playing.
+    assert app.state.audio.status()["playing"] is None
+    return took, busy
+
+
+def test_ds1_a_sound_returns_at_once_and_a_second_reads_busy(monkeypatch, tmp_path):
+    _play_then_ask_ten_times(monkeypatch, tmp_path)
+
+
+@pytest.mark.timing
+def test_ds1_sound_answers_within_50_ms(monkeypatch, tmp_path):
+    """DS1's wall-clock bar, run alone (3.437): the parallel tier read
+    64.2 ms beside other tests."""
+    took, busy = _play_then_ask_ten_times(monkeypatch, tmp_path)
     print(f"DS1: /sound answered in {took[0] * 1000:.1f} ms while playing; "
           f"busy answers max {max(busy) * 1000:.1f} ms")
     assert took[0] < 0.050 and max(busy) < 0.050
-    # The shutdown ended the sound still playing.
-    assert app.state.audio.status()["playing"] is None
 
 
 def test_ds1_the_next_sound_plays_once_the_last_one_ends(tmp_path):
@@ -769,13 +799,27 @@ def test_ds1_the_next_sound_plays_once_the_last_one_ends(tmp_path):
     assert a.play("test_tone")["reason"] == "no_audio"
 
 
-def _healthy(client, monkeypatch):
-    """control.health's own verdict on this server's /health."""
+def _healthy(client, monkeypatch, fresh_s=5.0):
+    """control.health's own verdict on this server's /health, judged whole.
+    3.434.D: taken on a body whose watchdog had polled within one interval,
+    waited for up to `fresh_s`: on a loaded machine the server's watchdog
+    loop wakes late, and the verdict then names only its age (3.434.D's
+    log). The verdict is not narrowed: any other problem still fails, and
+    the problems are printed when it does."""
     import control.health as health
-    monkeypatch.setattr(health, "_get", lambda url, path, secret, timeout:
-                        client.get(path).json())
+    body = client.get("/health").json()
+    deadline = time.monotonic() + fresh_s
+    while time.monotonic() < deadline:
+        age, interval = body.get("seconds_since_watchdog_poll"), body.get("watchdog_poll_interval_s")
+        if age is None or not interval or age <= interval:
+            break
+        time.sleep(0.02)
+        body = client.get("/health").json()
+    monkeypatch.setattr(health, "_get", lambda url, path, secret, timeout: body)
     report = health.check_robot("http://robot")
     assert "lights" in report["description"] and "audio" in report["description"]
+    if report["status"] != health.OK:
+        print(f"_healthy: {report['status']}: {report['problems']}")
     return report["status"] == health.OK
 
 
@@ -811,13 +855,15 @@ def test_a_hung_player_is_killed_and_the_next_sound_plays(monkeypatch, tmp_path)
         a.close()
 
 
-def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
-    """Review: a player in an uninterruptible wait ignores SIGKILL; it
-    must not keep every later sound busy nor every status call waiting."""
+def _ask_a_stuck_player_twice(monkeypatch):
+    """Two status calls on a player that outlives its kill: the timeouts of
+    the waits the first made, then of the waits the second made."""
     import subprocess
     monkeypatch.setattr(audio_mod, "PLAY_MAX_S", 0.0)
     a = audio_mod.Audio("default", "/bin/true")
     a.player, a.off_reason = "/bin/true", None
+
+    waits = []
 
     class Stuck:
         def poll(self):
@@ -826,16 +872,35 @@ def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch, tmp_path):
         def kill(self):
             pass
 
+        def terminate(self):
+            pass
+
         def wait(self, timeout=None):
+            waits.append(timeout)
             raise subprocess.TimeoutExpired("aplay", timeout)
     a._proc, a._playing, a._started_at = Stuck(), "test_tone", time.monotonic() - 1
-    t0 = time.monotonic()
     st = a.status()
+    first = list(waits)
     st2 = a.status()
+    second = waits[len(first):]
     assert st["playing"] is None and st["failed"] == 1 and "hung" in st["last_error"]
-    assert time.monotonic() - t0 < 1.2, "a status call waited again"
     assert st2["failed"] == 1
     a.close()
+    return first, second
+
+
+def test_a_player_that_outlives_its_kill_is_given_up_on(monkeypatch):
+    """Review: a player in an uninterruptible wait ignores SIGKILL; it
+    must not keep every later sound busy nor every status call waiting."""
+    _ask_a_stuck_player_twice(monkeypatch)
+
+
+def test_a_status_call_does_not_wait_again_on_a_given_up_player(monkeypatch):
+    """3.434.E: on the count of waits, not a clock. The fake's wait returns at
+    once, so the 1.2 s bar this had could not fail."""
+    first, second = _ask_a_stuck_player_twice(monkeypatch)
+    assert first == [audio_mod.CLOSE_WAIT_S]
+    assert second == [], "a status call waited again"
 
 
 @pytest.mark.parametrize("device", ["plughw:CARD=Gone,DEV=0", "hw:3,0", "default",

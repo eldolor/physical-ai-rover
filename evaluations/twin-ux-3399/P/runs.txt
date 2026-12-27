@@ -1,0 +1,26 @@
+3.399.P's runs (desktop, simulator, Chromium), 2026-12-26. The page is the one of the sha below.
+final page: 25 passed, 48 deselected in 136.64s (0:02:16); page swaps 0
+mutant: no check after the robot's /health (3 cases): 1 failed, 2 passed, 70 deselected in 17.67s; page swaps 1
+old page c76c9467d, run 1: 24 failed, 1 passed, 48 deselected in 173.71s (0:02:53); page swaps 1
+old page c76c9467d, run 2: 24 failed, 1 passed, 48 deselected in 186.92s (0:03:06); page swaps 1
+old page c76c9467d, run 3: 24 failed, 1 passed, 48 deselected in 191.77s (0:03:11); page swaps 1
+86f714110's page, run 1 (its two guards): 2 failed, 71 deselected in 11.87s; page swaps 1
+86f714110's page, run 2 (its two guards): 2 failed, 71 deselected in 11.10s; page swaps 1
+86f714110's page, run 3 (its two guards): 2 failed, 71 deselected in 12.38s; page swaps 1
+78b164b6b's page, run 1 (its guard): 1 failed, 72 deselected in 10.61s; page swaps 1
+78b164b6b's page, run 2 (its guard): 1 failed, 72 deselected in 11.22s; page swaps 1
+78b164b6b's page, run 3 (its guard): 1 failed, 72 deselected in 10.73s; page swaps 1
+Criterion 5, count.py:
+11:07:22 sha 024fa6a33
+11:31 stopped for the landing batch's `ready`, in round 1, about 45 s in. No round is complete, so nothing is counted. The 10 rounds start again after it.
+13:47:14 sha 0307fd0a3
+13:49:45 round 1 three side by side; copy alive start True end True, restarted 0; 1-min load 2.3 to 7.0; exits [0, 0, 0]; 25 passed, 48 deselected in 137.78s (0:02:17) | 25 passed, 48 deselected in 141.62s (0:02:21) | 25 passed, 48 deselected in 140.21s (0:02:20)
+13:52:05 round 2 three side by side; copy alive start True end True, restarted 0; 1-min load 7.0 to 6.1; exits [0, 0, 0]; 25 passed, 48 deselected in 138.03s (0:02:18) | 25 passed, 48 deselected in 135.21s (0:02:15) | 25 passed, 48 deselected in 137.28s (0:02:17)
+13:54:24 round 3 three side by side; copy alive start True end True, restarted 0; 1-min load 6.1 to 3.7; exits [0, 0, 0]; 25 passed, 48 deselected in 137.10s (0:02:17) | 25 passed, 48 deselected in 135.18s (0:02:15) | 25 passed, 48 deselected in 137.82s (0:02:17)
+13:56:44 round 4 three side by side; copy alive start True end True, restarted 0; 1-min load 3.7 to 7.1; exits [0, 0, 0]; 25 passed, 48 deselected in 138.08s (0:02:18) | 25 passed, 48 deselected in 138.98s (0:02:18) | 25 passed, 48 deselected in 136.18s (0:02:16)
+13:59:05 round 5 three side by side; copy alive start True end True, restarted 1; 1-min load 7.1 to 6.1; exits [0, 0, 0]; 25 passed, 48 deselected in 138.40s (0:02:18) | 25 passed, 48 deselected in 137.30s (0:02:17) | 25 passed, 48 deselected in 139.64s (0:02:19)
+14:01:24 round 6 three side by side; copy alive start True end True, restarted 0; 1-min load 6.1 to 8.1; exits [0, 0, 0]; 25 passed, 48 deselected in 137.46s (0:02:17) | 25 passed, 48 deselected in 135.47s (0:02:15) | 25 passed, 48 deselected in 136.99s (0:02:16)
+14:03:42 round 7 three side by side; copy alive start True end True, restarted 0; 1-min load 8.1 to 5.8; exits [0, 0, 0]; 25 passed, 48 deselected in 134.85s (0:02:14) | 25 passed, 48 deselected in 136.69s (0:02:16) | 25 passed, 48 deselected in 136.60s (0:02:16)
+14:06:02 round 8 three side by side; copy alive start True end True, restarted 0; 1-min load 5.8 to 5.5; exits [0, 0, 0]; 25 passed, 48 deselected in 136.18s (0:02:16) | 25 passed, 48 deselected in 139.07s (0:02:19) | 25 passed, 48 deselected in 138.67s (0:02:18)
+14:08:23 round 9 three side by side; copy alive start True end True, restarted 1; 1-min load 5.5 to 4.1; exits [0, 0, 0]; 25 passed, 48 deselected in 138.10s (0:02:18) | 25 passed, 48 deselected in 135.89s (0:02:15) | 25 passed, 48 deselected in 139.35s (0:02:19)
+14:10:42 round 10 three side by side; copy alive start True end True, restarted 0; 1-min load 4.1 to 5.3; exits [0, 0, 0]; 25 passed, 48 deselected in 138.09s (0:02:18) | 25 passed, 48 deselected in 135.48s (0:02:15) | 25 passed, 48 deselected in 136.95s (0:02:16)

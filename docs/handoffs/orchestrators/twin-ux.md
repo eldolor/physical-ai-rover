@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: desktop
 session: local_6132fa8b-b561-4bc2-b09b-da8b6679f646 (desktop; took over from local_7a530a6a, 2026-12-26)
-handoff: `HANDOFF-2026-12-24c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 2 (M63, 2026-12-26); no two workers in `web-twin/app.js` at once
-running: 3.399.M (plan/3.399-M-start-wait, holds `web-twin/app.js`) and 3.399.N (WebKit on the desktop); background workers of this session. 3.392.C's desk half is ready on plan/3.392-C-board and lands with M's `ready`
+handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (M77, 2026-12-26)
+running: none; 3.399.R is next, once session management says that depth-camera's changes to the start path are on `dev`
 paused: no
-updated: 2026-12-26 15:10 (3.392.C's board half parked until the user is back, January 1 or later)
+updated: 2026-12-27 05:55 (3.399.T on `dev` `07676b5d5`; the cloud page runs it)
 ---
 
 # twin-ux
@@ -30,7 +30,11 @@ screen, and an Engineer mode that says what went wrong.
    3.399.D done, on `dev` `c941ae78d`. 3.399.E done, on `dev` `7dc7a6a92`. 3.408.B done, on `dev` `9bb73e3b0`.
    3.399.C done, on `dev` `c5b6bc2cb` (criterion 3 FAILED; 3.399.J opened). Triage owed:
    `test_a_wiggle_posts_at_most_ten_a_second` fails under load on `dev` (12 of 18).
-5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. Next 3.399.M, then J, then
+5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. 3.399.M, N (FAILED) and O done, on `dev`
+   `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
+   `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
+   the same. Next 3.399.R (a start tapped before a Stop is refused; its code waits for depth-camera's 3.443.A and the
+   step after it), then J (3.399.T done, on `dev` `07676b5d5`), then
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.

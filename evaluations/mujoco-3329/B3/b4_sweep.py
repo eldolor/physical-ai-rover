@@ -58,7 +58,8 @@ STILL_S = 0.5
 LAG = 3                       # 3.36: SENSOR_STALE_S / POLL_S (asserted by its test)
 VARIANTS = {"main": {}, "lag": {"lag": LAG}, "lidar": {"lidar": True},
             "unclamped": {"clamp": False}}
-INPUTS = ("sim/mujoco_body", "robot/safety.py", "robot/lidar_ld19.py", "robot/interface.py",
+INPUTS = ("sim/mujoco_body", "robot/safety.py", "robot/safety_geometry.py",
+          "robot/safety_hold.py", "robot/lidar_ld19.py", "robot/interface.py",
           "robot/body.py", "sim/mock_robot.py", "sim/grid_world.py", "sim/renderer.py", "sim/maps",
           "bodies/rover", "service/slam/src/picar_description", "config/robot.yaml",
           "tests/footprint_sweep.py", "evaluations/mujoco-3329/B3/b4_sweep.py")

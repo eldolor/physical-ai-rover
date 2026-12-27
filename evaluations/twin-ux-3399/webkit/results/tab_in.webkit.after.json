@@ -1,0 +1,325 @@
+{
+ "found": {
+  "first_read": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "settled": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "frames": [
+   {
+    "ms": 1894,
+    "got": {
+     "end": 307.1,
+     "shift": 0,
+     "end_without_shift": 307.1,
+     "anims": [],
+     "rows": {
+      "eng-result": 0,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 0,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2468,
+    "got": {
+     "end": 517.6,
+     "shift": 0,
+     "end_without_shift": 517.6,
+     "anims": [
+      "tab-in:running"
+     ],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2663,
+    "got": {
+     "end": 517.6,
+     "shift": 0,
+     "end_without_shift": 517.6,
+     "anims": [],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2919,
+    "got": {
+     "end": 591.4,
+     "shift": 0,
+     "end_without_shift": 591.4,
+     "anims": [],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 65.8,
+      "board-health-title": 16.3,
+      "board-health-line": 27.5,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   }
+  ]
+ },
+ "failed": {
+  "first_read": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "settled": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "frames": [
+   {
+    "ms": 1788,
+    "got": {
+     "end": 307.1,
+     "shift": 0,
+     "end_without_shift": 307.1,
+     "anims": [],
+     "rows": {
+      "eng-result": 0,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 0,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2325,
+    "got": {
+     "end": 517.6,
+     "shift": 0,
+     "end_without_shift": 517.6,
+     "anims": [
+      "tab-in:running"
+     ],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2521,
+    "got": {
+     "end": 517.6,
+     "shift": 0,
+     "end_without_shift": 517.6,
+     "anims": [],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2799,
+    "got": {
+     "end": 591.4,
+     "shift": 0,
+     "end_without_shift": 591.4,
+     "anims": [],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 65.8,
+      "board-health-title": 16.3,
+      "board-health-line": 27.5,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   }
+  ]
+ },
+ "out_of_time": {
+  "first_read": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "settled": {
+   "end": 591.4,
+   "shift": 0,
+   "end_without_shift": 591.4,
+   "anims": [],
+   "rows": {
+    "eng-result": 110.3,
+    "board-health": 65.8,
+    "board-health-title": 16.3,
+    "board-health-line": 27.5,
+    "saw": 172,
+    "brain-job": 44
+   },
+   "scroll": 0,
+   "floor": 599
+  },
+  "frames": [
+   {
+    "ms": 1899,
+    "got": {
+     "end": 307.1,
+     "shift": 0,
+     "end_without_shift": 307.1,
+     "anims": [],
+     "rows": {
+      "eng-result": 0,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 0,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2652,
+    "got": {
+     "end": 517.6,
+     "shift": 0,
+     "end_without_shift": 517.6,
+     "anims": [
+      "tab-in:running"
+     ],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 0,
+      "board-health-title": 0,
+      "board-health-line": 0,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   },
+   {
+    "ms": 2913,
+    "got": {
+     "end": 591.4,
+     "shift": 0,
+     "end_without_shift": 591.4,
+     "anims": [],
+     "rows": {
+      "eng-result": 110.3,
+      "board-health": 65.8,
+      "board-health-title": 16.3,
+      "board-health-line": 27.5,
+      "saw": 172,
+      "brain-job": 44
+     },
+     "scroll": 0,
+     "floor": 599
+    }
+   }
+  ]
+ }
+}

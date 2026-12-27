@@ -128,7 +128,7 @@ from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     RecordFrameRequest,
     mount_recording_routes,
 )
-from control.remote_robot import DEFAULT_DRIVER, RemoteRobot
+from control.remote_robot import DEFAULT_DRIVER, MoveDoor, RemoteRobot
 from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MISSION_RUNNING, NOT_ALLOWED_HERE,
                                NOT_DOCKED, PERSON_HOLDING, PERSON_STOP_LATCHED, ROBOT_UNREACHABLE,
                                ROS_NOT_READY, START_REFUSED, Scheduler, ScheduleStore, SkipStart,
@@ -136,6 +136,7 @@ from control.scheduler import (AUTONOMY_LAPSED, BATTERY_NOT_NORMAL, DISABLED, MI
 from control.stream_recorder import MissionRecorder, StreamRecorder, record_name
 from control.walk_store import METRICS_PREFIX
 from control.remote_navigator import RemoteNavigator
+from control.shutdown_stop import ShutdownStop
 from control.remote_world import RemoteWorld
 from control.walk_store import LocalWalkStore, walk_store_from_config
 from robot.identity import (
@@ -149,9 +150,18 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
-# 3.359: a restart waits this long for an ended mission's debrief to be queued
-# (its report wait, DEBRIEF_REPORT_WAIT_S, plus a build and the hand's join).
-DEBRIEF_SHUTDOWN_WAIT_S = 8.0
+# 3.434.B: every wait in the shutdown hooks runs to one deadline, this long after
+# the first begins: an ended mission's stop, saw, debrief (3.359) and record, and
+# the no-go keeper. 3.434.F: a mission still running is ended first, and its end
+# waited for the same way. It covers the hooks only. uvicorn takes 0.2 s and waits
+# for open connections before them: 1 s under service/tunnel/run.sh, the only
+# launcher that passes a limit, so 7.2 s in all under the 8 s it gives the brain.
+END_SHUTDOWN_WAIT_S = 6.0
+# Of that, the last part: kept for the saw writer's flush and the record's last
+# writes, so no wait before them can use it all.
+END_WRITE_S = 1.0
+# How long the record waits for an end just begun to note its last rows.
+END_SETTLE_S = 0.2
 # 3.161.B K2: the no-go keeper's poll, its backoff after a failed send (the
 # last step repeats for ever), and how often a repeated failure at the cap is
 # logged again.
@@ -896,7 +906,8 @@ def _new_navigator(config: dict, robot, robot_secret: Optional[str]) -> RemoteNa
     return RemoteNavigator(
         config.get("world_url") or getattr(robot, "base_url", None) or config["robot_url"],
         secret=robot_secret, timeout=config["request_timeout_s"],
-        driver=getattr(robot, "driver", DEFAULT_DRIVER))
+        driver=getattr(robot, "driver", DEFAULT_DRIVER),
+        door=getattr(robot, "door", None))
 
 
 def _return_navigator(config: dict, robot, robot_secret: Optional[str]):
@@ -1443,6 +1454,7 @@ def create_app(
             battery_floor_v=config["battery_floor_v"] or None,
             vision_max_calls=config["vision_max_calls"] or None,
             stuck_after=config["stuck_after"],
+            boxed_in_s=config["boxed_in_s"] or None,
             min_distance_cm=config["min_distance_cm"],
             policy=req.policy,
             vision_fn=vision_fn,
@@ -1657,7 +1669,7 @@ def create_app(
     def start_reconfirm(runner: MissionRunner, generation: int) -> None:
         """3.53: after an `arrived_unconfirmed` ending, ask again once the
         cloud is back. Free /health probes, one paid call; never the robot."""
-        if generation != state["generation"]:
+        if generation != state["generation"] or stopping.began:
             return  # a start or stop came in while this loop was finishing
         if state["reconfirm"] is not None:
             return  # one is running, or a Stop has claimed the slot
@@ -1750,6 +1762,18 @@ def create_app(
     # 3.61: the process's mission state, readable by tests and diagnostics
     # (which task is the live loop). Nothing outside this module writes it.
     app.state.brain_state = state
+    # 3.434.F: a brain told to stop stops the robot at the signal, before
+    # uvicorn waits for anything.
+    stopping = app.state.stopping = ShutdownStop(state)
+
+    @app.on_event("startup")
+    async def _install_signal_stop():       # async: on the main thread, under uvicorn
+        nonlocal stopping
+        if stopping.began:                  # one app started again in process (a test)
+            stopping = app.state.stopping = ShutdownStop(state)
+            if getattr(state["robot"], "door", None) is not None:
+                state["robot"].door = MoveDoor()    # the old one stays shut
+        stopping.install()
 
     @app.on_event("shutdown")
     def _stop_cloud_watch():
@@ -1757,19 +1781,76 @@ def create_app(
             cloud_watch.stop()
 
     @app.on_event("shutdown")
-    def _finish_saw_writes():
-        """3.162: a report handed over just before a restart is still written."""
+    def _finish_ended_mission():
+        """3.162, 3.359, 3.434.B: what a mission ended just before a restart
+        still has to write is waited for, to one deadline. The threads behind
+        it do not outlive this: uvicorn raises the SIGTERM again after the
+        shutdown and the process dies there, daemon thread or not. 3.434.F: a
+        mission still running was ended at the signal, its `/stop` sent first;
+        with no signal it is ended here. Not async, on purpose: the event loop
+        is held, so no schedule starts a mission meanwhile."""
+        try:
+            _wait_for_the_end()
+        finally:
+            stopping.over.set()             # no repeated /stop from here on
+            stopping.uninstall()
+
+    def _wait_for_the_end():
+        by = time.monotonic() + END_SHUTDOWN_WAIT_S
+
+        def left(keep: float = 0.0) -> float:
+            return max(0.0, by - keep - time.monotonic())
+
+        state["shutdown_by"] = by
+        if nogo_keeper["stop"] is not None:
+            nogo_keeper["stop"].set()       # joined below, by the same deadline
+        stopping.begin("the app is shutting down")      # nothing, after a signal's
+        runner, rec = state.get("runner"), state.get("mission_recorder")
+        stopping.end_late(runner)
+        while runner is not None and runner.is_running() and left(END_WRITE_S):
+            time.sleep(0.005)               # its own thread ends it: no I/O before that
+        ended = runner is not None and not runner.is_running()
+        if rec is not None and not (ended and rec.runner is runner):
+            rec = None
+        finished = getattr(runner, "finished", None) if ended else None
+        if finished is not None:
+            finished.wait(END_SETTLE_S)     # its last rows, noted as it ends (Thermos)
+        if rec is not None:
+            # The loop's own `rec.stop()` needs the event loop, held here.
+            rec.finish_by(left(END_WRITE_S))
+        lost = []
+        if finished is not None and not finished.wait(left(END_WRITE_S)):
+            # `is_running()` turns first: the end's own stop, and the saw and
+            # the debrief it hands over, come after.
+            lost.append("the end itself (its saw and debrief with it)")
+        # 3.434.F: what may still move the robot. A move that never answers is
+        # ended by the robot server when this process's socket closes (3.147).
+        if not stopping.settle(left(END_WRITE_S)):
+            lost.append("a /stop or a move still unanswered")
+        goal = getattr(runner, "goal_done", None) if ended else None
+        if goal is not None and not goal.wait(left(END_WRITE_S)):
+            lost.append("the mission's nav2 goal (its lease ends it)")
+        if not stopping.put_back_lifted(left(END_WRITE_S)):
+            lost.append("a person's Stop that a start had lifted")
         if "hand" in saw:
-            saw["hand"].join(5.0)
+            saw["hand"].join(left(END_WRITE_S))
+            if saw["hand"].is_alive():
+                lost.append("the saw report")
         # 3.359: the debrief is built after the report (it waits on the map
-        # read) and queued after it; the writer's thread is a daemon.
-        runner = state.get("runner")
-        done = getattr(runner, "debrief_done", None)
-        ended = getattr(runner, "finished", None)
-        if done is not None and ended is not None and ended.is_set():
-            done.wait(DEBRIEF_SHUTDOWN_WAIT_S)
-        if "writer" in saw:
-            saw["writer"].flush(5.0)
+        # read) and queued after it; the writer's thread is a daemon. The
+        # report is stored nowhere else, so it is not waited for on its own.
+        if finished is not None and finished.is_set():
+            for name, what in (("debrief_done", "the debrief"),
+                               ("intervention_done", "the intervention line")):    # 3.99
+                done = getattr(runner, name, None)
+                if done is not None and not done.wait(left(END_WRITE_S)):
+                    lost.append(what)
+        if "writer" in saw and not saw["writer"].flush(left()):
+            lost.append("a saw report or debrief still being written")
+        if rec is not None and not rec.finished.wait(left()):
+            lost.append(f"the record {rec.walk} (its meta.json still says unfinished)")
+        if lost:
+            logger.warning("the shutdown gave up on: %s", "; ".join(lost))
 
     # See module docstring. "" (the default) reproduces every route exactly
     # as before this existed.
@@ -1906,6 +1987,7 @@ def create_app(
             return
         try:
             await asyncio.to_thread(relatch, lifted)
+            stopping.lift_settled()
         except Exception as e:  # noqa: BLE001 -- the refusal stands either way
             logger.warning("could not put back a person's Stop after a refused start: %s", e)
 
@@ -1928,6 +2010,12 @@ def create_app(
                      started_by: Optional[str] = None) -> dict:
         """A mission's start: a person's (`POST /mission/start`) or, with
         `lift=False`, a schedule's (3.163.B), which lifts no Stop."""
+        def refuse_if_stopping():
+            """3.434.F: a brain shutting down begins no mission."""
+            if stopping.began:
+                raise HTTPException(status_code=503, detail="The brain is shutting down.")
+
+        refuse_if_stopping()
         runner = state["runner"]
         if (runner is not None and runner.is_running()) or state["building"] is not None:
             # Reject rather than race -- two loops driving one robot is
@@ -1966,6 +2054,7 @@ def create_app(
             # and the mission's first command ends it `cancelled` by that Stop.
             # A start refused after this puts it back (3.76 K2, below).
             resume = getattr(robot(), "resume_autonomy", None)
+            refuse_if_stopping()
             if not lift:
                 # 3.163.B: a schedule opens the mission only if no Stop is
                 # latched, read and opened in one step on the robot server.
@@ -1975,7 +2064,7 @@ def create_app(
                 opened = getattr(robot(), "mission_id", None)
             elif resume is not None:
                 try:
-                    lifted = await asyncio.to_thread(resume)
+                    lifted = await asyncio.to_thread(stopping.lift, resume)
                 except Exception as e:  # noqa: BLE001 -- never unsafe: the latch stays
                     # Not a refusal to start: an unreachable robot server fails
                     # the mission on its own, and a latch left set only ends
@@ -2045,24 +2134,34 @@ def create_app(
             await close_opened(opened)
             raise
         finally:
-            state["building"] = None
             state["naming"] = None
             if not built:
+                state["building"] = None
                 logger.info("mission start refused; mission ID back to %s", previous_id or "-")
                 set_mission_id(previous_id)
 
-        # 3.53: a new mission drops the last one's late confirmation -- only
-        # once it really exists (a refused start leaves the check alone) and
-        # before it can move -- and the generation bump stops an old loop
-        # still finishing from starting one for itself.
+        # 3.443: built, and the slot is kept until the runner is in (the
+        # `finally` below): a second start gets the 409, a Stop is seen, and
+        # a shutdown signal finds a start in flight.
+        # 3.53: the generation bump stops an old loop still finishing from
+        # starting a late confirmation for itself.
         # 3.161.B K2: from here until the runner is installed the start sends
         # its own (possibly reduced) set; the keeper holds off. A count, not a
         # time (review: a slow start outlasted a timed hold), dropped in a
         # finally (review: a start that raises must not hold it).
         state["nogo_starting"] = state.get("nogo_starting", 0) + 1
+        previous_rec = state["mission_recorder"]
+
+        def refuse_the_built():
+            """The brain is shutting down (3.434.F), or a Stop landed in an
+            await since the build (3.443), as one during the build does."""
+            refuse_if_stopping()
+            if build["stopped"]:
+                raise HTTPException(status_code=409,
+                                    detail="Stopped while the mission was being set up.")
+
         try:
             state["generation"] += 1
-            cancel_reconfirm("a new mission started")
             state["tick_timeout_s"] = getattr(runner, "tick_timeout_s", state["tick_timeout_s"])
             runner.started_by = started_by      # 3.163.B: None for a person's start
             # 3.161 (D2): the saved map's zones, to the mission and the robot
@@ -2075,10 +2174,15 @@ def create_app(
                 logger.warning("no-go zones: the pose could not be read at start: %s", e)
                 pose, frame_id = None, None
             if pose and hasattr(runner, "read_dock"):
-                runner.read_dock(pose)          # the same read: no second await (review)
+                runner.read_dock(pose)          # the same read (review): it asks nothing
             if frame_id:
+                # 3.445: the body, for the zones over the dock, asked off this
+                # event loop (a silent robot server held a Stop with it), and
+                # before the store is read: an edit meanwhile is in the set sent.
+                await asyncio.to_thread(runner._dock_clear_m)
+                refuse_the_built()
                 zones = nogo_store_mod.default_store().zones(frame_id)
-                runner.set_nogo(frame_id, zones)
+                runner.set_nogo(frame_id, zones, ask=False)
                 state["nogo_sent"] = await asyncio.to_thread(_nogo_send, frame_id,
                                                              list(runner.nogo_zones))
             # Review: a pose not usable at the start (a SLAM restart's first
@@ -2089,25 +2193,64 @@ def create_app(
             runner.nogo_sink = functools.partial(_nogo_sink, runner)
             if getattr(runner, "explore_held_keep", "off") == "on":
                 runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
-            if state["mission_recorder"] is not None:
-                state["mission_recorder"].stop()   # finishes once its runner has stopped
+
+            refuse_the_built()                  # before a record is opened for it
+            if previous_rec is not None:
+                previous_rec.stop()             # finishes once its runner has stopped
             state["mission_recorder"] = await _open_mission_record(req, runner)
+            read_for_start = getattr(runner, "read_for_start", None)
+            if read_for_start is not None:
+                refuse_the_built()          # no reads for a start already refused
+                await asyncio.to_thread(read_for_start)     # `start()` asks nothing (3.445)
+            refuse_the_built()              # no await from here until the runner is in
+            if frame_id:
+                # A zone drawn in the awaits above went to the store, not to this
+                # runner (3.445, review). `start()` sends the set in force if that
+                # changed; the keeper mends the robot server's copy otherwise. A
+                # file that cannot be read now never empties the set read before.
+                doc = nogo_store_mod.default_store().load(frame_id)
+                if not doc.get("unreadable"):
+                    runner.set_nogo(frame_id, doc["zones"], ask=False)
             runner.start()
+            # 3.53: a new mission drops the last one's late confirmation -- only
+            # once it really exists (a refused start leaves the check alone,
+            # 3.443) and before it can move (its loop is not begun yet).
+            cancel_reconfirm("a new mission started")
+            stopping.lift_settled()         # its mission runs: the Stop stays lifted
             if state["mission_recorder"] is not None:
                 state["mission_recorder"].start()
             state["fault"] = req.fault or drills.NONE
             state["runner"] = runner
-        except BaseException:
+            if stopping.began:                  # between the check above and here (Thermos)
+                stopping.end_late(runner)
+        except BaseException as e:
             # Y18 (review): a start that fails here never ran either.
             set_mission_id(previous_id)
             rec = state.get("mission_recorder")
+            # 3.434.F (Thermos): the mission before it may still be writing its
+            # record, and only the one in `state` is waited for. After any
+            # failed start (3.443), not only a shutdown's.
+            state["mission_recorder"] = previous_rec
             if rec is not None and rec.runner is runner:
-                # 3.373.B: its record says the start failed, never a kill.
-                await asyncio.to_thread(rec.abandon, "the start failed")
-                state["mission_recorder"] = None
+                # 3.373.B: its record says the start failed, or who refused
+                # it (3.443, Thermos), never a kill.
+                # Before the awaits below: a shutdown can cancel any of them
+                # (3.443, review), and a thread begun still finishes.
+                await asyncio.to_thread(rec.abandon, e.detail if isinstance(e, HTTPException)
+                                        else "the start failed")
+            # Refused or failed (3.443), as one in the build is: its runner let
+            # go of, a person's Stop put back. A canceled start's is the
+            # shutdown hook's to put back (3.434.F).
+            if not isinstance(e, asyncio.CancelledError):
+                await _discard_quietly(runner)
+                await put_back(lifted)
+                await close_opened(opened)
+            if not stopping.began:
+                stopping.lift_settled()     # 3.434.F: only a shutdown puts this one back
             raise
         finally:
             state["nogo_starting"] -= 1   # the runner is in (or the start failed)
+            state["building"] = None
         state["task"] = asyncio.create_task(mission_loop(runner, state["generation"]))
         if state["recorder"] is not None:
             state["recorder"].stop()       # finishes when its runner has stopped
@@ -2498,7 +2641,9 @@ def create_app(
     def _nogo_keeper_end():
         if nogo_keeper["stop"] is not None:
             nogo_keeper["stop"].set()
-            nogo_keeper["thread"].join(timeout=2.0)
+            by = state.get("shutdown_by")       # 3.434.B: the shutdown's one deadline
+            left = 2.0 if by is None else min(2.0, by - time.monotonic())
+            nogo_keeper["thread"].join(timeout=max(0.0, left))
 
     app.state.nogo_restore = _nogo_restore          # tests drive mission_loop's end with it
 
@@ -2548,7 +2693,7 @@ def create_app(
 
     @app.get(prefix + "/mission/nogo", dependencies=[Depends(require_secret)])
     def nogo_get():
-        """3.161: the zones on the saved map the robot is on. Local only."""
+        """3.161: the zones on the saved map the robot is on, from the local file."""
         try:
             pose, frame_id = _pose_and_frame()
         except Exception as e:  # noqa: BLE001 -- the editor says so, never a 500
@@ -2623,7 +2768,7 @@ def create_app(
 
     @app.get(prefix + "/mission/rooms", dependencies=[Depends(require_secret)])
     def rooms_get():
-        """3.160: the rooms to name. Local only: answered to the twin, never stored elsewhere."""
+        """3.160: the rooms to name, answered to the twin. The board's backup copies the file (3.380)."""
         try:
             m, frame_id = _read_world()
         except Exception as e:  # noqa: BLE001 -- the editor says so, never a 500

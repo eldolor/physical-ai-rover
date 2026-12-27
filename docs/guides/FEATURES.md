@@ -34,7 +34,8 @@ brain/control loop against real pixels.
 **On every tab (3.132 Stage 3):**
 - **The STOP bar** sits above the tab bar while anything moves: a mission,
   Drive via brain, or anyone holding the robot by the robot server's
-  `/health` (`authority_holder`). One tap sends the robot's `/stop`, as the
+  `/health` (`authority_holder`). It also shows while the line under a Start
+  says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs; with no robot connected, only the
   mission's stop. `/health` is read while the robot is connected and the
@@ -515,6 +516,20 @@ phone is one working instance of "live camera" and a PiCar will be
 another -- the same config-change promise `PLAN-brain-relocation.md`
 already made for the robot side now holds for the brain side too.
 
+Drive via brain's start is canceled if the robot's or the autopilot's address
+changes, or on a STOP, before it is sent (3.399.P).
+
+A start can also be answered late (3.399.Q). If you tapped STOP or Close
+meanwhile, the page stops the search on the autopilot that took the start.
+If that stop fails, the page says the search may still be running there. If the
+page is on another autopilot by then, it says where the search started, and the
+walk does not begin. With no answer in 65 s, Start comes back and the line
+under it says that a search may be running and that STOP stops the robot. The
+line says the same when the connection drops while the start is out (3.399.T).
+If only the robot's address changed meanwhile, the page stops that search, says
+why, and the walk does not begin. After Close, Start says that it waits for the
+autopilot's answer.
+
 **Topology (before vs. after):**
 
 ```
@@ -719,7 +734,14 @@ words while a new Connect runs). A robot that was off when the page opened
 is connected as soon as it answers the page's battery check (every 15 s while
 silent, at most one try every 5 s). Go check is off whenever Start is, and a
 Start waiting out a person's hold ("Waiting for your last move to finish")
-stays tappable to cancel, whatever else happens meanwhile. The line under Start that said the same
+stays tappable to cancel, whatever else happens meanwhile. If the page is
+connected to another autopilot before the Start is sent, the Start is
+canceled and the page says so ("Start canceled."); it goes to neither
+autopilot (3.399.M). If you tap STOP after the Start is sent and the autopilot
+takes it later, the page stops that search again (3.399.Q). The robot may move
+for a moment before that stop lands. With no answer in 65 s, or if the
+connection drops, Start comes back and a line under it says that a search may be
+running and that STOP stops the robot (3.399.T). The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
 error words ("Failed to fetch", a header name, a route, an environment
 variable) are put in plain words by `strings.js`'s `plain()` ("no answer
@@ -892,8 +914,9 @@ finished map at mission start; N1's discovered map replaced it.)
   refused, with the reason. If the brain was driving just before, its last
   10 s head the episode, so a takeover keeps the robot's approach and the
   person's correction together. Episodes go to `recordings/demos/`
-  (`DEMO_DIR`), one directory each, and stay on the machine that recorded
-  them. It only watches: the D-pad, Stop and the safety veto behave the same
+  (`DEMO_DIR`), one directory each. They stay on the machine that recorded
+  them, except that the board's backup of `recordings/` copies them to the
+  user's own private bucket (3.380). It only watches: the D-pad, Stop and the safety veto behave the same
   with it on. Below 2,000 MB free it does not record.
   `python tools/demo_export.py --out DATASET --root recordings/demos` turns
   episodes into a LeRobot dataset on the desktop (`pip install -r
@@ -1008,6 +1031,9 @@ finished map at mission start; N1's discovered map replaced it.)
   - **Outcome `blocked`** -- the mission stopped itself after five FORWARDs in
     a row were refused (`brain.stuck_after`), rather than pushing into a wall
     until its budget ran out. Going around is route planning -- nav2, R6.
+    A rule-based search shut in on every side can end the same way after a set
+    time with nothing gained (`brain.boxed_in_s`, off by default), and its
+    reason says so.
 
 **The tiered policy** (`brain/tiered.py` over `brain/perceive.py`) puts a local
 perception tier in front of the vision policy; the paid `/navigate` call goes

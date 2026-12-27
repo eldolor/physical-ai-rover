@@ -24,6 +24,7 @@ threads; where it and this file disagree, check the code.
 | `control/mission_policies.py` | 3.295 (Y16): the `MissionPolicy` protocol, `BuiltinPolicy` (a policy from fields), the four built-ins (`BUILTINS`: `frontier`, `vision`, `tiered`, `explore`) and the registry (`register()`, refusing a taken name or a non-policy; `unregister()`, refusing a built-in; `names()`, `vision_policies()`, `policy_for()`, whose unknown-name `ValueError` is the runner's message from before; `schedule_policy(job, name)`, 3.322: a schedule's policy, a survey's refused without `runs_survey`). |
 | `control/debrief.py` | 3.359: the end-of-mission debrief. `DebriefRecorder` (fed by the runner: steps, cloud answers, tick time, vision wall clock, odometry, coverage samples; bounded) and its `build()`, the debrief dict; `fit()` keeps it within `DEBRIEF_MAX_BYTES` (16,000). Imports `control/admin_prices.py` for prices. |
 | `control/reconfirm.py` | 3.53: `Reconfirmer` (one late identity check for one finished runner, on a daemon thread: free `GET <vision_url>/health` probes, then ONE paid `runner.late_ask()`; bounded by `reconfirm_window_s` and two paid attempts; `cancel(reason)` records `dropped`) and `health_probe()`. 3.56: `CloudWatch` (`status.cloud`: `unknown` / `reachable` / `unreachable` since a time, from the same free probe, only while a cloud-policy mission runs). Never touches the robot. |
+| `control/shutdown_stop.py` | 3.434.F: `ShutdownStop`, the `/stop` a brain sends at the signal that ends it. "A shutdown while a mission runs" below. |
 | `control/brain_config.py` | `load_brain_config()`: reads only the `brain:` block of `config/robot.yaml`, merges it over `DEFAULTS`, applies env overrides, and raises `ValueError` on an unknown key. Deliberately does not import `robot/factory.py`. |
 | `control/drills.py` | `FAULTS`, `apply()` (folds a fault into the runner kwargs), `RouteOutageRobot` (3.353.F's `route_outage`: from `ROUTE_OUTAGE_AFTER_S` (10 s) for `ROUTE_OUTAGE_S` (20 s) every verb comes back blocked "did not carry it out" after 0.8 s with nothing sent, and `get_health()`'s `last_delivered_age_s` grows; no twin picker entry), `TickHangRunner` (its own tick count, `_drill_ticks`: sharing the runner's `_ticks` skipped the first tick's camera centring and counted every tick twice, 3.76 N1), the stand-in vision functions. 3.268: the robot server's **SIGTERM drill**, not a mission fault, and so not in `FAULTS`. Run it with `python -m control.drills sigterm --runs N [--launcher uvicorn\|locked_serve] [--log F]`; `sigterm_drill()` / `sigterm_run()` are the same in code. It starts the body and sensor programs, then for each run a robot server under `ROBOT_MODE=hardware SIM_MOTOR_BOARD=fake`. It drives by `POST /wheels`, sends SIGTERM, and reads the fake board's setpoint log (`GET /board/setpoints` on the body program, on the host's monotonic clock) for the first zero after the signal. Each run records `latency_ms`, its `cause` (`T:1` is a command, `heartbeat` the board's own stop) and its host. The bar is `SIGTERM_BAR_S` (0.1 s). Every program is a subprocess: the brain server imports this module. Each program's port comes from `control/ports.py` `free_port()`, kept from other programs for 60 s, and is picked just before that program starts: the sensor program's only once the body is healthy (3.429). |
 | `control/ports.py` | 3.429: `free_port()`, a TCP port on 127.0.0.1 left in TIME_WAIT on the reserving side, so no other bind, port-0 pick or outgoing connection takes it before the drill's server binds it with `SO_REUSEADDR` (uvicorn sets it). The hold lasts as long as TIME_WAIT, 60 s. 3.426's method, moved from `tests/ports.py`, which re-exports it. Standard library only. |
@@ -37,7 +38,8 @@ name, every policy question the loop has: `needs_vision_fn` (refused
 without one), `runs_survey` (a survey), `paid_call_per_step` (counted in
 `budget.cloud_calls`, capped by `vision_max_calls`), `takes_tier_search`
 (else `tier_search` is None), `explores(tier_search)` (explore's goal loop
-and its navigator), `asks_by_goal` (ask mode), `agent_class(explores)` and
+and its navigator), `asks_by_goal` (ask mode), `ends_boxed_in` (3.432's
+rule may end it), `agent_class(explores)` and
 `explore_extras(vision_fn)` (`sight_from`, `local_track_fn`).
 `control/mission_runner.py` holds no `policy ==` comparison
 (`tests/test_policy_registry.py`, which also runs a mission under a toy
@@ -339,9 +341,37 @@ never starts).
    arrival's identity was refused, else one episode -- `_back_off()`, one
    guarded REVERSE and a wait of `retry_cooldown_s` (`RETRY_COOLDOWN_S`,
    30 s, `brain/frontier.py`; ticks in it move nothing) with the count reset
-   -- and `blocked` on episode `retry_limit` (`RETRY_LIMIT`, 3); a WAIT step
+   -- and `blocked` on episode `retry_limit` (`RETRY_LIMIT`, 3); else, on a
+   tick that lost no read, `_boxed_in()` (3.432, below); a WAIT step
    idles 0.25 s; then the budget check again; then
    `out_of_budget` if `len(agent.history) >= max_steps` (the step backstop).
+
+**Boxed in (3.432).** `stuck_after` counts refused FORWARDs in a row and any
+executed move, a STOP included, clears it, so a `frontier` robot closed in on
+every side (three STOPs, a refused RIGHT, again) stood to its time limit.
+`_boxed_in(result, mark)` ends it `blocked` after `boxed_in_s` in which the
+body's own path length (`get_odometry()`'s `distance_m`) grew under
+`BOXED_IN_GAIN_M` (0.05 m) and at least `BOXED_IN_REFUSED` (10) moves were
+refused; the reason carries the seconds, the centimeters, the count and the
+last refusal's words. A gain, or a path that shrank (a restarted robot
+server), begins it again. The time is the mission clock's between judged
+steps: `_step_tick()` takes `_still_mark` and only a judged step puts it back,
+so a cooldown, a person's hold, a route hold and the charger leave none; a
+WAIT step, one with `_tier["in_flight"]` and one the server refused with
+`battery_check` are not judged; `_paused_s()` and
+`_call_wait_s` (time inside `_guarded_vision()` and `_judged_confirm()`) are
+taken off. `_return_tick()` never reaches it. The odometry is read only on a
+refused step, the only one it can end on. A read that is lost leaves the count
+as it was, since the path length only grows and the next read shows any gain;
+a body that never has usable odometry (a phone walk) is never judged.
+`load_brain_config()` refuses a `boxed_in_s` that is negative or not finite. It ships off
+(`boxed_in_s: 0`) for every policy: at 120 s it ended a search a person stood
+in the way of for 195 s and then left (3.432's bar 2, FAILED). No line up to 600 s was found for it either: with a
+person about, one robot stood 1,070 s and then drove on (3.436). Switched on, it
+runs only under a policy whose `ends_boxed_in` is true (`frontier`): for explore, live surveys stood longer
+at one spot with refusals and then drove on (3.424), and for the model
+policies no recorded mission shows it safe. It is a verdict on the search and
+no failsafe: B3.1 to B3.3 are as they were.
 
 **The budget (3.70 E4).** `_out_of_budget()` runs at the top of every tick
 (before the cooldown wait and before any step, so a tick that starts past
@@ -627,8 +657,9 @@ logged. A survey's own replaces it at its end.
 So a find carries a survey's labels on to the next head, a fall-back (a new
 `frame_id`) or a detached inventory carries none, and `GET
 /mission/inventory` shows the block. `_for_s3()` strips `room_labels` (a
-floor plan; local only until 3.50.D6). Nothing reads the carried labels for
-a goal yet (M1-M2).
+floor plan; out of that upload until 3.50.D6). The board's backup copies the
+local file, labels included (3.380). Nothing reads the carried labels for a
+goal yet (M1-M2).
 
 ### How a tiered mission is built
 
@@ -887,6 +918,17 @@ runner passes `wedged(agent.safety)`, asked only in that window) says so;
   mission on that map); else the pose itself, `source: start`. None when the
   pose was not usable: the return is then `skipped`, `no_dock`, unless the
   dock is read late.
+* **What a start asks** (3.445): `read_for_start()` makes the requests
+  `start()` needs: the pose once more when none named a dock, the body
+  (`_dock_clear_m()`) when zones are set, the odometry when the dock is still
+  unknown and there is a navigator. `start()` calls it when nobody has, and asks
+  nothing after it: a read that failed stays unread. The ticks ask for the
+  body and the pose again (`_nogo_clear_retry()`, `_late_dock()`), never for
+  that odometry, so then only a saved map's dock is taken late. The brain server calls it on a
+  thread before its last look for a Stop, so none of these runs on its event
+  loop. `set_nogo(..., ask=False)` uses the body's clearance as read so far; the
+  brain calls it once more right before `start()`, with the store as it is then
+  (not when its file cannot be read: the set read before stays), because a zone drawn while the start waits reaches no runner by its own route.
 * **A dock read late** (3.194, `_late_dock`): with `return_to_dock` on, a
   navigator, and no dock at `start()`, `start()` logs it and keeps the wheel
   odometry (`robot.get_odometry()`, usable only); each search tick then reads
@@ -1209,9 +1251,9 @@ original's `_metrics_thread`, then any earlier late row's
 `_late_ship_thread`). Each late row is built, chained and queued in one
 locked step from the record as it is then, so a row queued later is never
 staler than one queued before it. A `POST /mission/start` whose
-runner was built (a refused start changes nothing) bumps
-`state["generation"]` and calls `cancel_reconfirm()`, which records
-`dropped` before setting the cancel flag, so `late_ask()` refuses from that
+runner was built bumps `state["generation"]`, and once that runner has
+started calls `cancel_reconfirm()` (3.443: a start refused or failing before
+that leaves a check already waiting as it is), which records `dropped` before setting the cancel flag, so `late_ask()` refuses from that
 moment. `POST /mission/stop` decides on the runner: it bumps the generation
 only when the runner is still running; when the mission had already ended
 it leaves a waiting check alone, and starts it itself if the loop was
@@ -1255,6 +1297,98 @@ is `unknown` before the first probe), or `cloud: null` with no watch; so
 does `POST /mission/stop`'s status (with a runner or idle), the last one the
 twin draws before its poll stops. It is
 not in `/health` (M5) and nothing reads it but the twin.
+
+### A shutdown right after a mission's end (3.434.B)
+
+uvicorn raises the SIGTERM again once its shutdown is done, and the process
+dies there: no thread outlives it, daemon or not. So the brain's shutdown
+(`_finish_ended_mission()`) waits for what an ended mission still writes, all
+to one deadline, `END_SHUTDOWN_WAIT_S` (6 s) from its start: the end itself
+(`finished`: its `/stop`, the saw, the debrief handed over), the saw's write,
+the debrief (`debrief_done`), 3.99's intervention
+line (`intervention_done`), the writer's queue, the mission record
+(`MissionRecorder.finish_by()`) and the no-go keeper's thread (at most 2 s of
+it). The last `END_WRITE_S` (1 s) is kept for the writer's queue and the
+record's own last writes: every other wait, a map read included, ends before it.
+What it gives up on is named in one warning. The
+deadline covers the shutdown hooks only. uvicorn waits for open connections
+before them, and that counts against the 8 s that `service/tunnel/run.sh`'s
+cleanup waits before systemd kills what is left. `run.sh` limits that wait to
+1 s (`--timeout-graceful-shutdown 1`), so the sum is 7.2 s: 0.2 s of uvicorn's
+own, 1 s, and the hooks' 6 s. A request still unanswered after that 1 s, a
+walk's frame upload included, is canceled. No other launcher passes a limit: a
+brain started another way may wait on an open connection for as long as it
+stays open.
+The report (`mission-report`) is stored only inside the debrief, which waits
+2 s for it, so nothing else waits for it here.
+
+The hook holds the event loop on purpose, so no schedule can start a mission
+while it waits.
+
+### A shutdown while a mission runs (3.434.F)
+
+`control/shutdown_stop.py` `ShutdownStop`, one per brain. The hooks run only
+after uvicorn's wait, so the `/stop` leaves at the signal instead, as the robot
+server's own does (3.268). `install()`, in a startup hook, chains a SIGTERM and
+SIGINT handler in front of uvicorn's; it sets an Event, and a waiting thread
+calls `begin()`. An app stopped with no signal gets `begin()` from the hook.
+`begin()` runs once and waits for nothing:
+
+1. The brain counts as stopping: `launch()` answers 503, and no late
+   confirmation (3.53) starts. `loop_cancelled` is set, so 3.99 logs no person's
+   intervention.
+2. The door is shut (`RemoteRobot.door`, a `MoveDoor`, shared with the
+   navigators built for that robot). `_action()` and `RemoteNavigator.set_goal()`
+   pass it right before the request, so no verb, look or goal leaves after this,
+   wherever the tick was. A verb raises `MissionHalted`, which the tick takes as
+   the mission being over; a goal answers `mission_ended`. A `/stop` and a
+   goal's cancel do not pass it.
+3. `robot.stop()` is sent directly, and `runner.stop()` ends the mission and
+   sends its own. Two, because `_end()` sends none for a mission whose end has
+   already begun, and a start in flight has no runner.
+4. If moves were on the wire when the door shut, the `/stop` is repeated every
+   `REPEAT_S` (0.1 s) until they are answered, and once after.
+
+Each of these runs on a daemon thread of its own, because a `/stop` can block
+for `request_timeout_s`. The hook then ends as in 3.434.B, to the same deadline.
+It also waits for the direct stop and the repeats, for the mission's own nav2
+goal to be canceled (`goal_done`), and puts back a person's Stop that a start in
+flight had lifted. Once the hooks are done (`over`) no repeat is sent.
+
+| Case | What is sent |
+|---|---|
+| No mission alive, none starting, no move on the wire | No `/stop`: it would end the verb of a person who is driving |
+| Paused under a person's hand (3.288.B) | One `/stop`, the runner's own. It ends that person's verb, as a Stop on the brain does |
+| A person drives while a move is unanswered | No more repeats, once `/health` names a driver of a person's rank. A read that fails or takes over `HOLDER_READ_S` (0.5 s) sends the repeat |
+| SIGINT after SIGTERM | The `/stop`s at the first signal. uvicorn skips the hooks, so the record may be cut |
+
+**Known limit: a move already on the wire.** The brain cannot call back a
+request it has sent. If the robot server handles that move after the first
+`/stop`, the wheels turn until the next repeat ends it: for 0.10 to 0.16 s in 10
+simulator runs, against a bar of 0.3 s
+(`docs/plans/ros-alignment/3.434-spoken-test-hang.md`, 3.434.F). A person who takes over between a repeat's read and the repeat loses
+that verb.
+
+**Known limit: a robot server that hangs.** What the hooks gave up on is still in
+its queue, and it handles it when it wakes, after the brain is gone: several
+`/stop`s (with a move in flight a repeat is given up on about every 1.6 s) and a
+person's Stop being put back. Such a `/stop` ends the verb in hand, a person's or
+a restarted brain's, and latches nothing. The Stop put back ends a restarted
+brain's mission `cancelled`, by that person's Stop, at its next command; a nav2
+goal already driving goes on until then. A start's `/autonomy/resume` that was
+unanswered lifts the Stop when the server wakes, and nothing puts it back. None
+of these moves the robot.
+
+**Both servers going down.** `run.sh` signals the robot server first, whose own
+stop (3.268) latches autonomy as a person's does, under the name
+`server-shutdown`. A mission that hears it first ends `cancelled`, `robot_stop`,
+its note naming that stop, and logs no intervention (`_stopped_by()`). A
+person's Stop that the brain heard first is one. Known limit (M82): the robot
+server's `stop()` writes over an earlier latch, so a person's Stop that no brain command had
+met by then reads as the server's and logs no intervention. Before 3.434.F it
+logged one, under the server's name. The window is from that Stop to the brain's
+next command: mostly one tick, and at most `vision_timeout_s` (20 s) while a tick
+waits on the cloud. A running mission does not read the latch from `/health`.
 
 ### The end-of-mission debrief (3.359)
 
@@ -1359,7 +1493,7 @@ server's rule, so one launch's two servers read one file (3.267 item 3).
 
 | Method, path | Body | Success | Errors |
 |---|---|---|---|
-| `POST /mission/start` | `MissionStartRequest` (below); first, after the 409 check and before the build, `robot().resume_autonomy()` (`POST /autonomy/resume` on the robot server) lifts a person's Stop's latch (3.84) -- a failure is logged, never a refusal; a start refused after it puts the latch back (`relatch_autonomy()`, 3.76 K2). The build slot is held until a stopped build's runner is discarded, so a start meanwhile gets the 409 and 3.81.E's wait never reads an older runner | `{"started": true, "status": {...}}` | 409 `"A mission is already running."` (also while another start is still building its runner, 3.76 C2); 409 `"Stopped while the mission was being set up."` when a Stop landed during the build (the runner is discarded, never started); 400 config or validation error with its message (explore: an unreachable robot server or a refused secret is named as such, 3.76); 403 drill on a brain with drills off; 422 an unknown field or a bad type |
+| `POST /mission/start` | `MissionStartRequest` (below); first, after the 409 check and before the build, `robot().resume_autonomy()` (`POST /autonomy/resume` on the robot server) lifts a person's Stop's latch (3.84) -- a failure is logged, never a refusal; a start refused after it puts the latch back (`relatch_autonomy()`, 3.76 K2). The build slot (`state["building"]`) is held until the runner is in `state["runner"]`, or until a refused or failed start's runner is discarded (3.443), so a start meanwhile gets the 409 and 3.81.E's wait never reads an older runner. A start refused or failing after the build, in its awaits for the pose, the body (3.445), the no-go zones, the record or the runner's own last reads (`read_for_start()`, 3.445), ends as one in the build does: the runner discarded, a lifted Stop put back, a schedule's opened mission closed, the last mission's record back in `state`, its own record's `start_failed` saying which; the last mission's late confirmation (3.53) is dropped only once the new runner has started. None of the start's requests to the robot server runs on the event loop (3.445), so a silent one holds the start and never a Stop. Every wait that holds the slot is bounded (against a silent robot server at most 85 s before the cleanup, 3.445's table) but one, the disk the record is written to (3.443, M86): if it hangs, the start does not answer and every later start gets the 409 until the disk answers or the brain restarts; a Stop is still answered. Two limits against a robot server that answers nothing (3.445, M88): a Stop with no runner in place gets a 500 after its own request's 10 s and is not sent again, and a refused start's relatch is one request, lost if the server is still silent | `{"started": true, "status": {...}}` | 409 `"A mission is already running."` (also while another start is not in place yet, 3.76 C2, 3.443); 409 `"Stopped while the mission was being set up."` when a Stop landed before the runner started (it is discarded, 3.443: also after the build); 400 config or validation error with its message (explore: an unreachable robot server or a refused secret is named as such, 3.76); 403 drill on a brain with drills off; 422 an unknown field or a bad type |
 | `POST /mission/request/parse` | `RequestParseRequest` (`extra="forbid"`): `text` str, at most `MAX_REQUEST_CHARS` (500) | 3.176: `brain/request.py` `parse(text, names).to_dict()` -- `text`, `target` (null when no single object was named), `room_hint` (`{"type"}`, `{"name"}` or null), `attributes` (`colours`, `size`), `detector_prompts` (`[target]`, or `[]`), `unused` -- plus `names_read`. `names` are the room names a person gave the saved map the robot is on now (the pose's `frame_id`, `room_names.default_store()`); none with no saved map, and a store or pose that cannot be read gives none (logged), never an error. Rules only: no model, no paid call, nothing moves | 422 a bad body |
 | `GET /mission/nogo` | none | 3.161 (D2): the zones on the saved map the robot is on now (the pose's `frame_id`): `{frame_id, closed: null, rev, zones, max: 30, unreadable, sent, dock_conflicts, dock_known}` (`sent`: the robot server's answer to the last send; `dock_conflicts`: 3.161.B part 2's E4, `[{id, reason}]` for each stored zone within the body's clearance (`world/nogo.py dock_clear_m()`: the footprint's circumscribed radius rounded up to the cm, 0.18 m on the Rover; the footprint from `describe()`, `GET /body`, since 3.312, read outside the send lock; a body that cannot be read leaves no zone out, as with no dock, warned once a failing streak; a running mission asks again at most every `DOCK_CLEAR_RETRY_S` (5 s) from its tick and splits its zones again once it can) of the trip home's last leg -- staging point to dock -- of the known dock: the saved map's (`pose["dock"]`), else the trip-home dock of the mission running on that map, never a finished mission's; while a mission runs on the map the list is its own `nogo_dock_refused`; such a zone is listed but not in force, and the file is never rewritten for it; a `stairs` zone is never listed or left out (3.243 D1: it stays in force, a hard stop in the robot server; an add of one covering a known dock is still refused)); `{frame_id: null, closed: "Survey first: zones are kept with the saved map.", zones: [], rev: 0}` with no saved map; a pose that cannot be read is `closed` with why, never a 500 | -- |
 | `POST /mission/nogo` | `NoGoRequest`: `frame_id`, `op` (`add`, `delete`, `clear`), `rev` (the revision the person saw), `zone` `{x0, y0, x1, y1, kind}` (`kind` `area`, the default, or `stairs`, 3.243) or `line` `[[x, y], [x, y]]` (a wall, `world/nogo.py wall_from_line`), `zone_id` | 3.161: `control/nogo_store.py` (`<NOGO_DIR>/<frame_id>.json`, default `recordings/nogo`, atomic and fsynced, no expiry; a damaged file refuses every edit and is never overwritten) stores the edit, then the whole set goes to the running mission when it is on that map (`MissionRunner.set_nogo`, which leaves out a zone covering the mission's dock (`MissionRunner._nogo_dock()`: the trip home's `_dock` when the return can run -- on, with a navigator -- else the saved map's; only for zones on the saved map it was read on; read before the start by `read_dock(pose)` from the start's own pose read) -- logs it once and reports it in `status.explore.nogo.dock_refused`) and the zones in force to the robot server (`PUT /world/nogo`, `nogo_store.push`: only with a robot server to ask, never raises). A mission's start does the same before it can move; a mission that left zones out sends the stored set again (split for the saved dock only) however it ends -- on its own or aborted (the loop's end), or by a person's Stop (after the car's stop, before the Stop answers; 3.161.B R-a) -- never for a mission a later start superseded (its generation, checked under the one lock every send takes, with the store read under it too, so a newer edit is never undone), and a mission's own sends (a lookup, a late dock read) only while it runs; a keeper thread (3.161.B K2, started with the app, stopped at shutdown; it replaces R-f's single start-up attempt) keeps the robot server holding the set in force (one thread per app start, its own stop event, joined at shutdown): every `NOGO_KEEP_POLL_S` (2 s) it reads the pose and, for a saved map with zones stored, sends when that (SLAM session `map_id`, `frame_id`) has not yet taken a send, or when `GET /world/nogo` (`nogo_store.held`) shows the copy's frame, ids or corners differ, `sent` false, or the bridge holding fewer (`nogo_store.lacking`; an unreadable answer is no reason to send) -- so a brain that died mid-mission, a robot server or a bridge not up at start-up, a reload, a new container and a robot server restart all get the set; the set in force is the running mission's own set on that map (never the stored set over its reduced one), else the stored set split for the saved dock, decided (its dock too) and sent under the send lock, and nothing while a start is between its generation bump and its runner (`nogo_starting`, a count dropped in a `finally`, so a start that raises never holds it); nothing stored: no send (R-f), except an empty set to clear a copy still holding zones; a refused send (not accepted, or `sent: false`) or a pose unreadable while zones are stored for the last map it named (before any, for any map: `NoGoStore.any_zones`) backs off through `NOGO_BACKOFF_S` 1, 2, 4, 8, 16, 30 s (30 s for ever), one warning (`no-go zones not taken`) a failed attempt, at the cap a repeated reason at most every `NOGO_REPEAT_LOG_S` (60 s); a send never moves the robot. With no dock known nothing is left out. Answers as `GET` | **409** no saved map, another saved map ("reload"), a stale `rev`, a bad or 31st zone, an unknown id, an add covering a known dock (`nogo_store.DOCK_REFUSED`, the operator's words, shown as the twin's toast); **422** a wall that is not two points; **503** the pose unreadable, or (3.312) an add with a dock known and the robot's body unreadable (its size decides the clearance; not guessed) -- except a `stairs` zone, never left out for the dock, which is stored unjudged |
@@ -1496,7 +1630,7 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
 
 ### In-process
 
-- `MissionRunner(robot, target_object=None, target_room=None, mission=None, max_steps=None, min_distance_cm=20.0, policy="frontier", vision_fn=None, vision_timeout_s=20.0, max_vision_failures=3, max_camera_failures=3, link_dead_s=3.0, link_max_failed_ticks=20, world=None, stuck_after=5, ..., inventory=True, detections_fn=None, watch_list=None, inventory_edge_gate=False, mission_time_limit_s=None, battery_floor_v=None)` (3.70: with no time limit -- the in-process harnesses -- the backstop is 120 and no clock limit applies; the brain server always passes the config's) (3.46: the object inventory, recorded and reported only; `runner.inventory_sink` is set by the brain server like the metrics fields) (3.175.H: `inventory_save_state()` is `{state, mission_id, error}`: `none` until the end hands the report to the sink, `pending` set just before the sink is called, then `saved` or `failed` when `inventory_saved(mission_id, ok, error)` is called -- once, for that mission's pending save -- or `failed` when the sink raises; its own lock, never the tick lock. The brain server's sink passes `on_local=functools.partial(runner.inventory_saved, mission_id)` to `InventoryStore.save_async`, which calls it once when the local file settles, before the pending count drops; a callback that raises is logged, never the save's failure; S3 is not part of it. A sink that never reports, as the in-process harnesses' plain `store.save`, leaves `pending`) (3.178: `watch_list` None is the default five, `()` off; `inventory_report()` then carries `watch`, `brain.watch_list.watch_block()` over the report with the target excluded; no policy reads it);
+- `MissionRunner(robot, target_object=None, target_room=None, mission=None, max_steps=None, min_distance_cm=20.0, policy="frontier", vision_fn=None, vision_timeout_s=20.0, max_vision_failures=3, max_camera_failures=3, link_dead_s=3.0, link_max_failed_ticks=20, world=None, stuck_after=5, boxed_in_s=None, ..., inventory=True, detections_fn=None, watch_list=None, inventory_edge_gate=False, mission_time_limit_s=None, battery_floor_v=None)` (3.70: with no time limit -- the in-process harnesses -- the backstop is 120 and no clock limit applies; the brain server always passes the config's) (3.46: the object inventory, recorded and reported only; `runner.inventory_sink` is set by the brain server like the metrics fields) (3.175.H: `inventory_save_state()` is `{state, mission_id, error}`: `none` until the end hands the report to the sink, `pending` set just before the sink is called, then `saved` or `failed` when `inventory_saved(mission_id, ok, error)` is called -- once, for that mission's pending save -- or `failed` when the sink raises; its own lock, never the tick lock. The brain server's sink passes `on_local=functools.partial(runner.inventory_saved, mission_id)` to `InventoryStore.save_async`, which calls it once when the local file settles, before the pending count drops; a callback that raises is logged, never the save's failure; S3 is not part of it. A sink that never reports, as the in-process harnesses' plain `store.save`, leaves `pending`) (3.178: `watch_list` None is the default five, `()` off; `inventory_report()` then carries `watch`, `brain.watch_list.watch_block()` over the report with the target excluded; no policy reads it);
   `start()`, `tick() -> bool`, `stop(reason)`, `abort(reason)`,
   `is_running()`, `status()`. `start()` on a used runner raises.
 - `vision_fn(frame: dict) -> dict` -- the scene schema (policy domain).
@@ -1541,12 +1675,13 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
   (and 3.288.B's holds), outcome, `end_via`, `person_picks`,
   `person_holds` and `held_s` (3.288.B: the D-pad holds that paused the
   mission, and their time), `held_since_confirm` (3.288.D), and `intervention` -- null unless the
-  end is `cancelled` and not `loop_cancelled`, then `kind` (=
+  end is `cancelled`, and neither `loop_cancelled` nor the robot server's own
+  stop as it goes down (3.434.F), then `kind` (=
   `cancelled_by`), `via`, `by`, `detail`, `at_s`, `step`, `last_action`,
   `explore_event`). The start and end are wall-clock; `autonomous_s` and
   `at_s` are the runner's clock, which in-process sweeps inject. After the
   robot's stop a thread (`mission-intervention`, `runner._intervention_writer`;
-  not a daemon, so the interpreter waits for it at exit) adds
+  the brain's shutdown waits for it, 3.434.B) adds
   `pose_after_stop` -- the world's pose, read on a daemon thread of its own
   and waited for at most `POSE_READ_S` (2 s), or null with `pose_note`
   `unusable[: reason]`, `read failed: ...` or `read timed out after 2 s` --
@@ -1605,6 +1740,7 @@ are equal.
 | `room_label_max_calls` | 60 | 60 | calls | runner | 3.70 S2: asks per survey; `spacing`'s 9 sim surveys' median (29) x 2, rounded up to the most any of 100 ProcTHOR surveys asked (60). Each is a paid call on the car. Reaching it leaves the rest unlabelled. 0 = no cap. Published on the brain's `/health` (null for 0) so the phone states it before a survey (3.70 S5) |
 | `vision_max_calls` | 120 | 120 | paid calls | runner | 3.70: the user's call 2026-10-12, what the 120-step cap allowed before 3.70; `vision` only. Ends `out_of_budget`. 0 = no cap; a negative or fractional value is refused at load |
 | `stuck_after` | 5 | 5 | refused FORWARDs | runner | an unlucky policy gets 1-2 refusals then turns; the first watched R1 run spent 19 on one jamb |
+| `boxed_in_s` | 0 | 0.0 | s | runner | 3.432: off by default (M52). Above 0: nothing gained (under 5 cm) for this long, 10 moves refused in it: `blocked`, `frontier` only. It was measured at 120 |
 | `min_distance_cm` | 5.0 | 5.0 | cm | agent's brain-side pre-check | 5 since 2026-12-10 (3.370; was 20); matches `safety.min_distance_cm` (the same number since S5); 30 is one sim cell and vetoed ~half of legal moves with sensor noise on |
 | `request_timeout_s` | 10.0 | 10.0 | s | robot and world clients, allow-list check | |
 | `vision_timeout_s` | 20.0 | 20.0 | s | B3.2 per-call timeout | `load_brain_config()` refuses one that is not a finite number > 0, as it does `tick_timeout_s`, `request_timeout_s` and the two drill deadlines (3.76 N1: 0 timed out every call, or aborted every mission on its first tick); `arrival_confirm_timeout_s` must be finite too |
@@ -1784,8 +1920,11 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_saved_map_mission.py` (16) | 3.70 M1: through `RosWorld` on a fake bridge and `MissionRunner`, a matched reload runs on the saved map's id, `reloaded`; a first visit on a new id, not reloaded; after the bridge's check, a fall-back is a new map and a match a reload; the note's own pose reads stop after `NOTE_GIVE_UP_S` on either clock, and a failed one is not an inventory warning; the live record (`evaluations/survey-370/M1/`) met every bar in both houses; a new session on the same saved map keeps its id; the map read is the bridge's cells only, both cases; an older bridge names no saved map; a dock on no saved frame is no reload; nothing is named before a usable pose; a runner with no store still names it |
 | `tests/test_saved_rooms_s4.py` (17) | 3.70 S4: a survey's labels and inventory are one file on its `frame_id`, the labels cell for cell as the survey's model layer on the coarse grid; a map seen on another frame, a layer naming nothing (the carried block stays) and a detached survey save no labels; the lazy block is built off the caller's thread; a survey cut short keeps the earlier survey's labels; a first survey with no detections still saves on its frame; the live record (`evaluations/survey-370/S4/`) met every bar in both houses; the S3 copy has no label grid; a lazy sink builds the block on the save thread; a restart (a new store) returns labels and landmarks (id, label, position, belief, votes) as written, the next missions on the map carry the block on; a fall-back carries no label or landmark; a newer survey replaces the labels; a damaged block is not carried (landmarks still are); a failing block never costs the inventory; `rle`/`read_saved` refuse bad input |
 | `tests/test_survey.py` (93) | 3.70 S1-S2: a survey needs no target and ends `exhausted`; never `found`, never a confirmation; refused with a target, under another policy, or an unknown job; the room labeller cuts a map at its door, asks once per room and never from the doorway, never past its cap (the survey still ends `exhausted`), keeps `unclear`, spaces asks in `spacing` mode, asks again through a doorway within the spacing and stops `spacing` labels at the doorway, lets an `unclear` hold its room, leaves rooms two doorways from any answer unlabelled, keeps (and does not re-ask beside) a seed whose cell turned occupied, and names the room a survey starts in; a label source or frame read that raises skips the label (the survey still ends `exhausted`); a frame with no room spends no call; no ask after a stop; the cap is checked before any cut; cuts are rate-limited on the labeller's clock; `room_labels()` is a full map layer cut from the map it is given; a boolean `survey_time_limit_s` is refused at load; a growing, shifting map is not re-cut every tick and still finds the robot's room by position; `spacing` never asks on floor its cached distances have not seen; no source is remembered (no more frames); an `unknown` frame spends nothing and waits; a failing source backs off; `capped` is set on the ask that reaches the cap; a stop after the frame never reaches the source; the cloud source asks `/room` with the frame and the secret, reads a reply naming no room as `unclear`, spends nothing on a frame with no pixels, reads 5xx/408/429 as an outage and a 401 as our fault, needs a URL, and a survey through a `/room` outage backs off and still ends `exhausted`; a refused secret or a 200 that is not JSON stops the asking with the reason on the status; one room has one spelling; a paid ask is skipped when the step, the frame read (checked again after it) or a drill's deadline left too little of the tick, and the skips are counted; a 400/413 backs off while 401/403/404 stop the asking; punctuation and an article's quotes are no second spelling, a bare article is `unclear`; a hung call gives the tick back on time; three frame refusals in a row stop the asking, a 422 is a frame refusal; no skip is counted when no ask was due; no second paid call while an abandoned one is in flight; refusals count in a row only; another 4xx backs off before it stops the asking; a busy source does not lengthen the back-off |
-| `tests/test_survey_sweep.py` (4, slow) | 3.70 S1/S2 pinned: the 9 sim surveys end `exhausted` with coverage >= 95%; label calls and rooms labelled >= 95% no worse than recorded, per mode |
+| `tests/test_survey_sweep.py` (8, slow) | 3.70 S1/S2 pinned: the 9 sim surveys end `exhausted` with coverage >= 95%; label calls and rooms labelled >= 95% no worse than recorded, per mode. At the 5 cm stop two bars are missed and are strict xfails waiting on 3.428 (3.413.A: `rooms` names 12 rooms well, bar 22; `spacing` asks 39 / 49 times, bars 34 / 46) |
 | `tests/test_mission_runner.py` (32) | tick-driven equals blocking `run_mission()` step for step; outcomes and idempotent `_finish`; the gate refuses after stop; a stop landing mid-tick records no step; tiered readouts reach status and survive a scene with no tier; the tick keeps advancing while an async call is in flight |
+| `tests/test_mission_start_gap_3443.py` (21) | 3.443: a start held at the pose, the no-go zones or the record. A second start gets the 409; a Stop refuses the first, nothing moves, its runner is discarded, a person's Stop is put back and the slot is free; a start that fails there the same; the last mission's record stays; a schedule's opened mission is closed; a shutdown at any line of a start finds it in flight |
+| `tests/test_start_reads_3445.py` (17) | 3.445 (red first, 11 failed on `dev`): the start's own read of the body, the second pose or the odometry hangs: a Stop and a second start are answered, the start is refused after it, by a shutdown too; no read leaves the event loop; a start failing in those reads frees the slot; a zone drawn during the body's read or the last reads is in the mission's set and the one sent; `start()` never asks again for a read that failed; the recorded runs meet the section's bars |
+| `tests/test_restart_mid_mission_3434.py` (36) | 3.434.F: a brain shut down while a mission runs. A real SIGTERM under uvicorn, with a request held open and with a start canceled. The `/stop` before every wait, no move or goal after it, the record whole and `cancelled` with no person's intervention; a start in flight refused and a person's Stop put back; no mission no `/stop`, a pause exactly one; the repeats, and none once a person drives or the hooks are done; every thread a daemon; the handler chained and put back; the waits under every launcher's limit |
 | `tests/test_brain_server.py` (78) | **the import boundary, by mechanism:** a subprocess imports the brain app and lists `sys.modules`, so a forbidden import fails the suite and does not depend on review; two-hop mission completes; 409 on a second start; stop with no mission stops the car; secret gating; `ROUTE_PREFIX`; **the brain process loads no `sim`, and from `robot`/`world` only `robot.interface`, `robot.safety`, `robot.identity`, `world.interface`**; model and wording validation (refused at start, outage tolerated, one round trip); unknown field is 422; tiered start refusals and sim-vs-real perception choice; a survey's room source (3.70 S2): the frame's by default, the cloud's `/room` with the vision URL, secret and a timeout held to half the tick's, refused at start with no vision URL, never built for a find, reported on `/health`; a bad source or timeout refused at load |
 | `tests/test_tick_within.py` (6) | the mission loop's tick await: a cancel landing as the tick ends is raised, not lost, and a tick failing in that turn is logged (red only on Python 3.10 with `wait_for`), a cancel mid-tick and a deadline cancel the wait, results and errors come back, and `brain_server` never calls `asyncio.wait_for` |
 | `tests/test_dock_return.py` (25) | 3.156.B (C8's red-first): a return after `found`, a survey's end, `exhausted`, `out_of_budget`, `arrived_unconfirmed`, `blocked`, docked on the true pose; none after a person or a fault or at Reserve; `no_nav2` skipped with no straight-line verbs; off is today's end; a Stop / Reserve during the return keeps the outcome, a D-pad pauses it and the trip docks after (3.288.E); the time and battery reserves end the search early and dock; `HomeBudget`'s units; `exact_verbs`; the config's keys; review 1: the search goal cancelled at the switch, a Stop during the return an intervention, an abort visible, no reserve at the dock, an approach that cannot close ends; review 2: an autonomous takeover mid-return a fault, not a D-pad |
@@ -1801,6 +1940,8 @@ tests/test_mission_guarded_verbs.py -q`.
 | `tests/test_camera_centred_start.py` (11) | 3.20's four criteria: centred first decision under `frontier` and `vision` (tiered is not parametrised), no step or vision call spent, centred start unchanged against `tests/data/frontier_trace_centred.json`, a refused centring ends the mission like any refused move |
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: a mission's verbs go through the safety layer's guarded plan; the gate forwards plan and stop count; a finished mission refuses a plan |
 | `tests/test_bearing_turns.py` | `blocked` after `stuck_after` refusals `RETRY_LIMIT` times over (3.31: `stuck_episodes` 3, a back-off between), never on an arrival, switchable off, reset by progress |
+| `tests/test_boxed_in_3432.py` | 3.432: boxed in ends `blocked` with the seconds and the last refusal; off by default, on in the config, `frontier` only; a gain, a restarted odometer and a body with no odometry; a pause, a held nav2 goal, a cloud answer owed, a slow model call, a cooldown, a person who moves on and a dock return never count |
+| `tests/test_boxed_in_3436.py` | 3.436: the 360 design missions give no line from 240 to 600 s |
 | `tests/test_arrival_reconfirm.py` (26) | 3.53: once the cloud is back, exactly one paid call on all 12 clear starts for a cloud that sees the target and one that does not; the outcome unchanged; no robot method called; free and bounded probing (`expired`); two paid attempts, half a window apart, then `failed`, and a server-side outage that clears in the window `confirmed`; a cancel never pays, also when it lands between the probe and the call; a cap refusal counts no paid call; a hung call is never doubled (a second attempt only once it has ended, 3.76 G1); only an unconfirmed arrival records anything; the metrics row re-sent, not added; through `brain_server`, a new mission drops it, a refused start and a Stop after the ending (also one in the loop's last sleep) do not; the brain's own loop asks |
 | `tests/test_review_376g.py` (14) | 3.76 G1, G4: a late answer that outlived its guard is used once it lands (not paid twice, not held to the retry), also on the last attempt, in the window's last interval, and when it lands at the guard itself; its error landing during a probe is not counted twice, and the attempt then due is sent at once; a last call ending in an error ends the check with that error; a call ending after a cancel ships its cost; a call out all window with the cloud never up is `expired`; a confirmation still out delays the ask without ending the window or blocking a probe; a window that ends with nothing out is not "still in flight"; the cloud watch's `age_s` survives a wall-clock step |
 | `tests/test_robot_contract.py` | `_HaltGate` passes the body conformance suite as a backend |

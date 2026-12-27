@@ -126,13 +126,11 @@ safety:
   # ROBOT_BLIND_STRIP_MEMORY=1 or 0 overrides this either way.
   blind_strip_memory: false
   watchdog_timeout_s: 1.0 # max silence from MacBook before Pi stops motors
-  # How far the range sensor sits BEHIND the leading edge of the chassis,
-  # subtracted from every measured clearance so min_distance_cm above is
-  # bumper-to-obstacle rather than sensor-to-obstacle. 0.0 is correct for
-  # a front-mounted ultrasonic and for the sim (a robot that is a point);
-  # a deck-centre lidar makes it ~11-14cm, at which point 20cm of reported
-  # clearance is 6-9cm of real gap. MEASURE IT on the real chassis --
-  # hardware-day pre-flight, same day as robot/safety.py's CHASSIS_WIDTH_CM.
+  # A correction for a depth reading that does not start at the bumper,
+  # subtracted from the depth grid's level row and the scalar distance.
+  # LEAVE IT AT 0.0 (3.442): every body today needs 0.0, and neither the lidar
+  # nor the OAK-D uses it. The lidar's place is its mount in
+  # bodies/rover/body.yaml. A value under 0 refuses the start.
   sensor_to_bumper_cm: 0.0
 
 # 3.137: the battery ladder, decided in the robot server on the motor board's
@@ -161,8 +159,9 @@ battery:
 # 3.335.B: teleop demonstrations for imitation learning
 # (robot/demo_recorder.py). Off by default; DEMO_RECORD=1 turns it on and
 # DEMO_DIR moves it. An episode runs from a person's first move to `pause_s`
-# without a person's command. Episodes are a home's interior: they stay on
-# the machine that recorded them, never committed and never uploaded unasked.
+# without a person's command. Episodes are a home's interior: never committed
+# and never uploaded unasked. The one upload the user asked for: the board's
+# backup of recordings/ copies them to the user's own private bucket (3.380).
 demo:
   record: false
   dir: recordings/demos     # gitignored
@@ -645,6 +644,11 @@ brain:
   # End a mission `blocked` after this many FORWARDs in a row refused by
   # the safety layer (0 disables).
   stuck_after: 5
+  # 3.432: end a `frontier` mission `blocked` after this many seconds with
+  # nothing gained (under 5 cm driven) while the safety layer refuses its
+  # moves; waits on purpose are not counted. 0 = off, for every policy: at
+  # 120 s it ended a search a person stood in the way of, who then moved on.
+  boxed_in_s: 0.0
   request_timeout_s: 10.0
 
   # Failsafe B3.2 -- the AWS link. A vision call that hangs or errors this
@@ -690,8 +694,9 @@ brain:
   # per tick, trace.jsonl, meta.json) under <mission_record_dir>/<mission id>/
   # on this machine's disk: on | off. A mission start may turn it off for
   # itself (record: false). Below mission_record_floor_mb of free disk the
-  # recording stops, never the mission. Local only; never in Git (frames
-  # show the house).
+  # recording stops, never the mission. Never in Git (frames show the house).
+  # The board's backup of recordings/ copies it to the private bucket (3.380),
+  # and the collector sends it there on request (tools/rover/mission_collect.py).
   mission_record: "on"
   mission_record_dir: recordings/missions
   mission_record_floor_mb: 1024
