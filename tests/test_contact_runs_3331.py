@@ -521,6 +521,56 @@ def test_a_person_stop_ends_the_run_and_waits_for_yes(tmp_path):
     assert stops and stub.posts.index(stops[0]) < resumes[0]
 
 
+def marked(stub, monkeypatch):
+    """3.399.R: the stub counts persons' Stops, as robot/server.py does."""
+    stub.stops, health, post = 1, stub.health, stub.post
+
+    def with_mark():
+        return {**health(), "stop_mark": {"run": "r1", "count": stub.stops}}
+
+    def checked(path, body):
+        if path == "/autonomy/resume" and stub.latch:
+            if (body or {}).get("mark") != {"run": "r1", "count": stub.stops}:
+                return {"resumed": False, "refused": "stopped_since" if body else "no_mark"}
+        return post(path, body)
+    monkeypatch.setattr(stub, "health", with_mark)
+    monkeypatch.setattr(stub, "post", checked)
+
+
+def test_a_stop_pressed_during_the_question_is_not_lifted(tmp_path, monkeypatch):
+    """3.399.R A7: the first yes answers for the Stop before it, not for this one."""
+    drv, stub, clock, asked, log = make(tmp_path)
+    marked(stub, monkeypatch)
+    stub.latch = {"by": "twin-dpad"}
+    latched_at, seq = [], ["yes", "yes"]
+
+    def ask(prompt):
+        latched_at.append(stub.latch)
+        if len(latched_at) == 1:
+            stub.stops += 1                         # pressed while the question is up
+        return seq.pop(0)
+    drv.ask = ask
+    assert drv.wait_person_stop() is True
+    assert len(latched_at) == 2, "one yes lifted a Stop pressed after its question"
+    assert latched_at[1] == {"by": "twin-dpad"} and stub.latch is None
+
+
+@pytest.mark.parametrize("lost", ["the health read", "the resume"])
+def test_a_yes_with_no_answer_from_the_server_asks_again(tmp_path, monkeypatch, lost):
+    drv, stub, clock, asked, log = make(tmp_path, answers=("yes", "yes"))
+    marked(stub, monkeypatch)
+    stub.latch = {"by": "twin-dpad"}
+    name = "get" if lost == "the health read" else "post"
+    real, calls = getattr(drv.s, name), []
+
+    def once(path, *a, **kw):
+        calls.append(path)
+        return None if len(calls) == 1 else real(path, *a, **kw)
+    monkeypatch.setattr(drv.s, name, once)
+    assert drv.wait_person_stop() is True
+    assert len(asked) == 2 and stub.latch is None
+
+
 def test_a_person_stop_then_q_ends_the_block_without_a_resume(tmp_path):
     drv, stub, clock, asked, log = make(tmp_path, answers=("q",), refuse_after=(0.5, "person_stop"))
     out = cr.run_block(drv, "T", [cond("stop", v=0.1)])

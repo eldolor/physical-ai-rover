@@ -404,6 +404,9 @@ opposite is a real failure (`AGENT-HARNESS.md` 4.1):
    A stop zeroes the wheels, **and a person's stop ends any active
    navigation goal** (decided by the user 2026-10-02, built the same day;
    see below).
+   A person's Stop also holds over every start tapped before it, however late
+   that start arrives (3.399.R). The robot server counts the taps, and a start
+   says which ones its page knew of. No clock is compared.
 2. **Stop claims nothing.** Otherwise the loser of an arbitration takes the
    robot back by giving up.
 3. **People share; autonomy is exclusive.** Two taps of a person pass. At
