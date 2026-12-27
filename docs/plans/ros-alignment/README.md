@@ -450,6 +450,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
+| [3.446](3.446-sim-depth-to-bumper.md) | The simulator's distances, measured to the bumper |
 <!-- /sections -->
 
 ## By category
@@ -782,6 +783,7 @@ board --category <name>` lists one category's open steps.
 | [3.402](3.402-mujoco-firmware-pid.md) | The MuJoCo body's default speed PID: the firmware's gains |
 | [3.405](3.405-scrub-test-flake.md) | test_the_fake_board_ignores_a_scrub_setting misses its 90 +/- 3 bar about 1 run in 10 |
 | [3.409](3.409-mujoco-kp20-rerecord.md) | 3.329's MuJoCo records re-recorded at the firmware's kp 20 |
+| [3.446](3.446-sim-depth-to-bumper.md) | The simulator's distances, measured to the bumper |
 
 ### `body-agnostic`: PLAN-body-agnostic.md's Y items and their follow-ups
 
