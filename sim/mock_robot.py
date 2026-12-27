@@ -395,6 +395,8 @@ class MockRobot(RobotInterface):
         # Rover), at speed 100 two moves a second.
         _desc = self.describe()
         self.verb_step_m = _desc.verbs.step_m
+        # 3.446: centre to front bumper, where both distance readings start.
+        self._half_length_cm = _desc.footprint.length_m * 50.0
         # The radius the integrator turns wheel speed into travel with
         # (WHEEL_RADIUS_M, the simulated Rover's: Y13 makes the sim's
         # kinematics the body's), so a move is verb_step_m (review).
@@ -1135,17 +1137,23 @@ class MockRobot(RobotInterface):
           With an even `cols` no ray points exactly ahead; the two centre
           zones straddle the axis by half a slice, which is what M3's
           "reduce the centre zones to one scalar" is for.
-        * **Half a cell is subtracted** from an exact cast, so a zone
-          reports clearance ahead of the robot's own cell. The cast
-          measures from the robot's centre to the wall face; `get_distance()`
-          counts free cells ahead of the robot. Left uncorrected the grid
-          would read ~16cm further than the scalar on the same wall -- a
-          silent disagreement between the two numbers M3's veto has to
-          choose between, and this project has already paid once for a
-          threshold sitting half a cell from where it was assumed to be
-          (`min_distance_cm: 30.0`, M1). Corrected, the centre zones and
-          `get_distance()` agree exactly on an axis-aligned wall, which is
-          the property M3 needs and a test below pins.
+        * **A zone tells the room to the front bumper** (3.446): the exact
+          range from the rotation centre, projected, less half the
+          described body's length, rounded down. For a zone within 30 deg
+          of the body's nose the projection is on the nose, where a
+          straight move meets the thing; for the others (a peek) it is on
+          the camera's axis, the room there would be after facing that way.
+
+        What it promises, and `tests/test_sim_depth_to_bumper_3446.py` pins:
+
+        1. Neither this nor `get_distance()` is above the room to the bumper
+           along its own ray. A zone is ONE ray, so it can miss a corner
+           between two; the lidar's swept corridor covers that (3.18).
+        2. The zones that land on one axis-aligned wall ahead agree within
+           0.1 cm.
+        3. `get_distance()`, whole cells rounded down, is at most the centre
+           zones there and, inside its 300 cm cap, never more than 32.4 cm
+           under them.
 
         A ray that reaches `FPV_MAX_DIST` without meeting a wall is
         `ZONE_NO_TARGET` -- nothing within range, which is information, and
@@ -1173,21 +1181,28 @@ class MockRobot(RobotInterface):
         zones = []
         for i in range(cols):
             t = (i + 0.5) / cols
-            angle = base_angle - renderer.FPV_FOV / 2 + renderer.FPV_FOV * t
+            rel = renderer.FPV_FOV * (t - 0.5)
+            angle = base_angle + rel
             # Exact (3.446, fault b): the march read far where it slipped
             # between two diagonal cells.
             dist_cells = renderer.cast_ray_exact(self.world.layout, px, py, angle,
                                                  solid=level)
             beyond_range = dist_cells >= renderer.FPV_MAX_DIST
-            free_cells = dist_cells - ROBOT_HALF_CELL
-            clearance = max(0.0, free_cells) * cell_cm
+            # The room to the front bumper (3.446, fault a). Projected before
+            # the body comes off: a zone 11 deg off the nose ranges further
+            # than a straight move has room for.
+            off_nose = renderer.normalize_angle(angle - self.world.theta)
+            along = off_nose if abs(off_nose) <= renderer.FPV_FOV / 2 else rel
+            clearance = max(0.0, dist_cells * cell_cm * math.cos(along) - self._half_length_cm)
 
             if self.sensor is None:
                 # Exact, as everywhere else in this backend by default.
                 zones.append(
                     {"status": interface.ZONE_NO_TARGET, "distance_cm": None}
                     if beyond_range else
-                    {"status": interface.ZONE_RANGE, "distance_cm": round(clearance, 1)}
+                    # Down, never up: a safety veto reads this.
+                    {"status": interface.ZONE_RANGE,
+                     "distance_cm": math.floor(clearance * 10.0 + 1e-6) / 10.0}
                 )
                 continue
 
