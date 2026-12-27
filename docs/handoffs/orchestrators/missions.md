@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: local_80cda37a-6e25-40fb-9c56-207810ffa5f9 (desktop; took over from local_2408d715, 2026-12-27 00:43 UTC)
+session: local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2 (desktop; took over from local_80cda37a, 2026-12-27 04:33 UTC)
 handoff: HANDOFF-2026-12-26c-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: none. 3.374.C is judged through block 7 (`plan/3.374-centre-band` at `e29a9cfa1`): F1 met, F2 and F3 FAILED, not on `dev`. Next: a new step that judges the same fix on unused missions, its bars pushed before any run. Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
+running: 1, a background agent of this session: a new section that judges 3.374.C's unchanged fix on unused missions, its bars and harness first, no run yet. 3.374.C itself stays FAILED on F2 and F3 (`plan/3.374-centre-band` at `e29a9cfa1`, not on `dev`). Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-27 03:39 (handing over)
+updated: 2026-12-27 04:34
 ---
 
 # missions
