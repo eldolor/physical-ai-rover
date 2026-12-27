@@ -447,6 +447,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.442](3.442-sensor-to-bumper-home.md) | Where the depth sensor's distance to the bumper lives |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
+| [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 <!-- /sections -->
 
 ## By category
@@ -513,6 +514,7 @@ board --category <name>` lists one category's open steps.
 | [3.438](3.438-safety-split.md) | Split robot/safety.py into geometry, hold and controller modules |
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
+| [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
