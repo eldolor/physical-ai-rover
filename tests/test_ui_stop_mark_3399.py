@@ -12,8 +12,10 @@ may be called: what the page asked for is checked before that. "Still" is under
 2 cm and 2 degrees of the simulator's true pose and odometry in 20 s.
 """
 import contextlib
+import datetime
 import http.server
 import json
+import os
 import re
 import threading
 import time
@@ -127,6 +129,13 @@ def search(page, brain, running, timeout=20):
         assert time.monotonic() < end, (running, st["outcome"], st.get("end_reason"))
         page.wait_for_timeout(50)
     return st
+
+
+def until(page, what, timeout=30):
+    end = time.monotonic() + timeout
+    while not what():
+        assert time.monotonic() < end, "it never came"
+        page.wait_for_timeout(200)
 
 
 def runs_on(page, brain, for_s=1.5):
@@ -833,3 +842,41 @@ def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F8
     s.page.wait_for_timeout(1000)
     assert latch(s.robot) is None and mark(s.robot) == held
     assert s.sent(s.robot + "/stop") == []
+
+
+@pytest.mark.parametrize("control", ["stop bar", *BOTH])
+def test_a_schedule_waits_after_the_stop_and_home_says_why(home, tmp_path, models, control):  # noqa: F811
+    """A3: these Stops hold the schedules until the next Start, and Home says so
+    as it does after the STOP bar. The brain's clock is moved past the due time."""
+    clock = tmp_path / "clock"
+    clock.write_text("0")
+    with _servers(tmp_path, VISION_URL=f"http://127.0.0.1:{models.server_port}", SCHEDULE_DIR=str(tmp_path / "sched"),
+                  SCHEDULE_CLOCK_FILE=str(clock)) as servers:
+        s = scene_for(home, servers, control)
+        tap_control(s, control)
+        search(s.page, s.brain, False)
+        due = datetime.datetime.now() + datetime.timedelta(minutes=2)
+        row = {"id": "a", "job": "find", "target": "unicorn", "days": list(range(7)), "at": due.strftime("%H:%M"),
+               "enabled": True}
+        r = httpx.put(s.brain + "/schedules", json={"enabled": True, "schedules": [row]}, headers=HDR, timeout=10)
+        assert r.status_code == 200, r.text
+        def schedules():
+            return httpx.get(s.brain + "/schedules", headers=HDR, timeout=10).json()
+        clock.write_text("150")
+        until(s.page, lambda: [w["reason"] for w in schedules()["waiting"]] == ["person_stop_latched"])
+        clock.write_text("800")                            # and past its 10 minutes of grace
+        until(s.page, lambda: [r["reason"] for r in schedules()["runs"]] == ["person_stop_latched"])
+        s.page.reload(wait_until="load")                   # Home reads them as it connects
+        _connected_to(s.page, s.brain)
+        s.page.click("#tab-btn-home")
+        expect(s.page.locator("#mission-schedule")).to_contain_text("someone had pressed Stop", timeout=10000)
+        assert _status(s.brain)["running"] is False and latch(s.robot)["by"] == "twin-dpad"
+        if shots := os.environ.get("UI_SHOTS"):
+            s.page.wait_for_timeout(5000)                  # the toasts go
+            s.page.locator("#mission-schedule").scroll_into_view_if_needed()
+            s.page.screenshot(path=f"{shots}/home-schedule-waits-after-{control.replace(' ', '-')}-390.png")
+        s.page.fill("#brain-target", "unicorn")
+        expect(s.page.locator(START)).to_be_enabled(timeout=15000)
+        s.page.click(START)
+        search(s.page, s.brain, True)
+        assert latch(s.robot) is None
